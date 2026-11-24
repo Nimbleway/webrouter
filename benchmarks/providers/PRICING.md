@@ -316,7 +316,7 @@ search through `provider_options` costs the same. Billed to the account that own
 
 Per result, through the Toolbox `web/search` tool ([toolbox](https://docs.aimlapi.com/quickstart/toolbox)): $1.30 per
 1k results, with a $9.10 per 1k floor (up to 7 results) and a $22.10 per 1k cap. `POST /v1/tools/inspect` quotes the
-current price of a run before it starts; a run that fails is not charged.
+current price of a run before it starts.
 
 <!-- prices: method=search provider=aimlapi -->
 | Setup | What web-router sends | What it returns | Estimated price | Source | Checked |
@@ -396,7 +396,7 @@ key at the proxy's own cost map. These are LiteLLM's published defaults; an oper
 | browserbase | `browserbase-proxies` | `browserbase:browserbase-proxies` (unverified) | `proxies=true` | Fetched through Browserbase's proxies | $4 per 1k; $4 per 1k with proxies against $1 without | [www.browserbase.com](https://www.browserbase.com/pricing) | 2026-11-17 |
 | specstream | default | — | markdown (default) or text | — | $0.80 per 1k; per page read; a page that gives no text is not charged | [specstream.ai](https://specstream.ai/agents.md) | 2026-11-19 |
 | apify | default | — | markdown (default), html or text | — | $1.50 per 1k; per successful fetch through Apify's unblocker, Free and Starter (Bronze) Store tiers; $1.25 on Silver, $1 on Gold and above | [apify.com](https://apify.com/apify/web-fetch) | 2026-11-25 |
-| aimlapi | default | — | markdown (default), html or text | — | $0.195 per 1k; the `litescrape/web-fetch` tool, per page, as `/v1/tools/inspect` quotes it; a page that fails is not charged | [docs.aimlapi.com](https://docs.aimlapi.com/quickstart/toolbox) | 2026-11-24 |
+| aimlapi | default | — | markdown (default), html or text | — | $0.195 per 1k; the `litescrape/web-fetch` tool, per page, as `/v1/tools/inspect` quotes it | [docs.aimlapi.com](https://docs.aimlapi.com/quickstart/toolbox) | 2026-11-24 |
 <!-- /prices -->
 
 ## Templates (Extract Templates)
