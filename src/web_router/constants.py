@@ -266,10 +266,9 @@ RESEARCH_ENV_BY_PROVIDER: dict[str, tuple[str, ...]] = {
 }
 """Which variables each research provider needs, all of them.
 
-Shaped like :data:`EXTRACT_ENV_BY_PROVIDER` rather than
-:data:`ENV_BY_PROVIDER`, so a backend that later needs a second value does not
-change the table's type. Every research backend costs money to call, so unlike
-the other two methods there is no keyless tier to fall back on.
+Shaped like :data:`EXTRACT_ENV_BY_PROVIDER` rather than :data:`ENV_BY_PROVIDER`, so a backend that later needs a second
+value does not change the table's type. Every research backend costs money to call, so unlike the other two methods
+there is no keyless tier to fall back on.
 """
 
 ANSWER_ENV_BY_PROVIDER: dict[str, tuple[str, ...]] = {
@@ -562,9 +561,9 @@ AUTO_APPENDED: tuple[str, ...] = _chain("search", "appended")
 """Keyed members the frozen results do not rank, tried after the keyless tier, with a credential, in joining order.
 
 From ``data/chains.json``, unmeasured: ``keenable``, ``deepseek``, ``agentcore``, ``valyu``, ``seltz``, ``octen``,
-``keirolabs``, ``specstream``, ``firecrawl`` and ``apify`` joined after the scan that set the order, unranked by it. A
-backend that joins later goes at the end of the file's ``appended``, so joining changes no environment's routing;
-``make chains`` moves it ahead of the keyless tier only once frozen results rank it.
+``keirolabs``, ``specstream``, ``firecrawl``, ``apify`` and ``aimlapi`` joined after the scan that set the order,
+unranked by it. A backend that joins later goes at the end of the file's ``appended``, so joining changes no
+environment's routing; ``make chains`` moves it ahead of the keyless tier only once frozen results rank it.
 """
 
 AUTO_KEYLESS: tuple[tuple[str, dict[str, Any]], ...] = (
@@ -641,13 +640,14 @@ AUTO_EXTRACT_APPENDED: tuple[str, ...] = (
     PROVIDER_BROWSERBASE,
     PROVIDER_SPECSTREAM,
     PROVIDER_APIFY,
+    PROVIDER_AIMLAPI,
 )
 """Members added after the chain existed, tried after the keyless tier, as :data:`AUTO_APPENDED` is for search.
 
 ``exa`` returns plain text alone, so it serves only ``format="text"``. ``webiq`` reads only pages in WebIQ's own
 index; one it lacks fails, and the chain moves on. ``keenable`` and ``deepseek`` return markdown alone. ``browserbase``
 (2026-10-29): its Fetch API never renders a page, so it is the member of last resort for an ordinary fetch, and the
-only one that maps ``profile`` -- a request setting it passes over every other member. ``apify`` joined last.
+only one that maps ``profile`` -- a request setting it passes over every other member. ``aimlapi`` joined last.
 """
 
 AUTO_EXTRACT_FORMATS: frozenset[ExtractFormat] = frozenset({"markdown", "html", "text"})

@@ -32,6 +32,7 @@ README_NAMES = {
     "SpecStream": "specstream",
     "Firecrawl": "firecrawl",
     "Apify": "apify",
+    "AI/ML API": "aimlapi",
     "AgentCore": "agentcore",
     "Exa LiteLLM": "exa-litellm",
     "Tavily LiteLLM": "tavily-litellm",

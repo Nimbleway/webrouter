@@ -38,7 +38,8 @@
       "keirolabs",
       "specstream",
       "firecrawl",
-      "apify"
+      "apify",
+      "aimlapi"
     ],
     "unmeasured": [
       "keenable",
@@ -53,7 +54,8 @@
       "keirolabs",
       "specstream",
       "firecrawl",
-      "apify"
+      "apify",
+      "aimlapi"
     ],
     "too_few_questions": [],
     "no_row_served": [],
