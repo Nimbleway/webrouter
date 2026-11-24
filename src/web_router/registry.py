@@ -22,6 +22,7 @@ from web_router.constants import (
     EXTRA_RESEARCH,
     EXTRA_SEARCH,
     PROVIDER_AGENTCORE,
+    PROVIDER_AIMLAPI,
     PROVIDER_AUTO,
     PROVIDER_BRAVE,
     PROVIDER_BRIGHTDATA,
@@ -97,6 +98,7 @@ _BUILTIN_PROVIDERS: dict[str, tuple[str, str, str]] = {
     PROVIDER_SPECSTREAM: ("web_router.providers.specstream", "SpecStreamProvider", EXTRA_SEARCH),
     PROVIDER_FIRECRAWL: ("web_router.providers.firecrawl", "FirecrawlProvider", EXTRA_SEARCH),
     Provider.APIFY.value: ("web_router.providers.apify", "ApifySearchProvider", EXTRA_SEARCH),
+    PROVIDER_AIMLAPI: ("web_router.providers.aimlapi", "AimlapiProvider", EXTRA_SEARCH),
     PROVIDER_AGENTCORE: ("web_router.providers.agentcore", "AgentCoreProvider", EXTRA_AWS),
     PROVIDER_YOU_MCP: ("web_router.providers.you_mcp", "YouMcpProvider", EXTRA_SEARCH),
     PROVIDER_EXA_MCP: ("web_router.providers.exa_mcp", "ExaMcpProvider", EXTRA_SEARCH),
@@ -120,6 +122,7 @@ _BUILTIN_EXTRACT_PROVIDERS: dict[str, tuple[str, str, str]] = {
     PROVIDER_DEEPSEEK: ("web_router.providers.deepseek", "DeepSeekExtractProvider", EXTRA_EXTRACT),
     PROVIDER_SPECSTREAM: ("web_router.providers.specstream", "SpecStreamExtractProvider", EXTRA_EXTRACT),
     Provider.APIFY.value: ("web_router.providers.apify", "ApifyExtractProvider", EXTRA_EXTRACT),
+    PROVIDER_AIMLAPI: ("web_router.providers.aimlapi", "AimlapiExtractProvider", EXTRA_EXTRACT),
     PROVIDER_JINA: ("web_router.providers.jina", "JinaExtractProvider", EXTRA_EXTRACT),
     PROVIDER_OBSCURA: ("web_router.providers.obscura", "ObscuraExtractProvider", EXTRA_EXTRACT),
     Provider.YOUTUBE_CAPTIONS.value: (
