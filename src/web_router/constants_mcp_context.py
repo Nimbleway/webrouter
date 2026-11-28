@@ -87,6 +87,17 @@ MCP_MSG_PLAN_NOT_SERVED = (
 )
 """``web_run`` refusing to run a method the allowlist excludes: the allowlist is not bypassed by routing."""
 
+MCP_STATUS_STILL_RUNNING = (
+    "Still going after this call waited {wait:g}s. Call {tool} with handle {handle!r} again; it waits on its own, "
+    "so there is no need to pause first."
+)
+"""A status tool's note on a job its wait did not see finish.
+
+The status tools wait as long as the tool that started the job, rather than answering at once. Answering at once
+left the pacing to the model, and models do not pace: against Nimble research runs of a few minutes, a fast model
+polled every 1.5 seconds, 130 to 150 times a run, and a careful one spent 6 to 14 turns of its turn limit on polls.
+"""
+
 MCP_JSON_SEPARATORS = (",", ":")
 """How a result is serialized: compact, since every space is a token the model pays for and never reads."""
 
@@ -141,3 +152,17 @@ MCP_COST_DIGITS = 6
 MCP_MSG_ERROR_FACTS = " (kind={kind}, retryable={retryable})"
 """Appended to a failed tool call's text when the error says what kind it was, so a model branches on fields."""
 MCP_LOG_TOOL_RAISED = "A tool raised %s: %s\n%s"
+
+
+MCP_MSG_NO_RAW = "The backend returned no raw payload for handle {handle!r}."
+
+MCP_ARG_OFFSET = "offset"
+"""Where a page of ``fetch_raw``'s payload starts; its size is ``max_chars``, as a browser snapshot's is."""
+
+MCP_MSG_RAW_PAGE = "Characters {start} to {end} of {total}."
+
+MCP_MSG_RAW_NEXT_PAGE = " Call fetch_raw with handle {handle!r} and offset {next_offset} for the next page."
+
+MCP_MSG_RAW_PAST_END = "offset {offset} is past the end of handle {handle!r}'s payload, which is {total} characters."
+
+MCP_MSG_RAW_BAD_PAGE = "fetch_raw's {name!r} must be a whole number of at least {minimum}, not {value!r}."
