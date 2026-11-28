@@ -22,6 +22,8 @@ jobs:
       github.event.sender.id == 151058649 && github.event.pull_request.base.ref == 'main' &&
       !github.event.pull_request.draft
     runs-on: ubuntu-latest
+    # Deployments from main only, so a workflow on another branch cannot read the App key.
+    environment: auto-merge
     steps:
       # An App token, so the merge still triggers the push workflows on main.
       - uses: actions/create-github-app-token@29824e69f54612133e76f7eaac726eef6c875baf # v2.2.1
