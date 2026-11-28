@@ -35,8 +35,12 @@ jobs:
           permission-pull-requests: write
       # The event may be stale by now: arm only if the PR still qualifies.
       - run: |
-          gh pr view "$PR" --json baseRefName,isDraft,labels --jq '.baseRefName == "main"
-            and (.isDraft | not) and any(.labels[]; .name == "Qodo approved")' | grep -qx true || exit 0
+          ok=$(gh pr view "$PR" --json baseRefName,isDraft,labels --jq '.baseRefName == "main"
+            and (.isDraft | not) and any(.labels[]; .name == "Qodo approved")')
+          if [[ "$ok" != true ]]; then
+            echo "The pull request no longer qualifies; not arming."
+            exit 0
+          fi
           gh pr merge "$PR" --auto --squash --match-head-commit "$HEAD"
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}

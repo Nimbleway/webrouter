@@ -43,8 +43,9 @@ jobs:
             out=$(qodo "$API/operations/$id")
           done
 
-          if ! jq -e --arg url "$url" --arg head "$head" '.result | .pr_url == $url and (.review_session |
-            .status == "completed" and .review_complete == true and .commit_sha == $head)' <<< "$out" > /dev/null; then
+          reviewed=$(jq --arg url "$url" --arg head "$head" '.result | .pr_url == $url and (.review_session |
+            .status == "completed" and .review_complete == true and .commit_sha == $head)' <<< "$out")
+          if [[ "$reviewed" != true ]]; then
             echo "Qodo has not finished reviewing $head yet."
             exit 0
           fi
