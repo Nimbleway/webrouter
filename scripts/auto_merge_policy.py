@@ -22,7 +22,12 @@ def _ineligible(pull: dict[str, Any]) -> Decision | None:
     return None
 
 
-def decide(pull: dict[str, Any], event: dict[str, Any], status: dict[str, Any]) -> Decision:
+def decide(
+    pull: dict[str, Any],
+    event: dict[str, Any],
+    status: dict[str, Any],
+    base_change: dict[str, Any] | None = None,
+) -> Decision:
     """Evaluate current PR state and authenticated Qodo evidence."""
     if ineligible := _ineligible(pull):
         return ineligible
@@ -33,6 +38,16 @@ def decide(pull: dict[str, Any], event: dict[str, Any], status: dict[str, Any]) 
         if isinstance(description, str) and description.startswith(REVIEW_PREFIX)
         else None
     )
+    if base_change is not None:
+        changed_at = review.parse_utc_time(base_change.get("created_at"))
+        # GitHub events have second precision. A review in the same second is ambiguous.
+        if (
+            changed_at is None
+            or review_time is None
+            or review_time.replace(microsecond=0) <= changed_at
+            or status.get("target_url") != pull["html_url"]
+        ):
+            return "disable"
     if (
         event.get("event") == "labeled"
         and (event.get("actor") or {}).get("id") == QODO_ACTOR_ID
@@ -52,9 +67,12 @@ def _read_decision(repo: str, pr: str, app_slug: str) -> tuple[Decision, str]:
         return ineligible, head
 
     event = {}
+    base_change = None
     for page in review.github(f"repos/{repo}/issues/{pr}/events?per_page=100", "--paginate", "--slurp"):
         for item in page:
-            if item["event"] in {"labeled", "unlabeled"} and (item.get("label") or {}).get("name") == QODO_LABEL:
+            if item["event"] in {"base_ref_changed", "automatic_base_change_succeeded"}:
+                base_change = item
+            elif item["event"] in {"labeled", "unlabeled"} and (item.get("label") or {}).get("name") == QODO_LABEL:
                 event = item
     statuses = review.github(f"repos/{repo}/commits/{head}/status?per_page=100", "--paginate", "--slurp")
     status = next(
@@ -66,7 +84,7 @@ def _read_decision(repo: str, pr: str, app_slug: str) -> tuple[Decision, str]:
         ),
         {},
     )
-    return decide(pull, event, status), head
+    return decide(pull, event, status, base_change), head
 
 
 def reconcile(repo: str, pr: int, app_slug: str) -> None:

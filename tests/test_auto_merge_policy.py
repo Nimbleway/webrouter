@@ -8,6 +8,7 @@ from scripts import auto_merge_policy as policy
 
 HEAD = "a" * 40
 REPO = "Nimbleway/webrouter"
+PR_URL = f"https://github.com/{REPO}/pull/123"
 EVENT = {"event": "labeled", "actor": {"id": policy.QODO_ACTOR_ID}, "created_at": "2026-11-27T12:01:00Z"}
 STATUS = {
     "context": "qodo-reviewed",
@@ -20,6 +21,7 @@ STATUS = {
 def pull_request(**changes: object) -> dict:
     return {
         "state": "open",
+        "html_url": PR_URL,
         "draft": False,
         "head": {"sha": HEAD},
         "base": {"ref": "main"},
@@ -49,6 +51,47 @@ def test_ineligible_pull_requests_disarm(changes: dict) -> None:
 )
 def test_untrusted_or_stale_approval_disarms(event: dict, status: dict) -> None:
     assert policy.decide(pull_request(), event, status) == "disable"
+
+
+@pytest.mark.parametrize(
+    "review_start,target_url,expected",
+    [
+        ("2026-11-27T12:00:00Z", PR_URL, "--disable-auto"),
+        ("2026-11-27T12:00:30.500Z", PR_URL, "--disable-auto"),
+        ("2026-11-27T12:00:50Z", PR_URL, "--auto"),
+        ("2026-11-27T12:00:50Z", PR_URL + "4", "--disable-auto"),
+    ],
+)
+def test_retarget_requires_new_review_for_the_same_pr_and_head(
+    monkeypatch: pytest.MonkeyPatch, review_start: str, target_url: str, expected: str
+) -> None:
+    def github(path: str, *args: str) -> object:
+        if "/pulls/" in path:
+            return pull_request()
+        if "/events?" in path:
+            return [
+                [{"event": "base_ref_changed", "created_at": "2026-11-27T11:55:00Z"}],
+                [
+                    {"event": "automatic_base_change_succeeded", "created_at": "2026-11-27T12:00:30Z"},
+                    dict(EVENT, label={"name": policy.QODO_LABEL}),
+                ],
+            ]
+        return [
+            {"statuses": [dict(STATUS, description=f"Qodo reviewed; started={review_start}", target_url=target_url)]}
+        ]
+
+    commands = []
+
+    def gh(*args: str) -> str:
+        if args[:2] == ("pr", "view"):
+            return json.dumps({"autoMergeRequest": {"mergeMethod": "SQUASH"}})
+        commands.append(args[5:])
+        return ""
+
+    monkeypatch.setattr(policy.review, "github", github)
+    monkeypatch.setattr(policy.review, "gh", gh)
+    policy.reconcile(REPO, 123, "controller")
+    assert commands == [(expected, "--squash", "--match-head-commit", HEAD) if expected == "--auto" else (expected,)]
 
 
 @pytest.mark.parametrize("label_removed", [False, True])

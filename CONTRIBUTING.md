@@ -330,6 +330,7 @@ time.
 - All merges require `qodo-reviewed` for the current commit. The check passes when Qodo finishes
   and its findings are available. A code owner assesses any open findings before approving.
 - Automatic squash merging into `main` also requires a fresh `Qodo approved` label applied by Qodo.
+  After changing the target branch, request a fresh Qodo review of the PR before auto-merge can arm.
   Without it, a maintainer can merge manually once required checks and reviews pass. Integration
   branches keep the stack-parent merge method above and still require `qodo-reviewed`.
   See the [maintainer guide](.github/auto-merge.md) for setup and recovery.
