@@ -78,6 +78,7 @@ def test_a_listing_over_budget_keeps_the_leading_records_that_fit_and_counts_the
     kept = shaped["records"]
     assert 1 < len(kept) < len(books)
     assert kept == books[: len(kept)], "the leading records, whole and in order"
+    assert len(render({**shaped, "records": books[: len(kept) + 1]})) > 3_000, "one more would not have fit"
     assert shaped["record_count"] == 200
     assert shaped["truncated"] is True
     assert f"{200 - len(kept)} of 200" in shaped["note"] and "fetch_raw" in shaped["note"]
