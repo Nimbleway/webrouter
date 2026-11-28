@@ -21,3 +21,13 @@ def test_record_hash_changes_with_its_fields():
     again = export(builtin_catalog())["vendors"][0]
     assert first["hash"] == again["hash"]
     assert first["hash"] != export(builtin_catalog())["vendors"][1]["hash"]
+
+
+def test_oauth_label_follows_the_grant():
+    vendors = {vendor["slug"]: vendor for vendor in export(builtin_catalog())["vendors"]}
+    assert vendors["finra"]["auth"] == "OAuth client credentials"
+
+
+def test_sample_uses_documented_examples_when_no_input_is_required():
+    adyntel = next(vendor for vendor in export(builtin_catalog())["vendors"] if vendor["slug"] == "adyntel")
+    assert '"company_domain": "nike.com"' in adyntel["code_sample"]

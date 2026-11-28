@@ -32,7 +32,7 @@ ENV_CLOSE = "# --- /Data APIs ---"
 def auth_label(vendor: Vendor) -> str:
     """How a vendor authenticates, in a few words: "key in header", "OAuth refresh token", "none"."""
     if vendor.auth.oauth2 is not None:
-        return "OAuth refresh token"
+        return "OAuth client credentials" if vendor.auth.oauth2.grant == "client_credentials" else "OAuth refresh token"
     if vendor.auth.basic is not None:
         return "HTTP Basic"
     if not vendor.auth.credentials:

@@ -60,7 +60,11 @@ def endpoints_html(vendor: Vendor) -> str:
 
 
 def code_sample(vendor: Vendor) -> str:
-    """A Python call of the vendor's first endpoint, with each required input's documented example."""
+    """A Python call of the vendor's first endpoint, with each required input's documented example.
+
+    When no input is required (an endpoint that takes one of several, say), the inputs that have a
+    documented example stand in, so the sample still names a target.
+    """
     if not vendor.endpoints:
         return ""
     endpoint = vendor.endpoints[0]
@@ -69,6 +73,8 @@ def code_sample(vendor: Vendor) -> str:
         for name, param in endpoint.params.items()
         if param.required
     }
+    if not args:
+        args = {name: param.example for name, param in endpoint.params.items() if param.example is not None}
     body = json.dumps(args, ensure_ascii=False)
     return (
         "from web_router import WebRouter\n\n"
