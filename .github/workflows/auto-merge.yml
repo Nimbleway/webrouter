@@ -33,7 +33,11 @@ jobs:
           private-key: ${{ secrets.WEBROUTER_AUTOMERGE_APP_PRIVATE_KEY }}
           permission-contents: write
           permission-pull-requests: write
-      - run: gh pr merge "$PR" --auto --squash --match-head-commit "$HEAD"
+      # The event may be stale by now: arm only if the PR still qualifies.
+      - run: |
+          gh pr view "$PR" --json baseRefName,isDraft,labels --jq '.baseRefName == "main"
+            and (.isDraft | not) and any(.labels[]; .name == "Qodo approved")' | grep -qx true || exit 0
+          gh pr merge "$PR" --auto --squash --match-head-commit "$HEAD"
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           HEAD: ${{ github.event.pull_request.head.sha }}
