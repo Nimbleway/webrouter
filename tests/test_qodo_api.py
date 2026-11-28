@@ -60,31 +60,31 @@ def test_non_success_operation_states_never_return_results(transport: Mock, stat
         api.read_review(URL, 30)
 
 
-@pytest.mark.parametrize(
-    "location",
-    [
-        "https://example.com/v2/tools/operations/op-1",
-        "http://sdk.qodo.ai/v2/tools/operations/op-1",
-        "/v2/tools/operations/other",
-        "/v1/tools/operations/op-1",
-        "/v2/tools/operations/op-1?extra=1",
-    ],
-)
-def test_operation_location_cannot_leak_the_key_or_change_identity(transport: Mock, location: str) -> None:
-    transport.return_value = Response(202, {"operation_id": "op-1"}, {"Location": location})
-    with pytest.raises(RuntimeError, match="unexpected operation URL"):
+def test_operation_location_cannot_leak_the_key_or_change_identity(transport: Mock) -> None:
+    transport.side_effect = [
+        Response(202, {"operation_id": "op-1"}, {"Location": "https://example.com/v2/tools/operations/other"}),
+        Response(payload={"status": "completed", "result": RESULT}),
+    ]
+    assert api.read_review(URL, 30) == RESULT
+    assert transport.call_args.args[0].full_url == api.API + "/operations/op-1"
+
+
+def test_operation_id_cannot_change_the_poll_path(transport: Mock) -> None:
+    transport.return_value = Response(202, {"operation_id": "../other"})
+    with pytest.raises(RuntimeError, match="no valid operation identity"):
         api.read_review(URL, 30)
     assert transport.call_count == 1
 
 
-def test_retry_after_and_poll_rate_limits_are_respected(transport: Mock) -> None:
+@pytest.mark.parametrize("retry_after,elapsed", [("4", 7), ("Wed, 01 Jan 2020 00:00:00 GMT", 4)])
+def test_retry_after_and_poll_rate_limits_are_respected(transport: Mock, retry_after: str, elapsed: int) -> None:
     transport.side_effect = [
         Response(202, {"operation_id": "op-1"}, {"Retry-After": "3"}),
-        HTTPError(api.API + "/operations/op-1", 429, "limited", {"Retry-After": "4"}, None),
+        HTTPError(api.API + "/operations/op-1", 429, "limited", {"Retry-After": retry_after}, None),
         Response(payload={"status": "completed", "result": RESULT}),
     ]
     assert api.read_review(URL, 30) == RESULT
-    assert api.time.monotonic() == 7
+    assert api.time.monotonic() == elapsed
 
 
 def test_an_invoke_rate_limit_is_not_reposted(transport: Mock) -> None:

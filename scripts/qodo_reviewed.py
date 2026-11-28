@@ -17,25 +17,29 @@ ATTEMPTS = 12
 RETRY_SECONDS = 10
 
 
-def review_completed(payload: object, pr_url: str, head: str) -> bool:
-    """Require complete results for this pull request and revision, regardless of findings."""
+def completed_review_start(payload: object, pr_url: str, head: str) -> str | None:
+    """Return the review start only with complete evidence for this PR and commit."""
     if not isinstance(payload, dict) or payload.get("pr_url") != pr_url or payload.get("error"):
-        return False
+        return None
     session = payload.get("review_session")
-    return (
+    if not isinstance(session, dict):
+        return None
+    started_at = session.get("started_at")
+    if (
         payload.get("qar_operation_result_truncated", False) is False
         and isinstance(payload.get("findings"), list)
         and type(payload.get("finding_count")) is int
         and payload.get("finding_count") == len(payload["findings"])
         and all(isinstance(finding, dict) for finding in payload["findings"])
-        and isinstance(session, dict)
         and session.get("status") == "completed"
         and session.get("review_complete") is True
         and session.get("commit_sha") == head
         and type(session.get("run_id")) is int
         and session["run_id"] > 0
-        and parse_utc_time(session.get("started_at")) is not None
-    )
+        and parse_utc_time(started_at) is not None
+    ):
+        return started_at
+    return None
 
 
 def parse_utc_time(value: object) -> datetime | None:
@@ -65,14 +69,10 @@ def publish(head: str, state: str, description: str, url: str) -> None:
         f"repos/{REPOSITORY}/statuses/{head}",
         "--method",
         "POST",
-        "-f",
-        f"state={state}",
-        "-f",
-        f"context={CONTEXT}",
-        "-f",
-        f"description={description}",
-        "-f",
-        f"target_url={url}",
+        f"--raw-field=state={state}",
+        f"--raw-field=context={CONTEXT}",
+        f"--raw-field=description={description}",
+        f"--raw-field=target_url={url}",
     )
 
 
@@ -92,8 +92,7 @@ def reconcile(pr: int) -> None:
             live = github(path)
             if live["state"] != "open" or live["head"]["sha"] != head:
                 return
-            if review_completed(payload, pr_url, head):
-                started = payload["review_session"]["started_at"]
+            if started := completed_review_start(payload, pr_url, head):
                 publish(head, "success", f"Qodo reviewed; started={started}", pr_url)
                 return
             if attempt + 1 < ATTEMPTS:

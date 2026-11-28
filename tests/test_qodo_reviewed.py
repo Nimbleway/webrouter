@@ -6,7 +6,7 @@ from unittest.mock import Mock
 import pytest
 
 from scripts import qodo_reviewed as gate
-from scripts.qodo_reviewed import review_completed
+from scripts.qodo_reviewed import completed_review_start
 
 HEAD = "a" * 40
 URL = "https://github.com/Nimbleway/webrouter/pull/123"
@@ -28,7 +28,7 @@ def evidence() -> dict:
 
 
 def test_completed_review_with_open_findings_is_reviewed() -> None:
-    assert review_completed(evidence(), URL, HEAD)
+    assert completed_review_start(evidence(), URL, HEAD) == "2026-11-27T12:00:00Z"
 
 
 @pytest.mark.parametrize(
@@ -51,7 +51,7 @@ def test_completed_review_with_open_findings_is_reviewed() -> None:
 def test_incomplete_stale_and_failed_sessions_cannot_pass(field: str, value: object) -> None:
     payload = evidence()
     payload["review_session"][field] = value
-    assert not review_completed(payload, URL, HEAD)
+    assert completed_review_start(payload, URL, HEAD) is None
 
 
 @pytest.mark.parametrize(
@@ -67,14 +67,14 @@ def test_incomplete_stale_and_failed_sessions_cannot_pass(field: str, value: obj
 def test_missing_or_unusable_results_cannot_pass(changes: dict) -> None:
     payload = deepcopy(evidence())
     payload.update(changes)
-    assert not review_completed(payload, URL, HEAD)
+    assert completed_review_start(payload, URL, HEAD) is None
 
 
 @pytest.mark.parametrize("changes", [{"finding_count": 2}, {"finding_count": True}, {"findings": [None]}])
 def test_incomplete_finding_inventory_cannot_pass(changes: dict) -> None:
     payload = evidence()
     payload.update(changes)
-    assert not review_completed(payload, URL, HEAD)
+    assert completed_review_start(payload, URL, HEAD) is None
 
 
 @pytest.fixture

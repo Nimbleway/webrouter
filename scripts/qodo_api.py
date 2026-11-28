@@ -5,11 +5,11 @@ from __future__ import annotations
 import json
 import math
 import os
+import re
 import time
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 from urllib.error import HTTPError, URLError
-from urllib.parse import quote, urljoin, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 API = "https://sdk.qodo.ai/v2/tools"
@@ -51,10 +51,11 @@ def _request(url: str, key: str, deadline: float, arguments: dict | None = None)
             payload = _decode(res.read(MAX_BODY_BYTES + 1))
             if time.monotonic() >= deadline:
                 raise TimeoutError("Qodo read deadline exceeded")
-            return res.status, payload, dict(res.headers)
+            return res.status, payload, {name.lower(): value for name, value in res.headers.items()}
     except HTTPError as error:
+        error.close()
         if error.code == 429:
-            return 429, {}, dict(error.headers)
+            return 429, {}, {name.lower(): value for name, value in error.headers.items()}
         raise RuntimeError(f"Qodo HTTP request failed ({error.code})") from None
     except (URLError, OSError, ValueError):
         # Transport exceptions and response bodies may contain sensitive information.
@@ -68,25 +69,15 @@ def _result(payload: dict) -> dict:
     return result
 
 
-def _operation_url(operation_id: object, location: str | None) -> str:
-    if not isinstance(operation_id, str) or not operation_id or len(operation_id) > 256:
-        raise RuntimeError("Qodo returned no valid operation identity")
-    expected = f"{API}/operations/{quote(operation_id, safe='')}"
-    candidate = urljoin(f"{API}/", location) if location else expected
-    if urlsplit(candidate) != urlsplit(expected):
-        raise RuntimeError("Qodo returned an unexpected operation URL")
-    return candidate
-
-
 def _pause(headers: dict, payload: dict, deadline: float) -> None:
-    retry = next((value for name, value in headers.items() if name.lower() == "retry-after"), None)
+    retry = headers.get("retry-after")
     delay = payload.get("poll_interval", 2)
     if retry is not None:
         try:
             delay = float(retry)
         except ValueError:
             try:
-                delay = (parsedate_to_datetime(retry) - datetime.now(UTC)).total_seconds()
+                delay = max(0, (parsedate_to_datetime(retry) - datetime.now(UTC)).total_seconds())
             except (ValueError, TypeError, OverflowError):
                 raise RuntimeError("Qodo returned an invalid retry delay") from None
     if type(delay) not in (int, float) or not math.isfinite(delay) or delay < 0:
@@ -107,8 +98,11 @@ def read_review(pr_url: str, deadline: float) -> dict:
         return _result(payload)
     if code != 202:
         raise RuntimeError("Qodo did not accept the review read")
-    location = next((value for name, value in headers.items() if name.lower() == "location"), None)
-    operation_url = _operation_url(payload.get("operation_id"), location)
+    operation_id = payload.get("operation_id")
+    if not isinstance(operation_id, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,256}", operation_id):
+        raise RuntimeError("Qodo returned no valid operation identity")
+    # Use the canonical operation path so server-supplied URLs never receive the key.
+    operation_url = f"{API}/operations/{operation_id}"
     while True:
         _pause(headers, payload, deadline)
         code, payload, headers = _request(operation_url, key, deadline)
