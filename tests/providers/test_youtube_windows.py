@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 
+from tests.youtube_process_helpers import await_started
 from web_router.providers.youtube_process import arun_captions, run_captions
 
 win32api = pytest.importorskip("win32api", reason="native Windows process tests")
@@ -68,9 +69,7 @@ async def test_async_download_stops_the_actual_helper(tmp_path: Path, cancel: bo
     started = time.monotonic()
     task = asyncio.create_task(arun_captions(args, 3 if cancel else 0.5))
     if cancel:
-        async with asyncio.timeout(2):
-            while not (tmp_path / "child").exists():
-                await asyncio.sleep(0.01)
+        await await_started(tmp_path / "child")
         task.cancel()
     with pytest.raises(asyncio.CancelledError if cancel else subprocess.TimeoutExpired):
         await task
