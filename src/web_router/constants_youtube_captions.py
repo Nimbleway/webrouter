@@ -64,3 +64,16 @@ CAPTIONS_SEGMENTS = "segs"
 CAPTIONS_TEXT = "utf8"
 CAPTIONS_VIDEO_QUERY = "v"
 CAPTIONS_SCHEMES = frozenset({"http", "https"})
+
+CAPTIONS_OUTPUT_TEMPLATE = f"{CAPTIONS_FILENAME}.%(ext)s"
+CAPTIONS_TRACK_TEMPLATE = f"{CAPTIONS_FILENAME}.{{language}}.{CAPTIONS_FORMAT}"
+CAPTIONS_SUBTITLE_ARGS = (
+    "--sub-format",
+    CAPTIONS_FORMAT,
+    "--sub-langs",
+    "^{language}$",
+    "-o",
+    "{output}",
+    "--",
+    "{url}",
+)

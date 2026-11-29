@@ -15,16 +15,17 @@ from web_router.constants_youtube_captions import (
     CAPTIONS_ARGS,
     CAPTIONS_DEFAULT_LANGUAGE,
     CAPTIONS_EXECUTABLE,
-    CAPTIONS_FILENAME,
-    CAPTIONS_FORMAT,
     CAPTIONS_HOSTS,
     CAPTIONS_LANGUAGE,
     CAPTIONS_LANGUAGE_TAG,
     CAPTIONS_MAX_BYTES,
+    CAPTIONS_OUTPUT_TEMPLATE,
     CAPTIONS_SCHEMES,
     CAPTIONS_SHORT_HOST,
     CAPTIONS_SHORT_PATHS,
+    CAPTIONS_SUBTITLE_ARGS,
     CAPTIONS_TIMEOUT,
+    CAPTIONS_TRACK_TEMPLATE,
     CAPTIONS_VIDEO_ID,
     CAPTIONS_VIDEO_QUERY,
     CAPTIONS_VIDEO_URL,
@@ -101,19 +102,13 @@ class YouTubeCaptionsExtractProvider(ExtractProvider):
         if executable is None:
             raise ConfigurationError(MSG_CAPTIONS_INSTALL)
         language = str(request.provider_options.get(CAPTIONS_LANGUAGE, CAPTIONS_DEFAULT_LANGUAGE))
-        command = [
-            executable,
-            *CAPTIONS_ARGS,
-            "--sub-format",
-            CAPTIONS_FORMAT,
-            "--sub-langs",
-            f"^{re.escape(language)}$",
-            "-o",
-            str(directory / f"{CAPTIONS_FILENAME}.%(ext)s"),
-            "--",
-            CAPTIONS_VIDEO_URL.format(video_id=video_id),
-        ]
-        return command, directory / f"{CAPTIONS_FILENAME}.{language}.{CAPTIONS_FORMAT}", language
+        fields = {
+            "language": re.escape(language),
+            "output": str(directory / CAPTIONS_OUTPUT_TEMPLATE),
+            "url": CAPTIONS_VIDEO_URL.format(video_id=video_id),
+        }
+        command = [executable, *CAPTIONS_ARGS, *(argument.format(**fields) for argument in CAPTIONS_SUBTITLE_ARGS)]
+        return command, directory / CAPTIONS_TRACK_TEMPLATE.format(language=language), language
 
     def _timeout(self, wait: float, exc: BaseException) -> DeadlineExceededError | ProviderError:
         deadline = current_deadline()
