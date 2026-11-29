@@ -35,9 +35,7 @@ def run_captions(
         try:
             while process.poll() is None:
                 check_output(stdout, stderr, directory)
-                left = deadline - time.monotonic()
-                if left <= 0:
-                    raise subprocess.TimeoutExpired(command, timeout)
+                left = _time_left(deadline, command, timeout)
                 time.sleep(min(CAPTIONS_OUTPUT_POLL, left))
         finally:
             _kill_tree(process.pid)
@@ -70,9 +68,7 @@ async def arun_captions(
         try:
             while process.returncode is None:
                 check_output(stdout, stderr, directory)
-                left = deadline - time.monotonic()
-                if left <= 0:
-                    raise subprocess.TimeoutExpired(command, timeout)
+                left = _time_left(deadline, command, timeout)
                 await asyncio.sleep(min(CAPTIONS_OUTPUT_POLL, left))
         finally:
             _kill_tree(process.pid)
@@ -82,6 +78,13 @@ async def arun_captions(
             await process.wait()
         check_output(stdout, stderr, directory)
         return subprocess.CompletedProcess(command, process.returncode or 0, read_output(stdout), read_output(stderr))
+
+
+def _time_left(deadline: float, command: list[str], timeout: float) -> float:
+    left = deadline - time.monotonic()
+    if left <= 0:
+        raise subprocess.TimeoutExpired(command, timeout)
+    return left
 
 
 def _kill_tree(pid: int) -> None:
