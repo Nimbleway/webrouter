@@ -96,12 +96,13 @@ jobs:
             echo 'run=true' >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          # Run for the caption code and its tests, for an edited line in ci.yml that names
-          # captions or YouTube, and for a pywin32 change in the dependency files.
+          # Run for the caption code and its tests, for the registry that decides whether a base
+          # install imports it, for an edit to these two jobs, and for a pywin32 dependency change.
+          jobs() { git show "$1:.github/workflows/ci.yml" 2>/dev/null | awk '/^  [a-z]/ { keep = /^  (caption-changes|windows-captions):/ } keep'; }
           run=false
-          if ! git diff --quiet "$BASE" HEAD -- 'src/web_router/providers/youtube_*.py' src/web_router/constants_youtube_captions.py 'tests/providers/test_youtube_*.py' tests/youtube_process_helpers.py; then
+          if ! git diff --quiet "$BASE" HEAD -- 'src/web_router/providers/youtube_*.py' src/web_router/constants_youtube_captions.py 'tests/providers/test_youtube_*.py' tests/youtube_process_helpers.py src/web_router/registry.py src/web_router/registry_configured.py; then
             run=true
-          elif git diff -U0 "$BASE" HEAD -- .github/workflows/ci.yml | grep -qiE '^[-+].*(caption|youtube)'; then
+          elif [ "$(jobs "$BASE")" != "$(jobs HEAD)" ]; then
             run=true
           elif git diff -U0 "$BASE" HEAD -- pyproject.toml uv.lock requirements.txt requirements-dev.txt | grep -qiE '^[-+].*pywin32'; then
             run=true
