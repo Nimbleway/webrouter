@@ -6,9 +6,10 @@ on:
 
 permissions: {}
 
+# One run at a time per pull request, in order. Without queue: max a newer run replaces a waiting one.
 concurrency:
   group: auto-merge-${{ github.event.pull_request.number }}
-  cancel-in-progress: false
+  queue: max
 
 env:
   GH_REPO: ${{ github.repository }}
@@ -17,7 +18,9 @@ env:
 jobs:
   arm:
     name: Arm when Qodo approves
+    # Off until the AUTO_MERGE_ARMING repository variable is set to "true".
     if: >-
+      vars.AUTO_MERGE_ARMING == 'true' &&
       github.event.action == 'labeled' && github.event.label.name == 'Qodo approved' &&
       github.event.sender.id == 151058649 && github.event.pull_request.base.ref == 'main' &&
       !github.event.pull_request.draft
@@ -49,15 +52,19 @@ jobs:
   disarm:
     name: Disarm on push, label removal, retarget or draft
     if: >-
-      github.event.pull_request.auto_merge && (
       github.event.action == 'synchronize' || github.event.action == 'converted_to_draft' ||
       (github.event.action == 'unlabeled' && github.event.label.name == 'Qodo approved') ||
-      (github.event.action == 'edited' && github.event.changes.base.ref.from != null))
+      (github.event.action == 'edited' && github.event.changes.base.ref.from != null)
     runs-on: ubuntu-latest
     permissions:
       contents: write
       pull-requests: write
     steps:
-      - run: gh pr merge "$PR" --disable-auto
+      # Read the live state: the event may predate an arm that has since completed.
+      - run: |
+          armed=$(gh pr view "$PR" --json autoMergeRequest --jq '.autoMergeRequest != null')
+          if [[ "$armed" == true ]]; then
+            gh pr merge "$PR" --disable-auto
+          fi
         env:
           GH_TOKEN: ${{ github.token }}
