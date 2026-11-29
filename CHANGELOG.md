@@ -15,6 +15,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html); while on
 - The Dockerfile offers a `stdio` build target for MCP clients that start a container per session: `docker build --target stdio .`. The default image still serves HTTP.
 - Apify as a search and extract backend: `apify` search runs Apify Web Search (Google by default, DuckDuckGo through `provider_options`) and `apify` extract runs Apify Web Fetch, both Server Actors called over their server interface under the same `APIFY_TOKEN` as live data. Both join `auto` after its existing members.
 - MCP: `fetch_raw` takes an optional `offset` and `max_chars` and then returns one page of the payload's JSON, with `total_chars` and the `next_offset` to ask for next. A client that cuts long tool results, as Codex CLI 0.167 does at about 10 KiB, can now read a whole payload, such as a finished research run's, a page per call. Without them it returns the whole payload, as before.
+- Oxylabs extract runs on a Web API key alone (`OXYLABS_WEB_API_KEY`, or `web_api_key` in `provider_config`), over the Web API's scrape endpoint. The Web Scraper API username and password still serve when set.
 
 ### Changed
 
@@ -24,6 +25,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html); while on
 - Vendor endpoint search is 8-15x faster: the same 20 queries take 47-71 ms instead of 595-723 ms on one machine. Endpoint text is tokenized once into the catalog instead of on every query; results, their order and their scores are unchanged.
 - WebIQ search sends `include_domains` and `exclude_domains` as WebIQ's `includeSites` and `excludeSites` fields instead of `site:` operators in the query, so the filters no longer reduce relevance or count toward the 1,000-character query limit. Each list takes at most 250 domains.
 - MCP: `research_status` and `browse_status` now wait up to 25 seconds (the same wait as `research` and `browse`, cut to what the budget has left) for the job to finish, and answer the moment it does. Before, each poll answered at once, so a model either polled in a tight loop or spent many turns waiting.
+- `auto` extract now tries Oxylabs when only `OXYLABS_WEB_API_KEY` is set (before, only with the Web Scraper API's username and password), so a key set for live data also serves extracts, on its quota. `OxylabsExtractProvider` now picks between two API classes; its HTTP client is on `.api`.
 
 ### Fixed
 
