@@ -92,7 +92,10 @@ jobs:
             echo 'run=true' >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          git rev-parse --verify "$BASE^{commit}" >/dev/null 2>&1 || BASE=HEAD^
+          if ! git rev-parse --verify "$BASE^{commit}" >/dev/null 2>&1; then
+            echo 'run=true' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           if git diff --quiet "$BASE" HEAD -- 'src/web_router/providers/youtube_*.py' src/web_router/constants_youtube_captions.py 'tests/providers/test_youtube_*.py' tests/youtube_process_helpers.py src/web_router/registry.py src/web_router/registry_configured.py src/web_router/constants.py src/web_router/constants_benchmark.py src/web_router/types.py .github/workflows/ci.yml pyproject.toml uv.lock requirements.txt requirements-dev.txt; then
             echo 'run=false' >> "$GITHUB_OUTPUT"
           else
