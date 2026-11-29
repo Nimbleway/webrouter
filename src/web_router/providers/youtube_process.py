@@ -14,14 +14,15 @@ from tempfile import TemporaryFile
 from web_router.constants_youtube_captions import CAPTIONS_OUTPUT_POLL
 from web_router.providers.youtube_output import check_output, read_output
 
+if os.name == "nt":
+    from web_router.providers.youtube_windows import WindowsDownload
+
 
 def run_captions(
     command: list[str], timeout: float, directory: Path | None = None
 ) -> subprocess.CompletedProcess[bytes]:
     """Collect one download, stopping its helpers before returning or raising."""
     if os.name == "nt":
-        from web_router.providers.youtube_windows import WindowsDownload
-
         return WindowsDownload().run(command, timeout, directory)
     with (
         TemporaryFile() as stdout,
@@ -52,8 +53,6 @@ async def arun_captions(
 ) -> subprocess.CompletedProcess[bytes]:
     """Collect one async download, including cleanup when its caller cancels."""
     if os.name == "nt":
-        from web_router.providers.youtube_windows import WindowsDownload
-
         download = WindowsDownload()
         task = asyncio.create_task(asyncio.to_thread(download.run, command, timeout, directory))
         try:
