@@ -39,7 +39,8 @@ def catalogue(router: WebRouter, provider: str) -> str | None:
     """Page through the catalogue and pick the first source that can be run.
 
     A catalogue can hold thousands, so this reads one page of it rather than
-    the whole thing; `total` says how far the rest goes.
+    the whole thing; `total` says how far the rest goes. Only Nimble marks
+    which sources are published, so elsewhere this takes the first one listed.
     """
     page = router.live_data_sources(provider=provider, limit=20)
     print(f"{page.provider} holds {page.total} sources; the first {len(page)}:")
@@ -47,7 +48,7 @@ def catalogue(router: WebRouter, provider: str) -> str | None:
         state = "published" if template.published else "no published version"
         print(f"  - {template.name:<45} {template.domain or '-':<30} {state}")
 
-    runnable = [template for template in page.sources if template.published]
+    runnable = [template for template in page.sources if template.published or provider != RUNS_ON]
     return runnable[0].name if runnable else None
 
 
