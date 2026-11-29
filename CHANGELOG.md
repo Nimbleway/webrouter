@@ -16,6 +16,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html); while on
 - Apify as a search and extract backend: `apify` search runs Apify Web Search (Google by default, DuckDuckGo through `provider_options`) and `apify` extract runs Apify Web Fetch, both Server Actors called over their server interface under the same `APIFY_TOKEN` as live data. Both join `auto` after its existing members.
 - MCP: `fetch_raw` takes an optional `offset` and `max_chars` and then returns one page of the payload's JSON, with `total_chars` and the `next_offset` to ask for next. A client that cuts long tool results, as Codex CLI 0.167 does at about 10 KiB, can now read a whole payload, such as a finished research run's, a page per call. Without them it returns the whole payload, as before.
 - Oxylabs extract runs on a Web API key alone (`OXYLABS_WEB_API_KEY`, or `web_api_key` in `provider_config`), over the Web API's scrape endpoint. The Web Scraper API username and password still serve when set.
+- Added the opt-in `youtube-captions` extract provider. With yt-dlp installed locally, it returns plain-text captions for public YouTube videos without an API key.
 
 ### Changed
 
