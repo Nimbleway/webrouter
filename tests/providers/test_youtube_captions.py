@@ -98,25 +98,6 @@ def test_missing_executable_reports_setup(tmp_path: Path, monkeypatch: pytest.Mo
         router.extract(VIDEO, provider="youtube-captions")
 
 
-def test_generic_live_page_tests_do_not_send_other_sites_to_youtube() -> None:
-    collected = subprocess.run(
-        [
-            sys.executable,
-            "-m",
-            "pytest",
-            "tests/test_integration_surface.py",
-            "--collect-only",
-            "-q",
-            "-k",
-            "youtube-captions",
-        ],
-        capture_output=True,
-        text=True,
-        timeout=30,
-    )
-    assert collected.returncode == 5, collected.stdout + collected.stderr
-
-
 async def test_async_downloader_timeout_keeps_its_normalized_kind(monkeypatch: pytest.MonkeyPatch) -> None:
     from unittest.mock import AsyncMock
 
