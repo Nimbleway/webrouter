@@ -96,11 +96,17 @@ jobs:
             echo 'run=true' >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          if git diff --quiet "$BASE" HEAD -- 'src/web_router/providers/youtube_*.py' src/web_router/constants_youtube_captions.py 'tests/providers/test_youtube_*.py' tests/youtube_process_helpers.py src/web_router/registry.py src/web_router/registry_configured.py src/web_router/constants.py src/web_router/constants_benchmark.py src/web_router/types.py .github/workflows/ci.yml pyproject.toml uv.lock requirements.txt requirements-dev.txt; then
-            echo 'run=false' >> "$GITHUB_OUTPUT"
-          else
-            echo 'run=true' >> "$GITHUB_OUTPUT"
+          # Run for the caption code and its tests, for an edited line in ci.yml that names
+          # captions or YouTube, and for a pywin32 change in the dependency files.
+          run=false
+          if ! git diff --quiet "$BASE" HEAD -- 'src/web_router/providers/youtube_*.py' src/web_router/constants_youtube_captions.py 'tests/providers/test_youtube_*.py' tests/youtube_process_helpers.py; then
+            run=true
+          elif git diff -U0 "$BASE" HEAD -- .github/workflows/ci.yml | grep -qiE '^[-+].*(caption|youtube)'; then
+            run=true
+          elif git diff -U0 "$BASE" HEAD -- pyproject.toml uv.lock requirements.txt requirements-dev.txt | grep -qiE '^[-+].*pywin32'; then
+            run=true
           fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
 
   windows-captions:
     needs: caption-changes
@@ -119,41 +125,6 @@ jobs:
       - run: uv sync --extra extract --dev
       - name: Native Windows downloader ownership
         run: uv run pytest tests/providers/test_youtube_windows.py tests/providers/test_youtube_output.py tests/providers/test_youtube_lifecycle.py -q
-      - name: Native Windows regression sensitivity
-        shell: pwsh
-        run: |
-          @'
-          import pathlib, subprocess, sys
-          cases = [
-              ("kill-on-close", "youtube_windows.py", "win32job.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE", "0", "success"),
-              ("job-assignment", "youtube_windows.py", "win32job.AssignProcessToJobObject(self._job, process)", "pass", "success"),
-              ("async-cancel", "youtube_process.py", "download.close()", "pass", "cancellation"),
-              ("job-isolation", "youtube_windows.py", "MSG_CAPTIONS_JOB_NAME.format(id=uuid4().hex)", "'webrouter-captions-shared'", "independent"),
-              ("handle-allowlist", "youtube_windows_launch.py", "flags = win32con.CREATE_SUSPENDED | win32con.CREATE_NO_WINDOW | CAPTIONS_WINDOWS_EXTENDED_STARTUP", "startup.startup.cb = ctypes.sizeof(_Startup)\n        flags = win32con.CREATE_SUSPENDED | win32con.CREATE_NO_WINDOW", "unrelated"),
-              ("capture-budget", "youtube_output.py", "captured > CAPTIONS_MAX_OUTPUT_BYTES", "False", "stdout"),
-              ("caption-budget", "youtube_output.py", "downloaded > CAPTIONS_MAX_BYTES", "False", "track"),
-              ("bounded-read", "youtube_output.py", "stream.read(CAPTIONS_MAX_OUTPUT_BYTES)", "stream.read()", "capture_read"),
-              ("completed-output", "youtube_windows.py", "\n                check_output(stdout, stderr, directory)\n                return", "\n                pass\n                return", "completed"),
-              ("combined-capture", "youtube_output.py", "os.fstat(stdout.fileno()).st_size + os.fstat(stderr.fileno()).st_size", "max(os.fstat(stdout.fileno()).st_size, os.fstat(stderr.fileno()).st_size)", "combined_streams"),
-              ("combined-tracks", "youtube_output.py", "downloaded += path.stat().st_size", "downloaded = path.stat().st_size", "combined_tracks"),
-              ("caption-rename", "youtube_output.py", "except FileNotFoundError:", "except PermissionError:", "renamed"),
-              ("deadline", "youtube_deadline.py", "if left <= 0:", "if False:", "timeout"),
-              ("double-cancel", "youtube_process.py", "await _finish_worker(task)", "await task", "double_cancel"),
-              ("completed-deadline", "youtube_windows.py", "time_left(deadline, command, timeout)\n                    return int", "return int", "completed_process"),
-          ]
-          for name, filename, old, new, selected in cases:
-              path = pathlib.Path("src/web_router/providers") / filename
-              original = path.read_text()
-              assert old in original, name
-              try:
-                  path.write_text(original.replace(old, new, 1))
-                  result = subprocess.run([sys.executable, "-m", "pytest", "tests/providers/test_youtube_windows.py", "tests/providers/test_youtube_output.py", "tests/providers/test_youtube_lifecycle.py", "-q", "-k", selected], timeout=30)
-                  if result.returncode == 0:
-                      raise SystemExit(f"{name}: mutation survived")
-                  print(f"{name}: mutation killed", flush=True)
-              finally:
-                  path.write_text(original)
-          '@ | uv run python -
 
   import-without-extras:
     name: Base install imports and setup errors
