@@ -89,8 +89,9 @@ from web_router.live_data_compat import TemplateMethods
 from web_router.modes import ModeDeclarations
 from web_router.providers._credential import _CredentialMixin
 from web_router.providers._deadline import _DeadlineMixin, _is_timeout, _job_window, current_deadline
-from web_router.providers._error_pages import left_out, named_failures, split_error_pages
+from web_router.providers._error_pages import named_failures, split_error_pages
 from web_router.providers._exhausted import nothing_returned
+from web_router.providers._left_out import left_out
 from web_router.providers._page import AsyncPage, SyncPage
 from web_router.routing.metered import collected_cost
 from web_router.types import (
@@ -400,12 +401,11 @@ class _Collected:
         self.answers.append(response)
         response = named_failures(response, urls)
         documents, error_pages = split_error_pages(response.documents, urls, [f.url for f in response.failures])
+        failures = [*response.failures, *error_pages, *left_out(response, urls)]
+
         self.documents.extend(documents)
-        self.failures.extend([*response.failures, *error_pages])
-        self.reported += len(response.failures) + len(error_pages)
-        dropped = left_out(response, urls)
-        self.failures.extend(dropped)
-        self.reported += len(dropped)
+        self.failures.extend(failures)
+        self.reported += len(failures)
 
     def fail(self, urls: list[str], error: ProviderError | DeadlineExceededError) -> None:
         """Record a call that raised as a failure against each URL it carried."""
