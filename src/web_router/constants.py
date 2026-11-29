@@ -772,9 +772,11 @@ that row is timed out, the others are unaffected.
 """
 
 BENCHMARK_EXCLUDED: frozenset[str] = DELEGATING_PROVIDERS
-"""Delegating backends whose comparison rows would only repeat another provider."""
-BENCHMARK_EXTRACT_EXCLUDED: frozenset[str] = BENCHMARK_EXCLUDED | {Provider.YOUTUBE_CAPTIONS.value}
-"""The generic page comparison also excludes URL-specific extractors."""
+"""Configured backends left out of the default comparison.
+
+``auto`` and ``max`` delegate to the others, so a row for either would repeat
+one of theirs under a name that says nothing about who answered.
+"""
 
 # --- Evals ------------------------------------------------------------------
 # Accuracy on top of the benchmark: a dataset of questions with gold answers,
@@ -3522,24 +3524,6 @@ MCP_REDACT_URL_SESSION_WORDS: frozenset[str] = frozenset({"devtools", "cdp", "li
 What catches ``http://127.0.0.1:9222/devtools/browser/...`` quoted in an
 agent's note, where there is no key to go by.
 """
-
-MCP_REDACT_QUERY_PARAMS: frozenset[str] = frozenset(
-    {
-        "token",
-        "apikey",
-        "xapikey",
-        "signingkey",
-        "jwt",
-        "key",
-        "auth",
-        "accesstoken",
-        "authtoken",
-        "sessiontoken",
-        "signature",
-        "sig",
-    }
-)
-"""Query parameters, lowercased with ``_`` and ``-`` removed, that carry a credential inside a URL."""
 
 MCP_REDACT_SECRET_KEY_SUFFIXES: tuple[str, ...] = (
     "token",

@@ -10,13 +10,13 @@ from web_router._environment import environment
 from web_router.client_requests import build_extract_request, build_search_request
 from web_router.constants import (
     BENCHMARK_EXCLUDED,
-    BENCHMARK_EXTRACT_EXCLUDED,
     BENCHMARK_EXTRACT_TIMEOUT,
     BENCHMARK_TIMEOUT,
     EVALS_CONCURRENCY,
     MSG_BENCHMARK_EXTRACT_NO_PROVIDERS,
     MSG_BENCHMARK_NO_PROVIDERS,
 )
+from web_router.constants_benchmark import BENCHMARK_EXTRACT_EXCLUDED
 from web_router.evals.datasets import Dataset
 from web_router.evals.judge import Judge
 from web_router.evals.types import EvaluationReport
