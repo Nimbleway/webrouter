@@ -1,9 +1,4 @@
-"""``benchmark()``, ``benchmark_extract()`` and ``evaluate()`` on the routers, kept apart from ``client.py``.
-
-:class:`~web_router.WebRouter` and :class:`~web_router.AsyncWebRouter` take these as
-mixins, so ``router.benchmark``, ``router.benchmark_extract`` and ``router.evaluate``
-are where they always were.
-"""
+"""``benchmark()``, ``benchmark_extract()`` and ``evaluate()`` mixins for both routers."""
 
 from __future__ import annotations
 

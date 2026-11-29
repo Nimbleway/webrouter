@@ -124,24 +124,18 @@ class _BaseRouter(RouterSetup, _VendorLookup, _HandleTracking[_HandleT]):
         """
         Args:
             provider: Name of the default provider, e.g. ``"nimble"`` or :attr:`Provider.NIMBLE`; omit it for ``auto``.
-            provider_config: Constructor kwargs per provider, keyed by provider name: ``{"tavily": {"api_key": ...}}``.
-                The only place credentials are passed explicitly; the rest come from the environment, unless off below.
-            use_environment: ``False`` reads no backend key or setting from the environment: ``auto`` chains only the
-                backends keyed in ``provider_config`` and the keyless ones, which run keyless. ``call_data_api``'s
-                vendor credentials are apart: see ``data_api_credentials``.
-            router, route_tools, fail_on_router_error: a router that orders ``auto``'s backends, the tools that
-                ask it (the router's own ``route_tools``, else all five) and if its failure raises (experimental):
-                none unless set, so ``plan()`` and ``run()`` search; ``"data-driven"`` names the built-in table router
-                (:mod:`web_router.routing.data_driven`). A name builds a registered router from ``router_config``,
-                closed with this one (:mod:`web_router.routing.registry`).
-                ``route_modes=True`` shows it a candidate per vendor mode too (the router's own, else no).
-                ``url_policy="public_only"`` refuses private hosts in a plan's or a router's URLs (experimental).
+            provider_config: Explicit backend kwargs by name: ``{"tavily": {"api_key": ...}}``.
+            use_environment: ``False`` takes backend keys/settings only from code; keyless members stay keyless.
+            router, route_tools, fail_on_router_error: An experimental router ordering ``auto``, its tools
+                (the router's own, else all five), and whether its failure raises. Unset, ``plan()``/``run()`` search.
+                ``"data-driven"`` names the built-in table router (:mod:`web_router.routing.data_driven`);
+                other names use ``router_config`` via :mod:`web_router.routing.registry`, closed with this router.
+                ``route_modes=True`` adds vendor modes (default: router's, else off); ``url_policy="public_only"``
+                refuses private hosts in plan/router URLs (experimental).
             data_api_credentials: for :meth:`call_data_api`, read before the environment; once ``vendor_credentials``.
-            max_concurrency: the most vendor calls this router has in flight at once, across every search,
-                extract and answer it serves (per event loop on the async router); ``None`` caps nothing. A call
-                waits for a slot within its own ``timeout`` -- see :mod:`web_router.providers._runtime`.
-            hop_timeout, timeout_cooldown: an ``auto`` hop's cap (half the time left unless set; ``False`` for none),
-                and a cooldown after timeouts in a row -- see :mod:`web_router.providers._hop`.
+            max_concurrency: Concurrent search/extract/answer vendor calls (per async loop); ``None`` caps nothing.
+                Waiting uses the call's ``timeout`` -- see :mod:`web_router.providers._runtime`.
+            hop_timeout, timeout_cooldown: Hop cap and repeated-timeout cooldown; see :mod:`web_router.providers._hop`.
         """
         self.use_environment = use_environment
         self._runtime = Runtime.capped(max_concurrency, hop_timeout, timeout_cooldown)

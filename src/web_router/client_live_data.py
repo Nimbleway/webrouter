@@ -10,11 +10,9 @@ searches every configured backend at once, and each source it returns names
 its own, so :meth:`live_data` and :meth:`live_data_source` take that source
 whole: the caller never names the vendor. See :mod:`web_router.live_data_any`.
 
-These were ``templates``, ``template`` and ``run_template``; the old names
-still work, with a :class:`DeprecationWarning`, until they are removed.
+The old ``templates``, ``template`` and ``run_template`` names still work with a :class:`DeprecationWarning`.
 
-:class:`~web_router.WebRouter` and :class:`~web_router.AsyncWebRouter` take these
-as mixins, so the methods sit beside ``search`` and ``extract``.
+Both routers take these mixins beside ``search`` and ``extract``.
 """
 
 from __future__ import annotations

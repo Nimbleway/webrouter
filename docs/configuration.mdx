@@ -168,11 +168,22 @@ That router reads no backend key or setting from the environment:
   a router named with `router=`. Pass them in `provider_config` or `router_config`.
 
 The switch belongs to the router: another router in the same process, and
-`configured_providers()`, still read the environment. It covers backend keys
-and settings, not AgentCore's AWS credential (botocore resolves it), `CHROME_PATH`
-or `OBSCURA_PATH`, a vendor SDK's own non-key variables such as a proxy, or
-`call_data_api`'s vendor credentials, which `data_api_credentials` passes in
-code. The default, `use_environment=True`, reads the environment as before.
+`configured_providers()`, still read the environment. The default,
+`use_environment=True`, reads the environment as before. The switch does not cover:
+
+- The `evaluate()` judge's `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` or its SDK's
+  host settings such as `OPENAI_BASE_URL`. Pass `judge=` with an explicitly
+  configured judge to choose its credentials and host.
+- AgentCore's AWS credentials (botocore resolves them) or `AWS_REGION`.
+- Standard HTTP proxy and CA settings such as `HTTP_PROXY`, `HTTPS_PROXY`,
+  `ALL_PROXY`, `SSL_CERT_FILE` and `SSL_CERT_DIR`, or netrc authentication.
+- `CHROME_PATH`, `OBSCURA_PATH`, or a vendor SDK's own non-key variables.
+- `call_data_api`'s vendor credentials, which `data_api_credentials` passes in code.
+- The CLI and MCP server: both build routers with environment reads enabled.
+
+A custom provider honours the switch when it uses the base class's `env_api_key`
+or the shared `resolve_api_key` / `resolve_setting` helpers; reading `os.environ`
+directly bypasses it.
 
 ## Which providers can I actually use?
 
