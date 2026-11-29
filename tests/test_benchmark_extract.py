@@ -15,7 +15,7 @@ from typing import Any
 import pytest
 
 from web_router import AsyncWebRouter, BenchmarkTimeoutError, WebRouter, configured_extract_providers
-from web_router.constants import BENCHMARK_EXCLUDED, EXTRACT_ENV_BY_PROVIDER
+from web_router.constants import BENCHMARK_EXTRACT_EXCLUDED, EXTRACT_ENV_BY_PROVIDER
 from web_router.exceptions import ConfigurationError, ProviderError, UnsupportedFormatError
 from web_router.registry import register_extract_provider, unregister_extract_provider
 from web_router.types import ExtractedDocument, ExtractFailure, ExtractFormat, ExtractRequest, ExtractResponse
@@ -273,7 +273,10 @@ def test_the_default_comparison_is_every_configured_extract_backend_but_the_dele
     )._default_extract_benchmark_providers()
 
     assert {"auto", "max"} <= set(configured_extract_providers()) and not {"auto", "max"} & set(defaults)
-    assert set(defaults) == (set(configured_extract_providers()) - BENCHMARK_EXCLUDED) | {"keyed-here", "oxylabs"}
+    assert set(defaults) == (set(configured_extract_providers()) - BENCHMARK_EXTRACT_EXCLUDED) | {
+        "keyed-here",
+        "oxylabs",
+    }
     assert "brave" not in defaults, "search-only: an extract comparison cannot use it"
     assert "nimble" in defaults and "jina" in defaults, "a key in the environment, and the keyless tier"
     assert defaults == sorted(defaults)

@@ -128,3 +128,13 @@ async def test_async_downloader_timeout_keeps_its_normalized_kind(monkeypatch: p
             await router.extract(VIDEO, provider="youtube-captions")
     assert caught.value.kind == "timeout"
     assert caught.value.__cause__ is failure
+
+
+def test_default_benchmarks_exclude_youtube_but_explicit_benchmarks_work(downloader: None) -> None:
+    assert "youtube-captions" in configured_extract_providers()
+    with WebRouter(provider_config={"youtube-captions": {}}) as router:
+        assert "youtube-captions" not in router._default_extract_benchmark_providers()
+        report = router.benchmark_extract(VIDEO, providers=["youtube-captions"])
+    assert [run.provider for run in report.runs] == ["youtube-captions"]
+    assert report.runs[0].ok
+    assert report.runs[0].response.documents[0].content == "hello world\nhello world\nnext line"

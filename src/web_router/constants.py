@@ -772,11 +772,9 @@ that row is timed out, the others are unaffected.
 """
 
 BENCHMARK_EXCLUDED: frozenset[str] = DELEGATING_PROVIDERS
-"""Configured backends left out of the default comparison.
-
-``auto`` and ``max`` delegate to the others, so a row for either would repeat
-one of theirs under a name that says nothing about who answered.
-"""
+"""Delegating backends whose comparison rows would only repeat another provider."""
+BENCHMARK_EXTRACT_EXCLUDED: frozenset[str] = BENCHMARK_EXCLUDED | {Provider.YOUTUBE_CAPTIONS.value}
+"""The generic page comparison also excludes URL-specific extractors."""
 
 # --- Evals ------------------------------------------------------------------
 # Accuracy on top of the benchmark: a dataset of questions with gold answers,
