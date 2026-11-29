@@ -82,7 +82,7 @@ def no_keys(monkeypatch: pytest.MonkeyPatch) -> None:
 def no_local_extract(monkeypatch: pytest.MonkeyPatch, no_keys: None) -> None:
     """Test an install with no credentials or optional extract executables."""
     monkeypatch.setattr("web_router.providers.obscura.obscura_installed", lambda: False)
-    monkeypatch.setattr("web_router.providers.youtube_captions.captions_installed", lambda: False)
+    monkeypatch.setattr("web_router.providers.youtube_available.captions_installed", lambda: False)
 
 
 @pytest.fixture

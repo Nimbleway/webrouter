@@ -123,3 +123,20 @@ def test_default_benchmarks_exclude_youtube_but_explicit_benchmarks_work(
     assert [run.provider for run in report.runs] == ["youtube-captions"]
     assert report.runs[0].ok
     assert report.runs[0].response.documents[0].content == "hello world\nhello world\nnext line"
+
+
+@pytest.mark.parametrize("output", ["not-json", "null"])
+def test_unreadable_title_is_reported_without_losing_captions(downloader: None, output: str) -> None:
+    command = Path(os.environ["PATH"]) / "yt-dlp"
+    command.write_text(command.read_text().replace('print(json.dumps("Example video"))', f"print({output!r})"))
+    with WebRouter() as router, pytest.warns(RuntimeWarning, match="title metadata"):
+        response = router.extract(VIDEO, provider="youtube-captions")
+    assert response.documents[0].title == ""
+    assert response.documents[0].content == "hello world\nhello world\nnext line"
+
+
+def test_exit_without_stderr_reports_the_exit_code(downloader: None) -> None:
+    command = Path(os.environ["PATH"]) / "yt-dlp"
+    command.write_text(command.read_text().replace("args = sys.argv[1:]", "sys.exit(7)\nargs = sys.argv[1:]"))
+    with WebRouter() as router, pytest.raises(ProviderError, match="exit code 7"):
+        router.extract(VIDEO, provider="youtube-captions")

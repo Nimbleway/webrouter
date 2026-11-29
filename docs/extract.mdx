@@ -292,3 +292,5 @@ Extraction fetches captions only. The original JSON3 events, including their
 timing data, are available in `response.raw`.
 Downloads are stopped when temporary caption files exceed 8 MiB or downloader
 output exceeds 256 KiB. These limits are checked periodically during execution.
+Unreadable video-title metadata emits a `RuntimeWarning` and returns an empty title;
+caption text is still returned.

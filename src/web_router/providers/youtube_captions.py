@@ -6,6 +6,7 @@ import json
 import re
 import shutil
 import subprocess
+import warnings
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any, ClassVar
@@ -28,6 +29,7 @@ from web_router.constants_youtube_captions import (
     CAPTIONS_VIDEO_URL,
     CAPTIONS_WATCH_PATH,
     MSG_CAPTIONS_EMPTY,
+    MSG_CAPTIONS_EXIT_CODE,
     MSG_CAPTIONS_FAILED,
     MSG_CAPTIONS_INSTALL,
     MSG_CAPTIONS_INVALID,
@@ -36,6 +38,7 @@ from web_router.constants_youtube_captions import (
     MSG_CAPTIONS_OPTIONS,
     MSG_CAPTIONS_SIZE,
     MSG_CAPTIONS_TIMEOUT,
+    MSG_CAPTIONS_TITLE,
     MSG_CAPTIONS_URL,
 )
 from web_router.exceptions import ConfigurationError, DeadlineExceededError, ProviderError, UnsupportedParameterError
@@ -123,7 +126,7 @@ class YouTubeCaptionsExtractProvider(ExtractProvider):
         self, url: str, track: Path, language: str, code: int | None, stdout: bytes, stderr: bytes
     ) -> ExtractResponse:
         if code != 0:
-            detail = stderr.decode(errors="replace").strip()[-500:] or f"exit code {code}"
+            detail = stderr.decode(errors="replace").strip()[-500:] or MSG_CAPTIONS_EXIT_CODE.format(code=code)
             raise ProviderError(self.name, MSG_CAPTIONS_FAILED.format(detail=detail))
         if not track.is_file():
             raise ProviderError(self.name, MSG_CAPTIONS_MISSING.format(language=language), kind=ERROR_KIND_NOT_FOUND)
@@ -189,5 +192,8 @@ def _title(stdout: bytes) -> str:
     try:
         title = json.loads(stdout)
     except ValueError:
-        return ""
-    return title if isinstance(title, str) else ""
+        title = None
+    if isinstance(title, str):
+        return title
+    warnings.warn(MSG_CAPTIONS_TITLE, RuntimeWarning, stacklevel=2)
+    return ""

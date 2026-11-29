@@ -55,3 +55,6 @@ CAPTIONS_WINDOWS_HANDLE_LIST = 0x00020002
 CAPTIONS_WINDOWS_EXTENDED_STARTUP = 0x00080000
 MSG_CAPTIONS_JOB_NAME = "webrouter-captions-{id}"
 MSG_CAPTIONS_OUTPUT_SIZE = "caption download exceeded its temporary output limit"
+
+MSG_CAPTIONS_EXIT_CODE = "exit code {code}"
+MSG_CAPTIONS_TITLE = "yt-dlp returned unreadable title metadata; the title is unavailable"
