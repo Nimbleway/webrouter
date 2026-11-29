@@ -28,8 +28,6 @@ from web_router.constants import (
 from web_router.constants_mcp_redact import MCP_REDACT_QUERY_PARAMS
 
 _URL = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*://[^\s\"'<>]+")
-_S3_HOST = re.compile(r"(?:[a-z0-9.-]+\.)?s3(?:[.-][a-z0-9-]+){0,2}\.amazonaws\.com(?:\.cn)?")
-_GCS_HOST = re.compile(r"(?:[a-z0-9.-]+\.)?storage\.googleapis\.com")
 _DEVTOOLS = re.compile(MCP_REDACT_DEVTOOLS_PATTERN)
 _CAMEL_BOUNDARY = re.compile(r"([a-z0-9])([A-Z])|([A-Z]+)([A-Z][a-z])")
 _WORD = re.compile(r"[a-z0-9]+")
@@ -117,7 +115,7 @@ def _key_words(key: str) -> list[str]:
     return _WORD.findall(spaced.lower())
 
 
-def _is_sensitive_url(url: str, *, download_file: bool = False) -> bool:
+def _is_sensitive_url(url: str) -> bool:
     try:
         parts = urlsplit(url)
         userinfo = parts.username or parts.password
@@ -130,21 +128,7 @@ def _is_sensitive_url(url: str, *, download_file: bool = False) -> bool:
     if not MCP_REDACT_URL_SESSION_WORDS.isdisjoint(_WORD.findall(f"{host} {parts.path}".lower())):
         return True
     params = parse_qsl(parts.query, keep_blank_values=True) + parse_qsl(parts.fragment, keep_blank_values=True)
-    signing_fields: set[str] = set()
-    if download_file and parts.scheme == "https" and parts.netloc.lower() == host and not parts.fragment:
-        query = {name.lower() for name, value in params if value}
-        if "x-amz-signature" in query and _S3_HOST.fullmatch(host):
-            signing_fields = {"x-amz-signature", "x-amz-security-token"}
-        elif "x-goog-signature" in query and _GCS_HOST.fullmatch(host):
-            signing_fields = {"x-goog-signature"}
-    return any(_normalize(name) in MCP_REDACT_QUERY_PARAMS for name, _ in params if name.lower() not in signing_fields)
-
-
-def redact_download_file(value: Any) -> tuple[Any, int]:
-    """Keep a complete signed storage URL supplied as a job artifact, applying every other redaction."""
-    if isinstance(value, str) and _URL.fullmatch(value) and not _DEVTOOLS.search(value):
-        return (MCP_REDACTED, 1) if _is_sensitive_url(value, download_file=True) else (value, 0)
-    return redact(value)
+    return any(_normalize(name) in MCP_REDACT_QUERY_PARAMS for name, _ in params)
 
 
 def _normalize(name: str) -> str:

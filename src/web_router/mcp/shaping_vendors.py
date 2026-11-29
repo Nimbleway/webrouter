@@ -16,7 +16,6 @@ from typing import Any
 from web_router.constants_mcp_instructions import MCP_UNTRUSTED_MARK
 from web_router.constants_vendors_mcp import MCP_MSG_VENDOR_BINARY, MCP_MSG_VENDOR_TRUNCATED
 from web_router.mcp.shaping import redact, redaction_note, render, truncate
-from web_router.mcp.vendor_redaction import redact_vendor_data
 from web_router.vendors.credentials import CredentialSource, missing_credentials
 from web_router.vendors.schema import Vendor, VendorEndpoint
 from web_router.vendors.types import VendorResponse, VendorSummary
@@ -160,7 +159,7 @@ def shape_vendor_response(response: VendorResponse, handle: str, *, budget: int)
         data: Any = MCP_MSG_VENDOR_BINARY.format(size=len(response.content), content_type=kind, handle=handle)
         count = 0
     else:
-        data, count = redact_vendor_data(response) if response.data is not None else redact(response.text)
+        data, count = redact(response.data if response.data is not None else response.text)
     payload: dict[str, Any] = {
         **MCP_UNTRUSTED_MARK,
         "vendor": response.vendor,

@@ -26,9 +26,6 @@ MCP_REDACT_QUERY_PARAMS: frozenset[str] = frozenset(
         "passwd",
         "privatekey",
         "accesskey",
-        "xamzsignature",
-        "xamzsecuritytoken",
-        "xgoogsignature",
         "signature",
         "sig",
     }
@@ -38,7 +35,3 @@ MCP_REDACT_QUERY_PARAMS: frozenset[str] = frozenset(
 Matched whole, never by suffix: a ``pageToken`` or a ``csrf_token`` is not a
 credential, and a URL is replaced whole.
 """
-
-MCP_VENDOR_JOB_DOWNLOAD_ENDPOINT = "voygr.jobs.get"
-MCP_VENDOR_JOB_DOWNLOAD_URL_PREFIX = "https://api.voygr.tech/v1/jobs/"
-"""A completed call to this catalog endpoint returns downloadable artifacts in results.files[]."""
