@@ -86,7 +86,7 @@ jobs:
           enable-cache: true
       - run: uv sync --dev
       - name: Native Windows downloader ownership
-        run: uv run pytest tests/providers/test_youtube_windows.py -q
+        run: uv run pytest tests/providers/test_youtube_windows.py tests/providers/test_youtube_output.py -q
       - name: Native Windows regression sensitivity
         shell: pwsh
         run: |
@@ -98,6 +98,13 @@ jobs:
               ("async-cancel", "youtube_process.py", "download.close()", "pass", "cancellation"),
               ("job-isolation", "youtube_windows.py", "MSG_CAPTIONS_JOB_NAME.format(id=uuid4().hex)", "'webrouter-captions-shared'", "independent"),
               ("handle-allowlist", "youtube_windows_launch.py", "flags = win32con.CREATE_SUSPENDED | win32con.CREATE_NO_WINDOW | CAPTIONS_WINDOWS_EXTENDED_STARTUP", "startup.startup.cb = ctypes.sizeof(_Startup)\n        flags = win32con.CREATE_SUSPENDED | win32con.CREATE_NO_WINDOW", "unrelated"),
+              ("capture-budget", "youtube_output.py", "captured > CAPTIONS_MAX_OUTPUT_BYTES", "False", "stdout"),
+              ("caption-budget", "youtube_output.py", "downloaded > CAPTIONS_MAX_BYTES", "False", "track"),
+              ("bounded-read", "youtube_output.py", "stream.read(CAPTIONS_MAX_OUTPUT_BYTES)", "stream.read()", "capture_read"),
+              ("completed-output", "youtube_windows.py", "\n                check_output(stdout, stderr, directory)\n                return", "\n                pass\n                return", "completed"),
+              ("combined-capture", "youtube_output.py", "os.fstat(stdout.fileno()).st_size + os.fstat(stderr.fileno()).st_size", "max(os.fstat(stdout.fileno()).st_size, os.fstat(stderr.fileno()).st_size)", "combined_streams"),
+              ("combined-tracks", "youtube_output.py", "downloaded += path.stat().st_size", "downloaded = path.stat().st_size", "combined_tracks"),
+              ("caption-rename", "youtube_output.py", "except FileNotFoundError:", "except PermissionError:", "renamed"),
           ]
           for name, filename, old, new, selected in cases:
               path = pathlib.Path("src/web_router/providers") / filename
@@ -105,7 +112,7 @@ jobs:
               assert old in original, name
               try:
                   path.write_text(original.replace(old, new, 1))
-                  result = subprocess.run([sys.executable, "-m", "pytest", "tests/providers/test_youtube_windows.py", "-q", "-k", selected], timeout=30)
+                  result = subprocess.run([sys.executable, "-m", "pytest", "tests/providers/test_youtube_windows.py", "tests/providers/test_youtube_output.py", "-q", "-k", selected], timeout=30)
                   if result.returncode == 0:
                       raise SystemExit(f"{name}: mutation survived")
                   print(f"{name}: mutation killed", flush=True)

@@ -76,7 +76,7 @@ class YouTubeCaptionsExtractProvider(ExtractProvider):
             command, track, language = self._command(request, urls[0], Path(directory))
             wait = _wait()
             try:
-                done = run_captions(command, wait)
+                done = run_captions(command, wait, Path(directory))
             except subprocess.TimeoutExpired as exc:
                 raise self._timeout(wait, exc) from exc
             return self._response(urls[0], track, language, done.returncode, done.stdout, done.stderr)
@@ -86,7 +86,7 @@ class YouTubeCaptionsExtractProvider(ExtractProvider):
             command, track, language = self._command(request, urls[0], Path(directory))
             wait = _wait()
             try:
-                done = await arun_captions(command, wait)
+                done = await arun_captions(command, wait, Path(directory))
             except (TimeoutError, subprocess.TimeoutExpired) as exc:
                 raise self._timeout(wait, exc) from exc
             return self._response(urls[0], track, language, done.returncode, done.stdout, done.stderr)

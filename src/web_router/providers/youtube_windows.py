@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import os
 import subprocess
+import time
+from pathlib import Path
 from tempfile import TemporaryFile
 from threading import Lock
 from typing import Any, BinaryIO
@@ -16,10 +18,12 @@ import win32process
 
 from web_router.constants import MS_PER_SECOND
 from web_router.constants_youtube_captions import (
+    CAPTIONS_OUTPUT_POLL,
     CAPTIONS_WINDOWS_TICK_MS,
     MSG_CAPTIONS_CANCELLED,
     MSG_CAPTIONS_JOB_NAME,
 )
+from web_router.providers.youtube_output import check_output, read_output
 from web_router.providers.youtube_windows_launch import launch_suspended
 
 
@@ -37,23 +41,32 @@ class WindowsDownload:
             self.close()
             raise
 
-    def run(self, command: list[str], timeout: float) -> subprocess.CompletedProcess[bytes]:
+    def run(
+        self, command: list[str], timeout: float, directory: Path | None = None
+    ) -> subprocess.CompletedProcess[bytes]:
         """Run with file-backed output so descendants cannot hold communicate's pipes open."""
         try:
             with TemporaryFile() as stdout, TemporaryFile() as stderr, open(os.devnull, "rb") as stdin:
                 process = self._start(command, stdin, stdout, stderr)
                 try:
-                    milliseconds = max(CAPTIONS_WINDOWS_TICK_MS, int(timeout * MS_PER_SECOND))
-                    if win32event.WaitForSingleObject(process, milliseconds) == win32event.WAIT_TIMEOUT:
-                        raise subprocess.TimeoutExpired(command, timeout)
+                    deadline = time.monotonic() + timeout
+                    while True:
+                        check_output(stdout, stderr, directory)
+                        left = deadline - time.monotonic()
+                        if left <= 0:
+                            raise subprocess.TimeoutExpired(command, timeout)
+                        milliseconds = max(
+                            CAPTIONS_WINDOWS_TICK_MS, int(min(left, CAPTIONS_OUTPUT_POLL) * MS_PER_SECOND)
+                        )
+                        if win32event.WaitForSingleObject(process, milliseconds) != win32event.WAIT_TIMEOUT:
+                            break
                     code = win32process.GetExitCodeProcess(process)
                 finally:
                     self.close()
                     win32event.WaitForSingleObject(process, win32event.INFINITE)
                     win32api.CloseHandle(process)
-                stdout.seek(0)
-                stderr.seek(0)
-                return subprocess.CompletedProcess(command, code, stdout.read(), stderr.read())
+                check_output(stdout, stderr, directory)
+                return subprocess.CompletedProcess(command, code, read_output(stdout), read_output(stderr))
         finally:
             self.close()
 

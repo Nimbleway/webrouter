@@ -289,3 +289,5 @@ print(response.documents[0].content)
 This provider runs locally and is outside the default `auto` chain.
 Extraction fetches captions only. The original JSON3 events, including their
 timing data, are available in `response.raw`.
+Downloads are stopped when temporary caption files exceed 8 MiB or downloader
+output exceeds 256 KiB. These limits are checked periodically during execution.
