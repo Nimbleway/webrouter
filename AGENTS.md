@@ -515,7 +515,8 @@ src/web_router/
     ├── agentcore.py    search, MCP via the caller's AgentCore Gateway: SigV4 (botocore, `aws` extra)
     ├── agentcore_sigv4.py  the SigV4 signing agentcore.py's requests go through
     ├── firecrawl.py    extract, via httpx
-    ├── oxylabs.py      extract, via httpx — HTTP Basic, username + password
+    ├── oxylabs.py      extract, via httpx — the Web Scraper API (HTTP Basic), or the Web API below
+    ├── oxylabs_web_api_extract.py  extract on a Web API key alone — Bearer, `/v1/scrape`
     ├── brightdata.py   extract, via httpx — needs a zone beside its token
     ├── jina.py         extract, keyless — Jina Reader
     ├── obscura.py      extract, keyless — runs a local `obscura fetch` per URL
