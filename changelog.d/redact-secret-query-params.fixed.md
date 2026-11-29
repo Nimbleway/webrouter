@@ -1,1 +1,0 @@
-The MCP server now also redacts a URL whose query carries `refresh_token`, `id_token`, `client_secret`, `secret`, `password`, `passwd`, `private_key` or `access_key`. Matching uses the whole parameter name and ignores case, hyphens and underscores. A `pageToken` link is kept.
