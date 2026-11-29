@@ -28,14 +28,10 @@ MCP_REDACT_QUERY_PARAMS: frozenset[str] = frozenset(
         "accesskey",
         "signature",
         "sig",
-        "xamzsignature",
-        "xamzsecuritytoken",
-        "xgoogsignature",
     }
 )
 """Query parameters, lowercased with ``_`` and ``-`` removed, that carry a credential inside a URL.
 
 Matched whole, never by suffix: a ``pageToken`` or a ``csrf_token`` is not a
-credential, and a URL is replaced whole. The ``x-amz-`` and ``x-goog-`` names
-are a presigned URL's, which is as good as the credential that signed it.
+credential, and a URL is replaced whole.
 """
