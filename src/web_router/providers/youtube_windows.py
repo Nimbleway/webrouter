@@ -48,27 +48,35 @@ class WindowsDownload:
         try:
             with TemporaryFile() as stdout, TemporaryFile() as stderr, open(os.devnull, "rb") as stdin:
                 process = self._start(command, stdin, stdout, stderr)
-                try:
-                    deadline = time.monotonic() + timeout
-                    while True:
-                        check_output(stdout, stderr, directory)
-                        left = deadline - time.monotonic()
-                        if left <= 0:
-                            raise subprocess.TimeoutExpired(command, timeout)
-                        milliseconds = max(
-                            CAPTIONS_WINDOWS_TICK_MS, int(min(left, CAPTIONS_OUTPUT_POLL) * MS_PER_SECOND)
-                        )
-                        if win32event.WaitForSingleObject(process, milliseconds) != win32event.WAIT_TIMEOUT:
-                            break
-                    code = win32process.GetExitCodeProcess(process)
-                finally:
-                    self.close()
-                    win32event.WaitForSingleObject(process, win32event.INFINITE)
-                    win32api.CloseHandle(process)
+                code = self._wait(process, command, timeout, stdout, stderr, directory)
                 check_output(stdout, stderr, directory)
                 return subprocess.CompletedProcess(command, code, read_output(stdout), read_output(stderr))
         finally:
             self.close()
+
+    def _wait(
+        self,
+        process: Any,
+        command: list[str],
+        timeout: float,
+        stdout: BinaryIO,
+        stderr: BinaryIO,
+        directory: Path | None,
+    ) -> int:
+        try:
+            deadline = time.monotonic() + timeout
+            while True:
+                check_output(stdout, stderr, directory)
+                left = deadline - time.monotonic()
+                if left <= 0:
+                    raise subprocess.TimeoutExpired(command, timeout)
+                milliseconds = max(CAPTIONS_WINDOWS_TICK_MS, int(min(left, CAPTIONS_OUTPUT_POLL) * MS_PER_SECOND))
+                if win32event.WaitForSingleObject(process, milliseconds) != win32event.WAIT_TIMEOUT:
+                    return int(win32process.GetExitCodeProcess(process))
+        finally:
+            self.close()
+            win32event.WaitForSingleObject(process, win32event.INFINITE)
+            win32api.CloseHandle(process)
 
     def close(self) -> None:
         """Stop all descendants, even if the downloader has already exited."""
