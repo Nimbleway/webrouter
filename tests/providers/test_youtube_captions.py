@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
+import warnings
 from pathlib import Path
 
 import pytest
@@ -126,11 +127,16 @@ def test_default_benchmarks_exclude_youtube_but_explicit_benchmarks_work(
 
 
 @pytest.mark.parametrize("output", ["not-json", "null"])
-def test_unreadable_title_is_reported_without_losing_captions(downloader: None, output: str) -> None:
+def test_unreadable_title_is_reported_without_losing_captions(
+    downloader: None, output: str, caplog: pytest.LogCaptureFixture
+) -> None:
     command = Path(os.environ["PATH"]) / "yt-dlp"
     command.write_text(command.read_text().replace('print(json.dumps("Example video"))', f"print({output!r})"))
-    with WebRouter() as router, pytest.warns(RuntimeWarning, match="title metadata"):
-        response = router.extract(VIDEO, provider="youtube-captions")
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        with WebRouter() as router:
+            response = router.extract(VIDEO, provider="youtube-captions")
+    assert "title metadata" in caplog.text
     assert response.documents[0].title == ""
     assert response.documents[0].content == "hello world\nhello world\nnext line"
 

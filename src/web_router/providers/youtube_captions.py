@@ -3,15 +3,16 @@
 from __future__ import annotations
 
 import json
+import logging
 import re
 import shutil
 import subprocess
-import warnings
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any, ClassVar
 from urllib.parse import parse_qs, urlsplit
 
+from web_router.constants_production import LOGGER_NAME
 from web_router.constants_youtube_captions import (
     CAPTIONS_ARGS,
     CAPTIONS_DEFAULT_LANGUAGE,
@@ -195,5 +196,5 @@ def _title(stdout: bytes) -> str:
         title = None
     if isinstance(title, str):
         return title
-    warnings.warn(MSG_CAPTIONS_TITLE, RuntimeWarning, stacklevel=2)
+    logging.getLogger(LOGGER_NAME).warning(MSG_CAPTIONS_TITLE)
     return ""
