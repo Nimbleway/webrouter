@@ -97,10 +97,10 @@ jobs:
             exit 0
           fi
           # Run for the caption code and its tests, for the registry that decides whether a base
-          # install imports it, shared constants/settings it uses, and a pywin32 dependency change.
+          # install imports it, shared constants/types/settings it uses, and a pywin32 dependency change.
           jobs() { git show "$1:.github/workflows/ci.yml" 2>/dev/null | awk '/^jobs:/ { in_jobs = 1; keep = 0 } in_jobs && /^  [a-z]/ { keep = /^  (caption-changes|windows-captions):/ } !in_jobs || keep'; }
           run=false
-          if ! git diff --quiet "$BASE" HEAD -- 'src/web_router/providers/youtube_*.py' src/web_router/constants_youtube_captions.py 'tests/providers/test_youtube_*.py' tests/youtube_process_helpers.py src/web_router/registry.py src/web_router/registry_configured.py src/web_router/constants.py; then
+          if ! git diff --quiet "$BASE" HEAD -- 'src/web_router/providers/youtube_*.py' src/web_router/constants_youtube_captions.py 'tests/providers/test_youtube_*.py' tests/youtube_process_helpers.py src/web_router/registry.py src/web_router/registry_configured.py src/web_router/constants.py src/web_router/types.py; then
             run=true
           elif [ "$(jobs "$BASE")" != "$(jobs HEAD)" ]; then
             run=true

@@ -57,6 +57,7 @@ def _gate(directory: Path, base: str, event: str = "pull_request") -> bool:
     ("path", "old", "new", "expected"),
     [
         ("src/web_router/constants.py", "1000", "999", True),
+        ("src/web_router/types.py", "", 'YOUTUBE_CAPTIONS = "youtube-captions"\n', True),
         (".github/workflows/ci.yml", 'UV_FROZEN: "1"', 'UV_FROZEN: "0"', True),
         (".github/workflows/ci.yml", "timeout-minutes: 10", "timeout-minutes: 11", True),
         (".github/workflows/ci.yml", "      - name: Ruff lint", "      - name: Lint Python", False),
@@ -67,6 +68,7 @@ def _gate(directory: Path, base: str, event: str = "pull_request") -> bool:
     ],
     ids=[
         "shared-constant",
+        "shared-types",
         "shared-env",
         "caption-job",
         "unrelated-job",
