@@ -36,7 +36,7 @@ jobs:
       # Qodo's last comment edit can land before its API reports the review complete, so wait for it.
       - run: |
           url="https://github.com/$GH_REPO/pull/$PR"
-          qodo() { curl -sS --fail --max-time 30 -H "Authorization: Bearer $QODO_API_KEY" "$@"; }
+          qodo() { curl -sS --fail --max-time 30 --retry 3 -H "Authorization: Bearer $QODO_API_KEY" "$@"; }
           publish() { gh api "repos/$GH_REPO/statuses/$1" -f state="$2" -f description="$3" -f context=qodo-reviewed -f target_url="$url" > /dev/null; }
 
           pending=
