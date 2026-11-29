@@ -42,7 +42,7 @@ def redact(value: Any) -> tuple[Any, int]:
     connection endpoint); and any URL that is one on its face -- a websocket scheme, a userinfo part, a
     credential in its query, or a session word in its host or path. URLs are
     found inside longer strings too, because an agent's own notes can quote
-    one. The rules are the ``MCP_REDACT_*`` tables in ``constants.py``.
+    one. The rules are the ``MCP_REDACT_*`` tables in ``constants.py`` and ``constants_mcp_redact.py``.
     """
     return _redact(value, None)
 
