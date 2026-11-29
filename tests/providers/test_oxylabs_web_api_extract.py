@@ -122,3 +122,19 @@ def test_a_web_api_key_in_code_joins_the_auto_chain(monkeypatch: pytest.MonkeyPa
 
     with WebRouter(provider_config={"oxylabs": {"web_api_key": "in-code"}}) as router:
         assert "oxylabs" in router.get_extract_provider("auto").members  # type: ignore[attr-defined]
+
+
+async def test_the_async_path_extracts_and_both_closes_release_the_web_api_s_clients() -> None:
+    provider = OxylabsExtractProvider(transport=httpx.MockTransport(lambda r: httpx.Response(200, json=ANSWER)))
+    request = ExtractRequest(urls=[URL], format="markdown")
+
+    answered = await provider.aextract(request)
+    provider.extract(request)
+    sync, async_ = provider.api._sync, provider.api._async  # type: ignore[attr-defined]
+    provider.close()
+    sync_closed_alone = sync.is_closed and not async_.is_closed
+    await provider.aclose()
+
+    assert answered.documents[0].content == "# Example Domain"
+    assert sync_closed_alone
+    assert async_.is_closed
