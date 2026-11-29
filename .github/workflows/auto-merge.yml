@@ -60,11 +60,13 @@ jobs:
       contents: write
       pull-requests: write
     steps:
-      # Decide from the live state. Disarm an arm made before this event, or any arm on a
-      # pull request that no longer qualifies. A late run must not switch off a newer valid arm.
+      # Decide from the live state, and touch only an arm this workflow made. Disarm it when it
+      # predates this event or the pull request no longer qualifies. A late run must not switch
+      # off a newer valid arm, and an arm a person enabled is never touched.
       - run: |
           stale=$(gh pr view "$PR" --json autoMergeRequest,baseRefName,isDraft,labels --jq '
-            .autoMergeRequest != null and (.autoMergeRequest.enabledAt <= env.EVENT_AT
+            .autoMergeRequest.enabledBy.login == "app/webrouter-webby-bot"
+            and (.autoMergeRequest.enabledAt <= env.EVENT_AT
             or .baseRefName != "main" or .isDraft or (any(.labels[]; .name == "Qodo approved") | not))')
           if [[ "$stale" == true ]]; then
             gh pr merge "$PR" --disable-auto
