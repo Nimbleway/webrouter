@@ -135,8 +135,7 @@ class _BaseRouter(RouterSetup, _VendorLookup, _HandleTracking[_HandleT]):
             data_api_credentials: for :meth:`call_data_api`, read before the environment; once ``vendor_credentials``.
             max_concurrency: Concurrent search/extract/answer vendor calls (per async loop); ``None`` caps nothing.
                 Waiting uses the call's ``timeout`` -- see :mod:`web_router.providers._runtime`.
-            hop_timeout, timeout_cooldown: Hop cap (half the time left; ``False`` disables) and repeated-timeout
-                cooldown; see :mod:`web_router.providers._hop`.
+            hop_timeout, timeout_cooldown: Hop cap (half time left; ``False`` for none) and repeated-timeout cooldown.
         """
         self.use_environment = use_environment
         self._runtime = Runtime.capped(max_concurrency, hop_timeout, timeout_cooldown)
