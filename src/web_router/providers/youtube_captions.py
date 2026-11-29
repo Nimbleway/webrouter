@@ -144,11 +144,6 @@ class YouTubeCaptionsExtractProvider(ExtractProvider):
         return ExtractResponse(provider=self.name, documents=[document], raw=[payload])
 
 
-def captions_installed() -> bool:
-    """Whether a local yt-dlp executable is on PATH."""
-    return shutil.which(CAPTIONS_EXECUTABLE) is not None
-
-
 def _wait() -> float:
     deadline = current_deadline()
     return deadline.left() if deadline is not None else CAPTIONS_TIMEOUT

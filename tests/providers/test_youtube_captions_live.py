@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from web_router import WebRouter
-from web_router.providers.youtube_captions import captions_installed
+from web_router.providers.youtube_available import captions_installed
 
 pytestmark = [pytest.mark.integration, pytest.mark.skipif(not captions_installed(), reason="no yt-dlp binary")]
 

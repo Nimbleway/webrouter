@@ -112,7 +112,7 @@ jobs:
           python-version: "3.11"
           enable-cache: true
       - name: Base install without extract imports cleanly
-        run: uv run --isolated --no-project --with . python -c "import importlib.util, web_router; assert importlib.util.find_spec('win32api') is None; print(web_router.__version__)"
+        run: uv run --isolated --no-project --with . python -c "import importlib.util, web_router; assert importlib.util.find_spec('win32api') is None; web_router.configured_extract_providers(); print(web_router.__version__)"
       - run: uv sync --extra extract --dev
       - name: Native Windows downloader ownership
         run: uv run pytest tests/providers/test_youtube_windows.py tests/providers/test_youtube_output.py -q

@@ -53,7 +53,7 @@ def configured_extract_providers() -> list[str]:
     extract providers are reported only when their executables are found.
     """
     from web_router.providers.obscura import obscura_installed  # its module imports the provider base classes
-    from web_router.providers.youtube_captions import captions_installed
+    from web_router.providers.youtube_available import captions_installed
 
     local_checks = {PROVIDER_OBSCURA: obscura_installed, Provider.YOUTUBE_CAPTIONS.value: captions_installed}
     return sorted(
