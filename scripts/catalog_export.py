@@ -1,5 +1,8 @@
 """Export the data API catalog as one JSON file, for any site or tool that lists it.
 
+Its reader today is the sync that keeps the Web Catalog site's CMS current; that sync lives outside
+this repo and needs both ``slug`` (the CMS item slug) and ``vendor_id`` (the id to call).
+
 Reads the same vendor files as ``make vendors`` and writes, per category and per
 vendor, the fields a catalog page shows. Each record carries a ``hash`` of its
 fields, so a consumer can tell which records changed since its last read. Only public catalog data goes in: what
@@ -19,24 +22,14 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from scripts.vendors import auth_label, credential_vars
+from scripts.data_api_page import category_label, python_call
+from scripts.vendors import auth_label, credential_vars, verification
 from web_router.constants_vendors import VENDOR_CATEGORIES, VENDOR_CATEGORY_DESCRIPTIONS
 from web_router.vendors.catalog import VendorCatalog, builtin_catalog
 from web_router.vendors.schema import Vendor, VendorEndpoint
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_OUT = ROOT / "build" / "catalog.json"
-
-# Category slugs read better as words on a public page than as catalog ids.
-CATEGORY_TITLES = {
-    "ai": "AI",
-    "seo": "SEO",
-    "company-data": "Company data",
-}
-
-
-def category_title(category: str) -> str:
-    return CATEGORY_TITLES.get(category, category.replace("-", " ").capitalize())
 
 
 def _fingerprint(fields: dict[str, Any]) -> str:
@@ -60,34 +53,14 @@ def endpoints_html(vendor: Vendor) -> str:
 
 
 def code_sample(vendor: Vendor) -> str:
-    """A Python call of the vendor's first endpoint, with each required input's documented example.
+    """A Python call of the vendor's first endpoint that every required input has a documented example for.
 
-    When no input is required (an endpoint that takes one of several, say), the inputs that have a
-    documented example stand in, so the sample still names a target.
+    Built by the docs pages' own rule, so the arguments are a Python literal; "" when no endpoint qualifies.
     """
-    if not vendor.endpoints:
+    call = next((call for endpoint in vendor.endpoints if (call := python_call(endpoint)) is not None), None)
+    if call is None:
         return ""
-    endpoint = vendor.endpoints[0]
-    args = {
-        name: param.example if param.example is not None else f"<{name}>"
-        for name, param in endpoint.params.items()
-        if param.required
-    }
-    if not args:
-        args = {name: param.example for name, param in endpoint.params.items() if param.example is not None}
-    body = json.dumps(args, ensure_ascii=False)
-    return (
-        "from web_router import WebRouter\n\n"
-        "router = WebRouter()\n"
-        f'response = router.call_data_api("{endpoint.id}", {body})\n'
-        "response.data"
-    )
-
-
-def verification(vendor: Vendor) -> tuple[str, str]:
-    """('live' or 'docs', ISO date): live when any endpoint was matched by a real call."""
-    live = [endpoint.verified.live for endpoint in vendor.endpoints if endpoint.verified.live]
-    return ("live", max(live)) if live else ("docs", vendor.curated)
+    return f"from web_router import WebRouter\n\nrouter = WebRouter()\nresponse = {call}\nresponse.data"
 
 
 def vendor_record(vendor: Vendor) -> dict[str, Any]:
@@ -114,7 +87,7 @@ def vendor_record(vendor: Vendor) -> dict[str, Any]:
 
 def category_record(category: str, vendors: list[Vendor]) -> dict[str, Any]:
     fields = {
-        "name": category_title(category),
+        "name": category_label(category),
         "slug": category,
         "description": VENDOR_CATEGORY_DESCRIPTIONS[category],
         "vendor_count": len(vendors),
