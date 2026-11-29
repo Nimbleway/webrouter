@@ -62,11 +62,10 @@ dependencies = [
 # against it, and picking a backend is a runtime decision (`provider=`) rather
 # than an install-time one.
 #
-# `search`, `extract`, `research` and `answer` are empty: what they installed
-# is now in the core dependencies above. They stay so that existing install
-# lines such as `webrouter[search,extract]` keep resolving.
+# Method SDKs are in core; most method extras remain aliases for existing install lines.
+# `extract` adds Windows process ownership for the opt-in caption downloader.
 search = []
-extract = []
+extract = ["pywin32>=311 ; sys_platform == 'win32'"]
 research = []
 answer = []
 # Page actions on an open browser session -- goto, snapshot, click and the rest

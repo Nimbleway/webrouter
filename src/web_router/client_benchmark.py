@@ -16,6 +16,7 @@ from web_router.constants import (
     MSG_BENCHMARK_EXTRACT_NO_PROVIDERS,
     MSG_BENCHMARK_NO_PROVIDERS,
 )
+from web_router.constants_benchmark import BENCHMARK_EXTRACT_EXCLUDED
 from web_router.evals.datasets import Dataset
 from web_router.evals.judge import Judge
 from web_router.evals.types import EvaluationReport
@@ -48,17 +49,17 @@ class _BenchmarkMembers:
     def _default_benchmark_providers(self) -> list[str]:
         """Every search backend this router can use, less the ones a comparison learns nothing from.
 
-        The environment's keys and the keyless tier, as ``configured_providers``
-        reads them, plus any search backend given a ``provider_config`` here --
+        The environment's keys and keyless tier, plus backends given ``provider_config`` here:
         a key handed to the router is as good as one in the environment.
         """
         with environment(self.use_environment):
             return self._default_members(available_providers(), configured_providers())
 
     def _default_extract_benchmark_providers(self) -> list[str]:
-        """Every extract backend this router can use, less ``auto``: the extract twin of the search default."""
+        """Configured extract backends that can compare generic pages, excluding delegating providers."""
         with environment(self.use_environment):
-            return self._default_members(available_extract_providers(), configured_extract_providers())
+            names = self._default_members(available_extract_providers(), configured_extract_providers())
+        return sorted(set(names) - BENCHMARK_EXTRACT_EXCLUDED)
 
     def _default_members(self, available: list[str], configured: list[str]) -> list[str]:
         """One method's default comparison: its configured backends and those keyed here, less the excluded."""
@@ -87,8 +88,7 @@ class SyncBenchmark(_BenchmarkMembers):
     ) -> BenchmarkReport:
         """Run the same search through several providers at once and report what each did.
 
-        One :class:`~web_router.BenchmarkRun` per provider, in the order named,
-        each measured around the same :meth:`search` call a caller would make.
+        One :class:`~web_router.BenchmarkRun` per provider, measured around the caller's :meth:`search` call.
         A provider that fails -- a refused option, a missing key, a backend
         error, or running out of ``timeout`` -- is its own row's
         :attr:`~web_router.BenchmarkRun.error`, never the comparison's: the
@@ -151,7 +151,8 @@ class SyncBenchmark(_BenchmarkMembers):
         Args:
             providers: The backends to compare. Unset, every extract backend
                 this environment holds credentials for plus the keyless ones,
-                less ``auto``, which would only repeat one of them.
+                less delegating and URL-specific backends such as ``youtube-captions``.
+                Name those explicitly to compare their supported URLs.
             timeout: Seconds for the whole comparison, as on :meth:`benchmark`;
                 longer by default, because a page is fetched live and a list
                 of URLs is fanned out behind one call.

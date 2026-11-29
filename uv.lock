@@ -3543,6 +3543,7 @@ all = [
     { name = "pillow" },
     { name = "playwright" },
     { name = "python-dotenv" },
+    { name = "pywin32", marker = "sys_platform == 'win32'" },
 ]
 aws = [
     { name = "botocore" },
@@ -3562,8 +3563,12 @@ evals-litellm = [
     { name = "openai" },
     { name = "pyarrow" },
 ]
+extract = [
+    { name = "pywin32", marker = "sys_platform == 'win32'" },
+]
 langchain = [
     { name = "langchain-core" },
+    { name = "pywin32", marker = "sys_platform == 'win32'" },
 ]
 mcp = [
     { name = "httpx" },
@@ -3571,6 +3576,7 @@ mcp = [
     { name = "pillow" },
     { name = "playwright" },
     { name = "python-dotenv" },
+    { name = "pywin32", marker = "sys_platform == 'win32'" },
 ]
 remote = [
     { name = "httpx" },
@@ -3623,6 +3629,10 @@ requires-dist = [
     { name = "pydantic", specifier = ">=2.0.0,<3" },
     { name = "python-dotenv", marker = "extra == 'all'", specifier = ">=1.0" },
     { name = "python-dotenv", marker = "extra == 'mcp'", specifier = ">=1.0" },
+    { name = "pywin32", marker = "sys_platform == 'win32' and extra == 'all'", specifier = ">=311" },
+    { name = "pywin32", marker = "sys_platform == 'win32' and extra == 'extract'", specifier = ">=311" },
+    { name = "pywin32", marker = "sys_platform == 'win32' and extra == 'langchain'", specifier = ">=311" },
+    { name = "pywin32", marker = "sys_platform == 'win32' and extra == 'mcp'", specifier = ">=311" },
     { name = "tavily-python", specifier = ">=0.5.0" },
     { name = "typing-extensions", specifier = ">=4.10" },
 ]
