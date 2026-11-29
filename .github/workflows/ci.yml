@@ -134,6 +134,7 @@ jobs:
               ("combined-capture", "youtube_output.py", "os.fstat(stdout.fileno()).st_size + os.fstat(stderr.fileno()).st_size", "max(os.fstat(stdout.fileno()).st_size, os.fstat(stderr.fileno()).st_size)", "combined_streams"),
               ("combined-tracks", "youtube_output.py", "downloaded += path.stat().st_size", "downloaded = path.stat().st_size", "combined_tracks"),
               ("caption-rename", "youtube_output.py", "except FileNotFoundError:", "except PermissionError:", "renamed"),
+              ("deadline", "youtube_deadline.py", "if left <= 0:", "if False:", "timeout"),
           ]
           for name, filename, old, new, selected in cases:
               path = pathlib.Path("src/web_router/providers") / filename

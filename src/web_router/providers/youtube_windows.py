@@ -23,6 +23,7 @@ from web_router.constants_youtube_captions import (
     MSG_CAPTIONS_CANCELLED,
     MSG_CAPTIONS_JOB_NAME,
 )
+from web_router.providers.youtube_deadline import time_left
 from web_router.providers.youtube_output import check_output, read_output
 from web_router.providers.youtube_windows_launch import launch_suspended
 
@@ -67,9 +68,7 @@ class WindowsDownload:
             deadline = time.monotonic() + timeout
             while True:
                 check_output(stdout, stderr, directory)
-                left = deadline - time.monotonic()
-                if left <= 0:
-                    raise subprocess.TimeoutExpired(command, timeout)
+                left = time_left(deadline, command, timeout)
                 milliseconds = max(CAPTIONS_WINDOWS_TICK_MS, int(min(left, CAPTIONS_OUTPUT_POLL) * MS_PER_SECOND))
                 if win32event.WaitForSingleObject(process, milliseconds) != win32event.WAIT_TIMEOUT:
                     return int(win32process.GetExitCodeProcess(process))

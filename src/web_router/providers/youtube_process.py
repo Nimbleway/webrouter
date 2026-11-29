@@ -12,6 +12,7 @@ from pathlib import Path
 from tempfile import TemporaryFile
 
 from web_router.constants_youtube_captions import CAPTIONS_OUTPUT_POLL
+from web_router.providers.youtube_deadline import time_left
 from web_router.providers.youtube_output import check_output, read_output
 
 if os.name == "nt":
@@ -35,7 +36,7 @@ def run_captions(
         try:
             while process.poll() is None:
                 check_output(stdout, stderr, directory)
-                left = _time_left(deadline, command, timeout)
+                left = time_left(deadline, command, timeout)
                 time.sleep(min(CAPTIONS_OUTPUT_POLL, left))
         finally:
             _kill_tree(process.pid)
@@ -68,7 +69,7 @@ async def arun_captions(
         try:
             while process.returncode is None:
                 check_output(stdout, stderr, directory)
-                left = _time_left(deadline, command, timeout)
+                left = time_left(deadline, command, timeout)
                 await asyncio.sleep(min(CAPTIONS_OUTPUT_POLL, left))
         finally:
             _kill_tree(process.pid)
@@ -78,13 +79,6 @@ async def arun_captions(
             await process.wait()
         check_output(stdout, stderr, directory)
         return subprocess.CompletedProcess(command, process.returncode or 0, read_output(stdout), read_output(stderr))
-
-
-def _time_left(deadline: float, command: list[str], timeout: float) -> float:
-    left = deadline - time.monotonic()
-    if left <= 0:
-        raise subprocess.TimeoutExpired(command, timeout)
-    return left
 
 
 def _kill_tree(pid: int) -> None:
