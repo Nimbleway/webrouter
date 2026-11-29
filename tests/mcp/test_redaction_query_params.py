@@ -5,7 +5,9 @@ from __future__ import annotations
 import pytest
 
 from web_router.constants import MCP_REDACTED
-from web_router.mcp.shaping import redact
+from web_router.mcp.messages import error_text
+from web_router.mcp.shaping import redact, shape_browse
+from web_router.types import BrowseResponse
 
 
 @pytest.mark.parametrize(
@@ -32,7 +34,12 @@ def test_a_query_parameter_that_only_ends_like_a_credential_is_kept(param: str) 
         "https://storage.googleapis.com/bucket/jobs/b1/part-0.jsonl.gz?X-Goog-Signature=abc123",
     ],
 )
-def test_a_presigned_vendor_download_url_is_kept(url: str) -> None:
+def test_signed_urls_are_redacted_in_browse_results_and_tool_errors(url: str) -> None:
     result = {"status": "completed", "results": {"files": [url]}}
+    browse = BrowseResponse(provider="fake", task="read", answer="done", structured=result)
 
-    assert redact(result) == (result, 0)
+    assert shape_browse(browse, "browse-1", budget=8000)["structured"]["results"]["files"] == [MCP_REDACTED]
+    assert redact(result)[1] == 1
+    error = error_text(ValueError(f"failed to read {url}"))
+    assert MCP_REDACTED in error
+    assert url not in error

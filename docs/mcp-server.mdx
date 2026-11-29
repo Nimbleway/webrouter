@@ -634,11 +634,17 @@ these with `[redacted]`:
   `http://127.0.0.1:9222/devtools/browser/…`; or a `token`, `apiKey`,
   `x-api-key`, `signingKey`, `jwt`, `key`, `auth`, `access_token`,
   `refresh_token`, `id_token`, `client_secret`, `secret`, `password`,
-  `passwd`, `private_key`, `access_key`, `signature` or `sig` query or fragment
-  parameter.
+  `passwd`, `private_key`, `access_key`, `signature`, `sig`, `X-Amz-Signature`,
+  `X-Amz-Security-Token` or `X-Goog-Signature` query or fragment parameter.
 
-The result's `note` says how many values were replaced. Every other handle's
-payload is returned verbatim, except `browser_read`'s, below.
+A completed `voygr.jobs.get` call returns the vendor-issued HTTPS download links
+in `results.files[]` so the caller can retrieve the job output before the links
+expire. S3 and Google Cloud Storage signing parameters are allowed in that field
+in the tool answer and its `fetch_raw` copy. Other credentials still trigger
+redaction, including in a download link.
+
+The result's `note` says how many values were replaced. Other handles return
+their payloads verbatim, except `browser_read`'s, below.
 
 ## Driving a browser
 

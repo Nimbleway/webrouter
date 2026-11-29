@@ -1,1 +1,1 @@
-The MCP server now also redacts a URL whose query carries `refresh_token`, `id_token`, `client_secret`, `secret`, `password`, `passwd`, `private_key` or `access_key`. Parameters are still matched by exact name, so a `pageToken` is kept.
+The MCP server now redacts URLs carrying named credentials such as `refresh_token`, `password` and `private_key`, along with signed S3 and Google Cloud Storage URLs in browse results and tool errors. Completed Voygr jobs still return usable result-file links. Parameters match by whole name, so pagination links with `pageToken` are kept.
