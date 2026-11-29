@@ -3,16 +3,14 @@
 from __future__ import annotations
 
 import json
-import logging
 import re
 import shutil
 import subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import Any, ClassVar
+from typing import ClassVar
 from urllib.parse import parse_qs, urlsplit
 
-from web_router.constants_production import LOGGER_NAME
 from web_router.constants_youtube_captions import (
     CAPTIONS_ARGS,
     CAPTIONS_DEFAULT_LANGUAGE,
@@ -23,10 +21,12 @@ from web_router.constants_youtube_captions import (
     CAPTIONS_LANGUAGE,
     CAPTIONS_LANGUAGE_TAG,
     CAPTIONS_MAX_BYTES,
+    CAPTIONS_SCHEMES,
     CAPTIONS_SHORT_HOST,
     CAPTIONS_SHORT_PATHS,
     CAPTIONS_TIMEOUT,
     CAPTIONS_VIDEO_ID,
+    CAPTIONS_VIDEO_QUERY,
     CAPTIONS_VIDEO_URL,
     CAPTIONS_WATCH_PATH,
     MSG_CAPTIONS_EMPTY,
@@ -39,13 +39,13 @@ from web_router.constants_youtube_captions import (
     MSG_CAPTIONS_OPTIONS,
     MSG_CAPTIONS_SIZE,
     MSG_CAPTIONS_TIMEOUT,
-    MSG_CAPTIONS_TITLE,
     MSG_CAPTIONS_URL,
 )
 from web_router.exceptions import ConfigurationError, DeadlineExceededError, ProviderError, UnsupportedParameterError
 from web_router.providers._deadline import current_deadline
 from web_router.providers.base import ExtractProvider
 from web_router.providers.youtube_process import arun_captions, run_captions
+from web_router.providers.youtube_text import caption_text, caption_title
 from web_router.types import (
     EXTRACT_FORMAT_ONLY,
     ExtractedDocument,
@@ -137,13 +137,13 @@ class YouTubeCaptionsExtractProvider(ExtractProvider):
             raise ProviderError(self.name, MSG_CAPTIONS_SIZE.format(size=CAPTIONS_MAX_BYTES))
         try:
             payload = json.loads(contents)
-            text = _caption_text(payload)
+            text = caption_text(payload)
         except (ValueError, TypeError) as exc:
             raise ProviderError(self.name, MSG_CAPTIONS_INVALID, original=exc) from exc
         if not text:
             raise ProviderError(self.name, MSG_CAPTIONS_EMPTY.format(language=language), kind=ERROR_KIND_NOT_FOUND)
         document = ExtractedDocument(
-            url=url, content=text, format="text", title=_title(stdout), extra={"language": language}
+            url=url, content=text, format="text", title=caption_title(stdout), extra={"language": language}
         )
         return ExtractResponse(provider=self.name, documents=[document], raw=[payload])
 
@@ -156,7 +156,7 @@ def _wait() -> float:
 def _video_id(url: str) -> str:
     try:
         parsed = urlsplit(url)
-        if parsed.scheme in {"http", "https"} and not parsed.username and not parsed.password and parsed.port is None:
+        if parsed.scheme in CAPTIONS_SCHEMES and not parsed.username and not parsed.password and parsed.port is None:
             parts = parsed.path.strip("/").split("/")
             video_id = _id_from_path(parsed.hostname, parts, parsed.path, parsed.query)
             if CAPTIONS_VIDEO_ID.fullmatch(video_id):
@@ -172,29 +172,6 @@ def _id_from_path(host: str | None, parts: list[str], path: str, query: str) -> 
     if host not in CAPTIONS_HOSTS:
         return ""
     if path == CAPTIONS_WATCH_PATH:
-        ids = parse_qs(query, keep_blank_values=True).get("v", [])
+        ids = parse_qs(query, keep_blank_values=True).get(CAPTIONS_VIDEO_QUERY, [])
         return ids[0] if len(ids) == 1 else ""
     return parts[1] if len(parts) == 2 and parts[0] in CAPTIONS_SHORT_PATHS else ""
-
-
-def _caption_text(payload: Any) -> str:
-    if not isinstance(payload, dict) or not isinstance(payload.get("events"), list):
-        raise ValueError(MSG_CAPTIONS_INVALID)
-    lines: list[str] = []
-    for event in payload["events"]:
-        if not isinstance(event, dict) or not isinstance(segments := event.get("segs"), list):
-            continue
-        text = "".join(segment.get("utf8", "") for segment in segments if isinstance(segment, dict))
-        lines.extend(line for line in map(str.strip, text.splitlines()) if line)
-    return "\n".join(lines)
-
-
-def _title(stdout: bytes) -> str:
-    try:
-        title = json.loads(stdout)
-    except ValueError:
-        title = None
-    if isinstance(title, str):
-        return title
-    logging.getLogger(LOGGER_NAME).warning(MSG_CAPTIONS_TITLE)
-    return ""

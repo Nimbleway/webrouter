@@ -58,3 +58,9 @@ MSG_CAPTIONS_OUTPUT_SIZE = "caption download exceeded its temporary output limit
 
 MSG_CAPTIONS_EXIT_CODE = "exit code {code}"
 MSG_CAPTIONS_TITLE = "yt-dlp returned unreadable title metadata; the title is unavailable"
+
+CAPTIONS_EVENTS = "events"
+CAPTIONS_SEGMENTS = "segs"
+CAPTIONS_TEXT = "utf8"
+CAPTIONS_VIDEO_QUERY = "v"
+CAPTIONS_SCHEMES = frozenset({"http", "https"})

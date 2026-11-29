@@ -10,6 +10,7 @@ import subprocess
 import time
 from pathlib import Path
 from tempfile import TemporaryFile
+from typing import BinaryIO
 
 from web_router.constants_youtube_captions import CAPTIONS_OUTPUT_POLL
 from web_router.providers.youtube_deadline import time_left
@@ -28,9 +29,7 @@ def run_captions(
     with (
         TemporaryFile() as stdout,
         TemporaryFile() as stderr,
-        subprocess.Popen(
-            command, stdin=subprocess.DEVNULL, stdout=stdout, stderr=stderr, start_new_session=True
-        ) as process,
+        _spawn(command, stdout, stderr) as process,
     ):
         deadline = time.monotonic() + timeout
         try:
@@ -39,9 +38,7 @@ def run_captions(
                 left = time_left(deadline, command, timeout)
                 time.sleep(min(CAPTIONS_OUTPUT_POLL, left))
         finally:
-            _kill_tree(process.pid)
-            if process.poll() is None:
-                process.kill()
+            _stop(process)
             process.wait()
         check_output(stdout, stderr, directory)
         return subprocess.CompletedProcess(command, process.returncode, read_output(stdout), read_output(stderr))
@@ -61,27 +58,28 @@ async def arun_captions(
             with contextlib.suppress(Exception):
                 await task
             raise
-    with TemporaryFile() as stdout, TemporaryFile() as stderr:
-        process = await asyncio.create_subprocess_exec(
-            *command, stdin=subprocess.DEVNULL, stdout=stdout, stderr=stderr, start_new_session=True
-        )
+    with TemporaryFile() as stdout, TemporaryFile() as stderr, _spawn(command, stdout, stderr) as process:
         deadline = time.monotonic() + timeout
         try:
-            while process.returncode is None:
+            while process.poll() is None:
                 check_output(stdout, stderr, directory)
                 left = time_left(deadline, command, timeout)
                 await asyncio.sleep(min(CAPTIONS_OUTPUT_POLL, left))
         finally:
-            _kill_tree(process.pid)
-            if process.returncode is None:
-                with contextlib.suppress(ProcessLookupError):
-                    process.kill()
-            await process.wait()
+            _stop(process)
+            await asyncio.to_thread(process.wait)
         check_output(stdout, stderr, directory)
-        return subprocess.CompletedProcess(command, process.returncode or 0, read_output(stdout), read_output(stderr))
+        return subprocess.CompletedProcess(command, process.returncode, read_output(stdout), read_output(stderr))
 
 
-def _kill_tree(pid: int) -> None:
+def _spawn(command: list[str], stdout: BinaryIO, stderr: BinaryIO) -> subprocess.Popen[bytes]:
+    # No await between creation and ownership: cancellation first arrives inside the cleanup scope.
+    return subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=stdout, stderr=stderr, start_new_session=True)
+
+
+def _stop(process: subprocess.Popen[bytes]) -> None:
     # Helpers belong to the downloader's process group even when the parent has already exited.
     with contextlib.suppress(ProcessLookupError):
-        os.killpg(pid, signal.SIGKILL)
+        os.killpg(process.pid, signal.SIGKILL)
+    if process.poll() is None:
+        process.kill()

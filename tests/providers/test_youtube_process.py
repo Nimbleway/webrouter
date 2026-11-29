@@ -68,3 +68,38 @@ async def test_async_call_stops_helpers(slow_downloader: Path, cancel: bool) -> 
     (slow_downloader.parent / "probe").touch()
     await asyncio.sleep(0.2)
     assert not slow_downloader.exists()
+
+
+async def test_cancel_requested_during_startup_stops_helpers(
+    slow_downloader: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import contextlib
+    import signal
+    import subprocess
+    from typing import Any
+
+    original = subprocess.Popen
+    launched: list[subprocess.Popen[bytes]] = []
+
+    def launch(*args: Any, **kwargs: Any) -> subprocess.Popen[bytes]:
+        process = original(*args, **kwargs)
+        launched.append(process)
+        wait_started(slow_downloader.parent / "started")
+        task = asyncio.current_task()
+        assert task is not None
+        task.cancel()
+        return process
+
+    monkeypatch.setattr(subprocess, "Popen", launch)
+    try:
+        async with AsyncWebRouter() as router:
+            task = asyncio.create_task(router.extract(VIDEO, provider="youtube-captions", timeout=5))
+            with pytest.raises(asyncio.CancelledError):
+                await task
+        (slow_downloader.parent / "probe").touch()
+        await asyncio.sleep(0.2)
+        assert not slow_downloader.exists()
+    finally:
+        for process in launched:
+            with contextlib.suppress(ProcessLookupError):
+                os.killpg(process.pid, signal.SIGKILL)

@@ -54,13 +54,17 @@ def downloader(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("PATH", str(tmp_path))
 
 
-def test_captions_via_router(downloader: None) -> None:
+@pytest.mark.parametrize(
+    "url",
+    [VIDEO, "http://www.youtube.com/watch?v=jNQXAC9IVRw&t=1", "https://m.youtube.com/shorts/jNQXAC9IVRw"],
+)
+def test_captions_via_router(downloader: None, url: str) -> None:
     assert "youtube-captions" in configured_extract_providers()
     with WebRouter() as router:
-        response = router.extract(VIDEO, provider="youtube-captions", provider_options={"language": "pt-BR"})
+        response = router.extract(url, provider="youtube-captions", provider_options={"language": "pt-BR"})
     doc = response.documents[0]
     assert (doc.url, doc.title, doc.format, doc.content) == (
-        VIDEO,
+        url,
         "Example video",
         "text",
         "hello world\nhello world\nnext line",
