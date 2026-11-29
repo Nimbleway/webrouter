@@ -60,11 +60,14 @@ jobs:
       contents: write
       pull-requests: write
     steps:
-      # Read the live state: the event may predate an arm that has since completed.
+      # Read the live state, and disarm only an arm that this event invalidates: one made
+      # before the event. A run that executes late must not switch off a newer arm.
       - run: |
-          armed=$(gh pr view "$PR" --json autoMergeRequest --jq '.autoMergeRequest != null')
-          if [[ "$armed" == true ]]; then
+          stale=$(gh pr view "$PR" --json autoMergeRequest \
+            --jq '.autoMergeRequest | . != null and .enabledAt <= env.EVENT_AT')
+          if [[ "$stale" == true ]]; then
             gh pr merge "$PR" --disable-auto
           fi
         env:
           GH_TOKEN: ${{ github.token }}
+          EVENT_AT: ${{ github.event.pull_request.updated_at }}
