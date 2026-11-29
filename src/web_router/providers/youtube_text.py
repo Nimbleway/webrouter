@@ -17,6 +17,7 @@ from web_router.constants_youtube_captions import (
 
 
 def caption_text(payload: Any) -> str:
+    """Join every non-empty JSON3 caption line, preserving repeated events."""
     if not isinstance(payload, dict) or not isinstance(payload.get(CAPTIONS_EVENTS), list):
         raise ValueError(MSG_CAPTIONS_INVALID)
     lines: list[str] = []
@@ -29,6 +30,7 @@ def caption_text(payload: Any) -> str:
 
 
 def caption_title(stdout: bytes) -> str:
+    """Decode the printed title; log unreadable metadata and return an empty string."""
     try:
         title = json.loads(stdout)
     except ValueError:
