@@ -128,14 +128,15 @@ class _BaseRouter(RouterSetup, _VendorLookup, _HandleTracking[_HandleT]):
             use_environment: ``False`` takes backend keys/settings only from code; keyless members stay keyless.
             router, route_tools, fail_on_router_error: An experimental router ordering ``auto``, its tools
                 (the router's own, else all five), and whether its failure raises. Unset, ``plan()``/``run()`` search.
-                ``"data-driven"`` names the built-in table router (:mod:`web_router.routing.data_driven`);
-                other names use ``router_config`` via :mod:`web_router.routing.registry`, closed with this router.
+                ``"data-driven"`` names the built-in table router; other registered names use ``router_config``.
+                Named routers close with this one (:mod:`web_router.routing.registry`).
                 ``route_modes=True`` adds vendor modes (default: router's, else off); ``url_policy="public_only"``
                 refuses private hosts in plan/router URLs (experimental).
             data_api_credentials: for :meth:`call_data_api`, read before the environment; once ``vendor_credentials``.
             max_concurrency: Concurrent search/extract/answer vendor calls (per async loop); ``None`` caps nothing.
                 Waiting uses the call's ``timeout`` -- see :mod:`web_router.providers._runtime`.
-            hop_timeout, timeout_cooldown: Hop cap and repeated-timeout cooldown; see :mod:`web_router.providers._hop`.
+            hop_timeout, timeout_cooldown: Hop cap (half the time left; ``False`` disables) and repeated-timeout
+                cooldown; see :mod:`web_router.providers._hop`.
         """
         self.use_environment = use_environment
         self._runtime = Runtime.capped(max_concurrency, hop_timeout, timeout_cooldown)
