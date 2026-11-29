@@ -71,6 +71,7 @@ class WindowsDownload:
                 left = time_left(deadline, command, timeout)
                 milliseconds = max(CAPTIONS_WINDOWS_TICK_MS, int(min(left, CAPTIONS_OUTPUT_POLL) * MS_PER_SECOND))
                 if win32event.WaitForSingleObject(process, milliseconds) != win32event.WAIT_TIMEOUT:
+                    time_left(deadline, command, timeout)
                     return int(win32process.GetExitCodeProcess(process))
         finally:
             self.close()

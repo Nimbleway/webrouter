@@ -115,7 +115,7 @@ jobs:
         run: uv run --isolated --no-project --with . python -c "import importlib.util, web_router; assert importlib.util.find_spec('win32api') is None; web_router.configured_extract_providers(); print(web_router.__version__)"
       - run: uv sync --extra extract --dev
       - name: Native Windows downloader ownership
-        run: uv run pytest tests/providers/test_youtube_windows.py tests/providers/test_youtube_output.py -q
+        run: uv run pytest tests/providers/test_youtube_windows.py tests/providers/test_youtube_output.py tests/providers/test_youtube_lifecycle.py -q
       - name: Native Windows regression sensitivity
         shell: pwsh
         run: |
@@ -135,6 +135,8 @@ jobs:
               ("combined-tracks", "youtube_output.py", "downloaded += path.stat().st_size", "downloaded = path.stat().st_size", "combined_tracks"),
               ("caption-rename", "youtube_output.py", "except FileNotFoundError:", "except PermissionError:", "renamed"),
               ("deadline", "youtube_deadline.py", "if left <= 0:", "if False:", "timeout"),
+              ("double-cancel", "youtube_process.py", "await _finish_worker(task)", "await task", "double_cancel"),
+              ("completed-deadline", "youtube_windows.py", "time_left(deadline, command, timeout)\n                    return int", "return int", "completed_process"),
           ]
           for name, filename, old, new, selected in cases:
               path = pathlib.Path("src/web_router/providers") / filename
@@ -142,7 +144,7 @@ jobs:
               assert old in original, name
               try:
                   path.write_text(original.replace(old, new, 1))
-                  result = subprocess.run([sys.executable, "-m", "pytest", "tests/providers/test_youtube_windows.py", "tests/providers/test_youtube_output.py", "-q", "-k", selected], timeout=30)
+                  result = subprocess.run([sys.executable, "-m", "pytest", "tests/providers/test_youtube_windows.py", "tests/providers/test_youtube_output.py", "tests/providers/test_youtube_lifecycle.py", "-q", "-k", selected], timeout=30)
                   if result.returncode == 0:
                       raise SystemExit(f"{name}: mutation survived")
                   print(f"{name}: mutation killed", flush=True)

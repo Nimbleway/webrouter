@@ -37,6 +37,7 @@ def run_captions(
                 check_output(stdout, stderr, directory)
                 left = time_left(deadline, command, timeout)
                 time.sleep(min(CAPTIONS_OUTPUT_POLL, left))
+            time_left(deadline, command, timeout)
         finally:
             _stop(process)
             process.wait()
@@ -55,8 +56,8 @@ async def arun_captions(
             return await asyncio.shield(task)
         except asyncio.CancelledError:
             download.close()
-            with contextlib.suppress(Exception):
-                await task
+            with contextlib.suppress(Exception, asyncio.CancelledError):
+                await _finish_worker(task)
             raise
     with TemporaryFile() as stdout, TemporaryFile() as stderr, _spawn(command, stdout, stderr) as process:
         deadline = time.monotonic() + timeout
@@ -65,11 +66,22 @@ async def arun_captions(
                 check_output(stdout, stderr, directory)
                 left = time_left(deadline, command, timeout)
                 await asyncio.sleep(min(CAPTIONS_OUTPUT_POLL, left))
+            time_left(deadline, command, timeout)
         finally:
             _stop(process)
             await asyncio.to_thread(process.wait)
         check_output(stdout, stderr, directory)
         return subprocess.CompletedProcess(command, process.returncode, read_output(stdout), read_output(stderr))
+
+
+async def _finish_worker(task: asyncio.Task[subprocess.CompletedProcess[bytes]]) -> None:
+    """Keep ownership until the worker finishes, despite repeated caller cancellation."""
+    while not task.done():
+        try:
+            await asyncio.shield(task)
+        except asyncio.CancelledError:
+            continue
+    task.result()
 
 
 def _spawn(command: list[str], stdout: BinaryIO, stderr: BinaryIO) -> subprocess.Popen[bytes]:
