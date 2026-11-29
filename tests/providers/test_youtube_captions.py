@@ -111,10 +111,14 @@ async def test_async_downloader_timeout_keeps_its_normalized_kind(monkeypatch: p
     assert caught.value.__cause__ is failure
 
 
-def test_default_benchmarks_exclude_youtube_but_explicit_benchmarks_work(downloader: None) -> None:
+def test_default_benchmarks_exclude_youtube_but_explicit_benchmarks_work(
+    downloader: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
     assert "youtube-captions" in configured_extract_providers()
+    monkeypatch.setattr("web_router.client_benchmark.configured_extract_providers", lambda: ["youtube-captions"])
     with WebRouter(provider_config={"youtube-captions": {}}) as router:
-        assert "youtube-captions" not in router._default_extract_benchmark_providers()
+        with pytest.raises(ValueError, match="at least one provider"):
+            router.benchmark_extract("https://example.com")
         report = router.benchmark_extract(VIDEO, providers=["youtube-captions"])
     assert [run.provider for run in report.runs] == ["youtube-captions"]
     assert report.runs[0].ok
