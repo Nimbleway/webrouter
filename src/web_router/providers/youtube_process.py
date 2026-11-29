@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import logging
 import os
 import signal
 import subprocess
@@ -12,7 +13,8 @@ from pathlib import Path
 from tempfile import TemporaryFile
 from typing import BinaryIO
 
-from web_router.constants_youtube_captions import CAPTIONS_OUTPUT_POLL
+from web_router.constants_production import LOGGER_NAME
+from web_router.constants_youtube_captions import CAPTIONS_OUTPUT_POLL, MSG_CAPTIONS_CLEANUP
 from web_router.providers.youtube_deadline import time_left
 from web_router.providers.youtube_output import check_output, read_output
 
@@ -56,8 +58,12 @@ async def arun_captions(
             return await asyncio.shield(task)
         except asyncio.CancelledError:
             download.close()
-            with contextlib.suppress(Exception, asyncio.CancelledError):
+            try:
                 await _finish_worker(task)
+            except asyncio.CancelledError:
+                pass
+            except Exception:
+                logging.getLogger(LOGGER_NAME).warning(MSG_CAPTIONS_CLEANUP, exc_info=True)
             raise
     with TemporaryFile() as stdout, TemporaryFile() as stderr, _spawn(command, stdout, stderr) as process:
         deadline = time.monotonic() + timeout
