@@ -3,8 +3,8 @@
 Experimental. Apart from :mod:`.merge` so each stays small. A router may set
 only the keys :data:`~web_router.constants_merge.ROUTER_PARAMS` lists for the
 method. A key the caller set stands. Every option must fit the budget on every
-backend in the order, since any of them may run it: the request is priced with
-the option applied, by the attempt rule
+backend the router ranked (a fallback it did not rank is dropped by the merge
+where the option does not fit): the request is priced with the option applied, by the attempt rule
 (:func:`~web_router.routing.pricing.fit_reason`). Every backend in the order
 must take the option -- the request always sends it, or the backend's
 ``supported_parameters`` declares it and its ``refused_values`` keeps the
@@ -105,6 +105,18 @@ def _misfit(
         if why is not None:
             return why
     return None
+
+
+def misfit_with(
+    tool: str, params: Mapping[str, Any], request: NormalizedRequest, provider: str, budget: Budget
+) -> str | None:
+    """Why ``request`` with every option of ``params`` applied would not fit ``budget`` on ``provider``; ``None``
+    when it fits. The merge holds a fallback the router did not rank to the router's options this way."""
+    if not params:
+        return None
+    priced = request.model_copy(update=dict(params))
+    what = MSG_PARAM_PRICED.format(id=candidate_id(tool, provider), key=", ".join(params), value="as set")
+    return fit_reason(Attempt(tool=cast(ToolName, tool), provider=provider, request=priced), budget, what)
 
 
 def _refusal(tool: str, key: str, value: Any, caller_set: Collection[str], url_check: UrlCheck | None) -> str | None:

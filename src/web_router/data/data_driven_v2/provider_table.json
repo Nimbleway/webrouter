@@ -1,0 +1,313 @@
+{
+ "version": "0.2.0",
+ "rule": "best quality whose cost fits the budget left; ties to the cheaper row",
+ "fields": {
+  "quality": "mean judged quality, 0-1",
+  "cost": "mean US dollars per call",
+  "latency": "p50 seconds"
+ },
+ "rows": {
+  "search": [
+   {
+    "arm": "brave.search@base",
+    "quality": 0.5692,
+    "cost": 0.005,
+    "latency": 0.61
+   },
+   {
+    "arm": "brightdata.search@base",
+    "quality": 0.4899,
+    "cost": 0.0015,
+    "latency": 2.54
+   },
+   {
+    "arm": "exa.search@low",
+    "quality": 0.6422,
+    "cost": 0.004,
+    "latency": 0.45
+   },
+   {
+    "arm": "exa.search@high",
+    "quality": 0.7406,
+    "cost": 0.012,
+    "latency": 2.0
+   },
+   {
+    "arm": "jina.search@base",
+    "quality": 0.5085,
+    "cost": 0.0005,
+    "latency": 1.63
+   },
+   {
+    "arm": "keenable.search@low",
+    "quality": 0.5578,
+    "cost": 0.004,
+    "latency": 0.32
+   },
+   {
+    "arm": "keenable.search@high",
+    "quality": 0.5876,
+    "cost": 0.004,
+    "latency": 0.33
+   },
+   {
+    "arm": "nimble.search@base",
+    "quality": 0.558,
+    "cost": 0.005,
+    "latency": 0.42
+   },
+   {
+    "arm": "oxylabs.search@base",
+    "quality": 0.5228,
+    "cost": 0.001,
+    "latency": 45.78
+   },
+   {
+    "arm": "parallel.search@low",
+    "quality": 0.597,
+    "cost": 0.001,
+    "latency": 0.55
+   },
+   {
+    "arm": "parallel.search@high",
+    "quality": 0.7456,
+    "cost": 0.005,
+    "latency": 3.14
+   },
+   {
+    "arm": "tavily.search@base",
+    "quality": 0.5486,
+    "cost": 0.016,
+    "latency": 3.12
+   },
+   {
+    "arm": "you.search@base",
+    "quality": 0.6028,
+    "cost": 0.005,
+    "latency": 0.9
+   },
+   {
+    "arm": "linkup.search@low",
+    "quality": 0.5792,
+    "cost": 0.005,
+    "latency": 0.47
+   },
+   {
+    "arm": "linkup.search@high",
+    "quality": 0.6082,
+    "cost": 0.005,
+    "latency": 1.71
+   },
+   {
+    "arm": "perplexity.search@low",
+    "quality": 0.712,
+    "cost": 0.001,
+    "latency": 0.3
+   },
+   {
+    "arm": "perplexity.search@high",
+    "quality": 0.7092,
+    "cost": 0.005,
+    "latency": 0.32
+   },
+   {
+    "arm": "firecrawl.search@base",
+    "quality": 0.5187,
+    "cost": 0.01,
+    "latency": 3.75
+   }
+  ],
+  "research": [
+   {
+    "arm": "exa.agent@low",
+    "quality": 0.7384,
+    "cost": 0.025,
+    "latency": 41.52
+   },
+   {
+    "arm": "exa.agent@high",
+    "quality": 0.8816,
+    "cost": 0.5,
+    "latency": 134.04
+   },
+   {
+    "arm": "nimble.research@low",
+    "quality": 0.6844,
+    "cost": 0.025,
+    "latency": 59.39
+   },
+   {
+    "arm": "nimble.research@medium",
+    "quality": 0.8582,
+    "cost": 0.1,
+    "latency": 181.79
+   },
+   {
+    "arm": "nimble.research@high",
+    "quality": 0.9074,
+    "cost": 0.5,
+    "latency": 229.95
+   },
+   {
+    "arm": "parallel.research@low",
+    "quality": 0.6727,
+    "cost": 0.005,
+    "latency": 134.49
+   },
+   {
+    "arm": "parallel.research@medium",
+    "quality": 0.8497,
+    "cost": 0.025,
+    "latency": 392.77
+   },
+   {
+    "arm": "parallel.research@high",
+    "quality": 0.86,
+    "cost": 0.1,
+    "latency": 225.45
+   },
+   {
+    "arm": "you.research@low",
+    "quality": 0.3768,
+    "cost": 0.012,
+    "latency": 8.34
+   },
+   {
+    "arm": "you.research@medium",
+    "quality": 0.7057,
+    "cost": 0.05,
+    "latency": 27.77
+   },
+   {
+    "arm": "you.research@high",
+    "quality": 0.7764,
+    "cost": 0.1,
+    "latency": 43.23
+   },
+   {
+    "arm": "linkup.research@low",
+    "quality": 0.5394,
+    "cost": 0.25,
+    "latency": 223.82
+   },
+   {
+    "arm": "linkup.research@medium",
+    "quality": 0.5956,
+    "cost": 0.5,
+    "latency": 359.45
+   },
+   {
+    "arm": "linkup.research@high",
+    "quality": 0.6116,
+    "cost": 1.5,
+    "latency": 449.66
+   },
+   {
+    "arm": "perplexity.research@low",
+    "quality": 0.671,
+    "cost": 0.00824,
+    "latency": 18.62
+   },
+   {
+    "arm": "perplexity.research@medium",
+    "quality": 0.7912,
+    "cost": 0.03536,
+    "latency": 75.39
+   },
+   {
+    "arm": "perplexity.research@high",
+    "quality": 0.8253,
+    "cost": 0.21789,
+    "latency": 121.62
+   }
+  ],
+  "extract": [
+   {
+    "arm": "browserbase.extract@base",
+    "quality": 0.2646,
+    "cost": 0.001,
+    "latency": 0.57
+   },
+   {
+    "arm": "brightdata.extract@base",
+    "quality": 0.3636,
+    "cost": 0.0015,
+    "latency": 2.9
+   },
+   {
+    "arm": "deepseek.extract@base",
+    "quality": 0.4112,
+    "cost": 0.00075,
+    "latency": 5.72
+   },
+   {
+    "arm": "exa.extract@base",
+    "quality": 0.7096,
+    "cost": 0.001,
+    "latency": 0.25
+   },
+   {
+    "arm": "firecrawl.extract@base",
+    "quality": 0.8152,
+    "cost": 0.005,
+    "latency": 2.35
+   },
+   {
+    "arm": "jina.extract@base",
+    "quality": 0.8538,
+    "cost": 0.0005,
+    "latency": 3.15
+   },
+   {
+    "arm": "keenable.extract@base",
+    "quality": 0.88,
+    "cost": 0.004,
+    "latency": 0.54
+   },
+   {
+    "arm": "linkup.extract@base",
+    "quality": 0.7328,
+    "cost": 0.001,
+    "latency": 0.85
+   },
+   {
+    "arm": "nimble.extract@base",
+    "quality": 0.4744,
+    "cost": 0.001,
+    "latency": 4.38
+   },
+   {
+    "arm": "oxylabs.extract@base",
+    "quality": 0.3586,
+    "cost": 0.001,
+    "latency": 5.12
+   },
+   {
+    "arm": "tavily.extract@base",
+    "quality": 0.778,
+    "cost": 0.008,
+    "latency": 0.38
+   }
+  ],
+  "browse": [
+   {
+    "arm": "browser-use.browse@low",
+    "quality": 0.4561,
+    "cost": 0.04872,
+    "latency": 74.75
+   },
+   {
+    "arm": "browser-use.browse@medium",
+    "quality": 0.806,
+    "cost": 0.06834,
+    "latency": 44.5
+   },
+   {
+    "arm": "browser-use.browse@high",
+    "quality": 0.9029,
+    "cost": 0.19268,
+    "latency": 60.6
+   }
+  ]
+ }
+}

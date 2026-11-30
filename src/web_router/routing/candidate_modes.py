@@ -43,6 +43,8 @@ def mode_requests(
     sends what the request already sends -- a depth it asks for, a backend's default depth -- is the backend's own
     candidate, so it is not offered again.
     """
+    if tool == BROWSE and not getattr(request, "mode", None):  # a browse agent's model is a vendor mode too
+        return _browse_modes(router, name, request, extra.get(name, ()))
     if tool != SEARCH or not isinstance(request, SearchRequest) or request.mode:
         return []
     owner = _member(router, tool, name)
@@ -65,6 +67,29 @@ def mode_requests(
             continue
         if moded.mode and payload != default:  # one named twice is placed once, by the candidate builder
             entries.append((moded.mode, moded))
+    return entries
+
+
+BROWSE = "browse"
+
+
+def _browse_modes(router: Any, name: str, request: NormalizedRequest, wanted: Sequence[str]) -> list[ModeEntry]:
+    """The browse modes a router's ``extra_modes`` names for member ``name`` (an agent's model, such as
+    ``browser-use-claude-sonnet-5``), each as the pinned request a call in that mode sends; refused ones with why.
+    A browse backend builds no payload before the call, so a mode is checked by pinning it alone."""
+    owner = _member(router, BROWSE, name)
+    if owner is None or getattr(owner, "pinned", None):
+        return []
+    entries: list[ModeEntry] = []
+    for mode in wanted:
+        try:
+            moded = pinned_request(owner, request, mode)
+        except WebRouterError as exc:
+            entries.append((mode, MSG_DROPPED_REFUSES_MODE.format(why=type(exc).__name__)))
+            continue
+        mode_id = getattr(moded, "mode", None)
+        if mode_id:
+            entries.append((mode_id, moded))
     return entries
 
 

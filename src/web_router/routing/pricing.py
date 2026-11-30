@@ -129,12 +129,28 @@ def priced_as(attempt: Attempt) -> tuple[str, str | None]:
     return provider, pinned_mode(found, mode)
 
 
+MEASURED_COSTS: dict[tuple[str, str, str | None], float] = {}
+"""Measured mean cost per call, by (method, backend, mode), that a router supplies for what the price list cannot
+price before the call (a per-step-billed browse agent, say). Used only where the list has no price: a list price
+always wins. Filled by :func:`register_measured_costs`."""
+
+
+def register_measured_costs(costs: dict[tuple[str, str, str | None], float]) -> None:
+    """Add a router's measured costs (see :data:`MEASURED_COSTS`)."""
+    MEASURED_COSTS.update(costs)
+
+
 def attempt_cost(attempt: Attempt) -> float | None:
-    """The estimated list price of ``attempt`` in US dollars, or ``None`` when it cannot be known before the call."""
+    """The estimated list price of ``attempt`` in US dollars, or ``None`` when it cannot be known before the call.
+    With no list price, a measured cost a router registered for the same (method, backend, mode) is used."""
     if _unpriced_mode(attempt) or _more_results_than_priced(attempt):
         return None
     provider, mode = priced_as(attempt)
     cost = mode_price(provider, attempt.tool, mode)
+    if cost is None:
+        measured = MEASURED_COSTS.get((attempt.tool, provider, mode))
+        if measured is not None:
+            return measured * (len(attempt.request.urls) if isinstance(attempt.request, ExtractRequest) else 1)
     if cost is not None and isinstance(attempt.request, ExtractRequest):
         return cost * len(attempt.request.urls)
     if cost and isinstance(attempt.request, BrowserRequest):

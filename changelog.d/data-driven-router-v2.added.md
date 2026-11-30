@@ -1,0 +1,1 @@
+Experimental `DataDrivenRouterV2` (data-driven router 0.2.0): picks search, extract, research or browse from the request text, then the provider and tier with the best measured quality whose cost fits the budget left. Opt in with `AsyncWebRouter(router=DataDrivenRouterV2())`. A router-set option that would push an unranked fallback over the budget now drops that fallback.
