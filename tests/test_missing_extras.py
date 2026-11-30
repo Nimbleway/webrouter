@@ -74,15 +74,17 @@ def test_the_mcp_extra_carries_the_browser_tools() -> None:
     assert "browser" in bundled.split("[")[1].rstrip("]").split(",")
 
 
-def test_the_keyless_chains_need_no_extra() -> None:
-    """``pip install webrouter`` alone runs a keyless search or extract: its members' extras add nothing to core."""
+def test_the_keyless_chains_need_no_extra(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keyless defaults load without the Windows runtime needed only by opt-in captions."""
     from web_router.constants import AUTO_EXTRACT_KEYLESS, AUTO_KEYLESS
-    from web_router.registry import _BUILTIN_EXTRACT_PROVIDERS, _BUILTIN_PROVIDERS
+    from web_router.registry import get_extract_provider_class, get_provider_class
 
     project = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]
     core = {re.split(r"[<>=!~;\[ ]", dep)[0] for dep in project["dependencies"]}
-    members = [_BUILTIN_PROVIDERS[name] for name, _ in AUTO_KEYLESS]
-    members += [_BUILTIN_EXTRACT_PROVIDERS[name] for name, _ in AUTO_EXTRACT_KEYLESS]
-
     assert {"httpx", "nimble-python", "tavily-python"} <= core
-    assert {extra: project["optional-dependencies"][extra] for _, _, extra in members} == {"search": [], "extract": []}
+    assert "youtube-captions" not in {name for name, _ in AUTO_EXTRACT_KEYLESS}
+    monkeypatch.setattr(builtins, "__import__", _failing_import("win32api", "win32api"))
+    for name, _ in AUTO_KEYLESS:
+        assert get_provider_class(name)
+    for name, _ in AUTO_EXTRACT_KEYLESS:
+        assert get_extract_provider_class(name)
