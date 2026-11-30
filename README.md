@@ -192,6 +192,11 @@ hosts. See [Smart routing](https://docs.webrouter.net/smart-routing).
 
 ## Use it from an agent
 
+**Let your agent set it up.** Paste one prompt into Claude Code, Codex, Cursor
+or any agent with a shell: it installs WebRouter, runs a real search and page
+read with no key, and reports which provider answered and what it cost. See
+[Onboard your agent](https://docs.webrouter.net/onboard-your-agent).
+
 **MCP server.** Every method as a tool, running on your machine with your keys:
 
 ```bash
