@@ -10,16 +10,18 @@ import threading
 import time
 import traceback
 from collections.abc import Iterator
+from contextlib import suppress
 from functools import partial
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 
+import httpx
 import pytest
 
-from web_router import AsyncWebRouter, WebRouter
-from web_router import cli
+from web_router import AsyncWebRouter, WebRouter, cli
 from web_router.constants_cli import EXIT_FAILED
 from web_router.exceptions import DeadlineExceededError, ProviderError
+from web_router.providers._deadline import Deadline
 
 pytestmark = pytest.mark.integration
 KEY = "synthetic-context-quote'\\key"
@@ -43,8 +45,6 @@ def context_http() -> Iterator[str]:
             assert self.path == "/v1/web/search"
             assert self.headers["Authorization"] == f"Bearer {KEY}"
             status = int(query.removeprefix("status-")) if query.startswith("status-") else 200
-            if status == 408:
-                time.sleep(0.27)
             if query == "slow":
                 time.sleep(1)
             body = {"results": [_hit(passages=["Relevant passage"])]}
@@ -62,10 +62,8 @@ def context_http() -> Iterator[str]:
             self.send_header("Content-Length", str(len(encoded)))
             self.send_header("Retry-After", "2")
             self.end_headers()
-            try:
+            with suppress(BrokenPipeError, ConnectionResetError):
                 self.wfile.write(encoded)
-            except (BrokenPipeError, ConnectionResetError):
-                pass
 
         def log_message(self, format: str, *args: Any) -> None:
             pass
@@ -143,11 +141,26 @@ def test_failed_highlights_ignore_nonempty_passages(context_http: str) -> None:
     assert response.results[0].extra["highlights"]["highlights"] == ["stale passage"]
 
 
-def test_sync_http_408_near_deadline_retains_provider_status(context_http: str) -> None:
-    with WebRouter(provider="context", provider_config=_config(context_http)) as router:
-        router.search("warmup")
-        with pytest.raises(ProviderError) as caught:
-            router.search("status-408", timeout=0.3)
+def test_sync_http_408_near_deadline_retains_provider_status(
+    context_http: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    received_408 = False
+    original_left = Deadline.left
+
+    def expire_after_response(response: httpx.Response) -> None:
+        nonlocal received_408
+        response.read()
+        received_408 = response.status_code == 408
+
+    def left(deadline: Deadline) -> float:
+        return 0 if received_408 else original_left(deadline)
+
+    config = _config(context_http)
+    config["context"]["event_hooks"] = {"response": [expire_after_response]}
+    monkeypatch.setattr(Deadline, "left", left)
+    with WebRouter(provider="context", provider_config=config) as router, pytest.raises(ProviderError) as caught:
+        router.search("status-408", timeout=2)
+    assert received_408
     _assert_safe(caught.value)
     assert caught.value.status_code == 408 and caught.value.retry_after == 2
 
