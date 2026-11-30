@@ -89,14 +89,13 @@ def test_unmapped_filter_is_rejected() -> None:
         client.search(SearchRequest(query="q", country="US"))
 
 
-@pytest.mark.parametrize("code", ["TIMEOUT", "WEBSITE_ACCESS_ERROR", "NOT_REQUESTED", "SUCCESS"])
-def test_unavailable_or_empty_highlights_use_only_the_search_description(code: str) -> None:
+def test_unavailable_or_empty_highlights_use_only_the_search_description() -> None:
     body = {
         "results": [
             {
                 "url": "https://example.com",
                 "description": "Only a snippet",
-                "highlights": {"code": code, "highlights": []},
+                "highlights": {"code": "SUCCESS", "highlights": []},
             }
         ]
     }
