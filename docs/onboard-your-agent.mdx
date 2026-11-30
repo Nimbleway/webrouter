@@ -24,13 +24,13 @@ Pick your agent and paste the whole block.
 
     1. Check `uvx --version`. If it fails, install uv: https://docs.astral.sh/uv/getting-started/installation/
     2. Install the MCP server for every project:
-       claude mcp add --scope user web-router -- uvx --from "webrouter[mcp]" web-router-mcp
+       claude mcp add --scope user web-router -- uvx --python ">=3.11" --from "webrouter[mcp]" web-router-mcp
        Its tools load in my next session, so use the command line for the test below.
-    3. Run `uvx --from "webrouter[search,extract]" webrouter providers --pretty` and note the free backends under "keyless" and the keys under "needs_key".
+    3. Run `uvx --python ">=3.11" --from "webrouter[search,extract]" webrouter providers --pretty` and note the free backends under "keyless" and the keys under "needs_key".
     4. Do one real task: search the web for something current that matters to this project (or "latest stable Python release" if there is no project), with
-       uvx --from "webrouter[search,extract]" webrouter search "<query>" -n 3
+       uvx --python ">=3.11" --from "webrouter[search,extract]" webrouter search "<query>" -n 3
        Each result carries its page text, so look at titles and URLs first. Then read the most authoritative result (an official source first) with
-       uvx --from "webrouter[search,extract]" webrouter extract <url> --timeout 30
+       uvx --python ">=3.11" --from "webrouter[search,extract]" webrouter extract <url> --timeout 30
        If the page comes back nearly empty or as a bot check (see "warnings"), read the next result instead.
     5. Report back in a short table: for each call, `provider`, `cost_usd` and `elapsed_s` from the JSON. Then answer my question from the page you read, with its URL.
     6. End with the next step that fits me: keep using it free; add keys only if I need a method that has no free backend (tell me which variables from "needs_key" would add it; I add them to a .env file myself, never paste a key here); or take it to production (https://docs.webrouter.net/production).
@@ -42,13 +42,13 @@ Pick your agent and paste the whole block.
 
     1. Check `uvx --version`. If it fails, install uv: https://docs.astral.sh/uv/getting-started/installation/
     2. Install the MCP server:
-       codex mcp add web-router -- uvx --from "webrouter[mcp]" web-router-mcp
+       codex mcp add web-router -- uvx --python ">=3.11" --from "webrouter[mcp]" web-router-mcp
        Its tools load in my next session, so use the command line for the test below.
-    3. Run `uvx --from "webrouter[search,extract]" webrouter providers --pretty` and note the free backends under "keyless" and the keys under "needs_key".
+    3. Run `uvx --python ">=3.11" --from "webrouter[search,extract]" webrouter providers --pretty` and note the free backends under "keyless" and the keys under "needs_key".
     4. Do one real task: search the web for something current that matters to this project (or "latest stable Python release" if there is no project), with
-       uvx --from "webrouter[search,extract]" webrouter search "<query>" -n 3
+       uvx --python ">=3.11" --from "webrouter[search,extract]" webrouter search "<query>" -n 3
        Each result carries its page text, so look at titles and URLs first. Then read the most authoritative result (an official source first) with
-       uvx --from "webrouter[search,extract]" webrouter extract <url> --timeout 30
+       uvx --python ">=3.11" --from "webrouter[search,extract]" webrouter extract <url> --timeout 30
        If the page comes back nearly empty or as a bot check (see "warnings"), read the next result instead.
     5. Report back in a short table: for each call, `provider`, `cost_usd` and `elapsed_s` from the JSON. Then answer my question from the page you read, with its URL.
     6. End with the next step that fits me: keep using it free; add keys only if I need a method that has no free backend (tell me which variables from "needs_key" would add it; I add them to a .env file myself, never paste a key here); or take it to production (https://docs.webrouter.net/production).
@@ -60,13 +60,13 @@ Pick your agent and paste the whole block.
 
     1. Check `uvx --version`. If it fails, install uv: https://docs.astral.sh/uv/getting-started/installation/
     2. Install the MCP server: add this entry under "mcpServers" in ~/.cursor/mcp.json, creating the file if it does not exist and keeping every server already in it:
-       "web-router": {"command": "uvx", "args": ["--from", "webrouter[mcp]", "web-router-mcp"]}
+       "web-router": {"command": "uvx", "args": ["--python", ">=3.11", "--from", "webrouter[mcp]", "web-router-mcp"]}
        If Cursor cannot find uvx, put the output of `which uvx` in "command". Its tools load after I restart Cursor, so use the command line for the test below.
-    3. Run `uvx --from "webrouter[search,extract]" webrouter providers --pretty` and note the free backends under "keyless" and the keys under "needs_key".
+    3. Run `uvx --python ">=3.11" --from "webrouter[search,extract]" webrouter providers --pretty` and note the free backends under "keyless" and the keys under "needs_key".
     4. Do one real task: search the web for something current that matters to this project (or "latest stable Python release" if there is no project), with
-       uvx --from "webrouter[search,extract]" webrouter search "<query>" -n 3
+       uvx --python ">=3.11" --from "webrouter[search,extract]" webrouter search "<query>" -n 3
        Each result carries its page text, so look at titles and URLs first. Then read the most authoritative result (an official source first) with
-       uvx --from "webrouter[search,extract]" webrouter extract <url> --timeout 30
+       uvx --python ">=3.11" --from "webrouter[search,extract]" webrouter extract <url> --timeout 30
        If the page comes back nearly empty or as a bot check (see "warnings"), read the next result instead.
     5. Report back in a short table: for each call, `provider`, `cost_usd` and `elapsed_s` from the JSON. Then answer my question from the page you read, with its URL.
     6. End with the next step that fits me: keep using it free; add keys only if I need a method that has no free backend (tell me which variables from "needs_key" would add it; I add them to a .env file myself, never paste a key here); or take it to production (https://docs.webrouter.net/production).
@@ -77,11 +77,11 @@ Pick your agent and paste the whole block.
     Set up WebRouter (https://docs.webrouter.net) for web search and page reading, then prove it works. No API key is needed.
 
     1. Check `uvx --version`. If it fails, install uv: https://docs.astral.sh/uv/getting-started/installation/
-    2. Run `uvx --from "webrouter[search,extract]" webrouter providers --pretty` and note the free backends under "keyless" and the keys under "needs_key".
+    2. Run `uvx --python ">=3.11" --from "webrouter[search,extract]" webrouter providers --pretty` and note the free backends under "keyless" and the keys under "needs_key".
     3. Do one real task: search the web for something current that matters to this project (or "latest stable Python release" if there is no project), with
-       uvx --from "webrouter[search,extract]" webrouter search "<query>" -n 3
+       uvx --python ">=3.11" --from "webrouter[search,extract]" webrouter search "<query>" -n 3
        Each result carries its page text, so look at titles and URLs first. Then read the most authoritative result (an official source first) with
-       uvx --from "webrouter[search,extract]" webrouter extract <url> --timeout 30
+       uvx --python ">=3.11" --from "webrouter[search,extract]" webrouter extract <url> --timeout 30
        If the page comes back nearly empty or as a bot check (see "warnings"), read the next result instead.
     4. Report back in a short table: for each call, `provider`, `cost_usd` and `elapsed_s` from the JSON. Then answer my question from the page you read, with its URL.
     5. If this project is in Python, show me the same two calls with the library (pip install "webrouter[search,extract]"; https://docs.webrouter.net/quickstart) and ask before adding it as a dependency.
