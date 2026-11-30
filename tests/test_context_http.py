@@ -1,0 +1,108 @@
+"""Context regressions through real loopback HTTP and public routers; no live key needed.
+
+Marked integration because the repository's unit suite never opens sockets.
+"""
+
+from __future__ import annotations
+
+import json
+import threading
+import time
+import traceback
+from collections.abc import Iterator
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from typing import Any
+
+import pytest
+
+from web_router import WebRouter
+from web_router.exceptions import ProviderError
+
+pytestmark = pytest.mark.integration
+KEY = "synthetic-context-quote'\\key"
+DESCRIPTION = "Search description"
+
+
+def _hit(code: Any = "SUCCESS", passages: list[str] | None = None) -> dict[str, Any]:
+    return {
+        "url": "https://example.com/source",
+        "title": "Source",
+        "description": DESCRIPTION,
+        "highlights": {"code": code, "highlights": passages or []},
+    }
+
+
+@pytest.fixture(scope="module")
+def context_http() -> Iterator[str]:
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self) -> None:
+            query = json.loads(self.rfile.read(int(self.headers["Content-Length"])))["query"]
+            assert self.path == "/v1/web/search"
+            assert self.headers["Authorization"] == f"Bearer {KEY}"
+            status = int(query.removeprefix("status-")) if query.startswith("status-") else 200
+            if status == 408:
+                time.sleep(0.27)
+            if query == "slow":
+                time.sleep(1)
+            body = {"results": [_hit(passages=["Relevant passage"])]}
+            if query == "unknown-code":
+                body["results"].append(_hit("RATE_LIMITED_UPSTREAM"))
+            elif query == "failed-passages":
+                body["results"] = [_hit("TIMEOUT", ["stale passage"])]
+            elif query == "malformed-code":
+                body["results"] = [_hit({"private": KEY})]
+            if status >= 400:
+                body = {"error": f"Rejected {KEY!r}"}
+            encoded = json.dumps(body).encode()
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(encoded)))
+            self.send_header("Retry-After", "2")
+            self.end_headers()
+            try:
+                self.wfile.write(encoded)
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+
+        def log_message(self, format: str, *args: Any) -> None:
+            pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    server.daemon_threads = True
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        yield f"http://127.0.0.1:{server.server_port}"
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join()
+
+
+def _config(url: str, timeout: float = 2) -> dict[str, Any]:
+    return {"context": {"api_key": KEY, "base_url": url, "timeout": timeout, "trust_env": False}}
+
+
+def _assert_safe(error: BaseException) -> None:
+    text = "".join(traceback.format_exception(error))
+    assert KEY not in text and repr(KEY)[1:-1] not in text
+    assert error.__cause__ is None and error.__context__ is None
+
+
+def test_unknown_highlights_code_keeps_both_results(context_http: str) -> None:
+    with WebRouter(provider="context", provider_config=_config(context_http)) as router:
+        response = router.search("unknown-code")
+    assert len(response.results) == 2
+    assert response.results[0].content == "Relevant passage"
+    assert response.results[1].content == DESCRIPTION
+    assert response.results[1].extra["highlights"]["code"] == "RATE_LIMITED_UPSTREAM"
+
+
+def test_non_string_highlights_code_remains_a_safe_failure(context_http: str) -> None:
+    with (
+        WebRouter(provider="context", provider_config=_config(context_http)) as router,
+        pytest.raises(ProviderError) as caught,
+    ):
+        router.search("malformed-code")
+    _assert_safe(caught.value)
+    assert caught.value.original is None

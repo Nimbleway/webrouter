@@ -13,7 +13,6 @@ from web_router.constants import ENV_CONTEXT_DEV_API_KEY, PROVIDER_CONTEXT
 from web_router.constants_context import (
     CONTEXT_API_KEY_PREFIX,
     CONTEXT_BASE_URL,
-    CONTEXT_HIGHLIGHTS_CODES,
     CONTEXT_HIGHLIGHTS_NOT_REQUESTED,
     CONTEXT_HIGHLIGHTS_SUCCESS,
     CONTEXT_MAX_RESULTS,
@@ -71,7 +70,7 @@ class ContextProvider(HttpSearchProvider):
         if not isinstance(highlights, dict):
             raise ValueError(MSG_CONTEXT_FAILED)
         code = highlights.get("code", CONTEXT_HIGHLIGHTS_NOT_REQUESTED)
-        if code not in CONTEXT_HIGHLIGHTS_CODES:
+        if not isinstance(code, str):
             raise ValueError(MSG_CONTEXT_FAILED)
         passages = highlights.get("highlights")
         if passages is None:

@@ -111,7 +111,7 @@ def test_unavailable_or_empty_highlights_use_only_the_search_description(code: s
         {},
         {"results": None},
         {"results": ["invalid"]},
-        {"results": [{"url": "https://example.com", "highlights": {"code": KEY}}]},
+        {"results": [{"url": "https://example.com", "highlights": {"code": {"private": KEY}}}]},
     ],
 )
 def test_malformed_success_is_a_safe_failure(body: Any) -> None:
