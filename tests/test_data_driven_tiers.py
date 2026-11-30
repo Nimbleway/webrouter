@@ -1,0 +1,141 @@
+"""The ``data-driven`` router's method rules and its measured tiers: the search-or-research model, the browse rule,
+the best quality for its cost with no budget, the best that fits under one, and the release files behind them."""
+
+from __future__ import annotations
+
+from typing import Any
+
+import pytest
+
+from web_router import RouteRequest
+from web_router.exceptions import ConfigurationError
+from web_router.routing.contract import Budget, Candidate
+from web_router.routing.data_driven import DataDrivenRouter
+from web_router.routing.data_driven.methods import checked_row, shipped_methods
+from web_router.routing.data_driven.stage2 import checked_stage2
+from web_router.routing.entry_names import candidate_id
+
+RESEARCH = "Write a detailed report comparing every major cloud provider's GPU pricing over the past three years"
+SITE = "https://www.cpsc.gov/Recalls"
+FIND_ON_SITE = f"find the recall for strollers on {SITE}"
+
+
+def _shown(*methods: str) -> tuple[Candidate, ...]:
+    """A candidate for every measured row of ``methods``, at the row's mode."""
+    pairs = {(row.method, row.provider, row.mode) for row in shipped_methods().rows if row.method in methods}
+    pairs |= {("search", "exa", None)}
+    return tuple(Candidate(tool=t, provider=p, mode=m, id=candidate_id(t, p, m)) for t, p, m in sorted(pairs, key=str))
+
+
+def _req(prompt: str, budget: float | None = None, urls: tuple[str, ...] = (), **kw: Any) -> RouteRequest:
+    spend = Budget(max_cost_usd=budget) if budget is not None else None
+    return RouteRequest(
+        prompt=prompt,
+        candidates=_shown("research", "extract", "browse"),
+        deadline_s=0.05,
+        budget=spend,
+        urls=urls,
+        **kw,
+    )
+
+
+def test_the_model_turns_a_research_word_on_a_short_ask_into_search() -> None:
+    decision = DataDrivenRouter().route(_req("summarize https://example.com/a"))
+    assert decision.tools and decision.tools[0] == "search"
+    assert "search by the search-or-research model" in (decision.reason or "")
+
+
+def test_the_browse_rule_needs_a_router_built_with_browse() -> None:
+    opted = DataDrivenRouter(browse=True).route(_req(FIND_ON_SITE, urls=(SITE,)))
+    held = DataDrivenRouter().route(_req(FIND_ON_SITE, urls=(SITE,)))
+    assert opted.tools and opted.tools[0] == "browse" and "by using the site" in (opted.reason or "")
+    assert held.tools and held.tools[0] == "extract" and "browse" not in held.tools
+
+
+def test_with_no_budget_research_runs_the_best_measured_quality() -> None:
+    decision = DataDrivenRouter().route(_req(RESEARCH))
+    assert decision.tools and decision.tools[0] == "research"
+    assert decision.providers == {"research": ["nimble", "parallel"]}  # each measured at effort="high"
+    assert decision.params == {"research": {"effort": "high"}}
+    assert "research backends best measured quality first" in (decision.reason or "")
+
+
+def test_under_a_budget_research_runs_the_best_quality_that_fits() -> None:
+    decision = DataDrivenRouter().route(_req(RESEARCH, budget=0.2))
+    assert (decision.providers, decision.params) == ({"research": ["parallel"]}, {"research": {"effort": "high"}})
+    assert "best measured quality that fits the budget left" in (decision.reason or "")
+
+
+def test_a_research_call_over_half_the_budget_left_runs_search() -> None:
+    cheapest = min(row.cost for row in shipped_methods().of("research"))
+    decision = DataDrivenRouter().route(_req(RESEARCH, budget=cheapest * 1.5))
+    assert decision.tools and decision.tools[0] == "search"
+    assert "instead of research" in (decision.reason or "")
+
+
+def test_a_row_whose_backend_the_call_was_not_shown_is_not_ranked() -> None:
+    req = _req(RESEARCH)
+    only_you = tuple(c for c in req.candidates if c.tool != "research" or c.provider == "you")
+    decision = DataDrivenRouter().route(RouteRequest(prompt=RESEARCH, candidates=only_you, deadline_s=0.05))
+    assert decision.providers == {"research": ["you"]}
+
+
+def test_browse_tiers_are_tried_as_vendor_modes_with_a_measured_cost() -> None:
+    router = DataDrivenRouter(browse=True)
+    site = "https://www.gamestop.com"
+    decision = router.route(_req(f"log in to {site} and add a PS5 to the cart", urls=(site,)))
+    assert decision.tools and decision.tools[0] == "browse"
+    assert decision.attempts and decision.attempts[0] == "browse:browser-use:browser-use-claude-sonnet-5"
+    assert router.measured_costs[("browse", "browser-use", "browser-use-claude-sonnet-5")] == pytest.approx(0.19268)
+    assert "browser-use-gemini-flash-lite-latest" in router.extra_modes["browser-use"]
+
+
+def test_prefer_cheap_runs_the_cheapest_extract_first() -> None:
+    decision = DataDrivenRouter(prefer="cheap").route(
+        _req("extract the table from https://example.com/p", urls=("https://example.com/p",))
+    )
+    assert decision.tools and decision.tools[0] == "extract"
+    assert decision.providers and decision.providers["extract"][0] == "jina"
+
+
+@pytest.mark.parametrize(
+    "change",
+    [{"quality": 1.5}, {"cost": -1}, {"method": "answer"}, {"provider": ""}, {"effort": 3}, {"latency": float("nan")}],
+)
+def test_a_method_row_this_version_cannot_use_is_refused(change: dict[str, Any]) -> None:
+    row = {
+        "arm": "a.research@low",
+        "method": "research",
+        "provider": "a",
+        "effort": "low",
+        "mode": None,
+        "quality": 0.5,
+        "cost": 0.01,
+        "latency": 3.0,
+        **change,
+    }
+    with pytest.raises(ConfigurationError, match="method table is not usable"):
+        checked_row(row)
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"features": ["mood"]},
+        {"intercept": "0"},
+        {"terms": {"a": [1.0]}},
+        {"onehot": {"verb=act": None}},
+        {"threshold": None},
+    ],
+)
+def test_a_model_this_version_cannot_use_is_refused(change: dict[str, Any]) -> None:
+    data = {
+        "features": ["verb"],
+        "intercept": 0.0,
+        "onehot": {},
+        "terms": {"a": [1.0, 0.5]},
+        "threshold": 0.5,
+        **change,
+    }
+    with pytest.raises(ConfigurationError, match="search-or-research model is not usable"):
+        checked_stage2(data)

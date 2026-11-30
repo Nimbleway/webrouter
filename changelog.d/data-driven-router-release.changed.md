@@ -1,0 +1,1 @@
+The `data-driven` router is now release 0.2.0. A trained model picks between search and research, and with `browse=True` a request to find something on a site runs browse. Every method gets a measured backend and tier: the best quality, or under a budget the best that fits it. Browse stays opt-in.

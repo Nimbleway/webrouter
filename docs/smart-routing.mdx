@@ -174,7 +174,7 @@ wr = WebRouter(router="preferred", router_config={"prefer": "cheap"})  # the sam
 The model routers take one too --
 `llm_router(..., prefer="cheap")`, or `prefer` in their `router_config` -- and
 so does `remote`, which sends it as `RouteRequest.prefer`. Each member of a
-`fallback` keeps its own. The experimental `data-driven` router takes
+`fallback` keeps its own. The `data-driven` router takes
 `prefer` too, and ranks search by its own provider table: see
 [Which search backend](/smart-routing#which-search-backend). The record names the preference of the router whose
 ranking the call used: `None` when that router has none, failed or decided
@@ -288,18 +288,19 @@ sets: see [the MCP guide](/mcp-server#routing-and-budgets-web_run-budget_start-b
 Attached with `router="data-driven"`, the `data-driven` router ranks web methods and providers from bundled data
 without a routing model call. The method data is a table built from 1,600
 requests from public benchmarks and 1,078 synthetic requests, all labelled by
-the trainers. It is experimental, needs no key, calls nothing and answers in
-microseconds. Once attached, only `plan()` and `run()` ask it unless you set `route_tools`. When the call
-searches, it also orders the search candidates a benchmark measured: see
-[Which search backend](/smart-routing#which-search-backend).
+the trainers; a search-or-research model trained on the same data and more questions settles between
+those two. It needs no key, calls nothing and answers in about a millisecond. Once attached, only `plan()`
+and `run()` ask it unless you set `route_tools`. It then picks the backend and tier of the method that runs
+from what a benchmark measured: see [Which search backend](/smart-routing#which-search-backend) and
+[Which research, extract or browse backend](/smart-routing#which-research-extract-or-browse-backend).
 
 It is the built-in replacement for the deprecated `rules` router, which reads a prompt with a URL,
 researches one asking in so many words for a report or a comparison, and
 searches everything else. Against that, expect three differences:
 
-- **A URL does not always mean extract.** "Summarize https://..." is ranked as
-  research, with extract after it. Pass `tool="extract"`, or call `extract()`,
-  to read a page whatever the wording.
+- **A URL does not always mean extract.** "Summarize https://..." is not ranked as
+  extract: its row puts research first, and the search-or-research model turns a short ask like
+  that one into search. Pass `tool="extract"`, or call `extract()`, to read a page whatever the wording.
 - **Research is picked far more often**, and for simple questions too. A
   research word is enough ("compare", "why", "how does", "trends", "overview",
   "report"), and so is an ask for many items ("list of ...", "which teams ...")
@@ -320,7 +321,7 @@ from web_router import WebRouter
 router = WebRouter(router="data-driven")
 plan = router.plan("compare the pricing plans of the top 5 CRM tools")
 plan.tool             # "research", with a research backend configured
-plan.decision.reason  # "data-driven 0.1.3: research for verb=analyze, url_target=none"
+plan.decision.reason  # "data-driven 0.2.0: research for verb=analyze, url_target=none; ..."
 ```
 
 It reads five things in the prompt, each with a regular expression:
@@ -340,16 +341,34 @@ values, then three, down to the counts of every request. It ranks that row's
 methods, most common first, and puts `search` last when the row does not name
 it. The expressions read English.
 
+Two rules then refine the method ranked first:
+
+- **Search or research.** When it is search or research, a logistic model over the prompt's words and word
+  pairs, and over 39 features like the five above, gives the chance the request needs research. Above the
+  release's threshold research runs, otherwise search. "Why is the sky blue" stays research; "summarize
+  https://example.com/a" becomes search.
+- **Browse a site.** With browse opted into, an extract becomes browse when the prompt asks to find
+  something by using a site ("find the recall for strollers on https://www.cpsc.gov/Recalls"), its search,
+  filters or menu, and the URL is the site's root or a short section path. A leaf page or a file stays extract.
+
+Under a cost budget, research or browse whose cheapest measured tier costs more than half the budget left
+runs search instead (extract, for a browse whose URL the call may read), so one call never spends most of it.
+
 Three methods are treated apart:
 
 - `browse` is ranked only when you opt in, since a browser agent is slow and
   billed: `router_config={"browse": True}`. Without it, the row's next method
-  runs.
-- `extract` is ranked only when the call names a URL that passed your
-  [URL policy](/smart-routing#url-policy).
+  runs, and the browse rule is off.
+- `extract` and `browse` need a URL that passed your
+  [URL policy](/smart-routing#url-policy) to start from. With none, an extract runs search and a browse runs
+  research.
 - `answer` is not a method the table was trained on, so it is never picked.
 
 ### Which search backend
+
+Release `0.2.0` ranks search like every other method, from its method table: see
+[Which research, extract or browse backend](/smart-routing#which-research-extract-or-browse-backend). The
+provider table below ranks search only for a release whose method table has no search rows.
 
 Once attached (`router="data-driven"`, or `WEB_ROUTER_MCP_ROUTER=data-driven`), `plan()`, `run()` and MCP
 `web_run` ask this router. When the method is search, it orders the backends by a second table:
@@ -372,6 +391,7 @@ prices, not the price list a budget charges:
 | `"cheap"` | the cost line, cheapest first by the benchmark's prices |
 | `"fast"` | the speed line, fastest first |
 | `"accurate"` or unset | the cost line, best quality first; when cheaper points overlap the best one within their confidence intervals, the cheapest of them by the benchmark's prices goes first |
+| unset, under a cost budget | the cost line, from the best quality that fits the budget left down, with no knee: the call spends what it was given on quality |
 
 ```python
 router = WebRouter(router="data-driven", router_config={"prefer": "cheap"})
@@ -419,19 +439,35 @@ Read the numbers for what they are:
   planned to carry scores that match a published page. Compare rows within one
   table only: judge v3.3 scores run a few points lower than the v2.8 scores of
   the 2026-11-23 table it replaced.
-- **Search only.** Research, extract and browse backends keep `auto`'s order.
+### Which research, extract or browse backend
+
+Whatever the method, release `0.2.0` ranks its backends and tiers from the method table: each backend at each
+tier with its measured quality (0 to 1, judged), its mean cost per call and its median latency. Search's and
+browse's tiers are vendor modes (Browser Use's models for browse); research's are its `effort`; extract's
+backends have one tier each. The rows are ranked best measured quality first:
+
+- **No budget:** the top tier. Research runs Nimble at `effort="high"`, $0.50 a call.
+- **Under a budget:** the best quality whose measured cost fits the budget left. Pass a budget to keep a call
+  off the expensive tiers.
+- **`prefer`:** `cheap` and `fast` walk the cost and speed lines as for search. The rows carry no confidence
+  interval, so each is given the 3.3 points the provider table's search rows measured.
+
+Only rows whose backend the call was shown count: the keys you hold, at the row's mode. Research and extract
+name the first row's backend, with its `effort`, then the other rows measured at that same `effort`; search and
+browse name each tier as a candidate. Browse has no list price, so the router prices its tiers at their measured
+cost per run while it routes ([`measured_costs`](/smart-routing#estimated-prices)). Every other backend
+runs after, in `auto`'s order, if it takes the router's options.
 
 ### The release
 
 The tables ship as a versioned release, apart from the
 library's own version: `src/web_router/data/data_driven/manifest.json` names the
 version, and every decision's `reason` starts with it. The version changes only
-when newly trained or newly measured tables ship. Release `0.1.3` holds tool
-table `0.1.1`, whose own version the manifest keeps beside it, and the provider
-table measured on 2026-11-25. It re-scores the same questions and answers as
-release `0.1.2`'s table with a newer judge. Its first pick is the same for every
-`prefer` and every set of keys; some later fallbacks moved, and it adds a
-Firecrawl row. A golden file of two thousand requests, with
+when newly trained or newly measured tables ship. Release `0.2.0` holds tool
+table `0.1.1`, whose own version the manifest keeps beside it, the provider
+table measured on 2026-11-25, and two new files: the method table and the search-or-research model. Each
+file is named in the manifest by its checksum. Against release `0.1.3` it adds the two rules, and backends and
+tiers for research, extract and browse. A golden file of two thousand requests, with
 the features and method the training code gave each one, is replayed in the
 tests, so the shipped expressions cannot drift from the ones the table was
 trained with.
