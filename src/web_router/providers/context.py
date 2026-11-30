@@ -18,6 +18,7 @@ from web_router.constants_context import (
     CONTEXT_MAX_RESULTS,
     CONTEXT_SEARCH_PATH,
     MSG_CONTEXT_FAILED,
+    MSG_CONTEXT_HTTP_FAILED,
 )
 from web_router.exceptions import ProviderError
 from web_router.providers._http import HttpSearchProvider
@@ -107,7 +108,12 @@ class ContextProvider(HttpSearchProvider):
         original = (
             TimeoutError(MSG_CONTEXT_FAILED) if facts.kind == ERROR_KIND_TIMEOUT and facts.status_code is None else None
         )
-        error = ProviderError(self.name, MSG_CONTEXT_FAILED, original=original, kind=facts.kind)
+        message = (
+            MSG_CONTEXT_HTTP_FAILED.format(status=facts.status_code)
+            if facts.status_code is not None
+            else MSG_CONTEXT_FAILED
+        )
+        error = ProviderError(self.name, message, original=original, kind=facts.kind)
         error.status_code = facts.status_code
         error.retry_after = facts.retry_after
         return error

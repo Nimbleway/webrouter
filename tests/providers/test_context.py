@@ -129,6 +129,7 @@ def test_http_error_payload_and_exception_chains_do_not_reveal_credentials(statu
     assert KEY not in text and repr(KEY)[1:-1] not in text
     assert caught.value.original is None and caught.value.__cause__ is None and caught.value.__context__ is None
     assert caught.value.status_code == status
+    assert f"HTTP {status}" in str(caught.value)
 
 
 def test_transport_error_is_not_reflected() -> None:

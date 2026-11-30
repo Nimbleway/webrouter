@@ -10,12 +10,15 @@ import threading
 import time
 import traceback
 from collections.abc import Iterator
+from functools import partial
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 
 import pytest
 
 from web_router import WebRouter
+from web_router import cli
+from web_router.constants_cli import EXIT_FAILED
 from web_router.exceptions import ProviderError
 
 pytestmark = pytest.mark.integration
@@ -106,3 +109,28 @@ def test_non_string_highlights_code_remains_a_safe_failure(context_http: str) ->
         router.search("malformed-code")
     _assert_safe(caught.value)
     assert caught.value.original is None
+
+
+@pytest.mark.parametrize("status", [400, 401, 402])
+def test_http_error_keeps_status_without_vendor_credentials(context_http: str, status: int) -> None:
+    with (
+        WebRouter(provider="context", provider_config=_config(context_http)) as router,
+        pytest.raises(ProviderError) as caught,
+    ):
+        router.search(f"status-{status}")
+    _assert_safe(caught.value)
+    assert caught.value.status_code == status
+    assert f"HTTP {status}" in str(caught.value)
+    assert caught.value.retry_after == 2
+    assert caught.value.original is None
+
+
+def test_cli_error_identifies_auth_failure_without_vendor_payload(
+    context_http: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(cli, "WebRouter", partial(WebRouter, provider_config=_config(context_http)))
+    status = cli.run(["search", "status-401", "-p", "context"])
+    output = capsys.readouterr()
+    assert status == EXIT_FAILED and output.out == ""
+    assert "HTTP 401" in json.loads(output.err)["error"]["message"]
+    assert KEY not in output.err and repr(KEY)[1:-1] not in output.err
