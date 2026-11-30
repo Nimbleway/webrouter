@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.Nimbleway/webrouter",
   "title": "WebRouter",
-  "description": "Search, extract, answer, research and browse the web through one interface, across many providers",
+  "description": "Search, read and browse the web from your agent: one interface, about 30 providers, free to start",
   "websiteUrl": "https://docs.webrouter.net",
   "repository": {
     "url": "https://github.com/Nimbleway/webrouter",
