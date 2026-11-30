@@ -62,7 +62,8 @@
               "index",
               "quickstart",
               "how-it-works",
-              "providers"
+              "providers",
+              "free-web-access"
             ]
           },
           {
@@ -80,9 +81,7 @@
           {
             "group": "Agents and routing",
             "pages": [
-              "mcp-server",
               "cli",
-              "integrations",
               "agent-prompt",
               "budgets",
               "smart-routing",
@@ -102,6 +101,22 @@
             "pages": [
               "configuration",
               "errors"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Integrations",
+        "groups": [
+          {
+            "group": "Integrations",
+            "pages": [
+              "integrations/overview",
+              "integrations",
+              "integrations/langchain",
+              "integrations/claude",
+              "integrations/openai",
+              "mcp-server"
             ]
           }
         ]

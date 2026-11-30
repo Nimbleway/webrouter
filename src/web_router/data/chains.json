@@ -36,7 +36,9 @@
       "seltz",
       "octen",
       "keirolabs",
-      "specstream"
+      "specstream",
+      "firecrawl",
+      "apify"
     ],
     "unmeasured": [
       "keenable",
@@ -49,7 +51,9 @@
       "seltz",
       "octen",
       "keirolabs",
-      "specstream"
+      "specstream",
+      "firecrawl",
+      "apify"
     ],
     "too_few_questions": [],
     "no_row_served": [],

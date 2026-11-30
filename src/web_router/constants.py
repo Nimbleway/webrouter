@@ -1,8 +1,7 @@
 """Every literal the package depends on.
 
-Endpoints, environment variable names, timeouts and message templates live here
-rather than inline, so a provider's wire details can be reviewed in one place
-and changed without touching logic.
+Endpoints, environment variable names, timeouts and message templates live here rather than inline, so a provider's wire
+details can be reviewed in one place and changed without touching logic.
 """
 
 from __future__ import annotations
@@ -15,6 +14,7 @@ from web_router.constants_answer import MCP_ANSWER_PROPERTIES, MCP_DESC_ANSWER
 from web_router.constants_extract import MCP_DESC_EXTRACT, MCP_EXTRACT_PROPERTIES
 from web_router.constants_litellm import LITELLM_AUTO_SETTINGS, LITELLM_ENV_BY_PROVIDER
 from web_router.constants_live_data import (
+    ENV_APIFY_TOKEN,
     MCP_DESC_LIVE_DATA,
     MCP_DESC_LIVE_DATA_SOURCE,
     MCP_DESC_LIVE_DATA_SOURCES,
@@ -39,6 +39,7 @@ from web_router.constants_mcp_env import MCP_DESC_LOAD_ENV, MCP_LOAD_ENV_PROPERT
 from web_router.constants_search import MCP_DESC_SEARCH, MCP_SEARCH_PROPERTIES
 from web_router.constants_search import described as _described
 from web_router.constants_vendors_mcp import VENDOR_MCP_DESCRIPTIONS, VENDOR_MCP_PROPERTIES, VENDOR_MCP_REQUIRED
+from web_router.snippet import SNIPPET_LIMIT as SNIPPET_LIMIT
 from web_router.types import (
     BROWSE_PARAMETERS,
     NORMALIZED_PARAMETERS,
@@ -79,6 +80,7 @@ PROVIDER_KEENABLE = Provider.KEENABLE.value
 PROVIDER_DEEPSEEK = Provider.DEEPSEEK.value
 PROVIDER_VALYU = Provider.VALYU.value
 PROVIDER_SPECSTREAM = Provider.SPECSTREAM.value
+PROVIDER_APIFY = Provider.APIFY.value
 PROVIDER_AGENTCORE = Provider.AGENTCORE.value
 PROVIDER_YOU_MCP = Provider.YOU_MCP.value
 PROVIDER_EXA_MCP = Provider.EXA_MCP.value
@@ -87,6 +89,7 @@ PROVIDER_OXYLABS = Provider.OXYLABS.value
 PROVIDER_BRIGHTDATA = Provider.BRIGHTDATA.value
 PROVIDER_FIRECRAWL = Provider.FIRECRAWL.value
 PROVIDER_JINA = Provider.JINA.value
+PROVIDER_OBSCURA = Provider.OBSCURA.value
 PROVIDER_STEEL = Provider.STEEL.value
 PROVIDER_BROWSERBASE = Provider.BROWSERBASE.value
 PROVIDER_HYPERBROWSER = Provider.HYPERBROWSER.value
@@ -176,6 +179,7 @@ ENV_BRIGHTDATA_API_KEY = "BRIGHTDATA_API_TOKEN"
 ENV_BRIGHTDATA_ZONE = "BRIGHTDATA_ZONE"
 ENV_FIRECRAWL_API_KEY = "FIRECRAWL_API_KEY"
 ENV_JINA_API_KEY = "JINA_API_KEY"
+ENV_OBSCURA_PATH = "OBSCURA_PATH"
 ENV_STEEL_API_KEY = "STEEL_API_KEY"
 ENV_BROWSERBASE_API_KEY = "BROWSERBASE_API_KEY"
 ENV_HYPERBROWSER_API_KEY = "HYPERBROWSER_API_KEY"
@@ -201,6 +205,8 @@ ENV_BY_PROVIDER: dict[str, str | None] = {
     PROVIDER_DEEPSEEK: ENV_DEEPSEEK_API_KEY,
     PROVIDER_VALYU: ENV_VALYU_API_KEY,
     PROVIDER_SPECSTREAM: ENV_SPECSTREAM_API_KEY,
+    PROVIDER_FIRECRAWL: ENV_FIRECRAWL_API_KEY,
+    PROVIDER_APIFY: ENV_APIFY_TOKEN,
     # Not a credential: the AWS one comes from botocore's chain. The gateway is
     # what has to exist before a call can be worth trying.
     PROVIDER_AGENTCORE: ENV_AGENTCORE_GATEWAY_URL,
@@ -232,7 +238,10 @@ EXTRACT_ENV_BY_PROVIDER: dict[str, tuple[str, ...]] = {
     PROVIDER_KEENABLE: (ENV_KEENABLE_API_KEY,),
     PROVIDER_DEEPSEEK: (ENV_DEEPSEEK_API_KEY,),
     PROVIDER_SPECSTREAM: (ENV_SPECSTREAM_API_KEY,),
+    PROVIDER_APIFY: (ENV_APIFY_TOKEN,),
     PROVIDER_JINA: (),
+    PROVIDER_OBSCURA: (),
+    Provider.YOUTUBE_CAPTIONS.value: (),
     PROVIDER_BROWSERBASE: (ENV_BROWSERBASE_API_KEY,),
     PROVIDER_AUTO: (),
     PROVIDER_MAX: (),
@@ -240,8 +249,7 @@ EXTRACT_ENV_BY_PROVIDER: dict[str, tuple[str, ...]] = {
 """Which variables each extract provider needs, all of them; ``()`` means none.
 
 A tuple rather than a single name because two backends need more than a key: Oxylabs authenticates with a
-username and password, and Bright Data needs the zone that routes the request beside its token. ``jina`` needs
-nothing -- a key only raises its rate limit -- and ``auto`` needs whatever its chain does.
+username and password, and Bright Data needs the zone that routes the request beside its token. ``jina`` needs no key.
 """
 
 RESEARCH_ENV_BY_PROVIDER: dict[str, tuple[str, ...]] = {
@@ -270,9 +278,8 @@ ANSWER_ENV_BY_PROVIDER: dict[str, tuple[str, ...]] = {
 }
 """Which variables each answer provider needs, all of them.
 
-Shaped like :data:`RESEARCH_ENV_BY_PROVIDER`. Every answer backend bills the
-call, so there is no keyless tier; ``auto`` tries the configured ones in the
-order route-eval ranked them, and is not listed here since it needs no key.
+Shaped like :data:`RESEARCH_ENV_BY_PROVIDER`. Every answer backend bills the call, so there is no keyless tier; ``auto``
+tries the configured ones in the order route-eval ranked them, and is not listed here since it needs no key.
 """
 
 BROWSER_ENV_BY_PROVIDER: dict[str, tuple[str, ...]] = {
@@ -286,10 +293,9 @@ BROWSER_ENV_BY_PROVIDER: dict[str, tuple[str, ...]] = {
 }
 """Which variables each browser provider needs, all of them; ``()`` means none.
 
-Shaped like :data:`RESEARCH_ENV_BY_PROVIDER`. A cloud browser bills by the
-minute it is open; ``local`` is the keyless tier, a Chromium launched on this
-machine, and plays the part Jina Reader plays for extract. ``auto`` needs
-whatever its chain does.
+Shaped like :data:`RESEARCH_ENV_BY_PROVIDER`. A cloud browser bills by the minute it is open; ``local`` is the keyless
+tier, a Chromium launched on this machine, and plays the part Jina Reader plays for extract. ``auto`` needs whatever its
+chain does.
 """
 
 BROWSE_ENV_BY_PROVIDER: dict[str, tuple[str, ...]] = {
@@ -311,9 +317,8 @@ DEFAULT_HTTP_TIMEOUT = 60.0
 MAX_CONCURRENT_EXTRACTS = 8
 """How many URLs an async extract fetches at once on a backend taking one per call.
 
-Unbounded, ``aextract`` over a long list would open one connection per URL and
-earn a 429 from a call the sync router makes serially without trouble -- the
-same request behaving differently for reasons the caller never chose.
+Unbounded, ``aextract`` over a long list would open one connection per URL and earn a 429 from a call the sync router
+makes serially without trouble -- the same request behaving differently for reasons the caller never chose.
 """
 
 FOLLOW_REDIRECTS = False
@@ -330,16 +335,6 @@ MSG_HTTP_ERROR = "HTTP {status}: {body}"
 HTTP_ERROR_BODY_LIMIT = 500
 """How much of an error response body to quote back, to keep messages readable."""
 
-
-# --- Normalization ----------------------------------------------------------
-
-SNIPPET_LIMIT = 500
-"""Cap for a description synthesized from body text.
-
-Some providers return no snippet, only page content. Using the head of that
-content keeps ``description`` populated without letting a 9 KB excerpt sit in a
-field every other provider fills with a sentence or two.
-"""
 
 # --- Nimble -----------------------------------------------------------------
 
@@ -383,9 +378,8 @@ NIMBLE_EXTRACT_DEFAULT_FORMAT: ExtractFormat = "html"
 NIMBLE_EXTRACT_SUCCESS_STATUS = "success"
 """The one ``status`` that means the page was fetched.
 
-The others -- ``blocked``, ``fatal``, ``rejected`` and the rest -- arrive with
-HTTP 200 and no content, so the status is the only thing that distinguishes a
-fetched page from one that was refused.
+The others -- ``blocked``, ``fatal``, ``rejected`` and the rest -- arrive with HTTP 200 and no content, so the status is
+the only thing that distinguishes a fetched page from one that was refused.
 """
 
 NIMBLE_LIVE_DATA_SUCCESS_STATUS = NIMBLE_EXTRACT_SUCCESS_STATUS
@@ -567,7 +561,7 @@ AUTO_APPENDED: tuple[str, ...] = _chain("search", "appended")
 """Keyed members the frozen results do not rank, tried after the keyless tier, with a credential, in joining order.
 
 From ``data/chains.json``, unmeasured: ``keenable``, ``deepseek``, ``agentcore``, ``valyu``, ``seltz``, ``octen``,
-``keirolabs`` and ``specstream`` joined after the scan that set the order, and the ranking set has no rows for them. A
+``keirolabs``, ``specstream``, ``firecrawl`` and ``apify`` joined after the scan that set the order, unranked by it. A
 backend that joins later goes at the end of the file's ``appended``, so joining changes no environment's routing;
 ``make chains`` moves it ahead of the keyless tier only once frozen results rank it.
 """
@@ -601,10 +595,10 @@ itself: ``effort`` in particular reaches a member only as the caller set it.
 """
 
 AUTO_EXTRA = EXTRA_ALL
-"""The extra that installs every member of the chain.
+"""The extra named when no member of an ``auto`` chain imports.
 
-``all`` rather than ``search`` because the chain is the fallback of last resort: when none of its members import, the
-useful advice is to install everything, not to guess which method the caller will reach for next.
+The keyless members ship in the core install, so only a chain of members that each need an extra (``agentcore`` needs
+``aws``) or a broken install gets here; ``all`` covers both rather than guessing which one the caller hit.
 """
 
 AUTO_EXTRACT_PREFERRED: tuple[str, ...] = (
@@ -645,22 +639,23 @@ AUTO_EXTRACT_APPENDED: tuple[str, ...] = (
     PROVIDER_DEEPSEEK,
     PROVIDER_BROWSERBASE,
     PROVIDER_SPECSTREAM,
+    PROVIDER_APIFY,
 )
 """Members added after the chain existed, tried after the keyless tier, as :data:`AUTO_APPENDED` is for search.
 
 ``exa`` returns plain text alone, so it serves only ``format="text"``. ``webiq`` reads only pages in WebIQ's own
 index; one it lacks fails, and the chain moves on. ``keenable`` and ``deepseek`` return markdown alone. ``browserbase``
 (2026-10-29): its Fetch API never renders a page, so it is the member of last resort for an ordinary fetch, and the
-only one that maps ``profile`` -- a request setting it passes over every other member. ``specstream`` joined last.
+only one that maps ``profile`` -- a request setting it passes over every other member. ``apify`` joined last.
 """
 
 AUTO_EXTRACT_FORMATS: frozenset[ExtractFormat] = frozenset({"markdown", "html", "text"})
 """What some member of the chain can return: the union, not the intersection.
 
 Each request goes only to the members that return the format it asks for, so a
-format here is never relabelled: ``html`` passes over Tavily and Exa, ``text``
-over Nimble, Firecrawl, Oxylabs, Bright Data and Linkup. Listed rather than
-computed so importing ``auto`` does not drag in each member's SDK.
+format here is never relabelled: a member that cannot return it, Tavily for
+``html`` or Nimble for ``text``, is passed over. Listed rather than computed so
+importing ``auto`` does not drag in each member's SDK.
 ``tests/test_auto.py`` asserts it really is the union.
 """
 
@@ -3102,24 +3097,7 @@ BRIGHTDATA_ERROR_CODE_HEADER = "x-brd-error-code"
 Read on its own too, so a failure that names only a code is still a failure.
 """
 
-# --- Firecrawl --------------------------------------------------------------
-# Extract only. Verified live keyless on 2026-10-01: the request body and the
-# `success` / `data.<format>` response for markdown and html. The keyed path
-# differs only by its Bearer header.
-
-FIRECRAWL_BASE_URL = "https://api.firecrawl.dev"
-FIRECRAWL_EXTRACT_PATH = "/v2/scrape"
-FIRECRAWL_API_KEY_PREFIX = "Bearer "
-
-FIRECRAWL_EXTRACT_FORMATS: dict[ExtractFormat, str] = {
-    # Normalized format -> the `formats` entry to ask for, which is also the key
-    # under `data` the body lands in.
-    "markdown": "markdown",
-    "html": "html",
-}
-
-FIRECRAWL_EXTRACT_DEFAULT_FORMAT: ExtractFormat = "markdown"
-
+# Firecrawl's endpoints, extract formats and search options are in constants_firecrawl.py.
 
 # --- Jina Reader, the keyless route -----------------------------------------
 # A key only raises the rate limit: 20 requests a minute without one, 500 with.
@@ -3147,11 +3125,7 @@ JINA_EXTRACT_FORMATS: dict[ExtractFormat, str] = {
     "text": "text",
 }
 
-JINA_BODY_FIELDS: dict[ExtractFormat, str] = {
-    "markdown": "content",
-    "html": "html",
-    "text": "text",
-}
+JINA_BODY_FIELDS: dict[ExtractFormat, str] = {"markdown": "content", "html": "html", "text": "text"}
 
 JINA_EXTRACT_DEFAULT_FORMAT: ExtractFormat = "markdown"
 """Verified live: with no ``X-Return-Format`` the body arrives as ``data.content``."""
@@ -3551,24 +3525,6 @@ What catches ``http://127.0.0.1:9222/devtools/browser/...`` quoted in an
 agent's note, where there is no key to go by.
 """
 
-MCP_REDACT_QUERY_PARAMS: frozenset[str] = frozenset(
-    {
-        "token",
-        "apikey",
-        "xapikey",
-        "signingkey",
-        "jwt",
-        "key",
-        "auth",
-        "accesstoken",
-        "authtoken",
-        "sessiontoken",
-        "signature",
-        "sig",
-    }
-)
-"""Query parameters, lowercased with ``_`` and ``-`` removed, that carry a credential inside a URL."""
-
 MCP_REDACT_SECRET_KEY_SUFFIXES: tuple[str, ...] = (
     "token",
     "apikey",
@@ -3688,15 +3644,17 @@ MCP_BROWSE_STATUS_PROPERTIES: dict[str, dict[str, Any]] = {
     MCP_ARG_HANDLE: {"type": "string", "description": "The handle a `browse` call handed back."},
 }
 
-MCP_FETCH_RAW_PROPERTIES: dict[str, dict[str, Any]] = {
-    MCP_ARG_HANDLE: {"type": "string", "description": "The handle an earlier result carried."},
-}
-
 MCP_ARG_SESSION_ID = "session_id"
 MCP_ARG_FORMAT = "format"
 MCP_ARG_REF = "ref"
 MCP_ARG_SELECTOR = "selector"
 MCP_ARG_MAX_CHARS = "max_chars"
+
+MCP_FETCH_RAW_PROPERTIES: dict[str, dict[str, Any]] = {
+    MCP_ARG_HANDLE: {"type": "string", "description": "The handle an earlier result carried."},
+    "offset": {"type": "integer", "minimum": 0},
+    MCP_ARG_MAX_CHARS: {"type": "integer", "minimum": 6},
+}
 MCP_ARG_STEALTH = "stealth"
 
 # `provider_options`, `profile` and `persist_profile` are left out on purpose.
@@ -3893,7 +3851,7 @@ MCP_DESC_RESEARCH = (
 )
 
 MCP_DESC_RESEARCH_STATUS = (
-    "Poll a run `research` started: its state, or the answer once it has one. Free, about a second."
+    "Waits up to {wait:g}s on a run `research` started: its state, or the answer once it has one. Free."
 )
 
 MCP_DESC_BROWSE = (
@@ -3904,13 +3862,13 @@ MCP_DESC_BROWSE = (
 )
 
 MCP_DESC_BROWSE_STATUS = (
-    "Poll a task `browse` started: its state, or the answer and the agent's steps once it has one. Free, "
-    "about a second."
+    "Waits up to {wait:g}s on a task `browse` started: its state, or the answer and the agent's steps once it "
+    "has one. Free."
 )
 
 MCP_DESC_FETCH_RAW = (
-    "The backend's full, unshaped payload for a handle: instant, but can be very large. Use it when a "
-    "result was cut and you need the rest. Session URLs and credentials in browser payloads are redacted."
+    "The backend's full, unshaped payload for a handle, for the rest of a cut result: instant, but can be very "
+    "large. offset/max_chars page it if your client cuts long results. Browser session URLs and keys are redacted."
 )
 
 MCP_DESC_BROWSER_OPEN = (
@@ -4058,8 +4016,6 @@ MCP_MSG_UNKNOWN_HANDLE = (
 MCP_MSG_NOT_A_JOB = (
     "Handle {handle!r} came from {tool!r}, which {poller} cannot poll -- only a handle from {job_tool!r} can."
 )
-
-MCP_MSG_NO_RAW = "The backend returned no raw payload for handle {handle!r}."
 
 MCP_MSG_MISSING_ARGUMENT = "Tool {tool!r} needs a {name!r} argument."
 
