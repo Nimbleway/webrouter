@@ -1,0 +1,1 @@
+A router can price what the price list cannot, such as a browse agent billed per step, with a `measured_costs` attribute: a cost per `(method, backend, mode)`, used for that router's calls only and only where the list has no price.
