@@ -84,7 +84,12 @@ Pick your agent and paste the whole block.
        uvx --python ">=3.11" --from "webrouter[search,extract]" webrouter extract <url> --timeout 30
        If the page comes back nearly empty or as a bot check (see "warnings"), read the next result instead.
     4. Report back in a short table: for each call, `provider`, `cost_usd`, `cost_source` and `elapsed_s` from the JSON. If `cost_usd` is above 0.0, a key already in my environment answered and the call was billed: say so, and name that provider. Then answer my question from the page you read, with its URL.
-    5. If this project is in Python, show me the same two calls with the library (pip install "webrouter[search,extract]"; https://docs.webrouter.net/quickstart) and ask before adding it as a dependency.
+    5. If this project is in Python, show me the same two calls with the library, exactly as written here, and ask before adding "webrouter[search,extract]" as a dependency:
+       from web_router import WebRouter
+       with WebRouter() as router:
+           hits = router.search("<query>", max_results=3)
+           pages = router.extract(hits.urls[:1], timeout=30)
+       print(hits.provider, hits.cost_usd, pages.provider, pages.cost_usd)
     6. End with the next step that fits me: keep using it free; add keys only if I need a method that has no free backend (tell me which variables from "needs_key" would add it; I add them to a .env file myself, never paste a key here); or take it to production (https://docs.webrouter.net/production).
     ```
   </Tab>
