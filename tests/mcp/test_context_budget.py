@@ -44,7 +44,7 @@ TOOL_BUDGET = 2_680
 """Bytes any one tool may take: ``search``, the largest, is 2,606 with its data API options.
 
 Each search backend adds its name to ``search``'s ``provider`` list; Valyu, Seltz and
-Octen together bring it to about 2,620, SpecStream to 2,647, Firecrawl to 2,661, and Apify to 2,669.
+Octen together bring it to about 2,620, SpecStream to 2,647, Firecrawl to 2,661, Apify to 2,669, and AI/ML API to 2,679.
 """
 
 
