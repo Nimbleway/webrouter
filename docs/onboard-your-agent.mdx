@@ -32,7 +32,7 @@ Pick your agent and paste the whole block.
        Each result carries its page text, so look at titles and URLs first. Then read the most authoritative result (an official source first) with
        uvx --python ">=3.11" --from "webrouter[search,extract]" webrouter extract <url> --timeout 30
        If the page comes back nearly empty or as a bot check (see "warnings"), read the next result instead.
-    5. Report back in a short table: for each call, `provider`, `cost_usd` and `elapsed_s` from the JSON. Then answer my question from the page you read, with its URL.
+    5. Report back in a short table: for each call, `provider`, `cost_usd`, `cost_source` and `elapsed_s` from the JSON. If `cost_usd` is above 0.0, a key already in my environment answered and the call was billed: say so, and name that provider. Then answer my question from the page you read, with its URL.
     6. End with the next step that fits me: keep using it free; add keys only if I need a method that has no free backend (tell me which variables from "needs_key" would add it; I add them to a .env file myself, never paste a key here); or take it to production (https://docs.webrouter.net/production).
     ```
   </Tab>
@@ -50,7 +50,7 @@ Pick your agent and paste the whole block.
        Each result carries its page text, so look at titles and URLs first. Then read the most authoritative result (an official source first) with
        uvx --python ">=3.11" --from "webrouter[search,extract]" webrouter extract <url> --timeout 30
        If the page comes back nearly empty or as a bot check (see "warnings"), read the next result instead.
-    5. Report back in a short table: for each call, `provider`, `cost_usd` and `elapsed_s` from the JSON. Then answer my question from the page you read, with its URL.
+    5. Report back in a short table: for each call, `provider`, `cost_usd`, `cost_source` and `elapsed_s` from the JSON. If `cost_usd` is above 0.0, a key already in my environment answered and the call was billed: say so, and name that provider. Then answer my question from the page you read, with its URL.
     6. End with the next step that fits me: keep using it free; add keys only if I need a method that has no free backend (tell me which variables from "needs_key" would add it; I add them to a .env file myself, never paste a key here); or take it to production (https://docs.webrouter.net/production).
     ```
   </Tab>
@@ -68,7 +68,7 @@ Pick your agent and paste the whole block.
        Each result carries its page text, so look at titles and URLs first. Then read the most authoritative result (an official source first) with
        uvx --python ">=3.11" --from "webrouter[search,extract]" webrouter extract <url> --timeout 30
        If the page comes back nearly empty or as a bot check (see "warnings"), read the next result instead.
-    5. Report back in a short table: for each call, `provider`, `cost_usd` and `elapsed_s` from the JSON. Then answer my question from the page you read, with its URL.
+    5. Report back in a short table: for each call, `provider`, `cost_usd`, `cost_source` and `elapsed_s` from the JSON. If `cost_usd` is above 0.0, a key already in my environment answered and the call was billed: say so, and name that provider. Then answer my question from the page you read, with its URL.
     6. End with the next step that fits me: keep using it free; add keys only if I need a method that has no free backend (tell me which variables from "needs_key" would add it; I add them to a .env file myself, never paste a key here); or take it to production (https://docs.webrouter.net/production).
     ```
   </Tab>
@@ -83,7 +83,7 @@ Pick your agent and paste the whole block.
        Each result carries its page text, so look at titles and URLs first. Then read the most authoritative result (an official source first) with
        uvx --python ">=3.11" --from "webrouter[search,extract]" webrouter extract <url> --timeout 30
        If the page comes back nearly empty or as a bot check (see "warnings"), read the next result instead.
-    4. Report back in a short table: for each call, `provider`, `cost_usd` and `elapsed_s` from the JSON. Then answer my question from the page you read, with its URL.
+    4. Report back in a short table: for each call, `provider`, `cost_usd`, `cost_source` and `elapsed_s` from the JSON. If `cost_usd` is above 0.0, a key already in my environment answered and the call was billed: say so, and name that provider. Then answer my question from the page you read, with its URL.
     5. If this project is in Python, show me the same two calls with the library (pip install "webrouter[search,extract]"; https://docs.webrouter.net/quickstart) and ask before adding it as a dependency.
     6. End with the next step that fits me: keep using it free; add keys only if I need a method that has no free backend (tell me which variables from "needs_key" would add it; I add them to a .env file myself, never paste a key here); or take it to production (https://docs.webrouter.net/production).
     ```
@@ -94,15 +94,17 @@ Pick your agent and paste the whole block.
 
 A short report like this one, followed by the answer and its source:
 
-| Call | `provider` | `cost_usd` | `elapsed_s` |
-| --- | --- | --- | --- |
-| search | nimble | 0.0 | 2.2 |
-| extract | nimble | 0.0 | 1.8 |
+| Call | `provider` | `cost_usd` | `cost_source` | `elapsed_s` |
+| --- | --- | --- | --- | --- |
+| search | nimble | 0.0 | keyless | 2.2 |
+| extract | nimble | 0.0 | keyless | 1.8 |
 
 - **`provider`** names the vendor that answered. With no key, `auto` tries the
   free vendors in order and passes the call on when one is rate-limited, down
   or returns nothing; see [Free web access](/free-web-access).
 - **`cost_usd` is `0.0`** for a free call, and `cost_source` says `keyless`.
+  With a vendor key already in your environment, `auto` uses that vendor
+  first: `cost_source` reads `estimated` and the call bills.
 - **The next step** is your call. Keys go in a `.env` file you edit yourself:
   [Configuration](/configuration) names every variable. Your agent never needs
   to see one.
