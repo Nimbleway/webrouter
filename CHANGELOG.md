@@ -6,6 +6,38 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html); while on
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-11-29
+
+### Added
+
+- Added `github_read(url)` to both routers. It returns repository metadata with its README, or an issue or pull request with up to 100 conversation comments and a truncation flag.
+- `WebRouter(use_environment=False)` and its async twin ignore backend credential variables: `auto` uses backends keyed in `provider_config` plus keyless members, and a backend named without a key raises. Backend settings follow the same switch, with exclusions listed in the configuration guide (including judges, AWS region and HTTP transport settings). The default remains `True`.
+- The Dockerfile offers a `stdio` build target for MCP clients that start a container per session: `docker build --target stdio .`. The default image still serves HTTP.
+- Apify as a search and extract backend: `apify` search runs Apify Web Search (Google by default, DuckDuckGo through `provider_options`) and `apify` extract runs Apify Web Fetch, both Server Actors called over their server interface under the same `APIFY_TOKEN` as live data. Both join `auto` after its existing members.
+- MCP: `fetch_raw` takes an optional `offset` and `max_chars` and then returns one page of the payload's JSON, with `total_chars` and the `next_offset` to ask for next. A client that cuts long tool results, as Codex CLI 0.167 does at about 10 KiB, can now read a whole payload, such as a finished research run's, a page per call. Without them it returns the whole payload, as before.
+- Oxylabs extract runs on a Web API key alone (`OXYLABS_WEB_API_KEY`, or `web_api_key` in `provider_config`), over the Web API's scrape endpoint. The Web Scraper API username and password still serve when set.
+- Added the opt-in `youtube-captions` extract provider. With yt-dlp installed locally, it returns plain-text captions for public YouTube videos without an API key.
+
+### Changed
+
+- Extracting many URLs in one call no longer costs quadratically: matching returned pages to the requested URLs is linear, 9x faster at 10 URLs and about 147x at 200 URLs, with the same ownership decisions.
+- Redacting browser snapshots reuses its field-name decisions instead of recomputing them for every repeated key, about 2.3x faster on snapshots that repeat field names, with byte-identical output.
+- Redacting a page that contains no devtools URL no longer pays for the URL pattern that cannot match it: 3.1x faster per megabyte of ordinary page text, 7.8x on whitespace-free payloads and 14.6x on a megabyte of long unique values, with byte-identical output and the same replacement counts.
+- Vendor endpoint search is 8-15x faster: the same 20 queries take 47-71 ms instead of 595-723 ms on one machine. Endpoint text is tokenized once into the catalog instead of on every query; results, their order and their scores are unchanged.
+- WebIQ search sends `include_domains` and `exclude_domains` as WebIQ's `includeSites` and `excludeSites` fields instead of `site:` operators in the query, so the filters no longer reduce relevance or count toward the 1,000-character query limit. Each list takes at most 250 domains.
+- MCP: `research_status` and `browse_status` now wait up to 25 seconds (the same wait as `research` and `browse`, cut to what the budget has left) for the job to finish, and answer the moment it does. Before, each poll answered at once, so a model either polled in a tight loop or spent many turns waiting.
+- `auto` extract now tries Oxylabs when only `OXYLABS_WEB_API_KEY` is set (before, only with the Web Scraper API's username and password), so a key set for live data also serves extracts, on its quota. `OxylabsExtractProvider` now picks between two API classes; its HTTP client is on `.api`.
+
+### Fixed
+
+- The MCP server now also redacts a URL whose query carries `refresh_token`, `id_token`, `client_secret`, `secret`, `password`, `passwd`, `private_key` or `access_key`. Matching uses the whole parameter name and ignores case, hyphens and underscores. A `pageToken` link is kept.
+- Data API HTTP errors now report `status_code` and the matching `kind` and `retryable` values. HTTP 401, 403 and 404 errors are no longer marked retryable.
+- `live_data` on Nimble now returns every record of a template that extracts a listing, one per item in `records`, instead of failing with "answered without a record" on a successful run.
+- A page a batching extract backend returned under a rewritten URL (a trailing slash, another case) is no longer also listed in `failures` when the same answer left another URL out; only the URL that got no page is reported.
+- Nimble research without trust: a numbered list item (`1.` or `1)`) quoted in a citation's `extra["answer_passages"]` no longer keeps its number, matching how a bulleted item drops its `-` or `*`.
+- Nimble live data runs now keep the warnings Nimble reports on a successful run, such as an option it ignored, in `LiveDataResponse.extra["warnings"]` and, when a format was asked for, on `document.warnings`, instead of only in `raw`.
+- You.com search refuses more than 500 `include_domains` or 5,000 `exclude_domains` before sending, instead of failing on You.com's unexplained 422; `auto` passes You.com over for such a call.
+
 ## [0.16.0] - 2026-11-26
 
 ### Added

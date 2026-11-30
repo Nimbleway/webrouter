@@ -333,8 +333,11 @@ time.
 - The required code-owner approval applies only to the head commit it covers; Qodo's review is a
   separate gate. A new commit invalidates that approval, so the latest head needs fresh code-owner
   approval before merge.
-- Enable auto-merge only after every merge requirement is satisfied, including green required
-  checks, approval of the current head, and selection of the correct merge method above.
+- Every merge requires `qodo-reviewed` on the current commit. It turns green when Qodo finishes
+  reviewing that commit; a code owner weighs any open findings before approving.
+- When Qodo adds `Qodo approved` to a non-draft PR into `main`, squash auto-merge is armed. A push,
+  label removal, target change or conversion to draft disarms it. Without the label, a maintainer
+  merges manually once required checks and reviews pass.
 
 Every unit test must work without an API key. Anything that needs one belongs
 behind `@pytest.mark.integration`.

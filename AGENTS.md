@@ -338,6 +338,7 @@ src/web_router/
 ├── constants_mcp.py    the MCP server's instructions, and its routing tools' names, schemas,
 │                       descriptions, environment variables and messages
 ├── constants_mcp_hints.py each MCP tool's title and behaviour hints
+├── constants_mcp_redact.py the query parameters that mark a URL as carrying a credential
 ├── _urls.py            urls_in(): the URLs written in a query's prose; host_of(): a
 │                       URL shown as its scheme and host only
 ├── _hosts.py           a URL host's kind -- loopback, cloud metadata, private -- in
@@ -514,7 +515,8 @@ src/web_router/
     ├── agentcore.py    search, MCP via the caller's AgentCore Gateway: SigV4 (botocore, `aws` extra)
     ├── agentcore_sigv4.py  the SigV4 signing agentcore.py's requests go through
     ├── firecrawl.py    extract, via httpx
-    ├── oxylabs.py      extract, via httpx — HTTP Basic, username + password
+    ├── oxylabs.py      extract, via httpx — the Web Scraper API (HTTP Basic), or the Web API below
+    ├── oxylabs_web_api_extract.py  extract on a Web API key alone — Bearer, `/v1/scrape`
     ├── brightdata.py   extract, via httpx — needs a zone beside its token
     ├── jina.py         extract, keyless — Jina Reader
     ├── obscura.py      extract, keyless — runs a local `obscura fetch` per URL
@@ -1628,16 +1630,8 @@ latest commit and every finding has a reply in its thread, starting with `@qodo`
 
 ### Merging
 
-Squash every pull request into `main`. An integration branch collects a stack of dependent pull
-requests before its final pull request into `main`. The only stack exception is a parent with open
-child pull requests: merge that parent into the integration branch with a merge commit so the stack
-keeps its ancestry, then squash only the final integration pull request into `main`.
-
-A required code-owner approval is valid only for the head commit it covers; Qodo's review is a
-separate gate. After any new commit, wait for fresh code-owner approval of the latest head.
-Immediately before enabling auto-merge, read the current head again and verify that every merge
-requirement is already satisfied, including green required checks, approval of that exact head, and
-the correct merge method. Do not enable auto-merge to wait for unfinished checks or approval.
+Follow the [merge policy in CONTRIBUTING.md](CONTRIBUTING.md#merging). If the current commit
+still needs Qodo review, request `/agentic_review` before handing the PR off for approval.
 
 A change users would notice adds a fragment, `changelog.d/<name>.<type>.md`, holding one entry of at
 most 400 characters (format in `changelog.d/README.md`); never edit `CHANGELOG.md`, which `make changelog`

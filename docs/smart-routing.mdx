@@ -66,7 +66,10 @@ search's `max_results` and `search_depth`, research's `effort`, and the URLs
 for extract and browse -- never an option you set yourself. Each option is
 priced on the request the call runs (an `effort`, a `search_depth`, more
 `max_results` than a price assumes, extract's URLs per page), and one that
-does not fit the budget is set aside in the record's `ignored`. An extract you
+the backends the router ranked do not take, or that does not fit the budget
+there, is set aside in the record's `ignored`. A fallback the router did not
+rank stays in the order only if it takes the kept options and they fit the
+budget there; otherwise it is left out, and `ignored` says why. An extract you
 did not pin that is left with no URL to read -- none in the prompt, and every
 URL the router gave set aside by `url_policy` or the budget -- searches
 instead when a search backend is offered. With none, `plan()` and
@@ -803,6 +806,22 @@ copies. The wire format does not carry it, so a router service cannot set it.
 
 The price list every candidate is priced from is `web_router.prices`: see
 [Estimated prices](/budgets#estimated-prices).
+
+A router can price what the list cannot price before the call, such as a
+browse agent billed per step, with a `measured_costs` attribute: US dollars
+per `(method, backend, mode)`, in the list's own unit (per call; per page for
+extract). It applies only to the calls that router routes, plans or runs, and
+only where the list has no price, so a list price always wins and no other
+router's pricing changes. The budget is held to the estimate, so for per-step
+billing give a conservative cost, such as a high percentile of the measured
+cost per run: a mean under-prices long runs.
+
+```python
+class MyRouter:
+    measured_costs = {("browse", "browser-use", None): 0.25}
+
+    def route(self, req): ...
+```
 
 A candidate is a backend at its default mode. A backend's own tiers and
 add-ons (Exa's `instant` search type, Brave's extra snippets) are

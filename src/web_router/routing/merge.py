@@ -22,10 +22,11 @@ exactly as a routed call would run it. The rules:
 5. **Options.** ``decision.params`` for the method, by
    :func:`~web_router.routing.merge_params.checked_params`: only the keys on
    :data:`~web_router.constants_merge.ROUTER_PARAMS`, valid values, none the
-   caller set, and nothing that does not fit the budget on the backends the
-   router ranked. A fallback it did not rank, that the kept options would push
-   over the budget, is left out of the order and noted. What is dropped is
-   noted, and the caller's options and the budget's mapping apply instead.
+   caller set, and nothing that the backends the router ranked do not take
+   or that does not fit the budget there. A fallback it did not rank that
+   would not take the kept options, or with them would not fit the budget,
+   is left out of the order. What is dropped is noted, and the caller's
+   options and the budget's mapping apply instead.
 6. **No decision.** A router that timed out, raised, or answered with
    anything but a well-formed :class:`~web_router.routing.RouteDecision` gets
    the static order, with the reason. So does a decision that decides
@@ -44,7 +45,7 @@ from web_router.constants_merge import (
     LAST_RESORT_TOOL,
     MSG_EXCLUDE_NO_REASON,
     MSG_EXCLUSIONS_EMPTY,
-    MSG_FALLBACK_OVER_BUDGET,
+    MSG_FALLBACK_REFUSED,
     MSG_MODE_NOT_RUN,
     MSG_TOOL_NO_CANDIDATE,
     MSG_UNKNOWN_ID,
@@ -66,7 +67,7 @@ from web_router.routing.merge_attempts import (
     reasoned,
 )
 from web_router.routing.merge_extract import extract_or_search, lost_its_urls, prompt_request
-from web_router.routing.merge_params import checked_params, misfit_with
+from web_router.routing.merge_params import checked_params, fallback_refusal
 from web_router.routing.merge_shape import TOOLS, well_formed
 from web_router.routing.merge_types import FallbackReason, Merged, MergeNotes, settled
 from web_router.routing.merge_urls import UrlCheck, hide_urls
@@ -155,7 +156,7 @@ def _never_empty(
     return _order(tool, request, ranked, kept, static), kept
 
 
-def _fallbacks_that_fit(
+def _fallbacks_that_take(
     tool: str,
     request: RouteRequest,
     providers: tuple[str, ...],
@@ -165,20 +166,16 @@ def _fallbacks_that_fit(
     moded: Collection[str],
     ignored: dict[str, str],
 ) -> tuple[str, ...]:
-    """``providers`` without the unranked fallbacks the router's options would push over the budget, each noted."""
-    budget = request.budget
-    assert budget is not None
+    """``providers`` without the unranked fallbacks that cannot run the router's ``params``, each noted (rule 5)."""
     kept = []
-    for entry_name in providers:
-        backend = backends(request, tool, [entry_name])[0]
-        if entry_name in ranked or backend in moded:
-            kept.append(entry_name)
-            continue
-        why = misfit_with(tool, params, base, backend, budget)
+    for entry in providers:
+        backend = backends(request, tool, [entry])[0]
+        ranked_here = entry in ranked
+        why = None if ranked_here else fallback_refusal(tool, params, base, backend, request.budget, backend in moded)
         if why is None:
-            kept.append(entry_name)
+            kept.append(entry)
         else:
-            ignored[candidate_id(tool, entry_name)] = MSG_FALLBACK_OVER_BUDGET.format(why=why)
+            ignored[candidate_id(tool, entry)] = MSG_FALLBACK_REFUSED.format(why=why)
     return tuple(kept)
 
 
@@ -221,12 +218,12 @@ def merge(
         base = (requests or {}).get(tool) or prompt_request(tool, request)
         on = backends(request, tool, providers)
         moded = only_in_modes(request, tool, providers)
-        # An option the router set is priced on the backends it ranked, the ones it chose it for; a fallback it did
-        # not rank stays in the order only where the option fits the budget there too (rule 5).
+        # Options are checked on the backends the router ranked, the ones it chose them for (all, when it ranked
+        # none); a fallback it did not rank stays only where it takes them and they fit the budget (rule 5).
         lead = backends(request, tool, ranked) or on
         params = checked_params(tool, decision, lead, base, request.budget, caller_set, url_check, ignored, moded)
-        if params and request.budget is not None and lead != on:
-            providers = _fallbacks_that_fit(tool, request, providers, ranked, params, base, moded, ignored)
+        if params and lead != on:
+            providers = _fallbacks_that_take(tool, request, providers, ranked, params, base, moded, ignored)
         if not lost_its_urls(tool, request, params, ignored):
             return settled(tool, ranked, providers, kept, params, ignored, decision.reason)
         tool = LAST_RESORT_TOOL

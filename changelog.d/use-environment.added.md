@@ -1,1 +1,0 @@
-`WebRouter(use_environment=False)` and its async twin ignore backend credential variables: `auto` uses backends keyed in `provider_config` plus keyless members, and a backend named without a key raises. Backend settings follow the same switch, with exclusions listed in the configuration guide (including judges, AWS region and HTTP transport settings). The default remains `True`.

@@ -9,6 +9,7 @@ routable call through it.
 from __future__ import annotations
 
 from collections.abc import Collection, Mapping
+from contextlib import AbstractContextManager
 from types import MappingProxyType
 from typing import Any, TypeVar
 
@@ -26,9 +27,16 @@ from web_router.routing.decide import decided
 from web_router.routing.effort_call import Only, unrouted
 from web_router.routing.invoke import AttachedRouter, RouterLike, RouterOutcome
 from web_router.routing.merge_urls import UrlCheck
+from web_router.routing.pricing import MeasuredCosts, measured_costs
 from web_router.routing.record import prompt_of
 from web_router.routing.request_modes import runnable
-from web_router.routing.route_tools import ALL_TOOLS, checked_extra_modes, checked_route_modes, checked_route_tools
+from web_router.routing.route_tools import (
+    ALL_TOOLS,
+    checked_extra_modes,
+    checked_measured_costs,
+    checked_route_modes,
+    checked_route_tools,
+)
 from web_router.routing.router_owner import RouterOwner
 from web_router.routing.url_policy import UrlPolicy, screened, url_check
 from web_router.spend_record import SpendSinkHolder
@@ -50,6 +58,8 @@ class RouterSetup(RouterOwner, SpendSinkHolder):
     _route_modes: bool = False
     _extra_modes: Mapping[str, tuple[str, ...]] = MappingProxyType({})
     """The vendor modes the router asks to be shown beyond a backend's offers: its ``extra_modes``."""
+    _measured_costs: MeasuredCosts = MappingProxyType({})
+    """What the router measured for what the price list cannot price: its ``measured_costs``, used for its calls."""
     _url_check: UrlCheck | None = None
     _router_url_check: UrlCheck | None = None
     """The check on the URLs a router sets: the caller's ``url_policy``, else the router's ``min_url_policy``."""
@@ -71,7 +81,8 @@ class RouterSetup(RouterOwner, SpendSinkHolder):
             ConfigurationError: for a ``router`` in neither form nor a registered name, ``router_config`` without a
                 name, a ``route_tools`` -- the caller's, or the one the router declares -- naming something else,
                 a ``route_modes`` that is not a bool, a router's ``extra_modes`` that is no mapping of backend to mode
-                ids, or an unknown ``url_policy``.
+                ids, a router's ``measured_costs`` that is no mapping of (method, backend, mode) to a cost, or an
+                unknown ``url_policy``.
         """
         self._url_check = url_check(url_policy)
         # Checked once, before a router is built by name, and that result kept: the caller's value is not read again.
@@ -81,9 +92,14 @@ class RouterSetup(RouterOwner, SpendSinkHolder):
             self._route_tools = checked_route_tools(None, attached) if callers is None else callers
             self._route_modes = checked_route_modes(None, attached) if modes is None else modes
             self._extra_modes = {} if modes is False else checked_extra_modes(attached)
+            self._measured_costs = MappingProxyType(checked_measured_costs(attached))
             self._router = None if attached is None else AttachedRouter(attached, fail_on_error=fail_on_router_error)
             floor = getattr(attached, ROUTER_URL_POLICY_ATTR, None) if url_policy is None else url_policy
             self._router_url_check = url_check(floor)
+
+    def _priced(self) -> AbstractContextManager[None]:
+        """The router's measured costs in force for the block: every call it routes, plans or runs is priced so."""
+        return measured_costs(self._measured_costs)
 
     def _screen(self, prompt: str) -> tuple[list[str], dict[str, str]]:
         """The prompt's URLs, each once, kept or refused by ``url_policy``; a name may be resolved."""

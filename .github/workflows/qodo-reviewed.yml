@@ -1,0 +1,52 @@
+name: Qodo reviewed
+
+on:
+  # Qodo edits its review comment when a review finishes.
+  issue_comment: # zizmor: ignore[dangerous-triggers] No checkout; the comment body is never read.
+    types: [created, edited]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Pull request number
+        required: true
+        type: number
+
+permissions: {}
+
+jobs:
+  qodo-reviewed:
+    name: Publish qodo-reviewed for the reviewed commit
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.issue.pull_request && github.event.sender.id == 151058649)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+      statuses: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      QODO_API_KEY: ${{ secrets.QODO_REVIEW_READ_API_KEY }}
+      PR: ${{ github.event.issue.number || inputs.pr }}
+      API: https://sdk.qodo.ai/v2/tools
+    steps:
+      - run: |
+          url="https://github.com/$GH_REPO/pull/$PR"
+          head=$(gh pr view "$PR" --json headRefOid --jq .headRefOid)
+          qodo() { curl -sS --fail --max-time 30 -H "Authorization: Bearer $QODO_API_KEY" "$@"; }
+
+          out=$(qodo "$API/get-pr-review-findings:invoke" --json "$(jq -nc --arg u "$url" '{arguments: {pr_url: $u}}')")
+          # Qodo may answer with an operation to poll instead of the result.
+          while id=$(jq -er '.operation_id // empty' <<< "$out") && [[ $(jq -r '.status' <<< "$out") != completed ]]; do
+            sleep 5
+            out=$(qodo "$API/operations/$id")
+          done
+
+          reviewed=$(jq --arg url "$url" --arg head "$head" '.result | .pr_url == $url and (.review_session |
+            .status == "completed" and .review_complete == true and .commit_sha == $head)' <<< "$out")
+          if [[ "$reviewed" != true ]]; then
+            echo "Qodo has not finished reviewing $head yet."
+            exit 0
+          fi
+          gh api "repos/$GH_REPO/statuses/$head" -f state=success -f context=qodo-reviewed -f target_url="$url"

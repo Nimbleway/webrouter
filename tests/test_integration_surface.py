@@ -173,7 +173,7 @@ def test_every_effort_level_is_served(provider: str, effort: str) -> None:
 
 
 def _extractors(body_format: str | None = None) -> list:
-    """Every extract provider that can return ``body_format``, marked to skip without its keys."""
+    """General-page extract providers serving ``body_format``, marked to skip without their keys."""
     return [
         pytest.param(
             name,
@@ -186,12 +186,13 @@ def _extractors(body_format: str | None = None) -> list:
             id=name,
         )
         for name, env_vars in EXTRACT_ENV_BY_PROVIDER.items()
-        if body_format is None or body_format in get_extract_provider_class(name).supported_formats
+        if name != "youtube-captions"
+        and (body_format is None or body_format in get_extract_provider_class(name).supported_formats)
     ]
 
 
 def test_every_builtin_extract_provider_is_covered_here() -> None:
-    """A new extract provider must be added to this file, not just to the registry."""
+    """Every built-in extract provider is represented in the credential table."""
     assert set(EXTRACT_ENV_BY_PROVIDER) == set(available_extract_providers())
 
 
