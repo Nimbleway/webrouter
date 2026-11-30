@@ -25,7 +25,7 @@ Pick your agent and paste the whole block.
     1. Check `uvx --version`. If it fails, install uv: https://docs.astral.sh/uv/getting-started/installation/
     2. Install the MCP server for every project:
        claude mcp add --scope user web-router -- uvx --python ">=3.11" --from "webrouter[mcp]" web-router-mcp
-       Its tools load in my next session, so use the command line for the test below.
+       If it already exists, leave it. Its tools load in my next session, so use the command line for the test below.
     3. Run `uvx --python ">=3.11" --from "webrouter[search,extract]" webrouter providers --pretty` and note the free backends under "keyless" and the keys under "needs_key".
     4. Do one real task: search the web for something current that matters to this project (or "latest stable Python release" if there is no project), keeping private project names out of the query, with
        uvx --python ">=3.11" --from "webrouter[search,extract]" webrouter search "<query>" -n 3
@@ -43,7 +43,7 @@ Pick your agent and paste the whole block.
     1. Check `uvx --version`. If it fails, install uv: https://docs.astral.sh/uv/getting-started/installation/
     2. Install the MCP server:
        codex mcp add web-router -- uvx --python ">=3.11" --from "webrouter[mcp]" web-router-mcp
-       Its tools load in my next session, so use the command line for the test below.
+       If it already exists, leave it. Its tools load in my next session, so use the command line for the test below.
     3. Run `uvx --python ">=3.11" --from "webrouter[search,extract]" webrouter providers --pretty` and note the free backends under "keyless" and the keys under "needs_key".
     4. Do one real task: search the web for something current that matters to this project (or "latest stable Python release" if there is no project), keeping private project names out of the query, with
        uvx --python ">=3.11" --from "webrouter[search,extract]" webrouter search "<query>" -n 3
@@ -59,7 +59,7 @@ Pick your agent and paste the whole block.
     Set up WebRouter (https://docs.webrouter.net) for web search and page reading, then prove it works. No API key is needed.
 
     1. Check `uvx --version`. If it fails, install uv: https://docs.astral.sh/uv/getting-started/installation/
-    2. Install the MCP server: add this entry under "mcpServers" in ~/.cursor/mcp.json, creating the file if it does not exist and keeping every server already in it:
+    2. Install the MCP server: add this entry under "mcpServers" in ~/.cursor/mcp.json, creating the file if it does not exist and keeping every server already in it (if "web-router" is already there, leave it):
        "web-router": {"command": "uvx", "args": ["--python", ">=3.11", "--from", "webrouter[mcp]", "web-router-mcp"]}
        If Cursor cannot find uvx, put the output of `which uvx` in "command". Its tools load after I restart Cursor, so use the command line for the test below.
     3. Run `uvx --python ">=3.11" --from "webrouter[search,extract]" webrouter providers --pretty` and note the free backends under "keyless" and the keys under "needs_key".
