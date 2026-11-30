@@ -72,7 +72,7 @@ when it cannot. An agent can follow the same order: the
 | A short written answer to one closed question, with sources | [`answer`](/answer) | seconds | Yes, and it bills |
 | Structured records from one site (products, reviews, listings) | [`live_data`](/live-data) | varies by site | Yes, one billed run |
 | A report that needs many searches and reasoning | [`research`](/research) | minutes | Yes, billed per run |
-| Clicking, typing and logging in on a page | [`open_browser`](/browser) | per session | No for `local` |
+| Clicking, typing and logging in on a page | [`open_browser`](/browser) | per session | No for `local`; a cloud session needs a key and bills per minute |
 | A whole browser task done for you | [`browse`](/browser) | minutes | Yes, billed per run |
 
 Not sure which? `run()` (`web_run` in the [MCP server](/mcp-server)) takes the
