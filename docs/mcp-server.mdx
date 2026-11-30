@@ -32,7 +32,7 @@ key. Pick your client:
 <Tabs>
   <Tab title="Claude Code">
     ```bash
-    claude mcp add --scope user web-router -- uvx --from "webrouter[mcp]" web-router-mcp
+    claude mcp add --scope user web-router -- uvx --python ">=3.11" --from "webrouter[mcp]" web-router-mcp
     ```
 
     `--scope user` makes it available in every project. Leave it out to add it
@@ -40,7 +40,7 @@ key. Pick your client:
   </Tab>
   <Tab title="Codex">
     ```bash
-    codex mcp add web-router -- uvx --from "webrouter[mcp]" web-router-mcp
+    codex mcp add web-router -- uvx --python ">=3.11" --from "webrouter[mcp]" web-router-mcp
     ```
 
     Or add it to `~/.codex/config.toml` by hand:
@@ -48,7 +48,7 @@ key. Pick your client:
     ```toml
     [mcp_servers.web-router]
     command = "uvx"
-    args = ["--from", "webrouter[mcp]", "web-router-mcp"]
+    args = ["--python", ">=3.11", "--from", "webrouter[mcp]", "web-router-mcp"]
     ```
   </Tab>
   <Tab title="Cursor, Claude Desktop and others">
@@ -61,7 +61,7 @@ key. Pick your client:
       "mcpServers": {
         "web-router": {
           "command": "uvx",
-          "args": ["--from", "webrouter[mcp]", "web-router-mcp"]
+          "args": ["--python", ">=3.11", "--from", "webrouter[mcp]", "web-router-mcp"]
         }
       }
     }
@@ -163,7 +163,7 @@ than silently skipped. With no file anywhere the server starts keyless.
 To use a `.env` you already keep elsewhere, name it in `WEB_ROUTER_ENV_FILE`:
 
 ```bash
-claude mcp add --scope user web-router -e WEB_ROUTER_ENV_FILE="$HOME/work/.env" -- uvx --from "webrouter[mcp]" web-router-mcp
+claude mcp add --scope user web-router -e WEB_ROUTER_ENV_FILE="$HOME/work/.env" -- uvx --python ">=3.11" --from "webrouter[mcp]" web-router-mcp
 ```
 
 For a client configured by file, the variable goes in the block's `env`:

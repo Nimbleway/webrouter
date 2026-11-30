@@ -74,7 +74,7 @@ pip install webrouter     # or: uv add webrouter
 Or try the command line with no install and no key:
 
 ```bash
-uvx --from webrouter webrouter search "rust async runtimes" -n 5
+uvx --python ">=3.11" --from webrouter webrouter search "rust async runtimes" -n 5
 ```
 
 Python 3.11 or later. The base install runs search and extract with no key.
@@ -195,7 +195,7 @@ hosts. See [Smart routing](https://docs.webrouter.net/smart-routing).
 **MCP server.** Every method as a tool, running on your machine with your keys:
 
 ```bash
-claude mcp add web-router -- uvx --from "webrouter[mcp]" web-router-mcp
+claude mcp add web-router -- uvx --python ">=3.11" --from "webrouter[mcp]" web-router-mcp
 ```
 
 The [MCP guide](https://docs.webrouter.net/mcp-server) covers Claude Desktop, Cursor and other clients,

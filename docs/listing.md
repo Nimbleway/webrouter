@@ -69,19 +69,19 @@ All optional. Without any, search and extract run on free tiers.
 ### Install
 
 ```bash
-uvx --from "webrouter[mcp]" web-router-mcp
+uvx --python ">=3.11" --from "webrouter[mcp]" web-router-mcp
 ```
 
 Claude Code:
 
 ```bash
-claude mcp add web-router -- uvx --from "webrouter[mcp]" web-router-mcp
+claude mcp add web-router -- uvx --python ">=3.11" --from "webrouter[mcp]" web-router-mcp
 ```
 
 Codex:
 
 ```bash
-codex mcp add web-router -- uvx --from "webrouter[mcp]" web-router-mcp
+codex mcp add web-router -- uvx --python ">=3.11" --from "webrouter[mcp]" web-router-mcp
 ```
 
 Claude Desktop (`claude_desktop_config.json`), Cursor (`~/.cursor/mcp.json`)
@@ -92,7 +92,7 @@ and other clients configured by file:
   "mcpServers": {
     "web-router": {
       "command": "uvx",
-      "args": ["--from", "webrouter[mcp]", "web-router-mcp"],
+      "args": ["--python", ">=3.11", "--from", "webrouter[mcp]", "web-router-mcp"],
       "env": {
         "TAVILY_API_KEY": "your key, or leave this entry out"
       }
@@ -144,11 +144,11 @@ Submit at https://cursor.directory/mcp (the "Submit" button on the MCP page).
   `env` afterwards):
 
   ```
-  cursor://anysphere.cursor-deeplink/mcp/install?name=web-router&config=eyJjb21tYW5kIjoidXZ4IiwiYXJncyI6WyItLWZyb20iLCJ3ZWJyb3V0ZXJbbWNwXSIsIndlYi1yb3V0ZXItbWNwIl19
+  cursor://anysphere.cursor-deeplink/mcp/install?name=web-router&config=eyJjb21tYW5kIjoidXZ4IiwiYXJncyI6WyItLXB5dGhvbiIsIj49My4xMSIsIi0tZnJvbSIsIndlYnJvdXRlclttY3BdIiwid2ViLXJvdXRlci1tY3AiXX0=
   ```
 
   The `config` value is the base64 of
-  `{"command":"uvx","args":["--from","webrouter[mcp]","web-router-mcp"]}`.
+  `{"command":"uvx","args":["--python",">=3.11","--from","webrouter[mcp]","web-router-mcp"]}`.
 
 ## Smithery
 
