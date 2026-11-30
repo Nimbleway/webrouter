@@ -16,10 +16,10 @@ from typing import Any
 
 import pytest
 
-from web_router import WebRouter
+from web_router import AsyncWebRouter, WebRouter
 from web_router import cli
 from web_router.constants_cli import EXIT_FAILED
-from web_router.exceptions import ProviderError
+from web_router.exceptions import DeadlineExceededError, ProviderError
 
 pytestmark = pytest.mark.integration
 KEY = "synthetic-context-quote'\\key"
@@ -141,3 +141,40 @@ def test_failed_highlights_ignore_nonempty_passages(context_http: str) -> None:
         response = router.search("failed-passages")
     assert response.results[0].content == DESCRIPTION
     assert response.results[0].extra["highlights"]["highlights"] == ["stale passage"]
+
+
+def test_sync_http_408_near_deadline_retains_provider_status(context_http: str) -> None:
+    with WebRouter(provider="context", provider_config=_config(context_http)) as router:
+        router.search("warmup")
+        with pytest.raises(ProviderError) as caught:
+            router.search("status-408", timeout=0.3)
+    _assert_safe(caught.value)
+    assert caught.value.status_code == 408 and caught.value.retry_after == 2
+
+
+async def test_async_http_status_uses_safe_error_path(context_http: str) -> None:
+    async with AsyncWebRouter(provider="context", provider_config=_config(context_http)) as router:
+        with pytest.raises(ProviderError) as caught:
+            await router.search("status-402")
+    _assert_safe(caught.value)
+    assert caught.value.status_code == 402
+
+
+def test_sync_read_timeout_is_the_call_deadline(context_http: str) -> None:
+    with WebRouter(provider="context", provider_config=_config(context_http, timeout=0.27)) as router:
+        router.search("warmup")
+        with pytest.raises(DeadlineExceededError) as caught:
+            router.search("slow", timeout=0.3)
+    assert caught.value.provider == "context" and caught.value.seconds == 0.3
+    text = "".join(traceback.format_exception(caught.value))
+    assert KEY not in text and repr(KEY)[1:-1] not in text
+
+
+async def test_async_read_timeout_is_the_call_deadline(context_http: str) -> None:
+    async with AsyncWebRouter(provider="context", provider_config=_config(context_http, timeout=0.27)) as router:
+        await router.search("warmup")
+        with pytest.raises(DeadlineExceededError) as caught:
+            await router.search("slow", timeout=0.3)
+    assert caught.value.provider == "context" and caught.value.seconds == 0.3
+    text = "".join(traceback.format_exception(caught.value))
+    assert KEY not in text and repr(KEY)[1:-1] not in text
