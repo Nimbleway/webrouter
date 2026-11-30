@@ -41,7 +41,7 @@ Pick your agent and paste the whole block.
     Set up WebRouter (https://docs.webrouter.net) for web search and page reading, then prove it works. No API key is needed.
 
     1. Check `uvx --version`. If it fails, install uv: https://docs.astral.sh/uv/getting-started/installation/
-    2. Install the MCP server:
+    2. Install the MCP server (Codex may ask me to approve network access and this config change; that is expected):
        codex mcp add web-router -- uvx --python ">=3.11" --from "webrouter[mcp]" web-router-mcp
        If it already exists, leave it. Its tools load in my next session, so use the command line for the test below.
     3. Run `uvx --python ">=3.11" --from "webrouter[search,extract]" webrouter providers --pretty` and note the free backends under "keyless" and the keys under "needs_key".
