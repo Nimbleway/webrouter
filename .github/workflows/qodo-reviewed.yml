@@ -59,7 +59,7 @@ jobs:
             why=$(jq -r --arg url "$url" --arg head "$head" '.result | .review_session as $s |
               if .pr_url != $url or $s.status != "completed" or $s.commit_sha != $head then empty
               elif $s.review_complete == true then "Qodo finished reviewing this commit"
-              elif any(.review_runs[]?; .run_id == $s.run_id and .review_effort == "skip")
+              elif $s.run_id != null and any(.review_runs[]?; .run_id == $s.run_id and .review_effort == "skip")
               then "Qodo skipped this change as trivial"
               else empty end' <<< "$out")
             if [[ -n "$why" ]]; then

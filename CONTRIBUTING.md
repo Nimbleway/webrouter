@@ -334,7 +334,9 @@ time.
   separate gate. A new commit invalidates that approval, so the latest head needs fresh code-owner
   approval before merge.
 - Every merge requires `qodo-reviewed` on the current commit. It turns green when Qodo finishes
-  reviewing that commit; a code owner weighs any open findings before approving.
+  reviewing that commit; a code owner weighs any open findings before approving. It also turns green,
+  with the description "Qodo skipped this change as trivial", when Qodo decides the commit is too
+  small to review. Qodo did not look at that commit, so the code owner reads its diff before approving.
 - When Qodo adds `Qodo approved` to a non-draft PR into `main`, squash auto-merge is armed. A push,
   label removal, target change or conversion to draft disarms it. Without the label, a maintainer
   merges manually once required checks and reviews pass.
