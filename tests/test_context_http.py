@@ -134,3 +134,10 @@ def test_cli_error_identifies_auth_failure_without_vendor_payload(
     assert status == EXIT_FAILED and output.out == ""
     assert "HTTP 401" in json.loads(output.err)["error"]["message"]
     assert KEY not in output.err and repr(KEY)[1:-1] not in output.err
+
+
+def test_failed_highlights_ignore_nonempty_passages(context_http: str) -> None:
+    with WebRouter(provider="context", provider_config=_config(context_http)) as router:
+        response = router.search("failed-passages")
+    assert response.results[0].content == DESCRIPTION
+    assert response.results[0].extra["highlights"]["highlights"] == ["stale passage"]
