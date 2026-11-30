@@ -36,11 +36,12 @@ jobs:
       # Qodo's last comment edit can land before its API reports the review complete, so wait for it.
       - run: |
           url="https://github.com/$GH_REPO/pull/$PR"
-          qodo() { curl -sS --fail --max-time 30 --retry 3 -H "Authorization: Bearer $QODO_API_KEY" "$@"; }
+          # One request takes at most about 90 seconds, retries included.
+          qodo() { curl -sS --fail --max-time 30 --retry 3 --retry-max-time 60 -H "Authorization: Bearer $QODO_API_KEY" "$@"; }
           publish() { gh api "repos/$GH_REPO/statuses/$1" -f state="$2" -f description="$3" -f context=qodo-reviewed -f target_url="$url" > /dev/null; }
 
           pending=
-          # Wait up to 15 minutes, inside the 20-minute job limit.
+          # Wait up to 15 minutes. No request starts after that, so the step ends well inside the 20-minute job limit.
           while (( SECONDS < 900 )); do
             head=$(gh pr view "$PR" --json headRefOid --jq .headRefOid)
             out=$(qodo "$API/get-pr-review-findings:invoke" --json "$(jq -nc --arg u "$url" '{arguments: {pr_url: $u}}')")
@@ -48,7 +49,7 @@ jobs:
             # stalled or failed operation then counts as not reviewed and the next round asks again.
             for _ in {1..6}; do
               id=$(jq -r '.operation_id // empty' <<< "$out")
-              [[ -n "$id" && $(jq -r '.status' <<< "$out") != completed ]] || break
+              [[ -n "$id" && $(jq -r '.status' <<< "$out") != completed ]] && (( SECONDS < 900 )) || break
               sleep 5
               out=$(qodo "$API/operations/$id")
             done
