@@ -40,11 +40,15 @@ jobs:
           publish() { gh api "repos/$GH_REPO/statuses/$1" -f state="$2" -f description="$3" -f context=qodo-reviewed -f target_url="$url" > /dev/null; }
 
           pending=
-          for _ in {1..60}; do
+          # Wait up to 15 minutes, inside the 20-minute job limit.
+          while (( SECONDS < 900 )); do
             head=$(gh pr view "$PR" --json headRefOid --jq .headRefOid)
             out=$(qodo "$API/get-pr-review-findings:invoke" --json "$(jq -nc --arg u "$url" '{arguments: {pr_url: $u}}')")
-            # Qodo may answer with an operation to poll instead of the result.
-            while id=$(jq -er '.operation_id // empty' <<< "$out") && [[ $(jq -r '.status' <<< "$out") != completed ]]; do
+            # Qodo may answer with an operation to poll instead of the result. Give it 30 seconds; a
+            # stalled or failed operation then counts as not reviewed and the next round asks again.
+            for _ in {1..6}; do
+              id=$(jq -r '.operation_id // empty' <<< "$out")
+              [[ -n "$id" && $(jq -r '.status' <<< "$out") != completed ]] || break
               sleep 5
               out=$(qodo "$API/operations/$id")
             done
@@ -61,4 +65,5 @@ jobs:
             fi
             sleep 15
           done
-          echo "Qodo did not finish reviewing $head in time. Run this workflow by hand for the pull request."
+          echo "::error::Qodo did not finish reviewing $head in 15 minutes. Run this workflow by hand for the pull request."
+          exit 1
