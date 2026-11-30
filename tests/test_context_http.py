@@ -1,7 +1,4 @@
-"""Context regressions through real loopback HTTP and public routers; no live key needed.
-
-Marked integration because the repository's unit suite never opens sockets.
-"""
+"""Context regressions through real loopback HTTP and public routers; no live key needed."""
 
 from __future__ import annotations
 
@@ -23,7 +20,6 @@ from web_router.constants_cli import EXIT_FAILED
 from web_router.exceptions import DeadlineExceededError, ProviderError
 from web_router.providers._deadline import Deadline
 
-pytestmark = pytest.mark.integration
 KEY = "synthetic-context-quote'\\key"
 DESCRIPTION = "Search description"
 
