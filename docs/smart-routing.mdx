@@ -807,14 +807,18 @@ copies. The wire format does not carry it, so a router service cannot set it.
 The price list every candidate is priced from is `web_router.prices`: see
 [Estimated prices](/budgets#estimated-prices).
 
-A router can price what the list cannot price before the call, such as a
-browse agent billed per step, with a `measured_costs` attribute: US dollars
-per `(method, backend, mode)`, in the list's own unit (per call; per page for
-extract). It applies only to the calls that router routes, plans or runs, and
-only where the list has no price, so a list price always wins and no other
-router's pricing changes. The budget is held to the estimate, so for per-step
-billing give a conservative cost, such as a high percentile of the measured
-cost per run: a mean under-prices long runs.
+A router can price what the list cannot price before the call, such as a browse
+agent billed per step, with a `measured_costs` attribute: US dollars per
+`(method, backend, mode)`, in the list's own unit (per call; per page for
+extract). It applies only where the list has no price, so a list price always
+wins and no other router's pricing changes, and only to that router's calls:
+`plan()` and `run()`, and a method's own call (`browse(...)`) on the `auto`
+backend when the method is one of the router's `route_tools`. A call pinned to
+a backend, or a method the router is not asked about, is priced from the list
+alone: with `router="data-driven"`, which declares `route_tools=()`, a direct
+`browse(..., budget=...)` is still refused for an unknown price. The budget is
+held to the estimate, so for per-step billing give a conservative cost, such as
+a high percentile of the measured cost per run: a mean under-prices long runs.
 
 ```python
 class MyRouter:

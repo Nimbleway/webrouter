@@ -9,7 +9,7 @@ routable call through it.
 from __future__ import annotations
 
 from collections.abc import Collection, Mapping
-from contextlib import AbstractContextManager
+from contextlib import AbstractContextManager, nullcontext
 from types import MappingProxyType
 from typing import Any, TypeVar
 
@@ -97,9 +97,19 @@ class RouterSetup(RouterOwner, SpendSinkHolder):
             floor = getattr(attached, ROUTER_URL_POLICY_ATTR, None) if url_policy is None else url_policy
             self._router_url_check = url_check(floor)
 
-    def _priced(self) -> AbstractContextManager[None]:
-        """The router's measured costs in force for the block: every call it routes, plans or runs is priced so."""
+    def _priced(self, tool: str | None = None, chain: Any = None) -> AbstractContextManager[None]:
+        """The router's measured costs in force for the block. With no ``tool``, for ``plan()`` and ``run()``;
+        for a method's own call, only when the router routes it (:meth:`_routes`), so a direct call it is never
+        asked about, or one pinned to a backend, is priced from the list alone."""
+        if tool is not None and not self._routes(tool, chain):
+            return nullcontext()
         return measured_costs(self._measured_costs)
+
+    def _routes(self, tool: str | None, chain: Any) -> bool:
+        """Whether the router is asked about a method's own call: one of its ``route_tools``, on ``auto``."""
+        if self._router is None or tool is None or tool not in self._route_tools:
+            return False
+        return getattr(chain, "name", None) == PROVIDER_AUTO
 
     def _screen(self, prompt: str) -> tuple[list[str], dict[str, str]]:
         """The prompt's URLs, each once, kept or refused by ``url_policy``; a name may be resolved."""
@@ -111,10 +121,8 @@ class RouterSetup(RouterOwner, SpendSinkHolder):
     ) -> tuple[RouteRequest, CandidateSet] | None:
         """What the router is shown for this call, and the candidates; ``None`` when the call is not routed."""
         tool = TOOL_OF.get(type(request))
-        if self._router is None or tool is None or tool not in self._route_tools:
-            return None
-        if getattr(chain, "name", None) != PROVIDER_AUTO:
-            return None  # a named backend: nothing to order
+        if tool is None or self._router is None or not self._routes(tool, chain):
+            return None  # not one of its methods, or a named backend: nothing to order
         only, modes, extra = Only(tool, chain), self._route_modes, self._extra_modes
         found = build_candidates(only, {tool: request}, budget=budget, modes=modes, extra_modes=extra)
         if not runnable(found.candidates):
