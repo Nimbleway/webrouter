@@ -118,7 +118,7 @@ Every method has an async twin on `AsyncWebRouter`.
 
 | Method | Providers |
 | --- | --- |
-| Search | Nimble, Tavily, Exa, Brave, Perplexity, Parallel, Linkup, You.com, WebIQ, Keenable, DeepSeek, AWS AgentCore, Valyu, Seltz, Octen, Keirolabs, SpecStream, Firecrawl, Apify, plus the keyless You.com, Exa and Parallel MCP endpoints |
+| Search | Nimble, Tavily, Exa, Brave, Context.dev, Perplexity, Parallel, Linkup, You.com, WebIQ, Keenable, DeepSeek, AWS AgentCore, Valyu, Seltz, Octen, Keirolabs, SpecStream, Firecrawl, Apify, plus the keyless You.com, Exa and Parallel MCP endpoints |
 | Extract | Nimble, Tavily, Firecrawl, Exa, Linkup, Oxylabs, Bright Data, Jina Reader, WebIQ, Keenable, DeepSeek, Browserbase, SpecStream, Apify, plus Obscura run on your machine |
 | Answer | Perplexity, You.com, Linkup, Parallel, Exa, Brave |
 | Research | Nimble, Parallel, Perplexity, Linkup, You.com |
@@ -195,6 +195,11 @@ experimental router can also pick the method and provider for each prompt, and
 hosts. See [Smart routing](https://docs.webrouter.net/smart-routing).
 
 ## Use it from an agent
+
+**Let your agent set it up.** Paste one prompt into Claude Code, Codex, Cursor
+or any agent with a shell: it installs WebRouter, runs a real search and page
+read with no key, and reports which provider answered and what it cost. See
+[Onboard your agent](https://docs.webrouter.net/onboard-your-agent).
 
 **MCP server.** Every method as a tool, running on your machine with your keys:
 
