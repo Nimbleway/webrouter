@@ -122,3 +122,16 @@ html.dark .wc-method-post{background:#2f4a24;color:#d9ebc6}
 html.dark .wc-method-put,html.dark .wc-method-patch{background:#5a4210;color:#f6e3bd}
 html.dark .wc-method-delete,html.dark .wc-write{background:#5c2420;color:#f6d3cf}
 html.dark .wc-required{color:#f09a90}
+
+/* Integrations overview (snippets/integration-tile.jsx): same-size tiles, logo above the name */
+.wr-int-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(7rem,1fr));gap:.6rem;margin:1rem 0 2rem}
+.wr-int-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.35rem;min-height:8.5rem;padding:1rem .6rem;border:1px solid rgba(32,44,38,.14) !important;border-radius:.9rem;text-align:center;text-decoration:none !important;color:inherit;transition:border-color .15s,background-color .15s}
+.wr-int-tile:hover{border-color:rgba(32,44,38,.35) !important;background:rgba(32,44,38,.04)}
+.wr-int-tile:focus-visible{outline:2px solid #202c26;outline-offset:2px}
+.wr-int-logo{width:40px;height:40px;object-fit:contain;border-radius:10px;margin:0 0 .25rem !important}
+.wr-int-name{font-size:.9rem;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+.wr-int-kind{font-size:.72rem;opacity:.6}
+@media (max-width:640px){.wr-int-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+html.dark .wr-int-tile{border-color:rgba(209,221,191,.14) !important}
+html.dark .wr-int-tile:hover{border-color:rgba(209,221,191,.35) !important;background:rgba(209,221,191,.05)}
+html.dark .wr-int-tile:focus-visible{outline-color:#d1ddbf}
