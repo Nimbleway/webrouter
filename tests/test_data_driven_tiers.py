@@ -1,5 +1,5 @@
 """The ``data-driven`` router's method rules and its measured tiers: the search-or-research model, the browse rule,
-the best quality for its cost with no budget, the best that fits under one, and the release files behind them."""
+the top-quality tier with no budget, the best that fits under one, and the release files behind them."""
 
 from __future__ import annotations
 

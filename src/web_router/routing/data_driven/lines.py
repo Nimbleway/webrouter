@@ -1,4 +1,4 @@
-"""The order the data-driven router tries search's measured candidates in, by what the call prefers.
+"""The order the data-driven router tries a method's measured candidates in, by what the call prefers.
 
 A *line* holds the points no other point beats on both quality and one cost: price for the cost line, median
 latency for the speed line. A point off its line is never tried before one on it: something else is at least as
@@ -6,11 +6,14 @@ good and cheaper, or faster.
 
 - ``cheap`` walks the cost line from its cheapest point up.
 - ``fast`` walks the speed line from its fastest point up.
-- ``accurate``, or no preference, walks the cost line from its best point down, after the *knee*: when cheaper
-  points overlap the best one within their confidence intervals, the cheapest of them goes first. So a call with
-  no budget gets the best quality for its cost, not the most expensive tier.
-- Under a budget with no preference, the cost line is walked from its best point that fits down, with no knee:
-  the call spends what it was given on quality. Points over the budget left are never tried.
+- ``accurate``, or no preference, walks the cost line from its best point down. So a call with no budget gets the
+  top-quality tier: research runs Nimble at ``effort="high"``.
+- Under a budget, the cost line is walked from its best point that fits down: the call spends what it was given
+  on quality. Points over the budget left are never tried.
+
+Only search ranked from a provider table (a release whose method table has no search rows) uses the *knee*: with
+no budget and ``accurate`` or no preference, when cheaper points overlap the best one within their confidence
+intervals, the cheapest of them goes first.
 
 A failed attempt moves to the next point of the same line, never to the other line. After the line, every other
 backend runs at its default mode, in ``auto``'s order; one tried in a measured mode is not tried again at its default.
