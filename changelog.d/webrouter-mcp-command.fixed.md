@@ -1,0 +1,1 @@
+The MCP server also runs as `webrouter mcp`, with the same flags as `web-router-mcp`, and the MCP Registry entry now starts it that way: installing WebRouter from the registry in VS Code works, including on machines whose default Python is older than 3.11.

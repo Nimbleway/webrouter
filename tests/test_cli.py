@@ -199,3 +199,14 @@ def test_ctrl_c_prints_the_envelope_not_a_traceback(
     monkeypatch.setattr(WebRouter, "search", interrupt)
     status, out, err = _run(capsys, "search", "q")
     assert (status, out, err["error"]["type"]) == (EXIT_INTERRUPTED, None, "KeyboardInterrupt")
+
+
+def test_mcp_runs_the_mcp_server_with_its_own_flags(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """``webrouter mcp`` is ``web-router-mcp``: the MCP Registry starts a PyPI server by the package's command name."""
+    seen: list[list[str]] = []
+    monkeypatch.setattr("web_router.mcp_cli.main", lambda argv: seen.append(list(argv)))
+    assert run(["mcp", "--transport", "http", "--port", "9001"]) == EXIT_OK
+    assert seen == [["--transport", "http", "--port", "9001"]]
+    assert capsys.readouterr() == ("", "")  # stdout belongs to the MCP protocol, so no JSON envelope

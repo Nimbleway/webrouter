@@ -19,12 +19,24 @@
       "runtimeArguments": [
         {
           "type": "named",
-          "name": "--from",
-          "value": "webrouter[mcp]==0.17.0"
+          "name": "--python",
+          "value": ">=3.11"
         },
         {
+          "type": "named",
+          "name": "--index",
+          "value": "https://pypi.org/simple"
+        },
+        {
+          "type": "named",
+          "name": "--with",
+          "value": "webrouter[mcp]==0.17.0"
+        }
+      ],
+      "packageArguments": [
+        {
           "type": "positional",
-          "value": "web-router-mcp"
+          "value": "mcp"
         }
       ],
       "transport": {
