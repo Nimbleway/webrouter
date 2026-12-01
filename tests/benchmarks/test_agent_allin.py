@@ -138,14 +138,18 @@ def test_a_call_with_no_price_makes_the_arm_a_lower_bound(
     assert "| ≥ $" in text and "x |" not in text, "a bound is marked, and no ratio is read from it"
 
 
-def test_a_run_whose_model_cost_nobody_stated_makes_the_arm_a_lower_bound(allin: ModuleType) -> None:
-    rows = [_row(NATIVE, 0), _row(NATIVE, 1, list_cost_usd=None)]
+@pytest.mark.parametrize("known_cost", [0.0, 0.10])
+def test_a_run_whose_model_cost_nobody_stated_makes_the_arm_a_lower_bound(allin: ModuleType, known_cost: float) -> None:
+    rows = [_row(NATIVE, 0, list_cost_usd=known_cost), _row(NATIVE, 1, list_cost_usd=None)]
 
-    arm = _build(allin, rows)["arms"][NATIVE]
+    result = _build(allin, rows)
+    arm = result["arms"][NATIVE]
 
-    assert arm["allin_total_usd"] == pytest.approx(0.10) and arm["lower_bound"]
+    assert arm["allin_total_usd"] == pytest.approx(known_cost) and arm["lower_bound"]
     assert arm["unpriced"] == {"model cost not reported": 1}
+    assert f"| `{NATIVE}` | 2 / 2 | ≥ ${known_cost:.2f} | $0.00 | ≥ ${known_cost:.2f} |" in allin.markdown(result)
     none_known = _build(allin, [_row(NATIVE, 0, list_cost_usd=None)])["arms"][NATIVE]
+    assert "| n/a | $0.00 | n/a |" in allin.markdown(_build(allin, [_row(NATIVE, 0, list_cost_usd=None)]))
     assert none_known["allin_total_usd"] is None, "with no run's cost known there is no total to bound"
 
 

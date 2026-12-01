@@ -32,6 +32,7 @@ from typing import Any
 
 import page  # benchmarks/agent/page.py, beside this module
 import sections  # and sections.py
+from money import usd
 
 CLAUDE, OPENAI = "claude", "openai"
 PLATFORMS = (CLAUDE, OPENAI)
@@ -843,7 +844,7 @@ def _markdown(summary: dict[str, Any]) -> str:  # noqa: C901, PLR0915
             f"| {_p(a['failure_rate'])} | {_n(a['tool_calls'], 1)} | {_n(a['model_calls'], 1)} "
             f"| {_n(a['input_tokens_p50'])} | {_n(a['input_tokens'])} / {_n(a['input_tokens_max'])} "
             f"| {_n(a['output_tokens'])} | {_n(a['tool_chars_p50'])} | {_n(a['web_searches'], 1)} "
-            f"| {_usd(a['list_cost_p50'])} / {_usd(a['list_cost_total'])} "
+            f"| {usd(a['list_cost_p50'])} / {usd(a['list_cost_total'])} "
             f"| {_s(a['latency_p50'])} | {_s(a['latency_p95'])} |"
         )
     w("")
@@ -1169,7 +1170,7 @@ def _axis_value(unit: str, axis: str, value: float) -> str:
     if unit == "s":
         return _s(value)
     if axis.startswith("list_cost"):
-        return _usd(value)
+        return usd(value)
     return _n(value, 1 if unit == "abs" else 0)
 
 
@@ -1264,10 +1265,6 @@ def _p(value: float | None) -> str:
 
 def _n(value: float | None, digits: int = 0) -> str:
     return "n/a" if value is None else f"{value:,.{digits}f}"
-
-
-def _usd(value: float | None) -> str:
-    return "n/a" if value is None else f"${value:,.2f}"
 
 
 def _title_tools(arms: Any) -> str:

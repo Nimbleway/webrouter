@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from money import usd
+
 NO_MODEL_COST = "model cost not reported"
 INTRO = (
     "**Every figure here is an estimate**, made from this run's rows after it ended; `report.md` beside it states "
@@ -34,17 +36,18 @@ def markdown(result: dict[str, Any]) -> str:
     for name, a in arms.items():
         mark = "≥ " if a["lower_bound"] and a["allin_total_usd"] is not None else ""
         low = "≥ " if any(item != NO_MODEL_COST for item in a["unpriced"]) else ""
-        backend = _usd(a["backend_cost_usd"] or (None if low else 0.0))  # nothing priced of a bound is no figure
+        model_mark = "≥ " if NO_MODEL_COST in a["unpriced"] and a["model_cost_usd"] is not None else ""
+        backend = usd(a["backend_cost_usd"] or (None if low else 0.0))  # nothing priced of a bound is no figure
         ratio = _ratio(name, a, arms.get(baselines.get(a["platform"], ""), {}), baselines)
         lines.append(
-            f"| `{name}` | {a['correct']} / {a['runs']} | {_usd(a['model_cost_usd'])} "
-            f"| {low if a['backend_cost_usd'] else ''}{backend} | {mark}{_usd(a['allin_total_usd'])} "
-            f"| {mark}{_usd(a['allin_mean_usd'], 4)} | {mark}{_usd(a['allin_per_correct_usd'], 4)} | {ratio} |"
+            f"| `{name}` | {a['correct']} / {a['runs']} | {model_mark}{usd(a['model_cost_usd'])} "
+            f"| {low if a['backend_cost_usd'] else ''}{backend} | {mark}{usd(a['allin_total_usd'])} "
+            f"| {mark}{usd(a['allin_mean_usd'], 4)} | {mark}{usd(a['allin_per_correct_usd'], 4)} | {ratio} |"
         )
     lines += ["", "## Prices used\n", "| Call | List price per call | Source | Checked |\n|---|---|---|---|"]
     for call, p in result["prices"].items():
         source, checked = p["source_url"] or "n/a", p["checked"] or "n/a"
-        lines.append(f"| `{call}` | {_usd(p['usd_per_call'], 4)} | {source} | {checked} |")
+        lines.append(f"| `{call}` | {usd(p['usd_per_call'], 4)} | {source} | {checked} |")
     if any(a["unpriced"] for a in arms.values()):
         lines += ["", "## Left out\n"]
         for name, a in arms.items():
@@ -58,7 +61,3 @@ def _ratio(name: str, arm: dict[str, Any], base: dict[str, Any], baselines: dict
     if name in baselines.values() or mine is None or not theirs or arm["lower_bound"] or base.get("lower_bound"):
         return "—"
     return f"{mine / theirs:.2f}x"
-
-
-def _usd(value: float | None, digits: int = 2) -> str:
-    return "n/a" if value is None else f"${value:,.{digits}f}"

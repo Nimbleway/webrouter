@@ -27,7 +27,10 @@ def write_answer_length(w: Callable[[str], None], arms: dict[str, dict[str, Any]
         base = arms.get(baselines.get(a.get("platform"), ""), {}).get("answer_chars_p50")
         median = a.get("answer_chars_p50")
         ratio = f"{median / base:.2f}x" if median is not None and base and arm not in baselines.values() else "—"
-        w(f"| `{arm}` | {_chars(median)} | {_chars(a.get('answer_chars_p95'))} | {ratio} |")
+        p95 = a.get("answer_chars_p95")
+        median_text = NOT_AVAILABLE if median is None else f"{median:,.0f}"
+        p95_text = NOT_AVAILABLE if p95 is None else f"{p95:,.0f}"
+        w(f"| `{arm}` | {median_text} | {p95_text} | {ratio} |")
     w("")
 
 
@@ -47,7 +50,3 @@ def write_answer_key(w: Callable[[str], None], arms: dict[str, dict[str, Any]]) 
         withheld, seen = a.get("withheld_total") or 0, a.get("answer_key_seen_runs") or 0
         w(f"| `{arm}` | {withheld} | {seen} | {a.get('answer_key_seen_correct') or 0} |")
     w("")
-
-
-def _chars(value: float | None) -> str:
-    return NOT_AVAILABLE if value is None else f"{value:,.0f}"
