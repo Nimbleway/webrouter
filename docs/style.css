@@ -137,4 +137,5 @@ html.dark .wr-int-tile{color:#eef2e6 !important;border-color:rgba(209,221,191,.1
 html.dark .wr-int-tile:hover{border-color:rgba(209,221,191,.35) !important;background:rgba(209,221,191,.06)}
 html.dark .wr-int-tile:focus-visible{outline-color:#d1ddbf}
 html.dark .wr-int-tile .wc-icon{box-shadow:none}
+html.dark .wr-int-tile .wr-int-bare{box-shadow:0 0 0 1px rgba(209,221,191,.22)}
 html.dark .wr-int-kind{color:#a7b59a}
