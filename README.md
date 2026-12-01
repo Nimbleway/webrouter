@@ -21,6 +21,8 @@ One typed interface for search, extract, answer, research, live data and browser
   <a href="https://docs.webrouter.net/quickstart">Quickstart</a> ·
   <a href="https://docs.webrouter.net/providers">Providers</a> ·
   <a href="https://github.com/Nimbleway/webrouter/tree/main/examples">Examples</a> ·
+  <a href="https://webench.net">WebBench</a> ·
+  <a href="https://webrouter.net">Website</a> ·
   <a href="https://discord.gg/MGztFWSjZh">Discord</a>
 </p>
 
@@ -55,6 +57,7 @@ print(results.provider, [doc.url for doc in pages.documents])
 - **Automatic fallback.** `auto` tries providers best-benchmarked first and
   passes the call on when one fails or returns nothing. The order comes from
   committed benchmark results, and `response.provider` always says who answered.
+  Compare the providers yourself on [WebBench](https://webench.net).
 - **Cost and time you can see and cap.** Search, extract, answer, research and
   browse responses name the provider, the time taken and, where the price is
   known, the cost; budgets cap a call or a whole session. Try the free
