@@ -105,18 +105,52 @@
       },
       {
         "tab": "Integrations",
-        "groups": [
+        "pages": [
+          "integrations/overview",
           {
-            "group": "Integrations",
+            "group": "Skills and MCP",
             "pages": [
-              "integrations/overview",
-              "integrations",
+              "integrations/links/webrouter-skills",
+              "mcp-server",
+              "integrations"
+            ]
+          },
+          {
+            "group": "Frameworks and SDKs",
+            "pages": [
               "integrations/langchain",
+              "integrations/links/llamaindex",
+              "integrations/links/vercel-ai-sdk",
+              "integrations/links/ag2"
+            ]
+          },
+          {
+            "group": "Models",
+            "pages": [
               "integrations/claude",
-              "integrations/openai",
-              "integrations/librechat",
+              "integrations/openai"
+            ]
+          },
+          {
+            "group": "Agents",
+            "pages": [
               "integrations/opencode",
-              "mcp-server"
+              "integrations/links/gpt-researcher"
+            ]
+          },
+          {
+            "group": "Apps and no-code",
+            "pages": [
+              "integrations/links/dify",
+              "integrations/links/open-webui",
+              "integrations/librechat",
+              "integrations/links/astrbot"
+            ]
+          },
+          {
+            "group": "Listings",
+            "pages": [
+              "integrations/links/agentic-awesome-skills"
             ]
           }
         ]
