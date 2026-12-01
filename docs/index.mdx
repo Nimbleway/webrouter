@@ -1,16 +1,18 @@
 ---
 title: "Introduction"
-description: "An open source standard that connects your agent to the internet."
+description: "Search, read and browse the web from your agent through one interface, across about 30 providers. Free to start, no key."
 icon: "house"
 ---
 
 <p align="center"><img src="/assets/webrouter-mascot.png" alt="The WebRouter router mascot, an orange cable plugged into its search port" width="240" /></p>
 
-WebRouter connects your agent to the internet's primitives (search, extract, answer, research and browser sessions) through one interface, across many providers.
+Every web API for agents has its own SDK, parameters and response shape. WebRouter puts one interface in front of about 30 of them, which between them cover search, extract, answer, research, live data and browsers. Your agent makes the same call whichever provider answers, a failing provider falls back to the next, and each search, extract, answer, research and browse call says who answered, how long it took and, where the price is known, what it cost. Search and page reading work free, with no key.
 
-- **No vendor lock-in.** The same call and result shape on every provider that serves a method; switching is one argument. Apache 2.0, and you hold your own keys.
-- **Routing and fallback.** `auto` tries the providers you hold keys for, best benchmarked first, and falls back to the next. Every response says what it cost; [budgets](/budgets) cap a call or a session in dollars and seconds, and an experimental [router](/smart-routing) can pick the tool and provider for each task.
-- **Many providers.** Tavily, Exa, Brave, Firecrawl, Nimble and more: see [Providers](/providers).
+- **One interface, about 30 providers.** Tavily, Exa, Brave, Perplexity, Firecrawl, Nimble and more. The same call and the same typed result from every provider that serves a method; switching is one argument. See [Providers](/providers).
+- **Automatic fallback.** `auto` tries the providers you hold keys for, best-benchmarked first, then the free tiers, and passes the call on when one fails or returns nothing. An experimental [router](/smart-routing) can also pick the tool and provider for each task.
+- **Cost and time you can see and cap.** Search, extract, answer, research and browse responses name the provider, the time taken and, where the price is known, the cost; [budgets](/budgets) cap a call or a whole session in dollars and seconds.
+- **Free to start.** Search and extract work with no key; each key you add unlocks more providers. A local browser needs no key either. See [Free web access](/free-web-access).
+- **No vendor lock-in.** Apache 2.0, and you hold your own keys.
 - **Security by default.** WebRouter never logs or stores your keys, and sends each key only to its own provider. An option a provider cannot honour raises instead of being dropped.
 
 ```bash

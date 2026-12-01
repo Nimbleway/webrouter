@@ -1,6 +1,6 @@
 {
-  "benchmarks/agent/page.py": 732,
-  "benchmarks/agent/report.py": 1474,
+  "benchmarks/agent/page.py": 730,
+  "benchmarks/agent/report.py": 1459,
   "benchmarks/agent/run.py": 1636,
   "src/web_router/client.py": 750,
   "src/web_router/constants.py": 4089,

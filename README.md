@@ -5,7 +5,7 @@
 <h1 align="center">WebRouter</h1>
 
 <p align="center"><strong>The open source standard for agent web access.</strong><br>
-One typed interface for search, extract, answer, research, live data and browsers, across two dozen providers.</p>
+One typed interface for search, extract, answer, research, live data and browsers, across about 30 providers.</p>
 
 <p align="center">
   <a href="https://pypi.org/project/webrouter/"><img src="https://img.shields.io/pypi/v/webrouter?color=202c26&label=pypi" alt="PyPI"></a>
@@ -28,10 +28,13 @@ One typed interface for search, extract, answer, research, live data and browser
 
 > **Developer preview:** the API may change before 1.0. Share feedback on [Discord](https://discord.gg/MGztFWSjZh).
 
-Every web API for agents has its own SDK, parameter names and response shape.
-WebRouter puts one interface in front of all of them, so switching provider is
-one argument, a failing provider falls back to the next, and your agent code
-never changes.
+Every web API for agents has its own SDK, parameters and response shape.
+WebRouter puts one interface in front of about 30 of them, which between them
+cover search, extract, answer, research, live data and browsers. Your agent makes the same call
+whichever provider answers, a failing provider falls back to the next, and
+each search, extract, answer, research and browse call says who answered, how
+long it took and, where the price is known, what it cost. Search and page
+reading work free, with no key.
 
 ```python
 from web_router import WebRouter
@@ -45,22 +48,26 @@ print(results.provider, [doc.url for doc in pages.documents])
 
 ## Why WebRouter
 
-- **One call shape, every provider.** The same request and the same typed
-  response from Tavily, Exa, Brave, Perplexity, Firecrawl, Nimble and the rest.
-  Nothing is lost: unmapped fields stay in `extra` and the raw payload in `raw`.
+- **One interface, about 30 providers.** Tavily, Exa, Brave, Perplexity,
+  Firecrawl, Nimble and more. The same call and the same typed
+  result from every provider that serves a method; switching is one argument. Nothing is lost:
+  unmapped fields stay in `extra` and the raw payload in `raw`.
 - **Never silently weaker.** An option a provider cannot honour raises
   `UnsupportedParameterError` instead of being dropped, so a call never runs
   under looser constraints than you asked for.
-- **Routing based on published benchmarks.** `auto` tries the providers you hold keys for in the
-  order committed benchmark results rank them, and falls back on an error or an
-  empty answer. `response.provider` always says who answered. Compare the
-  providers yourself on [WeBench](https://webench.net).
-- **Cost control.** Search, extract, answer, research and browse responses say
-  how long they took and, where the backend's price is known, what they cost. Cap
-  a call or a whole session in dollars and seconds, try the free backends
-  first, and keep a log of what you spent ([budgets](#budgets-and-cost-control)).
-- **Keyless to start.** Search, extract and a local browser work with no API
-  key. Every key you add unlocks more providers and fallbacks.
+- **Automatic fallback.** `auto` tries the providers you hold keys for,
+  best-benchmarked first, then the free tiers, and passes the call on when one
+  fails or returns nothing. The order comes from
+  committed benchmark results, and `response.provider` always says who answered.
+  Compare the providers yourself on [WeBench](https://webench.net).
+- **Cost and time you can see and cap.** Search, extract, answer, research and
+  browse responses name the provider, the time taken and, where the price is
+  known, the cost; budgets cap a call or a whole session in dollars and
+  seconds. Try the free
+  backends first and keep a log of what you spent
+  ([budgets](#budgets-and-cost-control)).
+- **Free to start.** Search and extract work with no key; each key you add
+  unlocks more providers. A local browser needs no key either.
 - **Built for agents.** An MCP server, plus ready-made tools for LangChain,
   Claude and OpenAI agents.
 - **Measure, don't guess.** `benchmark()` and `evaluate()` compare providers on

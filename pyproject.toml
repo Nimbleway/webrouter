@@ -1,7 +1,7 @@
 [project]
 name = "webrouter"
 dynamic = ["version"]
-description = "WebRouter is an open source standard that connects your agent to the web"
+description = "Search, read and browse the web from your agent through one interface, across about 30 providers. Free to start, no key."
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE", "src/web_router/evals/prompts/LICENSE-simple-evals"]

@@ -149,7 +149,8 @@ On OpenAI:
 - **Each run is capped by `--max-turns`** (30 requests) and `--timeout`.
   OpenAI has no per-run cost cap, so the turn limit is what stops a loop.
 - **No cost column.** OpenAI reports tokens, not a cost, and the report never
-  estimates one: price its token and search counts at OpenAI's rates. Tool
+  estimates one: [`allin.py`](#estimated-all-in-cost) prices its token and
+  search counts at the rates you pass. Tool
   chars are `n/a` for `openai-native`, because OpenAI keeps what its search
   read on its side.
 
@@ -159,7 +160,7 @@ Each run gets its own folder under `benchmarks/agent/results/` (or `--out`):
 
 | File | What's in it |
 | --- | --- |
-| `report.md` | The whole result, explained: setup, headline, winners by axis, the results table with every column defined, each arm against the baseline, what the guide adds, question-by-question wins and losses, accuracy by reasoning type, which backend served each call, every question's grade per arm, failed runs, and how to read it |
+| `report.md` | The whole result, explained: setup, headline, winners by axis, the results table with every column defined, each arm against the baseline, what the guide adds, question-by-question wins and losses, accuracy by reasoning type, which backend served each call, answer length, every question's grade per arm, failed runs, and how to read it |
 | `summary.json` | The same numbers, for charts and slides |
 | `page.html` | A page for stakeholders from `summary.json`: the headline per platform, winners by axis with their verdicts, charts and the caveats — ready to publish or share |
 | `rows.jsonl` | One line per question, arm and repeat — the answer, the grade, the session id and everything counted — written as each run finishes |
@@ -198,6 +199,10 @@ The columns:
 - **input tokens** — everything the model read over the run (uncached, cache
   writes and cache reads), from each model request's usage; median first.
 - **tool chars** — characters the tools returned into the context; median.
+- **answer length** — a section of its own: characters in each arm's final
+  answer, median and p95, beside its platform's baseline. Every arm is told
+  to reply with the answer alone, so a longer answer kept less closely to
+  that; it matters where code reads the answer.
 - **Claude web searches** — the built-in tool's searches, from the session's
   usage. Anthropic bills these per search.
 - **Anthropic list cost** — the session's cost at public list rates, as
@@ -206,14 +211,45 @@ The columns:
   so it is the Anthropic side of the bill, not all of it.
 - **p50 / p95 latency** — wall-clock seconds per run.
 
+The only judgment in the table is accuracy; everything else is measured or
+reported by Anthropic.
+
 Each row also records `calls`: every backend call that was served, as
 `<vendor>:search` or `<vendor>:read` (one per URL read), so a run can be priced
 at each vendor's own rates. For an `mcp:` arm a read is one per URL requested,
 since the platform does not report which pages came back. The report itself
-prices nothing.
+prices nothing; [the estimate below](#estimated-all-in-cost) does.
 
-The only judgment in the table is accuracy; everything else is measured or
-reported by Anthropic.
+## Estimated all-in cost
+
+`report.md` shows only what a provider reported, so a web-router arm's backend
+charges are missing from it and an OpenAI run has no cost at all. `allin.py`
+prices a finished run's rows into two files of their own, `allin.json` and
+`allin.md`, every figure labelled an estimate:
+
+```bash
+uv run python benchmarks/agent/allin.py benchmarks/agent/results/<run> \
+  --openai-rates input=1.25,cached_input=0.125,output=10,web_search=10
+```
+
+- **The model.** A Claude session costs what Anthropic reported for it. An
+  OpenAI run is priced only at `--openai-rates`, which you read from OpenAI's
+  pricing page for the run's model: dollars per million input, cached input
+  and output tokens, and per 1,000 built-in web searches. No rate is built in;
+  without the flag an OpenAI arm shows no cost.
+- **The backends.** Each call a row recorded, at the vendor's list price for
+  its default mode in [`PRICING.md`](../providers/PRICING.md). `allin.md`
+  lists every price used with its source and the date it was checked.
+- **Lower bounds.** A call whose vendor publishes no price adds nothing, and
+  neither do the calls of a run from before rows recorded them, or a run
+  whose model cost nobody stated; that arm's figures carry `≥`, no ratio is
+  read from it, and the page names what was left out. Only calls a backend
+  answered are recorded, so one that failed and was billed anyway is in no
+  figure.
+- **Per correct answer.** A failed run still bills, so the total covers every
+  run and is divided by the runs graded correct.
+
+`--out` writes somewhere other than the run's folder.
 
 ## Reading the numbers
 

@@ -574,7 +574,8 @@ examples/               runnable scripts, indexed by examples/README.md;
 benchmarks/agent/       one agent over FRAMES on its platform's built-in web
                         search and on web-router — Claude on Managed Agents or
                         OpenAI on the Responses API; a script, not a method;
-                        run with --group agent-bench
+                        run with --group agent-bench; sections.py holds
+                        report sections, allin.py the estimated all-in cost
 benchmarks/providers/   run.py: every search backend on the same SimpleQA
                         questions through evaluate(), by topic and answer
                         type; extract.py: every extract backend on the same
@@ -753,7 +754,12 @@ method and no report type to the package. Its `report.md` is one of the three
 places outside `evals/` a judged accuracy appears, and it names the judge the
 same way. The only cost it reports is Anthropic's own list-cost figure for a Claude
 session, never an estimate, and it says that a web-router backend's charges
-are not in it; OpenAI states no cost, so an OpenAI run shows none. On Claude
+are not in it; OpenAI states no cost, so an OpenAI run shows none. An estimate
+of the whole bill lives apart: `allin.py` prices a finished run's rows into
+`allin.json` and `allin.md`, each backend call at its `web_router.prices` list
+price and an OpenAI run only at the rates the caller passes, every figure
+labelled an estimate and an arm with an unpriced call a lower bound; keep it
+out of `report.md`. On Claude
 it creates its environment and one agent per arm once, recording their ids in
 the gitignored `.managed-agents.json`, and updates an agent to a new version
 when its arm changes; it never archives either. On OpenAI it creates nothing,
