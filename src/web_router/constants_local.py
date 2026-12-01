@@ -1,9 +1,26 @@
-"""The local browser's profile cleanup timings.
+"""The local browser's profile storage and cleanup settings.
 
 Kept apart from :mod:`web_router.constants`, so that file stops growing.
 """
 
 from __future__ import annotations
+
+LOCAL_SAVED_PROFILES_DIR = ".web-router-browser-profiles"
+LOCAL_SAVED_PROFILE_LOCK_DIR = ".in-use"
+MSG_LOCAL_PROFILE_CLOSE_FALLBACK = "Chromium did not close gracefully. The saved profile may be missing recent changes."
+MSG_LOCAL_PROFILE_STOP_FAILED = "Could not stop Chromium. The local browser profile remains locked."
+
+MSG_LOCAL_PROFILE_UNLOCK_FAILED = "Could not unlock the saved local browser profile."
+MSG_LOCAL_PROFILE_OPT_IN = "Local browser profiles require both profile and persist_profile=True."
+MSG_LOCAL_PROFILE_NAME = (
+    "Use a local browser profile name of 1 to 64 lowercase ASCII letters, digits, "
+    "hyphens or underscores, starting with a letter or digit and avoiding device names."
+)
+MSG_LOCAL_PROFILE_DIRECTORY = "Local browser profile directories must stay inside WebRouter-managed storage."
+MSG_LOCAL_PROFILE_PERMISSIONS = "Local browser profile storage must be accessible only to its owner."
+MSG_LOCAL_PROFILE_STORAGE = "Could not access WebRouter-managed local browser profile storage."
+MSG_LOCAL_PROFILE_STALE_ENDPOINT = "Could not clear stale local browser connection information."
+MSG_LOCAL_PROFILE_OWNER = "Could not record the local browser profile owner."
 
 LOCAL_PROFILE_REMOVE_RETRIES = 10
 """How many more times a profile is removed after the first try finds the folder not yet empty."""

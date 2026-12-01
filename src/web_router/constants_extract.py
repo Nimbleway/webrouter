@@ -128,8 +128,8 @@ Markers in the body are not read on a long HTML page: a protected site's own pag
 HTML_NON_TEXT: Final = re.compile(r"<(script|style)\b.*?</\1>|<[^>]*>", re.IGNORECASE | re.DOTALL)
 """What an HTML body holds besides its text: scripts, styles and tags, dropped before its text is measured."""
 
-# `profile` is left out on purpose, as on `browser_open`: a saved, logged-in
-# identity is the user's own, set in code, never from a conversation.
+# The SDK accepts raw profile names. MCP browser_open offers only operator-configured aliases.
+# MCP extract does not expose saved identities.
 MCP_EXTRACT_PROPERTIES: dict[str, dict[str, Any]] = {
     "urls": {
         "type": "array",

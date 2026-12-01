@@ -58,6 +58,8 @@ from web_router.constants import (
     MCP_SHUTDOWN_SIGNALS,
     MCP_SIGNAL_EXIT_BASE,
 )
+from web_router.exceptions import ConfigurationError
+from web_router.mcp.browser_profiles import configured_profiles
 from web_router.mcp.env import EnvSources
 from web_router.mcp.masking import mask_configured, render_masked
 from web_router.mcp.messages import failure_result
@@ -101,6 +103,8 @@ async def call_tool(tools: WebRouterTools, name: str, arguments: Mapping[str, An
 
 def build_server(tools: WebRouterTools, *, remote: bool = False) -> Server[object]:
     """Wire the handlers onto a low-level server for one session's tools; ``remote`` when served over HTTP."""
+    if remote and tools.browser_profiles:
+        raise ConfigurationError("Saved browser profile aliases are only available over local stdio.")
 
     async def on_list_tools(
         context: ServerRequestContext[object],
@@ -142,7 +146,11 @@ def build_server(tools: WebRouterTools, *, remote: bool = False) -> Server[objec
 
 
 async def serve(
-    tools: WebRouterTools | None = None, *, env: EnvSources | None = None, routing: McpRouting | None = None
+    tools: WebRouterTools | None = None,
+    *,
+    env: EnvSources | None = None,
+    routing: McpRouting | None = None,
+    browser_profiles: Mapping[str, str] | None = None,
 ) -> None:
     """Serve one stdio session, then release every browser session and close every provider it built.
 
@@ -155,7 +163,7 @@ async def serve(
     ``env`` is what the entry point's startup lookup found, and ``routing`` the router it read before that
     lookup, for the tools this builds when ``tools`` is not given.
     """
-    tools = tools if tools is not None else WebRouterTools(env=env, routing=routing)
+    tools = tools if tools is not None else WebRouterTools(env=env, routing=routing, browser_profiles=browser_profiles)
     try:
         async with anyio.create_task_group() as group:
             group.start_soon(tools.browsers.run_reaper)
@@ -206,4 +214,11 @@ def main() -> None:
     and finding no file is a no-op, so a server with no key anywhere starts on
     the keyless tier.
     """
-    anyio.run(partial(serve, routing=McpRouting.from_environ(), env=EnvSources.at_startup()))  # router keys before .env
+    anyio.run(
+        partial(
+            serve,
+            browser_profiles=configured_profiles(),
+            routing=McpRouting.from_environ(),
+            env=EnvSources.at_startup(),
+        )
+    )

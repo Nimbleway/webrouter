@@ -699,22 +699,45 @@ key at all that is `local`, so the schema offers `headless`, `timeout` and
 value of one it cannot serve, rather than ignoring it — an option sent anyway
 reaches the library and its error, never a silent drop.
 
-With no `provider`, `auto` picks one, and `stealth` at any level (`"off"`
+With both `provider` and `profile_alias` unset, `auto` picks a backend, and `stealth` at any level (`"off"`
 included), `proxy_country` or `solve_captchas` pass over `local`, which offers
 none of them. Only a cloud
 vendor can serve them, and every cloud vendor **bills for the session**. The
 `browser_open` description says so to the model; leave those three unset, or
 pass `provider="local"`, to stay free.
 
-It deliberately does **not** take `provider_options`, which reach the backend
-untranslated — for `local` they are Chrome command-line switches — or `profile`
-/ `persist_profile`, a saved, logged-in identity you own. Those are set in code,
-never from a conversation, and passing one is refused by name.
+The SDK handles raw profile names, the persistence flag, and browser
+command-line switches. MCP offers only the configured aliases below.
 
 The tools need Playwright, which the `mcp` extra installs. Where it is
 missing the server leaves every `browser_*` tool out of its tool list, and a
 client that calls `browser_open` anyway is refused before a session is opened —
 and billed for — that nothing could drive.
+
+### Saved local profiles over stdio
+
+First establish the login in a [named local SDK profile](/browser#local-chromium-profiles).
+In the dedicated MCP server's process environment, set
+`WEB_ROUTER_MCP_BROWSER_PROFILE_ALIASES` to a JSON object mapping aliases to
+WebRouter local profile names. Both use the local profile naming rules.
+
+```sh
+export WEB_ROUTER_MCP_TOOLS='browser_*'
+export WEB_ROUTER_MCP_BROWSER_PROFILE_ALIASES='{"pilot":"messaging-pilot"}'
+web-router-mcp
+```
+
+The client can call `browser_open(profile_alias="pilot")`, then use the
+returned session ID with the other browser tools. An alias selects `local`
+and saves changes back to its configured profile. An explicit `provider`
+must be `local`. Opens without an alias retain their usual behavior. A given
+local profile allows one open session at a time.
+
+The aliases are read once at stdio startup. The tool schema lists the alias
+keys, and tool responses identify sessions by their MCP IDs. Keep this
+server's configuration scoped to clients you trust to act as the signed-in
+account. HTTP servers omit aliases. Use a separate stdio server configuration
+for a scheduled agent that needs access to a test account.
 
 ### Where the browser may go
 

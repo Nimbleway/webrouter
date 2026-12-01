@@ -1,15 +1,127 @@
-"""Removing a local browser's temporary profile, and saying so when it cannot be."""
+"""Managing the local browser's saved and temporary profiles."""
 
 from __future__ import annotations
 
+import contextlib
 import errno
+import json
+import os
+import re
 import shutil
+import stat
 import time
 import warnings
 from pathlib import Path
 
-from web_router.constants import MSG_LOCAL_PROFILE_LEFT
-from web_router.constants_local import LOCAL_PROFILE_REMOVE_DELAY, LOCAL_PROFILE_REMOVE_RETRIES
+from web_router.constants import LOCAL_BROWSER_PROFILE_DIR, LOCAL_DEVTOOLS_PORT_FILE, MSG_LOCAL_PROFILE_LEFT
+from web_router.constants_local import (
+    LOCAL_PROFILE_REMOVE_DELAY,
+    LOCAL_PROFILE_REMOVE_RETRIES,
+    LOCAL_SAVED_PROFILE_LOCK_DIR,
+    LOCAL_SAVED_PROFILES_DIR,
+    MSG_LOCAL_PROFILE_DIRECTORY,
+    MSG_LOCAL_PROFILE_NAME,
+    MSG_LOCAL_PROFILE_OPT_IN,
+    MSG_LOCAL_PROFILE_OWNER,
+    MSG_LOCAL_PROFILE_PERMISSIONS,
+    MSG_LOCAL_PROFILE_STALE_ENDPOINT,
+    MSG_LOCAL_PROFILE_STORAGE,
+)
+from web_router.exceptions import ConfigurationError
+from web_router.providers._local_claim import claim_guard, process_exited
+
+_PROFILE_NAME = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}")
+_IN_USE = "The local browser profile is already in use or has a stale .in-use lock."
+_OWNER_FILE = "owner.json"
+_WINDOWS_RESERVED = {"con", "prn", "aux", "nul", *(f"{prefix}{n}" for prefix in ("com", "lpt") for n in range(10))}
+
+
+def saved_profile_name(profile: str | None, persist: bool | None) -> str | None:
+    if profile is None and persist is None:
+        return None
+    if profile is None or persist is not True:
+        raise ConfigurationError(MSG_LOCAL_PROFILE_OPT_IN)
+    if not valid_profile_name(profile):
+        raise ConfigurationError(MSG_LOCAL_PROFILE_NAME)
+    return profile
+
+
+def valid_profile_name(name: object) -> bool:
+    return isinstance(name, str) and bool(_PROFILE_NAME.fullmatch(name)) and name not in _WINDOWS_RESERVED
+
+
+def _managed_directory(path: Path) -> None:
+    if path.is_symlink() or path.resolve() != path.parent.resolve() / path.name:
+        raise ConfigurationError(MSG_LOCAL_PROFILE_DIRECTORY)
+
+
+class SavedProfile:
+    def __init__(self, name: str) -> None:
+        store = Path.home() / LOCAL_SAVED_PROFILES_DIR
+        root = store / name
+        self.path = root / LOCAL_BROWSER_PROFILE_DIR
+        self.lock = root / LOCAL_SAVED_PROFILE_LOCK_DIR
+        self._owner = self.lock / _OWNER_FILE
+        try:
+            for directory in (store, root, self.path):
+                _managed_directory(directory)
+            store.mkdir(mode=0o700, exist_ok=True)
+            if os.name == "posix" and stat.S_IMODE(store.stat().st_mode) & 0o077:
+                raise ConfigurationError(MSG_LOCAL_PROFILE_PERMISSIONS)
+            root.mkdir(mode=0o700, exist_ok=True)
+            guard = store / f".claim-{name}"
+            _managed_directory(guard)
+            with claim_guard(guard):
+                self._acquire()
+        except (OSError, RuntimeError):
+            raise ConfigurationError(MSG_LOCAL_PROFILE_STORAGE) from None
+        try:
+            self._remove_endpoint()
+        except OSError:
+            with contextlib.suppress(OSError):
+                self.lock.rmdir()
+            raise ConfigurationError(MSG_LOCAL_PROFILE_STALE_ENDPOINT) from None
+
+    def _acquire(self) -> None:
+        try:
+            self.lock.mkdir(mode=0o700)
+        except FileExistsError:
+            if not self._previous_processes_exited():
+                raise ConfigurationError(_IN_USE) from None
+            self._remove_claim()
+            self.lock.mkdir(mode=0o700)
+
+    def _previous_processes_exited(self) -> bool:
+        if self.lock.is_symlink() or self._owner.is_symlink():
+            return False
+        try:
+            pids = json.loads(self._owner.read_text(encoding="utf-8"))
+        except (OSError, ValueError, RecursionError):
+            return False
+        return (
+            isinstance(pids, list)
+            and len(pids) == 2
+            and all(type(pid) is int and 0 < pid <= 2**31 - 1 for pid in pids)
+            and all(process_exited(pid) for pid in pids)
+        )
+
+    def track_browser(self, pid: int) -> None:
+        """Record enough ownership to recover after both processes are gone."""
+        try:
+            self._owner.write_text(json.dumps([os.getpid(), pid]), encoding="utf-8")
+        except OSError:
+            raise ConfigurationError(MSG_LOCAL_PROFILE_OWNER) from None
+
+    def release(self) -> None:
+        self._remove_endpoint()
+        self._remove_claim()
+
+    def _remove_claim(self) -> None:
+        self._owner.unlink(missing_ok=True)
+        self.lock.rmdir()
+
+    def _remove_endpoint(self) -> None:
+        (self.path / LOCAL_DEVTOOLS_PORT_FILE).unlink(missing_ok=True)
 
 
 def remove_profile(root: Path) -> OSError | None:
