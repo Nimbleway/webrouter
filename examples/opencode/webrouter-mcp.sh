@@ -18,4 +18,5 @@ cd "$isolated_home"
 env -i PATH="$PATH" HOME="$isolated_home" \
     UV_CACHE_DIR="$cache_dir/uv" UV_PYTHON_INSTALL_DIR="$cache_dir/python" \
     WEB_ROUTER_MCP_TOOLS=search,extract WEB_ROUTER_MCP_LOAD_ENV=off \
+    WEB_ROUTER_MCP_CWD_ENV=off WEB_ROUTER_MCP_REMEMBERED_ENV=off \
     "$uvx_path" --no-config --python '>=3.11' --from 'webrouter[mcp]==0.17.0' web-router-mcp

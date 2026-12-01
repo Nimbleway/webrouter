@@ -17,16 +17,23 @@ Put `opencode.json` and `webrouter-mcp.sh` in your project root. If the project
 already has `opencode.json` or `opencode.jsonc`, merge the `mcp.servers.webrouter`
 entry into that file.
 
-From the project root, start OpenCode and check the connection:
+From the project root, start a local OpenCode service and leave it running:
 
 ```sh
-opencode mcp list
+opencode serve --hostname 127.0.0.1 --port 0
 ```
 
-Look for `webrouter  connected`. The first status check can run before OpenCode
-loads the project's MCP configuration. If it reports no servers or a pending
-connection, run it again after the same OpenCode service starts. The first
-launch may need to download Python, WebRouter, and its dependencies.
+In another terminal in the same project, set `OPENCODE_PASSWORD` to the
+password printed by the service. Replace the example address below with the
+loopback URL it printed:
+
+```sh
+opencode --server http://127.0.0.1:4096 mcp list
+```
+
+Look for `webrouter  connected`. If the first check reports no servers or a
+pending connection, repeat it against the same service. The first launch may
+need to download Python, WebRouter, and its dependencies.
 
 With a tool-capable model configured in OpenCode, try:
 
@@ -36,11 +43,10 @@ With a tool-capable model configured in OpenCode, try:
 
 ## Credentials and scope
 
-The launcher gives WebRouter a temporary home and a clean environment. It
-passes the executable search path and dedicated directories for uv downloads. The
-WebRouter process does not receive the OpenCode server's provider API keys or
-read the project's `.env`. OpenCode's model uses its own configuration.
-The example serves only search and extract.
+The launcher gives WebRouter a temporary home and a clean environment while
+keeping dedicated directories for uv downloads. It skips working-directory
+and remembered credential files and disables the `load_env` tool. OpenCode's
+model uses its own configuration. The example serves only search and extract.
 
 To turn off the MCP server, set `disabled: true` on the `mcp.servers.webrouter`
 entry or remove the entry. The example pins the MCP protocol to `2026-07-28`
