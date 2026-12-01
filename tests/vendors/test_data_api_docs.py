@@ -50,13 +50,21 @@ def test_the_docs_tabs_and_navbar() -> None:
     assert methods.index("browser") == methods.index("vendors") + 1
 
 
-def test_the_built_integrations_tab_serves_existing_guide_routes(site: Path) -> None:
+def test_the_built_integrations_tab_serves_guide_routes(site: Path) -> None:
     config = json.loads((site / "docs.json").read_text(encoding="utf-8"))
     tabs = config["navigation"]["tabs"]
     tab = next(tab for tab in tabs if tab["tab"] == "Integrations")
     pages = [page for group in tab["groups"] for page in group["pages"]]
     assert pages[0] == "integrations/overview"
-    for route in ("integrations", "integrations/langchain", "integrations/claude", "integrations/openai", "mcp-server"):
+    for route in (
+        "integrations",
+        "integrations/langchain",
+        "integrations/claude",
+        "integrations/openai",
+        "integrations/librechat",
+        "integrations/opencode",
+        "mcp-server",
+    ):
         assert route in pages
         assert not any(redirect["source"] == f"/{route}" for redirect in config.get("redirects", []))
     for page in pages:

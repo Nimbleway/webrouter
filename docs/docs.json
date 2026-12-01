@@ -113,6 +113,8 @@
               "integrations/langchain",
               "integrations/claude",
               "integrations/openai",
+              "integrations/librechat",
+              "integrations/opencode",
               "mcp-server"
             ]
           }
