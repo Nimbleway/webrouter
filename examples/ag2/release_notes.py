@@ -56,6 +56,12 @@ def is_official_release_note(url: str, version: PythonVersion) -> bool:
     return False
 
 
+def release_note_excerpt(content: str, version: PythonVersion) -> str:
+    """Start at the release introduction when it is present."""
+    start = content.find(f"Python {version} is ")
+    return content[max(start, 0) :][:3000]
+
+
 def release_note_tools(router: AsyncWebRouter) -> list[Tool]:
     @tool
     async def search_release_notes(version: PythonVersion) -> dict[str, object]:
@@ -91,7 +97,7 @@ def release_note_tools(router: AsyncWebRouter) -> list[Tool]:
             "cost_usd": response.cost_usd,
             "url": document.url,
             "title": document.title,
-            "markdown_excerpt": document.content[:3000],
+            "markdown_excerpt": release_note_excerpt(document.content, version),
         }
 
     return [search_release_notes, read_release_notes]
