@@ -27,7 +27,17 @@ reference.
 The one prerequisite is [uv](https://docs.astral.sh/uv/getting-started/installation/).
 There is nothing to clone and no key to add: `uvx` fetches the server from PyPI
 and runs it, and the default `auto` chain falls back to backends that need no
-key. Pick your client:
+key.
+
+Every line passes `--python ">=3.11"`, which makes uv use Python 3.11 or later,
+downloading one if your default is older (unless Python downloads are turned
+off in your uv settings). Keep the quotes: without them the shell reads `>=` as
+a redirect. If a line copied from elsewhere fails with `the current Python
+version (3.9.6) does not satisfy Python>=3.11`, add `--python ">=3.11"` before
+`--from` (or `"--python", ">=3.11"` at the start of `args`), then run
+`uv cache clean webrouter`.
+
+Pick your client:
 
 <Tabs>
   <Tab title="Claude Code">
