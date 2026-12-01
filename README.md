@@ -62,7 +62,8 @@ print(results.provider, [doc.url for doc in pages.documents])
   Compare the providers yourself on [WebBench](https://webench.net).
 - **Cost and time you can see and cap.** Search, extract, answer, research and
   browse responses name the provider, the time taken and, where the price is
-  known, the cost; budgets cap a call or a whole session. Try the free
+  known, the cost; budgets cap a call or a whole session in dollars and
+  seconds. Try the free
   backends first and keep a log of what you spent
   ([budgets](#budgets-and-cost-control)).
 - **Free to start.** Search and extract work with no key; each key you add
