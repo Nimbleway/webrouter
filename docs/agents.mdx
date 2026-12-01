@@ -80,6 +80,8 @@ as a dependency:
 from web_router import WebRouter
 with WebRouter() as router:
     hits = router.search("<query>", max_results=3)
+    if not hits.urls:
+        raise SystemExit("No search results: try another query.")
     pages = router.extract(hits.urls[:1], timeout=30)
 print(hits.provider, hits.cost_usd, pages.provider, pages.cost_usd)
 ```
