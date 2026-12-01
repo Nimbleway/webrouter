@@ -96,6 +96,8 @@ PROVIDER_OXYLABS = Provider.OXYLABS.value
 PROVIDER_BRIGHTDATA = Provider.BRIGHTDATA.value
 PROVIDER_FIRECRAWL = Provider.FIRECRAWL.value
 PROVIDER_JINA = Provider.JINA.value
+PROVIDER_LITEPARSE = Provider.LITEPARSE.value
+PROVIDER_LLAMAPARSE = Provider.LLAMAPARSE.value
 PROVIDER_OBSCURA = Provider.OBSCURA.value
 PROVIDER_STEEL = Provider.STEEL.value
 PROVIDER_BROWSERBASE = Provider.BROWSERBASE.value
@@ -187,6 +189,7 @@ ENV_BRIGHTDATA_ZONE = "BRIGHTDATA_ZONE"
 ENV_FIRECRAWL_API_KEY = "FIRECRAWL_API_KEY"
 ENV_CONTEXT_DEV_API_KEY = "CONTEXT_DEV_API_KEY"
 ENV_JINA_API_KEY = "JINA_API_KEY"
+ENV_LLAMA_CLOUD_API_KEY = "LLAMA_CLOUD_API_KEY"
 ENV_OBSCURA_PATH = "OBSCURA_PATH"
 ENV_STEEL_API_KEY = "STEEL_API_KEY"
 ENV_BROWSERBASE_API_KEY = "BROWSERBASE_API_KEY"
@@ -249,6 +252,8 @@ EXTRACT_ENV_BY_PROVIDER: dict[str, tuple[str, ...]] = {
     PROVIDER_SPECSTREAM: (ENV_SPECSTREAM_API_KEY,),
     PROVIDER_APIFY: (ENV_APIFY_TOKEN,),
     PROVIDER_JINA: (),
+    PROVIDER_LITEPARSE: (),
+    PROVIDER_LLAMAPARSE: (ENV_LLAMA_CLOUD_API_KEY,),
     PROVIDER_OBSCURA: (),
     Provider.YOUTUBE_CAPTIONS.value: (),
     PROVIDER_BROWSERBASE: (ENV_BROWSERBASE_API_KEY,),
@@ -271,10 +276,9 @@ RESEARCH_ENV_BY_PROVIDER: dict[str, tuple[str, ...]] = {
 }
 """Which variables each research provider needs, all of them.
 
-Shaped like :data:`EXTRACT_ENV_BY_PROVIDER` rather than
-:data:`ENV_BY_PROVIDER`, so a backend that later needs a second value does not
-change the table's type. Every research backend costs money to call, so unlike
-the other two methods there is no keyless tier to fall back on.
+Shaped like :data:`EXTRACT_ENV_BY_PROVIDER` rather than :data:`ENV_BY_PROVIDER`, so a backend that later needs a second
+value does not change the table's type. Every research backend costs money to call, so unlike the other two methods
+there is no keyless tier to fall back on.
 """
 
 ANSWER_ENV_BY_PROVIDER: dict[str, tuple[str, ...]] = {
@@ -359,21 +363,18 @@ NIMBLE_PARAMS_BY_DEPTH: dict[SearchDepth, dict[str, Any]] = {
     # `standard` is a ~2K excerpt; the separate `full_content` flag is what turns it into the whole page.
     # (`deep_search` looks like the match but is deprecated in favour of exactly this pair.)
     #
-    # Verified live: Nimble also *tolerates* "fast" and "deep", which this table
-    # used to send, as undocumented aliases -- "fast" returns byte-identical
-    # results to "standard". They are outside the enum its own validator
-    # reports and the SDK types them as invalid, so do not go back to them
-    # because they happen to work.
+    # Verified live: Nimble also *tolerates* "fast" and "deep", which this table used to send, as undocumented aliases
+    # -- "fast" returns byte-identical results to "standard". They are outside the enum its own validator reports and
+    # the SDK types them as invalid, so do not go back to them because they happen to work.
     "lite": {"search_depth": "lite"},
     "fast": {"search_depth": "standard"},
     "deep": {"search_depth": "standard", "full_content": True},
 }
 
 NIMBLE_EXTRACT_FORMATS: dict[ExtractFormat, str] = {
-    # Normalized format -> the `formats` entry to ask for, which is also the key
-    # under `data` the body lands in. Verified live: with no `formats` at all the
-    # response carries `data.html` and leaves `data.markdown` null, so `html` is
-    # Nimble's own default and NIMBLE_EXTRACT_DEFAULT_FORMAT must agree.
+    # Normalized format -> the `formats` entry to ask for, which is also the key under `data` the body lands in.
+    # Verified live: with no `formats` at all the response carries `data.html` and leaves `data.markdown` null, so
+    # `html` is Nimble's own default and NIMBLE_EXTRACT_DEFAULT_FORMAT must agree.
     #
     # Nimble also offers screenshot/headers/links here. They are not page text
     # in another representation, so they are reachable through provider_options
@@ -470,9 +471,8 @@ MSG_TAVILY_TOO_LITTLE_TIME = (
 )
 
 # --- You.com MCP, the keyless route -----------------------------------------
-# A different service from YOU_BASE_URL above: MCP over JSON-RPC rather than
-# REST, and open without a credential. The search payload it returns is the
-# same shape, which is why YouMcpProvider reuses YouProvider's normalization.
+# A different service from YOU_BASE_URL above: MCP over JSON-RPC rather than REST, and open without a credential. The
+# search payload it returns is the same shape, which is why YouMcpProvider reuses YouProvider's normalization.
 
 YOU_MCP_BASE_URL = "https://api.you.com"
 YOU_MCP_SEARCH_PATH = "/mcp?profile=free"

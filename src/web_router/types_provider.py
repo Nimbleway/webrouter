@@ -47,6 +47,8 @@ class Provider(str, Enum):
     BRIGHTDATA = "brightdata"
     FIRECRAWL = "firecrawl"
     JINA = "jina"
+    LITEPARSE = "liteparse"
+    LLAMAPARSE = "llamaparse"
     OBSCURA = "obscura"
     YOUTUBE_CAPTIONS = "youtube-captions"
     STEEL = "steel"

@@ -35,6 +35,8 @@ from web_router.constants import (
     PROVIDER_KEENABLE,
     PROVIDER_KEIROLABS,
     PROVIDER_LINKUP,
+    PROVIDER_LITEPARSE,
+    PROVIDER_LLAMAPARSE,
     PROVIDER_MAX,
     PROVIDER_NIMBLE,
     PROVIDER_OBSCURA,
@@ -123,6 +125,8 @@ _BUILTIN_EXTRACT_PROVIDERS: dict[str, tuple[str, str, str]] = {
     PROVIDER_SPECSTREAM: ("web_router.providers.specstream", "SpecStreamExtractProvider", EXTRA_EXTRACT),
     Provider.APIFY.value: ("web_router.providers.apify", "ApifyExtractProvider", EXTRA_EXTRACT),
     PROVIDER_JINA: ("web_router.providers.jina", "JinaExtractProvider", EXTRA_EXTRACT),
+    PROVIDER_LITEPARSE: ("web_router.providers.liteparse", "LiteParseExtractProvider", EXTRA_EXTRACT),
+    PROVIDER_LLAMAPARSE: ("web_router.providers.llamaparse", "LlamaParseExtractProvider", EXTRA_EXTRACT),
     PROVIDER_OBSCURA: ("web_router.providers.obscura", "ObscuraExtractProvider", EXTRA_EXTRACT),
     Provider.YOUTUBE_CAPTIONS.value: (
         "web_router.providers.youtube_captions",
