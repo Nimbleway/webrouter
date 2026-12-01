@@ -27,8 +27,8 @@ One typed interface for search, extract, answer, research, live data and browser
 > **Developer preview:** the API may change before 1.0. Share feedback on [Discord](https://discord.gg/MGztFWSjZh).
 
 Every web API for agents has its own SDK, parameters and response shape.
-WebRouter puts one interface in front of about 30 of them: search, extract,
-answer, research, live data and browsers. Your agent makes the same call
+WebRouter puts one interface in front of about 30 of them, which between them
+cover search, extract, answer, research, live data and browsers. Your agent makes the same call
 whichever provider answers, a failing provider falls back to the next, and
 each search, extract, answer, research and browse call says who answered, how
 long it took and, where the price is known, what it cost. Search and page
@@ -47,7 +47,7 @@ print(results.provider, [doc.url for doc in pages.documents])
 ## Why WebRouter
 
 - **One interface, about 30 providers.** The same call and the same typed
-  result from every provider; switching is one argument. Nothing is lost:
+  result from every provider that serves a method; switching is one argument. Nothing is lost:
   unmapped fields stay in `extra` and the raw payload in `raw`.
 - **Never silently weaker.** An option a provider cannot honour raises
   `UnsupportedParameterError` instead of being dropped, so a call never runs
