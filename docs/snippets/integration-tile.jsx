@@ -8,7 +8,7 @@ export const IntegrationTile = ({ name, href, kind, logo }) => {
       href={href}
       {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
     >
-      <img className="wr-int-logo" src={logo} alt="" width="40" height="40" noZoom />
+      <img className="wc-icon" src={logo} alt="" width="40" height="40" loading="lazy" />
       <span className="wr-int-name">{name}</span>
       <span className="wr-int-kind">{kind}</span>
     </a>
