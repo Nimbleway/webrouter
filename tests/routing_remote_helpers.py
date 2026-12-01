@@ -14,7 +14,7 @@ from typing import Any
 
 from tests.examples.helpers import load_example
 from web_router import RouteDecision, RouteRequest
-from web_router.constants_data_driven import DATA_DRIVEN_MANIFEST_FILE, DATA_DRIVEN_ORDERS
+from web_router.constants_data_driven import DATA_DRIVEN_MANIFEST_FILE, DATA_DRIVEN_ORDER_BEST
 from web_router.routing.data_driven.table import read_release
 from web_router.routing.remote import RemoteRouter
 from web_router.routing.wire import request_from_wire
@@ -124,7 +124,7 @@ def url_reason() -> str:
     extract's measured backends."""
     manifest = read_release(DATA_DRIVEN_MANIFEST_FILE)
     row = "extract for verb=other, url_target=page, plural=no, kw_research=no, ui_action=no"
-    order, measured = DATA_DRIVEN_ORDERS[None], manifest["method_table"]["measured"]
+    order, measured = DATA_DRIVEN_ORDER_BEST, manifest["method_table"]["measured"]
     return f"data-driven {manifest['version']}: {row}; extract backends {order}, by the {measured} measures"
 
 
