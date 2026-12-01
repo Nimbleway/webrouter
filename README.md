@@ -54,8 +54,9 @@ print(results.provider, [doc.url for doc in pages.documents])
 - **Never silently weaker.** An option a provider cannot honour raises
   `UnsupportedParameterError` instead of being dropped, so a call never runs
   under looser constraints than you asked for.
-- **Automatic fallback.** `auto` tries providers best-benchmarked first and
-  passes the call on when one fails or returns nothing. The order comes from
+- **Automatic fallback.** `auto` tries the providers you hold keys for,
+  best-benchmarked first, then the free tiers, and passes the call on when one
+  fails or returns nothing. The order comes from
   committed benchmark results, and `response.provider` always says who answered.
   Compare the providers yourself on [WebBench](https://webench.net).
 - **Cost and time you can see and cap.** Search, extract, answer, research and
