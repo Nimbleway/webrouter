@@ -198,6 +198,10 @@ The columns:
 - **input tokens** — everything the model read over the run (uncached, cache
   writes and cache reads), from each model request's usage; median first.
 - **tool chars** — characters the tools returned into the context; median.
+- **answer length** — a section of its own: characters in each arm's final
+  answer, median and p95, beside its platform's baseline. Every arm is told
+  to reply with the answer alone, so a longer answer kept less closely to
+  that; it matters where code reads the answer.
 - **Claude web searches** — the built-in tool's searches, from the session's
   usage. Anthropic bills these per search.
 - **Anthropic list cost** — the session's cost at public list rates, as
@@ -210,7 +214,35 @@ Each row also records `calls`: every backend call that was served, as
 `<vendor>:search` or `<vendor>:read` (one per URL read), so a run can be priced
 at each vendor's own rates. For an `mcp:` arm a read is one per URL requested,
 since the platform does not report which pages came back. The report itself
-prices nothing.
+prices nothing; [the estimate below](#estimated-all-in-cost) does.
+
+## Estimated all-in cost
+
+`report.md` shows only what a provider reported, so a web-router arm's backend
+charges are missing from it and an OpenAI run has no cost at all. `allin.py`
+prices a finished run's rows into two files of their own, `allin.json` and
+`allin.md`, every figure labelled an estimate:
+
+```bash
+uv run python benchmarks/agent/allin.py benchmarks/agent/results/<run> \
+  --openai-rates input=1.25,cached_input=0.125,output=10,web_search=10
+```
+
+- **The model.** A Claude session costs what Anthropic reported for it. An
+  OpenAI run is priced only at `--openai-rates`, which you read from OpenAI's
+  pricing page for the run's model: dollars per million input, cached input
+  and output tokens, and per 1,000 built-in web searches. No rate is built in;
+  without the flag an OpenAI arm shows no cost.
+- **The backends.** Each call a row recorded, at the vendor's list price for
+  its default mode in [`PRICING.md`](../providers/PRICING.md). `allin.md`
+  lists every price used with its source and the date it was checked.
+- **Lower bounds.** A call whose vendor publishes no price adds nothing, and
+  neither do the calls of a run from before rows recorded them; that arm's
+  figures carry `≥` and the page names what was left out.
+- **Per correct answer.** A failed run still bills, so the total covers every
+  run and is divided by the runs graded correct.
+
+`--out` writes somewhere other than the run's folder.
 
 The only judgment in the table is accuracy; everything else is measured or
 reported by Anthropic.
