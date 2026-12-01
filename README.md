@@ -48,7 +48,8 @@ print(results.provider, [doc.url for doc in pages.documents])
 
 ## Why WebRouter
 
-- **One interface, about 30 providers.** The same call and the same typed
+- **One interface, about 30 providers.** Tavily, Exa, Brave, Perplexity,
+  Firecrawl, Nimble and more. The same call and the same typed
   result from every provider that serves a method; switching is one argument. Nothing is lost:
   unmapped fields stay in `extra` and the raw payload in `raw`.
 - **Never silently weaker.** An option a provider cannot honour raises
