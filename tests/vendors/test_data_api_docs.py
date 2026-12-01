@@ -54,7 +54,7 @@ def test_the_built_integrations_tab_serves_guide_routes(site: Path) -> None:
     config = json.loads((site / "docs.json").read_text(encoding="utf-8"))
     tabs = config["navigation"]["tabs"]
     tab = next(tab for tab in tabs if tab["tab"] == "Integrations")
-    pages = [page for group in tab["groups"] for page in group["pages"]]
+    pages = [p for entry in tab["pages"] for p in ([entry] if isinstance(entry, str) else entry["pages"])]
     assert pages[0] == "integrations/overview"
     for route in (
         "integrations",
