@@ -384,7 +384,7 @@ def _arm(arm: str, rows: list[dict[str, Any]]) -> dict[str, Any]:
     latencies = sorted(r["latency"] for r in served)
     low, high = _wilson(correct, len(served))
     providers = Counter(p for r in rows for p in r.get("providers", []))
-    answer_chars = sorted(len(r.get("answer") or "") for r in served)
+    answer_chars = sorted(len(r["answer"]) for r in served if r.get("answer"))
     return {
         "arm": arm,
         "runs": len(rows),

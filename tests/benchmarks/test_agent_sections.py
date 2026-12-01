@@ -81,8 +81,25 @@ def test_answer_length_is_counted_per_arm_and_set_beside_the_baseline(report: Mo
     assert f"| `{ROUTER}` | 50 | 60 | 0.25x |" in markdown
 
 
+def test_each_platform_s_arms_are_set_beside_their_own_baseline(report: ModuleType) -> None:
+    lengths = {NATIVE: 100, "claude/" + ROUTER: 50, "openai-native": 20, "openai/" + ROUTER: 30}
+    rows = [_row(arm, 0, "x" * n) for arm, n in lengths.items()]
+    platform_setup = {"claude": {"model": "claude-opus-5"}, "openai": {"model": "gpt-5", "max_turns": 30}}
+    setup = {**SETUP, "platforms": ["claude", "openai"], "platform_setup": platform_setup, "arms": list(lengths)}
+
+    _, markdown = report.build(rows, setup)
+
+    assert f"| `claude/{ROUTER}` | 50 | 50 | 0.50x |" in markdown
+    assert f"| `openai/{ROUTER}` | 30 | 30 | 1.50x |" in markdown, "against OpenAI's native, not Claude's"
+
+
 def test_a_failed_run_has_no_answer_to_measure(report: ModuleType) -> None:
-    rows = [_row(NATIVE, 0, "x" * 10), _row(NATIVE, 1, None, error="timed out"), _row(ROUTER, 0, None, error="boom")]
+    rows = [
+        _row(NATIVE, 0, "x" * 10),
+        _row(NATIVE, 1, None, error="timed out"),
+        _row(NATIVE, 2, ""),  # a placeholder row of a run still going: served, with nothing answered
+        _row(ROUTER, 0, None, error="boom"),
+    ]
 
     summary, markdown = _build(report, rows)
 

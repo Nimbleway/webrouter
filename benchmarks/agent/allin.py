@@ -11,9 +11,10 @@ OpenAI run no cost. This prices the same rows, in files of their own, every figu
   model: US dollars per million input, cached input and output tokens, and per 1,000 built-in web searches.
   Without them an OpenAI arm shows no cost; no rate is built in.
 - **The backends:** each call a row recorded (``<vendor>:search``, ``<vendor>:read``) at the vendor's list price
-  for its default mode in ``web_router.prices``. A call whose vendor publishes no price adds nothing, and the
-  arm's figures are then marked a lower bound, with the calls left out. So are those of a run from before rows
-  recorded their calls.
+  for its default mode in ``web_router.prices``.
+- **Lower bounds:** a call whose vendor publishes no price adds nothing, and neither do the calls of a run from
+  before rows recorded them or a run whose model cost nobody stated. That arm's figures are marked a lower bound
+  and what was left out is named.
 
 A failed run still bills, so the totals cover every run, and the cost per correct answer is the total over the
 runs graded correct. It writes ``allin.json`` and ``allin.md`` into the run's folder, or ``--out``.
@@ -23,12 +24,14 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import statistics
 from collections import Counter
 from pathlib import Path
 from typing import Any
 
 import report  # benchmarks/agent/report.py, beside this module
+from allin_page import NO_MODEL_COST, markdown  # and allin_page.py
 
 from web_router import prices
 
@@ -42,26 +45,38 @@ UNRECORDED = "calls not recorded"
 
 
 def parse_rates(value: str) -> dict[str, float]:
-    """``input=1.25,cached_input=0.125,output=10,web_search=10`` as a dict; every key is required."""
+    """``input=1.25,cached_input=0.125,output=10,web_search=10`` as a dict: every key once, each a finite amount."""
     try:
-        rates = {k.strip(): float(v) for k, v in (pair.split("=") for pair in value.split(","))}
+        pairs = [(k.strip(), float(v)) for k, v in (pair.split("=") for pair in value.split(","))]
     except ValueError:
-        rates = {}
-    if set(rates) != set(RATE_KEYS) or any(v < 0 for v in rates.values()):
+        pairs = []
+    rates = dict(pairs)
+    whole = len(pairs) == len(RATE_KEYS) and set(rates) == set(RATE_KEYS)
+    if not whole or not all(math.isfinite(v) and v >= 0 for v in rates.values()):
         raise argparse.ArgumentTypeError(MSG_RATES.format(keys=", ".join(RATE_KEYS), value=value))
     return rates
 
 
 def model_cost(row: dict[str, Any], platform: str, rates: dict[str, float] | None) -> float | None:
-    """What the model's provider billed for one run: reported on Claude, priced at ``rates`` on OpenAI."""
+    """What the model's provider billed for one run: reported on Claude, priced at ``rates`` on OpenAI.
+
+    ``None`` is a cost nobody stated: no figure from Anthropic, no rates, a run with no token count, or a row from
+    before cached input was counted apart, which would be priced whole at the full rate.
+    """
     if platform == report.CLAUDE:
         return row.get("list_cost_usd")
-    if rates is None:
+    if rates is None or not row.get("input_tokens") or row.get("cached_input_tokens") is None:
         return None
-    cached = row.get("cached_input_tokens") or 0
-    tokens = (row.get("input_tokens", 0) - cached) * rates["input"] + cached * rates["cached_input"]
-    tokens += row.get("output_tokens", 0) * rates["output"]
+    cached = row["cached_input_tokens"]
+    tokens = ((row.get("input_tokens") or 0) - cached) * rates["input"] + cached * rates["cached_input"]
+    tokens += (row.get("output_tokens") or 0) * rates["output"]
     return tokens / PER_TOKENS + (row.get("web_searches") or 0) * rates["web_search"] / PER_SEARCHES
+
+
+def priced_as(call: str) -> tuple[str, str | None]:
+    """A recorded call (``nimble:read``) as the vendor and the price list's method, ``None`` for a kind it lacks."""
+    vendor, _, kind = call.partition(":")
+    return vendor, METHOD_OF.get(kind)
 
 
 def backend_cost(row: dict[str, Any]) -> tuple[float, list[str]]:
@@ -70,8 +85,8 @@ def backend_cost(row: dict[str, Any]) -> tuple[float, list[str]]:
         return 0.0, [UNRECORDED]  # an older run: it called a backend, but its rows do not say which call was which
     total, unpriced = 0.0, []
     for call in row.get("calls") or []:
-        vendor, _, kind = call.partition(":")
-        price = prices.estimate(vendor, METHOD_OF[kind]) if kind in METHOD_OF else None
+        vendor, method = priced_as(call)
+        price = prices.estimate(vendor, method) if method else None
         if price is None:
             unpriced.append(call)
         else:
@@ -80,27 +95,28 @@ def backend_cost(row: dict[str, Any]) -> tuple[float, list[str]]:
 
 
 def arm_cost(rows: list[dict[str, Any]], platform: str, rates: dict[str, float] | None) -> dict[str, Any]:
-    """One arm's totals. ``allin_*`` are ``None`` when its model's cost is unknown for any run."""
+    """One arm's totals: ``allin_*`` are ``None`` when no run's model cost is known, a lower bound when some are not."""
     models = [model_cost(r, platform, rates) for r in rows]
     backends = [backend_cost(r) for r in rows]
-    unpriced = Counter(call for _, calls in backends for call in calls)
+    left_out = [calls + ([NO_MODEL_COST] if m is None else []) for m, (_, calls) in zip(models, backends, strict=True)]
+    unpriced = Counter(item for items in left_out for item in items)
     correct = sum(1 for r in rows if not r.get("error") and r.get("grade") == "correct")
-    known = all(m is not None for m in models)
-    runs = [m + b for m, (b, _) in zip(models, backends, strict=True) if m is not None] if known else []
+    known = any(m is not None for m in models)
+    runs = [(m or 0.0) + b for m, (b, _) in zip(models, backends, strict=True)] if known else []
     total = sum(runs) if runs else None
     return {
         "runs": len(rows),
         "correct": correct,
-        "model_cost_usd": sum(m for m in models if m is not None) if known and rows else None,
-        "model_cost_source": (REPORTED if platform == report.CLAUDE else ESTIMATED) if known and rows else None,
+        "model_cost_usd": sum(m or 0.0 for m in models) if known else None,
+        "model_cost_source": (REPORTED if platform == report.CLAUDE else ESTIMATED) if known else None,
         "backend_cost_usd": sum(b for b, _ in backends),
         "allin_total_usd": total,
         "allin_mean_usd": statistics.mean(runs) if runs else None,
         "allin_median_usd": statistics.median(runs) if runs else None,
         "allin_per_correct_usd": total / correct if total is not None and correct else None,
         "lower_bound": bool(unpriced),
-        "unpriced_calls": dict(unpriced.most_common()),
-        "unpriced_runs": sum(1 for _, calls in backends if calls),
+        "unpriced": dict(unpriced.most_common()),
+        "unpriced_runs": sum(1 for items in left_out if items),
         "calls": dict(Counter(c for r in rows for c in r.get("calls") or []).most_common()),
     }
 
@@ -126,75 +142,15 @@ def build(rows: list[dict[str, Any]], setup: dict[str, Any], rates: dict[str, fl
 
 
 def _price_of(call: str) -> dict[str, Any]:
-    vendor, _, kind = call.partition(":")
-    row = prices.price(vendor, METHOD_OF[kind]) if kind in METHOD_OF else None
+    vendor, method = priced_as(call)
+    row = prices.price(vendor, method) if method else None
     if row is None:
         return {"usd_per_call": None, "source_url": None, "checked": None}
     return {
-        "usd_per_call": prices.estimate(vendor, METHOD_OF[kind]),
+        "usd_per_call": prices.estimate(vendor, method),
         "source_url": row.source_url,
         "checked": row.checked.isoformat() if row.checked else None,
     }
-
-
-def markdown(result: dict[str, Any]) -> str:
-    """The estimate as a page: what it rests on, each arm, and the prices used."""
-    lines = [
-        "# Estimated all-in cost\n",
-        "**Every figure here is an estimate**, made from this run's rows after it ended; `report.md` beside it "
-        "states only what a provider reported. A Claude session's model cost is Anthropic's own figure. "
-        + _rates_line(result["openai_rates"])
-        + " Each backend call is priced at the vendor's list price for its default mode; volume plans, "
-        "negotiated rates and add-ons differ. A failed run still bills, so totals cover every run, and the cost "
-        "per correct answer is the total over the runs graded correct. `≥` marks a lower bound: some of that "
-        "arm's calls have no published price and add nothing.\n",
-        "| Arm | Correct / runs | Model cost | Backend cost | All-in total | Per run (mean) | Per correct answer "
-        "| Per correct vs baseline |\n|---|---|---|---|---|---|---|---|",
-    ]
-    arms, baselines = result["arms"], result["baselines"]
-    for name, a in arms.items():
-        low = "≥ " if a["lower_bound"] else ""
-        mark = low if a["allin_total_usd"] is not None else ""
-        ratio = _ratio(name, a, arms.get(baselines.get(a["platform"], ""), {}), baselines)
-        lines.append(
-            f"| `{name}` | {a['correct']} / {a['runs']} | {_usd(a['model_cost_usd'])} "
-            f"| {low}{_usd(a['backend_cost_usd'])} | {mark}{_usd(a['allin_total_usd'])} "
-            f"| {mark}{_usd(a['allin_mean_usd'], 4)} | {mark}{_usd(a['allin_per_correct_usd'], 4)} | {ratio} |"
-        )
-    lines += ["", "## Prices used\n", "| Call | List price per call | Source | Checked |\n|---|---|---|---|"]
-    for call, p in result["prices"].items():
-        source, checked = p["source_url"] or "n/a", p["checked"] or "n/a"
-        lines.append(f"| `{call}` | {_usd(p['usd_per_call'], 4)} | {source} | {checked} |")
-    unpriced = {n: a["unpriced_calls"] for n, a in arms.items() if a["unpriced_calls"]}
-    if unpriced:
-        lines += ["", "## Calls left out\n"]
-        lines += [
-            f"- `{n}`: {', '.join(f'{c} ({k})' for c, k in calls.items())} in {arms[n]['unpriced_runs']} runs"
-            for n, calls in unpriced.items()
-        ]
-    return "\n".join(lines) + "\n"
-
-
-def _rates_line(rates: dict[str, float] | None) -> str:
-    if rates is None:
-        return "No `--openai-rates` were given, so an OpenAI arm shows no cost."
-    return (
-        f"An OpenAI run is priced at the rates passed as `--openai-rates`: ${rates['input']:g}, "
-        f"${rates['cached_input']:g} and ${rates['output']:g} per million input, cached input and output tokens, "
-        f"and ${rates['web_search']:g} per 1,000 built-in web searches."
-    )
-
-
-def _ratio(name: str, arm: dict[str, Any], base: dict[str, Any], baselines: dict[str, str]) -> str:
-    mine, theirs = arm["allin_per_correct_usd"], base.get("allin_per_correct_usd")
-    if name in baselines.values() or mine is None or not theirs:
-        return "—"
-    # A lower bound on either side leaves the ratio a bound no one can read a direction from.
-    return "—" if arm["lower_bound"] or base.get("lower_bound") else f"{mine / theirs:.2f}x"
-
-
-def _usd(value: float | None, digits: int = 2) -> str:
-    return "n/a" if value is None else f"${value:,.{digits}f}"
 
 
 def main(argv: list[str] | None = None) -> None:

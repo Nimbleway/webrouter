@@ -42,7 +42,7 @@ def allin(monkeypatch: pytest.MonkeyPatch) -> Iterator[ModuleType]:
         yield allin
     finally:
         sys.path.remove(str(AGENT_BENCH))
-        for name in ("allin", "report", "page", "sections"):
+        for name in ("allin", "allin_page", "report", "page", "sections"):
             sys.modules.pop(name, None)
 
 
@@ -96,6 +96,7 @@ def test_a_claude_arm_is_what_anthropic_reported_plus_each_backend_call_at_list_
     assert router["allin_total_usd"] == pytest.approx(0.216), "the failed run's bill is in the total"
     assert router["allin_per_correct_usd"] == pytest.approx(0.216), "over the one run graded correct"
     assert result["arms"][NATIVE]["allin_per_correct_usd"] == pytest.approx(0.20)
+    assert (router["allin_mean_usd"], router["allin_median_usd"]) == pytest.approx((0.108, 0.108))
     assert "| 1.08x |" in allin.markdown(result)
     assert result["prices"]["fast:read"]["usd_per_call"] == LIST_PRICES["fast", "extract"]
 
@@ -109,30 +110,81 @@ def test_an_openai_arm_is_priced_only_at_the_rates_given(allin: ModuleType) -> N
     # 0.5M fresh input + 0.5M cached + 0.1M output, and two built-in searches.
     assert priced["allin_total_usd"] == pytest.approx(0.5 + 0.05 + 1.0 + 0.02)
     assert priced["model_cost_source"] == allin.ESTIMATED
+    silent = _build(allin, [row, {**row, "index": 1, "input_tokens": 0}], RATES)["arms"]["openai-native"]
+    assert silent["unpriced"] == {"model cost not reported": 1}, "an answered run with no token count is not free"
 
 
 @pytest.mark.parametrize(
     ("extra", "left_out"),
     [
         ({"calls": ["fast:search", "quiet:search"]}, "quiet:search"),
+        ({"calls": ["fast:browse"]}, "fast:browse"),
         ({"calls": None, "providers": ["fast"]}, "calls not recorded"),
+        ({"calls": None, "searches": 1}, "calls not recorded"),
+        ({"calls": None, "extract_urls": 1}, "calls not recorded"),
     ],
 )
 def test_a_call_with_no_price_makes_the_arm_a_lower_bound(
     allin: ModuleType, extra: dict[str, Any], left_out: str
 ) -> None:
-    result = _build(allin, [_row(NATIVE, 0), _row(ROUTER, 0, **extra)])
+    result = _build(allin, [_row(NATIVE, 0), _row(ROUTER, 0, **extra), _row(ROUTER, 1)])
 
     router = result["arms"][ROUTER]
-    assert router["lower_bound"] and router["unpriced_calls"] == {left_out: 1}
+    assert router["lower_bound"] and router["unpriced"] == {left_out: 1} and router["unpriced_runs"] == 1
     text = allin.markdown(result)
     assert f"- `{ROUTER}`: {left_out} (1) in 1 runs" in text
-    assert "≥ $0.1" in text and "x |" not in text, "a bound is marked, and no ratio is read from it"
+    assert "| ≥ $" in text and "x |" not in text, "a bound is marked, and no ratio is read from it"
+
+
+def test_a_run_whose_model_cost_nobody_stated_makes_the_arm_a_lower_bound(allin: ModuleType) -> None:
+    rows = [_row(NATIVE, 0), _row(NATIVE, 1, list_cost_usd=None)]
+
+    arm = _build(allin, rows)["arms"][NATIVE]
+
+    assert arm["allin_total_usd"] == pytest.approx(0.10) and arm["lower_bound"]
+    assert arm["unpriced"] == {"model cost not reported": 1}
+    none_known = _build(allin, [_row(NATIVE, 0, list_cost_usd=None)])["arms"][NATIVE]
+    assert none_known["allin_total_usd"] is None, "with no run's cost known there is no total to bound"
+
+
+def test_each_platform_is_set_beside_its_own_baseline_and_nothing_is_divided_by_no_correct_answer(
+    allin: ModuleType,
+) -> None:
+    openai = {"platform": "openai", "list_cost_usd": None}
+    rows = [
+        _row(NATIVE, 0, list_cost_usd=0.40),
+        _row("claude/" + ROUTER, 0, "incorrect"),
+        _row("openai-native", 0, **openai),
+        _row("openai/" + ROUTER, 0, **openai, output_tokens=0, calls=["fast:search"]),
+    ]
+    platform_setup = {"claude": {"model": "claude-opus-5"}, "openai": {"model": "gpt-5", "max_turns": 30}}
+    setup = {**SETUP, "platforms": ["claude", "openai"], "platform_setup": platform_setup}
+
+    result = allin.build(rows, {**setup, "arms": [r["arm"] for r in rows]}, RATES)
+    text = allin.markdown(result)
+
+    assert result["arms"]["claude/" + ROUTER]["allin_per_correct_usd"] is None
+    assert f"| `claude/{ROUTER}` | 0 / 1 | $0.10 | $0.00 | $0.10 | $0.1000 | n/a | — |" in text
+    # OpenAI's native is $2.00 a run at these rates and its web-router arm $1.005: 0.50x, not 2.5x of Claude's $0.40.
+    assert f"| `openai/{ROUTER}` | 1 / 1 | $1.00 | $0.01 | $1.00 | $1.0050 | $1.0050 | 0.50x |" in text
+    unpriced = allin.markdown(allin.build(rows, {**setup, "arms": [r["arm"] for r in rows]}, None))
+    assert "| `openai-native` | 1 / 1 | n/a | $0.00 | n/a | n/a | n/a | — |" in unpriced
+    assert "No `--openai-rates` were given" in unpriced
+
+
+def test_a_row_from_before_cached_input_was_counted_is_not_priced_at_the_full_rate(allin: ModuleType) -> None:
+    row = _row("openai-native", 0, platform="openai", list_cost_usd=None)
+    del row["cached_input_tokens"]
+
+    arm = _build(allin, [row], RATES)["arms"]["openai-native"]
+
+    assert arm["allin_total_usd"] is None and arm["unpriced"] == {"model cost not reported": 1}
 
 
 def test_rates_need_every_key(allin: ModuleType) -> None:
     assert allin.parse_rates("input=1,cached_input=0.1,output=10,web_search=10") == RATES
-    for bad in ("input=1,output=10", "input=1,cached_input=0.1,output=10,web_search=-1", "nonsense"):
+    rest = "cached_input=0.1,output=10,web_search=10"
+    for bad in ("input=1,output=10", f"input=-1,{rest}", f"input=nan,{rest}", f"input=1,input=2,{rest}", "nonsense"):
         with pytest.raises(argparse.ArgumentTypeError):
             allin.parse_rates(bad)
 
@@ -148,3 +200,5 @@ def test_the_command_writes_beside_the_run_or_where_told(allin: ModuleType, tmp_
     assert json.loads((out / "allin.json").read_text(encoding="utf-8"))["estimate"] is True
     assert (out / "allin.md").read_text(encoding="utf-8").startswith("# Estimated all-in cost")
     assert not (run / "allin.json").exists()
+    allin.main([str(run)])
+    assert (run / "allin.json").exists() and (run / "allin.md").exists(), "beside the run by default"
