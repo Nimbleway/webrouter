@@ -112,6 +112,8 @@ def test_an_openai_arm_is_priced_only_at_the_rates_given(allin: ModuleType) -> N
     assert priced["model_cost_source"] == allin.ESTIMATED
     silent = _build(allin, [row, {**row, "index": 1, "input_tokens": 0}], RATES)["arms"]["openai-native"]
     assert silent["unpriced"] == {"model cost not reported": 1}, "an answered run with no token count is not free"
+    failed = {**row, "index": 1, "input_tokens": 0, "output_tokens": 0, "web_searches": 0, "error": "424"}
+    assert not _build(allin, [row, failed], RATES)["arms"]["openai-native"]["lower_bound"], "it reported no usage"
 
 
 @pytest.mark.parametrize(

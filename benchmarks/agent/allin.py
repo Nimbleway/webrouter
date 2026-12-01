@@ -60,12 +60,15 @@ def parse_rates(value: str) -> dict[str, float]:
 def model_cost(row: dict[str, Any], platform: str, rates: dict[str, float] | None) -> float | None:
     """What the model's provider billed for one run: reported on Claude, priced at ``rates`` on OpenAI.
 
-    ``None`` is a cost nobody stated: no figure from Anthropic, no rates, a run with no token count, or a row from
-    before cached input was counted apart, which would be priced whole at the full rate.
+    ``None`` is a cost nobody stated: no figure from Anthropic, no rates, an answered run with no token count, or
+    a row from before cached input was counted apart, which would be priced whole at the full rate. A run that
+    failed before OpenAI counted a token is priced at what it reported: nothing.
     """
     if platform == report.CLAUDE:
         return row.get("list_cost_usd")
-    if rates is None or not row.get("input_tokens") or row.get("cached_input_tokens") is None:
+    if rates is None or row.get("cached_input_tokens") is None:
+        return None
+    if not row.get("input_tokens") and not row.get("error"):
         return None
     cached = row["cached_input_tokens"]
     tokens = ((row.get("input_tokens") or 0) - cached) * rates["input"] + cached * rates["cached_input"]
