@@ -42,14 +42,15 @@ class AgentsToolTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self) -> None:
         register_provider(OfflineSearch.name, OfflineSearch)
         self.router = AsyncWebRouter(use_environment=False)
-        tools = WebRouterTools(self.router, provider=OfflineSearch.name, extract_provider="httpx", max_results=5)
-        self.search, self.extract = web_router_function_tools(tools)
+        self.tools = WebRouterTools(self.router, provider=OfflineSearch.name, extract_provider="httpx", max_results=5)
+        self.search, self.extract = web_router_function_tools(self.tools)
 
     async def asyncTearDown(self) -> None:
         await self.router.aclose()
 
-    def test_the_sdk_accepts_both_tools_with_strict_schemas(self) -> None:
-        self.assertEqual([self.search.name, self.extract.name], ["web_router_search", "web_router_extract"])
+    def test_the_sdk_accepts_both_tools_with_strict_schemas_and_webrouter_descriptions(self) -> None:
+        described = {d["name"]: d["description"] for d in self.tools.definitions()}
+        self.assertEqual({t.name: t.description for t in (self.search, self.extract)}, described)
         self.assertTrue(self.search.strict_json_schema and self.extract.strict_json_schema)
         self.assertEqual(self.search.params_json_schema["required"], ["query"])
         self.assertEqual(self.extract.params_json_schema["required"], ["urls"])

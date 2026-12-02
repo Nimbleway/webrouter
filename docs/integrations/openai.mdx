@@ -59,30 +59,29 @@ export OPENAI_API_KEY=...
 ```python
 import asyncio
 
-from agents import Agent, Runner, function_tool
+from agents import Agent, FunctionTool, Runner, function_tool
 from web_router import AsyncWebRouter
 from web_router.integrations.openai import WebRouterTools
+
+
+def web_router_function_tools(tools: WebRouterTools) -> list[FunctionTool]:
+    described = {d["name"]: d["description"] for d in tools.definitions()}
+
+    @function_tool(description_override=described["web_router_search"])
+    async def web_router_search(query: str) -> str:
+        return (await tools.acall("web_router_search", {"query": query})).content
+
+    @function_tool(description_override=described["web_router_extract"])
+    async def web_router_extract(urls: list[str]) -> str:
+        return (await tools.acall("web_router_extract", {"urls": urls})).content
+
+    return [web_router_search, web_router_extract]
 
 
 async def main() -> None:
     async with AsyncWebRouter() as router:
         tools = WebRouterTools(router, max_results=5)
-
-        @function_tool
-        async def web_router_search(query: str) -> str:
-            """Search the web. Returns compact results with titles, URLs and snippets."""
-            return (await tools.acall("web_router_search", {"query": query})).content
-
-        @function_tool
-        async def web_router_extract(urls: list[str]) -> str:
-            """Read one or more web pages and return their text."""
-            return (await tools.acall("web_router_extract", {"urls": urls})).content
-
-        agent = Agent(
-            name="Researcher",
-            instructions=tools.guide(),
-            tools=[web_router_search, web_router_extract],
-        )
+        agent = Agent(name="Researcher", instructions=tools.guide(), tools=web_router_function_tools(tools))
         result = await Runner.run(agent, "What is new in Python 3.14? Cite the official page.")
         print(result.final_output)
 
@@ -90,9 +89,9 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
-The calls run through WebRouter's own executor, so the agent reads the same
-compact results, URL checks, routing guide and error text as the function tools
-above. The OpenAI model needs `OPENAI_API_KEY`; WebRouter search and extraction
+The tools carry WebRouter's own descriptions and run through its executor, so
+the agent reads the same compact results, URL checks, routing guide and error
+text as the function tools above. The OpenAI model needs `OPENAI_API_KEY`; WebRouter search and extraction
 need no key, and each provider key you add unlocks more backends. Install
 `openai-agents` yourself: WebRouter does not depend on it.
 

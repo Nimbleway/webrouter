@@ -20,16 +20,15 @@ QUESTION = (
 
 
 def web_router_function_tools(tools: WebRouterTools) -> list[FunctionTool]:
-    """WebRouter search and extract as Agents SDK tools, run by WebRouter's own executor."""
+    """WebRouter search and extract as Agents SDK tools, with WebRouter's descriptions and executor."""
+    described = {d["name"]: d["description"] for d in tools.definitions()}
 
-    @function_tool
+    @function_tool(description_override=described["web_router_search"])
     async def web_router_search(query: str) -> str:
-        """Search the web. Returns compact results with titles, URLs and snippets."""
         return (await tools.acall("web_router_search", {"query": query})).content
 
-    @function_tool
+    @function_tool(description_override=described["web_router_extract"])
     async def web_router_extract(urls: list[str]) -> str:
-        """Read one or more web pages and return their text."""
         return (await tools.acall("web_router_extract", {"urls": urls})).content
 
     return [web_router_search, web_router_extract]
