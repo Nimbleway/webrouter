@@ -95,8 +95,8 @@ MCP_WEB_RUN_PROPERTIES: dict[str, dict[str, Any]] = {
     "prompt": {
         "type": "string",
         "description": (
-            "The whole task in plain words, with any URL to start from: one full request routes better than many "
-            "small ones."
+            "What you need in plain words, with any URL to start from: one fact, one page, or one list or table "
+            "compiled across sources per call."
         ),
     },
     "max_cost_usd": {
@@ -116,12 +116,13 @@ MCP_BUDGET_START_PROPERTIES: dict[str, dict[str, Any]] = {
 }
 
 MCP_DESC_WEB_RUN = (
-    "Get what you need from the web in one call: describe the whole task in plain words -- what to find, "
-    "compare or compile, and any URL to start from -- rather than one lookup at a time. web-router picks how "
-    "to get it (a web search, reading a page, a multi-source research run, or browsing a site) and the "
-    "backend, within the budget, and returns the result. Research and browse take minutes: a run still going "
-    "comes back as a handle for `research_status` or `browse_status`. "
-    "When direct tools are also offered, call one only to set an option it has. "
+    "Get information from the web: say what you need in plain words, with any URL to start from. Ask for one "
+    "thing per call -- a fact, a page, or a list or table that has to be compiled across many sources -- and "
+    "web-router picks how to get it (a web search, reading a page, a multi-source research run, or browsing a "
+    "site) and the backend, within the budget. A research run returns a draft report: check its key facts and "
+    "that it is about the right entity against the pages it cites (a web_run with the URL) before you rely on "
+    "it. Research and browse take minutes: a run still going comes back as a handle for `research_status` or "
+    "`browse_status`. When direct tools are also offered, call one only to set an option it has. "
     "`dry_run=true` returns the plan and bills nothing."
 )
 
