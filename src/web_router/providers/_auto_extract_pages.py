@@ -25,8 +25,8 @@ Held = dict[str, ExtractedDocument]
 def _screened(response: ExtractResponse, urls: list[str], more: bool, held: Held) -> ExtractResponse:
     """``response`` with each junk page as its URL's failure, so the members after it try that URL.
 
-    A tracking pixel fails whatever is left; an off-site page only when ``more`` members are, and it is
-    ``held`` so that :func:`_restored` can put it back. A page whose URL cannot be told stays.
+    A tracking pixel or a PDF's raw bytes fails whatever is left; an off-site page only when ``more`` members are,
+    and it is ``held`` so that :func:`_restored` can put it back. A page whose URL cannot be told stays.
     """
     documents, failures = [], list(response.failures)
     for document, url in zip(response.documents, _asked(response, urls), strict=True):
