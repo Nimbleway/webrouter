@@ -363,7 +363,13 @@ review, add a Before/After pair for each changed page to the PR description.
 4. Save the description, reload the PR, and check that both images load at the same width and
    start on the same line.
 
-[#525](https://github.com/Nimbleway/webrouter/pull/525) shows the result.
+If a full-page screenshot shows a seam at the viewport boundary (the page background stops and
+turns black below the first screen), keep the same desktop width and theme for Before and After,
+measure the rendered document height, resize the viewport to that height, and take a regular
+viewport screenshot instead. Check both images down to the footer before you upload them.
+
+[#525](https://github.com/Nimbleway/webrouter/pull/525) shows the table, and
+[#530](https://github.com/Nimbleway/webrouter/pull/530) shows full-length pages captured this way.
 
 ### Merging
 
