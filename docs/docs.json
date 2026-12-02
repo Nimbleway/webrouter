@@ -151,6 +151,7 @@
           {
             "group": "Listings",
             "pages": [
+              "integrations/links/glama",
               "integrations/links/agentic-awesome-skills"
             ]
           }
