@@ -87,3 +87,26 @@ def test_simultaneous_recovery_keeps_the_new_claim(saved_profiles: Path, tmp_pat
         proceed.with_suffix(".released").touch()
         assert first.wait(timeout=10) == 0
     assert not lock.exists()
+
+
+def test_dead_owner_with_live_browser_explains_safe_recovery(saved_profiles: Path) -> None:
+    import json
+
+    import pytest
+
+    from web_router.exceptions import ConfigurationError
+    from web_router.providers._local_profile import SavedProfile
+
+    lock = saved_profiles / "work" / ".in-use"
+    lock.mkdir(parents=True)
+    saved_profiles.chmod(0o700)
+    process = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"])
+    try:
+        (lock / "owner.json").write_text(json.dumps([2147483647, process.pid]), encoding="utf-8")
+        with pytest.raises(ConfigurationError, match="task manager") as error:
+            SavedProfile("work")
+        assert "confirming it has stopped" in str(error.value)
+        assert process.poll() is None
+        assert lock.is_dir()
+    finally:
+        _stop_process(process)

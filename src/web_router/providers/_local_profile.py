@@ -31,7 +31,11 @@ from web_router.exceptions import ConfigurationError
 from web_router.providers._local_claim import claim_guard, process_exited
 
 _PROFILE_NAME = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}")
-_IN_USE = "The local browser profile is already in use or has a stale .in-use lock."
+_IN_USE = (
+    "The local browser profile is already in use or has a stale .in-use lock. "
+    "Close the previous dedicated Chromium process using your operating system's task manager. "
+    "After confirming it has stopped, remove the profile's .in-use directory and retry."
+)
 _OWNER_FILE = "owner.json"
 _WINDOWS_RESERVED = {"con", "prn", "aux", "nul", *(f"{prefix}{n}" for prefix in ("com", "lpt") for n in range(10))}
 

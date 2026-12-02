@@ -159,8 +159,10 @@ to signed-in accounts, so keep this directory private. WebRouter closes Chromium
 on release so it can flush its state. Each profile permits one open session.
 After an abrupt exit, the next open can recover a recorded lock once
 WebRouter and Chromium have both stopped. An interruption before Chromium's
-process is recorded leaves the profile locked. If the owners cannot be
-verified, confirm Chromium has stopped before removing the profile's
+process is recorded leaves the profile locked. If the server was forcibly killed while its browser was open, use your OS task
+manager to close that dedicated Chromium process. Its loopback debugging port
+remains usable until the browser stops. If the owners cannot be verified,
+confirm Chromium has stopped before removing the profile's
 `.in-use` directory. To discard the saved data, close
 the WebRouter session and delete that profile's directory.
 
