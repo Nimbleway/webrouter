@@ -360,11 +360,14 @@ review, add a Before/After pair for each changed page to the PR description.
 <!-- before-and-after:end -->
 ```
 
-   For a new page, add a one-column table after the markers instead of an empty Before column.
-   Name the page in the header. The cell spans the width of a Before/After pair and centers the
-   screenshot; `height` keeps a long page from taking over the description:
+   For a new page, use a one-column table instead of an empty Before column. Name the page in the
+   header. The cell spans the width of a Before/After pair and centers the screenshot; `height`
+   keeps a long page from taking over the description. Every table goes between the same pair of
+   markers, so a PR that only adds a page pastes this block as is, and a PR with both kinds puts
+   all its tables inside one pair:
 
 ```html
+<!-- before-and-after:start -->
 <table>
   <thead>
     <tr>
@@ -377,6 +380,7 @@ review, add a Before/After pair for each changed page to the PR description.
     </tr>
   </tbody>
 </table>
+<!-- before-and-after:end -->
 ```
 
 4. Save the description, reload the PR, and check that both images load at the same width and
