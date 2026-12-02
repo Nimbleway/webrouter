@@ -161,7 +161,19 @@ def test_async_auto_reads_a_tracking_pixel_url_on_the_next_backend(registered: l
             [MSG_EXTRACT_TRACKER_PIXEL],
         ),
         (
+            '<html><body><img width="800" height="1" style="width:1px!important;width:800px"></body></html>',
+            [MSG_EXTRACT_TRACKER_PIXEL],
+        ),
+        (
+            '<html><body><img style="width:1px;height:1px;width:800" src="https://t.example/p.gif"></body></html>',
+            [MSG_EXTRACT_TRACKER_PIXEL],
+        ),
+        (
             '<html><body><img src="https://t.example/p.gif" alt="tracking pixel"></body></html>',
+            [MSG_EXTRACT_TRACKER_PIXEL],
+        ),
+        (
+            '<html><body><img src="https://t.example/p.gif" title="tracking pixel"></body></html>',
             [MSG_EXTRACT_TRACKER_PIXEL],
         ),
         ('<img width="1" height="1" alt="1x1 transparent gif">', [MSG_EXTRACT_TRACKER_PIXEL]),
@@ -180,7 +192,17 @@ def test_html_image_only_tracking_pixel_receives_tracking_pixel_warning(html_bod
     [
         '<html><body><img src="/hero.jpg" width="800" height="600"></body></html>',
         '<html><body><img src="/photo.jpg" width="1" height="1" style="width: 800px; height: 600px"></body></html>',
+        '<html><body><img width="800" height="1" style="width:800px!important;width:1px"></body></html>',
+        '<html><body><img width="1" height="1" style="width:1px!important;width:800px!important"></body></html>',
+        '<html><body><img width="800" height="1" style="width:1"></body></html>',
+        '<html><body><img width="800" height="1" style="width:1 px"></body></html>',
+        '<html><body><img src="/photo.jpg" style="width:1;height:1"></body></html>',
+        '<html><body><img width="1" height="1" style="width:auto"></body></html>',
         '<html><body><img src="/banner.jpg" width="100%" height="1"></body></html>',
+        '<html><body><img src="/logo.png" alt="Transparent image of our company logo"></body></html>',
+        '<html><body><img src="/logo.png" alt="Transparent image"></body></html>',
+        '<html><body><img src="/diagram.png" alt="Tracking pixel architecture diagram"></body></html>',
+        '<html><body><img src="/logo.png" alt="Company logo" title="tracking pixel"></body></html>',
         '<html><body><img src="/diagram.png" width="800" height="600" alt="tracking pixel diagram"></body></html>',
         '<html><body><img src="/divider.png" width="600" height="1"></body></html>',
         '<html><body><img src="/bar.png" width="1" height="400"></body></html>',

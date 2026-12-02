@@ -5,12 +5,18 @@ from __future__ import annotations
 from html.parser import HTMLParser
 
 from web_router.constants_extract import (
+    EXTRACT_PIXEL_ATTR_PX,
+    EXTRACT_PIXEL_CSS_COMMENT,
     EXTRACT_PIXEL_CSS_IMPORTANT,
+    EXTRACT_PIXEL_CSS_LENGTH,
+    EXTRACT_PIXEL_CSS_PX,
     EXTRACT_PIXEL_HTML_MAX_CHARS,
-    EXTRACT_PIXEL_PX,
-    EXTRACT_PIXEL_TEXT,
+    EXTRACT_PIXEL_IMG_LABEL,
     HTML_PIXEL_CONTENT_TAGS,
+    HTML_PIXEL_CSS_KEYWORDS,
+    HTML_PIXEL_DIM_ATTRS,
     HTML_PIXEL_IGNORED_TAGS,
+    HTML_PIXEL_LABEL_ATTRS,
 )
 
 
@@ -77,35 +83,55 @@ class _PixelHTMLParser(HTMLParser):
             self.has_visible_text = True
 
 
-def _inline_style(style: str) -> dict[str, str]:
-    declarations: dict[str, str] = {}
-    for item in style.split(";"):
+def _parse_css_dimension(value: str) -> tuple[bool, float | None]:
+    if not value:
+        return False, None
+    if match := EXTRACT_PIXEL_CSS_PX.match(value):
+        return True, float(match.group(1) or match.group(2))
+    if value.lower() in HTML_PIXEL_CSS_KEYWORDS or EXTRACT_PIXEL_CSS_LENGTH.match(value):
+        return True, None
+    return False, None
+
+
+def _inline_dimensions(style: str) -> dict[str, float | None]:
+    # Track normal and `!important` declarations separately so an earlier `!important` beats a later normal one,
+    # while invalid CSS values (such as nonzero unitless `width: 1`) are discarded before cascade.
+    normal: dict[str, float | None] = {}
+    important: dict[str, float | None] = {}
+    for item in EXTRACT_PIXEL_CSS_COMMENT.sub(" ", style).split(";"):
         if ":" not in item:
             continue
-        name, value = item.split(":", 1)
-        if key := name.strip().lower():
-            declarations[key] = value.strip()
-    return declarations
+        name, raw_value = item.split(":", 1)
+        key = name.strip().lower()
+        if key not in HTML_PIXEL_DIM_ATTRS:
+            continue
+        cleaned, is_important = EXTRACT_PIXEL_CSS_IMPORTANT.subn("", raw_value.strip())
+        valid, px = _parse_css_dimension(cleaned.strip())
+        if not valid:
+            continue
+        (important if is_important else normal)[key] = px
+    return {**normal, **important}
 
 
-def _dimension_px(attrs: dict[str, str], styles: dict[str, str], name: str) -> tuple[bool, float | None]:
-    # Inline CSS takes precedence over HTML width/height attributes; ignore empty declarations.
-    raw = styles.get(name, "").strip() or attrs.get(name, "").strip()
+def _dimension_px(attrs: dict[str, str], styles: dict[str, float | None], name: str) -> tuple[bool, float | None]:
+    # Valid inline CSS declarations take precedence over HTML width/height attributes.
+    if name in styles:
+        return True, styles[name]
+    raw = attrs.get(name, "").strip()
     if not raw:
         return False, None
-    cleaned = EXTRACT_PIXEL_CSS_IMPORTANT.sub("", raw)
-    match = EXTRACT_PIXEL_PX.match(cleaned)
+    match = EXTRACT_PIXEL_ATTR_PX.match(raw)
     return True, (float(match.group(1)) if match else None)
 
 
 def _is_pixel_img(attrs: dict[str, str]) -> bool:
-    styles = _inline_style(attrs.get("style", ""))
+    styles = _inline_dimensions(attrs.get("style", ""))
     w_set, width = _dimension_px(attrs, styles, "width")
     h_set, height = _dimension_px(attrs, styles, "height")
-    # Any explicit dimension above 1px (or non-pixel CSS size like `100%`) marks an ordinary image.
+    # Any explicit dimension above 1px (or valid non-pixel CSS size like `100%` or `auto`) marks an ordinary image.
     if (w_set and (width is None or width > 1)) or (h_set and (height is None or height > 1)):
         return False
     if width == 1 and height == 1:
         return True
-    label = f"{attrs.get('alt', '')}\n{attrs.get('title', '')}"
-    return EXTRACT_PIXEL_TEXT.search(label) is not None
+    labels = [value for attr in HTML_PIXEL_LABEL_ATTRS if (value := attrs.get(attr, "").strip())]
+    return bool(labels) and all(EXTRACT_PIXEL_IMG_LABEL.match(label) is not None for label in labels)
