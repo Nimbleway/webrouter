@@ -1,0 +1,91 @@
+---
+title: "Call hooks"
+description: "Refuse a call, or filter what comes back, with your own code or a policy service: a site allowlist the model cannot override."
+icon: "shield-check"
+---
+
+A hook sees every `search`, `extract`, `answer`, `research` and `browse` call
+before it runs, and its response after. It can refuse the call, refuse the
+response, or hand back the response with results removed. This is where a rule
+the model cannot override belongs: a site allowlist, an audit of what was
+fetched, a gateway's policy. Experimental.
+
+```python
+from web_router import HookRefusedError, WebRouter
+
+BLOCKED = ("pastebin.com",)
+
+class SitePolicy:
+    def before_call(self, call):
+        for url in call.urls:  # an extract's URLs, a browse's start_url
+            if any(site in url for site in BLOCKED):
+                raise HookRefusedError(f"{url} is on the blocklist")
+
+    def after_call(self, call, response):
+        if call.tool == "search":
+            kept = [r for r in response.results if not any(s in r.url for s in BLOCKED)]
+            return response.model_copy(update={"results": kept})
+        return None  # keep the response as it is
+
+router = WebRouter(hooks=[SitePolicy()])
+```
+
+- `before_call(call)` runs before a backend is chosen or anything is spent.
+  `call.tool` names the method, `call.query` the text it sends and `call.urls`
+  the URLs it will fetch or open. Raise `HookRefusedError` to refuse.
+- `after_call(call, response)` runs on the backend's response. Return a
+  response of the same type to replace it, or `None` to keep it. Raise
+  `HookRefusedError` to refuse.
+- Hooks run in list order, and each `after_call` sees what the one before it
+  returned. A refusal names the hook (its `name` attribute, else its class).
+- On `AsyncWebRouter` a hook's methods may be coroutines. On `WebRouter` a
+  coroutine hook is a `ConfigurationError`.
+
+## A policy service over HTTP
+
+`HttpHook` asks a service you run, such as an enterprise gateway, before and
+after every call:
+
+```python
+from web_router import AsyncWebRouter
+from web_router.hooks_http import HttpHook
+
+router = AsyncWebRouter(hooks=[HttpHook("https://policy.example.com/web", token="...")])
+```
+
+Each call posts JSON, with `Authorization: Bearer <token>` when a token is set:
+
+```json
+{"schema": 1, "event": "before_call", "tool": "extract", "query": null, "urls": ["https://pastebin.com/raw/x"]}
+{"schema": 1, "event": "after_call", "tool": "search", "query": "...", "urls": [], "result_urls": ["https://a.example/1"]}
+```
+
+and reads one decision back:
+
+| Reply | Effect |
+| --- | --- |
+| `{"decision": "allow"}` | The call, or its response, goes on. |
+| `{"decision": "deny", "reason": "..."}` | `HookRefusedError` with that reason. |
+| `{"decision": "filter", "drop_urls": [...]}` | After a call only: every result, document, failure and citation with a listed `url` is removed, and `raw` is cleared. |
+
+Text a backend wrote, an answer or a research report, is not rewritten: a
+service that must keep a site out of it denies instead.
+
+The hook fails closed. A timeout (5 seconds by default), a refused connection,
+a non-2xx status or a reply it cannot read refuses the call. `fail_open=True`
+lets such a call through. The URL must be `https`, or plain `http` to
+loopback, with no query or credentials in it.
+
+### On the MCP server
+
+Set the service in the server's environment and every tool call is checked
+against it:
+
+| Variable | Effect |
+| --- | --- |
+| `WEB_ROUTER_MCP_HOOK_URL` | The policy service's URL. |
+| `WEB_ROUTER_MCP_HOOK_TOKEN` | The bearer token sent to it. |
+| `WEB_ROUTER_MCP_HOOK_FAIL_OPEN` | `on` lets a call through when the service cannot be reached. |
+
+All three are read once, at startup, so `load_env` cannot point a running
+server at another service.

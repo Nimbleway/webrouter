@@ -1,0 +1,1 @@
+Call hooks: `WebRouter(hooks=[...])` runs your code before every search, extract, answer, research and browse call and on its response, to refuse it or filter what comes back. `HttpHook` asks a policy service over HTTP, and the MCP server attaches one from `WEB_ROUTER_MCP_HOOK_URL`. Experimental.
