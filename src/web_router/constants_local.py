@@ -33,7 +33,8 @@ moment and write into the profile while it is being removed, which fails with "D
 tenth of a second apart give them a second to finish before the profile is reported left behind.
 """
 
-MSG_LOCAL_PROFILE_IN_USE = (
+MSG_LOCAL_PROFILE_IN_USE = "The local browser profile is already in use. Release its active session before retrying."
+MSG_LOCAL_PROFILE_RECOVERY = (
     "The local browser profile is already in use or has a stale .in-use lock. "
     "Close the previous dedicated Chromium process using your operating system's task manager. "
     "After confirming it has stopped, remove the profile's .in-use directory and retry."

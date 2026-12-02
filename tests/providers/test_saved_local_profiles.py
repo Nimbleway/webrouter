@@ -13,6 +13,7 @@ from tests.providers import local_browser_helpers
 from tests.providers.local_browser_helpers import BROWSER_GUID, FakeProcess
 from web_router import WebRouter
 from web_router.constants import LOCAL_DEVTOOLS_PORT_FILE
+from web_router.constants_local import MSG_LOCAL_PROFILE_IN_USE
 from web_router.exceptions import ConfigurationError, ProviderError
 
 launch = local_browser_helpers.launch
@@ -45,8 +46,11 @@ def test_local_persistence_requires_opt_in(launch: Any, saved_profiles: Path, op
 def test_saved_profile_lock_is_held_until_release(launch: Any, saved_profiles: Path) -> None:
     with WebRouter() as first, WebRouter() as second:
         with first.open_browser("local", profile="work", persist_profile=True) as browser:
-            with pytest.raises(ConfigurationError, match="already in use"):
+            with pytest.raises(ConfigurationError) as error:
                 second.open_browser("local", profile="work", persist_profile=True)
+            assert str(error.value) == MSG_LOCAL_PROFILE_IN_USE
+            assert "remove" not in str(error.value)
+            assert "task manager" not in str(error.value)
             assert len(FakeProcess.instances) == 1
             assert browser.session.raw is None
             assert browser.cdp_url not in browser.session.model_dump_json()

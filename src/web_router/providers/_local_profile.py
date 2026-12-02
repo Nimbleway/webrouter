@@ -26,6 +26,7 @@ from web_router.constants_local import (
     MSG_LOCAL_PROFILE_OPT_IN,
     MSG_LOCAL_PROFILE_OWNER,
     MSG_LOCAL_PROFILE_PERMISSIONS,
+    MSG_LOCAL_PROFILE_RECOVERY,
     MSG_LOCAL_PROFILE_STALE_ENDPOINT,
     MSG_LOCAL_PROFILE_STORAGE,
 )
@@ -90,7 +91,7 @@ class SavedProfile:
             self.lock.mkdir(mode=0o700)
         except FileExistsError:
             if not self._previous_processes_exited():
-                raise ConfigurationError(MSG_LOCAL_PROFILE_IN_USE) from None
+                raise ConfigurationError(MSG_LOCAL_PROFILE_RECOVERY) from None
             self._remove_claim()
             self.lock.mkdir(mode=0o700)
 
@@ -101,16 +102,11 @@ class SavedProfile:
             pids = json.loads(self._owner.read_text(encoding="utf-8"))
         except (OSError, ValueError, RecursionError):
             return False
-        return (
-            isinstance(pids, list)
-            and len(pids) == 2
-            and type(pids[0]) is int
-            and 0 < pids[0] <= 2**31 - 1
-            and type(pids[1]) is int
-            and 0 <= pids[1] <= 2**31 - 1
-            and process_exited(pids[0])
-            and (pids[1] == 0 or process_exited(pids[1]))
-        )
+        if not (isinstance(pids, list) and len(pids) == 2 and type(pids[0]) is int and 0 < pids[0] <= 2**31 - 1):
+            return False
+        if not process_exited(pids[0]):
+            raise ConfigurationError(MSG_LOCAL_PROFILE_IN_USE)
+        return type(pids[1]) is int and 0 <= pids[1] <= 2**31 - 1 and (pids[1] == 0 or process_exited(pids[1]))
 
     def track_browser(self, pid: int) -> None:
         """Record enough ownership to recover after both processes are gone."""
