@@ -3851,19 +3851,19 @@ MCP_DESC_RESEARCH = (
 )
 
 MCP_DESC_RESEARCH_STATUS = (
-    "Waits up to {wait:g}s on a research run (started by `research` or `web_run`): its state, or the answer once it has one. Free."
+    "Waits up to {wait:g}s on a research run (started by `research` or `web_run`): its state, or the answer once "
+    "it has one. Free."
 )
 
 MCP_DESC_BROWSE = (
-    "Hand a task to a hosted browser agent that clicks and types until done: MINUTES, billed per task. "
-    "For forms, a site's own search, pages behind interaction; a URL you have is `extract`'s. After "
-    "{wait:g}s it returns a handle: poll `browse_status`, since calling this again pays for a second "
-    "task."
+    "Hand a task to a hosted browser agent that clicks and types until done: MINUTES, billed per task. For forms, "
+    "a site's own search, pages behind interaction; a URL you have is `extract`'s. After {wait:g}s it returns a "
+    "handle: poll `browse_status`, since calling this again pays for a second task."
 )
 
 MCP_DESC_BROWSE_STATUS = (
-    "Waits up to {wait:g}s on a browse task (started by `browse` or `web_run`): its state, or the answer and the agent's steps once it "
-    "has one. Free."
+    "Waits up to {wait:g}s on a browse task (started by `browse` or `web_run`): its state, or the answer and the "
+    "agent's steps once it has one. Free."
 )
 
 MCP_DESC_FETCH_RAW = (

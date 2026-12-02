@@ -94,7 +94,10 @@ _MCP_TIME_PROPERTY: dict[str, Any] = {
 MCP_WEB_RUN_PROPERTIES: dict[str, dict[str, Any]] = {
     "prompt": {
         "type": "string",
-        "description": "The whole task in plain words, with any URL to start from: one full request routes better than many small ones.",
+        "description": (
+            "The whole task in plain words, with any URL to start from: one full request routes better than many "
+            "small ones."
+        ),
     },
     "max_cost_usd": {
         **_MCP_COST_PROPERTY,

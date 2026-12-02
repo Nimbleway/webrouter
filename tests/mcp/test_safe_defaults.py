@@ -32,8 +32,9 @@ from web_router.mcp.navigation import NavigationPolicy
 from web_router.mcp.tools import WebRouterTools
 from web_router.mcp.urls import screen
 
-SLIM_TOOL_LIST_BUDGET = 10_800
-"""Bytes of compact JSON the slim list may take with every key set, about 2.7k tokens: 10,702 when set."""
+SLIM_TOOL_LIST_BUDGET = 11_177
+"""Bytes of compact JSON the slim list may take with every key set, about 2.8k tokens: 10,702 when set, 10,793 before
+``web_run``'s description asked for the whole task in one request, 11,170 after."""
 
 METADATA = "http://169.254.169.254/latest/meta-data/"
 CDP = "ws://127.0.0.1:9222/devtools"

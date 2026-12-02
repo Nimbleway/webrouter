@@ -1,0 +1,1 @@
+The MCP server's `web_run` now asks the agent for the whole task in one request, and says the router picks the method (search, a page read, research or browse). Coding agents that split a research task into small lookups, each planned as a search, now hand it over whole, so the data-driven router can choose research or browse. The slim tool list grows by about 0.4 KB.

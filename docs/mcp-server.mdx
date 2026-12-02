@@ -352,12 +352,12 @@ in `WEB_ROUTER_MCP_TOOLS` to keep those tools visible in that setup.
 | `live_data` | Run a source and get its `records` back, fetched for this call, with `fetched_at` when the vendor states it. Pass the `provider` the listing named for the source; it may be left out only when one vendor is configured. | seconds to a few minutes (Apify waits up to 300 s), and it bills one run at the vendor's own rate -- see `benchmarks/providers/PRICING.md` |
 | `answer` | One question, answered by the backend in a few sentences, with the sources it rests on. A source the answer cites inline carries its marker in `marker`. Only cited sources are listed by default; the rest are counted in `uncited_sources`, and `all_sources` lists them all. Unnamed, the configured answer backends are tried in ranked order, and one that fails is passed over. | a few seconds; each backend tried bills one call |
 | `research` | Start an agentic run that searches, reads and cross-checks over many turns. Waits 25 seconds, then hands back a job handle. | **minutes, and it bills for the run** |
-| `research_status` | Poll a handle from `research`: waits up to 25 seconds for the run to finish, then its state, or the answer once it has one. | up to 25 seconds, and free |
+| `research_status` | Poll a handle from `research` or `web_run`: waits up to 25 seconds for the run to finish, then its state, or the answer once it has one. | up to 25 seconds, and free |
 | `browse` | Hand a task to a hosted browser agent that clicks, types and reads through pages. Waits 25 seconds, then hands back a job handle. | **minutes, and it bills for the task** |
-| `browse_status` | Poll a handle from `browse`: waits up to 25 seconds for the task to finish, then its state, or the answer and the agent's steps once it has one. | up to 25 seconds, and free |
+| `browse_status` | Poll a handle from `browse` or `web_run`: waits up to 25 seconds for the task to finish, then its state, or the answer and the agent's steps once it has one. | up to 25 seconds, and free |
 | `fetch_raw` | The backend's full, unshaped payload for a handle from any of the above. | instant — nothing is called again |
 | `load_env` | Load provider keys from a `.env` file the user names, by path; see [above](#loading-keys-mid-conversation-load_env). | instant |
-| `web_run` | Hand a request in words to web-router, which runs it: a search, or the method the operator's router picks; `dry_run` returns the plan only. See [Routing and budgets](#routing-and-budgets-web_run-budget_start-budget_status). | as the method it picks |
+| `web_run` | Describe the whole task in words, in one request rather than one lookup at a time; web-router picks the method (a search, a page read, research or browse) and the backend, and runs it. `dry_run` returns the plan only. See [Routing and budgets](#routing-and-budgets-web_run-budget_start-budget_status). | as the method it picks |
 | `budget_start` | Open a task budget, in dollars and seconds, that every billed tool then spends from. | instant |
 | `budget_status` | What the budget has spent, reserved and left. | instant, and free |
 | `data_apis` | Find a data API to call with the user's own account: with `query` ("google ads spend by campaign"), matching endpoints best first; without, the vendors in the catalog. Each row says whether its credentials are set here, and which variables to set when not. | instant, and free |
@@ -421,7 +421,9 @@ Experimental, as routing is in the library.
 
 **`web_run(prompt, max_cost_usd?, time_limit_s?, dry_run=false)`** is
 `AsyncWebRouter.run` over MCP: the router plans the prompt -- the method, its
-options and the backend order -- and the server runs it. The result is the
+options and the backend order -- and the server runs it. Its description asks
+the agent for the whole task in one request: a coding agent handed a research
+task otherwise splits it into small lookups, each of which plans as a search. The result is the
 method's own tool output (`search`'s, `extract`'s, ...) with `tool`, the
 method that ran, a `handle` for `fetch_raw`, and the `decision` record.
 `dry_run=true` returns the plan alone and calls nothing. `max_cost_usd` and
@@ -918,13 +920,13 @@ the server is restarted.
 ## Serving fewer tools: `WEB_ROUTER_MCP_TOOLS`
 
 The model reads every listed tool on every turn: all 27, with every key set,
-are about 26 KB (some 6.4k tokens). So the server serves a profile,
+are about 27 KB (some 6.5k tokens). So the server serves a profile,
 `WEB_ROUTER_MCP_PROFILE`:
 
 | Profile | Serves | With every key |
 | --- | --- | --- |
-| `slim` (default) | `search`, `extract`, `answer`, `research`, `research_status`, `fetch_raw`, `web_run`, `budget_start`, `budget_status`, and `load_env` when its switch is on | about 10.8 KB (some 2.7k tokens) |
-| `full` | every tool: also the `browser_*` tools, `browse`, the live data tools and the data API tools, `call_data_api` among them | about 26 KB |
+| `slim` (default) | `search`, `extract`, `answer`, `research`, `research_status`, `fetch_raw`, `web_run`, `budget_start`, `budget_status`, and `load_env` when its switch is on | about 11.2 KB (some 2.8k tokens) |
+| `full` | every tool: also the `browser_*` tools, `browse`, the live data tools and the data API tools, `call_data_api` among them | about 27 KB |
 
 With no key at all, the slim profile lists six tools: the ones that need a key
 wait until one is set. At startup the server says on stderr that the slim
