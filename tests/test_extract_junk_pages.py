@@ -173,6 +173,14 @@ def test_async_auto_reads_a_tracking_pixel_url_on_the_next_backend(registered: l
             [MSG_EXTRACT_TRACKER_PIXEL],
         ),
         (
+            '<html><body><img src="https://t.example/p.gif" alt="1x1 tracking pixel"></body></html>',
+            [MSG_EXTRACT_TRACKER_PIXEL],
+        ),
+        (
+            '<html><body><img src="https://t.example/p.gif" alt="1x1 transparent tracking pixel"></body></html>',
+            [MSG_EXTRACT_TRACKER_PIXEL],
+        ),
+        (
             '<html><body><img src="https://t.example/p.gif" title="tracking pixel"></body></html>',
             [MSG_EXTRACT_TRACKER_PIXEL],
         ),
@@ -202,6 +210,7 @@ def test_html_image_only_tracking_pixel_receives_tracking_pixel_warning(html_bod
         '<html><body><img src="/logo.png" alt="Transparent image of our company logo"></body></html>',
         '<html><body><img src="/logo.png" alt="Transparent image"></body></html>',
         '<html><body><img src="/diagram.png" alt="Tracking pixel architecture diagram"></body></html>',
+        '<html><body><img src="/diagram.png" alt="1x1 tracking pixel diagram"></body></html>',
         '<html><body><img src="/logo.png" alt="Company logo" title="tracking pixel"></body></html>',
         '<html><body><img src="/diagram.png" width="800" height="600" alt="tracking pixel diagram"></body></html>',
         '<html><body><img src="/divider.png" width="600" height="1"></body></html>',

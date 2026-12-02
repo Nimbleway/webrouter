@@ -139,10 +139,10 @@ EXTRACT_PIXEL_CSS_COMMENT: Final = re.compile(r"/\*.*?(?:\*/|$)", re.DOTALL)
 
 EXTRACT_PIXEL_IMG_LABEL: Final = re.compile(
     r"^\s*(?:an?\s+)?(?:"
-    r"1\s*[x\u00d7]\s*1(?:\s*px)?\s+(?:transparent\s+)?(?:image|pixel|gif|png)"
-    r"|(?:tracking|tracker)\s+(?:pixel|gif|image|beacon)"
-    r"|(?:transparent|spacer)\s+pixel"
-    r"|spacer\s+gif"
+    r"1\s*[x\u00d7]\s*1(?:\s*px)?(?:\s+(?:transparent|tracking|tracker|spacer)){0,2}\s+(?:image|pixel|gif|png|beacon)"
+    r"|(?:transparent\s+)?(?:tracking|tracker)\s+(?:pixel|gif|image|beacon)"
+    r"|(?:transparent\s+)?spacer\s+(?:pixel|gif)"
+    r"|transparent\s+pixel"
     r")[\s.!?]*$",
     re.IGNORECASE,
 )
