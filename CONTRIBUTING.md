@@ -331,9 +331,9 @@ Reviewers read a docs change faster on the rendered page than in the MDX diff. B
 review, add a Before/After pair for each changed page to the PR description.
 
 1. Capture the page on the PR's base branch and on your branch (`make docs-preview` serves the
-   docs site locally) at the same viewport size, and in the same theme when possible. A new page
-   has only an After screenshot and a removed page only a Before one: write "New page" or
-   "Page removed" in the empty cell.
+   docs site locally) at the same viewport size, and in the same theme when possible. A removed
+   page has only a Before screenshot: write "Page removed" in the After cell. A new page has only
+   an After screenshot and uses the one-column table below.
 2. Drag both files into the PR description editor. GitHub hosts them and inserts a
    `https://github.com/user-attachments/assets/...` URL for each. Don't commit them.
 3. Add one table per page between the `before-and-after` markers. Use an HTML table, not a
@@ -360,6 +360,25 @@ review, add a Before/After pair for each changed page to the PR description.
 <!-- before-and-after:end -->
 ```
 
+   For a new page, add a one-column table after the markers instead of an empty Before column.
+   Name the page in the header. The cell spans the width of a Before/After pair and centers the
+   screenshot; `height` keeps a long page from taking over the description:
+
+```html
+<table>
+  <thead>
+    <tr>
+      <th align="center" width="820">New page · Hermes Agent guide (desktop dark)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td align="center" valign="top" width="820"><img src="https://github.com/user-attachments/assets/NEW-PAGE-ID" height="535" alt="New Hermes Agent integration guide in desktop dark mode"></td>
+    </tr>
+  </tbody>
+</table>
+```
+
 4. Save the description, reload the PR, and check that both images load at the same width and
    start on the same line.
 
@@ -368,8 +387,9 @@ turns black below the first screen), keep the same desktop width and theme for B
 measure the rendered document height, resize the viewport to that height, and take a regular
 viewport screenshot instead. Check both images down to the footer before you upload them.
 
-[#525](https://github.com/Nimbleway/webrouter/pull/525) shows the table, and
-[#530](https://github.com/Nimbleway/webrouter/pull/530) shows full-length pages captured this way.
+[#525](https://github.com/Nimbleway/webrouter/pull/525) shows the Before/After table,
+[#530](https://github.com/Nimbleway/webrouter/pull/530) shows full-length pages captured this way,
+and [#531](https://github.com/Nimbleway/webrouter/pull/531) shows a new page.
 
 ### Merging
 
