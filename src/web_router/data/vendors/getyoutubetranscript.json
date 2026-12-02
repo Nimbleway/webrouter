@@ -108,7 +108,7 @@
         "q": {
           "in": "query",
           "type": "string",
-          "description": "Search query."
+          "description": "Search query. Required unless page_token is set."
         },
         "page_token": {
           "in": "query",
@@ -206,7 +206,7 @@
         "channel": {
           "in": "query",
           "type": "string",
-          "description": "Channel @handle, URL, or UC... id."
+          "description": "Channel @handle, URL, or UC... id. Required unless continuation is set."
         },
         "tab": {
           "in": "query",
@@ -254,12 +254,12 @@
         "channel": {
           "in": "query",
           "type": "string",
-          "description": "Channel @handle, URL, or UC... id."
+          "description": "Channel @handle, URL, or UC... id. Required unless continuation is set."
         },
         "q": {
           "in": "query",
           "type": "string",
-          "description": "Query to search within the channel."
+          "description": "Query to search within the channel. Required unless continuation is set."
         },
         "continuation": {
           "in": "query",
@@ -287,7 +287,7 @@
         "channel": {
           "in": "query",
           "type": "string",
-          "description": "Channel @handle, URL, or UC... id."
+          "description": "Channel @handle, URL, or UC... id. Required unless continuation is set."
         },
         "continuation": {
           "in": "query",
@@ -315,7 +315,7 @@
         "channel": {
           "in": "query",
           "type": "string",
-          "description": "Channel @handle, URL, or UC... id."
+          "description": "Channel @handle, URL, or UC... id. Required unless continuation is set."
         },
         "continuation": {
           "in": "query",
@@ -366,7 +366,7 @@
         "list": {
           "in": "query",
           "type": "string",
-          "description": "Playlist ID or URL."
+          "description": "Playlist ID or URL. Required unless continuation is set."
         },
         "continuation": {
           "in": "query",
@@ -422,7 +422,8 @@
         }
       },
       "notes": [
-        "1 credit per successful call; failed calls are free."
+        "1 credit per successful call; failed calls are free.",
+        "Estimates from Return YouTube Dislike, not YouTube's own counts (estimated is always true); cached for an hour."
       ],
       "docs_url": "https://getyoutubetranscript.com/docs",
       "verified": {
