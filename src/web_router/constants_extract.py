@@ -50,17 +50,29 @@ MSG_EXTRACT_RAW_PDF: Final = "the backend returned the PDF file's raw bytes, not
 _PDF_SCALAR: Final = r"(?:[-+]?(?:\d+(?:\.\d*)?|\.\d+)|true|false|null|/[^\s/<>\[\]()%]+|\d+\s+\d+\s+R)"
 """A PDF object's body when it is a single value: a number, a boolean, null, a name or a reference (``5 0 R``)."""
 
+_PDF_OBJECT: Final = r"\d+\s+\d+\s+obj\b"
+"""An object header, ``1 0 obj``."""
+
+_PDF_FILLER: Final = rf"(?:\s|%[^%\r\n]*?(?=%|[^\S\r\n]+{_PDF_OBJECT})|%[^\r\n]*+[\r\n])*+"
+"""What a PDF file holds between its version header and its first object: whitespace and ``%`` comments.
+
+A comment runs to the end of its line (``%âãÏÓ``), or, in a body whose newlines were collapsed, to the next ``%``
+or to the object header (``%PDF-1.4 %âã %Made by a tool 1 0 obj <<``).
+"""
+
 EXTRACT_RAW_PDF: Final = re.compile(
-    rf"\A\s*%PDF-\d\.\d\s.{{0,1024}}?\b\d+\s+\d+\s+obj\s*(?:<<|\[|{_PDF_SCALAR}\s*endobj\b)", re.DOTALL
+    rf"\A\s*%PDF-\d\.\d\s(?=.{{0,1024}}?{_PDF_OBJECT}){_PDF_FILLER}{_PDF_OBJECT}\s*(?:<<|\[|{_PDF_SCALAR}\s*endobj\b)",
+    re.DOTALL,
 )
-"""How a PDF file's body begins: its version header, then within the next kilobyte an object (``1 0 obj``) whose
-body opens a dictionary or an array, or is one value closed by ``endobj`` (``1 0 obj 612 endobj``).
+"""How a PDF file's body begins: its version header, then only whitespace and comments up to an object
+(``1 0 obj``) within the next kilobyte, whose body opens a dictionary or an array, or is one value closed by
+``endobj`` (``1 0 obj 612 endobj``).
 
 Neither the header nor ``1 0 obj`` is enough on its own: a guide to the format can open with ``%PDF-1.7`` and
-quote an object header in its prose. A backend that collapsed the file's whitespace
-(``%PDF-1.4 %âã 1 0 obj <<``) still matches. Objects are looked for only in the first kilobyte after the header,
-and a string or stream body alone is not recognized: such a file comes back unflagged, as before. Only the first
-:data:`EXTRACT_RAW_PDF_PREFIX` characters of a body are matched against it.
+quote an object header in its prose, and prose between the two keeps it a page. A backend that collapsed the file's
+whitespace (``%PDF-1.4 %âã 1 0 obj <<``) still matches. A string or stream body alone is not recognized: such a file
+comes back unflagged, as before. Only the first :data:`EXTRACT_RAW_PDF_PREFIX` characters of a body are matched
+against it.
 """
 
 EXTRACT_RAW_PDF_PREFIX: Final = 2048
