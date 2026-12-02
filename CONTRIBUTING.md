@@ -316,12 +316,52 @@ time.
   (CI, docs, tests, refactors) takes the `skip-changelog` label instead (release bumps too, and a
   typo fix in an entry already in `CHANGELOG.md`).
 - Direct commits to `main` are blocked; work on a branch and open a PR.
+- A PR that changes a page under `docs/` shows each changed page before and after in its
+  description, as described in [Screenshots for docs changes](#screenshots-for-docs-changes).
 - Open the PR as a draft. Mark it ready once Qodo's review covers the latest commit and each
   finding has a reply starting with `@qodo` (`Fixed in <sha>: <what>` or
   `Not fixing: <reason>`); the maintainers are asked to review only then. Qodo does not review
   drafts on its own; a `/agentic_review` comment asks it to.
 - Don't commit drafts, decks, PDFs or images for feedback; open a
   [Discussion](https://github.com/Nimbleway/webrouter/discussions) and attach them.
+
+### Screenshots for docs changes
+
+Reviewers read a docs change faster on the rendered page than in the MDX diff. Before you ask for
+review, add a Before/After pair for each changed page to the PR description.
+
+1. Capture the page on `main` and on your branch (`make docs-preview` serves the docs site
+   locally) at the same viewport size, and in the same theme when possible.
+2. Drag both files into the PR description editor. GitHub hosts them and inserts a
+   `https://github.com/user-attachments/assets/...` URL for each. Don't commit them.
+3. Add one table per page between the `before-and-after` markers. Use an HTML table, not a
+   Markdown one: GitHub sizes Markdown table columns unevenly and centers the shorter image. Give
+   both cells the same width and `valign="top"`, and both images the same width and a
+   descriptive alt text:
+
+```html
+<!-- before-and-after:start -->
+<table>
+  <thead>
+    <tr>
+      <th align="center">Before (Integrations overview, desktop dark)</th>
+      <th align="center">After (Integrations overview, desktop dark)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td align="center" valign="top" width="410"><img src="https://github.com/user-attachments/assets/BEFORE-ID" width="400" alt="Integrations overview before the change"></td>
+      <td align="center" valign="top" width="410"><img src="https://github.com/user-attachments/assets/AFTER-ID" width="400" alt="Integrations overview after the change"></td>
+    </tr>
+  </tbody>
+</table>
+<!-- before-and-after:end -->
+```
+
+4. Save the description, reload the PR, and check that both images load at the same width and
+   start on the same line.
+
+[#525](https://github.com/Nimbleway/webrouter/pull/525) shows the result.
 
 ### Merging
 
