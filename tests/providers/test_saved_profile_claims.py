@@ -110,3 +110,40 @@ def test_dead_owner_with_live_browser_explains_safe_recovery(saved_profiles: Pat
         assert lock.is_dir()
     finally:
         _stop_process(process)
+
+
+def test_claim_before_launch_is_recovered_after_owner_exits(saved_profiles: Path) -> None:
+    from web_router.providers._local_profile import SavedProfile
+
+    source = str(Path(__file__).resolve().parents[2] / "src")
+    program = (
+        "import os; from web_router.providers._local_profile import SavedProfile; SavedProfile('work'); os._exit(0)"
+    )
+    subprocess.run([sys.executable, "-c", program], env={**os.environ, "PYTHONPATH": source}, check=True)
+    profile = SavedProfile("work")
+    profile.release()
+    assert not (saved_profiles / "work" / ".in-use").exists()
+
+
+def test_release_retries_only_its_renamed_claim(saved_profiles: Path, monkeypatch) -> None:
+    import pytest
+
+    from web_router.providers import _local_profile as profiles
+
+    first = profiles.SavedProfile("work")
+    with monkeypatch.context() as patch:
+
+        def refuse(path):
+            raise PermissionError("synthetic cleanup failure")
+
+        patch.setattr(profiles.shutil, "rmtree", refuse)
+        with pytest.raises(PermissionError):
+            first.release()
+    second = profiles.SavedProfile("work")
+    endpoint = second.path / "DevToolsActivePort"
+    endpoint.parent.mkdir(exist_ok=True)
+    endpoint.write_text("synthetic new endpoint")
+    first.release()
+    assert endpoint.exists()
+    assert second.lock.is_dir()
+    second.release()

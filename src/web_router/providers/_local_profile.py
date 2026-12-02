@@ -10,6 +10,7 @@ import re
 import shutil
 import stat
 import time
+import uuid
 import warnings
 from pathlib import Path
 
@@ -66,6 +67,7 @@ class SavedProfile:
         self.path = root / LOCAL_BROWSER_PROFILE_DIR
         self.lock = root / LOCAL_SAVED_PROFILE_LOCK_DIR
         self._owner = self.lock / _OWNER_FILE
+        self._removed: Path | None = None
         try:
             for directory in (store, root, self.path):
                 _managed_directory(directory)
@@ -77,13 +79,14 @@ class SavedProfile:
             _managed_directory(guard)
             with claim_guard(guard):
                 self._acquire()
+                self.track_browser(0)
         except (OSError, RuntimeError):
             raise ConfigurationError(MSG_LOCAL_PROFILE_STORAGE) from None
         try:
             self._remove_endpoint()
         except OSError:
             with contextlib.suppress(OSError):
-                self.lock.rmdir()
+                self._remove_claim()
             raise ConfigurationError(MSG_LOCAL_PROFILE_STALE_ENDPOINT) from None
 
     def _acquire(self) -> None:
@@ -105,24 +108,36 @@ class SavedProfile:
         return (
             isinstance(pids, list)
             and len(pids) == 2
-            and all(type(pid) is int and 0 < pid <= 2**31 - 1 for pid in pids)
-            and all(process_exited(pid) for pid in pids)
+            and type(pids[0]) is int
+            and 0 < pids[0] <= 2**31 - 1
+            and type(pids[1]) is int
+            and 0 <= pids[1] <= 2**31 - 1
+            and process_exited(pids[0])
+            and (pids[1] == 0 or process_exited(pids[1]))
         )
 
     def track_browser(self, pid: int) -> None:
         """Record enough ownership to recover after both processes are gone."""
         try:
-            self._owner.write_text(json.dumps([os.getpid(), pid]), encoding="utf-8")
+            pending = self.lock / f".owner-{uuid.uuid4().hex}"
+            pending.write_text(json.dumps([os.getpid(), pid]), encoding="utf-8")
+            pending.replace(self._owner)
         except OSError:
             raise ConfigurationError(MSG_LOCAL_PROFILE_OWNER) from None
 
     def release(self) -> None:
-        self._remove_endpoint()
+        if self._removed is None:
+            self._remove_endpoint()
         self._remove_claim()
 
     def _remove_claim(self) -> None:
-        self._owner.unlink(missing_ok=True)
-        self.lock.rmdir()
+        # Preserve the ownership record if renaming fails. New claims use a new directory.
+        if self._removed is None:
+            removed = self.lock.with_name(f".released-{uuid.uuid4().hex}")
+            self.lock.rename(removed)
+            self._removed = removed
+        shutil.rmtree(self._removed)
+        self._removed = None
 
     def _remove_endpoint(self) -> None:
         (self.path / LOCAL_DEVTOOLS_PORT_FILE).unlink(missing_ok=True)

@@ -171,3 +171,24 @@ def test_launch_failure_reports_that_its_lock_could_not_be_released(
     assert "Could not unlock" in caplog.text
     assert "synthetic private path" not in caplog.text
     assert (saved_profiles / "work" / ".in-use").is_dir()
+
+
+def test_failed_unlock_raises_and_close_can_retry(
+    launch: Any, saved_profiles: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from web_router.providers._local_profile import SavedProfile
+
+    real = SavedProfile.release
+
+    def fail_release(profile: SavedProfile) -> None:
+        raise OSError("synthetic filesystem refusal")
+
+    router = WebRouter()
+    browser = router.open_browser("local", profile="work", persist_profile=True)
+    monkeypatch.setattr(SavedProfile, "release", fail_release)
+    with pytest.raises(ProviderError, match="Could not unlock"):
+        browser.release()
+    assert (saved_profiles / "work" / ".in-use" / "owner.json").is_file()
+    monkeypatch.setattr(SavedProfile, "release", real)
+    router.close()
+    assert not (saved_profiles / "work" / ".in-use").exists()

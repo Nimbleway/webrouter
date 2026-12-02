@@ -75,12 +75,11 @@ from web_router.constants import (
     PROVIDER_LOCAL,
 )
 from web_router.constants_local import (
-    MSG_LOCAL_PROFILE_CLOSE_FALLBACK,
     MSG_LOCAL_PROFILE_STOP_FAILED,
     MSG_LOCAL_PROFILE_UNLOCK_FAILED,
 )
 from web_router.exceptions import ConfigurationError, ProviderError
-from web_router.providers._local_cdp import CdpConnection, CdpError
+from web_router.providers._local_cdp import CdpConnection, CdpError, close_browser
 from web_router.providers._local_profile import SavedProfile, remove_profile, saved_profile_name, warn_if_left
 from web_router.providers.base import BrowserProvider
 from web_router.types import BrowserRequest, BrowserSession, BrowserState, Viewport
@@ -96,6 +95,7 @@ class _Launched:
     timer: threading.Timer | None = None
     saved: SavedProfile | None = None
     endpoint: tuple[int, str] | None = field(default=None, repr=False)
+    cleanup_failed: bool = False
 
 
 class LocalBrowserProvider(BrowserProvider):
@@ -163,6 +163,8 @@ class LocalBrowserProvider(BrowserProvider):
         profile = saved.path if saved else root / LOCAL_BROWSER_PROFILE_DIR
         command = [executable, LOCAL_BROWSER_USER_DATA_ARG.format(path=profile), *arguments]
         try:
+            if saved is not None:
+                saved.track_browser(-1)
             process = _launch(command, root, private=saved is not None)
         except BaseException:
             if saved:
@@ -224,6 +226,8 @@ class LocalBrowserProvider(BrowserProvider):
             return ended
         if launched is None:
             raise ProviderError(self.name, MSG_LOCAL_UNKNOWN_SESSION.format(session_id=session_id))
+        if launched.cleanup_failed:
+            raise ProviderError(PROVIDER_LOCAL, MSG_LOCAL_PROFILE_UNLOCK_FAILED)
         code = launched.process.poll()
         if code is None:
             return "running"
@@ -476,10 +480,12 @@ def _end(launched: _Launched) -> OSError | None:
         launched.timer.cancel()
     if launched.saved:
         _stop_saved(launched)
+        launched.cleanup_failed = True
         try:
             launched.saved.release()
-        except OSError as exc:
-            return exc
+        except OSError:
+            raise ProviderError(PROVIDER_LOCAL, MSG_LOCAL_PROFILE_UNLOCK_FAILED) from None
+        launched.cleanup_failed = False
         return None
     try:
         _stop(launched.process)
@@ -499,14 +505,7 @@ def _warn_cleanup(launched: _Launched, error: OSError | None) -> None:
 
 def _stop_saved(launched: _Launched) -> None:
     process = launched.process
-    if launched.endpoint is not None and process.poll() is None:
-        try:
-            with CdpConnection(*launched.endpoint) as cdp, contextlib.suppress(CdpError):
-                cdp.call("Browser.close")
-            process.wait(timeout=LOCAL_BROWSER_TERMINATE_TIMEOUT)
-        except (OSError, ValueError, KeyError, CdpError, subprocess.TimeoutExpired):
-            if process.poll() is None:
-                _LOG.warning(MSG_LOCAL_PROFILE_CLOSE_FALLBACK)
+    close_browser(process, launched.endpoint)
     try:
         _stop(process)
     except (OSError, subprocess.TimeoutExpired):

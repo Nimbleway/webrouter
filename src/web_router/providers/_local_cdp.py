@@ -3,20 +3,25 @@
 from __future__ import annotations
 
 import base64
+import contextlib
 import json
+import logging
 import os
 import socket
+import subprocess
 import time
 from typing import Any
 
 from web_router.constants import (
     LOCAL_BROWSER_STARTUP_POLL,
+    LOCAL_BROWSER_TERMINATE_TIMEOUT,
     LOCAL_CDP_HANDSHAKE,
     LOCAL_CDP_HOST,
     LOCAL_CDP_TIMEOUT,
     MSG_LOCAL_CDP_CLOSED,
     MSG_LOCAL_VIEWPORT_NO_PAGE,
 )
+from web_router.constants_local import MSG_LOCAL_PROFILE_CLOSE_FALLBACK
 
 
 class CdpError(Exception):
@@ -121,3 +126,16 @@ class CdpConnection:
         if not data:
             raise CdpError(MSG_LOCAL_CDP_CLOSED)
         self._buffer += data
+
+
+def close_browser(process: subprocess.Popen[bytes], endpoint: tuple[int, str] | None) -> None:
+    """Give Chromium a chance to flush its profile before stopping its process."""
+    if endpoint is None or process.poll() is not None:
+        return
+    try:
+        with CdpConnection(*endpoint) as cdp, contextlib.suppress(CdpError):
+            cdp.call("Browser.close")
+        process.wait(timeout=LOCAL_BROWSER_TERMINATE_TIMEOUT)
+    except (OSError, ValueError, KeyError, CdpError, subprocess.TimeoutExpired):
+        if process.poll() is None:
+            logging.getLogger(__name__).warning(MSG_LOCAL_PROFILE_CLOSE_FALLBACK)
