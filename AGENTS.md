@@ -1642,8 +1642,10 @@ latest commit and every finding has a reply in its thread, starting with `@qodo`
 A PR that changes a page under `docs/` shows each changed page before and after in its description.
 Follow [Screenshots for docs changes in CONTRIBUTING.md](CONTRIBUTING.md#screenshots-for-docs-changes)
 for how to capture the pages, the table format and the check. Save the files outside the repo.
-`gh` cannot upload images to the PR description, so hand the files to the human to drag into the
-editor, then fill the table with the `user-attachments` URLs GitHub generates and do the reload check.
+`gh` cannot upload images to the PR description. If you can drive a browser signed in to GitHub,
+upload the files through the PR description editor yourself, with the human's OK; otherwise hand them
+to the human to drag in. Then fill the table with the `user-attachments` URLs GitHub generates and do
+the reload check.
 
 ### Merging
 
