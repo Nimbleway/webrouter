@@ -25,6 +25,7 @@ from web_router.constants_extract import (
     EXTRACT_PIXEL_MAX_CHARS,
     EXTRACT_PIXEL_TEXT,
     EXTRACT_RAW_PDF,
+    EXTRACT_RAW_PDF_PREFIX,
     EXTRACT_SHORTENER_HOSTS,
     EXTRACT_WALL_MAX_CHARS,
     HTML_NON_TEXT,
@@ -167,7 +168,7 @@ def junk(document: ExtractedDocument, asked: str | None = None) -> list[str]:
     flags = (
         (MSG_EXTRACT_NEAR_EMPTY, 0 < len(text) < EXTRACT_NEAR_EMPTY_CHARS),
         (MSG_EXTRACT_TRACKER_PIXEL, pixel),
-        (MSG_EXTRACT_RAW_PDF, EXTRACT_RAW_PDF.match(document.content) is not None),
+        (MSG_EXTRACT_RAW_PDF, EXTRACT_RAW_PDF.match(document.content[:EXTRACT_RAW_PDF_PREFIX]) is not None),
         (MSG_EXTRACT_OFF_SITE, asked is not None and off_site(asked, document.url)),
     )
     return [warning for warning, flagged in flags if flagged]

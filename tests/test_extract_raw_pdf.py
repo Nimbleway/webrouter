@@ -8,7 +8,7 @@ from typing import Literal
 import pytest
 
 from tests.test_auto_extract_retry import TEXT, _chain, _member, registered
-from web_router.constants_extract import MSG_EXTRACT_RAW_PDF
+from web_router.constants_extract import EXTRACT_RAW_PDF_PREFIX, MSG_EXTRACT_RAW_PDF
 from web_router.exceptions_typed import ExtractFailedError
 from web_router.providers._error_pages import junk, split_error_pages
 from web_router.providers.base import ExtractProvider
@@ -66,6 +66,25 @@ def test_only_a_body_that_is_a_pdf_file_is_flagged(
     warnings = junk(ExtractedDocument(url=FILING, content=content, format=format_), FILING)
 
     assert (MSG_EXTRACT_RAW_PDF in warnings) is flagged
+
+
+def _scalar_object_ending_at(end: int) -> str:
+    """A PDF whose one scalar object's ``endobj`` ends at character ``end``, its value a run of digits."""
+    head, tail = "%PDF-1.4\n1 0 obj\n", "\nendobj"
+    return head + "9" * (end - len(head) - len(tail)) + tail
+
+
+@pytest.mark.parametrize(
+    ("content", "flagged"),
+    [
+        (_scalar_object_ending_at(EXTRACT_RAW_PDF_PREFIX), True),
+        (_scalar_object_ending_at(EXTRACT_RAW_PDF_PREFIX + 1), False),
+        ("%PDF-1.4\n1 0 obj\n" + "9" * 200_000, False),
+    ],
+    ids=["object-ends-at-the-prefix", "endobj-past-the-prefix", "digits-never-closed"],
+)
+def test_only_the_prefix_of_a_body_is_read(content: str, flagged: bool) -> None:
+    assert (MSG_EXTRACT_RAW_PDF in junk(ExtractedDocument(url=FILING, content=content), FILING)) is flagged
 
 
 def test_a_named_backend_keeps_the_raw_pdf_with_a_warning() -> None:

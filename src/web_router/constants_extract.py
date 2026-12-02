@@ -47,7 +47,7 @@ MSG_EXTRACT_OFF_SITE: Final = "the backend landed on another site than the one a
 MSG_EXTRACT_RAW_PDF: Final = "the backend returned the PDF file's raw bytes, not its text"
 """The warning on a page whose body is a PDF file as it came; ``auto`` tries the next backend for its URL."""
 
-_PDF_SCALAR: Final = r"(?:[-+]?(?:\d+\.?\d*|\.\d+)|true|false|null|/[^\s/<>\[\]()%]+|\d+\s+\d+\s+R)"
+_PDF_SCALAR: Final = r"(?:[-+]?(?:\d+(?:\.\d*)?|\.\d+)|true|false|null|/[^\s/<>\[\]()%]+|\d+\s+\d+\s+R)"
 """A PDF object's body when it is a single value: a number, a boolean, null, a name or a reference (``5 0 R``)."""
 
 EXTRACT_RAW_PDF: Final = re.compile(
@@ -59,7 +59,15 @@ body opens a dictionary or an array, or is one value closed by ``endobj`` (``1 0
 Neither the header nor ``1 0 obj`` is enough on its own: a guide to the format can open with ``%PDF-1.7`` and
 quote an object header in its prose. A backend that collapsed the file's whitespace
 (``%PDF-1.4 %âã 1 0 obj <<``) still matches. Objects are looked for only in the first kilobyte after the header,
-and a string or stream body alone is not recognized: such a file comes back unflagged, as before.
+and a string or stream body alone is not recognized: such a file comes back unflagged, as before. Only the first
+:data:`EXTRACT_RAW_PDF_PREFIX` characters of a body are matched against it.
+"""
+
+EXTRACT_RAW_PDF_PREFIX: Final = 2048
+"""How much of a body :data:`EXTRACT_RAW_PDF` reads: the header, the kilobyte after it and a whole first object.
+
+The body is a backend's untrusted text. Matching a fixed prefix keeps the check's cost the same whatever the page's
+length, such as a long run of digits that never reaches ``endobj``.
 """
 
 MSG_EXTRACT_JUNK: Final = "[{provider}] {reason}"
