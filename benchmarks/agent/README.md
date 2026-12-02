@@ -88,8 +88,9 @@ to both.
 | `direct:<vendor>` | the vendor's own REST API as two plain tools, search and page read, its JSON returned as it comes back, no routing guide, run here | The control for a vendor with no hosted MCP server: what web-router adds over calling the vendor yourself |
 | `no-search` | no web tool at all: the same agent and prompt | The baseline that shows how much search does the work |
 | `web-router:auto-shipped` / `web-router:auto-tuned` | web-router's tools on `auto` over the same five vendors, in the order `auto` ships with / the order the benchmarks favour (`WEB_ROUTER_PRESETS`) | The web-router side of it: as a user gets it, and configured |
+| `web-router:data-driven` | web-router's tools on `auto`, with the data-driven router attached and asked on every search (`route_tools=("search",)`): it first tries the search backends its provider table measured, each in the vendor tier it was measured in (such as `search:keenable:keenable-pro+fast`), then the rest in `auto`'s order | What the router's choice of backends and tiers adds: against `web-router:auto`, which never asks it, that choice is the one difference |
 
-`<provider>` is any search backend, or `auto`. The tools expose search and
+`<provider>` is any search backend, or `auto`. `web-router:data-driven` records its router and the data release it decided with in `run.json`, and the report's backends table describes per-call routing and the static `auto` fallback order. The setup does not capture per-call routed requests, so that row shows no request body. With fewer than two measured backends keyed, the router picks none and the arm runs as `web-router:auto` does. A measured backend whose account is out of credit still has its key set, so the router tries it first and it fails on every call: leave its key blank for the run (`EXA_API_KEY= uv run ...`) to take it out. The tools expose search and
 extract today; research and browse join once the routing guide can say when
 each is worth its bill.
 
@@ -113,8 +114,8 @@ request. Neither the key nor anything derived from it is written to
 server to attach; its endpoints and fields come from web-router's own WebIQ
 provider, so the two arms call the same API. The request is fixed to
 what the vendor's docs show for a model to read — WebIQ's `passage` search and
-markdown Browse at its own 10,000-character default — and recorded under what
-each backend was sent; the model picks only the query or the URL. The calls run
+markdown Browse at its own 10,000-character default — and recorded under
+Backend request setup; the model picks only the query or the URL. The calls run
 on this machine, so the vendor's key goes only to the vendor, as web-router's
 does, and never to the platform or the results; an error body the vendor sends
 back reaches the model with the key masked. A refused read of an answer-key page
@@ -134,9 +135,9 @@ On Claude:
   archived when it ends.
 - **web-router's tools run here**, on this machine's keys, as custom tools: the
   session pauses on each call, the script runs it and sends the result back.
-  Claude's built-in tools run on Anthropic's side, and so does an `mcp:` arm's
-  server: the environment allows MCP servers (`allow_mcp_servers`), which
-  opens only the ones an agent names.
+  Claude's built-in tools and an `mcp:` arm's server run on Anthropic's side.
+  `web_search` and `web_fetch` reach only the hosts the environment allows, so
+  the environment's networking is unrestricted; the agents have no shell or file tools.
 
 On OpenAI:
 
@@ -148,7 +149,8 @@ On OpenAI:
 - **Each run is capped by `--max-turns`** (30 requests) and `--timeout`.
   OpenAI has no per-run cost cap, so the turn limit is what stops a loop.
 - **No cost column.** OpenAI reports tokens, not a cost, and the report never
-  estimates one: price its token and search counts at OpenAI's rates. Tool
+  estimates one: [`allin.py`](#estimated-all-in-cost) prices its token and
+  search counts at the rates you pass. Tool
   chars are `n/a` for `openai-native`, because OpenAI keeps what its search
   read on its side.
 
@@ -158,7 +160,7 @@ Each run gets its own folder under `benchmarks/agent/results/` (or `--out`):
 
 | File | What's in it |
 | --- | --- |
-| `report.md` | The whole result, explained: setup, headline, winners by axis, the results table with every column defined, each arm against the baseline, what the guide adds, question-by-question wins and losses, accuracy by reasoning type, which backend served each call, every question's grade per arm, failed runs, and how to read it |
+| `report.md` | The whole result, explained: setup, headline, winners by axis, the results table with every column defined, each arm against the baseline, what the guide adds, question-by-question wins and losses, accuracy by reasoning type, which backend served each call, answer length, every question's grade per arm, failed runs, and how to read it |
 | `summary.json` | The same numbers, for charts and slides |
 | `page.html` | A page for stakeholders from `summary.json`: the headline per platform, winners by axis with their verdicts, charts and the caveats — ready to publish or share |
 | `rows.jsonl` | One line per question, arm and repeat — the answer, the grade, the session id and everything counted — written as each run finishes |
@@ -197,6 +199,10 @@ The columns:
 - **input tokens** — everything the model read over the run (uncached, cache
   writes and cache reads), from each model request's usage; median first.
 - **tool chars** — characters the tools returned into the context; median.
+- **answer length** — a section of its own: characters in each arm's final
+  answer, median and p95, beside its platform's baseline. Every arm is told
+  to reply with the answer alone, so a longer answer kept less closely to
+  that; it matters where code reads the answer.
 - **Claude web searches** — the built-in tool's searches, from the session's
   usage. Anthropic bills these per search.
 - **Anthropic list cost** — the session's cost at public list rates, as
@@ -205,14 +211,45 @@ The columns:
   so it is the Anthropic side of the bill, not all of it.
 - **p50 / p95 latency** — wall-clock seconds per run.
 
+The only judgment in the table is accuracy; everything else is measured or
+reported by Anthropic.
+
 Each row also records `calls`: every backend call that was served, as
 `<vendor>:search` or `<vendor>:read` (one per URL read), so a run can be priced
 at each vendor's own rates. For an `mcp:` arm a read is one per URL requested,
 since the platform does not report which pages came back. The report itself
-prices nothing.
+prices nothing; [the estimate below](#estimated-all-in-cost) does.
 
-The only judgment in the table is accuracy; everything else is measured or
-reported by Anthropic.
+## Estimated all-in cost
+
+`report.md` shows only what a provider reported, so a web-router arm's backend
+charges are missing from it and an OpenAI run has no cost at all. `allin.py`
+prices a finished run's rows into two files of their own, `allin.json` and
+`allin.md`, every figure labelled an estimate:
+
+```bash
+uv run python benchmarks/agent/allin.py benchmarks/agent/results/<run> \
+  --openai-rates input=1.25,cached_input=0.125,output=10,web_search=10
+```
+
+- **The model.** A Claude session costs what Anthropic reported for it. An
+  OpenAI run is priced only at `--openai-rates`, which you read from OpenAI's
+  pricing page for the run's model: dollars per million input, cached input
+  and output tokens, and per 1,000 built-in web searches. No rate is built in;
+  without the flag an OpenAI arm shows no cost.
+- **The backends.** Each call a row recorded, at the vendor's list price for
+  its default mode in [`PRICING.md`](../providers/PRICING.md). `allin.md`
+  lists every price used with its source and the date it was checked.
+- **Lower bounds.** A call whose vendor publishes no price adds nothing, and
+  neither do the calls of a run from before rows recorded them, or a run
+  whose model cost nobody stated; that arm's figures carry `≥`, no ratio is
+  read from it, and the page names what was left out. Only calls a backend
+  answered are recorded, so one that failed and was billed anyway is in no
+  figure.
+- **Per correct answer.** A failed run still bills, so the total covers every
+  run and is divided by the runs graded correct.
+
+`--out` writes somewhere other than the run's folder.
 
 ## Reading the numbers
 

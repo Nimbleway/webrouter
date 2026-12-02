@@ -1,5 +1,4 @@
 """The ``browser_*`` tools: a session table the server holds, and an id the model holds.
-
 The unit tests drive the real handlers and the real :class:`AsyncBrowserHandle`
 over the in-memory ``FakeBrowserProvider``, with the handle's Playwright page
 swapped for :class:`FakePage`, so nothing launches and nothing leaves the
@@ -78,6 +77,7 @@ from web_router.exceptions import (
 )
 from web_router.mcp import browsers as browsers_module
 from web_router.mcp import server as server_module
+from web_router.mcp import shutdown as shutdown_module
 from web_router.mcp import tools as tools_module
 from web_router.mcp.browsers import BrowserSessions, BrowserToolError
 from web_router.mcp.server import call_tool, list_tools, serve
@@ -538,7 +538,7 @@ async def test_an_open_the_backend_never_answers_gives_up_and_frees_its_slot(
 
 
 async def test_without_playwright_the_tools_are_hidden_and_open_refuses_before_billing(
-    session: WebRouterTools, monkeypatch: pytest.MonkeyPatch
+    session: WebRouterTools, monkeypatch: pytest.MonkeyPatch, all_runnable: None
 ) -> None:
     monkeypatch.setattr(browsers_module, "playwright_installed", lambda: False)
     monkeypatch.setattr(tools_module, "playwright_installed", lambda: False)
@@ -649,7 +649,7 @@ async def test_read_is_shaped_like_extract_and_its_raw_payload_is_scrubbed(sessi
     payload = _ok(await call_tool(session, MCP_TOOL_BROWSER_READ, {"session_id": session_id, "format": "html"}))
     raw = _ok(await call_tool(session, MCP_TOOL_FETCH_RAW, {"handle": payload["handle"]}))
 
-    assert payload["documents"][0]["format"] == "html"
+    assert (payload["documents"][0]["format"], payload["origin"]) == ("html", "web page")
     assert payload["handle"].startswith(MCP_TOOL_BROWSER_READ)
     assert "The rest is ordinary text." in raw["raw"]["content"]
     assert SECRET not in json.dumps(raw) and "session-1" not in json.dumps(raw)
@@ -812,13 +812,13 @@ async def test_the_server_releases_every_session_when_it_is_cancelled(
 async def test_a_shutdown_signal_releases_every_session_before_the_process_exits(
     session: WebRouterTools, monkeypatch: pytest.MonkeyPatch, signum: str
 ) -> None:
-    await _open(session)
     exits: list[int] = []
-    monkeypatch.setattr(server_module.os, "_exit", exits.append)
+    await _open(session)
+    monkeypatch.setattr(shutdown_module.os, "_exit", exits.append)
 
     with anyio.fail_after(5):
         async with anyio.create_task_group() as group:
-            group.start_soon(server_module._exit_on_signal, session)
+            group.start_soon(shutdown_module.exit_on_signal, session)
             await anyio.wait_all_tasks_blocked()
             os.kill(os.getpid(), getattr(signal, signum))
             while not exits:

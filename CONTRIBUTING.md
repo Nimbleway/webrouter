@@ -195,7 +195,7 @@ for each format, and Bright Data's own reference shows a JSON envelope beside a
 `format="raw"` request that does not return one.
 
 Where no account is available, say so in the test module's docstring the way
-`tests/providers/test_oxylabs.py`, `test_brightdata.py` and `test_firecrawl.py`
+`tests/providers/test_seltz.py`, `test_valyu.py` and `test_octen.py`
 do, so the next person knows the mapping is documentation-derived rather than
 verified.
 
@@ -228,10 +228,11 @@ its API can do is reachable only through `provider_options`, untranslated and
 provider-specific. Mapping one properly makes it work the same way across every
 backend, for every user.
 
-The clearest gaps right now: `locale` on Exa and Parallel and `recency` on WebIQ
-on the search side (the `docs/providers.mdx` support table lists the rest), and on the extract
-side nobody maps JS rendering or geo-targeting even though most of those
-backends support both.
+The clearest gaps right now are on the extract side: nobody maps JS rendering or
+geo-targeting even though most of those backends support both. On the search side,
+the `docs/providers.mdx` support table lists what each backend leaves unmapped. Check
+the vendor's API before picking one: some options are unmapped because the API has
+no field for them, as with `locale` on Exa and Parallel and `recency` on WebIQ's web search.
 
 ### Mapping an existing option to a provider (the common case)
 
@@ -249,7 +250,7 @@ providers map most of them. To add one:
    rejection test so the option is no longer listed as unmapped.
 4. Run `make contracts`, and move the option out of the contract's
    `vendor_options` — the test fails while a mapped field is still listed there.
-5. Update the `docs/providers.mdx` support table and `CHANGELOG.md`.
+5. Update the `docs/providers.mdx` support table and a changelog fragment (`changelog.d/`).
 
 Watch for options that mean the same thing but take a different form. Tavily's
 `country`, for instance, wants a lowercase country name and rejects the ISO
@@ -283,11 +284,16 @@ in `provider_options`. Open an issue first if you are unsure.
 
 1. Add the field to `SearchRequest` in `types.py`. `NORMALIZED_PARAMETERS` is
    derived from the model, so it updates itself.
-2. Add the matching keyword to `WebRouter.search` and `AsyncWebRouter.search`
-   in `client.py`, and to `_BaseRouter._build_request`. `tests/test_contract.py`
-   fails if you miss one.
+2. Add the matching keyword to `search` on both `SyncSearch` and `AsyncSearch`
+   in `client_search.py`, and pass it on in that module's `_options`. Add it to
+   `SearchOptions` in `types_options.py` and to `MCP_SEARCH_PROPERTIES` in
+   `constants_search.py`. `tests/test_contract.py` and
+   `tests/test_search_options.py` fail if a signature, `SearchOptions` or the MCP
+   schema misses it, but no test fails if `_options` does: the keyword is then
+   accepted and never reaches the provider.
 3. Map it for each provider that supports it, as above.
 4. Leave it unmapped elsewhere; those providers will raise, which is correct.
+   `make contracts` then lists it under each one's `not_mapped`.
 5. Add a live check to `tests/test_integration_surface.py`.
 
 ### The one hard requirement
@@ -303,17 +309,111 @@ time.
 - One logical change per PR, with tests.
 - `make check` passes before you ask for review; if you touched
   `pyproject.toml`, `make lock && make requirements` too.
-- Note user-visible changes under `## [Unreleased]` in `CHANGELOG.md`. A check fails the PR
-  without one; a PR with nothing to note (CI, docs, tests, refactors) takes the
-  `skip-changelog` label instead (release bumps too). New lines must sit under
-  `## [Unreleased]`, not under a released version.
+- Note a user-visible change in a new file, `changelog.d/<name>.<type>.md`, with one entry of
+  at most 400 characters; [changelog.d/README.md](changelog.d/README.md) has the format. Don't
+  edit `CHANGELOG.md`: `make changelog` collects the fragments into it at release, so parallel
+  PRs never conflict on it. A check fails the PR without a fragment; a PR with nothing to note
+  (CI, docs, tests, refactors) takes the `skip-changelog` label instead (release bumps too, and a
+  typo fix in an entry already in `CHANGELOG.md`).
 - Direct commits to `main` are blocked; work on a branch and open a PR.
+- A PR that changes a page under `docs/` shows each changed page before and after in its
+  description, as described in [Screenshots for docs changes](#screenshots-for-docs-changes).
 - Open the PR as a draft. Mark it ready once Qodo's review covers the latest commit and each
   finding has a reply starting with `@qodo` (`Fixed in <sha>: <what>` or
   `Not fixing: <reason>`); the maintainers are asked to review only then. Qodo does not review
   drafts on its own; a `/agentic_review` comment asks it to.
 - Don't commit drafts, decks, PDFs or images for feedback; open a
   [Discussion](https://github.com/Nimbleway/webrouter/discussions) and attach them.
+
+### Screenshots for docs changes
+
+Reviewers read a docs change faster on the rendered page than in the MDX diff. Before you ask for
+review, add a Before/After pair for each changed page to the PR description.
+
+1. Capture the page on the PR's base branch and on your branch (`make docs-preview` serves the
+   docs site locally) at the same viewport size, and in the same theme when possible. A removed
+   page has only a Before screenshot: write "Page removed" in the After cell. A new page has only
+   an After screenshot and uses the one-column table below.
+2. Drag both files into the PR description editor. GitHub hosts them and inserts a
+   `https://github.com/user-attachments/assets/...` URL for each. Don't commit them.
+3. Add one table per page between the `before-and-after` markers. Use an HTML table, not a
+   Markdown one: GitHub sizes Markdown table columns unevenly and centers the shorter image. Give
+   both cells the same width and `valign="top"`, and both images the same width and a
+   descriptive alt text:
+
+```html
+<!-- before-and-after:start -->
+<table>
+  <thead>
+    <tr>
+      <th align="center">Before (Integrations overview, desktop dark)</th>
+      <th align="center">After (Integrations overview, desktop dark)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td align="center" valign="top" width="410"><img src="https://github.com/user-attachments/assets/BEFORE-ID" width="400" alt="Integrations overview before the change"></td>
+      <td align="center" valign="top" width="410"><img src="https://github.com/user-attachments/assets/AFTER-ID" width="400" alt="Integrations overview after the change"></td>
+    </tr>
+  </tbody>
+</table>
+<!-- before-and-after:end -->
+```
+
+   For a new page, use a one-column table instead of an empty Before column. Name the page in the
+   header. The cell spans the width of a Before/After pair and centers the screenshot; `height`
+   keeps a long page from taking over the description. Every table goes between the same pair of
+   markers, so a PR that only adds a page pastes this block as is, and a PR with both kinds puts
+   all its tables inside one pair:
+
+```html
+<!-- before-and-after:start -->
+<table>
+  <thead>
+    <tr>
+      <th align="center" width="820">New page · Hermes Agent guide (desktop dark)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td align="center" valign="top" width="820"><img src="https://github.com/user-attachments/assets/NEW-PAGE-ID" height="535" alt="New Hermes Agent integration guide in desktop dark mode"></td>
+    </tr>
+  </tbody>
+</table>
+<!-- before-and-after:end -->
+```
+
+4. Save the description, reload the PR, and check that both images load at the same width and
+   start on the same line.
+
+If a full-page screenshot shows a seam at the viewport boundary (the page background stops and
+turns black below the first screen), keep the same desktop width and theme for Before and After,
+measure the rendered document height, resize the viewport to that height, and take a regular
+viewport screenshot instead. Check both images down to the footer before you upload them.
+
+[#525](https://github.com/Nimbleway/webrouter/pull/525) shows the Before/After table,
+[#530](https://github.com/Nimbleway/webrouter/pull/530) shows full-length pages captured this way,
+and [#531](https://github.com/Nimbleway/webrouter/pull/531) shows a new page.
+
+### Merging
+
+- Squash every pull request into `main`.
+- An integration branch collects a stack of dependent pull requests before its final pull request
+  into `main`. When a stack parent still has open child pull requests, merge that parent into the
+  integration branch with a merge commit so the stack keeps its ancestry. Squash only the final
+  integration pull request into `main`.
+- The required code-owner approval applies only to the head commit it covers; Qodo's review is a
+  separate gate. A new commit invalidates that approval, so the latest head needs fresh code-owner
+  approval before merge.
+- Every merge requires `qodo-reviewed` on the current commit. It turns green when Qodo finishes
+  reviewing that commit; a code owner weighs any open findings before approving. It also turns green
+  when Qodo skips the commit: a change it judges too small to review ("Qodo skipped this change as
+  trivial") or a commit it does not review, such as a merge of the base branch ("Qodo skipped this
+  commit"). Qodo did not look at that commit, so the code owner reads its diff before approving,
+  including any conflict resolution in a merge.
+- When Qodo adds `Qodo approved` to a non-draft PR into `main`, squash auto-merge is armed. A push,
+  label removal, target change or conversion to draft disarms it. Without the label, a maintainer
+  merges manually once required checks and reviews pass.
 
 Every unit test must work without an API key. Anything that needs one belongs
 behind `@pytest.mark.integration`.
@@ -324,7 +424,10 @@ The maintainers cut each release. A pull request merged here is carried into
 the next one.
 
 A release is a `vX.Y.Z` tag on `main` whose `_version.py` says `X.Y.Z`, and
-whose `server.json` names `X.Y.Z` in its three places (a test checks it). A
+whose `server.json` names `X.Y.Z` in its three places (a test checks it). The
+release pull request runs `make changelog`, which moves every `changelog.d/`
+fragment under `## [Unreleased]` in `CHANGELOG.md`, and then renames that heading
+to the version; the Release workflow refuses a tag that still has fragments. A
 maintainer runs the [Release](.github/workflows/release.yml) workflow on that
 tag (`gh workflow run release.yml --ref vX.Y.Z -f tag=vX.Y.Z`): it builds the sdist and wheel from the tag, and after a maintainer
 approves the `pypi` environment, publishes them to

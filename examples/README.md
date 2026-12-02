@@ -19,12 +19,13 @@ Runnable scripts, roughly in the order worth reading them.
 | [`router_classifier.py`](router_classifier.py) | A scikit-learn pipeline, saved and loaded with joblib, ranking methods by `predict_proba`; `timeout_s = 0.05` | no, but scikit-learn |
 | [`router_decider.py`](router_decider.py) | Your own decider in a few lines: `DeciderRouter` asks it one question and checks its ranking; registered by name with `register_router` | no |
 | [`router_llm.py`](router_llm.py) | The built-in `router="llm"` on a preset (`LLM_ROUTER_PRESET`, `openai` unless set): a chat model ranks the candidates, held to their ids; 3 s — sends the prompt to that server, bills | `LLM_ROUTER_MODEL` + the preset's key, such as `OPENAI_API_KEY` |
-| [`router_remote_server.py`](router_remote_server.py) | A router service in the standard library for `router="remote"`: the JSON wire format, schema 1, around the built-in rules router; `--demo` plans through it | no |
+| [`router_remote_server.py`](router_remote_server.py) | A router service in the standard library for `router="remote"`: the JSON wire format, schema 1, around the built-in data-driven router; `--demo` plans through it | no |
 | [`router_jev.py`](router_jev.py) | An async router on TypeSafe's Jev written out by hand, ranking by its probability per candidate; `timeout_s = 1.0` — sends the prompt to TypeSafe, bills. `router="systemone"` is the same built in | `TYPESAFE_API_KEY` |
 | [`router_openai_decisions.py`](router_openai_decisions.py) | OpenAI's Decisions API as a decider on `DeciderRouter`: one `choice` question over the candidates, ranked by its probability per option; 3 s — sends the prompt to OpenAI, bills | `OPENAI_API_KEY` |
 | [`error_handling.py`](error_handling.py) | Every exception and what to do about each | no |
 | [`search_depth.py`](search_depth.py) | `lite` / `fast` / `deep` measured across backends | no |
 | [`custom_provider.py`](custom_provider.py) | Adding your own backend, against Wikipedia's open API | no |
+| [`ag2/release_notes.py`](ag2/release_notes.py) | Two asynchronous AG2 tools: keyless search and extraction of official Python release notes | no |
 | [`async_search.py`](async_search.py) | `AsyncWebRouter`, several queries at once | Nimble |
 | [`compare_providers.py`](compare_providers.py) | `benchmark()`: one query across every usable backend, with latency and result counts | no |
 | [`compare_extract_providers.py`](compare_extract_providers.py) | `benchmark_extract()`: one URL across every usable extract backend, with latency and what came back | no |

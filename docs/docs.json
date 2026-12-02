@@ -2,7 +2,7 @@
   "$schema": "https://mintlify.com/docs.json",
   "theme": "mint",
   "name": "WebRouter",
-  "description": "An open source standard that connects your agent to the internet.",
+  "description": "Search, read and browse the web from your agent through one interface, across about 30 providers. Free to start, no key.",
   "colors": {
     "primary": "#202c26",
     "light": "#d1ddbf",
@@ -48,53 +48,125 @@
     }
   },
   "navigation": {
-    "groups": [
+    "tabs": [
       {
-        "group": "Get started",
-        "pages": [
-          "index",
-          "quickstart",
-          "how-it-works",
-          "providers"
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get started",
+            "pages": [
+              "index",
+              "quickstart",
+              "onboard-your-agent",
+              "agents",
+              "how-it-works",
+              "providers",
+              "free-web-access"
+            ]
+          },
+          {
+            "group": "Methods",
+            "pages": [
+              "search",
+              "extract",
+              "answer",
+              "research",
+              "live-data",
+              "vendors",
+              "browser"
+            ]
+          },
+          {
+            "group": "Agents and routing",
+            "pages": [
+              "cli",
+              "agent-prompt",
+              "budgets",
+              "smart-routing",
+              "vendor-modes"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "production",
+              "benchmarks",
+              "custom-providers"
+            ]
+          },
+          {
+            "group": "Reference",
+            "pages": [
+              "configuration",
+              "errors"
+            ]
+          }
         ]
       },
       {
-        "group": "Methods",
+        "tab": "Integrations",
         "pages": [
-          "search",
-          "extract",
-          "answer",
-          "research",
-          "live-data",
-          "browser"
+          "integrations/overview",
+          {
+            "group": "Skills and MCP",
+            "pages": [
+              "integrations/links/webrouter-skills",
+              "mcp-server",
+              "integrations"
+            ]
+          },
+          {
+            "group": "Frameworks and SDKs",
+            "pages": [
+              "integrations/langchain",
+              "integrations/links/llamaindex",
+              "integrations/links/vercel-ai-sdk",
+              "integrations/links/ag2"
+            ]
+          },
+          {
+            "group": "Models",
+            "pages": [
+              "integrations/claude",
+              "integrations/openai"
+            ]
+          },
+          {
+            "group": "Agents",
+            "pages": [
+              "integrations/hermes-agent",
+              "integrations/opencode",
+              "integrations/links/gpt-researcher"
+            ]
+          },
+          {
+            "group": "Apps and no-code",
+            "pages": [
+              "integrations/links/dify",
+              "integrations/links/open-webui",
+              "integrations/librechat",
+              "integrations/links/astrbot"
+            ]
+          },
+          {
+            "group": "Listings",
+            "pages": [
+              "integrations/links/glama",
+              "integrations/links/mcp-registry",
+              "integrations/links/agentic-awesome-skills"
+            ]
+          }
         ]
       },
       {
-        "group": "Agents and routing",
-        "pages": [
-          "mcp-server",
-          "cli",
-          "integrations",
-          "agent-prompt",
-          "budgets",
-          "smart-routing",
-          "vendor-modes"
-        ]
-      },
-      {
-        "group": "Guides",
-        "pages": [
-          "production",
-          "benchmarks",
-          "vendors",
-          "custom-providers"
-        ]
-      },
-      {
-        "group": "Reference",
-        "pages": [
-          "configuration",
-          "errors"
+        "tab": "Web Catalog",
+        "groups": [
+          {
+            "group": "Web Catalog",
+            "pages": [
+              "data-apis"
+            ]
+          }
         ]
       }
     ]

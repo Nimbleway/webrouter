@@ -5,32 +5,28 @@ dependency stays valid until that provider is actually requested.
 
 There is a table per method rather than per vendor, because a name does not imply a capability: ``brave``
 searches and cannot extract, ``oxylabs`` extracts and cannot search, and ``nimble`` searches, extracts, runs
-templates and researches through four different classes. Asking the wrong table for a name reports it as unknown
+live data and researches through four different classes. Asking the wrong table for a name reports it as unknown
 and lists the ones that method does serve, which is the honest answer.
 """
 
 from __future__ import annotations
 
 import importlib
-import os
 from functools import partial
 from typing import TYPE_CHECKING, Any, TypeVar
 
 from web_router.constants import (
     AUTO_EXTRA,
-    BROWSE_ENV_BY_PROVIDER,
-    BROWSER_ENV_BY_PROVIDER,
-    ENV_BY_PROVIDER,
     EXTRA_AWS,
     EXTRA_EXTRACT,
     EXTRA_RESEARCH,
     EXTRA_SEARCH,
-    EXTRACT_ENV_BY_PROVIDER,
     PROVIDER_AGENTCORE,
     PROVIDER_AUTO,
     PROVIDER_BRAVE,
     PROVIDER_BRIGHTDATA,
     PROVIDER_BROWSERBASE,
+    PROVIDER_CONTEXT,
     PROVIDER_DEEPSEEK,
     PROVIDER_EXA,
     PROVIDER_EXA_MCP,
@@ -39,8 +35,11 @@ from web_router.constants import (
     PROVIDER_KEENABLE,
     PROVIDER_KEIROLABS,
     PROVIDER_LINKUP,
+    PROVIDER_LITEPARSE,
+    PROVIDER_LLAMAPARSE,
     PROVIDER_MAX,
     PROVIDER_NIMBLE,
+    PROVIDER_OBSCURA,
     PROVIDER_OCTEN,
     PROVIDER_OXYLABS,
     PROVIDER_PARALLEL,
@@ -53,14 +52,18 @@ from web_router.constants import (
     PROVIDER_WEBIQ,
     PROVIDER_YOU,
     PROVIDER_YOU_MCP,
-    RESEARCH_ENV_BY_PROVIDER,
 )
 from web_router.constants_browse import BUILTIN_BROWSE_PROVIDERS, BUILTIN_BROWSER_PROVIDERS
-from web_router.constants_litellm import LITELLM_SEARCH_SETTINGS_BY_PROVIDER as _SEARCH_SETTINGS
 from web_router.constants_litellm import PROVIDER_EXA_LITELLM, PROVIDER_PARALLEL_LITELLM, PROVIDER_TAVILY_LITELLM
-from web_router.constants_live_data import BUILTIN_LIVE_DATA_PROVIDERS, LIVE_DATA_ENV_BY_PROVIDER
+from web_router.constants_live_data import BUILTIN_LIVE_DATA_PROVIDERS
 from web_router.exceptions import ProviderNotFoundError, ProviderNotInstalledError
 from web_router.providers._pinning import pinned_class
+from web_router.registry_configured import configured_browse_providers as configured_browse_providers
+from web_router.registry_configured import configured_browser_providers as configured_browser_providers
+from web_router.registry_configured import configured_extract_providers as configured_extract_providers
+from web_router.registry_configured import configured_live_data_providers as configured_live_data_providers
+from web_router.registry_configured import configured_providers as configured_providers
+from web_router.registry_configured import configured_research_providers as configured_research_providers
 from web_router.types import Provider, provider_name
 
 if TYPE_CHECKING:
@@ -83,6 +86,7 @@ _BUILTIN_PROVIDERS: dict[str, tuple[str, str, str]] = {
     PROVIDER_TAVILY: ("web_router.providers.tavily", "TavilyProvider", EXTRA_SEARCH),
     PROVIDER_YOU: ("web_router.providers.you", "YouProvider", EXTRA_SEARCH),
     PROVIDER_BRAVE: ("web_router.providers.brave", "BraveProvider", EXTRA_SEARCH),
+    PROVIDER_CONTEXT: ("web_router.providers.context", "ContextProvider", EXTRA_SEARCH),
     PROVIDER_EXA: ("web_router.providers.exa", "ExaProvider", EXTRA_SEARCH),
     PROVIDER_PARALLEL: ("web_router.providers.parallel_search", "ParallelProvider", EXTRA_SEARCH),
     PROVIDER_PERPLEXITY: ("web_router.providers.perplexity", "PerplexityProvider", EXTRA_SEARCH),
@@ -95,6 +99,8 @@ _BUILTIN_PROVIDERS: dict[str, tuple[str, str, str]] = {
     PROVIDER_DEEPSEEK: ("web_router.providers.deepseek", "DeepSeekProvider", EXTRA_SEARCH),
     PROVIDER_VALYU: ("web_router.providers.valyu", "ValyuProvider", EXTRA_SEARCH),
     PROVIDER_SPECSTREAM: ("web_router.providers.specstream", "SpecStreamProvider", EXTRA_SEARCH),
+    PROVIDER_FIRECRAWL: ("web_router.providers.firecrawl", "FirecrawlProvider", EXTRA_SEARCH),
+    Provider.APIFY.value: ("web_router.providers.apify", "ApifySearchProvider", EXTRA_SEARCH),
     PROVIDER_AGENTCORE: ("web_router.providers.agentcore", "AgentCoreProvider", EXTRA_AWS),
     PROVIDER_YOU_MCP: ("web_router.providers.you_mcp", "YouMcpProvider", EXTRA_SEARCH),
     PROVIDER_EXA_MCP: ("web_router.providers.exa_mcp", "ExaMcpProvider", EXTRA_SEARCH),
@@ -117,14 +123,22 @@ _BUILTIN_EXTRACT_PROVIDERS: dict[str, tuple[str, str, str]] = {
     PROVIDER_KEENABLE: ("web_router.providers.keenable_extract", "KeenableExtractProvider", EXTRA_EXTRACT),
     PROVIDER_DEEPSEEK: ("web_router.providers.deepseek", "DeepSeekExtractProvider", EXTRA_EXTRACT),
     PROVIDER_SPECSTREAM: ("web_router.providers.specstream", "SpecStreamExtractProvider", EXTRA_EXTRACT),
+    Provider.APIFY.value: ("web_router.providers.apify", "ApifyExtractProvider", EXTRA_EXTRACT),
     PROVIDER_JINA: ("web_router.providers.jina", "JinaExtractProvider", EXTRA_EXTRACT),
+    PROVIDER_LITEPARSE: ("web_router.providers.liteparse", "LiteParseExtractProvider", EXTRA_EXTRACT),
+    PROVIDER_LLAMAPARSE: ("web_router.providers.llamaparse", "LlamaParseExtractProvider", EXTRA_EXTRACT),
+    PROVIDER_OBSCURA: ("web_router.providers.obscura", "ObscuraExtractProvider", EXTRA_EXTRACT),
+    Provider.YOUTUBE_CAPTIONS.value: (
+        "web_router.providers.youtube_captions",
+        "YouTubeCaptionsExtractProvider",
+        EXTRA_EXTRACT,
+    ),
     PROVIDER_BROWSERBASE: ("web_router.providers.browserbase_extract", "BrowserbaseExtractProvider", EXTRA_EXTRACT),
     PROVIDER_AUTO: ("web_router.providers.auto", "AutoExtractProvider", AUTO_EXTRA),
     PROVIDER_MAX: ("web_router.providers.max", "MaxExtractProvider", AUTO_EXTRA),
 }
 
-# A template run is the Extract API's, so the class ships with the extract extra.
-# No `auto`: a template's name belongs to one vendor, so there is nothing to route.
+# A live data run ships with the extract extra. No `auto`: a source's name belongs to one vendor, nothing to route.
 _BUILTIN_LIVE_DATA_PROVIDERS = BUILTIN_LIVE_DATA_PROVIDERS
 
 _BUILTIN_RESEARCH_PROVIDERS: dict[str, tuple[str, str, str]] = {
@@ -146,6 +160,23 @@ _CUSTOM_LIVE_DATA_PROVIDERS: dict[str, type[LiveDataProvider]] = {}
 _CUSTOM_RESEARCH_PROVIDERS: dict[str, type[ResearchProvider]] = {}
 _CUSTOM_BROWSER_PROVIDERS: dict[str, type[BrowserProvider]] = {}
 _CUSTOM_BROWSE_PROVIDERS: dict[str, type[BrowseProvider]] = {}
+
+
+def is_custom(method: str, name: str) -> bool:
+    """Whether ``name`` currently has a caller-registered implementation for ``method``."""
+    if method == "answer":
+        from web_router.registry_answer import is_custom as answer_custom
+
+        return answer_custom(name)
+    tables: dict[str, Any] = {
+        "search": _CUSTOM_PROVIDERS,
+        "extract": _CUSTOM_EXTRACT_PROVIDERS,
+        "live_data": _CUSTOM_LIVE_DATA_PROVIDERS,
+        "research": _CUSTOM_RESEARCH_PROVIDERS,
+        "browse": _CUSTOM_BROWSE_PROVIDERS,
+        "open_browser": _CUSTOM_BROWSER_PROVIDERS,
+    }
+    return name in tables.get(method, {})
 
 
 def register_provider(name: str | Provider, provider_cls: type[SearchProvider]) -> None:
@@ -238,85 +269,6 @@ def available_browse_providers() -> list[str]:
     return sorted(set(_BUILTIN_BROWSE_PROVIDERS) | set(_CUSTOM_BROWSE_PROVIDERS))
 
 
-def _is_set(env_var: str) -> bool:
-    """Whether ``env_var`` holds a value, counting whitespace-only as unset, as the providers do."""
-    return bool((os.environ.get(env_var) or "").strip())
-
-
-def configured_providers() -> list[str]:
-    """Every builtin search provider you currently have a credential for, plus the keyless ones.
-
-    Reports what the environment makes usable, which :func:`available_providers` deliberately does not: that
-    lists every name the router knows, key or no key.
-
-    This reads environment variables only. A key passed as ``provider_config`` is invisible here, and a key that is
-    present may still be rejected by the service -- so treat this as "worth trying", not as a guarantee, and let the
-    provider itself raise when a credential is actually missing or bad. A backend that needs a setting beside its
-    credential -- a LiteLLM proxy's URL -- is reported only when it has both.
-    """
-    return sorted(
-        name
-        for name, env_var in ENV_BY_PROVIDER.items()
-        if (env_var is None or _is_set(env_var)) and all(map(_is_set, _SEARCH_SETTINGS.get(name, ())))
-    )
-
-
-def configured_extract_providers() -> list[str]:
-    """Every builtin extract provider you currently have credentials for, plus the keyless ones.
-
-    The same caveats as :func:`configured_providers`. A backend needing more than one variable -- Oxylabs its
-    username and password, Bright Data its token and zone -- is reported only when it has all of them.
-    """
-    return sorted(
-        name for name, env_vars in EXTRACT_ENV_BY_PROVIDER.items() if all(_is_set(env_var) for env_var in env_vars)
-    )
-
-
-def configured_live_data_providers() -> list[str]:
-    """Every builtin template provider you currently have credentials for.
-
-    The same caveats as :func:`configured_providers`. A template run fetches and parses on the backend's account,
-    so there is no keyless member and no ``auto``; with no key at all this is empty.
-    """
-    return sorted(
-        name for name, env_vars in LIVE_DATA_ENV_BY_PROVIDER.items() if all(_is_set(env_var) for env_var in env_vars)
-    )
-
-
-def configured_research_providers() -> list[str]:
-    """Every builtin research provider you currently have credentials for.
-
-    The same caveats as :func:`configured_providers`. Shorter than the other two in practice: every research backend
-    bills for the run, so there is no keyless member to pad it out, and with no key at all this is empty but for
-    ``auto`` -- which will then say which variables would fix it.
-    """
-    return sorted(
-        name for name, env_vars in RESEARCH_ENV_BY_PROVIDER.items() if all(_is_set(env_var) for env_var in env_vars)
-    )
-
-
-def configured_browser_providers() -> list[str]:
-    """Every builtin browser provider you currently have credentials for.
-
-    The same caveats as :func:`configured_providers`. A cloud browser bills for every minute it is open; ``local`` needs
-    no key and is always listed, whether or not a browser is installed for it to launch.
-    """
-    return sorted(
-        name for name, env_vars in BROWSER_ENV_BY_PROVIDER.items() if all(_is_set(env_var) for env_var in env_vars)
-    )
-
-
-def configured_browse_providers() -> list[str]:
-    """Every builtin browse provider you currently have credentials for.
-
-    The same caveats as :func:`configured_providers`. No keyless tier: every task backend bills for the run, so
-    with no key at all this is empty but for ``auto`` -- which will then say which variables would fix it.
-    """
-    return sorted(
-        name for name, env_vars in BROWSE_ENV_BY_PROVIDER.items() if all(_is_set(env_var) for env_var in env_vars)
-    )
-
-
 def _resolve(
     name: str | Provider,
     *,
@@ -337,9 +289,8 @@ def _resolve(
     try:
         module = importlib.import_module(module_path)
     except ImportError as exc:
-        # Only the missing SDK means "not installed". An ImportError from inside
-        # the provider module is a bug, and reporting it as a missing extra would
-        # send the reader looking in entirely the wrong place.
+        # Only the missing SDK means "not installed". An ImportError from inside the provider module is a bug, and
+        # reporting it as a missing extra would send the reader looking in entirely the wrong place.
         if exc.name and exc.name.startswith("web_router"):
             raise
         raise ProviderNotInstalledError(key, extra) from exc
