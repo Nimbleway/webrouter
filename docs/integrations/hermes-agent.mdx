@@ -16,7 +16,8 @@ the next if that backend fails or returns nothing. It works with no API key.
 ## Prerequisites
 
 - Hermes Agent 0.21.6 or later.
-- Python 3.11 or later. The plugin installs the [`webrouter`](https://pypi.org/project/webrouter/) package.
+- A Python version that both your Hermes release and the plugin support: 3.11 to 3.14 for Hermes
+  Agent 0.21.6. The plugin installs the [`webrouter`](https://pypi.org/project/webrouter/) package.
 - No WebRouter account or provider key.
 
 ## Install
@@ -25,8 +26,11 @@ the next if that backend fails or returns nothing. It works with no API key.
 hermes plugins install yogev-nimble/hermes-webrouter --enable
 ```
 
-Hermes warns that the source is custom, since it is not from the catalog yet. Then select
-WebRouter for both tools in `~/.hermes/config.yaml`:
+Hermes warns that the source is custom, since it is not from the catalog yet. It then lists the
+plugin's Python dependencies and asks whether to prepare them: answer `y`. The default, No, leaves
+WebRouter installed but disabled. To answer up front, for example in a script, add `--yes-deps`.
+
+Then select WebRouter for both tools in `~/.hermes/config.yaml`:
 
 ```yaml
 web:
