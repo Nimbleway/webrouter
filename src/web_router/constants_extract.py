@@ -91,12 +91,29 @@ EXTRACT_COUNTRY_SECOND_LEVELS: Final = frozenset({"ac", "co", "com", "edu", "go"
 EXTRACT_PIXEL_MAX_CHARS: Final = 200
 """A tracking pixel's text is shorter than this: a longer page that mentions one is an article about it."""
 
+EXTRACT_PIXEL_HTML_MAX_CHARS: Final = 2000
+"""Raw HTML ceiling for image-only tracking-pixel checks: longer HTML pages are real documents or app shells."""
+
 EXTRACT_PIXEL_TEXT: Final = re.compile(
     r"\b1\s*[x\u00d7]\s*1(?:\s*px)?\s+(?:transparent\s+)?(?:image|pixel|gif|png)\b"
     r"|\b(?:tracking|tracker|transparent|spacer)\s+(?:pixel|gif|image)\b",
     re.IGNORECASE,
 )
 """What a tracking pixel's title or text says: ``A 1x1 image``, ``tracking pixel``, ``transparent gif``."""
+
+EXTRACT_PIXEL_PX: Final = re.compile(r"^\s*(\d+(?:\.\d+)?)\s*(?:px)?\s*$", re.IGNORECASE)
+"""A numeric pixel length in an ``<img>`` attribute or inline style: ``1``, ``1px``, ``800``."""
+
+EXTRACT_PIXEL_CSS_IMPORTANT: Final = re.compile(r"\s*!important\s*$", re.IGNORECASE)
+"""A trailing CSS ``!important`` qualifier stripped before parsing an inline ``<img>`` dimension."""
+
+HTML_PIXEL_IGNORED_TAGS: Final = frozenset({"head", "script", "style", "template", "title"})
+"""HTML elements excluded from visible body content when checking for image-only tracking pixels."""
+
+HTML_PIXEL_CONTENT_TAGS: Final = frozenset(
+    {"audio", "button", "canvas", "embed", "form", "iframe", "input", "object", "select", "svg", "textarea", "video"}
+)
+"""Non-image media or interactive elements: a page holding one is not an image-only tracking pixel."""
 
 EXTRACT_SHORTENER_HOSTS: Final = frozenset(
     {"t.co", "bit.ly", "goo.gl", "tinyurl.com", "ow.ly", "lnkd.in", "buff.ly", "is.gd", "cutt.ly", "rebrand.ly"}
