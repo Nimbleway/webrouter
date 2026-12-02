@@ -9,16 +9,16 @@ from types import MappingProxyType
 from typing import Any
 
 from web_router.constants import MCP_ARG_PROVIDER, PROVIDER_LOCAL
+from web_router.constants_mcp_profiles import (
+    ENV_MCP_BROWSER_PROFILE_ALIASES,
+    MSG_PROFILE_ALIAS_CONFIG,
+    MSG_PROFILE_ALIAS_PROVIDER,
+    MSG_PROFILE_ALIAS_REMOTE,
+    MSG_PROFILE_ALIAS_UNKNOWN,
+    PROFILE_ALIAS,
+)
 from web_router.exceptions import ConfigurationError
 from web_router.providers._local_profile import valid_profile_name
-
-ENV_MCP_BROWSER_PROFILE_ALIASES = "WEB_ROUTER_MCP_BROWSER_PROFILE_ALIASES"
-PROFILE_ALIAS = "profile_alias"
-MSG_PROFILE_ALIAS_CONFIG = (
-    f"{ENV_MCP_BROWSER_PROFILE_ALIASES} must be a JSON object mapping unique aliases to local profile names."
-)
-MSG_PROFILE_ALIAS_UNKNOWN = "Choose a configured browser profile alias from browser_open's tool schema."
-MSG_PROFILE_ALIAS_PROVIDER = "A saved browser profile alias requires provider='local' or an omitted provider."
 
 
 def _unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -58,4 +58,4 @@ def profile_kwargs(profiles: Mapping[str, str], arguments: Mapping[str, Any]) ->
 
 def require_local_stdio(profiles: Mapping[str, str], remote: bool) -> None:
     if remote and profiles:
-        raise ConfigurationError("Saved browser profile aliases are only available over local stdio.")
+        raise ConfigurationError(MSG_PROFILE_ALIAS_REMOTE)

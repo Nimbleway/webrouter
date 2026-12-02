@@ -14,7 +14,7 @@ from mcp.client.stdio import stdio_client
 
 from mcp import ClientSession, StdioServerParameters
 from web_router.constants import MCP_TOOL_BROWSER_CLOSE, MCP_TOOL_BROWSER_OPEN
-from web_router.mcp.browser_profiles import ENV_MCP_BROWSER_PROFILE_ALIASES
+from web_router.constants_mcp_profiles import ENV_MCP_BROWSER_PROFILE_ALIASES
 
 
 @asynccontextmanager

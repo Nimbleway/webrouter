@@ -32,3 +32,11 @@ Chrome's helper processes -- the crash reporter, the GPU and network services --
 moment and write into the profile while it is being removed, which fails with "Directory not empty". Ten tries a
 tenth of a second apart give them a second to finish before the profile is reported left behind.
 """
+
+MSG_LOCAL_PROFILE_IN_USE = (
+    "The local browser profile is already in use or has a stale .in-use lock. "
+    "Close the previous dedicated Chromium process using your operating system's task manager. "
+    "After confirming it has stopped, remove the profile's .in-use directory and retry."
+)
+LOCAL_PROFILE_DIRECTORY_SWITCH = "profile-directory"
+MSG_LOCAL_PROFILE_VIEWPORT = "Could not set the local browser viewport."

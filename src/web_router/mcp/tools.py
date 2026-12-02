@@ -80,11 +80,11 @@ from web_router.constants_mcp import (
 )
 from web_router.constants_mcp_context import MCP_OUTPUT_SCHEMAS
 from web_router.constants_mcp_hints import MCP_TOOL_HINTS
+from web_router.constants_mcp_profiles import PROFILE_ALIAS
 from web_router.exceptions import BrowseTimeoutError, ResearchTimeoutError
 from web_router.mcp import allowlist, methods, profile_report, schema
 from web_router.mcp.answer_tool import answer_tool
 from web_router.mcp.browser_open import lower, noted, open_browser_tool
-from web_router.mcp.browser_profiles import PROFILE_ALIAS
 from web_router.mcp.browsers import BrowserSessions, check_target, playwright_installed
 from web_router.mcp.budget import ConnectionBudget, wait_left
 from web_router.mcp.env import EnvSources, user_config_dir

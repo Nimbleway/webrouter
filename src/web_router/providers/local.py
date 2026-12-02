@@ -1,9 +1,7 @@
 """Local provider: a Chromium-family browser launched on this machine.
 
-Browser only, and keyless -- the tier Jina Reader is for extract. Needs nothing
-beyond the standard library: the browser is started as a subprocess with its
-DevTools endpoint on a port it picks itself, sized over a bare CDP websocket
-when a viewport is asked for, and ended by stopping the process.
+A keyless subprocess with a loopback DevTools endpoint. Opening and closing
+use the standard library. Viewport sizing uses CDP.
 """
 
 from __future__ import annotations
@@ -75,8 +73,10 @@ from web_router.constants import (
     PROVIDER_LOCAL,
 )
 from web_router.constants_local import (
+    LOCAL_PROFILE_DIRECTORY_SWITCH,
     MSG_LOCAL_PROFILE_STOP_FAILED,
     MSG_LOCAL_PROFILE_UNLOCK_FAILED,
+    MSG_LOCAL_PROFILE_VIEWPORT,
 )
 from web_router.exceptions import ConfigurationError, ProviderError
 from web_router.providers._local_cdp import CdpConnection, CdpError, close_browser
@@ -386,8 +386,8 @@ def _arguments(request: BrowserRequest) -> list[str]:
     arguments = list(LOCAL_BROWSER_ARGS)
     if request.headless is not False:
         arguments.append(LOCAL_BROWSER_HEADLESS_ARG)
-    if request.profile is not None and "profile-directory" in map(_switch_name, request.provider_options):
-        raise ConfigurationError(MSG_LOCAL_RESERVED_SWITCH.format(names="profile-directory"))
+    if request.profile is not None and LOCAL_PROFILE_DIRECTORY_SWITCH in map(_switch_name, request.provider_options):
+        raise ConfigurationError(MSG_LOCAL_RESERVED_SWITCH.format(names=LOCAL_PROFILE_DIRECTORY_SWITCH))
     if request.viewport is not None:
         emitted = {_switch_name(key) for key, value in request.provider_options.items() if _emits(value)}
         sizing = sorted(emitted & LOCAL_BROWSER_VIEWPORT_SWITCHES)
@@ -441,7 +441,7 @@ def _size_page(port: int, path: str, viewport: Viewport, executable: str, *, pri
             )
     except (OSError, ValueError, KeyError, CdpError) as exc:
         if private:
-            raise ProviderError(PROVIDER_LOCAL, "Could not set the local browser viewport.") from None
+            raise ProviderError(PROVIDER_LOCAL, MSG_LOCAL_PROFILE_VIEWPORT) from None
         detail = MSG_LOCAL_VIEWPORT_FAILED.format(
             path=executable, width=viewport.width, height=viewport.height, detail=exc
         )
