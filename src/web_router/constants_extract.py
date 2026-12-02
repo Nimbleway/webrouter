@@ -44,6 +44,16 @@ MSG_EXTRACT_TRACKER_PIXEL: Final = "the backend got a tracking pixel instead of 
 MSG_EXTRACT_OFF_SITE: Final = "the backend landed on another site than the one asked for"
 """The warning on a page a redirect took to another site; ``auto`` tries the next backend for its URL."""
 
+MSG_EXTRACT_RAW_PDF: Final = "the backend returned the PDF file's raw bytes, not its text"
+"""The warning on a page whose body is a PDF file as it came; ``auto`` tries the next backend for its URL."""
+
+EXTRACT_RAW_PDF: Final = re.compile(r"\A\s*%PDF-\d\.\d\s.{0,1024}?\b\d+\s+\d+\s+obj\b", re.DOTALL)
+"""How a PDF file's body begins: its version header, then an object header (``1 0 obj``) within the next kilobyte.
+
+The header alone is not enough: a page about the format can open with ``%PDF-1.7``. A backend that collapsed the
+file's whitespace (``%PDF-1.4 %âã 1 0 obj <<``) still matches.
+"""
+
 MSG_EXTRACT_JUNK: Final = "[{provider}] {reason}"
 """Why ``auto`` failed a junk page's URL on to the next backend: the backend, and the page's warning."""
 

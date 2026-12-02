@@ -1,0 +1,105 @@
+"""A backend that hands back a PDF's raw bytes as the page: flagged everywhere; ``auto`` tries the next backend."""
+
+from __future__ import annotations
+
+import asyncio
+from typing import Literal
+
+import pytest
+
+from tests.test_auto_extract_retry import TEXT, _chain, _member, registered
+from web_router.constants_extract import MSG_EXTRACT_RAW_PDF
+from web_router.exceptions_typed import ExtractFailedError
+from web_router.providers._error_pages import junk, split_error_pages
+from web_router.providers.base import ExtractProvider
+from web_router.types import ExtractedDocument, ExtractRequest, ExtractResponse
+
+__all__ = ["registered"]
+
+FILING = "https://filings.example/download?id=42"
+"""A PDF behind a URL with no ``.pdf`` suffix, so it goes down the web chain whether or not a parser is installed."""
+NEWS = "https://news.example/story"
+RAW = "%PDF-1.4 %���� 1 0 obj << /Producer /Creator /Title >> stream " + "x" * 200
+PARSED = "# Quarterly report\n\nNet sales rose. The filing was saved as %PDF-1.7 by the exporter. " + TEXT
+
+
+@pytest.mark.parametrize(
+    ("content", "format_", "flagged"),
+    [
+        (RAW, "markdown", True),
+        (f"\n  {RAW}", "markdown", True),
+        (RAW, "html", True),
+        (PARSED, "markdown", False),
+        ("%PDF is the marker a PDF file starts with. " + TEXT, "markdown", False),
+        ("%PDF-1.7 is the header used by this format, version 1 0 of the spec. " + TEXT, "markdown", False),
+        ("%PDF-1.7\n\nThe header comes first; each object then opens with its number. " + TEXT, "markdown", False),
+        (f"<html><body><pre>{RAW}</pre></body></html>", "html", False),
+    ],
+    ids=[
+        "raw",
+        "leading-space",
+        "raw-as-html",
+        "parsed-text",
+        "prose-about-it",
+        "prose-opening-with-a-version",
+        "version-line-then-prose",
+        "html-quoting-it",
+    ],
+)
+def test_only_a_body_that_is_a_pdf_file_is_flagged(
+    content: str, format_: Literal["markdown", "html"], flagged: bool
+) -> None:
+    warnings = junk(ExtractedDocument(url=FILING, content=content, format=format_), FILING)
+
+    assert (MSG_EXTRACT_RAW_PDF in warnings) is flagged
+
+
+def test_a_named_backend_keeps_the_raw_pdf_with_a_warning() -> None:
+    kept, failures = split_error_pages([ExtractedDocument(url=FILING, content=RAW)], [FILING])
+
+    assert failures == []
+    assert [(document.content, document.warnings) for document in kept] == [(RAW, [MSG_EXTRACT_RAW_PDF])]
+
+
+def _serving(name: str, pages: dict[str, str]) -> type[ExtractProvider]:
+    """A backend that answers each URL with ``pages[url]``."""
+
+    class Serving(_member(name)):  # type: ignore[misc]
+        def _respond(self, urls: list[str]) -> ExtractResponse:
+            type(self).calls.append(list(urls))
+            return ExtractResponse(
+                provider=name, documents=[ExtractedDocument(url=url, content=pages[url]) for url in urls]
+            )
+
+    return Serving
+
+
+@pytest.mark.parametrize("asynchronous", [False, True], ids=["sync", "async"])
+def test_auto_reads_the_pdf_on_the_next_backend_and_keeps_the_sibling(
+    registered: list[str], asynchronous: bool
+) -> None:
+    second = _serving("second", {FILING: PARSED})
+    auto = _chain(registered, _serving("first", {FILING: RAW, NEWS: TEXT}), second)
+    request = ExtractRequest(urls=[FILING, NEWS])
+    try:
+        response = asyncio.run(auto.aextract(request)) if asynchronous else auto.extract(request)
+    finally:
+        auto.close()
+
+    assert [(document.url, document.content, document.warnings) for document in response.documents] == [
+        (FILING, PARSED, []),
+        (NEWS, TEXT, []),
+    ]
+    assert response.failures == []
+    assert second.calls == [[FILING]], "only the URL that came back as raw bytes goes on down the chain"
+
+
+def test_raw_pdf_stays_a_failure_when_no_backend_reads_it(registered: list[str]) -> None:
+    auto = _chain(registered, _serving("first", {FILING: RAW}), _serving("second", {FILING: RAW}))
+    try:
+        with pytest.raises(ExtractFailedError) as raised:
+            auto.extract(ExtractRequest(urls=[FILING]))
+    finally:
+        auto.close()
+
+    assert f"[first] {MSG_EXTRACT_RAW_PDF}; then [second] {MSG_EXTRACT_RAW_PDF}" in str(raised.value)

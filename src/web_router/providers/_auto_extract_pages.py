@@ -8,13 +8,14 @@ from __future__ import annotations
 from web_router.constants_extract import (
     MSG_EXTRACT_JUNK,
     MSG_EXTRACT_OFF_SITE,
+    MSG_EXTRACT_RAW_PDF,
     MSG_EXTRACT_TRACKER_PIXEL,
 )
 from web_router.providers._url_match import asked_for, owners
 from web_router.types import ExtractedDocument, ExtractFailure, ExtractResponse
 from web_router.types_errors import ERROR_KIND_TARGET, ERROR_KIND_UPSTREAM
 
-_FAIL_OVER = frozenset({MSG_EXTRACT_TRACKER_PIXEL})
+_FAIL_OVER = frozenset({MSG_EXTRACT_TRACKER_PIXEL, MSG_EXTRACT_RAW_PDF})
 """The page warnings that fail its URL on to the next member even when none is left."""
 
 Held = dict[str, ExtractedDocument]
