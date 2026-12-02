@@ -25,6 +25,7 @@ from web_router.cli.output import to_json, write_error
 from web_router.cli.parser import UsageError, build_parser
 from web_router.client import WebRouter
 from web_router.constants_cli import CLI_MCP_COMMAND, EXIT_OK
+from web_router.exceptions import ConfigurationError
 
 __all__ = ["main", "run"]
 
@@ -34,11 +35,11 @@ def run(argv: Sequence[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     if argv[:1] == [CLI_MCP_COMMAND]:
         # The MCP server speaks its own protocol on stdout, so only a setup failure gets the JSON envelope (stderr).
-        from web_router.mcp_cli import McpExtraMissingError, serve
+        from web_router.mcp_cli import serve
 
         try:
             serve(argv[1:])
-        except McpExtraMissingError as exc:
+        except ConfigurationError as exc:  # a missing extra or a bad server setting, raised before it serves
             return write_error(exc, sys.stderr)
         return EXIT_OK
     try:
