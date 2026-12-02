@@ -56,3 +56,30 @@ def test_startup_error_survives_failed_cleanup(
     monkeypatch.setattr(SavedProfile, "release", real)
     router.close()
     assert not (saved_profiles / "work" / ".in-use").exists()
+
+
+@pytest.mark.parametrize("cleanup_fails", [False, True])
+def test_initial_owner_write_failure_releases_unlaunched_claim(
+    saved_profiles: Path, monkeypatch: pytest.MonkeyPatch, cleanup_fails: bool
+) -> None:
+    from web_router.constants_local import MSG_LOCAL_PROFILE_OWNER
+    from web_router.exceptions import ConfigurationError
+    from web_router.providers._local_profile import SavedProfile
+
+    with monkeypatch.context() as patch:
+
+        def refuse(source: Path, target: Path) -> None:
+            raise PermissionError("synthetic owner write refusal")
+
+        patch.setattr(Path, "replace", refuse)
+        if cleanup_fails:
+            patch.setattr(Path, "rename", refuse)
+        with pytest.raises(ConfigurationError, match=MSG_LOCAL_PROFILE_OWNER):
+            SavedProfile("work")
+    lock = saved_profiles / "work" / ".in-use"
+    if cleanup_fails:
+        assert lock.is_dir()
+        return
+    assert not lock.exists()
+    profile = SavedProfile("work")
+    profile.release()

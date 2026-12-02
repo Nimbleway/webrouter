@@ -76,7 +76,12 @@ class SavedProfile:
             _managed_directory(guard)
             with claim_guard(guard):
                 self._acquire()
-                self.track_browser(0)
+                try:
+                    self.track_browser(0)
+                except ConfigurationError:
+                    with contextlib.suppress(OSError):
+                        self._remove_claim()
+                    raise
         except (OSError, RuntimeError):
             raise ConfigurationError(MSG_LOCAL_PROFILE_STORAGE) from None
         try:
