@@ -153,6 +153,7 @@
             "group": "Listings",
             "pages": [
               "integrations/links/glama",
+              "integrations/links/grok-build-directory",
               "integrations/links/mcp-registry",
               "integrations/links/agentic-awesome-skills"
             ]
