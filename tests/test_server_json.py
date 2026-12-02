@@ -1,16 +1,16 @@
 """``server.json`` lists the MCP server in the MCP Registry, which accepts it only when it matches the PyPI release.
 
 Clients build the launch command from it. VS Code, for a PyPI package, runs
-``uvx <runtimeArguments> --index-url <registryBaseUrl> <identifier>@<version> <packageArguments>``
-(``src/vs/platform/mcp/common/mcpManagementService.ts`` in microsoft/vscode), and the
-registry always sets ``registryBaseUrl`` to ``https://pypi.org``. So:
+``uvx <runtimeArguments> [--index-url <registryBaseUrl>] <identifier>@<version> <packageArguments>``
+(``src/vs/platform/mcp/common/mcpManagementService.ts`` in microsoft/vscode). So:
 
 - the server must start from the package's own command, ``webrouter``, hence ``webrouter mcp``;
 - ``--with webrouter[mcp]`` brings in the server's extra, pinned to this release;
 - ``--python`` matches ``requires-python``: uvx otherwise resolves with the first Python it
   finds, and fails on a 3.9 default when the request names an extra;
-- ``--index https://pypi.org/simple`` comes first, since ``--index-url https://pypi.org`` alone
-  is not a package index and uv finds nothing there.
+- ``registryBaseUrl`` stays out: the only value the registry accepts for PyPI is
+  ``https://pypi.org``, which VS Code passes as ``--index-url`` although it is not a package
+  index (microsoft/vscode#351583). Left out, uv uses PyPI, its default.
 """
 
 import json
@@ -45,8 +45,7 @@ def vscode_command() -> list[str]:
     return [
         PACKAGE["runtimeHint"],
         *_args(PACKAGE["runtimeArguments"]),
-        "--index-url",
-        PACKAGE["registryBaseUrl"],
+        *(["--index-url", PACKAGE["registryBaseUrl"]] if PACKAGE.get("registryBaseUrl") else []),
         f"{PACKAGE['identifier']}@{PACKAGE['version']}",
         *_args(PACKAGE.get("packageArguments", [])),
     ]
@@ -69,12 +68,8 @@ def test_vscode_runs_the_mcp_server_on_the_python_the_package_needs() -> None:
         "uvx",
         "--python",
         PROJECT["requires-python"],
-        "--index",
-        "https://pypi.org/simple",
         "--with",
         f"webrouter[mcp]=={__version__}",
-        "--index-url",
-        "https://pypi.org",
         f"webrouter@{__version__}",
         CLI_MCP_COMMAND,
     ]

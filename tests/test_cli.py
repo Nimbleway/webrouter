@@ -206,7 +206,7 @@ def test_mcp_runs_the_mcp_server_with_its_own_flags(
 ) -> None:
     """``webrouter mcp`` is ``web-router-mcp``: the MCP Registry starts a PyPI server by the package's command name."""
     seen: list[list[str]] = []
-    monkeypatch.setattr("web_router.mcp_cli.main", lambda argv: seen.append(list(argv)))
+    monkeypatch.setattr("web_router.mcp_cli.serve", lambda argv: seen.append(list(argv)))
     assert run(["mcp", "--transport", "http", "--port", "9001"]) == EXIT_OK
     assert seen == [["--transport", "http", "--port", "9001"]]
     assert capsys.readouterr() == ("", "")  # stdout belongs to the MCP protocol, so no JSON envelope

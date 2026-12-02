@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import builtins
+import json
 import re
 import sys
 import tomllib
@@ -13,6 +14,8 @@ from typing import Any
 import pytest
 
 from web_router import mcp_cli
+from web_router.cli import run
+from web_router.constants_cli import EXIT_CONFIG
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -39,6 +42,20 @@ def test_the_mcp_command_without_its_extra_prints_the_install_line(
 
     assert exited.value.code == 1
     assert 'pip install "webrouter[mcp]"' in capsys.readouterr().err
+
+
+def test_webrouter_mcp_without_its_extra_is_the_cli_setup_error(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """``webrouter mcp`` fails like any missing extra: the JSON envelope on stderr and status 3."""
+    monkeypatch.setattr(builtins, "__import__", _failing_import("web_router.mcp.server", "mcp"))
+
+    assert run(["mcp"]) == EXIT_CONFIG
+    out, err = capsys.readouterr()
+    assert out == ""
+    error = json.loads(err)["error"]
+    assert error["type"] == "McpExtraMissingError"
+    assert 'pip install "webrouter[mcp]"' in error["message"]
 
 
 def test_an_unrelated_missing_module_is_not_reported_as_the_extra(monkeypatch: pytest.MonkeyPatch) -> None:

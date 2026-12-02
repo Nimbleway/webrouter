@@ -12,7 +12,6 @@
   "packages": [
     {
       "registryType": "pypi",
-      "registryBaseUrl": "https://pypi.org",
       "identifier": "webrouter",
       "version": "0.17.0",
       "runtimeHint": "uvx",
@@ -21,11 +20,6 @@
           "type": "named",
           "name": "--python",
           "value": ">=3.11"
-        },
-        {
-          "type": "named",
-          "name": "--index",
-          "value": "https://pypi.org/simple"
         },
         {
           "type": "named",

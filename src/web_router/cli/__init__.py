@@ -33,10 +33,13 @@ def run(argv: Sequence[str] | None = None) -> int:
     """Run one command line and return its exit status; :func:`main` is this plus ``sys.exit``."""
     argv = list(sys.argv[1:] if argv is None else argv)
     if argv[:1] == [CLI_MCP_COMMAND]:
-        # The MCP server speaks its own protocol on stdout, so it bypasses the JSON envelope entirely.
-        from web_router.mcp_cli import main as serve_mcp
+        # The MCP server speaks its own protocol on stdout, so only a setup failure gets the JSON envelope (stderr).
+        from web_router.mcp_cli import McpExtraMissingError, serve
 
-        serve_mcp(argv[1:])
+        try:
+            serve(argv[1:])
+        except McpExtraMissingError as exc:
+            return write_error(exc, sys.stderr)
         return EXIT_OK
     try:
         args = build_parser().parse_args(argv)
