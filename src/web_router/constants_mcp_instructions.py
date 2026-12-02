@@ -22,6 +22,8 @@ _LEAD = (
     "Search, read and research the web through whichever backends this machine holds keys for; each tool's "
     "description says what it costs and how long it takes, and its `provider` lists only the backends "
     "configured here -- omit it and the router picks one. "
+    "Give `web_run` the whole task in one request rather than one lookup at a time: it picks the method "
+    "(search, page read, research or browse) and the backend for it. "
 )
 _BROWSER_OFFER = (
     "When a lookup ends at a page that needs interaction -- a login, a form, a multi-step portal, a "
