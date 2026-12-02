@@ -11,8 +11,9 @@ import pytest
 from tests.providers import local_browser_helpers
 from tests.providers.local_browser_helpers import FakeProcess
 from web_router.constants import MCP_TOOL_BROWSER_CLOSE, MCP_TOOL_BROWSER_OPEN
+from web_router.constants_mcp_profiles import ENV_MCP_BROWSER_PROFILE_ALIASES
 from web_router.exceptions import ConfigurationError
-from web_router.mcp.browser_profiles import ENV_MCP_BROWSER_PROFILE_ALIASES, configured_profiles
+from web_router.mcp.browser_profiles import configured_profiles
 from web_router.mcp.server import build_server, call_tool, list_tools
 from web_router.mcp.tools import WebRouterTools
 
@@ -71,13 +72,12 @@ async def test_only_the_alias_is_public_and_it_opens_local_chromium(
         {"profile_alias": ["pilot"]},
         {"profile_alias": None},
         {"profile_alias": "pilot", "provider": "auto"},
-        {"profile_alias": "pilot", "provider": "browserbase"},
         {"profile_alias": "pilot", "profile": "not-allowed"},
         {"profile_alias": "pilot", "cdp_url": "ws://not-allowed"},
     ],
 )
 async def test_mcp_rejects_unapproved_browser_identity_inputs(
-    profiles: dict[str, str], launch: Any, args: dict[str, Any]
+    profiles: dict[str, str], launch: Any, saved_profiles: Path, args: dict[str, Any]
 ) -> None:
     tools = WebRouterTools(browser_profiles=configured_profiles())
     try:

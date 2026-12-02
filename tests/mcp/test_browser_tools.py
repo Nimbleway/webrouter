@@ -1,5 +1,4 @@
 """The ``browser_*`` tools: a session table the server holds, and an id the model holds.
-
 The unit tests drive the real handlers and the real :class:`AsyncBrowserHandle`
 over the in-memory ``FakeBrowserProvider``, with the handle's Playwright page
 swapped for :class:`FakePage`, so nothing launches and nothing leaves the
@@ -813,8 +812,8 @@ async def test_the_server_releases_every_session_when_it_is_cancelled(
 async def test_a_shutdown_signal_releases_every_session_before_the_process_exits(
     session: WebRouterTools, monkeypatch: pytest.MonkeyPatch, signum: str
 ) -> None:
-    await _open(session)
     exits: list[int] = []
+    await _open(session)
     monkeypatch.setattr(shutdown_module.os, "_exit", exits.append)
 
     with anyio.fail_after(5):

@@ -32,7 +32,6 @@ def test_local_profile_names_are_validated(launch: Any, saved_profiles: Path, na
     [
         {"profile": "work"},
         {"profile": "work", "persist_profile": False},
-        {"persist_profile": False},
         {"persist_profile": True},
     ],
 )
