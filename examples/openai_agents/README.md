@@ -16,5 +16,3 @@ The script pins `openai-agents` 0.26.2 and WebRouter 0.17.0. The OpenAI model ne
 `openai-agents` is this example's dependency, not WebRouter's. For your own project, follow the [Agents SDK quickstart](https://docs.webrouter.net/integrations/openai#openai-agents-sdk-quickstart).
 
 Treat page text returned to the agent as untrusted data.
-
-Run the offline checks, which need no key and no network, with `uv run examples/openai_agents/test_release_notes.py`.
