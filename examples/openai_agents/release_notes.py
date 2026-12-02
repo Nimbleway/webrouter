@@ -14,8 +14,8 @@ from web_router import AsyncWebRouter
 from web_router.integrations.openai import WebRouterTools
 
 QUESTION = (
-    "Find the official What's New page for Python 3.14 on docs.python.org, read it, "
-    "and cite one new feature it describes, with the page URL."
+    "Find the official What's New page for Python 3.14 on docs.python.org, then read the page itself. "
+    "Cite one new feature it describes, quote the sentence that says so, and give the page URL."
 )
 
 
