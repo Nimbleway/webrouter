@@ -43,14 +43,14 @@ To use it for one tool only, set `web.search_backend: webrouter` or
 ## API keys (optional)
 
 With no key set, calls go to the backends' free tiers. Add a provider key to `~/.hermes/.env`
-(or your profile's `.env`) and WebRouter puts that backend first; the calls it serves are billed
-to that key. Each Hermes profile uses its own keys. The variables and where to get each key are in
-the [configuration guide](/configuration).
+(or your profile's `.env`) and WebRouter adds that backend to its routing, for most backends ahead
+of the free tiers; the calls it serves are billed to that key. Each Hermes profile uses its own
+keys. The variables and where to get each key are in the [configuration guide](/configuration).
 
 ## Credentials and data
 
 - Search queries and the URLs passed to `web_extract` go to the backend WebRouter picks for the
-  call, which runs the search or fetches the page on its own servers.
+  call.
 - Keys come only from Hermes, and each key goes only to its own backend.
 - The plugin sends no telemetry, writes no files and runs no shell commands.
 - Hermes checks every URL against its private-address and website policies before the plugin
