@@ -7,12 +7,12 @@ from typing import Literal
 
 import pytest
 
-from tests.test_auto_extract_retry import TEXT, _chain, _member, registered
-from web_router.constants_extract import EXTRACT_RAW_PDF_PREFIX, MSG_EXTRACT_RAW_PDF
+from tests.test_auto_extract_retry import TEXT, _chain, registered
+from tests.test_extract_junk_pages import _serving
+from web_router.constants_extract import MSG_EXTRACT_RAW_PDF
 from web_router.exceptions_typed import ExtractFailedError
 from web_router.providers._error_pages import junk, split_error_pages
-from web_router.providers.base import ExtractProvider
-from web_router.types import ExtractedDocument, ExtractRequest, ExtractResponse
+from web_router.types import ExtractedDocument, ExtractRequest
 
 __all__ = ["registered"]
 
@@ -34,6 +34,10 @@ PARSED = "# Quarterly report\n\nNet sales rose. The filing was saved as %PDF-1.7
         ("%PDF-1.3\n1 0 obj\n[/PDF /Text /ImageB]\nendobj\n", "markdown", True),
         ("%PDF-1.4\n%âãÏÓ\n4 0 obj\n612\nendobj\n" + "% padding\n" * 120, "markdown", True),
         ("%PDF-1.4 1 0 obj 5 0 R endobj", "markdown", True),
+        ("%PDF-1.4\n1 0 obj\n/Catalog\nendobj\n", "markdown", True),
+        ("%PDF-1.4\n1 0 obj\ntrue\nendobj\n", "markdown", True),
+        ("%PDF-1.4\n1 0 obj\nfalse\nendobj\n", "markdown", True),
+        ("%PDF-1.4\n1 0 obj\nnull\nendobj\n", "markdown", True),
         (PARSED, "markdown", False),
         ("%PDF is the marker a PDF file starts with. " + TEXT, "markdown", False),
         ("%PDF-1.7 is the header used by this format, version 1 0 of the spec. " + TEXT, "markdown", False),
@@ -51,6 +55,10 @@ PARSED = "# Quarterly report\n\nNet sales rose. The filing was saved as %PDF-1.7
         "array-first",
         "scalar-first-then-over-a-kilobyte",
         "reference-first-collapsed",
+        "name-first",
+        "true-first",
+        "false-first",
+        "null-first",
         "parsed-text",
         "prose-about-it",
         "prose-opening-with-a-version",
@@ -74,16 +82,17 @@ def _scalar_object_ending_at(end: int) -> str:
     return head + "9" * (end - len(head) - len(tail)) + tail
 
 
-@pytest.mark.parametrize(
-    ("content", "flagged"),
-    [
-        (_scalar_object_ending_at(EXTRACT_RAW_PDF_PREFIX), True),
-        (_scalar_object_ending_at(EXTRACT_RAW_PDF_PREFIX + 1), False),
-        ("%PDF-1.4\n1 0 obj\n" + "9" * 200_000, False),
-    ],
-    ids=["object-ends-at-the-prefix", "endobj-past-the-prefix", "digits-never-closed"],
-)
-def test_only_the_prefix_of_a_body_is_read(content: str, flagged: bool) -> None:
+@pytest.mark.parametrize(("end", "flagged"), [(2048, True), (2049, False)])
+def test_only_the_first_2048_characters_of_a_body_are_read(end: int, flagged: bool) -> None:
+    content = _scalar_object_ending_at(end)
+
+    assert (MSG_EXTRACT_RAW_PDF in junk(ExtractedDocument(url=FILING, content=content), FILING)) is flagged
+
+
+@pytest.mark.parametrize(("gap", "flagged"), [(1024, True), (1025, False)])
+def test_the_first_object_is_looked_for_in_the_kilobyte_after_the_header(gap: int, flagged: bool) -> None:
+    content = "%PDF-1.4\n" + "%" * (gap - 1) + "\n1 0 obj\n<< /Type /Catalog >>\nendobj\n"
+
     assert (MSG_EXTRACT_RAW_PDF in junk(ExtractedDocument(url=FILING, content=content), FILING)) is flagged
 
 
@@ -92,19 +101,6 @@ def test_a_named_backend_keeps_the_raw_pdf_with_a_warning() -> None:
 
     assert failures == []
     assert [(document.content, document.warnings) for document in kept] == [(RAW, [MSG_EXTRACT_RAW_PDF])]
-
-
-def _serving(name: str, pages: dict[str, str]) -> type[ExtractProvider]:
-    """A backend that answers each URL with ``pages[url]``."""
-
-    class Serving(_member(name)):  # type: ignore[misc]
-        def _respond(self, urls: list[str]) -> ExtractResponse:
-            type(self).calls.append(list(urls))
-            return ExtractResponse(
-                provider=name, documents=[ExtractedDocument(url=url, content=pages[url]) for url in urls]
-            )
-
-    return Serving
 
 
 @pytest.mark.parametrize("asynchronous", [False, True], ids=["sync", "async"])
