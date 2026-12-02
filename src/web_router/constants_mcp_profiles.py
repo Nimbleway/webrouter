@@ -9,3 +9,5 @@ MSG_PROFILE_ALIAS_UNKNOWN = "Choose a configured browser profile alias from brow
 MSG_PROFILE_ALIAS_PROVIDER = "A saved browser profile alias requires provider='local' or an omitted provider."
 
 MSG_PROFILE_ALIAS_REMOTE = "Saved browser profile aliases are only available over local stdio."
+
+MSG_PROFILE_ALIAS_DESCRIPTION = "A server-approved saved local Chromium profile. Omit provider or use local."

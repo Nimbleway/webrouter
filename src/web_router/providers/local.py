@@ -106,12 +106,8 @@ class LocalBrowserProvider(BrowserProvider):
     uses a WebRouter-managed directory exclusively until Chromium stops.
     The DevTools endpoint listens on ``127.0.0.1`` only.
 
-    The browser is found in this order: ``executable_path`` from
-    ``provider_config``, then the ``CHROME_PATH`` environment variable, then the
-    usual install locations for Google Chrome and Chromium on this OS, then the
-    Chromium ``playwright install chromium`` downloads. A path given explicitly
-    that holds no executable raises rather than falling through, so a typo is
-    not quietly answered by a different browser.
+    Discovery checks ``executable_path``, ``CHROME_PATH``, standard OS install
+    locations, then Playwright's Chromium. An invalid explicit path raises.
 
     Maps ``headless`` -- on unless it is ``False`` -- ``timeout`` and
     ``viewport``, and pairs ``profile`` with ``persist_profile=True``.
@@ -126,17 +122,12 @@ class LocalBrowserProvider(BrowserProvider):
     fails the open rather than handing back a page of another size. A stock
     local browser has no stealth, proxy or CAPTCHA solving.
 
-    ``provider_options`` become command-line switches, untranslated:
-    ``{"lang": "en-US"}`` is ``--lang=en-US``, ``True`` sends the bare switch
-    and ``False`` or ``None`` sends nothing. The switches that locate the
-    session, keep it on loopback or carry a normalized option are refused,
-    however they are spelled, and so are the ones that size the window when
-    ``viewport`` is set.
+    ``provider_options`` become Chrome switches. True emits a bare switch;
+    False or None emits nothing. Endpoint, profile and normalized-option
+    switches are reserved, as are sizing switches beside ``viewport``.
 
-    :meth:`aopen` launches the browser on a worker thread so the event loop
-    keeps running. Cancelling it cannot stop that thread: the browser it
-    launches is still recorded here, and is stopped by :meth:`close` or, at the
-    latest, when this process exits.
+    Async opens use a worker thread. Cancellation cannot stop that thread;
+    recorded browsers are stopped by close() or at process exit.
     """
 
     name: ClassVar[str] = PROVIDER_LOCAL
@@ -184,7 +175,7 @@ class LocalBrowserProvider(BrowserProvider):
             if request.viewport is not None:
                 _size_page(port, path, request.viewport, executable, private=saved is not None)
         except BaseException:
-            _warn_cleanup(launched, _end(launched))
+            self._failed_start(launched)
             raise
 
         session_id = uuid.uuid4().hex if saved else path.rsplit("/", 1)[-1]
@@ -203,6 +194,14 @@ class LocalBrowserProvider(BrowserProvider):
             if saved
             else {"pid": process.pid, "executable": executable, "port": port, "user_data_dir": str(profile)},
         )
+
+    def _failed_start(self, launched: _Launched) -> None:
+        try:
+            _warn_cleanup(launched, _end(launched))
+        except Exception:
+            with self._lock:
+                self._sessions[uuid.uuid4().hex] = launched
+            _LOG.warning(MSG_LOCAL_PROFILE_UNLOCK_FAILED)
 
     async def _aopen(self, request: BrowserRequest) -> BrowserSession:
         return await asyncio.to_thread(self._open, request)

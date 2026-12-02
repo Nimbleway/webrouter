@@ -80,7 +80,7 @@ from web_router.constants_mcp import (
 )
 from web_router.constants_mcp_context import MCP_OUTPUT_SCHEMAS
 from web_router.constants_mcp_hints import MCP_TOOL_HINTS
-from web_router.constants_mcp_profiles import PROFILE_ALIAS
+from web_router.constants_mcp_profiles import MSG_PROFILE_ALIAS_DESCRIPTION, PROFILE_ALIAS
 from web_router.exceptions import BrowseTimeoutError, ResearchTimeoutError
 from web_router.mcp import allowlist, methods, profile_report, schema
 from web_router.mcp.answer_tool import answer_tool
@@ -523,7 +523,7 @@ class WebRouterTools:
             properties[PROFILE_ALIAS] = {
                 "type": "string",
                 "enum": sorted(self.browser_profiles),
-                "description": "A server-approved saved local Chromium profile. Omit provider or use local.",
+                "description": MSG_PROFILE_ALIAS_DESCRIPTION,
             }
         # A required `provider` is listed only when there is one to offer; with none the tool is dead anyway.
         required = [name for name in MCP_TOOL_REQUIRED[tool] if name in properties]

@@ -191,3 +191,25 @@ def test_failed_unlock_raises_and_close_can_retry(
     monkeypatch.setattr(SavedProfile, "release", real)
     router.close()
     assert not (saved_profiles / "work" / ".in-use").exists()
+
+
+def test_startup_error_survives_failed_cleanup(
+    launch: Any, saved_profiles: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    from web_router.providers._local_profile import SavedProfile
+
+    real = SavedProfile.release
+
+    def refuse(profile: SavedProfile) -> None:
+        raise OSError("synthetic private failure")
+
+    launch.update(announce="failure", exit_code=1)
+    router = WebRouter()
+    monkeypatch.setattr(SavedProfile, "release", refuse)
+    with pytest.raises(ProviderError, match="exited"):
+        router.open_browser("local", profile="work", persist_profile=True)
+    assert "Could not unlock" in caplog.text
+    assert "synthetic private failure" not in caplog.text
+    monkeypatch.setattr(SavedProfile, "release", real)
+    router.close()
+    assert not (saved_profiles / "work" / ".in-use").exists()
