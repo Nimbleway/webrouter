@@ -54,3 +54,8 @@ def profile_kwargs(profiles: Mapping[str, str], arguments: Mapping[str, Any]) ->
     if arguments.get(MCP_ARG_PROVIDER) not in (None, PROVIDER_LOCAL):
         raise ConfigurationError(MSG_PROFILE_ALIAS_PROVIDER)
     return {MCP_ARG_PROVIDER: PROVIDER_LOCAL, "profile": profiles[alias], "persist_profile": True}
+
+
+def require_local_stdio(profiles: Mapping[str, str], remote: bool) -> None:
+    if remote and profiles:
+        raise ConfigurationError("Saved browser profile aliases are only available over local stdio.")

@@ -78,6 +78,7 @@ from web_router.exceptions import (
 )
 from web_router.mcp import browsers as browsers_module
 from web_router.mcp import server as server_module
+from web_router.mcp import shutdown as shutdown_module
 from web_router.mcp import tools as tools_module
 from web_router.mcp.browsers import BrowserSessions, BrowserToolError
 from web_router.mcp.server import call_tool, list_tools, serve
@@ -814,11 +815,11 @@ async def test_a_shutdown_signal_releases_every_session_before_the_process_exits
 ) -> None:
     await _open(session)
     exits: list[int] = []
-    monkeypatch.setattr(server_module.os, "_exit", exits.append)
+    monkeypatch.setattr(shutdown_module.os, "_exit", exits.append)
 
     with anyio.fail_after(5):
         async with anyio.create_task_group() as group:
-            group.start_soon(server_module._exit_on_signal, session)
+            group.start_soon(shutdown_module.exit_on_signal, session)
             await anyio.wait_all_tasks_blocked()
             os.kill(os.getpid(), getattr(signal, signum))
             while not exits:

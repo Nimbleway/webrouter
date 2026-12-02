@@ -51,7 +51,8 @@ from web_router.constants_mcp_http import (
 from web_router.exceptions import ConfigurationError
 from web_router.mcp.env import EnvSources
 from web_router.mcp.routing_config import McpRouting
-from web_router.mcp.server import _shutdown, build_server
+from web_router.mcp.server import build_server
+from web_router.mcp.shutdown import shutdown
 from web_router.mcp.tools import WebRouterTools
 
 
@@ -153,7 +154,7 @@ def _releasing(lifespan: Lifespan[Any], tools: WebRouterTools) -> Lifespan[Any]:
                 yield
                 group.cancel_scope.cancel()
         finally:
-            await _shutdown(tools)
+            await shutdown(tools)
 
     return run
 
@@ -177,7 +178,7 @@ async def serve_http(
     try:
         await uvicorn.Server(config).serve()  # uvicorn handles SIGINT and SIGTERM itself
     finally:
-        await _shutdown(tools)  # again, for a server that stopped before its lifespan ran
+        await shutdown(tools)  # again, for a server that stopped before its lifespan ran
 
 
 def main(host: str, port: int) -> None:
