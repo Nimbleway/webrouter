@@ -135,7 +135,8 @@
             "group": "Agents",
             "pages": [
               "integrations/opencode",
-              "integrations/links/gpt-researcher"
+              "integrations/links/gpt-researcher",
+              "integrations/hermes-agent"
             ]
           },
           {
