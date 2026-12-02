@@ -139,3 +139,8 @@ html.dark .wr-int-tile:focus-visible{outline-color:#d1ddbf}
 html.dark .wr-int-tile .wc-icon{box-shadow:none}
 html.dark .wr-int-tile .wr-int-bare{box-shadow:0 0 0 1px rgba(209,221,191,.22)}
 html.dark .wr-int-kind{color:#a7b59a}
+
+/* The project mark links home. The rest of the tile opens the example. */
+.wr-int-example{position:relative}
+.wr-int-example>a:first-child{position:relative;z-index:1}
+.wr-int-example .wr-int-name::after{content:"";position:absolute;inset:0;border-radius:.875rem}
