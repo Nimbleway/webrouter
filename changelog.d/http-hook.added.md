@@ -1,0 +1,1 @@
+HTTP policy hook: `HttpHook` asks a policy service you run before and after each call (allow, deny, or filter results by URL), failing closed. The MCP server attaches one from `WEB_ROUTER_MCP_HOOK_URL`. Experimental.
