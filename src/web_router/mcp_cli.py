@@ -30,6 +30,10 @@ from web_router.constants_mcp_http import (
     MCP_TRANSPORTS,
 )
 from web_router.constants_providers import MSG_EXTRA_MISSING
+from web_router.exceptions import ConfigurationError
+
+# The console script's own name; ``webrouter mcp`` passes its name instead.
+_PROG = "web-router-mcp"
 
 # What the server imports that only its extra installs.
 _MCP_EXTRA_MODULES = frozenset({"mcp", "mcp_types", "dotenv", "anyio", "uvicorn", "starlette"})
@@ -42,8 +46,8 @@ def _port(value: str) -> int:
     return int(value)
 
 
-def _arguments(argv: Sequence[str] | None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(prog="web-router-mcp", description=MCP_CLI_DESCRIPTION)
+def _arguments(argv: Sequence[str] | None, prog: str) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(prog=prog, description=MCP_CLI_DESCRIPTION)
     parser.add_argument("--transport", choices=MCP_TRANSPORTS, default=MCP_TRANSPORT_STDIO)
     parser.add_argument("--host", help=MCP_CLI_HELP_HOST.format(default=MCP_HTTP_DEFAULT_HOST))
     parser.add_argument("--port", type=_port, help=MCP_CLI_HELP_PORT.format(default=MCP_HTTP_DEFAULT_PORT))
@@ -53,21 +57,38 @@ def _arguments(argv: Sequence[str] | None) -> argparse.Namespace:
     return args
 
 
+class McpExtraMissingError(ConfigurationError):
+    """The MCP server's extra is not installed; the message is the install line that fixes it."""
+
+
 def main(argv: Sequence[str] | None = None) -> None:
     """Run the server; with its extra missing, print how to install it and exit with status 1."""
-    args = _arguments(argv)
+    try:
+        serve(argv)
+    except McpExtraMissingError as exc:
+        print(exc, file=sys.stderr)
+        raise SystemExit(1) from None
+
+
+def serve(argv: Sequence[str] | None = None, prog: str = _PROG) -> None:
+    """Run the server, raising :class:`McpExtraMissingError` when its extra is not installed.
+
+    ``prog`` is the command name its usage line and argument errors show.
+    """
+    args = _arguments(argv, prog)
     try:
         if args.transport == MCP_TRANSPORT_HTTP:
-            from web_router.mcp.http_transport import main as serve
+            from web_router.mcp.http_transport import main as serve_http
         else:
             from web_router.mcp.server import main as serve_stdio
     except ModuleNotFoundError as exc:
         top = (exc.name or "").split(".")[0]
         if top not in _MCP_EXTRA_MODULES:
             raise
-        print(MSG_EXTRA_MISSING.format(what="The MCP server", module=top, extra=EXTRA_MCP), file=sys.stderr)
-        raise SystemExit(1) from None
+        raise McpExtraMissingError(
+            MSG_EXTRA_MISSING.format(what="The MCP server", module=top, extra=EXTRA_MCP)
+        ) from None
     if args.transport == MCP_TRANSPORT_HTTP:
-        serve(args.host or MCP_HTTP_DEFAULT_HOST, MCP_HTTP_DEFAULT_PORT if args.port is None else args.port)
+        serve_http(args.host or MCP_HTTP_DEFAULT_HOST, MCP_HTTP_DEFAULT_PORT if args.port is None else args.port)
     else:
         serve_stdio()

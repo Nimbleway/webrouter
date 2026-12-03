@@ -12,19 +12,25 @@
   "packages": [
     {
       "registryType": "pypi",
-      "registryBaseUrl": "https://pypi.org",
       "identifier": "webrouter",
       "version": "0.17.0",
       "runtimeHint": "uvx",
       "runtimeArguments": [
         {
           "type": "named",
-          "name": "--from",
-          "value": "webrouter[mcp]==0.17.0"
+          "name": "--python",
+          "value": ">=3.11"
         },
         {
+          "type": "named",
+          "name": "--with",
+          "value": "webrouter[mcp]==0.17.0"
+        }
+      ],
+      "packageArguments": [
+        {
           "type": "positional",
-          "value": "web-router-mcp"
+          "value": "mcp"
         }
       ],
       "transport": {
