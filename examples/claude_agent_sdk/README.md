@@ -2,7 +2,7 @@
 
 This example uses WebRouter with the [Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview). It turns WebRouter's search and extract tools into Agent SDK tools with `@tool` and serves them from an in-process MCP server. `query()` runs the agent loop. The agent finds the official Python 3.14 What's New page, reads it, and cites one new feature with the page URL.
 
-Each tool takes its name, description and input schema from `WebRouterTools.definitions()` and runs through `WebRouterTools.acall()`. The agent reads the same compact results, URL checks and error text as the [Messages API and Managed Agents tools](https://docs.webrouter.net/integrations/claude#managed-agents-and-the-messages-api). `web_tools.guide()` is the system prompt. The options turn off Claude's built-in tools, so the agent searches and reads only through WebRouter. They also ignore your local Claude Code settings.
+Each tool takes its name, description and input schema from `WebRouterTools.definitions()` and runs through `WebRouterTools.acall()`. The agent reads the same compact results, URL checks and error text as the [Messages API and Managed Agents tools](https://docs.webrouter.net/integrations/claude#managed-agents-and-the-messages-api). `web_tools.guide()` is the system prompt. The options turn off Claude's built-in tools, so the agent searches and reads only through WebRouter. They also ignore your local Claude Code settings and any MCP server other than this one.
 
 From the repository root, run with [uv](https://docs.astral.sh/uv/):
 

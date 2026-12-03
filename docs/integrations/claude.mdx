@@ -129,7 +129,8 @@ async def main() -> None:
             mcp_servers={"web_router": create_sdk_mcp_server("web_router", tools=sdk_tools)},
             tools=[],  # no built-in tools: Claude searches and reads only through WebRouter
             allowed_tools=[f"mcp__web_router__{t.name}" for t in sdk_tools],
-            setting_sources=[],  # ignore local Claude Code settings, hooks and MCP servers
+            setting_sources=[],  # ignore local Claude Code settings and hooks
+            strict_mcp_config=True,  # load no MCP server but this one
             max_turns=10,
         )
         async for message in query(prompt="What is new in Python 3.14? Cite the official page.", options=options):
