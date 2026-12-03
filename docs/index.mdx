@@ -1,0 +1,95 @@
+---
+title: "Introduction"
+description: "Search, read and browse the web from your agent through one interface, across about 30 providers. Free to start, no key."
+icon: "house"
+---
+
+<p align="center"><img src="/assets/webrouter-mascot.png" alt="The WebRouter router mascot, an orange cable plugged into its search port" width="240" /></p>
+
+Every web API for agents has its own SDK, parameters and response shape. WebRouter puts one interface in front of about 30 of them, which between them cover search, extract, answer, research, live data and browsers. Your agent makes the same call whichever provider answers, a failing provider falls back to the next, and each search, extract, answer, research and browse call says who answered, how long it took and, where the price is known, what it cost. Search and page reading work free, with no key.
+
+- **One interface, about 30 providers.** Tavily, Exa, Brave, Perplexity, Firecrawl, Nimble and more. The same call and the same typed result from every provider that serves a method; switching is one argument. See [Providers](/providers).
+- **Automatic fallback.** `auto` tries the providers you hold keys for, best-benchmarked first, then the free tiers, and passes the call on when one fails or returns nothing. An experimental [router](/smart-routing) can also pick the tool and provider for each task.
+- **Cost and time you can see and cap.** Search, extract, answer, research and browse responses name the provider, the time taken and, where the price is known, the cost; [budgets](/budgets) cap a call or a whole session in dollars and seconds.
+- **Free to start.** Search and extract work with no key; each key you add unlocks more providers. A local browser needs no key either. See [Free web access](/free-web-access).
+- **No vendor lock-in.** Apache 2.0, and you hold your own keys.
+- **Security by default.** WebRouter never logs or stores your keys, and sends each key only to its own provider. An option a provider cannot honour raises instead of being dropped.
+
+```bash
+pip install webrouter
+```
+
+```python quickstart.py
+from web_router import Provider, WebRouter
+
+WebRouter().search("what is retrieval augmented generation")  # no key needed
+WebRouter(Provider.TAVILY).search("...")  # same call, same result shape
+WebRouter().extract("https://example.com")  # page contents, also keyless
+```
+
+## Get started
+
+<Columns cols={3}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Install, then your first search and extract, with no key.
+  </Card>
+  <Card title="How it works" icon="diagram-project" href="/how-it-works">
+    One call shape, normalized results, nothing dropped.
+  </Card>
+  <Card title="Providers" icon="plug" href="/providers">
+    Which provider serves which method, and its key.
+  </Card>
+</Columns>
+
+## Methods
+
+<Columns cols={3}>
+  <Card title="Search" icon="magnifying-glass" href="/search">
+    Web results from any search provider.
+  </Card>
+  <Card title="Extract" icon="file-lines" href="/extract">
+    Page contents for URLs you already have.
+  </Card>
+  <Card title="Answer" icon="message" href="/answer">
+    A written answer with its sources.
+  </Card>
+  <Card title="Research" icon="flask" href="/research">
+    An agentic run that reasons over several turns.
+  </Card>
+  <Card title="Browser" icon="globe" href="/browser">
+    Drive a browser session, or hand a task to an agent.
+  </Card>
+</Columns>
+
+## Which method to use
+
+Start with the cheapest method that can answer, and move down the table only
+when it cannot. An agent can follow the same order: the
+[agent system prompt](/agent-prompt) spells it out as rules.
+
+| You need | Use | Takes | Key needed |
+| --- | --- | --- | --- |
+| Pages about a topic, with links and snippets | [`search`](/search) | seconds | No |
+| The contents of a URL you already have | [`extract`](/extract) | seconds | No |
+| A short written answer to one closed question, with sources | [`answer`](/answer) | seconds | Yes, and it bills |
+| Structured records from one site (products, reviews, listings) | [`live_data`](/live-data) | varies by site | Yes, one billed run |
+| A report that needs many searches and reasoning | [`research`](/research) | minutes | Yes, billed per run |
+| Clicking, typing and logging in on a page | [`open_browser`](/browser) | per session | No for `local`; a cloud session needs a key and bills per minute |
+| A whole browser task done for you | [`browse`](/browser) | minutes | Yes, billed per run |
+
+Not sure which? `run()` (`web_run` in the [MCP server](/mcp-server)) takes the
+request in words and picks between `search` and `extract` for you; a
+[router](/smart-routing) can widen that choice.
+
+## Elsewhere
+
+- [webrouter.net](https://webrouter.net): the project site.
+- [WeBench](https://webench.net): how the providers compare on accuracy, speed and cost.
+- [PyPI](https://pypi.org/project/webrouter/): the `webrouter` package and its release history.
+
+## Get help
+
+- [Discord](https://discord.gg/MGztFWSjZh): questions in #help, chatting with other builders and the maintainers, and showing what you built in #showcase.
+- [GitHub Issues](https://github.com/Nimbleway/webrouter/issues): bugs and gaps in a provider's support.
+- [GitHub Discussions](https://github.com/Nimbleway/webrouter/discussions): proposals and design ideas.
+- [SECURITY.md](https://github.com/Nimbleway/webrouter/blob/main/SECURITY.md): vulnerabilities. Never in a public channel.
