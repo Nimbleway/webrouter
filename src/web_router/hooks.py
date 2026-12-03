@@ -1,27 +1,28 @@
-"""Call hooks: caller code that sees every routed call before it runs, and its response after.
+"""Call hooks: caller code that sees a call before a backend is sent anything, and its response after.
 
 Experimental. A hook is any object with a ``before_call`` method, an
 ``after_call`` method, or both; pass a list as ``WebRouter(hooks=[...])``.
-Every method that runs through the routers' one routed path -- search,
-extract, answer, research and browse -- calls them, in list order:
+They run, in list order, on search, extract, answer, research and browse
+called directly, on ``run()``, and on ``submit_research`` / ``submit_browse``
+(``docs/hooks.mdx`` lists what they do not see):
 
-- ``before_call(call)`` runs before any backend is chosen or anything is
-  spent. It refuses the call by raising :class:`HookRefusedError`; anything it
-  returns is ignored.
-- ``after_call(call, response)`` runs on the response the backend answered,
-  before cost and timing are stamped on it. It returns the response to hand
-  on -- the same one, or a copy with results removed -- or ``None`` to keep
-  it, and refuses by raising :class:`HookRefusedError`.
+- ``before_call(call)`` runs once the request is ready to send -- after a
+  router or budget set its options -- and before any backend is called. It
+  refuses the call by raising :class:`HookRefusedError`; anything it returns
+  is ignored.
+- ``after_call(call, response)`` runs on the response, after it is written to
+  the spend log. It returns the response to hand on -- the same one, or a copy
+  with results removed -- or ``None`` to keep it, and refuses by raising
+  :class:`HookRefusedError`.
 
-This is where a policy the model cannot override plugs in: a site allowlist,
-a gateway that audits what was fetched, a filter on what comes back. The
-router does not judge what a hook decides; a hook that raises anything else
-fails the call with that error.
+A hook sees :class:`HookedCall`: the method, the query and the URLs, never the
+request model itself. The router does not judge what a hook decides; a hook
+that raises anything else fails the call with that error.
 
 On :class:`~web_router.AsyncWebRouter` a hook's methods may be coroutines, and
-are awaited. On :class:`~web_router.WebRouter` a hook that returns an
-awaitable is a :class:`~web_router.ConfigurationError`, since nothing there
-could await it.
+are awaited -- except a submitted job's ``after_call``, which runs inside a
+poll. On :class:`~web_router.WebRouter` a hook that returns an awaitable is a
+:class:`~web_router.ConfigurationError`.
 """
 
 from __future__ import annotations
@@ -39,6 +40,10 @@ from web_router.types import BrowseRequest, ExtractRequest, NormalizedRequest
 
 _ResponseT = TypeVar("_ResponseT", bound=BaseModel)
 
+MSG_ASYNC_JOB_HOOK = (
+    "{hook}.after_call is a coroutine; a submitted {tool} job's answer is seen inside a poll, so its after_call "
+    "must be a plain function."
+)
 MSG_SYNC_ASYNC_HOOK = "{hook}.{method} returned an awaitable; use AsyncWebRouter for coroutine hooks."
 
 
@@ -53,25 +58,25 @@ class HookRefusedError(WebRouterError):
 
 @dataclass(frozen=True)
 class HookedCall:
-    """The call a hook is shown: which method, and the request it will run."""
+    """The call a hook is shown, read from the request that is sent: after a router or budget set its options."""
 
     tool: ToolName
-    request: NormalizedRequest
+    """The method: ``search``, ``extract``, ``answer``, ``research`` or ``browse``."""
+    query: str | None
+    """The text the call sends a backend: a search, answer or research query, or a browse task."""
+    urls: tuple[str, ...]
+    """The URLs the call will fetch or open: an extract's ``urls``, a browse's ``start_url``."""
 
-    @property
-    def urls(self) -> tuple[str, ...]:
-        """The URLs the call will fetch or open: an extract's ``urls``, a browse's ``start_url``."""
-        if isinstance(self.request, ExtractRequest):
-            return tuple(self.request.urls)
-        if isinstance(self.request, BrowseRequest) and self.request.start_url:
-            return (self.request.start_url,)
-        return ()
 
-    @property
-    def query(self) -> str | None:
-        """The text the call sends a backend: a search, answer or research query, or a browse task."""
-        text = getattr(self.request, "query", None) or getattr(self.request, "task", None)
-        return text if isinstance(text, str) else None
+def hooked_call(tool: ToolName, request: NormalizedRequest) -> HookedCall:
+    """What hooks are shown of ``request``, about to be sent for ``tool``."""
+    urls: tuple[str, ...] = ()
+    if isinstance(request, ExtractRequest):
+        urls = tuple(request.urls)
+    elif isinstance(request, BrowseRequest) and request.start_url:
+        urls = (request.start_url,)
+    text = getattr(request, "query", None) or getattr(request, "task", None)
+    return HookedCall(tool, text if isinstance(text, str) else None, urls)
 
 
 class CallHook(Protocol):
@@ -166,3 +171,14 @@ def _kept(hook: object, response: _ResponseT, replaced: Any) -> _ResponseT:
             f"{_name(hook)}.after_call returned {type(replaced).__name__}; return a {type(response).__name__} or None."
         )
     return replaced
+
+
+def sync_after_call(hooks: Sequence[object], tool: str) -> None:
+    """Refuse, before a job starts, a coroutine ``after_call``: a job's answer is seen inside a poll, never awaited.
+
+    Raises:
+        ConfigurationError: naming the hook, so it is fixed before anything is billed.
+    """
+    for hook in hooks:
+        if inspect.iscoroutinefunction(getattr(hook, "after_call", None)):
+            raise ConfigurationError(MSG_ASYNC_JOB_HOOK.format(hook=_name(hook), tool=tool))

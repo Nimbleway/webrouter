@@ -30,6 +30,7 @@ from web_router.constants_candidates import AUTO_GETTERS, ONE_PAGE_URL
 from web_router.constants_urls import MSG_PLAN_EXTRACT_NO_URL, MSG_PLAN_EXTRACT_REFUSED
 from web_router.exceptions import MissingParameterError
 from web_router.exceptions_budget import BudgetExceededError
+from web_router.hooks import arun_after, arun_before, hooked_call, run_after, run_before
 from web_router.providers._deadline import call_deadline
 from web_router.routing.attempts import CallRoute, in_route
 from web_router.routing.budget import budget_scope, recorded
@@ -172,8 +173,11 @@ class SyncPlan(_Planner, SyncRouted):
                 stack.enter_context(call_deadline(None if budget is None else budget.time_limit_s))
                 plan = self.plan(plan, budget=budget, tool=tool)
             chain, request, scope = self._run_scope(stack, plan, budget)
+            hooked = hooked_call(plan.tool, request)
+            run_before(self._hooks, hooked)
             answered = scope.settle(_settled(getattr(chain, plan.tool)(request), plan))
-        return self._spent(metered(answered, plan.tool, request, started), plan.tool)  # type: ignore[no-any-return]
+            response = self._spent(metered(answered, plan.tool, request, started), plan.tool)
+            return run_after(self._hooks, hooked, response)  # type: ignore[no-any-return]
 
 
 class AsyncPlan(_Planner, AsyncRouted):
@@ -191,8 +195,11 @@ class AsyncPlan(_Planner, AsyncRouted):
                 stack.enter_context(call_deadline(None if budget is None else budget.time_limit_s))
                 plan = await self.plan(plan, budget=budget, tool=tool)
             chain, request, scope = self._run_scope(stack, plan, budget)
+            hooked = hooked_call(plan.tool, request)
+            await arun_before(self._hooks, hooked)
             answered = scope.settle(_settled(await getattr(chain, f"a{plan.tool}")(request), plan))
-        return self._spent(metered(answered, plan.tool, request, started), plan.tool)  # type: ignore[no-any-return]
+            response = self._spent(metered(answered, plan.tool, request, started), plan.tool)
+            return await arun_after(self._hooks, hooked, response)
 
 
 __all__ = ["AsyncPlan", "RunResponse", "SyncPlan"]

@@ -25,7 +25,7 @@ from typing import Any, TypeVar
 
 from pydantic import BaseModel
 
-from web_router.hooks import HookedCall, arun_after, arun_before, run_after, run_before
+from web_router.hooks import arun_after, arun_before, hooked_call, run_after, run_before
 from web_router.providers._cooldown import noting
 from web_router.providers._runtime import lent
 from web_router.routing.budget import budget_scope
@@ -57,17 +57,17 @@ class SyncRouted(RouterSetup):
         """
         started, tool = monotonic(), TOOL_OF[type(request)]
         warn_if_in_loop(tool)
-        hooked = HookedCall(tool, request)
-        run_before(self._hooks, hooked)  # before anything is chosen or spent
         request, chosen = named(chain, request, limited(budget, self))  # before the scope, which admits a named one
         with self._spending(tool), lent(self._runtime), budget_scope(budget, tool, chain, request, self) as scope:
             routed = self._route_request(chain, request, scope.budget)
             outcome = None if routed is None else self._attached().call(routed[0])
             route, request, record = self._prepared(chain, request, scope.budget, routed, outcome)
+            hooked = hooked_call(tool, request)  # the request sent: a router's or budget's options included
+            run_before(self._hooks, hooked)
             with logged_route(scope, route) as logged, noting(self._runtime, chain) as noted:
                 answered = logged.settle(with_record(noted(call(request)), record or chosen))
-        answered = run_after(self._hooks, hooked, answered)
-        return self._spent(metered(answered, tool, request, started), tool)
+            # Logged before the hooks see it, so a response a hook refuses still shows in the spend log.
+            return run_after(self._hooks, hooked, self._spent(metered(answered, tool, request, started), tool))
 
 
 class AsyncRouted(RouterSetup):
@@ -80,14 +80,13 @@ class AsyncRouted(RouterSetup):
     ) -> _ResponseT:
         """Await ``call``, which calls ``chain``, as :meth:`SyncRouted._routed` runs it."""
         started, tool = monotonic(), TOOL_OF[type(request)]
-        hooked = HookedCall(tool, request)
-        await arun_before(self._hooks, hooked)
         request, chosen = named(chain, request, limited(budget, self))  # before the scope, which admits a named one
         with self._spending(tool), lent(self._runtime), budget_scope(budget, tool, chain, request, self) as scope:
             routed = self._route_request(chain, request, scope.budget)
             outcome = None if routed is None else await self._attached().acall(routed[0])
             route, request, record = self._prepared(chain, request, scope.budget, routed, outcome)
+            hooked = hooked_call(tool, request)
+            await arun_before(self._hooks, hooked)
             with logged_route(scope, route) as logged, noting(self._runtime, chain) as noted:
                 answered = logged.settle(with_record(noted(await call(request)), record or chosen))
-        answered = await arun_after(self._hooks, hooked, answered)
-        return self._spent(metered(answered, tool, request, started), tool)
+            return await arun_after(self._hooks, hooked, self._spent(metered(answered, tool, request, started), tool))
