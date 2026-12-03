@@ -15,8 +15,8 @@ two ways:
 
 ## Managed Agents and the Messages API
 
-`web_router.integrations.anthropic` gives a Claude agent the same two tools,
-as plain custom tool definitions, and the guide that says when to use which:
+`web_router.integrations.anthropic` ships the two tools as plain custom tool
+definitions, with a guide that tells Claude which one to use when:
 
 ```python
 from anthropic import AsyncAnthropic
@@ -39,37 +39,59 @@ await client.beta.sessions.events.send(
 )
 ```
 
-The definitions serve a Managed Agents agent and the Messages API's `tools`
-alike, and the module needs no SDK and no extra: your Anthropic client sends
-them, and `call` / `acall` run each call here, on your keys. The options rule
-is the LangChain tools' — the model supplies the query or the URLs, you fix the
-rest — and so is the rendering, byte for byte. Input the model got wrong comes
-back as an error result it can fix; a backend failure does too; your own setup
-mistake raises (see [What the model reads when a call fails](/integrations#what-the-model-reads-when-a-call-fails)).
-The tools are named `web_router_search` and `web_router_extract`, never
-`web_search`, so an agent that also holds Claude's built-in search cannot
-confuse the two (see [Tool names](/integrations#tool-names)).
+The same definitions work for a Managed Agents agent and for the `tools`
+parameter of the Messages API. The module needs no SDK and no extra install.
+Your Anthropic client sends the definitions, and `call` or `acall` runs each
+tool call on your machine, with your keys.
 
-**Answer is opt-in.** `methods=["search", "extract", "answer"]` adds
-`web_router_answer`: one question in, the backend's written answer and its
-citations out, each snippet cut to `result_chars`. It goes to `answer_provider`,
-else to `provider` when that backend answers, else to the router's default
-answer backend, and the tools raise `NoAnswerProviderError` when they are built
-if there is none to use. It sends only the question; the search options are not
-passed to it.
+The tools follow the same rules as WebRouter's LangChain tools:
 
-`routing_guide()` (or `tools.guide()`, for exactly the tools you expose) is a
-first version of the judgment half: cheapest tool first, one fact per search,
-read a page only when its snippet falls short. Research and browse join the
-tools once the guide can say when one is worth its bill.
+- The model supplies the query or the URLs. You set every other option when you
+  build the tools.
+- Results render exactly as the LangChain tools render them.
+- When the model sends bad input, or a backend fails, the tool returns an error
+  result the model can act on. A mistake in your own setup raises an exception.
+  See [What the model reads when a call fails](/integrations#what-the-model-reads-when-a-call-fails).
+
+The tools are named `web_router_search` and `web_router_extract`. An agent
+that also has Claude's built-in `web_search` tool can tell them apart (see
+[Tool names](/integrations#tool-names)).
+
+### Add the answer tool
+
+Pass `methods=["search", "extract", "answer"]` to add a third tool,
+`web_router_answer`. It sends one question to a backend and returns the
+backend's written answer with its citations, each snippet cut to
+`result_chars`. Only the question is sent; the search options do not apply.
+
+The question goes to the first backend that fits:
+
+1. `answer_provider`, when you set it.
+2. `provider`, when that backend can answer.
+3. The router's default answer backend.
+
+When you set no `answer_provider` and neither of the others fits, building the
+tools raises `NoAnswerProviderError`. A backend you name in `answer_provider`
+is not checked until the agent asks its first question.
+
+### The routing guide
+
+`tools.guide()` returns a system prompt written for exactly the tools you
+expose. `routing_guide()` returns the same prompt for search and extract. It
+tells the model to try the cheapest tool first, search for one fact at a time,
+and read a page only when its snippet falls short. Research and browse are not
+offered as tools yet.
 
 ## Claude Agent SDK quickstart
 
-WebRouter works with the [Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview).
-Wrap each tool definition with `@tool` and have it call
-`WebRouterTools.acall()`. The result's `event_fields()` is already the shape
-an SDK tool returns. `create_sdk_mcp_server` serves the tools, and `query()`
-runs the agent loop:
+The [Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview)
+runs the same two tools in your own process. The snippet below:
+
+1. Wraps each WebRouter tool definition with the SDK's `@tool`. Each handler
+   calls `WebRouterTools.acall()` and returns `event_fields()`, which is
+   already the shape an SDK tool returns.
+2. Serves the tools with `create_sdk_mcp_server`.
+3. Runs the agent loop with `query()`.
 
 ```bash
 pip install claude-agent-sdk webrouter
@@ -117,17 +139,20 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
-The tools carry WebRouter's own names, descriptions and schemas and run
-through its executor, so the agent reads the same compact results, URL checks,
-routing guide and error text as the custom tools above. The SDK names them
-`mcp__web_router__web_router_search` and
-`mcp__web_router__web_router_extract`, the names `allowed_tools` lists.
+The agent gets the same tool descriptions, schemas, results and error text as
+the custom tools above. The SDK adds the server name in front of each tool
+name: `mcp__web_router__web_router_search` and
+`mcp__web_router__web_router_extract`. Those are the names `allowed_tools`
+lists.
 
-The Claude model needs `ANTHROPIC_API_KEY`, or Amazon Bedrock, Google Vertex AI
-or Microsoft Foundry credentials. Anthropic or your cloud provider bills the
-tokens, and `ResultMessage.total_cost_usd` estimates what a run cost. WebRouter
-search and extraction need no key, and each provider key you add unlocks more
-backends. Install `claude-agent-sdk` yourself: WebRouter does not depend on it.
+The SDK needs Claude credentials: `ANTHROPIC_API_KEY`, or credentials for
+Amazon Bedrock, Google Vertex AI or Microsoft Foundry. Anthropic or your cloud
+provider bills the tokens, and `ResultMessage.total_cost_usd` estimates what
+each run cost.
+
+WebRouter search and extraction need no key, and each provider key you add
+unlocks more backends. WebRouter does not depend on `claude-agent-sdk`, so
+install it yourself with the `pip install` line above.
 
 To give the agent every WebRouter tool instead, billed ones included, point
 `mcp_servers` at the [MCP server](/mcp-server).
