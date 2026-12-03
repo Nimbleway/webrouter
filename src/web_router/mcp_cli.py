@@ -72,7 +72,7 @@ def serve(argv: Sequence[str] | None = None) -> None:
     args = _arguments(argv)
     try:
         if args.transport == MCP_TRANSPORT_HTTP:
-            from web_router.mcp.http_transport import main as serve
+            from web_router.mcp.http_transport import main as serve_http
         else:
             from web_router.mcp.server import main as serve_stdio
     except ModuleNotFoundError as exc:
@@ -83,6 +83,6 @@ def serve(argv: Sequence[str] | None = None) -> None:
             MSG_EXTRA_MISSING.format(what="The MCP server", module=top, extra=EXTRA_MCP)
         ) from None
     if args.transport == MCP_TRANSPORT_HTTP:
-        serve(args.host or MCP_HTTP_DEFAULT_HOST, MCP_HTTP_DEFAULT_PORT if args.port is None else args.port)
+        serve_http(args.host or MCP_HTTP_DEFAULT_HOST, MCP_HTTP_DEFAULT_PORT if args.port is None else args.port)
     else:
         serve_stdio()
