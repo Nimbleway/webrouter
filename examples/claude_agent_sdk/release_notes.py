@@ -68,19 +68,25 @@ async def main() -> None:
             strict_mcp_config=True,  # load no MCP server but this one
             max_turns=10,
         )
+        failed = False
         async for message in query(prompt=QUESTION, options=options):
-            show(message)
+            failed |= show(message)
+    if failed:
+        sys.exit(1)
 
 
-def show(message: object) -> None:
-    """Print each tool call the agent makes, then its answer and what Claude cost."""
+def show(message: object) -> bool:
+    """Print each tool call the agent makes, then its answer and what Claude cost. True when the run failed."""
     if isinstance(message, AssistantMessage):
         for block in message.content:
             if isinstance(block, ToolUseBlock):
                 print("Tool call:", block.name, block.input)
     elif isinstance(message, ResultMessage):
         print(f"Run failed: {message.subtype}" if message.is_error else message.result)
-        print(f"Claude cost: ${message.total_cost_usd or 0:.4f}")
+        if message.total_cost_usd is not None:
+            print(f"Claude cost: ${message.total_cost_usd:.4f}")
+        return message.is_error
+    return False
 
 
 if __name__ == "__main__":
