@@ -60,13 +60,18 @@ async def main() -> None:
             max_turns=10,
         )
         async for message in query(prompt=QUESTION, options=options):
-            if isinstance(message, AssistantMessage):
-                for block in message.content:
-                    if isinstance(block, ToolUseBlock):
-                        print("Tool call:", block.name, block.input)
-            elif isinstance(message, ResultMessage):
-                print(message.result)
-                print(f"Claude cost: ${message.total_cost_usd or 0:.4f}")
+            show(message)
+
+
+def show(message: object) -> None:
+    """Print each tool call the agent makes, then its answer and what Claude cost."""
+    if isinstance(message, AssistantMessage):
+        for block in message.content:
+            if isinstance(block, ToolUseBlock):
+                print("Tool call:", block.name, block.input)
+    elif isinstance(message, ResultMessage):
+        print(message.result)
+        print(f"Claude cost: ${message.total_cost_usd or 0:.4f}")
 
 
 if __name__ == "__main__":
