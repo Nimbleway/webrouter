@@ -1,38 +1,67 @@
-"""The built-in ``data-driven`` router: a request's method, and search's backends, from tables shipped as a release.
+"""The built-in ``data-driven`` router: a request's method, and its backend and tier, from tables shipped as a release.
 
-Experimental. It needs no key and calls nothing: five regular expressions read the prompt
-(:mod:`.features`), and the shipped table (:mod:`.table`) says which method the training requests with those
-values were served by. It ranks the methods of that row, most common first. When the call then searches, it
-orders the search backends a benchmark measured (:mod:`.providers`) along a cost or a speed line
-(:mod:`.lines`), and names their modes in ``extra_modes`` so the call is shown them; every other backend runs
-after, in ``auto``'s order. It is attached only when named, ``router="data-driven"``, and it
-declares ``route_tools=()``, so only
-:meth:`~web_router.WebRouter.plan` and :meth:`~web_router.WebRouter.run` ask it.
+It needs no key and calls nothing. Five regular expressions read the prompt (:mod:`.features`), and the shipped
+tool table (:mod:`.table`) says which methods the training requests with those values were served by, most common
+first. Two rules then refine the first method:
 
-Two methods are held back. ``browse`` is ranked only by a router built with ``browse=True``: a browser agent
-is slow and billed, so a caller opts in. ``extract`` is ranked only when the call names a URL it may read.
-``answer`` is not a method the table was trained on, so it is never picked.
+- When it is search or research, the search-or-research model (:mod:`.stage2`) picks between the two.
+- When it is extract and the router was built with ``browse=True``, the browse rule (:mod:`.browse_rule`) turns
+  a request to find something by using a site into browse.
+- When it is extract or browse and the call names no URL it may read, search or research runs instead.
+
+Under a cost budget, a research or browse call whose cheapest measured tier would take more than half the budget
+left runs search instead (extract, for a browse whose URL the call may read), so one call never spends most of it.
+
+The method that runs then has its backends ranked from what a benchmark measured, the method table
+(:mod:`.methods`), with the tier as the call's ``effort`` or a vendor mode. A release with no search rows there
+ranks search from its provider table (:mod:`.providers`). :mod:`.lines` orders them, best measured quality first:
+under a budget, the best that fits the budget left. A caller who wants a cheaper tier passes a budget or
+``prefer``. Every other backend
+runs after, in ``auto``'s order. It is attached only when named, ``router="data-driven"``, and it declares
+``route_tools=()``, so only :meth:`~web_router.WebRouter.plan` and :meth:`~web_router.WebRouter.run` ask it.
+
+``browse`` is ranked only by a router built with ``browse=True``: a browser agent is slow and billed, so a caller
+opts in. ``answer`` is not a method the table was trained on, so it is never picked.
 """
 
 from __future__ import annotations
 
+from typing import Any
+
 from web_router.constants_data_driven import (
+    DATA_DRIVEN_BIG_CALL_SHARE,
     DATA_DRIVEN_LAST_RESORT,
+    DATA_DRIVEN_NO_URL,
+    DATA_DRIVEN_ORDER_BEST,
+    DATA_DRIVEN_ORDER_BUDGET,
     DATA_DRIVEN_ORDERS,
     DATA_DRIVEN_REASON,
     DATA_DRIVEN_REASON_BACKENDS,
+    DATA_DRIVEN_REASON_BIG_CALL,
+    DATA_DRIVEN_REASON_BROWSE_RULE,
     DATA_DRIVEN_REASON_LAST_RESORT,
     DATA_DRIVEN_REASON_NO_BACKEND,
+    DATA_DRIVEN_REASON_NO_URL,
     DATA_DRIVEN_REASON_OVERALL,
+    DATA_DRIVEN_REASON_STAGE2,
+    DATA_DRIVEN_REASON_TIERS,
     DATA_DRIVEN_ROUTER_NAME,
+    DATA_DRIVEN_TIERED,
     MSG_DATA_DRIVEN_BROWSE,
 )
 from web_router.exceptions import ConfigurationError
 from web_router.routing.contract import Prefer, RouteDecision, RouteRequest, ToolName
-from web_router.routing.data_driven.lines import search_attempts
+from web_router.routing.data_driven.browse_rule import browse_rule
+from web_router.routing.data_driven.lines import budgeted, search_attempts, tier_rows
+from web_router.routing.data_driven.methods import MethodRow, MethodTable, shipped_methods
 from web_router.routing.data_driven.providers import ProviderTable, shipped_providers
+from web_router.routing.data_driven.stage2 import Stage2, shipped_stage2
 from web_router.routing.data_driven.table import Row, ToolTable, shipped_table
 from web_router.routing.route_tools import checked_prefer
+
+
+def _first(tool: ToolName, tools: list[ToolName]) -> list[ToolName]:
+    return [tool, *(other for other in tools if other != tool)]
 
 
 class DataDrivenRouter:
@@ -46,8 +75,9 @@ class DataDrivenRouter:
         """
         Args:
             browse: Whether ``browse`` may be ranked; without it, the row's next method is.
-            prefer: How search's measured backends are ordered: ``cheap``, ``fast`` or ``accurate``. Unset, a
-                request's own ``prefer`` is used, and with neither, the best measured quality goes first.
+            prefer: How measured backends are ordered: ``cheap``, ``fast`` or ``accurate``. Unset, a request's own
+                ``prefer`` is used; with neither, the best measured quality goes first, or under a budget the
+                best that fits it.
 
         Raises:
             ConfigurationError: for a ``browse`` that is not a bool, an unknown ``prefer``, or a shipped release
@@ -58,32 +88,99 @@ class DataDrivenRouter:
         self.browse, self.prefer = browse, checked_prefer(prefer)
         self.table: ToolTable = shipped_table()
         self.providers: ProviderTable = shipped_providers()
-        self.extra_modes = self.providers.extra_modes
+        self.methods: MethodTable = shipped_methods()
+        self.stage2: Stage2 | None = shipped_stage2()
+        measured = self.methods if self.methods.of("search") else self.providers
+        self.extra_modes = {**self.methods.extra_modes, **measured.extra_modes}
+        self.measured_costs = self.methods.measured_costs
 
     @property
     def version(self) -> str:
-        """The trained release this router decides with, such as ``0.1.3``."""
+        """The trained release this router decides with, such as ``0.2.0``."""
         return self.table.version
 
     def route(self, req: RouteRequest) -> RouteDecision:
-        """The methods of the prompt's row, most common in training first, then ``search``; and when the call
-        searches, the measured search backends it was shown, in the preference's order."""
+        """The methods of the prompt's row, refined by the rules, then ``search``; and the measured backends and
+        tiers of the method that runs, in the preference's order."""
         row = self.table.row(req.prompt)
-        tools = self._ranked(row, req)
+        tools, reason = self._chosen(row, req)
         share = row.counts.get(tools[0], 0) / sum(row.counts.values())
-        reason, prefer = self._reason(row, tools[0]), self.prefer or req.prefer
+        prefer = self.prefer or req.prefer
         runs = req.pinned_tool or next((t for t in tools if any(c.tool == t for c in req.candidates)), None)
-        attempts = search_attempts(req, self.providers.search, prefer) if runs == "search" else None
         if runs == "search" and req.pinned_tool is None and tools[0] != runs:  # the first method has no backend
             reason = DATA_DRIVEN_REASON_NO_BACKEND.format(reason=reason, tool=tools[0])
-        if attempts is None:
-            return RouteDecision(tools=tools, confidence=share, reason=reason)
         order = DATA_DRIVEN_ORDERS.get(prefer, DATA_DRIVEN_ORDERS[None])
-        reason = DATA_DRIVEN_REASON_BACKENDS.format(reason=reason, order=order, measured=self.providers.measured)
-        return RouteDecision(tools=tools, attempts=attempts, confidence=share, reason=reason, prefer=prefer)
+        if prefer is None and budgeted(req):
+            order = DATA_DRIVEN_ORDER_BUDGET
+        plain = RouteDecision(tools=tools, confidence=share, reason=reason)
+        if runs == "search" and not self.methods.of("search"):
+            attempts = search_attempts(req, self.providers.search, prefer)
+            if attempts is None:
+                return plain
+            reason = DATA_DRIVEN_REASON_BACKENDS.format(reason=reason, order=order, measured=self.providers.measured)
+            return RouteDecision(tools=tools, attempts=attempts, confidence=share, reason=reason, prefer=prefer)
+        rows = tier_rows(req, self.methods.of(runs), prefer) if runs in DATA_DRIVEN_TIERED else []
+        if not rows:
+            return plain
+        if prefer is None and not budgeted(req):
+            order = DATA_DRIVEN_ORDER_BEST
+        reason = DATA_DRIVEN_REASON_TIERS.format(reason=reason, tool=runs, order=order, measured=self.methods.measured)
+        return self._tiered(req, tools, rows, share, reason, prefer)
+
+    def _chosen(self, row: Row, req: RouteRequest) -> tuple[list[ToolName], str]:
+        """The row's methods with the rules applied, first to last, and the reason for the first."""
+        tools = self._ranked(row, req)
+        reason = self._reason(row, tools[0])
+        if self.browse and tools[0] == "extract" and browse_rule(req.prompt):
+            tools, reason = _first("browse", tools), DATA_DRIVEN_REASON_BROWSE_RULE.format(reason=reason)
+        if self.stage2 is not None and tools[0] in ("search", "research"):
+            picked: ToolName = "research" if self.stage2.research(req.prompt) else "search"
+            if picked != tools[0]:
+                tools, reason = _first(picked, tools), DATA_DRIVEN_REASON_STAGE2.format(reason=reason, tool=picked)
+        if tools[0] in DATA_DRIVEN_NO_URL and not req.urls:
+            was, instead = tools[0], DATA_DRIVEN_NO_URL[tools[0]]
+            tools = _first(instead, [tool for tool in tools if tool != was])
+            reason = DATA_DRIVEN_REASON_NO_URL.format(reason=reason, tool=instead, was=was)
+        if not req.urls:  # nothing to read: extract is never a fallback either
+            tools = [tool for tool in tools if tool != "extract"]
+        cap = req.budget.max_cost_usd if req.budget is not None else None
+        measured = self.methods.of(tools[0]) if tools[0] in ("research", "browse") else []
+        if cap is not None and measured and min(r.cost for r in measured) > cap * DATA_DRIVEN_BIG_CALL_SHARE:
+            cheaper: ToolName = "extract" if tools[0] == "browse" and req.urls else "search"
+            was, tools = tools[0], _first(cheaper, tools)
+            reason = DATA_DRIVEN_REASON_BIG_CALL.format(reason=reason, tool=cheaper, was=was)
+        return tools, reason
+
+    @staticmethod
+    def _tiered(
+        req: RouteRequest,
+        tools: list[ToolName],
+        rows: list[MethodRow],
+        share: float,
+        reason: str,
+        prefer: Prefer | None,
+    ) -> RouteDecision:
+        """The decision for a method with measured rows: search's and browse's tiers are vendor modes, tried as
+        candidates; research's and extract's are backends, with the first row's ``effort``, after it the rows
+        measured at that same ``effort``."""
+        top = rows[0]
+        if top.method in ("search", "browse"):
+            ids = {(c.tool, c.provider, c.mode): c.id for c in req.candidates}
+            attempts = list(dict.fromkeys(ids[(r.method, r.provider, r.mode)] for r in rows))
+            return RouteDecision(tools=tools, attempts=attempts, confidence=share, reason=reason, prefer=prefer)
+        providers = list(dict.fromkeys(row.provider for row in rows if row.effort == top.effort))
+        params: dict[ToolName, dict[str, Any]] | None = {top.method: {"effort": top.effort}} if top.effort else None
+        return RouteDecision(
+            tools=tools,
+            providers={top.method: providers},
+            params=params,
+            confidence=share,
+            reason=reason,
+            prefer=prefer,
+        )
 
     def _ranked(self, row: Row, req: RouteRequest) -> list[ToolName]:
-        held_back = {"browse": not self.browse, "extract": not req.urls}
+        held_back = {"browse": not self.browse}
         ranked = sorted((tool for tool, count in row.counts.items() if count), key=lambda tool: -row.counts[tool])
         tools = [tool for tool in ranked if not held_back.get(tool)]
         return tools if DATA_DRIVEN_LAST_RESORT in tools else [*tools, DATA_DRIVEN_LAST_RESORT]

@@ -210,7 +210,9 @@ their method's order are left out.
 A backend offers each tier at its default depth and each depth at its default
 tier, never the two together. A router that wants such a combination, or only
 a few modes and not all of them, names them in an `extra_modes` attribute: a
-mapping of search backend to mode ids.
+mapping of search or browse backend to mode ids. For browse, a mode is the
+agent's model (`browser-use-claude-sonnet-5`), and only the modes a router
+names this way are shown.
 
 ```python
 class MyRouter:
