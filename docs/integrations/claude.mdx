@@ -71,8 +71,8 @@ The question goes to the first backend that fits:
 3. The router's default answer backend.
 
 When you set no `answer_provider` and neither of the others fits, building the
-tools raises `NoAnswerProviderError`. A backend you name in `answer_provider`
-is not checked until the agent asks its first question.
+tools raises `NoAnswerProviderError`. A backend you name in `answer_provider`,
+other than `auto`, is checked only when the agent first calls the answer tool.
 
 ### The routing guide
 
