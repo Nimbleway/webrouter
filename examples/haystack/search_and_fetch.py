@@ -1,0 +1,32 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["webrouter-haystack==1.0.0", "haystack-ai==3.5.0"]
+# ///
+"""Search the web and fetch the result pages in one Haystack pipeline, with no LLM and no API key."""
+
+from haystack import Pipeline
+from haystack_integrations.components.fetchers.webrouter import WebRouterFetcher
+from haystack_integrations.components.websearch.webrouter import WebRouterWebSearch
+
+QUERY = "What is new in Python 3.14?"
+PREVIEW_CHARS = 300
+
+
+def main() -> None:
+    pipeline = Pipeline()
+    pipeline.add_component("search", WebRouterWebSearch(top_k=3))
+    pipeline.add_component("fetch", WebRouterFetcher())
+    pipeline.connect("search.links", "fetch.urls")
+
+    result = pipeline.run({"search": {"query": QUERY}})
+
+    for document in result["fetch"]["documents"]:
+        print(document.meta["title"])
+        print(f"Source: {document.meta['url']} ({len(document.content)} characters)")
+        print(f"{document.content[:PREVIEW_CHARS]}\n")
+    for failure in result["fetch"]["meta"]["failures"]:
+        print(f"Could not fetch {failure['url']}: {failure['error']}")
+
+
+if __name__ == "__main__":
+    main()
