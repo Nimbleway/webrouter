@@ -26,6 +26,7 @@ Runnable scripts, roughly in the order worth reading them.
 | [`search_depth.py`](search_depth.py) | `lite` / `fast` / `deep` measured across backends | no |
 | [`custom_provider.py`](custom_provider.py) | Adding your own backend, against Wikipedia's open API | no |
 | [`ag2/release_notes.py`](ag2/release_notes.py) | Two asynchronous AG2 tools: keyless search and extraction of official Python release notes | no |
+| [`haystack/search_and_fetch.py`](haystack/search_and_fetch.py) | `WebRouterWebSearch` and `WebRouterFetcher` from `webrouter-haystack` in one Haystack pipeline: search results are fetched and printed with their source URLs, with no LLM | no |
 | [`openai_agents/release_notes.py`](openai_agents/release_notes.py) | WebRouter search and extract as `@function_tool` tools for the OpenAI Agents SDK: an agent reads the official Python 3.14 release notes and cites one feature | `OPENAI_API_KEY` |
 | [`async_search.py`](async_search.py) | `AsyncWebRouter`, several queries at once | Nimble |
 | [`compare_providers.py`](compare_providers.py) | `benchmark()`: one query across every usable backend, with latency and result counts | no |

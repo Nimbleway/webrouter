@@ -119,6 +119,7 @@
             "group": "Frameworks and SDKs",
             "pages": [
               "integrations/langchain",
+              "integrations/haystack",
               "integrations/links/llamaindex",
               "integrations/links/vercel-ai-sdk",
               "integrations/links/ag2"
