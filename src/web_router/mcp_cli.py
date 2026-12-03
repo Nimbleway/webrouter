@@ -32,6 +32,9 @@ from web_router.constants_mcp_http import (
 from web_router.constants_providers import MSG_EXTRA_MISSING
 from web_router.exceptions import ConfigurationError
 
+# The console script's own name; ``webrouter mcp`` passes its name instead.
+_PROG = "web-router-mcp"
+
 # What the server imports that only its extra installs.
 _MCP_EXTRA_MODULES = frozenset({"mcp", "mcp_types", "dotenv", "anyio", "uvicorn", "starlette"})
 
@@ -43,8 +46,8 @@ def _port(value: str) -> int:
     return int(value)
 
 
-def _arguments(argv: Sequence[str] | None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(prog="web-router-mcp", description=MCP_CLI_DESCRIPTION)
+def _arguments(argv: Sequence[str] | None, prog: str) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(prog=prog, description=MCP_CLI_DESCRIPTION)
     parser.add_argument("--transport", choices=MCP_TRANSPORTS, default=MCP_TRANSPORT_STDIO)
     parser.add_argument("--host", help=MCP_CLI_HELP_HOST.format(default=MCP_HTTP_DEFAULT_HOST))
     parser.add_argument("--port", type=_port, help=MCP_CLI_HELP_PORT.format(default=MCP_HTTP_DEFAULT_PORT))
@@ -67,9 +70,12 @@ def main(argv: Sequence[str] | None = None) -> None:
         raise SystemExit(1) from None
 
 
-def serve(argv: Sequence[str] | None = None) -> None:
-    """Run the server, raising :class:`McpExtraMissingError` when its extra is not installed."""
-    args = _arguments(argv)
+def serve(argv: Sequence[str] | None = None, prog: str = _PROG) -> None:
+    """Run the server, raising :class:`McpExtraMissingError` when its extra is not installed.
+
+    ``prog`` is the command name its usage line and argument errors show.
+    """
+    args = _arguments(argv, prog)
     try:
         if args.transport == MCP_TRANSPORT_HTTP:
             from web_router.mcp.http_transport import main as serve_http
