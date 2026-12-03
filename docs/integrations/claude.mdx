@@ -121,7 +121,8 @@ def web_router_sdk_tools(web_tools: WebRouterTools) -> list:
 
 async def main() -> None:
     async with AsyncWebRouter() as router:
-        web_tools = WebRouterTools(router, max_results=5)
+        # 20,000 characters reach past the long table of contents on Python's What's New page.
+        web_tools = WebRouterTools(router, max_results=5, document_chars=20_000)
         sdk_tools = web_router_sdk_tools(web_tools)
         options = ClaudeAgentOptions(
             system_prompt=web_tools.guide(),
