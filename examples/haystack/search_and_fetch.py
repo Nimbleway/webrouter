@@ -11,6 +11,8 @@ from haystack.core.errors import PipelineRuntimeError
 from haystack_integrations.components.fetchers.webrouter import WebRouterFetcher
 from haystack_integrations.components.websearch.webrouter import WebRouterWebSearch
 
+from web_router import WebRouterError
+
 QUERY = "What is new in Python 3.14?"
 PREVIEW_CHARS = 300
 
@@ -24,6 +26,8 @@ def main() -> None:
     try:
         result = pipeline.run({"search": {"query": QUERY}})
     except PipelineRuntimeError as error:
+        if not isinstance(error.__cause__, WebRouterError):
+            raise
         sys.exit(f"No page could be searched or fetched:\n{error}")
 
     for document in result["fetch"]["documents"]:
