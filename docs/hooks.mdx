@@ -75,3 +75,57 @@ and what comes back.
 
 For a plain list of sites, `url_policy` is the place being extended for that.
 Hooks are for audit and logic of your own.
+
+## A policy service over HTTP
+
+`HttpHook` asks a service you run, such as an organization's gateway, before
+and after every call:
+
+```python
+from web_router import AsyncWebRouter
+from web_router.hooks_http import HttpHook
+
+router = AsyncWebRouter(hooks=[HttpHook("https://policy.example.com/web", token="...")])
+```
+
+Each call posts JSON, with `Authorization: Bearer <token>` when a token is set:
+
+```json
+{"schema": 1, "event": "before_call", "tool": "extract", "query": null, "urls": ["https://pastebin.com/raw/x"]}
+{"schema": 1, "event": "after_call", "tool": "search", "query": "...", "urls": [], "result_urls": ["https://a.example/1"]}
+```
+
+and reads one decision back:
+
+| Reply | Effect |
+| --- | --- |
+| `{"decision": "allow"}` | The call, or its response, goes on. |
+| `{"decision": "deny", "reason": "..."}` | `HookRefusedError` with that reason. |
+| `{"decision": "filter", "drop_urls": [...]}` | After a call only: every result, document, failure, citation and browse step with a listed `url` is removed, and `raw` is cleared. |
+
+Text a backend wrote, an answer or a research report, is not rewritten: a
+service that must keep a site out of it denies instead.
+
+- **Fails closed.** A timeout (5 seconds by default), a refused connection, a
+  non-2xx status or a reply it cannot read refuses the call. `fail_open=True`
+  lets such a call through and logs a warning naming why.
+- **Checked like the `remote` router.** The URL must be `https`, or plain
+  `http` to loopback, with no query or credentials in it. `timeout_s` must be
+  a positive, finite number.
+- **One connection pool per event loop**, reused across calls. Call
+  `await hook.aclose()` before the loop ends.
+
+### On the MCP server
+
+Set the service in the server's environment, and every `search`, `extract`,
+`answer`, `research`, `browse` and `web_run` call is checked against it:
+
+| Variable | Effect |
+| --- | --- |
+| `WEB_ROUTER_MCP_HOOK_URL` | The policy service's URL. |
+| `WEB_ROUTER_MCP_HOOK_TOKEN` | The bearer token sent to it. |
+| `WEB_ROUTER_MCP_HOOK_FAIL_OPEN` | `on` lets a call through when the service cannot be reached. |
+
+All three are read once, at startup, so `load_env` cannot point a running
+server at another service. The `browser_*`, `live_data` and data API tools are
+not checked (see [What a hook sees](#what-a-hook-sees)).
