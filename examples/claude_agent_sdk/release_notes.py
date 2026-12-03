@@ -37,7 +37,7 @@ QUESTION = (
 )
 
 
-def web_router_sdk_tools(tools: WebRouterTools) -> list[SdkMcpTool[Any]]:
+def web_router_sdk_tools(web_tools: WebRouterTools) -> list[SdkMcpTool[Any]]:
     """WebRouter search and extract as Agent SDK tools, with WebRouter's definitions and executor."""
 
     def sdk_tool(definition: dict[str, Any]) -> SdkMcpTool[Any]:
@@ -45,11 +45,11 @@ def web_router_sdk_tools(tools: WebRouterTools) -> list[SdkMcpTool[Any]]:
 
         @tool(name, definition["description"], definition["input_schema"])
         async def run(args: dict[str, Any]) -> dict[str, Any]:
-            return (await tools.acall(name, args)).event_fields()
+            return (await web_tools.acall(name, args)).event_fields()
 
         return run
 
-    return [sdk_tool(d) for d in tools.definitions()]
+    return [sdk_tool(d) for d in web_tools.definitions()]
 
 
 async def main() -> None:
@@ -57,10 +57,10 @@ async def main() -> None:
         sys.exit("Set ANTHROPIC_API_KEY (or Bedrock, Vertex or Foundry credentials) for the Claude model.")
     async with AsyncWebRouter() as router:
         # The page opens with a long table of contents; 20,000 characters reach the text after it.
-        tools = WebRouterTools(router, max_results=5, document_chars=20_000)
-        sdk_tools = web_router_sdk_tools(tools)
+        web_tools = WebRouterTools(router, max_results=5, document_chars=20_000)
+        sdk_tools = web_router_sdk_tools(web_tools)
         options = ClaudeAgentOptions(
-            system_prompt=tools.guide(),
+            system_prompt=web_tools.guide(),
             mcp_servers={"web_router": create_sdk_mcp_server("web_router", tools=sdk_tools)},
             tools=[],  # no built-in tools: Claude searches and reads only through WebRouter
             allowed_tools=[f"mcp__web_router__{t.name}" for t in sdk_tools],

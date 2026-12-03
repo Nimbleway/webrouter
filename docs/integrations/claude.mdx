@@ -84,25 +84,25 @@ from web_router import AsyncWebRouter
 from web_router.integrations.anthropic import WebRouterTools
 
 
-def web_router_sdk_tools(tools: WebRouterTools) -> list:
+def web_router_sdk_tools(web_tools: WebRouterTools) -> list:
     def sdk_tool(definition: dict):
         name = definition["name"]
 
         @tool(name, definition["description"], definition["input_schema"])
         async def run(args: dict) -> dict:
-            return (await tools.acall(name, args)).event_fields()
+            return (await web_tools.acall(name, args)).event_fields()
 
         return run
 
-    return [sdk_tool(d) for d in tools.definitions()]
+    return [sdk_tool(d) for d in web_tools.definitions()]
 
 
 async def main() -> None:
     async with AsyncWebRouter() as router:
-        tools = WebRouterTools(router, max_results=5)
-        sdk_tools = web_router_sdk_tools(tools)
+        web_tools = WebRouterTools(router, max_results=5)
+        sdk_tools = web_router_sdk_tools(web_tools)
         options = ClaudeAgentOptions(
-            system_prompt=tools.guide(),
+            system_prompt=web_tools.guide(),
             mcp_servers={"web_router": create_sdk_mcp_server("web_router", tools=sdk_tools)},
             tools=[],  # no built-in tools: Claude searches and reads only through WebRouter
             allowed_tools=[f"mcp__web_router__{t.name}" for t in sdk_tools],
@@ -123,8 +123,9 @@ routing guide and error text as the custom tools above. The SDK names them
 `mcp__web_router__web_router_search` and `mcp__web_router__web_router_extract`.
 
 The Claude model needs `ANTHROPIC_API_KEY`, or Amazon Bedrock, Google Vertex AI
-or Microsoft Foundry credentials, and Anthropic bills its tokens
-(`ResultMessage.total_cost_usd` reports a run's cost). WebRouter search and
+or Microsoft Foundry credentials. Whoever serves the model bills its tokens:
+Anthropic, or your cloud provider. `ResultMessage.total_cost_usd` reports a
+run's cost. WebRouter search and
 extraction need no key, and each provider key you add unlocks more backends.
 Install `claude-agent-sdk` yourself: WebRouter does not depend on it. To give
 the agent every WebRouter tool instead, billed ones included, point
