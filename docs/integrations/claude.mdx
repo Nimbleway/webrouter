@@ -107,6 +107,7 @@ async def main() -> None:
             tools=[],  # no built-in tools: Claude searches and reads only through WebRouter
             allowed_tools=[f"mcp__web_router__{t.name}" for t in sdk_tools],
             setting_sources=[],  # ignore local Claude Code settings, hooks and MCP servers
+            max_turns=10,
         )
         async for message in query(prompt="What is new in Python 3.14? Cite the official page.", options=options):
             if isinstance(message, ResultMessage):

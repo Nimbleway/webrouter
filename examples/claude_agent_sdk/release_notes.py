@@ -23,6 +23,14 @@ from claude_agent_sdk import (
 from web_router import AsyncWebRouter
 from web_router.integrations.anthropic import WebRouterTools
 
+# Any one of these lets the SDK reach a Claude model: Anthropic's API, Bedrock, Vertex AI or Foundry.
+CLAUDE_CREDENTIALS = (
+    "ANTHROPIC_API_KEY",
+    "CLAUDE_CODE_USE_BEDROCK",
+    "CLAUDE_CODE_USE_VERTEX",
+    "CLAUDE_CODE_USE_FOUNDRY",
+)
+
 QUESTION = (
     "Find the official What's New page for Python 3.14 on docs.python.org, then read the page itself. "
     "Cite one new feature it describes, quote the sentence that says so, and give the page URL."
@@ -45,8 +53,8 @@ def web_router_sdk_tools(tools: WebRouterTools) -> list[SdkMcpTool[Any]]:
 
 
 async def main() -> None:
-    if not os.environ.get("ANTHROPIC_API_KEY"):
-        sys.exit("Set ANTHROPIC_API_KEY for the Claude model. WebRouter search and extraction need no key.")
+    if not any(os.environ.get(name) for name in CLAUDE_CREDENTIALS):
+        sys.exit("Set ANTHROPIC_API_KEY (or Bedrock, Vertex or Foundry credentials) for the Claude model.")
     async with AsyncWebRouter() as router:
         # The page opens with a long table of contents; 20,000 characters reach the text after it.
         tools = WebRouterTools(router, max_results=5, document_chars=20_000)
@@ -70,7 +78,7 @@ def show(message: object) -> None:
             if isinstance(block, ToolUseBlock):
                 print("Tool call:", block.name, block.input)
     elif isinstance(message, ResultMessage):
-        print(message.result)
+        print(f"Run failed: {message.subtype}" if message.is_error else message.result)
         print(f"Claude cost: ${message.total_cost_usd or 0:.4f}")
 
 
