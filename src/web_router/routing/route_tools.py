@@ -1,8 +1,9 @@
 """Which tools ask the attached router, whether it is shown vendor modes -- the caller's choice, else the router's --
-which modes it asks for beyond those, and what a router prefers."""
+which modes it asks for beyond those, the costs it measured, and what a router prefers."""
 
 from __future__ import annotations
 
+import math
 from collections.abc import Collection, Mapping
 from typing import cast, get_args
 
@@ -11,9 +12,11 @@ from web_router.constants_invoke import (
     MSG_ROUTE_MODES,
     MSG_ROUTE_TOOLS,
     MSG_ROUTER_EXTRA_MODES,
+    MSG_ROUTER_MEASURED_COSTS,
     MSG_ROUTER_ROUTE_MODES,
     MSG_ROUTER_ROUTE_TOOLS,
     ROUTER_EXTRA_MODES_ATTR,
+    ROUTER_MEASURED_COSTS_ATTR,
     ROUTER_ROUTE_MODES_ATTR,
     ROUTER_ROUTE_TOOLS_ATTR,
 )
@@ -68,7 +71,8 @@ def checked_route_modes(route_modes: object, router: object = None) -> bool:
 
 
 def checked_extra_modes(router: object) -> dict[str, tuple[str, ...]]:
-    """The vendor modes ``router`` asks to be shown beyond a backend's offers, per search backend; none by default.
+    """The vendor modes ``router`` asks to be shown beyond a backend's offers, per search or browse backend; none
+    by default.
 
     Raises:
         ConfigurationError: for an ``extra_modes`` that is not a mapping of backend name to a list of mode ids.
@@ -84,6 +88,29 @@ def checked_extra_modes(router: object) -> dict[str, tuple[str, ...]]:
 def _names(name: object, ids: object) -> bool:
     """Whether one ``extra_modes`` entry is a backend name with a list or tuple of mode ids."""
     return isinstance(name, str) and isinstance(ids, list | tuple) and all(isinstance(mode, str) for mode in ids)
+
+
+def checked_measured_costs(router: object) -> dict[tuple[str, str, str | None], float]:
+    """The costs ``router`` measured for what the price list cannot price (its ``measured_costs``); none by default.
+
+    Raises:
+        ConfigurationError: for a ``measured_costs`` that is not a mapping of ``(method, backend, mode)`` to a cost.
+    """
+    declared = getattr(router, ROUTER_MEASURED_COSTS_ATTR, None)
+    if declared is None:
+        return {}
+    if not isinstance(declared, Mapping) or not all(_costed(key, usd) for key, usd in declared.items()):
+        raise ConfigurationError(MSG_ROUTER_MEASURED_COSTS.format(got=declared))
+    return {tuple(key): float(usd) for key, usd in declared.items()}
+
+
+def _costed(key: object, usd: object) -> bool:
+    """Whether one ``measured_costs`` entry is a ``(method, backend, mode)`` key with a finite cost of 0 or more."""
+    if not isinstance(key, tuple) or len(key) != 3:
+        return False
+    method, backend, mode = key
+    named = isinstance(method, str) and isinstance(backend, str) and (mode is None or isinstance(mode, str))
+    return named and isinstance(usd, int | float) and not isinstance(usd, bool) and math.isfinite(usd) and usd >= 0
 
 
 def checked_prefer(prefer: object) -> Prefer | None:
