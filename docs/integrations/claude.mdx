@@ -1,8 +1,19 @@
 ---
-title: "Claude agents"
+title: "Claude"
 sidebarTitle: "Claude"
-description: "Give Claude agents WebRouter custom tool definitions and execute their calls."
+description: "Use WebRouter with the Claude Messages API, Claude Managed Agents and the Claude Agent SDK."
+keywords: ["anthropic", "claude agent sdk", "managed agents", "messages api"]
 ---
+
+WebRouter gives a Claude model two tools, web search and page extraction, in
+two ways:
+
+- [Managed Agents and the Messages API](#managed-agents-and-the-messages-api):
+  custom tool definitions that ship in WebRouter.
+- [Claude Agent SDK quickstart](#claude-agent-sdk-quickstart): the same tools
+  served to the SDK's `query()` as in-process MCP tools.
+
+## Managed Agents and the Messages API
 
 `web_router.integrations.anthropic` gives a Claude agent the same two tools,
 as plain custom tool definitions, and the guide that says when to use which:
@@ -51,5 +62,74 @@ passed to it.
 first version of the judgment half: cheapest tool first, one fact per search,
 read a page only when its snippet falls short. Research and browse join the
 tools once the guide can say when one is worth its bill.
+
+## Claude Agent SDK quickstart
+
+WebRouter works with the [Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview).
+Turn each definition into an SDK tool with `@tool` and have it call
+`WebRouterTools.acall()`; `event_fields()` is already the result shape the SDK
+expects. Serve the tools with `create_sdk_mcp_server` and `query()` runs the
+agent loop:
+
+```bash
+pip install claude-agent-sdk webrouter
+export ANTHROPIC_API_KEY=...
+```
+
+```python
+import asyncio
+
+from claude_agent_sdk import ClaudeAgentOptions, ResultMessage, create_sdk_mcp_server, query, tool
+from web_router import AsyncWebRouter
+from web_router.integrations.anthropic import WebRouterTools
+
+
+def web_router_sdk_tools(tools: WebRouterTools) -> list:
+    def sdk_tool(definition: dict):
+        name = definition["name"]
+
+        @tool(name, definition["description"], definition["input_schema"])
+        async def run(args: dict) -> dict:
+            return (await tools.acall(name, args)).event_fields()
+
+        return run
+
+    return [sdk_tool(d) for d in tools.definitions()]
+
+
+async def main() -> None:
+    async with AsyncWebRouter() as router:
+        tools = WebRouterTools(router, max_results=5)
+        sdk_tools = web_router_sdk_tools(tools)
+        options = ClaudeAgentOptions(
+            system_prompt=tools.guide(),
+            mcp_servers={"web_router": create_sdk_mcp_server("web_router", tools=sdk_tools)},
+            tools=[],  # no built-in tools: Claude searches and reads only through WebRouter
+            allowed_tools=[f"mcp__web_router__{t.name}" for t in sdk_tools],
+            setting_sources=[],  # ignore local Claude Code settings, hooks and MCP servers
+        )
+        async for message in query(prompt="What is new in Python 3.14? Cite the official page.", options=options):
+            if isinstance(message, ResultMessage):
+                print(message.result)
+
+
+asyncio.run(main())
+```
+
+The tools carry WebRouter's own names, descriptions and schemas and run
+through its executor, so the agent reads the same compact results, URL checks,
+routing guide and error text as the custom tools above. The SDK names them
+`mcp__web_router__web_router_search` and `mcp__web_router__web_router_extract`.
+
+The Claude model needs `ANTHROPIC_API_KEY`, or Amazon Bedrock, Google Vertex AI
+or Microsoft Foundry credentials, and Anthropic bills its tokens
+(`ResultMessage.total_cost_usd` reports a run's cost). WebRouter search and
+extraction need no key, and each provider key you add unlocks more backends.
+Install `claude-agent-sdk` yourself: WebRouter does not depend on it. To give
+the agent every WebRouter tool instead, billed ones included, point
+`mcp_servers` at the [MCP server](/mcp-server).
+
+For a complete script, see the
+[Claude Agent SDK example](https://github.com/Nimbleway/webrouter/tree/main/examples/claude_agent_sdk).
 
 [Back to Agent integrations](/integrations).
