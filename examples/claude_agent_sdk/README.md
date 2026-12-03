@@ -11,13 +11,11 @@ export ANTHROPIC_API_KEY=...
 uv run examples/claude_agent_sdk/release_notes.py
 ```
 
-The script pins `claude-agent-sdk` 0.2.189 and WebRouter 0.17.0. The SDK installs with the Claude Code CLI it runs on, so you need no separate install.
+The script pins `claude-agent-sdk` 0.2.189, which installs the Claude Code CLI it runs on, and WebRouter 0.17.0. It prints the agent's tool calls, its answer and the Claude cost.
 
-**Claude.** The model needs `ANTHROPIC_API_KEY`, or Amazon Bedrock, Google Vertex AI or Microsoft Foundry credentials as the [Agent SDK quickstart](https://code.claude.com/docs/en/agent-sdk/quickstart) describes. Anthropic bills the tokens; the script prints the run's cost at the end. Without a key the script says so and exits.
+**Claude.** The model needs `ANTHROPIC_API_KEY`, or Amazon Bedrock, Google Vertex AI or Microsoft Foundry credentials as the [Agent SDK quickstart](https://code.claude.com/docs/en/agent-sdk/quickstart) describes. Anthropic bills the tokens. Without a key the script says so and exits.
 
 **WebRouter.** Search and extraction need no key: with none set, they use the keyless backends, and each provider key you add unlocks more.
-
-The output lists the tool calls the agent made, then its answer and the Claude cost.
 
 `claude-agent-sdk` is this example's dependency, not WebRouter's. For your own project, follow the [Claude Agent SDK quickstart](https://docs.webrouter.net/integrations/claude#claude-agent-sdk-quickstart).
 

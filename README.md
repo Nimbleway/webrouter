@@ -240,9 +240,9 @@ tools = web_router_tools(WebRouter(), max_results=5)  # LangChain
 Claude and OpenAI models the same tools as plain tool definitions: see the
 [Claude tools](https://docs.webrouter.net/integrations/claude#managed-agents-and-the-messages-api) and the
 [OpenAI API tools](https://docs.webrouter.net/integrations/openai#responses-api-and-chat-completions).
-To use WebRouter with an agent SDK, wrap their calls in its tools: `@function_tool` for the
-[OpenAI Agents SDK](https://docs.webrouter.net/integrations/openai#openai-agents-sdk-quickstart),
-`@tool` for the [Claude Agent SDK](https://docs.webrouter.net/integrations/claude#claude-agent-sdk-quickstart).
+Agent SDKs wrap the same calls in their own tools: see the
+[Claude Agent SDK quickstart](https://docs.webrouter.net/integrations/claude#claude-agent-sdk-quickstart) and the
+[OpenAI Agents SDK quickstart](https://docs.webrouter.net/integrations/openai#openai-agents-sdk-quickstart).
 All integrations: [Agent integrations](https://docs.webrouter.net/integrations).
 
 ## Data flow
