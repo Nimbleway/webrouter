@@ -4,7 +4,10 @@
 # ///
 """Search the web and fetch the result pages in one Haystack pipeline, with no LLM and no API key."""
 
+import sys
+
 from haystack import Pipeline
+from haystack.core.errors import PipelineRuntimeError
 from haystack_integrations.components.fetchers.webrouter import WebRouterFetcher
 from haystack_integrations.components.websearch.webrouter import WebRouterWebSearch
 
@@ -18,7 +21,10 @@ def main() -> None:
     pipeline.add_component("fetch", WebRouterFetcher())
     pipeline.connect("search.links", "fetch.urls")
 
-    result = pipeline.run({"search": {"query": QUERY}})
+    try:
+        result = pipeline.run({"search": {"query": QUERY}})
+    except PipelineRuntimeError as error:
+        sys.exit(f"No page could be searched or fetched:\n{error}")
 
     for document in result["fetch"]["documents"]:
         print(document.meta["title"])

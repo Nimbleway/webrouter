@@ -95,7 +95,9 @@ for failure in result["fetch"]["meta"]["failures"]:
     print(f"Could not fetch {failure['url']}: {failure['error']}")
 ```
 
-If no URL could be read, the fetcher raises `web_router.WebRouterError`.
+If no URL could be read, the fetcher raises `web_router.WebRouterError`. In a
+pipeline, Haystack raises it as a `PipelineRuntimeError` that names the
+component.
 
 ## Run it async
 
