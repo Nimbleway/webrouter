@@ -57,6 +57,7 @@ from web_router.constants import (
 )
 from web_router.constants_errors import MSG_REUSED_LOOP
 from web_router.constants_invoke import MSG_ROUTER_FAILED
+from web_router.constants_managed import MSG_MANAGED_SOLUTION
 from web_router.types import Provider
 from web_router.types_errors import ERROR_KIND_TIMEOUT, classify, is_retryable, reused_loop
 
@@ -86,6 +87,16 @@ class ConfigurationError(WebRouterError):
     def missing_api_key(cls, provider: str, env_var: str) -> ConfigurationError:
         """Build the error for a provider with no usable credential."""
         return cls(MSG_NO_API_KEY.format(provider=provider, env_var=env_var))
+
+    @classmethod
+    def missing_vendor_key(cls, provider: str, env_var: str) -> ConfigurationError:
+        """:meth:`missing_api_key` for a web vendor, ending with the managed option that needs no vendor keys.
+
+        The pointer comes after any ``.env`` hint, so the fix for this machine is read first.
+        """
+        error = cls.missing_api_key(provider, env_var)
+        error.args = (f"{error.args[0]}{MSG_MANAGED_SOLUTION}",)
+        return error
 
     @classmethod
     def missing_setting(cls, provider: str, *, env_var: str, setting: str) -> ConfigurationError:

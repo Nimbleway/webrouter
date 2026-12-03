@@ -8,6 +8,7 @@ import traceback
 
 from mcp_types import CallToolResult, TextContent
 
+from web_router.constants_managed import MSG_MANAGED_SOLUTION
 from web_router.constants_mcp import MCP_PROVIDER_CONFIG_ASIDE, MCP_PROVIDER_CONFIG_CLAUSE
 from web_router.constants_mcp_context import MCP_LOG_TOOL_RAISED, MCP_MSG_ERROR_FACTS
 from web_router.constants_mcp_instructions import MCP_UNTRUSTED_MARK
@@ -66,6 +67,7 @@ def _for_mcp(message: str) -> str:
 
     An aside beside a setting that is not a key just goes: ``load_env`` would not set it.
     """
-    message = re.sub(MCP_PROVIDER_CONFIG_ASIDE, "", message)
+    managed = MSG_MANAGED_SOLUTION if MSG_MANAGED_SOLUTION in message else ""
+    message = re.sub(MCP_PROVIDER_CONFIG_ASIDE, "", message.replace(MSG_MANAGED_SOLUTION, ""))
     rewritten, count = re.subn(MCP_PROVIDER_CONFIG_CLAUSE, "", message)
-    return rewritten + key_hint() if count else message
+    return (rewritten + key_hint() if count else message) + managed  # how to add the key first, the managed option last

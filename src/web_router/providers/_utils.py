@@ -47,7 +47,7 @@ def resolve_api_key(api_key: str | None, *, env_var: str, provider: str) -> str:
     """
     key = explicit_or_env(api_key, env_var)
     if not key:
-        raise ConfigurationError.missing_api_key(provider, env_var)
+        raise ConfigurationError.missing_vendor_key(provider, env_var)
     return key
 
 

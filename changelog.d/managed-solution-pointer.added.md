@@ -1,0 +1,1 @@
+A missing vendor key's error now ends with one line pointing to Web Router Managed Solution, one key for every vendor, after the steps to add the key. The Production and MCP server docs say the same. An LLM judge's missing key is unchanged.

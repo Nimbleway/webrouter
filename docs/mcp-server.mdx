@@ -942,13 +942,16 @@ Everything else — parameter names, provider selection, error messages — is a
 thin projection of the library. A failure comes back as a tool error carrying
 the library's own message, which names the environment variable to set; where
 the library would also offer `provider_config`, which is code, the server says
-how to add the key through MCP instead:
+how to add the key through MCP instead. A missing vendor key then ends with one
+line on the managed option:
 
 ```
 No API key for provider 'tavily'. Set the TAVILY_API_KEY environment variable.
 Through this server: the user puts the key in their .env, and you call
 `load_env` with the path they give; or it is set where the server starts, and
-the server is restarted.
+the server is restarted. Don't want to hold a key for every vendor? Web Router
+Managed Solution gives you one key and the same API:
+https://docs.nimbleway.com/nimble-sdk/web-router/overview
 ```
 
 ## Serving fewer tools: `WEB_ROUTER_MCP_TOOLS`
@@ -1024,6 +1027,11 @@ Point a client at it with the token as a header. In Claude Code:
 ```bash
 claude mcp add --transport http web-router http://your-host:9000/mcp --header "Authorization: Bearer $WEB_ROUTER_MCP_TOKEN"
 ```
+
+<Info>
+  Don't want to hold a key for every vendor on a shared server?
+  [Web Router Managed Solution](https://docs.nimbleway.com/nimble-sdk/web-router/overview) gives your team one key and the same API.
+</Info>
 
 ### In Docker
 
