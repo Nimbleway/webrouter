@@ -24,6 +24,8 @@ from web_router.constants_extract import (
     EXTRACT_NEAR_EMPTY_CHARS,
     EXTRACT_PIXEL_MAX_CHARS,
     EXTRACT_PIXEL_TEXT,
+    EXTRACT_RAW_PDF,
+    EXTRACT_RAW_PDF_PREFIX,
     EXTRACT_SHORTENER_HOSTS,
     EXTRACT_WALL_MAX_CHARS,
     HTML_NON_TEXT,
@@ -31,6 +33,7 @@ from web_router.constants_extract import (
     MSG_EXTRACT_LOGIN_WALL,
     MSG_EXTRACT_NEAR_EMPTY,
     MSG_EXTRACT_OFF_SITE,
+    MSG_EXTRACT_RAW_PDF,
     MSG_EXTRACT_TRACKER_PIXEL,
 )
 from web_router.providers._delegated import is_delegated
@@ -155,12 +158,17 @@ def _is_login_path(path: str) -> bool:
 
 
 def junk(document: ExtractedDocument, asked: str | None = None) -> list[str]:
-    """The warnings ``document`` earns as junk: near-empty, a tracking pixel, another site than ``asked``'s."""
+    """The warnings ``document`` earns as junk: near-empty, a tracking pixel, a PDF's raw bytes, another site.
+
+    The raw-PDF check reads the body as it came, not :func:`_text`: a PDF a backend returned unparsed begins with
+    its file header whatever format it was filed under.
+    """
     text = _text(document)
     pixel = len(text) < EXTRACT_PIXEL_MAX_CHARS and EXTRACT_PIXEL_TEXT.search(f"{document.title}\n{text}") is not None
     flags = (
         (MSG_EXTRACT_NEAR_EMPTY, 0 < len(text) < EXTRACT_NEAR_EMPTY_CHARS),
         (MSG_EXTRACT_TRACKER_PIXEL, pixel),
+        (MSG_EXTRACT_RAW_PDF, EXTRACT_RAW_PDF.match(document.content[:EXTRACT_RAW_PDF_PREFIX]) is not None),
         (MSG_EXTRACT_OFF_SITE, asked is not None and off_site(asked, document.url)),
     )
     return [warning for warning, flagged in flags if flagged]

@@ -58,8 +58,15 @@ def test_every_backend_keeps_a_page_on_another_site_with_a_warning() -> None:
 
 
 def _serving(
-    name: str, content: str, *, raises: bool = False, landed: str | None = None, status_code: int | None = None
+    name: str,
+    content: str | dict[str, str],
+    *,
+    raises: bool = False,
+    landed: str | None = None,
+    status_code: int | None = None,
 ) -> type[ExtractProvider]:
+    """A backend that answers each URL with ``content``, or with ``content[url]`` when it maps URLs to pages."""
+
     class Serving(_member(name)):  # type: ignore[misc]
         def _respond(self, urls: list[str]) -> ExtractResponse:
             type(self).calls.append(list(urls))
@@ -67,7 +74,14 @@ def _serving(
                 raise ProviderError(name, "unavailable")
             return ExtractResponse(
                 provider=name,
-                documents=[ExtractedDocument(url=landed or u, content=content, status_code=status_code) for u in urls],
+                documents=[
+                    ExtractedDocument(
+                        url=landed or u,
+                        content=content if isinstance(content, str) else content[u],
+                        status_code=status_code,
+                    )
+                    for u in urls
+                ],
             )
 
     return Serving

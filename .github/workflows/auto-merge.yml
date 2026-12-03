@@ -29,7 +29,7 @@ jobs:
     environment: auto-merge
     steps:
       # An App token, so the merge still triggers the push workflows on main.
-      - uses: actions/create-github-app-token@29824e69f54612133e76f7eaac726eef6c875baf # v2.2.1
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         id: app
         with:
           app-id: ${{ vars.WEBROUTER_AUTOMERGE_APP_ID }}

@@ -1,0 +1,1 @@
+A page whose body is a PDF file's raw bytes now carries a warning. Under `auto`, that URL is tried on the next backend, and it fails with the reason when every backend returns raw bytes or nothing. A call to one named `provider` still returns the page, with the warning.

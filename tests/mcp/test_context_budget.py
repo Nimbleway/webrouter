@@ -37,9 +37,9 @@ three data API options (``data_apis``, ``data_apis_only``, ``configured_only``)
 bring it to 26,289; ``extract``'s two (``data_apis``, ``configured_only``), to 26,602.
 SpecStream's name in the ``search`` and ``extract`` provider lists brings it to 26,663. ``fetch_raw``'s page
 arguments take it from 26,666 to 26,767, and Apify's name in the ``search`` and ``extract`` provider lists to
-26,783. ``web_run``'s description asking for the whole task in one request, and the status tools naming it as a
-starter, take it to 27,185; asking for one thing per call and to check a research report against its
-sources, to 27,379.
+26,783. The document parsers ``liteparse`` and ``llamaparse`` in ``extract``'s ``provider`` list bring it to 26,790.
+``web_run``'s description asking for one thing per call and to check a research report against its sources, and
+the status tools naming it as a starter, take it to 27,386.
 """
 
 TOOL_BUDGET = 2_680

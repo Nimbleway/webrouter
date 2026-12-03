@@ -14,7 +14,8 @@ tries the backends you hold keys for and falls back to the keyless ones.
 
 **`extract`** — page contents for a URL you already have: Nimble, Tavily, Exa,
 Firecrawl, Linkup, Oxylabs, Bright Data, WebIQ, Keenable, DeepSeek, Browserbase, SpecStream, Apify,
-the keyless Jina Reader, the opt-in `obscura` (a headless browser binary run on this
+the keyless Jina Reader, LiteParse (documents, parsed locally), LlamaParse
+(documents), the opt-in `obscura` (a headless browser binary run on this
 machine, in no `auto` chain), `auto` again, and `max`, which sends the request to
 every member `auto` would try at once and returns the first document back -- the
 fastest answer any backend can give, at one fetch per member, so never the
@@ -519,6 +520,8 @@ src/web_router/
     ├── oxylabs_web_api_extract.py  extract on a Web API key alone — Bearer, `/v1/scrape`
     ├── brightdata.py   extract, via httpx — needs a zone beside its token
     ├── jina.py         extract, keyless — Jina Reader
+    ├── liteparse.py    extract, keyless — downloads a document, parses it locally
+    ├── llamaparse.py   extract, via httpx — a LlamaCloud parse job, polled until it ends
     ├── obscura.py      extract, keyless — runs a local `obscura fetch` per URL
     ├── steel.py        browser, via httpx — the CDP URL carries the key
     ├── browserbase.py  browser + browse + extract, via httpx — Sessions, Agents
@@ -571,7 +574,8 @@ examples/               runnable scripts, indexed by examples/README.md;
 benchmarks/agent/       one agent over FRAMES on its platform's built-in web
                         search and on web-router — Claude on Managed Agents or
                         OpenAI on the Responses API; a script, not a method;
-                        run with --group agent-bench
+                        run with --group agent-bench; sections.py holds
+                        report sections, allin.py the estimated all-in cost
 benchmarks/providers/   run.py: every search backend on the same SimpleQA
                         questions through evaluate(), by topic and answer
                         type; extract.py: every extract backend on the same
@@ -750,7 +754,12 @@ method and no report type to the package. Its `report.md` is one of the three
 places outside `evals/` a judged accuracy appears, and it names the judge the
 same way. The only cost it reports is Anthropic's own list-cost figure for a Claude
 session, never an estimate, and it says that a web-router backend's charges
-are not in it; OpenAI states no cost, so an OpenAI run shows none. On Claude
+are not in it; OpenAI states no cost, so an OpenAI run shows none. An estimate
+of the whole bill lives apart: `allin.py` prices a finished run's rows into
+`allin.json` and `allin.md`, each backend call at its `web_router.prices` list
+price and an OpenAI run only at the rates the caller passes, every figure
+labelled an estimate and an arm with an unpriced call a lower bound; keep it
+out of `report.md`. On Claude
 it creates its environment and one agent per arm once, recording their ids in
 the gitignored `.managed-agents.json`, and updates an agent to a new version
 when its arm changes; it never archives either. On OpenAI it creates nothing,
@@ -1628,6 +1637,16 @@ latest commit and every finding has a reply in its thread, starting with `@qodo`
 `Fixed in <sha>: <what>` or `Not fixing: <reason>`. Qodo does not review drafts on its own, so a
 `/agentic_review` comment on the draft is a good way to ask for one.
 
+### Docs screenshots
+
+A PR that changes a page under `docs/` shows each changed page before and after in its description.
+Follow [Screenshots for docs changes in CONTRIBUTING.md](CONTRIBUTING.md#screenshots-for-docs-changes)
+for how to capture the pages, the table format and the check. Save the files outside the repo.
+`gh` cannot upload images to the PR description. If you can drive a browser signed in to GitHub,
+upload the files through the PR description editor yourself, with the human's OK; otherwise hand them
+to the human to drag in. Then fill the table with the `user-attachments` URLs GitHub generates and do
+the reload check.
+
 ### Merging
 
 Follow the [merge policy in CONTRIBUTING.md](CONTRIBUTING.md#merging). If the current commit
@@ -1663,7 +1682,7 @@ not a secret either and comes from the real environment only, since no file can
 set it. `ENV_BY_PROVIDER`, `EXTRACT_ENV_BY_PROVIDER`,
 `RESEARCH_ENV_BY_PROVIDER`, `ANSWER_ENV_BY_PROVIDER`, `BROWSER_ENV_BY_PROVIDER` and
 `BROWSE_ENV_BY_PROVIDER` in `constants.py` are the machine-readable versions.
-`auto`, `max`, `you-mcp`, `exa-mcp`, `parallel-mcp`, `jina`, `obscura` and `local` need none, and
+`auto`, `max`, `you-mcp`, `exa-mcp`, `parallel-mcp`, `jina`, `liteparse`, `obscura` and `local` need none, and
 Nimble, Tavily, Firecrawl and Keenable run keyless with `allow_keyless`, as `auto` uses them. `OPENAI_API_KEY` and
 `ANTHROPIC_API_KEY` are the two library keys that are not a provider's: each is
 read only by its judge behind `evaluate()` (the `evals` extra) —

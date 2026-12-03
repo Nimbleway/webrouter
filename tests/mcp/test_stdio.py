@@ -44,6 +44,7 @@ from web_router.constants import (
     PROVIDER_AUTO,
     PROVIDER_EXA_MCP,
     PROVIDER_JINA,
+    PROVIDER_LITEPARSE,
     PROVIDER_MAX,
     PROVIDER_PARALLEL_MCP,
     PROVIDER_YOU_MCP,
@@ -148,7 +149,7 @@ async def test_the_schemas_describe_an_install_with_no_credentials(tmp_path: Pat
         PROVIDER_PARALLEL_MCP,
         PROVIDER_YOU_MCP,
     ]
-    assert _provider_enum(schemas[MCP_TOOL_EXTRACT]) == [PROVIDER_AUTO, PROVIDER_JINA, PROVIDER_MAX]
+    assert _provider_enum(schemas[MCP_TOOL_EXTRACT]) == [PROVIDER_AUTO, PROVIDER_JINA, PROVIDER_LITEPARSE, PROVIDER_MAX]
     # Every research backend bills, so with no key the tool is not offered at all rather than offered to fail.
     assert MCP_TOOL_RESEARCH not in schemas
 

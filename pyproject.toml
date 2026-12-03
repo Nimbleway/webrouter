@@ -1,7 +1,7 @@
 [project]
 name = "webrouter"
 dynamic = ["version"]
-description = "WebRouter is an open source standard that connects your agent to the web"
+description = "Search, read and browse the web from your agent through one interface, across about 30 providers. Free to start, no key."
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE", "src/web_router/evals/prompts/LICENSE-simple-evals"]
@@ -63,9 +63,10 @@ dependencies = [
 # than an install-time one.
 #
 # Method SDKs are in core; most method extras remain aliases for existing install lines.
-# `extract` adds Windows process ownership for the opt-in caption downloader.
+# `extract` adds Windows process ownership for the opt-in caption downloader, and
+# LiteParse, which parses document URLs locally before the `auto` chain.
 search = []
-extract = ["pywin32>=311 ; sys_platform == 'win32'"]
+extract = ["pywin32>=311 ; sys_platform == 'win32'", "liteparse>=2.19"]
 research = []
 answer = []
 # Page actions on an open browser session -- goto, snapshot, click and the rest
@@ -149,6 +150,9 @@ webrouter = "web_router.cli:main"
 web-router-mcp = "web_router.mcp_cli:main"
 
 [project.urls]
+Homepage = "https://webrouter.net"
+Documentation = "https://docs.webrouter.net"
+WeBench = "https://webench.net"
 Repository = "https://github.com/Nimbleway/webrouter"
 Issues = "https://github.com/Nimbleway/webrouter/issues"
 Changelog = "https://github.com/Nimbleway/webrouter/blob/main/CHANGELOG.md"
@@ -205,7 +209,7 @@ ignore = ["B008"]
 
 [tool.ruff.lint.per-file-ignores]
 # UP042 would turn the public `Provider` into a StrEnum, which changes what str(Provider.X) returns.
-"src/web_router/types.py" = ["UP042"]
+"src/web_router/types_provider.py" = ["UP042"]
 
 [tool.ruff.lint.mccabe]
 # McCabe's own threshold, and ruff's default.

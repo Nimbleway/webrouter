@@ -23,6 +23,7 @@ import functools
 from collections.abc import Awaitable, Callable, Mapping
 from contextlib import AsyncExitStack
 from functools import partial
+from types import MappingProxyType
 from typing import Any
 
 from mcp_types import Tool
@@ -39,13 +40,10 @@ from web_router.constants import (
     MCP_BROWSE_WAIT,
     MCP_BROWSER_ACTION_TIMEOUT_LIMIT,
     MCP_BROWSER_END_CLOSED,
-    MCP_BROWSER_SESSION_TIMEOUT_LIMIT,
     MCP_BROWSER_SNAPSHOT_MAX_CHARS,
     MCP_BROWSER_SNAPSHOT_MAX_CHARS_LIMIT,
     MCP_MSG_BROWSE_PENDING,
     MCP_MSG_BROWSER_ALREADY_ENDED,
-    MCP_MSG_BROWSER_LOWERED,
-    MCP_MSG_BROWSER_OPENED,
     MCP_MSG_MISSING_ARGUMENT,
     MCP_MSG_NO_BACKEND,
     MCP_MSG_NOT_A_JOB,
@@ -82,11 +80,13 @@ from web_router.constants_mcp import (
 )
 from web_router.constants_mcp_context import MCP_OUTPUT_SCHEMAS
 from web_router.constants_mcp_hints import MCP_TOOL_HINTS
+from web_router.constants_mcp_profiles import MSG_PROFILE_ALIAS_DESCRIPTION, PROFILE_ALIAS
 from web_router.exceptions import BrowseTimeoutError, ResearchTimeoutError
 from web_router.mcp import allowlist, methods, profile_report, schema
 from web_router.mcp.answer_tool import answer_tool
-from web_router.mcp.browsers import BrowserSessions, check_target, playwright_installed, require_playwright
-from web_router.mcp.budget import ConnectionBudget, browser_charged, wait_left
+from web_router.mcp.browser_open import lower, noted, open_browser_tool
+from web_router.mcp.browsers import BrowserSessions, check_target, playwright_installed
+from web_router.mcp.budget import ConnectionBudget, wait_left
 from web_router.mcp.env import EnvSources, user_config_dir
 from web_router.mcp.env_tool import load_env_entry
 from web_router.mcp.jobs import settle, shape_waited, tool_waits
@@ -133,6 +133,7 @@ class WebRouterTools:
         env: EnvSources | None = None,
         router_factory: Callable[[], AsyncWebRouter] | None = None,
         routing: McpRouting | None = None,
+        browser_profiles: Mapping[str, str] | None = None,
     ) -> None:
         """
         Args:
@@ -163,6 +164,7 @@ class WebRouterTools:
         self.store = store if store is not None else HandleStore()
         self.research_wait = research_wait
         self.browse_wait = browse_wait
+        self.browser_profiles = MappingProxyType(dict(browser_profiles or {}))
         self.browsers = browsers if browsers is not None else BrowserSessions()
         self.env = env if env is not None else EnvSources()
         self._waits = tool_waits(research_wait, browse_wait)
@@ -180,7 +182,7 @@ class WebRouterTools:
             MCP_TOOL_FETCH_RAW: partial(fetch_raw_tool, self),
             **load_env_entry(self),  # none when the operator turned load_env off
             **{name: functools.partial(handler, self) for name, handler in SESSION_TOOLS.items()},
-            MCP_TOOL_BROWSER_OPEN: self._browser_open,
+            MCP_TOOL_BROWSER_OPEN: partial(open_browser_tool, self),
             MCP_TOOL_BROWSER_GOTO: self._browser_goto,
             MCP_TOOL_BROWSER_SNAPSHOT: self._browser_snapshot,
             MCP_TOOL_BROWSER_CLICK: self._browser_click,
@@ -264,7 +266,10 @@ class WebRouterTools:
         handler = self._handlers.get(name)
         if handler is None:
             raise ValueError(MCP_MSG_UNKNOWN_TOOL.format(name=name, tools=", ".join(self._handlers)))
-        if unknown := sorted(set(arguments) - set(allowed := schema.argument_names(name))):
+        allowed = schema.argument_names(name)
+        if name == MCP_TOOL_BROWSER_OPEN and self.browser_profiles:
+            allowed.append(PROFILE_ALIAS)
+        if unknown := sorted(set(arguments) - set(allowed)):
             names, allowed_text = ", ".join(unknown), ", ".join(allowed) or MCP_NO_ARGUMENTS
             raise ValueError(MCP_MSG_UNKNOWN_ARGUMENTS.format(tool=name, names=names, allowed=allowed_text))
         with self.budget.bound():
@@ -336,7 +341,7 @@ class WebRouterTools:
             # A failed task's detail is the backend's own message, which can quote a session URL.
             shaped, count = redact(shape_waited(progress, record.handle, wait=waited, tool=MCP_TOOL_BROWSE_STATUS))
             if count:
-                shaped["note"] = _noted(shaped.get("note", ""), [redaction_note(count).strip()])
+                shaped["note"] = noted(shaped.get("note", ""), [redaction_note(count).strip()])
             return dict(shaped)
         record.raw = progress.response.raw
         return shape_browse(progress.response, record.handle, budget=result_budget(MCP_TOOL_BROWSE))
@@ -354,28 +359,6 @@ class WebRouterTools:
         self.router = self._router_factory().keeping_vendor_credentials_of(self.router)
         self._tools_changed = True
 
-    async def _browser_open(self, arguments: Mapping[str, Any]) -> dict[str, Any]:
-        kwargs = self.arguments(MCP_TOOL_BROWSER_OPEN, arguments)
-        # Sent unset, and never past the library's own default, so a session a
-        # conversation forgets still ends on the backend's side whatever happens
-        # to this process -- but only to a backend that maps a lifetime, or a
-        # custom one without it would refuse every open.
-        backend = self.router.get_browser_provider(kwargs.get(MCP_ARG_PROVIDER))
-        if "timeout" in type(backend).supported_parameters:
-            kwargs.setdefault("timeout", MCP_BROWSER_SESSION_TIMEOUT_LIMIT)
-        lowered: list[str] = []
-        for name in ("timeout", "idle_timeout"):
-            _lower(kwargs, name, MCP_BROWSER_SESSION_TIMEOUT_LIMIT, lowered)
-        require_playwright()
-        with browser_charged(self.router, kwargs):
-            session_id = await self.browsers.open(lambda: self.router.open_browser(**kwargs))
-        return {
-            MCP_ARG_SESSION_ID: session_id,
-            "provider": self.browsers.provider_of(session_id),
-            "state": "open",
-            "note": _noted(MCP_MSG_BROWSER_OPENED.format(idle=self.browsers.idle_timeout), lowered),
-        }
-
     async def _browser_goto(self, arguments: Mapping[str, Any]) -> dict[str, Any]:
         session_id, kwargs, lowered = self._session_kwargs(MCP_TOOL_BROWSER_GOTO, arguments)
         self.browsers.check_url(session_id, MCP_TOOL_BROWSER_GOTO, str(kwargs["url"]))
@@ -385,7 +368,7 @@ class WebRouterTools:
     async def _browser_snapshot(self, arguments: Mapping[str, Any]) -> ToolOutput:
         session_id, kwargs, lowered = self._session_kwargs(MCP_TOOL_BROWSER_SNAPSHOT, arguments)
         kwargs.setdefault(MCP_ARG_MAX_CHARS, MCP_BROWSER_SNAPSHOT_MAX_CHARS)
-        _lower(kwargs, MCP_ARG_MAX_CHARS, MCP_BROWSER_SNAPSHOT_MAX_CHARS_LIMIT, lowered)
+        lower(kwargs, MCP_ARG_MAX_CHARS, MCP_BROWSER_SNAPSHOT_MAX_CHARS_LIMIT, lowered)
         snapshot = await self.browsers.run(
             session_id, MCP_TOOL_BROWSER_SNAPSHOT, lambda handle: handle.snapshot(**kwargs)
         )
@@ -451,7 +434,7 @@ class WebRouterTools:
         kwargs = self.arguments(tool, arguments)
         lowered: list[str] = []
         # An action holds its session's lock, and a held session is never reaped.
-        _lower(kwargs, "timeout", MCP_BROWSER_ACTION_TIMEOUT_LIMIT, lowered)
+        lower(kwargs, "timeout", MCP_BROWSER_ACTION_TIMEOUT_LIMIT, lowered)
         return str(kwargs.pop(MCP_ARG_SESSION_ID)), kwargs, lowered
 
     def _page_state(self, session_id: str, state: PageState, lowered: list[str]) -> dict[str, Any]:
@@ -467,7 +450,7 @@ class WebRouterTools:
         own = {name: value for name, value in payload.items() if name == MCP_ARG_SESSION_ID}
         scrubbed, count = self.browsers.scrub({name: value for name, value in payload.items() if name not in own})
         cleaned = {**own, **scrubbed}
-        note = _noted(redaction_note(count + already).strip(), lowered or [])
+        note = noted(redaction_note(count + already).strip(), lowered or [])
         if note:
             cleaned["note"] = f"{cleaned['note']} {note}" if cleaned.get("note") else note
         return dict(cleaned)
@@ -536,21 +519,12 @@ class WebRouterTools:
             schema.narrow(tool, properties, serving)
         if providers:
             properties[MCP_ARG_PROVIDER] = {"type": "string", "enum": providers}  # explained once, in the instructions
+        if tool == MCP_TOOL_BROWSER_OPEN and self.browser_profiles:
+            properties[PROFILE_ALIAS] = {
+                "type": "string",
+                "enum": sorted(self.browser_profiles),
+                "description": MSG_PROFILE_ALIAS_DESCRIPTION,
+            }
         # A required `provider` is listed only when there is one to offer; with none the tool is dead anyway.
         required = [name for name in MCP_TOOL_REQUIRED[tool] if name in properties]
         return {"type": "object", "properties": properties, "required": required, "additionalProperties": False}
-
-
-def _lower(kwargs: dict[str, Any], name: str, limit: float, lowered: list[str]) -> None:
-    """Lower ``kwargs[name]`` to ``limit`` when it is a number past it, and say so in ``lowered``.
-
-    Anything that is not a number is left for the library's validation to refuse.
-    """
-    value = kwargs.get(name)
-    if isinstance(value, (int, float)) and not isinstance(value, bool) and value > limit:
-        kwargs[name] = type(value)(limit)
-        lowered.append(MCP_MSG_BROWSER_LOWERED.format(name=name, value=value, limit=limit))
-
-
-def _noted(note: str, lowered: list[str]) -> str:
-    return " ".join(part for part in (note, *lowered) if part)
