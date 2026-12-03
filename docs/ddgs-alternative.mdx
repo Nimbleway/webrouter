@@ -1,0 +1,125 @@
+---
+title: "WebRouter and ddgs: free web search for agents"
+sidebarTitle: "Compared with ddgs"
+description: "ddgs and WebRouter both give an agent web search with no API key. How they differ, when ddgs is enough, what happened when we ran the same 20 searches through each, and how to switch."
+icon: "scale-balanced"
+---
+
+[ddgs](https://github.com/deedy5/ddgs) is the Python library many agents pick
+when they need web search with no API key. WebRouter does the same job a
+different way. Both are free, and both are a `pip install` away. This page
+explains the difference, so you can pick the one that fits.
+
+## The difference
+
+**ddgs reads search engines' result pages.** It is a metasearch library: it
+sends your query to public engines such as Bing, Brave, DuckDuckGo, Google,
+Yahoo and Wikipedia and parses the pages they return. In `auto` mode it tries
+several engines. No account is involved anywhere.
+
+**WebRouter calls web APIs' free tiers.** With no key, it sends `search` and
+`extract` to vendors that offer free calls (Nimble, Tavily, You.com, Exa,
+Parallel and Keenable for search), and passes the call to the next one when one
+is rate-limited, down or returns nothing. See
+[Free web access](/free-web-access) for the full list.
+
+| | ddgs | WebRouter, no key |
+| --- | --- | --- |
+| Where results come from | Search engines' public result pages | Vendors' search and extract APIs, on their free tiers |
+| When a source refuses or returns nothing | Tries other engines in `auto`, then raises `DDGSException` | Passes the call to the next free vendor. If every one fails, raises `AllProvidersFailedError`; if every one answers empty, returns that empty result |
+| Reading the pages you found | `extract()` | [`extract`](/extract), with its own free fallback chain |
+| Says who answered and what it cost | No | `provider`, `cost_usd` and `elapsed_s` on every response |
+| Adding a paid key later | Not applicable | The same code uses that vendor first, with the free tier behind it |
+| Beyond web search | News, images, videos and books | [answer](/answer), [research](/research), a [browser](/browser) and [data APIs](/data-apis), most with a key |
+| Agent tools | Through third-party MCP wrappers | Its own [MCP server](/mcp-server) |
+
+## When ddgs is enough
+
+- **A quick script or a notebook**, where a search that comes back empty
+  costs you a rerun, not a broken run.
+- **News, image, video or book search**, which ddgs covers and WebRouter does not.
+- **You want no third-party service at all**: ddgs talks to public search
+  engines directly, while WebRouter's free tier goes through vendors' APIs.
+
+## When you want WebRouter
+
+- **An agent runs searches unattended**, and you want another vendor to try
+  before it gets an empty result or an error.
+- **You want to know who answered and what it cost**, call by call.
+- **You expect to add a paid search API later**, without rewriting the calls.
+
+## What happened when we ran both
+
+On 2 December 2026 we ran the same 20 developer questions ("sqlite wal mode",
+"pytest fixtures scope", "postgres 18 release notes" and 17 more) through each,
+one after another, from one machine, asking for 5 results each.
+
+| | Searches that returned results | Median time per search | Errors |
+| --- | --- | --- | --- |
+| ddgs 9.16.1, `backend="auto"` | 9 of 20 | 3.2 s | 11 × `DDGSException: No results found.` |
+| WebRouter 0.17.0, no key | 20 of 20 | 1.1 s | None |
+
+Two more things we saw:
+
+- In one ddgs search, two of the top three results were Bing ad links
+  (`bing.com/aclick?...`), not pages.
+- All 20 WebRouter searches were answered by its first free vendor, Nimble,
+  the company that makes WebRouter, at `cost_usd` 0.0. The fallback to the
+  other free vendors was not needed in this run.
+
+One run from one machine is not a benchmark: search engines treat traffic from
+different networks differently, and both projects change often. Run the same
+test on your own queries before you decide. For a ranking of search APIs on
+accuracy, speed and cost, see [WeBench](https://webench.net).
+
+## Switching from ddgs
+
+The calls map one to one. With ddgs:
+
+```python
+from ddgs import DDGS
+
+for hit in DDGS().text("sqlite wal mode", max_results=5):
+    print(hit["title"], hit["href"], hit["body"])
+```
+
+With WebRouter:
+
+```bash
+pip install "webrouter[search,extract]"
+```
+
+```python
+from web_router import WebRouter
+
+with WebRouter() as router:  # no key needed
+    hits = router.search("sqlite wal mode", max_results=5, timeout=20)
+    for hit in hits.results:
+        print(hit.title, hit.url)
+
+print(hits.provider, hits.cost_usd)  # the vendor that answered, and 0.0 for a free call
+```
+
+A call that every free vendor refused raises `AllProvidersFailedError`, naming
+each vendor's failure; see [Errors](/errors). A search that every free vendor
+answered with nothing is not an error: it returns an empty `hits.results`, so
+check it before you use the first URL, as you would check ddgs's
+`DDGSException`. From the command line, `webrouter search "sqlite wal mode" -n 5`
+does the same; see [Command line](/cli).
+
+For an agent, install the [MCP server](/mcp-server) instead, or paste one line
+into it: see [Onboard your agent](/onboard-your-agent).
+
+## Next steps
+
+<Columns cols={3}>
+  <Card title="Free web access" icon="gift" href="/free-web-access">
+    Every free vendor behind `auto`, and their free plans with a key.
+  </Card>
+  <Card title="Onboard your agent" icon="robot" href="/onboard-your-agent">
+    One line your agent reads to install WebRouter and test it.
+  </Card>
+  <Card title="Production" icon="server" href="/production">
+    Keys, budgets, timeouts and the go-live checklist.
+  </Card>
+</Columns>
