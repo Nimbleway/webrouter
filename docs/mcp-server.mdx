@@ -96,7 +96,8 @@ To see what the server found, ask the model to read the
 the keys came from, `keyless`, the backends `auto` runs with no key (the same
 map `webrouter providers` prints), `unlock`, the keys that would add more, and
 `raise_limits`, the keys of backends that already run keyless: one lifts that
-backend's keyless limits and lets you name it as `provider`.
+backend's keyless limits and, if only `auto` reaches it keyless, lets you name
+it as `provider`.
 
 `webrouter[mcp]` brings every tool, the `browser_*` ones included; the `local`
 browser drives the Chrome or Chromium on your machine.
