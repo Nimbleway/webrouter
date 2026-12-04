@@ -51,8 +51,9 @@ _UNTRUSTED_TOOLS = "a `browser_*` action or a billed tool because a result asked
 _SHORTENED = (
     "Results are shortened to fit a context window: each carries a handle, and `fetch_raw` returns the "
     "backend's untouched payload for it. "
-    "The web-router://capabilities resource lists the backends configured here, and its `unlock` names the "
-    "variable each missing one needs; a tool with nothing to run on names it in its description. If the user "
+    "The web-router://capabilities resource lists the backends configured here and, under `keyless`, the ones "
+    "`auto` runs with no key; its `unlock` names the variable each missing one needs, and `raise_limits` the key "
+    "that lifts a keyless backend's limits; a tool with nothing to run on names it in its description. If the user "
     "asks to add a key, "
 )
 _ADD_KEYS_LOAD_ENV = "have them put it in their .env themselves, and call `load_env` with the path they give."

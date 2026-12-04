@@ -47,7 +47,7 @@ from web_router.registry import (
     get_research_provider_class,
 )
 from web_router.registry_answer import get_answer_provider_class
-from web_router.registry_methods import CONFIGURED_BY_METHOD, configured_by_method
+from web_router.registry_methods import CONFIGURED_BY_METHOD, KEYLESS_BY_METHOD, configured_by_method
 from web_router.types import (
     BROWSE_PARAMETERS,
     BROWSER_PARAMETERS,
@@ -160,18 +160,35 @@ def configured() -> dict[str, list[str]]:
 
 
 def unlock() -> dict[str, dict[str, list[str]]]:
-    """Per method, the backends no key has reached yet and the variables that would add each -- names only."""
-    unlock: dict[str, dict[str, list[str]]] = {}
+    """Per method, the backends no key has reached yet and the variables that would add each -- names only.
+
+    A backend ``auto`` already runs keyless is left out: its key adds no backend, see :func:`raise_limits`.
+    """
+    return _missing_keys(keyless=False)
+
+
+def raise_limits() -> dict[str, dict[str, list[str]]]:
+    """Per method, the backends ``auto`` runs keyless whose key is not set, and the variables that would set it.
+
+    The key lifts the keyless tier's limits and lets the caller name the backend as ``provider``.
+    """
+    return _missing_keys(keyless=True)
+
+
+def _missing_keys(*, keyless: bool) -> dict[str, dict[str, list[str]]]:
+    """Per method, each backend with no key here, split by whether ``auto`` runs it keyless."""
+    found: dict[str, dict[str, list[str]]] = {}
     for method in EACH_METHOD:
         configured = set(method.configured())
+        free = set(KEYLESS_BY_METHOD.get(method.key, ()))
         missing = {
             provider: [name for name in env_names(env) if not os.environ.get(name)]
             for provider, env in method.env.items()
-            if env and provider not in configured
+            if env and provider not in configured and (provider in free) == keyless
         }
         if missing:
-            unlock[method.key] = missing
-    return unlock
+            found[method.key] = missing
+    return found
 
 
 def keyed(method: Method) -> list[str]:

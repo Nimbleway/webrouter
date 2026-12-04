@@ -93,7 +93,10 @@ which provider answered.
 
 To see what the server found, ask the model to read the
 `web-router://capabilities` resource: the backends configured per method, where
-the keys came from, and `unlock`, the keys that would add more.
+the keys came from, `keyless`, the backends `auto` runs with no key (the same
+map `webrouter providers` prints), `unlock`, the keys that would add more, and
+`raise_limits`, the keys of backends that already run keyless: one lifts that
+backend's keyless limits and lets you name it as `provider`.
 
 `webrouter[mcp]` brings every tool, the `browser_*` ones included; the `local`
 browser drives the Chrome or Chromium on your machine.
@@ -885,7 +888,8 @@ the configured answer backends in ranked order. A tool with nothing to run on
 is not listed at all -- research, browse, `answer` and the live data tools
 until a key for one of their backends is set -- and a call to one names the
 variable that would add it. The capabilities resource's `unlock` lists them
-either way. A tool `WEB_ROUTER_MCP_TOOLS` names is listed regardless, and its
+either way; a backend `auto` already runs keyless, such as `nimble` for search,
+is under `raise_limits` instead. A tool `WEB_ROUTER_MCP_TOOLS` names is listed regardless, and its
 description says nothing is configured.
 
 The resource `web-router://capabilities` carries the same lists as JSON, plus `browse` and `browser`

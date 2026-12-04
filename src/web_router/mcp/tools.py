@@ -111,6 +111,7 @@ from web_router.mcp.shaping import (
 )
 from web_router.mcp.urls import ascreen
 from web_router.providers.base import BrowseJob, ResearchJob
+from web_router.registry_methods import keyless_by_method
 from web_router.types import (
     ExtractResponse,
 )
@@ -232,7 +233,9 @@ class WebRouterTools:
             **methods.configured(),
             "default_provider": self.router.default_provider,
             "env": env,
+            "keyless": keyless_by_method(),
             "unlock": methods.unlock(),
+            "raise_limits": methods.raise_limits(),
             "tools": profile_report.report(self._every, self.served),
             "routing": self.capabilities_routing(),
         }
