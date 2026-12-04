@@ -135,7 +135,9 @@ Beside the ladder:
   over cost, never by default.
 - When a method has nothing to run on, its tool description and the
   capabilities resource's `unlock` name the variable that would add a backend.
-  If the user wants to add one, they put it in their `.env` themselves; then
+  Its `keyless` lists what `auto` runs with no key; a backend there needs no
+  key, and `raise_limits` names the one that would lift its limits.
+  If the user wants to add a key, they put it in their `.env` themselves; then
   call `load_env` with the path they give. Never ask for a key in the
   conversation.
 

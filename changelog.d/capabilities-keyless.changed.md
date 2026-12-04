@@ -1,0 +1,1 @@
+The MCP `web-router://capabilities` resource now lists, under `keyless`, the backends `auto` runs with no key, as `webrouter providers` does. A backend that already runs keyless, such as `nimble` for search and extract, moves from `unlock` to a new `raise_limits` map, beside Jina's optional key: its key lifts the keyless limits.

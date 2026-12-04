@@ -105,7 +105,9 @@ Cost discipline:
   it only when the user asked for speed over cost.
 - When a method has nothing to run on, its tool description and the
   web-router://capabilities resource's unlock name the variable that would add
-  a backend. If the user wants to add one, they put it in their .env; then call
+  a backend. Its keyless lists what auto runs with no key; a backend there
+  needs none, and raise_limits names the key that would lift its limits.
+  If the user wants to add a key, they put it in their .env; then call
   load_env with the path they give. Never ask for a key in the conversation.
 
 When a call is refused:
