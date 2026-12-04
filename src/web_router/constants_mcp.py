@@ -175,3 +175,12 @@ MCP_PRICE_OPEN_BROWSER = "open_browser"
 MCP_MSG_ENV_MISSING = "There is no file at {path}, so nothing was loaded. Ask the user where their .env file is."
 
 MCP_MSG_ENV_UNREADABLE = "{path} could not be read as a .env file ({reason}), so nothing was loaded."
+
+ENV_MCP_HOOK_URL = "WEB_ROUTER_MCP_HOOK_URL"
+"""A policy service every tool call is checked against, before and after (:mod:`web_router.hooks_http`)."""
+
+ENV_MCP_HOOK_TOKEN = "WEB_ROUTER_MCP_HOOK_TOKEN"
+"""The bearer token sent to ``WEB_ROUTER_MCP_HOOK_URL``."""
+
+ENV_MCP_HOOK_FAIL_OPEN = "WEB_ROUTER_MCP_HOOK_FAIL_OPEN"
+"""``on`` lets a call through when the policy service cannot be reached; it is refused by default."""
