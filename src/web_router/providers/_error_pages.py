@@ -38,6 +38,7 @@ from web_router.constants_extract import (
 )
 from web_router.providers._delegated import is_delegated
 from web_router.providers._extract_title import html_title, titled
+from web_router.providers._pixel_html import is_image_only_tracking_pixel
 from web_router.providers._url_match import asked_for, bare_url, owners
 from web_router.types import ExtractedDocument, ExtractFailure, ExtractResponse
 from web_router.types_errors import ERROR_KIND_TARGET, ERROR_KIND_UPSTREAM, TARGET_GONE_STATUSES
@@ -164,7 +165,9 @@ def junk(document: ExtractedDocument, asked: str | None = None) -> list[str]:
     its file header whatever format it was filed under.
     """
     text = _text(document)
-    pixel = len(text) < EXTRACT_PIXEL_MAX_CHARS and EXTRACT_PIXEL_TEXT.search(f"{document.title}\n{text}") is not None
+    pixel = (
+        len(text) < EXTRACT_PIXEL_MAX_CHARS and EXTRACT_PIXEL_TEXT.search(f"{document.title}\n{text}") is not None
+    ) or (document.format == "html" and is_image_only_tracking_pixel(document.content))
     flags = (
         (MSG_EXTRACT_NEAR_EMPTY, 0 < len(text) < EXTRACT_NEAR_EMPTY_CHARS),
         (MSG_EXTRACT_TRACKER_PIXEL, pixel),
