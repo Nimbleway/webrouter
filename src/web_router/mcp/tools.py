@@ -82,7 +82,7 @@ from web_router.constants_mcp_context import MCP_OUTPUT_SCHEMAS
 from web_router.constants_mcp_hints import MCP_TOOL_HINTS
 from web_router.constants_mcp_profiles import MSG_PROFILE_ALIAS_DESCRIPTION, PROFILE_ALIAS
 from web_router.exceptions import BrowseTimeoutError, ResearchTimeoutError
-from web_router.mcp import allowlist, methods, profile_report, schema
+from web_router.mcp import allowlist, key_maps, methods, profile_report, schema
 from web_router.mcp.answer_tool import answer_tool
 from web_router.mcp.browser_open import lower, noted, open_browser_tool
 from web_router.mcp.browsers import BrowserSessions, check_target, playwright_installed
@@ -111,7 +111,6 @@ from web_router.mcp.shaping import (
 )
 from web_router.mcp.urls import ascreen
 from web_router.providers.base import BrowseJob, ResearchJob
-from web_router.registry_methods import keyless_by_method
 from web_router.types import (
     ExtractResponse,
 )
@@ -233,9 +232,7 @@ class WebRouterTools:
             **methods.configured(),
             "default_provider": self.router.default_provider,
             "env": env,
-            "keyless": keyless_by_method(),
-            "unlock": methods.unlock(),
-            "raise_limits": methods.raise_limits(),
+            **key_maps.key_maps(),
             "tools": profile_report.report(self._every, self.served),
             "routing": self.capabilities_routing(),
         }

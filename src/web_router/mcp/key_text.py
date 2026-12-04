@@ -31,6 +31,7 @@ from web_router.constants_mcp_instructions import (
 )
 from web_router.mcp import methods
 from web_router.mcp.env_policy import switch
+from web_router.mcp.key_maps import unlock
 
 
 def load_env_served() -> bool:
@@ -51,11 +52,11 @@ def server_instructions(
 
 def hidden_tools_hint(hidden: Collection[str]) -> str:
     """Name only missing-key tools, using the capabilities resource's unlock data."""
-    unlock = methods.unlock()
+    missing = unlock()
     entries = []
     for tool in sorted(hidden):
-        if (method := methods.METHODS.get(tool)) is not None and not methods.usable(method) and method.key in unlock:
-            variables = sorted({name for names in unlock[method.key].values() for name in names})
+        if (method := methods.METHODS.get(tool)) is not None and not methods.usable(method) and method.key in missing:
+            variables = sorted({name for names in missing[method.key].values() for name in names})
             entries.append(MCP_MSG_HIDDEN_TOOL_ENTRY.format(tool=tool, variables=", ".join(variables)))
     if not entries:
         return ""
