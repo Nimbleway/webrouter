@@ -1,0 +1,77 @@
+---
+title: "Call hooks"
+description: "Refuse a call, or filter what comes back, with your own code: audit and custom policy the model cannot override."
+icon: "shield-check"
+---
+
+A hook sees a call before a backend is sent anything, and its response after.
+It can refuse the call, refuse the response, or hand back the response with
+results removed. Use it for rules the model cannot override: an audit of what
+was fetched, an organization's policy, a filter on what comes back. Experimental.
+
+```python
+from web_router import HookRefusedError, WebRouter
+
+class AuditAndRefuse:
+    def before_call(self, call):
+        log.info("web call", tool=call.tool, query=call.query, urls=call.urls)
+        if any("pastebin.com" in url for url in call.urls):
+            raise HookRefusedError("pastebin.com is not allowed here")
+
+    def after_call(self, call, response):
+        if call.tool == "search":
+            kept = [r for r in response.results if "pastebin.com" not in r.url]
+            return response.model_copy(update={"results": kept})
+        return None  # keep the response as it is
+
+router = WebRouter(hooks=[AuditAndRefuse()])
+```
+
+- `before_call(call)` runs once the request is ready to send: after a router
+  or a budget set its options, so a URL a router added is shown too, and
+  before any backend is called. `call.tool` names the method, `call.query`
+  the text it sends and `call.urls` the URLs it will fetch or open. Raise
+  `HookRefusedError` to refuse.
+- `after_call(call, response)` runs on the backend's response. Return a
+  response of the same type to replace it, or `None` to keep it. Raise
+  `HookRefusedError` to refuse. A refused response is still written to the
+  [spend log](/budgets): the backend ran and billed.
+- Hooks run in list order, and each `after_call` sees what the one before it
+  returned. A refusal names the hook (its `name` attribute, else its class).
+- Time a hook takes counts against the call's `timeout` or `time_limit_s`.
+- On `AsyncWebRouter` a hook's methods may be coroutines. On `WebRouter` a
+  coroutine hook is a `ConfigurationError`.
+
+## What a hook sees
+
+| Hooked | When |
+| --- | --- |
+| `search`, `extract`, `answer`, `research`, `browse` | every call, on every router |
+| `run()` | the method the plan runs |
+| `submit_research()`, `submit_browse()` | `before_call` before the job starts; `after_call` when its answer is first seen, from `status()` or `result()` |
+
+A submitted job's answer is first seen inside a poll, where nothing can await,
+so its `after_call` must be a plain function; `AsyncWebRouter` refuses a
+coroutine one before the job starts. A backend that answers inside the request
+that starts the job is checked there, and a refusal raises from `submit_*`.
+
+Not hooked:
+
+- `search(..., data_apis_only=True)`: it matches the local data API catalog and calls no web backend.
+- `live_data()` and `call_data_api()`: a vendor's own API, called directly.
+- `open_browser()`: a session you drive yourself.
+  [Where the browser may go](/mcp-server#where-the-browser-may-go) applies there.
+
+## Hooks and `before_attempt`
+
+`auto` already has an internal per-backend hook, `before_attempt`
+(`web_router.routing.attempts`). Routers and budgets use it to decide which
+member of a chain to try next. It is not a caller's API and cannot see or
+change a response. A call hook is the caller's: it runs once per call, around
+whichever backends `auto` tries, and decides whether the call happens at all
+and what comes back.
+
+## Site allow and block lists
+
+For a plain list of sites, `url_policy` is the place being extended for that.
+Hooks are for audit and logic of your own.

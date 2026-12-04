@@ -1,0 +1,1 @@
+Call hooks: `WebRouter(hooks=[...])` runs your code before every search, extract, answer, research and browse call -- including `run()` and submitted jobs -- and on its response, to refuse it or filter what comes back. Experimental.
