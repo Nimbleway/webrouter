@@ -1,0 +1,1 @@
+Starting the MCP server (`web-router-mcp` or `webrouter mcp`) without its `mcp` extra now also prints the `uvx --python ">=3.11" --from "webrouter[mcp]" web-router-mcp` command that runs it with no install, with the flags you gave (`--transport http` and the rest), beside the `pip install "webrouter[mcp]"` line.

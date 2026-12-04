@@ -19,6 +19,10 @@ for, and `search`/`extract` work with no key at all. Read the
 `web-router://capabilities` resource once to learn what is configured before
 planning around a paid method.
 
+Server not connected yet? It needs no clone and no key:
+`claude mcp add --scope user web-router -- uvx --python ">=3.11" --from "webrouter[mcp]" web-router-mcp`,
+then start a new session. Other clients, keys and HTTP: [the MCP server guide](https://docs.webrouter.net/mcp-server).
+
 Calling the Python library instead? The methods match, under these names:
 
 | MCP tool | Python |
