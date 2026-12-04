@@ -29,7 +29,7 @@ from web_router.constants_mcp_http import (
     MCP_TRANSPORT_STDIO,
     MCP_TRANSPORTS,
 )
-from web_router.constants_providers import MSG_EXTRA_MISSING
+from web_router.constants_providers import MSG_MCP_EXTRA_MISSING
 from web_router.exceptions import ConfigurationError
 
 # The console script's own name; ``webrouter mcp`` passes its name instead.
@@ -86,7 +86,7 @@ def serve(argv: Sequence[str] | None = None, prog: str = _PROG) -> None:
         if top not in _MCP_EXTRA_MODULES:
             raise
         raise McpExtraMissingError(
-            MSG_EXTRA_MISSING.format(what="The MCP server", module=top, extra=EXTRA_MCP)
+            MSG_MCP_EXTRA_MISSING.format(what="The MCP server", module=top, extra=EXTRA_MCP)
         ) from None
     if args.transport == MCP_TRANSPORT_HTTP:
         serve_http(args.host or MCP_HTTP_DEFAULT_HOST, MCP_HTTP_DEFAULT_PORT if args.port is None else args.port)

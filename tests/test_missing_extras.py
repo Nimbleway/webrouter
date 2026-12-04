@@ -16,6 +16,7 @@ import pytest
 from web_router import mcp_cli
 from web_router.cli import run
 from web_router.constants_cli import EXIT_CONFIG
+from web_router.constants_providers import MCP_UVX_COMMAND
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -41,7 +42,9 @@ def test_the_mcp_command_without_its_extra_prints_the_install_line(
         mcp_cli.main([])
 
     assert exited.value.code == 1
-    assert 'pip install "webrouter[mcp]"' in capsys.readouterr().err
+    err = capsys.readouterr().err
+    assert 'pip install "webrouter[mcp]"' in err
+    assert MCP_UVX_COMMAND in err
 
 
 def test_webrouter_mcp_without_its_extra_is_the_cli_setup_error(
@@ -56,6 +59,7 @@ def test_webrouter_mcp_without_its_extra_is_the_cli_setup_error(
     error = json.loads(err)["error"]
     assert error["type"] == "McpExtraMissingError"
     assert 'pip install "webrouter[mcp]"' in error["message"]
+    assert MCP_UVX_COMMAND in error["message"]
 
 
 def test_an_unrelated_missing_module_is_not_reported_as_the_extra(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -105,3 +109,7 @@ def test_the_keyless_chains_need_no_extra(monkeypatch: pytest.MonkeyPatch) -> No
         assert get_provider_class(name)
     for name, _ in AUTO_EXTRACT_KEYLESS:
         assert get_extract_provider_class(name)
+
+
+def test_the_uvx_command_in_the_message_is_the_one_the_mcp_docs_register() -> None:
+    assert MCP_UVX_COMMAND in (ROOT / "docs" / "mcp-server.mdx").read_text(encoding="utf-8")
