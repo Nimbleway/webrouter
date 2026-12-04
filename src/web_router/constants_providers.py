@@ -16,5 +16,5 @@ HTTPX_MODULE = "httpx"
 MCP_UVX_COMMAND = 'uvx --python ">=3.11" --from "webrouter[mcp]" web-router-mcp'
 """The command the MCP docs register with a client: it fetches the server with its extra, nothing to install."""
 
-MSG_MCP_EXTRA_MISSING = MSG_EXTRA_MISSING + " Or run the server without installing it: " + MCP_UVX_COMMAND
-"""The MCP server's missing extra: the install line, then the ``uvx`` command every MCP client config uses."""
+MSG_MCP_EXTRA_MISSING = MSG_EXTRA_MISSING + " Or run the server without installing it: {command}"
+"""The MCP server's missing extra: the install line, then ``MCP_UVX_COMMAND`` with the flags the caller gave."""

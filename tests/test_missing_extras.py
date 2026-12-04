@@ -62,6 +62,17 @@ def test_webrouter_mcp_without_its_extra_is_the_cli_setup_error(
     assert MCP_UVX_COMMAND in error["message"]
 
 
+def test_the_uvx_line_keeps_the_callers_http_flags(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Someone serving HTTP is not sent to a command that would serve stdio instead."""
+    monkeypatch.setattr(builtins, "__import__", _failing_import("web_router.mcp.http_transport", "uvicorn"))
+
+    assert run(["mcp", "--transport", "http", "--port", "8080"]) == EXIT_CONFIG
+    message = json.loads(capsys.readouterr().err)["error"]["message"]
+    assert message.endswith(f"{MCP_UVX_COMMAND} --transport http --port 8080")
+
+
 def test_an_unrelated_missing_module_is_not_reported_as_the_extra(monkeypatch: pytest.MonkeyPatch) -> None:
     """A bug inside the server must surface as itself, not as an install hint."""
     monkeypatch.setattr(builtins, "__import__", _failing_import("web_router.mcp.server", "no_such_module"))
