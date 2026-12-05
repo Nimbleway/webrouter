@@ -5,7 +5,7 @@ from __future__ import annotations
 import httpx
 import pytest
 
-from tests.mcp.http_helpers import initialize
+from tests.mcp.http_helpers import ACCEPT, INITIALIZE, initialize
 from web_router.constants_mcp_http import ENV_MCP_ALLOWED_ORIGINS, ENV_MCP_TOKEN, MCP_HTTP_PATH
 from web_router.exceptions import ConfigurationError
 from web_router.mcp.http_origins import parse_origins
@@ -122,3 +122,35 @@ async def test_with_a_token_the_preflight_is_answered_and_the_request_still_need
     assert answered.headers["access-control-allow-origin"] == FIREFOX
     assert with_token.status_code == 200
     assert without.status_code == 401
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "https://alice:hunter2@app.example",
+        "chrome-extension://*, https://bob:pw@x.example",
+        "https://alice:hunter2\uff20app.example",  # a fullwidth at sign, which urlsplit refuses
+    ],
+)
+def test_a_refused_entry_with_a_password_is_not_echoed(value: str) -> None:
+    with pytest.raises(ConfigurationError, match=ENV_MCP_ALLOWED_ORIGINS) as refused:
+        parse_origins(value)
+
+    assert "hunter2" not in str(refused.value)
+    assert "pw@" not in str(refused.value)
+
+
+async def test_the_first_origin_is_the_one_judged(tools: WebRouterTools) -> None:
+    """With two ``Origin`` headers the SDK reads the first, so the allow-list must judge that one too."""
+    app = build_app(tools, HttpSettings.resolve("127.0.0.1", 8000, None, CHROME))
+    served = app
+    while not hasattr(served, "router"):
+        served = served.app  # type: ignore[attr-defined]
+    headers = [*ACCEPT.items(), ("Origin", "https://attacker.example"), ("Origin", CHROME)]
+
+    async with served.router.lifespan_context(served):  # type: ignore[attr-defined]
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://127.0.0.1:8000") as client:
+            response = await client.post(MCP_HTTP_PATH, headers=headers, json=INITIALIZE)
+
+    assert response.status_code == 403

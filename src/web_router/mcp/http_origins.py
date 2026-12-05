@@ -25,6 +25,8 @@ from web_router.constants_mcp_http import (
     MCP_HTTP_ORIGIN_WILDCARD,
     MCP_HTTP_WILDCARD_SCHEMES,
     MCP_MSG_HTTP_BAD_ORIGIN,
+    MCP_MSG_HTTP_ORIGIN_USERINFO,
+    MCP_MSG_HTTP_UNPARSABLE_ORIGIN,
     MCP_MSG_HTTP_WILD_ORIGIN,
 )
 from web_router.exceptions import ConfigurationError
@@ -40,12 +42,14 @@ def parse_origins(value: str | None) -> tuple[str, ...]:
 
 
 def _origin(entry: str) -> str:
+    if "@" in entry:  # an origin has no '@'; one may be a user and password, so refuse it without echoing it
+        raise ConfigurationError(MCP_MSG_HTTP_ORIGIN_USERINFO.format(env=ENV_MCP_ALLOWED_ORIGINS))
     origin = entry.strip().lower().rstrip("/")
     try:
         parts = urlsplit(origin)
         parts.port  # noqa: B018 -- read only to raise on a port that is not a number in range
     except ValueError:
-        raise ConfigurationError(MCP_MSG_HTTP_BAD_ORIGIN.format(env=ENV_MCP_ALLOWED_ORIGINS, value=entry)) from None
+        raise ConfigurationError(MCP_MSG_HTTP_UNPARSABLE_ORIGIN.format(env=ENV_MCP_ALLOWED_ORIGINS)) from None
     if MCP_HTTP_ORIGIN_WILDCARD in origin and not (
         parts.netloc == MCP_HTTP_ORIGIN_WILDCARD and parts.scheme in MCP_HTTP_WILDCARD_SCHEMES
     ):
@@ -53,7 +57,7 @@ def _origin(entry: str) -> str:
         raise ConfigurationError(
             MCP_MSG_HTTP_WILD_ORIGIN.format(env=ENV_MCP_ALLOWED_ORIGINS, schemes=schemes, value=entry)
         )
-    if not (parts.scheme and parts.netloc) or parts.path or parts.query or parts.fragment or "@" in parts.netloc:
+    if not (parts.scheme and parts.netloc) or parts.path or parts.query or parts.fragment:
         raise ConfigurationError(MCP_MSG_HTTP_BAD_ORIGIN.format(env=ENV_MCP_ALLOWED_ORIGINS, value=entry))
     return origin
 

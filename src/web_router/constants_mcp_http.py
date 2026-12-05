@@ -49,6 +49,14 @@ MCP_MSG_HTTP_NEEDS_TOKEN = (
     "Only 127.0.0.1, ::1 and localhost, written exactly so, may run without one."
 )
 
+MCP_MSG_HTTP_ORIGIN_USERINFO = (
+    "{env} takes origins, which carry no user name or password; the entry with an '@' is not shown here."
+)
+
+MCP_MSG_HTTP_UNPARSABLE_ORIGIN = (
+    "{env} holds an entry that does not parse as a URL; it is not shown here, in case it carries a secret."
+)
+
 MCP_MSG_HTTP_BAD_ORIGIN = (
     "{env} takes origins such as chrome-extension://<id> or https://app.example, comma-separated, not {value!r}."
 )
