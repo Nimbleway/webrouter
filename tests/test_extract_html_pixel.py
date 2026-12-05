@@ -82,6 +82,8 @@ def test_html_image_only_tracking_pixel_receives_tracking_pixel_warning(html_bod
         '<html><body><img width="800" height="1" style="width:1 px"></body></html>',
         '<html><body><img src="/photo.jpg" style="width:1;height:1"></body></html>',
         '<html><body><img width="1" height="1" style="width:auto"></body></html>',
+        '<html><body><img width="1" height="1" style="width:50%"></body></html>',
+        '<html><body><img width="1" height="1" style="width:2em"></body></html>',
         '<html><body><img src="/banner.jpg" width="100%" height="1"></body></html>',
         '<html><body><img src="/logo.png" alt="Transparent image of our company logo"></body></html>',
         '<html><body><img src="/logo.png" alt="Transparent image"></body></html>',
