@@ -41,6 +41,9 @@ HTML_PIXEL_CSS_KEYWORDS: Final = frozenset(
 )
 """Valid CSS sizing keywords for ``width`` and ``height`` that override an HTML dimension attribute."""
 
+HTML_PIXEL_MIN_NEUTRAL_KEYWORDS: Final = frozenset({"auto", "initial", "revert", "revert-layer", "unset"})
+"""CSS keywords on ``min-width`` / ``min-height`` that reset the floor without enlarging a 1x1 image."""
+
 EXTRACT_PIXEL_CSS_IMPORTANT: Final = re.compile(r"\s*!\s*important\s*$", re.IGNORECASE)
 """A trailing CSS ``!important`` qualifier on an inline ``<img>`` declaration."""
 
@@ -60,6 +63,9 @@ EXTRACT_PIXEL_IMG_LABEL: Final = re.compile(
 
 HTML_PIXEL_DIM_ATTRS: Final = frozenset({"width", "height"})
 """Dimension attributes and CSS properties inspected on ``<img>`` elements."""
+
+HTML_PIXEL_MIN_DIM_ATTRS: Final = frozenset({"min-width", "min-height"})
+"""Inline CSS minimum-size properties that can enlarge a 1x1 ``<img>`` above a single pixel."""
 
 HTML_PIXEL_LABEL_ATTRS: Final = ("alt", "title")
 """Image label attributes checked when an ``<img>`` omits explicit dimensions."""

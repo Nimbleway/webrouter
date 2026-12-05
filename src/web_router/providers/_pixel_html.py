@@ -17,6 +17,8 @@ from web_router.constants_extract_pixel import (
     HTML_PIXEL_DIM_ATTRS,
     HTML_PIXEL_IGNORED_TAGS,
     HTML_PIXEL_LABEL_ATTRS,
+    HTML_PIXEL_MIN_DIM_ATTRS,
+    HTML_PIXEL_MIN_NEUTRAL_KEYWORDS,
 )
 
 
@@ -81,12 +83,15 @@ class _PixelHTMLParser(HTMLParser):
             self.has_visible_text = True
 
 
-def _parse_css_dimension(value: str) -> tuple[bool, float | None]:
+def _parse_css_dimension(value: str, *, is_min: bool = False) -> tuple[bool, float | None]:
     if not value:
         return False, None
     if match := EXTRACT_PIXEL_CSS_PX.match(value):
         return True, float(match.group(1) or match.group(2))
-    if value.lower() in HTML_PIXEL_CSS_KEYWORDS or EXTRACT_PIXEL_CSS_LENGTH.match(value):
+    lowered = value.lower()
+    if is_min and lowered in HTML_PIXEL_MIN_NEUTRAL_KEYWORDS:
+        return True, 0.0
+    if lowered in HTML_PIXEL_CSS_KEYWORDS or EXTRACT_PIXEL_CSS_LENGTH.match(value):
         return True, None
     return False, None
 
@@ -101,10 +106,11 @@ def _inline_dimensions(style: str) -> dict[str, float | None]:
             continue
         name, raw_value = item.split(":", 1)
         key = name.strip().lower()
-        if key not in HTML_PIXEL_DIM_ATTRS:
+        is_min = key in HTML_PIXEL_MIN_DIM_ATTRS
+        if not is_min and key not in HTML_PIXEL_DIM_ATTRS:
             continue
         cleaned, is_important = EXTRACT_PIXEL_CSS_IMPORTANT.subn("", raw_value.strip())
-        valid, px = _parse_css_dimension(cleaned.strip())
+        valid, px = _parse_css_dimension(cleaned.strip(), is_min=is_min)
         if not valid:
             continue
         (important if is_important else normal)[key] = px
@@ -129,6 +135,10 @@ def _is_pixel_img(attrs: dict[str, str]) -> bool:
     # Any explicit dimension above 1px (or valid non-pixel CSS size like `100%` or `auto`) marks an ordinary image.
     if (w_set and (width is None or width > 1)) or (h_set and (height is None or height > 1)):
         return False
+    # A CSS `min-width` / `min-height` floor above 1px (or non-pixel length) enlarges a 1x1 `<img>` at render time.
+    for prop in HTML_PIXEL_MIN_DIM_ATTRS:
+        if prop in styles and ((floor := styles[prop]) is None or floor > 1):
+            return False
     if width == 1 and height == 1:
         return True
     labels = [value for attr in HTML_PIXEL_LABEL_ATTRS if (value := attrs.get(attr, "").strip())]

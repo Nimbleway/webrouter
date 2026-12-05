@@ -45,6 +45,14 @@ HTML_PAGE = f"<html><body><article><p>{TEXT}</p></article></body></html>"
             [MSG_EXTRACT_TRACKER_PIXEL],
         ),
         (
+            '<html><body><img width="1" height="1" style="min-width:0;min-height:1px"></body></html>',
+            [MSG_EXTRACT_TRACKER_PIXEL],
+        ),
+        (
+            '<html><body><img width="1" height="1" style="min-width:300px;min-width:auto"></body></html>',
+            [MSG_EXTRACT_TRACKER_PIXEL],
+        ),
+        (
             '<html><body><img src="https://t.example/p.gif" alt="tracking pixel"></body></html>',
             [MSG_EXTRACT_TRACKER_PIXEL],
         ),
@@ -76,6 +84,10 @@ def test_html_image_only_tracking_pixel_receives_tracking_pixel_warning(html_bod
         '<html><body><img width="1" height="1" style="width:auto"></body></html>',
         '<html><body><img width="1" height="1" style="width:50%"></body></html>',
         '<html><body><img width="1" height="1" style="width:2em"></body></html>',
+        '<html><body><img width="1" height="1" style="min-width:300px;min-height:300px"></body></html>',
+        '<html><body><img width="1" height="1" style="min-width:50%"></body></html>',
+        '<html><body><img width="1" height="1" style="min-height:200px!important;min-height:0"></body></html>',
+        '<html><body><img src="/hero.jpg" style="min-width:1px;min-height:1px"></body></html>',
         '<html><body><img src="/banner.jpg" width="100%" height="1"></body></html>',
         '<html><body><img src="/logo.png" alt="Transparent image"></body></html>',
         '<html><body><img src="/diagram.png" alt="1x1 tracking pixel diagram"></body></html>',
