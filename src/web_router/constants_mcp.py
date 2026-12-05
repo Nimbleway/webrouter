@@ -94,7 +94,10 @@ _MCP_TIME_PROPERTY: dict[str, Any] = {
 MCP_WEB_RUN_PROPERTIES: dict[str, dict[str, Any]] = {
     "prompt": {
         "type": "string",
-        "description": "What to find or read; URL requests can select billed research.",
+        "description": (
+            "What you need in plain words, with any URL to start from: one fact, one page, or one list or table "
+            "compiled across sources per call."
+        ),
     },
     "max_cost_usd": {
         **_MCP_COST_PROPERTY,
@@ -113,10 +116,13 @@ MCP_BUDGET_START_PROPERTIES: dict[str, dict[str, Any]] = {
 }
 
 MCP_DESC_WEB_RUN = (
-    "Hand a request in plain words to web-router, which plans and runs it: by default a search; a router "
-    "the operator set may read a URL or run research instead -- billed and minutes long, so set "
-    "`max_cost_usd`. "
-    "Call a tool directly for its options. "
+    "Get information from the web: say what you need in plain words, with any URL to start from. Ask for one "
+    "thing per call -- a fact, a page, or a list or table that has to be compiled across many sources -- and "
+    "web-router picks how to get it (a web search, reading a page, a multi-source research run, or browsing a "
+    "site) and the backend, within the budget. A research run returns a draft report: check its key facts and "
+    "that it is about the right entity against the pages it cites (a web_run with the URL) before you rely on "
+    "it. Research and browse take minutes: a run still going comes back as a handle for `research_status` or "
+    "`browse_status`. When direct tools are also offered, call one only to set an option it has. "
     "`dry_run=true` returns the plan and bills nothing."
 )
 

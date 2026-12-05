@@ -3,12 +3,14 @@
 Experimental. Apart from :mod:`.merge` so each stays small. A router may set
 only the keys :data:`~web_router.constants_merge.ROUTER_PARAMS` lists for the
 method. A key the caller set stands. Every option must fit the budget on every
-backend in the order, since any of them may run it: the request is priced with
-the option applied, by the attempt rule
-(:func:`~web_router.routing.pricing.fit_reason`). Every backend in the order
+backend the router ranked, since it chose the option for them: the request is
+priced with the option applied, by the attempt rule
+(:func:`~web_router.routing.pricing.fit_reason`). Every backend it ranked
 must take the option -- the request always sends it, or the backend's
 ``supported_parameters`` declares it and its ``refused_values`` keeps the
-value -- since a backend that does not would refuse the call. A URL needs a URL
+value -- since a backend that does not would refuse the call. A fallback the
+router did not rank is held to the same two checks with every kept option
+applied (:func:`fallback_refusal`), and the merge leaves out one that fails. A URL needs a URL
 policy that allows it, and is never written into a note or a record whole:
 :func:`web_router._urls.host_of` keeps its scheme and host.
 """
@@ -105,6 +107,30 @@ def _misfit(
         if why is not None:
             return why
     return None
+
+
+def fallback_refusal(
+    tool: str,
+    params: Mapping[str, Any],
+    request: NormalizedRequest,
+    provider: str,
+    budget: Budget | None,
+    moded: bool,
+) -> str | None:
+    """Why ``provider``, a fallback the router did not rank, cannot run ``request`` with the router's kept
+    ``params``: it does not take one of them, or with them all applied it does not fit ``budget``. ``None`` when it
+    can. A backend that runs only in vendor modes (``moded``) is not checked for a ``search_depth`` or ``effort``,
+    which its modes replace, nor priced, as :func:`checked_params` does not price it."""
+    without = request
+    for key, value in params.items():
+        with_it = without.model_copy(update={key: value})
+        if not (moded and key in PROBED) and (why := _untaken(tool, key, with_it, without, [provider])):
+            return why
+        without = with_it
+    if budget is None or moded or not params:
+        return None
+    what = MSG_PARAM_PRICED.format(id=candidate_id(tool, provider), key=", ".join(params), value="as set")
+    return fit_reason(Attempt(tool=cast(ToolName, tool), provider=provider, request=without), budget, what)
 
 
 def _refusal(tool: str, key: str, value: Any, caller_set: Collection[str], url_check: UrlCheck | None) -> str | None:

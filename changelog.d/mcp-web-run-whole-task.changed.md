@@ -1,0 +1,1 @@
+The MCP server's `web_run` now says the router picks the method and asks for one fact, page or compiled list per call, so a compiled list can go to research instead of being split into searches. It also says a research report is a draft to check against its cited pages, and the server instructions name `web_run`. The slim tool list grows by about 0.6 KB.

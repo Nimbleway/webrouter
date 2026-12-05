@@ -156,9 +156,10 @@ class SyncPlan(_Planner, SyncRouted):
                 the prompt names no URL to fetch, or ``url_policy`` refused every one it names, and no router
                 supplied one: a plan ``run`` could not execute.
         """
-        parts = self._plan_request(prompt, budget, tool, self._screen(prompt))
-        outcome = self._router.call(parts[0]) if self._router is not None and self._asks(parts[0]) else None
-        return self._planned(parts, outcome)
+        with self._priced():
+            parts = self._plan_request(prompt, budget, tool, self._screen(prompt))
+            outcome = self._router.call(parts[0]) if self._router is not None and self._asks(parts[0]) else None
+            return self._planned(parts, outcome)
 
     def run(self, plan: Plan | str, *, budget: Budget | None = None, tool: ToolName | None = None) -> RunResponse:
         """Run ``plan``, or plan ``plan`` the prompt and run it, returning the method's own response (experimental).
@@ -167,32 +168,35 @@ class SyncPlan(_Planner, SyncRouted):
         run; for a prompt it holds the planning too. ``tool`` pins the method of a prompt's plan.
         """
         started = monotonic()
-        with self._spending(lambda: getattr(plan, "tool", tool)), ExitStack() as stack:
+        with self._priced(), self._spending(lambda: getattr(plan, "tool", tool)), ExitStack() as stack:
             if isinstance(plan, str):
                 stack.enter_context(call_deadline(None if budget is None else budget.time_limit_s))
                 plan = self.plan(plan, budget=budget, tool=tool)
             chain, request, scope = self._run_scope(stack, plan, budget)
             answered = scope.settle(_settled(getattr(chain, plan.tool)(request), plan))
-        return self._spent(metered(answered, plan.tool, request, started), plan.tool)  # type: ignore[no-any-return]
+        with self._priced():
+            return self._spent(metered(answered, plan.tool, request, started), plan.tool)  # type: ignore[no-any-return]
 
 
 class AsyncPlan(_Planner, AsyncRouted):
     async def plan(self, prompt: str, *, budget: Budget | None = None, tool: ToolName | None = None) -> Plan:
         """As :meth:`SyncPlan.plan`, asking the router without blocking the event loop."""
-        parts = self._plan_request(prompt, budget, tool, await asyncio.to_thread(self._screen, prompt))
-        outcome = await self._router.acall(parts[0]) if self._router is not None and self._asks(parts[0]) else None
-        return self._planned(parts, outcome)
+        with self._priced():
+            parts = self._plan_request(prompt, budget, tool, await asyncio.to_thread(self._screen, prompt))
+            outcome = await self._router.acall(parts[0]) if self._router is not None and self._asks(parts[0]) else None
+            return self._planned(parts, outcome)
 
     async def run(self, plan: Plan | str, *, budget: Budget | None = None, tool: ToolName | None = None) -> RunResponse:
         """As :meth:`SyncPlan.run`."""
         started = monotonic()
-        with self._spending(lambda: getattr(plan, "tool", tool)), ExitStack() as stack:
+        with self._priced(), self._spending(lambda: getattr(plan, "tool", tool)), ExitStack() as stack:
             if isinstance(plan, str):
                 stack.enter_context(call_deadline(None if budget is None else budget.time_limit_s))
                 plan = await self.plan(plan, budget=budget, tool=tool)
             chain, request, scope = self._run_scope(stack, plan, budget)
             answered = scope.settle(_settled(await getattr(chain, f"a{plan.tool}")(request), plan))
-        return self._spent(metered(answered, plan.tool, request, started), plan.tool)  # type: ignore[no-any-return]
+        with self._priced():
+            return self._spent(metered(answered, plan.tool, request, started), plan.tool)  # type: ignore[no-any-return]
 
 
 __all__ = ["AsyncPlan", "RunResponse", "SyncPlan"]
