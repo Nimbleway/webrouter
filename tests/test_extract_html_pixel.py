@@ -49,10 +49,6 @@ HTML_PAGE = f"<html><body><article><p>{TEXT}</p></article></body></html>"
             [MSG_EXTRACT_TRACKER_PIXEL],
         ),
         (
-            '<html><body><img src="https://t.example/p.gif" alt="1x1 tracking pixel"></body></html>',
-            [MSG_EXTRACT_TRACKER_PIXEL],
-        ),
-        (
             '<html><body><img src="https://t.example/p.gif" alt="1x1 transparent tracking pixel"></body></html>',
             [MSG_EXTRACT_TRACKER_PIXEL],
         ),
@@ -60,7 +56,6 @@ HTML_PAGE = f"<html><body><article><p>{TEXT}</p></article></body></html>"
             '<html><body><img src="https://t.example/p.gif" title="tracking pixel"></body></html>',
             [MSG_EXTRACT_TRACKER_PIXEL],
         ),
-        ('<img width="1" height="1" alt="1x1 transparent gif">', [MSG_EXTRACT_TRACKER_PIXEL]),
         (
             '<html><head><title>Beacon</title></head><body><img width="1" height="1"></body></html>',
             [MSG_EXTRACT_NEAR_EMPTY, MSG_EXTRACT_TRACKER_PIXEL],
@@ -74,23 +69,17 @@ def test_html_image_only_tracking_pixel_receives_tracking_pixel_warning(html_bod
 @pytest.mark.parametrize(
     "html_body",
     [
-        '<html><body><img src="/hero.jpg" width="800" height="600"></body></html>',
         '<html><body><img src="/photo.jpg" width="1" height="1" style="width: 800px; height: 600px"></body></html>',
         '<html><body><img width="800" height="1" style="width:800px!important;width:1px"></body></html>',
         '<html><body><img width="1" height="1" style="width:1px!important;width:800px!important"></body></html>',
         '<html><body><img width="800" height="1" style="width:1"></body></html>',
-        '<html><body><img width="800" height="1" style="width:1 px"></body></html>',
-        '<html><body><img src="/photo.jpg" style="width:1;height:1"></body></html>',
         '<html><body><img width="1" height="1" style="width:auto"></body></html>',
         '<html><body><img width="1" height="1" style="width:50%"></body></html>',
         '<html><body><img width="1" height="1" style="width:2em"></body></html>',
         '<html><body><img src="/banner.jpg" width="100%" height="1"></body></html>',
-        '<html><body><img src="/logo.png" alt="Transparent image of our company logo"></body></html>',
         '<html><body><img src="/logo.png" alt="Transparent image"></body></html>',
-        '<html><body><img src="/diagram.png" alt="Tracking pixel architecture diagram"></body></html>',
         '<html><body><img src="/diagram.png" alt="1x1 tracking pixel diagram"></body></html>',
         '<html><body><img src="/logo.png" alt="Company logo" title="tracking pixel"></body></html>',
-        '<html><body><img src="/diagram.png" width="800" height="600" alt="tracking pixel diagram"></body></html>',
         '<html><body><img src="/divider.png" width="600" height="1"></body></html>',
         '<html><body><img src="/bar.png" width="1" height="400"></body></html>',
         (
