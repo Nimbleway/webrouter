@@ -41,7 +41,11 @@ def parse_origins(value: str | None) -> tuple[str, ...]:
 
 def _origin(entry: str) -> str:
     origin = entry.strip().lower().rstrip("/")
-    parts = urlsplit(origin)
+    try:
+        parts = urlsplit(origin)
+        parts.port  # noqa: B018 -- read only to raise on a port that is not a number in range
+    except ValueError:
+        raise ConfigurationError(MCP_MSG_HTTP_BAD_ORIGIN.format(env=ENV_MCP_ALLOWED_ORIGINS, value=entry)) from None
     if MCP_HTTP_ORIGIN_WILDCARD in origin and not (
         parts.netloc == MCP_HTTP_ORIGIN_WILDCARD and parts.scheme in MCP_HTTP_WILDCARD_SCHEMES
     ):
@@ -55,14 +59,13 @@ def _origin(entry: str) -> str:
 
 
 def origin_pattern(origins: tuple[str, ...]) -> str:
-    """One case-insensitive regex that matches exactly the given origins, ``scheme://*`` as any of that scheme."""
+    """One regex that matches exactly the given origins, ``scheme://*`` as any origin of that scheme."""
+    wildcard = "://" + MCP_HTTP_ORIGIN_WILDCARD
     alternatives = (
-        f"{re.escape(urlsplit(origin).scheme)}://[^/]+"
-        if urlsplit(origin).netloc == MCP_HTTP_ORIGIN_WILDCARD
-        else re.escape(origin)
+        re.escape(origin.removesuffix(wildcard)) + "://[^/]+" if origin.endswith(wildcard) else re.escape(origin)
         for origin in origins
     )
-    return "(?i)(?:" + "|".join(alternatives) + ")"
+    return "(?:" + "|".join(alternatives) + ")"
 
 
 class AllowedOrigin:
@@ -78,7 +81,8 @@ class AllowedOrigin:
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] == "http":
             headers = scope.get("headers", [])
-            origin = dict(headers).get(MCP_HTTP_ORIGIN)
+            # The first, as the SDK and the CORS middleware read it, so all three judge the same origin.
+            origin = next((value for name, value in headers if name == MCP_HTTP_ORIGIN), None)
             if origin is not None and self._pattern.fullmatch(origin.decode("latin-1")):
                 scope = {**scope, "headers": [(name, value) for name, value in headers if name != MCP_HTTP_ORIGIN]}
         await self.app(scope, receive, send)

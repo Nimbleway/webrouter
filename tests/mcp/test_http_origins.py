@@ -45,6 +45,9 @@ def test_origins_are_read_comma_separated_and_normalized(value: str | None, expe
         "https://app.example?q=1",
         "https://app.example#top",
         "https://user@app.example",
+        "https://",
+        "http://[::1",
+        "https://app.example:99999",
         f"{CHROME}, *",
     ],
 )
@@ -77,7 +80,10 @@ async def test_an_allowed_extension_opens_a_session_and_gets_cors_headers(tools:
     assert "mcp-session-id" in response.headers["access-control-expose-headers"]
 
 
-@pytest.mark.parametrize("origin", [FIREFOX, "https://attacker.example", "http://chrome-extension.attacker.example"])
+@pytest.mark.parametrize(
+    "origin",
+    [FIREFOX, "https://attacker.example", "http://chrome-extension.attacker.example", f"{CHROME}/path"],
+)
 async def test_other_origins_are_still_turned_away(tools: WebRouterTools, origin: str) -> None:
     app = build_app(tools, HttpSettings.resolve("127.0.0.1", 8000, None, "chrome-extension://*"))
 

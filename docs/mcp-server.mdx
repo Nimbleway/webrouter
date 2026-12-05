@@ -999,7 +999,7 @@ web-router-mcp --transport http --host 0.0.0.0 --port 9000
   `127.0.0.1`, `::1` and `localhost`, spelled exactly so, run without one:
   those are the hosts where it also turns away requests whose `Host` or
   `Origin` names another site, so a web page cannot reach it through DNS
-  rebinding.
+  rebinding (unless you allow its origin, below).
 - **With a token, every request must carry it** as
   `Authorization: Bearer <token>`; anything else gets a 401. Set one on
   loopback too if other users share the machine. Generate one with
@@ -1023,13 +1023,16 @@ web-router-mcp --transport http --host 0.0.0.0 --port 9000
   WEB_ROUTER_MCP_ALLOWED_ORIGINS="chrome-extension://abcdefghijklmnopabcdefghijklmnop" web-router-mcp --transport http
   ```
 
-  Requests from those origins pass, with the CORS headers a browser needs, and
-  `Host` is still checked. `chrome-extension://*`, `moz-extension://*` and
+  Requests from those origins pass, with the CORS headers a browser needs; on a
+  tokenless host `Host` is still checked. `chrome-extension://*`, `moz-extension://*` and
   `safari-web-extension://*` allow every extension of that browser, so any
   extension installed there can spend your keys; Firefox gives each install
   its own id, so it usually needs the wildcard. Other wildcards, such as `*` or
-  `https://*`, are refused at startup: they would let any web page in. An
-  allowed origin never replaces the token off loopback.
+  `https://*`, are refused at startup: they would let any web page in. An exact
+  web origin such as `https://app.example` is accepted, and gives every page on
+  that site, and any script injected into one, full use of the server: list
+  one only for a site you control. An allowed origin never replaces the token
+  off loopback.
 - **It speaks plain HTTP.** Off a trusted network, put it behind a reverse
   proxy that terminates TLS, so the token never crosses the network in clear.
   With a token set the server accepts whatever `Host` the proxy forwards: the
