@@ -50,12 +50,10 @@ class _PixelHTMLParser(HTMLParser):
             del self._ignored[self._ignored.index("head") :]
         if tag == "script":
             self.has_script = True
-        if self._ignored:
-            if tag in HTML_PIXEL_IGNORED_TAGS:
-                self._ignored.append(tag)
-            return
         if tag in HTML_PIXEL_IGNORED_TAGS:
             self._ignored.append(tag)
+            return
+        if self._ignored:
             return
         if tag == "noscript":
             self._noscript_depth += 1
