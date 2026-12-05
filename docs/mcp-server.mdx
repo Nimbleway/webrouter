@@ -1014,6 +1014,22 @@ web-router-mcp --transport http --host 0.0.0.0 --port 9000
 - **Every client shares one session**: one router, one budget
   (`WEB_ROUTER_MCP_MAX_COST_USD` caps them all together) and one set of browser
   sessions.
+- **A browser extension needs its origin allowed.** On a tokenless host a
+  request whose `Origin` is not loopback gets a 403, and an extension sends its
+  own, such as `chrome-extension://<id>`. List the extensions you trust in
+  `WEB_ROUTER_MCP_ALLOWED_ORIGINS`, comma-separated:
+
+  ```bash
+  WEB_ROUTER_MCP_ALLOWED_ORIGINS="chrome-extension://abcdefghijklmnopabcdefghijklmnop" web-router-mcp --transport http
+  ```
+
+  Requests from those origins pass, with the CORS headers a browser needs, and
+  `Host` is still checked. `chrome-extension://*`, `moz-extension://*` and
+  `safari-web-extension://*` allow every extension of that browser, so any
+  extension installed there can spend your keys; Firefox gives each install
+  its own id, so it usually needs the wildcard. Other wildcards, such as `*` or
+  `https://*`, are refused at startup: they would let any web page in. An
+  allowed origin never replaces the token off loopback.
 - **It speaks plain HTTP.** Off a trusted network, put it behind a reverse
   proxy that terminates TLS, so the token never crosses the network in clear.
   With a token set the server accepts whatever `Host` the proxy forwards: the
@@ -1064,6 +1080,7 @@ the cloud browsers are.
 | `WEB_ROUTER_MCP_LOAD_ENV`, `WEB_ROUTER_MCP_REMEMBERED_ENV`, `WEB_ROUTER_MCP_CWD_ENV` | `off`, `anywhere`, `on` | Where keys may come from: what `load_env` may do, where a remembered `.env` is read, and whether the working directory's is. See [Using this safely with untrusted pages](#using-this-safely-with-untrusted-pages). |
 | `WEB_ROUTER_MCP_PRIVATE_URLS` | `off` | `on` lets the browser tools open loopback and private-network addresses. See [Where the browser may go](#where-the-browser-may-go). Read from the real environment only. |
 | `WEB_ROUTER_MCP_TOKEN` | unset | Under `--transport http`, the bearer token every request must carry; required on any host but `127.0.0.1`, `localhost` and `::1`. See [Serve over HTTP for a team](#serve-over-http-for-a-team). Read from the real environment only. |
+| `WEB_ROUTER_MCP_ALLOWED_ORIGINS` | unset | Under `--transport http`, extra browser origins the server accepts, comma-separated: an exact origin such as `chrome-extension://<id>`, or `chrome-extension://*`, `moz-extension://*` or `safari-web-extension://*` for every extension of that browser. Any other wildcard, or a value that is not an origin, stops the server from starting. Never replaces `WEB_ROUTER_MCP_TOKEN`. See [Serve over HTTP for a team](#serve-over-http-for-a-team). Read from the real environment only. |
 | `WEB_ROUTER_MCP_MAX_CHARS` | `8000` | How large one shaped tool result may be; a finished research run's may be five times as large. An unreadable value, or one of zero or less, falls back to the default rather than stopping the server. |
 | `WEB_ROUTER_MCP_ALLOW_FILE_URLS` | unset | `1` lets the browser tools open `file:` URLs. Off by default; see [Where the browser may go](#where-the-browser-may-go). |
 | `WEB_ROUTER_MCP_ROUTER` | none: `web_run` searches | The router `web_run` plans with: `<module>:<attribute>`, `remote`, another built-in router such as `fallback`, or `off`. An empty value stops the server from starting. See [Routing and budgets](#routing-and-budgets-web_run-budget_start-budget_status). |

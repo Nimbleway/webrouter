@@ -1,0 +1,1 @@
+`web-router-mcp --transport http` accepts browser extensions as clients: list their origins, such as `chrome-extension://<id>` or `moz-extension://*`, in `WEB_ROUTER_MCP_ALLOWED_ORIGINS`. They get past the 403 "Invalid Origin header" and receive CORS headers. Off by default; wildcards other than an extension scheme's are refused, and the token rule off loopback is unchanged.

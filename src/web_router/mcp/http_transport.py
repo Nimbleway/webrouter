@@ -38,6 +38,7 @@ from web_router.constants_mcp_env import (
     MCP_PRIVATE_URLS_OFF,
 )
 from web_router.constants_mcp_http import (
+    ENV_MCP_ALLOWED_ORIGINS,
     ENV_MCP_TOKEN,
     MCP_HTTP_AUTHORIZATION,
     MCP_HTTP_BEARER,
@@ -50,6 +51,7 @@ from web_router.constants_mcp_http import (
 )
 from web_router.exceptions import ConfigurationError
 from web_router.mcp.env import EnvSources
+from web_router.mcp.http_origins import allow_origins, parse_origins
 from web_router.mcp.routing_config import McpRouting
 from web_router.mcp.server import build_server
 from web_router.mcp.shutdown import shutdown
@@ -58,23 +60,24 @@ from web_router.mcp.tools import WebRouterTools
 
 @dataclass(frozen=True)
 class HttpSettings:
-    """Where the server listens and the token it requires, if any."""
+    """Where the server listens, the token it requires, if any, and the extra browser origins it accepts."""
 
     host: str
     port: int
     token: str | None = field(default=None, repr=False)  # a secret: never in a repr or a traceback
+    origins: tuple[str, ...] = ()
 
     @classmethod
-    def resolve(cls, host: str, port: int, token: str | None) -> HttpSettings:
-        """Settings for ``host`` and ``port``, with a blank ``token`` read as none.
+    def resolve(cls, host: str, port: int, token: str | None, origins: str | None = None) -> HttpSettings:
+        """Settings for ``host`` and ``port``, a blank ``token`` read as none; extra origins never replace the token.
 
         Raises:
-            ConfigurationError: for a host other than the tokenless ones with no token.
+            ConfigurationError: for a host other than the tokenless ones with no token, or a bad origin.
         """
         token = (token or "").strip() or None
         if token is None and not tokenless_host(host):
             raise ConfigurationError(MCP_MSG_HTTP_NEEDS_TOKEN.format(host=host, env=ENV_MCP_TOKEN))
-        return cls(host=host, port=port, token=token)
+        return cls(host=host, port=port, token=token, origins=parse_origins(origins))
 
 
 def tokenless_host(host: str) -> bool:
@@ -135,7 +138,7 @@ def build_app(tools: WebRouterTools, settings: HttpSettings) -> ASGIApp:
         streamable_http_path=MCP_HTTP_PATH, host=settings.host, transport_security=security
     )
     app.router.lifespan_context = _releasing(app.router.lifespan_context, tools)
-    return BearerAuth(app, settings.token) if settings.token else app
+    return allow_origins(BearerAuth(app, settings.token) if settings.token else app, settings.origins)
 
 
 def _releasing(lifespan: Lifespan[Any], tools: WebRouterTools) -> Lifespan[Any]:
@@ -182,12 +185,13 @@ async def serve_http(
 
 
 def main(host: str, port: int) -> None:
-    """Check the bind against the token, turn ``load_env`` off by default, then serve until stopped.
+    """Check the bind against the token and the extra origins, turn ``load_env`` off by default, then serve.
 
     A refused bind prints why and exits with status 2, before any key is read.
     """
     try:
-        settings = HttpSettings.resolve(host, port, os.environ.get(ENV_MCP_TOKEN))
+        token, origins = os.environ.get(ENV_MCP_TOKEN), os.environ.get(ENV_MCP_ALLOWED_ORIGINS)
+        settings = HttpSettings.resolve(host, port, token, origins)
     except ConfigurationError as exc:
         print(exc, file=sys.stderr)
         raise SystemExit(2) from None
