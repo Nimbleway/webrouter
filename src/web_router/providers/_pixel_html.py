@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from html.parser import HTMLParser
 
-from web_router.constants_extract import (
+from web_router.constants_extract_pixel import (
     EXTRACT_PIXEL_ATTR_PX,
     EXTRACT_PIXEL_CSS_COMMENT,
     EXTRACT_PIXEL_CSS_IMPORTANT,
