@@ -29,7 +29,6 @@ from web_router.constants_mcp import (
     MCP_TOOL_WEB_RUN,
 )
 from web_router.constants_mcp_context import ENV_MCP_TOOLS, MCP_MSG_PLAN_NOT_SERVED
-from web_router.exceptions import BrowseTimeoutError, ResearchTimeoutError
 from web_router.mcp.budget import budget_start, budget_status, positive_limit, wait_left
 from web_router.mcp.shaping import (
     redact,
@@ -121,11 +120,9 @@ async def _job_ran(tools: WebRouterTools, plan: Plan, budget: Budget | None) -> 
     The start is held to the call's own budget, never to the wait: a deadline is time the budget counts as left,
     so waiting under one turned away every backend whose p90 is longer than the wait -- every measured one.
     """
-    job = await asubmit_planned(tools.router, plan, budget)
     note, wait = _JOBS[plan.tool], {MCP_TOOL_RESEARCH: tools.research_wait, MCP_TOOL_BROWSE: tools.browse_wait}
-    try:
-        response = await job.aresult(timeout=(waited := wait_left(wait[plan.tool])))
-    except (ResearchTimeoutError, BrowseTimeoutError):
+    job, response = await asubmit_planned(tools.router, plan, budget, waited := wait_left(wait[plan.tool]))
+    if response is None:
         handle = tools.store.add(plan.tool, job=job).handle
         pending = shape_pending(job, handle, wait=waited, note=note)
         return {"tool": plan.tool, **pending, "decision": _shown(tools, job.decision or plan.decision)}

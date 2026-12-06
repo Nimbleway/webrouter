@@ -13,11 +13,13 @@ from typing import Any, ClassVar
 import pytest
 
 from tests.conftest import FakeBrowseProvider, FakeResearchProvider
-from tests.mcp.conftest import CONFIG, ok_on
+from tests.mcp.conftest import CONFIG, Table, ok_on, outcome
 from tests.routing_helpers import MEMBERS
 from web_router import AsyncWebRouter, RouteDecision, RouteRequest, WebRouter, prices
-from web_router.constants_mcp import ENV_MCP_ROUTER, MCP_TOOL_WEB_RUN
-from web_router.exceptions import DeadlineExceededError
+from web_router.constants_cost import COST_REPORTED
+from web_router.constants_mcp import ENV_MCP_ROUTER, MCP_TOOL_BUDGET_START, MCP_TOOL_BUDGET_STATUS, MCP_TOOL_WEB_RUN
+from web_router.constants_spend import OUTCOME_FAILED
+from web_router.exceptions import DeadlineExceededError, ProviderError
 from web_router.mcp.routing_config import McpRouting
 from web_router.mcp.tools import WebRouterTools
 from web_router.registry import (
@@ -27,6 +29,7 @@ from web_router.registry import (
     unregister_research_provider,
 )
 from web_router.routing import Budget
+from web_router.spend import SpendEntry
 from web_router.types import ResearchProgress, ResearchRequest
 
 
@@ -246,3 +249,60 @@ async def test_web_run_still_drops_a_job_whose_p90_is_over_its_time_limit() -> N
     shaped = await ok_on(_researching(research_wait=0.2), MCP_TOOL_WEB_RUN, prompt="q", time_limit_s=100)
     assert shaped["tool"] == "search", "the call's own time limit still holds: research dropped, so it searches"
     assert shaped["decision"]["dropped"]["research:first"] == "p90 latency 180s, over the 100s left"
+
+
+# -- a run that finishes inside the wait is settled and logged as run() settles it ---------
+
+
+class _Reported(FakeResearchProvider):
+    """A run that answers inside the wait and reports what it cost: $0.01, below its $0.04 list price."""
+
+    def _progress(self, request: ResearchRequest) -> ResearchProgress:
+        progress = super()._progress(request)
+        if progress.response is None:
+            return progress
+        reported = {"cost_usd": 0.01, "cost_source": COST_REPORTED}
+        return progress.model_copy(update={"response": progress.response.model_copy(update=reported)})
+
+
+@pytest.fixture
+def reported_research() -> Iterator[None]:
+    yield from _as_members(_Reported)
+
+
+@pytest.mark.usefixtures("reported_research")
+async def test_web_run_charges_a_run_that_finishes_inside_the_wait_what_it_reported(priced: Table) -> None:
+    priced.update(first=0.04)
+    tools = _researching(research_wait=5)
+    await ok_on(tools, MCP_TOOL_BUDGET_START, max_cost_usd=1.0, time_limit_s=300)
+    shaped = await ok_on(tools, MCP_TOOL_WEB_RUN, prompt="q")
+    status = (await ok_on(tools, MCP_TOOL_BUDGET_STATUS))["budget"]
+    assert shaped["tool"] == "research" and (status["spent_usd"], status["reserved_usd"]) == (0.01, 0.0)
+
+
+class _FailsToStart(FakeResearchProvider):
+    def _start(self, request: ResearchRequest) -> ResearchProgress:
+        raise ProviderError(self.name, "upstream broke after taking the run")
+
+
+@pytest.fixture
+def fails_to_start() -> Iterator[None]:
+    yield from _as_members(_FailsToStart)
+
+
+@pytest.mark.usefixtures("fails_to_start")
+async def test_web_run_logs_a_job_start_that_failed_after_it_may_have_billed() -> None:
+    tools = _researching(research_wait=5)
+    sink = _Sink()
+    tools.router.log_spend(sink)
+    failed, _ = await outcome(tools, MCP_TOOL_WEB_RUN, prompt="q")
+    assert failed and sink.entries, "a start that raised after it may have billed is logged, as run() logs one"
+    assert {(entry.method, entry.outcome) for entry in sink.entries} == {("research", OUTCOME_FAILED)}
+
+
+class _Sink:
+    def __init__(self) -> None:
+        self.entries: list[SpendEntry] = []
+
+    def record(self, entry: SpendEntry) -> None:
+        self.entries.append(entry)

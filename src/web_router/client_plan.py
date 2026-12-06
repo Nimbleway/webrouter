@@ -29,7 +29,7 @@ from typing import Any
 from web_router.constants import PROVIDER_AUTO
 from web_router.constants_candidates import AUTO_GETTERS, ONE_PAGE_URL
 from web_router.constants_urls import MSG_PLAN_EXTRACT_NO_URL, MSG_PLAN_EXTRACT_REFUSED
-from web_router.exceptions import MissingParameterError
+from web_router.exceptions import BrowseTimeoutError, MissingParameterError, ResearchTimeoutError
 from web_router.exceptions_budget import BudgetExceededError
 from web_router.providers._deadline import call_deadline
 from web_router.providers.base import BrowseJob, ResearchJob
@@ -203,24 +203,34 @@ class AsyncPlan(_Planner, AsyncRouted):
         return self._spent(metered(answered, plan.tool, request, started), plan.tool)  # type: ignore[no-any-return]
 
 
-async def asubmit_planned(router: AsyncPlan, plan: Plan, budget: Budget | None) -> ResearchJob | BrowseJob:
-    """Start ``plan``'s research or browse run on ``router`` and hand back its job, without awaiting the answer.
+async def asubmit_planned(
+    router: AsyncPlan, plan: Plan, budget: Budget | None, wait: float
+) -> tuple[ResearchJob | BrowseJob, RunResponse | None]:
+    """Start ``plan``'s research or browse run on ``router``, and await its answer for ``wait`` seconds at most.
 
     :meth:`AsyncPlan.run` awaits a job's answer inside the call, so a caller that will wait less than the run takes
     -- the MCP server's ``web_run``, which hands back a handle after its tool's wait -- cannot hold that wait as a
     deadline around ``run``: the budget counts a deadline as the time left, and no measured research or browse
-    backend fits a wait of seconds. Started here, the run is held to ``budget`` and the plan's order as ``run``
-    holds it; the job's ``decision`` is the plan's record with what the start charged, and its answer is metered and
-    logged once, as a submitted run's is.
+    backend fits a wait of seconds. Here the run starts under ``budget`` and the plan's order, as ``run`` starts it,
+    and only the wait for its answer is cut short.
+
+    Returns the job, and its answer when it came within ``wait``: settled and logged as ``run`` settles and logs it,
+    its reported cost charged in place of the estimate. A run still going is ``None``: its ``decision`` is the plan's
+    record with what the start charged, and its answer is metered and logged once, when first seen, as a
+    submitted run's is.
     """
     started = monotonic()
-    with ExitStack() as stack:
+    with router._spending(plan.tool), ExitStack() as stack:
         chain, request, scope = router._run_scope(stack, plan, budget)
         job: ResearchJob | BrowseJob = await chain.asubmit(request)
         record = _record(plan)
         job.decision = record if scope.ledger is None else scope.ledger.record(record, answered=job.provider)
-    job.meter(partial(answered_job, job=job, tool=plan.tool, request=request, started=started, router=router))
-    return job
+        job.meter(partial(answered_job, job=job, tool=plan.tool, request=request, started=started, router=router))
+        try:
+            response = await job.aresult(timeout=wait)
+        except (ResearchTimeoutError, BrowseTimeoutError):
+            return job, None
+        return job, scope.settle(_settled(response, plan))
 
 
 __all__ = ["AsyncPlan", "RunResponse", "SyncPlan", "asubmit_planned"]
