@@ -31,6 +31,7 @@ URL = re.compile(r"https?://\S+")
 NOT_SENTENCES = ("|", "#", "<", "{")
 LIST_ITEM = re.compile(r"^\s*(?:[-*]|\d+\.)\s+")
 SENTENCE_END = re.compile(r"[.!?][\"')\]]*$")
+ABBREVIATIONS = {"e.g.", "i.e.", "etc.", "vs."}  # end in a period without ending a sentence
 
 Finding = tuple[int, str]
 
@@ -70,7 +71,7 @@ def sentences(prose: list[str]) -> Iterator[tuple[int, int]]:
             if not any(char.isalnum() for char in word):
                 continue
             words.append(number)
-            if SENTENCE_END.search(word):
+            if SENTENCE_END.search(word) and word.lower().strip("(") not in ABBREVIATIONS:
                 yield words[0], len(words)
                 words = []
     if words:
@@ -102,8 +103,12 @@ def pages(paths: list[Path]) -> Iterator[Path]:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("paths", nargs="+", type=Path, help="pages or folders to check")
+    paths: list[Path] = parser.parse_args(argv).paths
+    for path in paths:
+        if not path.exists():
+            parser.error(f"{path}: no such page or folder")
     failed = False
-    for page in pages(parser.parse_args(argv).paths):
+    for page in pages(paths):
         for number, message in findings(page.read_text(encoding="utf-8")):
             failed = True
             print(f"{page}:{number}: {message}")
