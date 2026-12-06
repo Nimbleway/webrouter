@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import asyncio
 from contextlib import ExitStack
+from functools import partial
 from time import monotonic
 from typing import Any
 
@@ -31,6 +32,7 @@ from web_router.constants_urls import MSG_PLAN_EXTRACT_NO_URL, MSG_PLAN_EXTRACT_
 from web_router.exceptions import MissingParameterError
 from web_router.exceptions_budget import BudgetExceededError
 from web_router.providers._deadline import call_deadline
+from web_router.providers.base import BrowseJob, ResearchJob
 from web_router.routing.attempts import CallRoute, in_route
 from web_router.routing.budget import budget_scope, recorded
 from web_router.routing.candidates import REQUEST_OF, CandidateSet, base_params, build_candidates, default_requests
@@ -45,6 +47,7 @@ from web_router.routing.record import stamp
 from web_router.routing.request_modes import runnable
 from web_router.routing.routed import AsyncRouted, SyncRouted
 from web_router.routing.router_setup import RouterSetup
+from web_router.routing.submitted import answered_job
 from web_router.types import (
     BrowseResponse,
     ExtractRequest,
@@ -54,6 +57,7 @@ from web_router.types import (
     SearchResponse,
 )
 from web_router.types_answer import AnswerResponse
+from web_router.types_decision import DecisionRecord
 
 RunResponse = SearchResponse | ExtractResponse | AnswerResponse | ResearchResponse | BrowseResponse
 """What :meth:`~web_router.WebRouter.run` returns: the planned method's own response."""
@@ -135,10 +139,14 @@ def _ordered(stack: ExitStack, plan: Plan) -> None:
     stack.enter_context(in_route(route))
 
 
+def _record(plan: Plan) -> DecisionRecord:
+    """The plan's record; a plan made by hand, whose record has no id, is stamped here."""
+    return plan.decision if plan.decision.decision_id else plan.decision.model_copy(update=stamp(plan.prompt))
+
+
 def _settled(response: Any, plan: Plan) -> Any:
-    """``response`` with the plan's record; a plan made by hand, whose record has no id, is stamped here."""
-    record = plan.decision if plan.decision.decision_id else plan.decision.model_copy(update=stamp(plan.prompt))
-    return response.model_copy(update={"decision": record})
+    """``response`` with the plan's record."""
+    return response.model_copy(update={"decision": _record(plan)})
 
 
 class SyncPlan(_Planner, SyncRouted):
@@ -195,4 +203,24 @@ class AsyncPlan(_Planner, AsyncRouted):
         return self._spent(metered(answered, plan.tool, request, started), plan.tool)  # type: ignore[no-any-return]
 
 
-__all__ = ["AsyncPlan", "RunResponse", "SyncPlan"]
+async def asubmit_planned(router: AsyncPlan, plan: Plan, budget: Budget | None) -> ResearchJob | BrowseJob:
+    """Start ``plan``'s research or browse run on ``router`` and hand back its job, without awaiting the answer.
+
+    :meth:`AsyncPlan.run` awaits a job's answer inside the call, so a caller that will wait less than the run takes
+    -- the MCP server's ``web_run``, which hands back a handle after its tool's wait -- cannot hold that wait as a
+    deadline around ``run``: the budget counts a deadline as the time left, and no measured research or browse
+    backend fits a wait of seconds. Started here, the run is held to ``budget`` and the plan's order as ``run``
+    holds it; the job's ``decision`` is the plan's record with what the start charged, and its answer is metered and
+    logged once, as a submitted run's is.
+    """
+    started = monotonic()
+    with ExitStack() as stack:
+        chain, request, scope = router._run_scope(stack, plan, budget)
+        job: ResearchJob | BrowseJob = await chain.asubmit(request)
+        record = _record(plan)
+        job.decision = record if scope.ledger is None else scope.ledger.record(record, answered=job.provider)
+    job.meter(partial(answered_job, job=job, tool=plan.tool, request=request, started=started, router=router))
+    return job
+
+
+__all__ = ["AsyncPlan", "RunResponse", "SyncPlan", "asubmit_planned"]

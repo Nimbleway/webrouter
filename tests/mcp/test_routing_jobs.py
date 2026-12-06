@@ -12,15 +12,20 @@ from typing import Any, ClassVar
 
 import pytest
 
-from tests.conftest import FakeResearchProvider
+from tests.conftest import FakeBrowseProvider, FakeResearchProvider
 from tests.mcp.conftest import CONFIG, ok_on
 from tests.routing_helpers import MEMBERS
-from web_router import AsyncWebRouter, RouteDecision, RouteRequest, WebRouter
+from web_router import AsyncWebRouter, RouteDecision, RouteRequest, WebRouter, prices
 from web_router.constants_mcp import ENV_MCP_ROUTER, MCP_TOOL_WEB_RUN
 from web_router.exceptions import DeadlineExceededError
 from web_router.mcp.routing_config import McpRouting
 from web_router.mcp.tools import WebRouterTools
-from web_router.registry import register_research_provider, unregister_research_provider
+from web_router.registry import (
+    register_browse_provider,
+    register_research_provider,
+    unregister_browse_provider,
+    unregister_research_provider,
+)
 from web_router.routing import Budget
 from web_router.types import ResearchProgress, ResearchRequest
 
@@ -193,3 +198,51 @@ async def test_a_finished_research_report_reaches_the_model_whole(tool: str, arg
 
     assert shaped["answer"] == _REPORT
     assert shaped["truncated"] is False
+
+
+# -- a measured run longer than the wait still starts --------------------------------------
+
+
+def route_to_browse(req: RouteRequest) -> RouteDecision:
+    """An operator's router that always hands the prompt to a browse agent."""
+    return RouteDecision(tools=["browse"], reason="operator")
+
+
+class _SlowBrowse(FakeBrowseProvider):
+    polls_before_done = 10**6
+
+
+@pytest.fixture
+def slow_browse() -> Iterator[None]:
+    for name in MEMBERS:
+        register_browse_provider(name, type(f"_SlowBrowse_{name}", (_SlowBrowse,), {"name": name}))
+    yield
+    for name in MEMBERS:
+        unregister_browse_provider(name)
+
+
+@pytest.fixture
+def three_minute_p90(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Research and browse members measured at a 180 s p90, as real ones are: far over the tool's wait."""
+
+    def latency(provider: str, method: str, mode: str | None = None) -> tuple[float, float] | None:
+        return (180.0, 180.0) if method in ("research", "browse") else None
+
+    monkeypatch.setattr(prices, "estimate_latency", latency)
+
+
+@pytest.mark.usefixtures("slow_research", "slow_browse", "three_minute_p90")
+@pytest.mark.parametrize(("router", "tool"), [("route_to_research", "research"), ("route_to_browse", "browse")])
+async def test_web_run_starts_a_job_whose_p90_fits_its_time_limit_but_not_the_wait(router: str, tool: str) -> None:
+    routing = McpRouting.from_environ({ENV_MCP_ROUTER: f"{__name__}:{router}"})
+    tools = WebRouterTools(routing.build(provider_config=CONFIG), routing=routing, research_wait=0.2, browse_wait=0.2)
+    pending = await asyncio.wait_for(ok_on(tools, MCP_TOOL_WEB_RUN, prompt="q", time_limit_s=300), 5)
+    assert pending["tool"] == tool and pending["state"] == "running", "the wait sets when to hand back, not what fits"
+    assert tools.store.get(pending["handle"]).job is not None, "the started run is polled by its handle"
+
+
+@pytest.mark.usefixtures("members", "slow_research", "three_minute_p90")
+async def test_web_run_still_drops_a_job_whose_p90_is_over_its_time_limit() -> None:
+    shaped = await ok_on(_researching(research_wait=0.2), MCP_TOOL_WEB_RUN, prompt="q", time_limit_s=100)
+    assert shaped["tool"] == "search", "the call's own time limit still holds: research dropped, so it searches"
+    assert shaped["decision"]["dropped"]["research:first"] == "p90 latency 180s, over the 100s left"
