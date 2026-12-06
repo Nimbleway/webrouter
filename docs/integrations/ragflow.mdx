@@ -6,7 +6,9 @@ description: "Give RAGFlow agents keyless web search and page extraction through
 [RAGFlow](https://github.com/infiniflow/ragflow) connects to external MCP servers
 over Streamable HTTP or SSE, not stdio. So WebRouter runs as its own HTTP
 server, and RAGFlow's agents call its `search` and `extract` tools. Neither tool
-needs a provider key.
+needs a provider key. WebRouter runs in the server you start, not inside
+RAGFlow, and the backend that serves a call bills the key the server holds for
+it; with none, nothing is billed.
 
 ## Start the server
 
@@ -75,17 +77,11 @@ wrong.
 
 ## Keyless, and what keys add
 
-With no key, `search` and `extract` run on the free tiers and keyless backends
-that `auto` falls back to; [Free web access](/free-web-access) lists them and
-their limits. Queries and the URLs the agent reads go to whichever backend
-serves the call.
-
-Each provider key you add to the server's environment unlocks more backends
-and fallbacks. Restart the server after adding one. To give the agent more
-tools, add them to `WEB_ROUTER_MCP_TOOLS`: `answer` and `research` need at
-least one key for a backend that serves them. [Providers](/providers) lists
-the variables, and the server's `web-router://capabilities` resource shows
-which backends it found.
+[Free web access](/free-web-access) lists the keyless backends `search` and
+`extract` run on, and [Providers](/providers) the keys that add more. Restart
+the server after adding one. To give the agent more tools, add them to
+`WEB_ROUTER_MCP_TOOLS`: `answer` and `research` need at least one key. The
+server's `web-router://capabilities` resource shows which backends it found.
 
 Every client of one server shares its keys and its budget. Set
 `WEB_ROUTER_MCP_MAX_COST_USD` to cap what all its clients together may spend
