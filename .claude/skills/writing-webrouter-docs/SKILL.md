@@ -111,7 +111,8 @@ Hermes Agent guides show the shape.
 
 - [ ] `uv run python -m scripts.docs_prose <each page you changed>` prints nothing.
 - [ ] Every claim is traced, and every snippet was run as written.
-- [ ] `make docs-site`, then `npx --yes mint@4.3.49 broken-links` in `build/docs-site/docs`, is clean.
+- [ ] `make docs-site`, then `npx --yes mint@<version> broken-links` in `build/docs-site/docs`, is
+      clean. Use the version `make docs-preview` pins in the Makefile.
 - [ ] The PR description shows each changed page before and after, as
       [CONTRIBUTING.md](../../../CONTRIBUTING.md#screenshots-for-docs-changes) describes. A change
       a reader would not see on the rendered page needs no pair.

@@ -1648,8 +1648,7 @@ Then run the prose check on the pages you changed; it prints nothing when they p
 uv run python -m scripts.docs_prose docs/integrations/langchain.mdx
 ```
 
-It flags em and en dashes, sentences over 35 words and `web-router` written in prose. Older pages
-still fail it, so it is not part of `make check`: run it on your pages, not on all of `docs/`.
+Older pages still fail it, so it is not part of `make check`: run it on your pages, not on all of `docs/`.
 
 ### Docs screenshots
 

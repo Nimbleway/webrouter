@@ -38,13 +38,12 @@ Finding = tuple[int, str]
 def prose_lines(text: str) -> list[str]:
     """The page line by line, with everything that is not prose blanked, so line numbers hold."""
     lines = text.splitlines()
-    skipping = bool(lines) and lines[0] == "---"
+    frontmatter_end = lines.index("---", 1) if lines[:1] == ["---"] and "---" in lines[1:] else -1
     fence = False
     prose: list[str] = []
     for number, line in enumerate(lines):
         stripped = line.strip()
-        if skipping:
-            skipping = number == 0 or stripped != "---"
+        if number <= frontmatter_end:
             prose.append("")
         elif stripped.startswith("```"):
             fence = not fence
@@ -58,25 +57,24 @@ def prose_lines(text: str) -> list[str]:
 
 def sentences(prose: list[str]) -> Iterator[tuple[int, int]]:
     """Each sentence as its first line and its word count; a blank line or a list item ends one."""
-    start, count = 0, 0
+    words: list[int] = []  # the line of each word in the sentence being read
     for number, line in enumerate(prose, 1):
         stripped = line.strip()
-        if not stripped or stripped.startswith(NOT_SENTENCES) or LIST_ITEM.match(line):
-            if count:
-                yield start, count
-            count = 0
-        if stripped.startswith(NOT_SENTENCES):
+        no_sentence = stripped.startswith(NOT_SENTENCES)
+        if words and (not stripped or no_sentence or LIST_ITEM.match(line)):
+            yield words[0], len(words)
+            words = []
+        if no_sentence:
             continue
         for word in LIST_ITEM.sub("", line).split():
             if not any(char.isalnum() for char in word):
                 continue
-            start = start if count else number
-            count += 1
+            words.append(number)
             if SENTENCE_END.search(word):
-                yield start, count
-                count = 0
-    if count:
-        yield start, count
+                yield words[0], len(words)
+                words = []
+    if words:
+        yield words[0], len(words)
 
 
 def findings(text: str) -> list[Finding]:
