@@ -53,7 +53,7 @@ def prose_lines(text: str) -> list[str]:
             if marker and stripped == marker[0] and marker[0].startswith(fence):
                 fence = ""
             prose.append("")
-        elif marker:
+        elif marker and "`" not in stripped[marker.end() :]:  # more backticks: a one-line span, not a fence
             fence = marker[0]
             prose.append("")
         elif stripped.startswith(("import ", "export ")):

@@ -13,6 +13,8 @@ title: "A page"
 description: "Frontmatter is not prose — leave it."
 ---
 
+```a one-line span is not an open code block```
+
 Search works with no key — extract does too.
 
 {LONG}
@@ -55,9 +57,9 @@ def test_a_draft_is_flagged_on_each_rule_and_the_fixed_page_passes(tmp_path: Pat
 
     assert main([str(draft)]) == 1
     report = capsys.readouterr().out
-    assert "draft.mdx:6: em or en dash" in report
-    assert "draft.mdx:8: sentence of 40 words" in report
-    assert "draft.mdx:10: write WebRouter" in report
+    assert "draft.mdx:8: em or en dash" in report
+    assert "draft.mdx:10: sentence of 40 words" in report
+    assert "draft.mdx:12: write WebRouter" in report
     assert report.count("draft.mdx:") == 3
 
     assert main([str(fixed)]) == 0
