@@ -71,7 +71,7 @@ def sentences(prose: list[str]) -> Iterator[tuple[int, int]]:
             if not any(char.isalnum() for char in word):
                 continue
             words.append(number)
-            if SENTENCE_END.search(word) and word.lower().strip("(") not in ABBREVIATIONS:
+            if SENTENCE_END.search(word) and word.lower().strip("\"'()[]") not in ABBREVIATIONS:
                 yield words[0], len(words)
                 words = []
     if words:
