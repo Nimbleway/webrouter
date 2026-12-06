@@ -20,7 +20,7 @@ export WEB_ROUTER_MCP_TOKEN=$(openssl rand -hex 32)
 WEB_ROUTER_MCP_TOOLS=search,extract,fetch_raw \
 WEB_ROUTER_MCP_CWD_ENV=off \
 WEB_ROUTER_MCP_REMEMBERED_ENV=off \
-  uvx --from 'webrouter[mcp]==0.17.0' web-router-mcp --transport http --host 0.0.0.0 --port 9000
+  uvx --python ">=3.11" --from 'webrouter[mcp]==0.17.0' web-router-mcp --transport http --host 0.0.0.0 --port 9000
 ```
 
 - `WEB_ROUTER_MCP_TOOLS=search,extract,fetch_raw` lists only those tools, so
