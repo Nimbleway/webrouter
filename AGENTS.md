@@ -1637,6 +1637,19 @@ latest commit and every finding has a reply in its thread, starting with `@qodo`
 `Fixed in <sha>: <what>` or `Not fixing: <reason>`. Qodo does not review drafts on its own, so a
 `/agentic_review` comment on the draft is a good way to ask for one.
 
+### Docs writing
+
+Before you write or edit a page under `docs/` or an example README, read
+[.claude/skills/writing-webrouter-docs/SKILL.md](.claude/skills/writing-webrouter-docs/SKILL.md): the prose
+rules, how to check each claim and snippet against the code, and the files an Integrations page touches.
+Then run the prose check on the pages you changed; it prints nothing when they pass:
+
+```bash
+uv run python -m scripts.docs_prose docs/integrations/langchain.mdx
+```
+
+Older pages still fail it, so it is not part of `make check`: run it on your pages, not on all of `docs/`.
+
 ### Docs screenshots
 
 A PR that changes a page under `docs/` shows each changed page before and after in its description.
