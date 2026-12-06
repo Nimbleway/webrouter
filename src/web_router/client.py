@@ -30,7 +30,7 @@ caller gets. :meth:`WebRouter.benchmark_extract` is the same consumer of :meth:`
 from __future__ import annotations
 
 import threading
-from collections.abc import Collection, Mapping
+from collections.abc import Collection, Mapping, Sequence
 from contextlib import AsyncExitStack, ExitStack
 from types import TracebackType
 from typing import Any, Literal
@@ -114,6 +114,7 @@ class _BaseRouter(RouterSetup, _VendorLookup, _HandleTracking[_HandleT]):
         route_modes: bool | None = None,
         fail_on_router_error: bool = False,
         url_policy: UrlPolicy | None = None,
+        hooks: Sequence[object] = (),
         data_api_credentials: DataApiCredentials = None,
         vendor_credentials: VendorCredentials = None,
         max_concurrency: int | None = None,
@@ -135,9 +136,10 @@ class _BaseRouter(RouterSetup, _VendorLookup, _HandleTracking[_HandleT]):
             data_api_credentials: for :meth:`call_data_api`, read before the environment; once ``vendor_credentials``.
             max_concurrency: Concurrent search/extract/answer vendor calls (per async loop); ``None`` caps nothing.
                 Waiting uses the call's ``timeout`` -- see :mod:`web_router.providers._runtime`.
+            hooks: Run around every routed call to refuse it or filter its response (:mod:`web_router.hooks`).
             hop_timeout, timeout_cooldown: Hop cap (half time left; ``False`` for none) and repeated-timeout cooldown.
         """
-        self.use_environment = use_environment
+        self.use_environment, self._hooks = use_environment, tuple(hooks)
         self._runtime = Runtime.capped(max_concurrency, hop_timeout, timeout_cooldown)
         self._init_vendors(renamed_credentials(data_api_credentials, vendor_credentials))
         name = provider_name(provider)
@@ -194,7 +196,6 @@ class _BaseRouter(RouterSetup, _VendorLookup, _HandleTracking[_HandleT]):
         """The extract counterpart of :meth:`get_provider`, with the same caching and ownership rules."""
         if isinstance(name, ExtractProvider):
             return name
-
         key = provider_name(name) if name is not None else backend_of(self.default_provider)  # a pin: its backend
         with self._providers_lock, environment(self.use_environment):
             if key not in self._extract_instances:
@@ -205,7 +206,6 @@ class _BaseRouter(RouterSetup, _VendorLookup, _HandleTracking[_HandleT]):
         """The research counterpart of :meth:`get_provider`, with the same caching and ownership rules."""
         if isinstance(name, ResearchProvider):
             return name
-
         key = provider_name(name) if name is not None else backend_of(self.default_provider)
         with self._providers_lock, environment(self.use_environment):
             if key not in self._research_instances:
@@ -216,7 +216,6 @@ class _BaseRouter(RouterSetup, _VendorLookup, _HandleTracking[_HandleT]):
         """The browser counterpart of :meth:`get_provider`, with the same caching and ownership rules."""
         if isinstance(name, BrowserProvider):
             return name
-
         key = provider_name(name) if name is not None else backend_of(self.default_provider)
         with self._providers_lock, environment(self.use_environment):
             if key not in self._browser_instances:
@@ -227,7 +226,6 @@ class _BaseRouter(RouterSetup, _VendorLookup, _HandleTracking[_HandleT]):
         """The browse counterpart of :meth:`get_provider`, with the same caching and ownership rules."""
         if isinstance(name, BrowseProvider):
             return name
-
         key = provider_name(name) if name is not None else backend_of(self.default_provider)
         with self._providers_lock, environment(self.use_environment):
             if key not in self._browse_instances:
@@ -284,6 +282,7 @@ class WebRouter(
         route_modes: bool | None = None,
         fail_on_router_error: bool = False,
         url_policy: UrlPolicy | None = None,
+        hooks: Sequence[object] = (),
         data_api_credentials: DataApiCredentials = None,
         vendor_credentials: VendorCredentials = None,
         max_concurrency: int | None = None,
@@ -305,6 +304,7 @@ class WebRouter(
             route_modes=route_modes,
             fail_on_router_error=fail_on_router_error,
             url_policy=url_policy,
+            hooks=hooks,
             data_api_credentials=renamed_credentials(data_api_credentials, vendor_credentials),
             max_concurrency=max_concurrency,
             hop_timeout=hop_timeout,

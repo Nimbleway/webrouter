@@ -53,6 +53,8 @@ class RouterSetup(RouterOwner, SpendSinkHolder):
     _url_check: UrlCheck | None = None
     _router_url_check: UrlCheck | None = None
     """The check on the URLs a router sets: the caller's ``url_policy``, else the router's ``min_url_policy``."""
+    _hooks: tuple[object, ...] = ()
+    """The caller's call hooks (:mod:`web_router.hooks`), run around every routed call; set by its constructor."""
     _runtime: Runtime | None = None
     """The router's cooldowns and ``max_concurrency`` cap, lent to every call it routes; set by its constructor."""
 
