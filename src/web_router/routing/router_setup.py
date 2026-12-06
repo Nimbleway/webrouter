@@ -9,6 +9,7 @@ routable call through it.
 from __future__ import annotations
 
 from collections.abc import Collection, Mapping
+from contextlib import AbstractContextManager, nullcontext
 from types import MappingProxyType
 from typing import Any, TypeVar
 
@@ -26,9 +27,16 @@ from web_router.routing.decide import decided
 from web_router.routing.effort_call import Only, unrouted
 from web_router.routing.invoke import AttachedRouter, RouterLike, RouterOutcome
 from web_router.routing.merge_urls import UrlCheck
+from web_router.routing.pricing import MeasuredCosts, measured_costs
 from web_router.routing.record import prompt_of
 from web_router.routing.request_modes import runnable
-from web_router.routing.route_tools import ALL_TOOLS, checked_extra_modes, checked_route_modes, checked_route_tools
+from web_router.routing.route_tools import (
+    ALL_TOOLS,
+    checked_extra_modes,
+    checked_measured_costs,
+    checked_route_modes,
+    checked_route_tools,
+)
 from web_router.routing.router_owner import RouterOwner
 from web_router.routing.url_policy import UrlPolicy, screened, url_check
 from web_router.spend_record import SpendSinkHolder
@@ -50,6 +58,8 @@ class RouterSetup(RouterOwner, SpendSinkHolder):
     _route_modes: bool = False
     _extra_modes: Mapping[str, tuple[str, ...]] = MappingProxyType({})
     """The vendor modes the router asks to be shown beyond a backend's offers: its ``extra_modes``."""
+    _measured_costs: MeasuredCosts = MappingProxyType({})
+    """What the router measured for what the price list cannot price: its ``measured_costs``, used for its calls."""
     _url_check: UrlCheck | None = None
     _router_url_check: UrlCheck | None = None
     """The check on the URLs a router sets: the caller's ``url_policy``, else the router's ``min_url_policy``."""
@@ -71,7 +81,8 @@ class RouterSetup(RouterOwner, SpendSinkHolder):
             ConfigurationError: for a ``router`` in neither form nor a registered name, ``router_config`` without a
                 name, a ``route_tools`` -- the caller's, or the one the router declares -- naming something else,
                 a ``route_modes`` that is not a bool, a router's ``extra_modes`` that is no mapping of backend to mode
-                ids, or an unknown ``url_policy``.
+                ids, a router's ``measured_costs`` that is no mapping of (method, backend, mode) to a cost, or an
+                unknown ``url_policy``.
         """
         self._url_check = url_check(url_policy)
         # Checked once, before a router is built by name, and that result kept: the caller's value is not read again.
@@ -81,9 +92,24 @@ class RouterSetup(RouterOwner, SpendSinkHolder):
             self._route_tools = checked_route_tools(None, attached) if callers is None else callers
             self._route_modes = checked_route_modes(None, attached) if modes is None else modes
             self._extra_modes = {} if modes is False else checked_extra_modes(attached)
+            self._measured_costs = MappingProxyType(checked_measured_costs(attached))
             self._router = None if attached is None else AttachedRouter(attached, fail_on_error=fail_on_router_error)
             floor = getattr(attached, ROUTER_URL_POLICY_ATTR, None) if url_policy is None else url_policy
             self._router_url_check = url_check(floor)
+
+    def _priced(self, tool: str | None = None, chain: Any = None) -> AbstractContextManager[None]:
+        """The router's measured costs in force for the block. With no ``tool``, for ``plan()`` and ``run()``;
+        for a method's own call, only when the router routes it (:meth:`_routes`), so a direct call it is never
+        asked about, or one pinned to a backend, is priced from the list alone."""
+        if tool is not None and not self._routes(tool, chain):
+            return nullcontext()
+        return measured_costs(self._measured_costs)
+
+    def _routes(self, tool: str | None, chain: Any) -> bool:
+        """Whether the router is asked about a method's own call: one of its ``route_tools``, on ``auto``."""
+        if self._router is None or tool is None or tool not in self._route_tools:
+            return False
+        return getattr(chain, "name", None) == PROVIDER_AUTO
 
     def _screen(self, prompt: str) -> tuple[list[str], dict[str, str]]:
         """The prompt's URLs, each once, kept or refused by ``url_policy``; a name may be resolved."""
@@ -95,10 +121,8 @@ class RouterSetup(RouterOwner, SpendSinkHolder):
     ) -> tuple[RouteRequest, CandidateSet] | None:
         """What the router is shown for this call, and the candidates; ``None`` when the call is not routed."""
         tool = TOOL_OF.get(type(request))
-        if self._router is None or tool is None or tool not in self._route_tools:
-            return None
-        if getattr(chain, "name", None) != PROVIDER_AUTO:
-            return None  # a named backend: nothing to order
+        if tool is None or self._router is None or not self._routes(tool, chain):
+            return None  # not one of its methods, or a named backend: nothing to order
         only, modes, extra = Only(tool, chain), self._route_modes, self._extra_modes
         found = build_candidates(only, {tool: request}, budget=budget, modes=modes, extra_modes=extra)
         if not runnable(found.candidates):

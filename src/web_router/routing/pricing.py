@@ -8,6 +8,8 @@ way when offered and another when run.
 - **Cost** is the price list's estimate for (provider, method, mode); for a
   row billed by tokens, at its default mode, the mean cost per call the
   benchmark behind the method's ``auto`` order measured (``data/chains.json``).
+  Where the list has no price, the attached router's ``measured_costs`` for
+  the same (method, provider, mode) prices it, for that router's calls only.
   It is unknown -- ``None`` -- when the list has no price (no row, ``unknown``,
   or billed by tokens and unmeasured), when the row is only a floor with charges billed on top
   (``estimate_is_floor``), when the request carries ``provider_options``,
@@ -28,6 +30,10 @@ way when offered and another when run.
 from __future__ import annotations
 
 import math
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager
+from contextvars import ContextVar
+from types import MappingProxyType
 
 from web_router import prices
 from web_router.constants_budget import (
@@ -129,12 +135,35 @@ def priced_as(attempt: Attempt) -> tuple[str, str | None]:
     return provider, pinned_mode(found, mode)
 
 
+MeasuredCosts = Mapping[tuple[str, str, str | None], float]
+"""A router's ``measured_costs``: US dollars by ``(method, backend, mode)``, in the price list's own unit."""
+
+_MEASURED: ContextVar[MeasuredCosts] = ContextVar("web_router_measured_costs", default=MappingProxyType({}))
+
+
+@contextmanager
+def measured_costs(costs: MeasuredCosts) -> Iterator[None]:
+    """Price the block's attempts with ``costs`` wherever the price list has no price: the attached router's
+    ``measured_costs``, in force only for that router's calls: ``plan()``, ``run()`` and the method calls it routes."""
+    token = _MEASURED.set(costs)
+    try:
+        yield
+    finally:
+        _MEASURED.reset(token)
+
+
 def attempt_cost(attempt: Attempt) -> float | None:
-    """The estimated list price of ``attempt`` in US dollars, or ``None`` when it cannot be known before the call."""
+    """The estimated list price of ``attempt`` in US dollars, or ``None`` when it cannot be known before the call.
+
+    With no list price, the cost the attached router measured for the same (method, backend, mode) is used, in
+    the list's unit (:func:`measured_costs`).
+    """
     if _unpriced_mode(attempt) or _more_results_than_priced(attempt):
         return None
     provider, mode = priced_as(attempt)
     cost = mode_price(provider, attempt.tool, mode)
+    if cost is None:
+        cost = _MEASURED.get().get((attempt.tool, provider, mode))
     if cost is not None and isinstance(attempt.request, ExtractRequest):
         return cost * len(attempt.request.urls)
     if cost and isinstance(attempt.request, BrowserRequest):
