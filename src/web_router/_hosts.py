@@ -14,9 +14,11 @@ import socket
 
 from web_router.constants_urls import (
     IPV4_COMPATIBLE_PREFIX,
+    IPV4_TRANSLATED_PREFIX,
     LEGACY_IPV4_PATTERN,
     LOOPBACK_NAMES,
     METADATA_HOSTS,
+    NAT64_LOCAL_PREFIX,
     NAT64_PREFIX,
 )
 
@@ -40,8 +42,9 @@ def host_address(host: str) -> ipaddress.IPv4Address | ipaddress.IPv6Address | N
 
 
 def _embedded_ipv4(address: ipaddress.IPv6Address) -> ipaddress.IPv4Address | None:
-    """The IPv4 address an IPv6 one carries and reaches: IPv4-mapped, NAT64 (``64:ff9b::/96``) or the deprecated
-    IPv4-compatible form (``::a.b.c.d``, but not ``::`` or ``::1``, which are IPv6's own).
+    """The IPv4 address an IPv6 one carries and reaches: IPv4-mapped, SIIT IPv4-translated (``::ffff:0:0:0/96``),
+    NAT64 (``64:ff9b::/96`` and local-use ``64:ff9b:1::/48``) or the deprecated IPv4-compatible form
+    (``::a.b.c.d``, but not ``::`` or ``::1``, which are IPv6's own).
 
     A 6to4 address (``2002::/16``) gives its IPv4 only when that is no public host's: older Pythons call every
     6to4 address global, newer ones none, so the IPv4 decides a non-public one and the rest stay as before.
@@ -52,7 +55,7 @@ def _embedded_ipv4(address: ipaddress.IPv6Address) -> ipaddress.IPv4Address | No
     if sixtofour is not None and (not sixtofour.is_global or sixtofour.is_multicast):
         return sixtofour
     low = ipaddress.IPv4Address(int(address) & 0xFFFFFFFF)
-    if address in NAT64_PREFIX:
+    if address in NAT64_PREFIX or address in NAT64_LOCAL_PREFIX or address in IPV4_TRANSLATED_PREFIX:
         return low
     if address in IPV4_COMPATIBLE_PREFIX and int(address) > 1:
         return low
