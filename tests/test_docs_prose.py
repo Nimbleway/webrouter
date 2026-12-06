@@ -20,6 +20,11 @@ Search works with no key — extract does too.
 {LONG}
 
 Install web-router first.
+
+~~~md title="Using `uv`"
+echo web-router
+~~~
+Install web-router here.
 """
 
 FIXED = """---
@@ -60,7 +65,8 @@ def test_a_draft_is_flagged_on_each_rule_and_the_fixed_page_passes(tmp_path: Pat
     assert "draft.mdx:8: em or en dash" in report
     assert "draft.mdx:10: sentence of 40 words" in report
     assert "draft.mdx:12: write WebRouter" in report
-    assert report.count("draft.mdx:") == 3
+    assert "draft.mdx:17: write WebRouter" in report  # the line after a tilde fence, not the code inside it
+    assert report.count("draft.mdx:") == 4
 
     assert main([str(fixed)]) == 0
 
