@@ -2,7 +2,7 @@
   "vendor": "scrapingrabbit",
   "name": "ScrapingRabbit",
   "category": "social",
-  "summary": "Web data API: YouTube, TikTok and X transcripts, social profiles, Amazon and Walmart products, Google Maps, News, Trends, Flights, Hotels, Patents, Scholar, Finance, Play and Ads Transparency, App Store, SEO data and email checks.",
+  "summary": "Web data API: YouTube search, channels, playlists and transcripts, TikTok and X transcripts, social profiles, Amazon and Walmart products and reviews, Google Maps, News, Trends, Flights, Hotels, Patents, Scholar, Finance, Play and Ads Transparency, App Store apps, SEO data and email checks.",
   "docs_url": "https://scrapingrabbit.com/docs",
   "pricing_url": "https://scrapingrabbit.com/pricing",
   "base_url": "https://api.scrapingrabbit.com/v1",
@@ -1708,6 +1708,603 @@
         "Paged: pass the previous response's next_page_token, unchanged, as page_token; each page is a separate call, charged separately."
       ],
       "job": "apps.reviews",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.youtube.search",
+      "name": "Search YouTube",
+      "summary": "YouTube videos or channels matching a search: title, link, video id, channel, date, views, length, description and thumbnail, plus a continuation_token for more.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/youtube/search",
+      "params": {
+        "query": {
+          "in": "query",
+          "type": "string",
+          "description": "Search words, 2 to 200 characters. Send query or continuation.",
+          "example": "nodejs tutorial"
+        },
+        "continuation": {
+          "in": "query",
+          "type": "string",
+          "description": "The continuation_token from the previous page's response."
+        },
+        "type": {
+          "in": "query",
+          "type": "string",
+          "description": "video or channel. Defaults to video.",
+          "enum": [
+            "video",
+            "channel"
+          ]
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results to return, 1 to 50. Defaults to 20."
+        },
+        "sp": {
+          "in": "query",
+          "type": "string",
+          "description": "A YouTube search filter, the sp= value of a YouTube results link, like CAI%3D (newest first)."
+        },
+        "country": {
+          "in": "query",
+          "type": "string",
+          "description": "Two-letter country code, for example us. Defaults to us."
+        },
+        "language": {
+          "in": "query",
+          "type": "string",
+          "description": "Language code like en or en-US. Defaults to en."
+        }
+      },
+      "notes": [
+        "1 credit per successful call; failed calls are free.",
+        "Send query for the first page or continuation for the next; a call must send one. With continuation, limit still applies; the token carries the rest.",
+        "Paged: pass the previous response's continuation_token, unchanged, as continuation; each page is a separate call, charged separately."
+      ],
+      "job": "social.search",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.youtube.search_suggestions",
+      "name": "YouTube search suggestions",
+      "summary": "The searches YouTube suggests as someone types: up to 10 suggestions for the words given.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/youtube/search/suggestions",
+      "params": {
+        "query": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Search words, up to 200 characters.",
+          "example": "minecraft"
+        },
+        "country": {
+          "in": "query",
+          "type": "string",
+          "description": "Two-letter country code, for example us. Defaults to us."
+        },
+        "language": {
+          "in": "query",
+          "type": "string",
+          "description": "Language code like en or en-US. Defaults to en."
+        }
+      },
+      "notes": [
+        "1 credit per successful call; failed calls are free."
+      ],
+      "job": "video.autocomplete",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.youtube.transcript_languages",
+      "name": "A YouTube video's caption languages",
+      "summary": "The caption languages a YouTube video has, including auto-generated ones, to pick a language for the transcript endpoint.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/youtube/transcript/languages",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A YouTube video link (watch, youtu.be, Shorts or embed) or its 11-character id.",
+          "example": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+        }
+      },
+      "notes": [
+        "1 credit per successful call; failed calls are free."
+      ],
+      "job": "video.transcript.languages",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.youtube.frames",
+      "name": "Sampled frames of a YouTube video",
+      "summary": "Links to a video's sampled frames (YouTube's storyboard sheets) with each frame's position and time, to read what is on screen.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/youtube/frames",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A YouTube video link (watch, youtu.be, Shorts or embed) or its 11-character id.",
+          "example": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+        }
+      },
+      "notes": [
+        "1 credit per successful call; failed calls are free.",
+        "Frames are small (about 160x90), one every few seconds."
+      ],
+      "job": "video.frames",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.youtube.video_dislikes",
+      "name": "A YouTube video's estimated dislikes",
+      "summary": "Estimated likes and dislikes of a YouTube video, with rating and view count, from Return YouTube Dislike.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/youtube/video/dislikes",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A YouTube video link (watch, youtu.be, Shorts or embed) or its 11-character id.",
+          "example": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+        }
+      },
+      "notes": [
+        "1 credit per successful call; failed calls are free.",
+        "YouTube no longer publishes dislikes: the numbers are estimates."
+      ],
+      "job": "social.analytics",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.youtube.video_sponsors",
+      "name": "A YouTube video's sponsors and tagged products",
+      "summary": "Whether a YouTube video is marked as paid promotion, the sponsors its description suggests, the products tagged in it, its merch shelf and its description links.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/youtube/video/sponsors",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A YouTube video link (watch, youtu.be, Shorts or embed) or its 11-character id.",
+          "example": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+        }
+      },
+      "notes": [
+        "1 credit per successful call; failed calls are free."
+      ],
+      "job": "video.sponsors",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.youtube.channel_videos",
+      "name": "A YouTube channel's uploads",
+      "summary": "Every upload on a channel's Videos, Shorts or Live tab, newest, most popular or oldest first: id, title, views, date, length and thumbnail, plus a continuation_token for more.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/youtube/channel/videos",
+      "params": {
+        "channel_id": {
+          "in": "query",
+          "type": "string",
+          "description": "The channel's @handle or UC... id, or a youtube.com/@handle or /channel/ link. Send channel_id or continuation.",
+          "example": "@MrBeast"
+        },
+        "continuation": {
+          "in": "query",
+          "type": "string",
+          "description": "The continuation_token from the previous page's response."
+        },
+        "tab": {
+          "in": "query",
+          "type": "string",
+          "description": "videos, shorts or streams (Live). Defaults to videos.",
+          "enum": [
+            "videos",
+            "shorts",
+            "streams"
+          ]
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "latest, popular or oldest. Defaults to latest.",
+          "enum": [
+            "latest",
+            "popular",
+            "oldest"
+          ]
+        }
+      },
+      "notes": [
+        "1 credit per successful call; failed calls are free.",
+        "Send channel_id for the first page or continuation for the next; a call must send one. With continuation, the other params are ignored: the token carries them.",
+        "Paged: pass the previous response's continuation_token, unchanged, as continuation; each page is a separate call, charged separately."
+      ],
+      "job": "social.posts",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.youtube.channel_playlists",
+      "name": "A YouTube channel's playlists",
+      "summary": "A channel's playlists: id, title, link, type, video count and thumbnail, plus a continuation_token for more.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/youtube/channel/playlists",
+      "params": {
+        "channel_id": {
+          "in": "query",
+          "type": "string",
+          "description": "The channel's @handle or UC... id, or a youtube.com/@handle or /channel/ link. Send channel_id or continuation.",
+          "example": "@mkbhd"
+        },
+        "continuation": {
+          "in": "query",
+          "type": "string",
+          "description": "The continuation_token from the previous page's response."
+        }
+      },
+      "notes": [
+        "1 credit per successful call; failed calls are free.",
+        "Send channel_id for the first page or continuation for the next; a call must send one.",
+        "Paged: pass the previous response's continuation_token, unchanged, as continuation; each page is a separate call, charged separately."
+      ],
+      "job": "social.posts",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.youtube.channel_posts",
+      "name": "A YouTube channel's community posts",
+      "summary": "A channel's community posts: text, links, date, likes, comment count and the attached images, video or poll, plus a continuation_token for more.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/youtube/channel/posts",
+      "params": {
+        "channel_id": {
+          "in": "query",
+          "type": "string",
+          "description": "The channel's @handle or UC... id, or a youtube.com/@handle or /channel/ link. Send channel_id or continuation.",
+          "example": "@MrBeast"
+        },
+        "continuation": {
+          "in": "query",
+          "type": "string",
+          "description": "The continuation_token from the previous page's response."
+        }
+      },
+      "notes": [
+        "1 credit per successful call; failed calls are free.",
+        "Send channel_id for the first page or continuation for the next; a call must send one.",
+        "Paged: pass the previous response's continuation_token, unchanged, as continuation; each page is a separate call, charged separately."
+      ],
+      "job": "social.posts",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.youtube.channel_search",
+      "name": "Search one YouTube channel's videos",
+      "summary": "Videos on one channel matching a search: id, title, views, date, length and thumbnail, plus a continuation_token for more.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/youtube/channel/search",
+      "params": {
+        "channel_id": {
+          "in": "query",
+          "type": "string",
+          "description": "The channel's @handle or UC... id, or a youtube.com/@handle or /channel/ link. Send channel_id (with query) or continuation.",
+          "example": "@MrBeast"
+        },
+        "query": {
+          "in": "query",
+          "type": "string",
+          "description": "Words to find in the channel's videos, 2 to 200 characters. Needed with channel_id.",
+          "example": "challenge"
+        },
+        "continuation": {
+          "in": "query",
+          "type": "string",
+          "description": "The continuation_token from the previous page's response."
+        }
+      },
+      "notes": [
+        "1 credit per successful call; failed calls are free.",
+        "Send channel_id and query for the first page, or continuation for the next; a call must send one of channel_id or continuation. With continuation, the other params are ignored: the token carries them.",
+        "Paged: pass the previous response's continuation_token, unchanged, as continuation; each page is a separate call, charged separately."
+      ],
+      "job": "social.search",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.youtube.post",
+      "name": "One YouTube community post",
+      "summary": "One YouTube community post: text, links, date, exact like and comment counts, attached images, video or poll, and its author.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/youtube/post",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "description": "A youtube.com/post/<id> link, or a channel's community link with ?lb=<id>. Give exactly one of url or id.",
+          "example": "https://www.youtube.com/post/UgkxJp81dF9CtGKfI1syjQ0osOPpLPfJWaoC"
+        },
+        "id": {
+          "in": "query",
+          "type": "string",
+          "description": "The post id, like UgkxJp81dF9CtGKfI1syjQ0osOPpLPfJWaoC. Give exactly one of url or id."
+        }
+      },
+      "notes": [
+        "1 credit per successful call; failed calls are free.",
+        "Give exactly one of url or id. Neither is required on its own, but a call must send one."
+      ],
+      "job": "social.posts",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.youtube.comment_replies",
+      "name": "Replies to a YouTube comment",
+      "summary": "The replies to one YouTube comment: text, date, likes and the replier's channel, plus a next_page_token for more.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/youtube/comments/replies",
+      "params": {
+        "token": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A comment's replies_next_page_token from /youtube/comments, or the next_page_token from a previous page here.",
+          "example": "Eg0SC2RRdzR3OVdnWGNRGAYygwEaUBIaVWd5YUVFNFJLM0xtRTA2RmVKcDRBYUFCQWciAggAKhhVQ3VBWEZrZ3N3MUw3eGFDZm5kNUpKT3cyC2RRdzR3OVdnWGNRQAFICoIBAggBQi9jb21tZW50LXJlcGxpZXMtaXRlbS1VZ3lhRUU0UkszTG1FMDZGZUpwNEFhQUJBZw%3D%3D"
+        }
+      },
+      "notes": [
+        "1 credit per successful call; failed calls are free.",
+        "The first page takes a comment's replies_next_page_token from /youtube/comments as token. Paged: pass the previous response's next_page_token, unchanged, as token; each page is a separate call, charged separately."
+      ],
+      "job": "social.comments",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.youtube.hashtag",
+      "name": "Videos under a YouTube hashtag",
+      "summary": "Videos or Shorts under a YouTube hashtag, with the hashtag's video and channel counts, plus a continuation for more.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/youtube/hashtag",
+      "params": {
+        "tag": {
+          "in": "query",
+          "type": "string",
+          "description": "A hashtag of 1 to 100 letters, digits or underscores, with or without #. Send tag or continuation.",
+          "example": "cooking"
+        },
+        "continuation": {
+          "in": "query",
+          "type": "string",
+          "description": "The continuation from the previous page's response."
+        },
+        "type": {
+          "in": "query",
+          "type": "string",
+          "description": "videos or shorts. Defaults to videos.",
+          "enum": [
+            "videos",
+            "shorts"
+          ]
+        }
+      },
+      "notes": [
+        "1 credit per successful call; failed calls are free.",
+        "Send tag for the first page or continuation for the next; a call must send one. With continuation, the other params are ignored: the token carries them.",
+        "Paged: pass the previous response's continuation, unchanged, as continuation; each page is a separate call, charged separately."
+      ],
+      "job": "social.search",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.youtube.shorts_trending",
+      "name": "Trending YouTube Shorts",
+      "summary": "The Shorts YouTube's logged-out feed shows now: id, title, channel, views, likes, date, length and category, plus a continuation for more.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/youtube/shorts/trending",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Shorts to return, 1 to 24. Defaults to 24."
+        },
+        "continuation": {
+          "in": "query",
+          "type": "string",
+          "description": "The continuation from the previous page's response."
+        }
+      },
+      "notes": [
+        "1 credit per successful call; failed calls are free.",
+        "Paged: pass the previous response's continuation, unchanged, as continuation; each page is a separate call, charged separately."
+      ],
+      "job": "social.posts",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.amazon.offers",
+      "name": "Every seller's offer for an Amazon product",
+      "summary": "Every seller's offer for an Amazon product, 10 per page: price, condition, delivery, ships from, sold by and whether Amazon fulfils it, plus the featured offer and the total count.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/amazon/offers",
+      "params": {
+        "asin": {
+          "in": "query",
+          "type": "string",
+          "description": "The product's 10-character ASIN, like 0735211299. Give exactly one of asin or url.",
+          "example": "0735211299"
+        },
+        "url": {
+          "in": "query",
+          "type": "string",
+          "description": "An amazon.com product link with /dp/<ASIN> or /gp/product/<ASIN> in it. Give exactly one of asin or url."
+        },
+        "domain": {
+          "in": "query",
+          "type": "string",
+          "description": "The Amazon site: com (amazon.com, the only one offers work on today). Defaults to com.",
+          "enum": [
+            "com"
+          ]
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page of offers, 1 to 10. Defaults to 1."
+        }
+      },
+      "notes": [
+        "1 credit per successful call; failed calls are free.",
+        "Give exactly one of asin or url. Neither is required on its own, but a call must send one.",
+        "amazon.com only for now.",
+        "Paged by number: page 1 to 10, 10 offers each; each page is a separate call, charged separately."
+      ],
+      "job": "products.offers",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.walmart.product",
+      "name": "A Walmart product's details",
+      "summary": "A Walmart product's details: title, brand, price, stock, images, rating, review count, seller, UPC and description, plus its rating breakdown and top reviews.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/walmart/product",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A walmart.com product link (/ip/...) or the numeric product id.",
+          "example": "https://www.walmart.com/ip/15840257186"
+        }
+      },
+      "notes": [
+        "1 credit per successful call; failed calls are free."
+      ],
+      "job": "products.get",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.walmart.reviews",
+      "name": "Reviews of a Walmart product",
+      "summary": "Reviews of a Walmart product: overall rating, review count, rating breakdown, the top positive and negative review, and a page of reviews.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/walmart/reviews",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A walmart.com reviews link, like https://www.walmart.com/reviews/product/15840257186.",
+          "example": "https://www.walmart.com/reviews/product/15840257186"
+        }
+      },
+      "notes": [
+        "1 credit per successful call; failed calls are free."
+      ],
+      "job": "products.reviews",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.apple.product",
+      "name": "One App Store app",
+      "summary": "One App Store app's full record: title, developer, description, price, ratings, genres, version and release notes, size, languages, age rating and screenshots.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/apple/product",
+      "params": {
+        "product_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "An App Store link, or the number after 'id' in it.",
+          "example": "534220544"
+        },
+        "country": {
+          "in": "query",
+          "type": "string",
+          "description": "Two-letter country code, for example us. Defaults to us."
+        }
+      },
+      "notes": [
+        "1 credit per successful call; failed calls are free."
+      ],
+      "job": "apps.product",
       "docs_url": "https://scrapingrabbit.com/docs",
       "verified": {
         "docs": "https://scrapingrabbit.com/openapi.json"
