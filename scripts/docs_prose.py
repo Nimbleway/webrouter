@@ -25,6 +25,7 @@ from pathlib import Path
 MAX_WORDS = 35
 DASH = re.compile("[\u2014\u2013]")
 NAME = re.compile(r"\bweb-router\b", re.IGNORECASE)
+FENCE = re.compile(r"`{3,}|~{3,}")
 INLINE_CODE = re.compile(r"`[^`]*`")
 LINK = re.compile(r"\[([^\]]*)\]\([^)]*\)")
 URL = re.compile(r"https?://\S+")
@@ -40,16 +41,22 @@ def prose_lines(text: str) -> list[str]:
     """The page line by line, with everything that is not prose blanked, so line numbers hold."""
     lines = text.splitlines()
     frontmatter_end = lines.index("---", 1) if lines[:1] == ["---"] and "---" in lines[1:] else -1
-    fence = False
+    fence = ""  # the marker that opened the code block being skipped
     prose: list[str] = []
     for number, line in enumerate(lines):
         stripped = line.strip()
+        marker = FENCE.match(stripped)
         if number <= frontmatter_end:
             prose.append("")
-        elif stripped.startswith("```"):
-            fence = not fence
+        elif fence:
+            # Only the same character, at least as long and alone on its line, closes the block.
+            if marker and stripped == marker[0] and marker[0].startswith(fence):
+                fence = ""
             prose.append("")
-        elif fence or stripped.startswith(("import ", "export ")):
+        elif marker:
+            fence = marker[0]
+            prose.append("")
+        elif stripped.startswith(("import ", "export ")):
             prose.append("")
         else:
             prose.append(URL.sub("", LINK.sub(r"\1", INLINE_CODE.sub("code", line))))

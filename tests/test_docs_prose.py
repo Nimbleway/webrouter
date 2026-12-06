@@ -34,6 +34,17 @@ CODE_ONLY = """Run `web-router-mcp` or read [the repo](https://example.com/web-r
 ```bash
 pip install web-router  # a dash — in a comment
 ```
+
+~~~sh
+echo web-router
+~~~
+
+````md
+```bash
+pip install web-router
+```
+The web-router line above and this one are still inside the example.
+````
 """
 
 
