@@ -38,8 +38,7 @@ def web_search(query: str) -> list[dict]:
 
 @track(name="read_page", type="tool")
 def read_page(url: str) -> str:
-    docs = router.extract(url, data_apis=False).documents
-    return docs[0].content if docs else ""
+    return router.extract(url, data_apis=False).documents[0].content
 
 
 @track(name="research_question")
@@ -70,13 +69,15 @@ from web_router import WebRouter
 
 source_url = "https://docs.python.org/3/library/pathlib.html"
 with WebRouter(use_environment=False) as router:
-    docs = router.extract(source_url, provider="jina", data_apis=False, timeout=30).documents
+    doc = router.extract(
+        source_url, provider="jina", format="text", data_apis=False, timeout=30
+    ).documents[0]
 
-if not docs or not docs[0].content.strip() or (docs[0].status_code or 200) >= 400:
+if not doc.content.strip() or (doc.status_code or 200) >= 400:
     raise ValueError("Could not read the source page")
 
 metric = Contains(case_sensitive=True)
-page_text = " ".join(docs[0].content.split())
+page_text = " ".join(doc.content.split())
 quotation = "classes representing filesystem paths"
 result = metric.score(output=page_text, reference=" ".join(quotation.split()))
 print(result.value)
@@ -87,7 +88,9 @@ normalized; a quotation the page does not hold scores 0. Whether a paraphrase is
 faithful needs a different check, such as one of Opik's LLM-judge metrics.
 
 `use_environment=False` with `provider="jina"` reads the page through the
-keyless Jina Reader and never sends a key from your environment. Fetch each page
+keyless Jina Reader and never sends a key from your environment.
+`format="text"` returns plain text, so link and code markup in the page cannot
+split a passage. If no page comes back, `extract` raises. Fetch each page
 once and reuse its text when scoring several quotations. For a repeatable
 experiment, save the page text with the evaluation dataset, since the live page
 can change.
