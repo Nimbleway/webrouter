@@ -11,6 +11,7 @@ import pytest
 from web_router import WebRouter
 from web_router._dotenv import dotenv_hint, nearest_dotenv
 from web_router.constants import ANSWER_ENV_BY_PROVIDER
+from web_router.constants_managed import MANAGED_SOLUTION_URL
 from web_router.exceptions import ConfigurationError, NoAnswerProviderError, ProviderNotFoundError
 
 KEY = "WR_TEST_DOTENV_KEY"
@@ -102,3 +103,9 @@ def test_answer_auto_with_its_key_only_in_a_dotenv_says_so(tmp_path: Path, monke
         monkeypatch.delenv(env_var, raising=False)
     with WebRouter() as router, pytest.raises(NoAnswerProviderError, match="sets PERPLEXITY_API_KEY"):
         router.answer("q")
+
+
+def test_a_vendor_key_names_the_unread_dotenv_before_the_managed_option(project: Path) -> None:
+    """The fix for this machine comes first; the managed option is the last line."""
+    message = str(ConfigurationError.missing_vendor_key("nimble", KEY))
+    assert message.index(".env exists") < message.index(MANAGED_SOLUTION_URL)

@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+import pickle
+
 import pytest
 
+from web_router.constants import MSG_NO_API_KEY
+from web_router.constants_managed import MANAGED_SOLUTION_URL, MSG_MANAGED_SOLUTION
 from web_router.exceptions import ConfigurationError
 from web_router.providers._utils import credential_given, resolve_api_key, resolve_setting
 
@@ -74,3 +78,26 @@ def test_site_operators_keep_a_domain_and_a_path() -> None:
         "site:docs.python.org/3/library OR site:en.wikipedia.org",
         "-site:x.co",
     ]
+
+
+def test_a_missing_vendor_key_ends_with_the_managed_option(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The one place the library points at the managed option: a web vendor's key is missing."""
+    monkeypatch.delenv(ENV_VAR, raising=False)
+    with pytest.raises(ConfigurationError) as raised:
+        resolve_api_key(None, env_var=ENV_VAR, provider="acme")
+    message = str(raised.value)
+    assert message.startswith(MSG_NO_API_KEY.format(provider="acme", env_var=ENV_VAR))
+    assert message.endswith(MSG_MANAGED_SOLUTION)
+    assert "https://docs.nimbleway.com/nimble-sdk/web-router/overview" in message
+
+
+def test_the_managed_option_is_added_once_through_pickling(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv(ENV_VAR, raising=False)
+    with pytest.raises(ConfigurationError) as raised:
+        resolve_api_key(None, env_var=ENV_VAR, provider="acme")
+    assert str(pickle.loads(pickle.dumps(raised.value))).count(MANAGED_SOLUTION_URL) == 1
+
+
+def test_a_missing_key_that_is_not_a_vendors_has_no_managed_option() -> None:
+    """An LLM judge's or decider's key is not something the managed option holds."""
+    assert MANAGED_SOLUTION_URL not in str(ConfigurationError.missing_api_key("openai-judge", "OPENAI_API_KEY"))
