@@ -316,6 +316,9 @@ time.
   (CI, docs, tests, refactors) takes the `skip-changelog` label instead (release bumps too, and a
   typo fix in an entry already in `CHANGELOG.md`).
 - Direct commits to `main` are blocked; work on a branch and open a PR.
+- A page under `docs/` or an example README follows the
+  [docs writing skill](.claude/skills/writing-webrouter-docs/SKILL.md), and passes
+  `uv run python -m scripts.docs_prose <page>`.
 - A PR that changes a page under `docs/` shows each changed page before and after in its
   description, as described in [Screenshots for docs changes](#screenshots-for-docs-changes).
 - Open the PR as a draft. Mark it ready once Qodo's review covers the latest commit and each
