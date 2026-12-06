@@ -1,0 +1,810 @@
+{
+  "vendor": "scrapingrabbit",
+  "name": "ScrapingRabbit",
+  "category": "social",
+  "summary": "Web data API: YouTube, TikTok and X transcripts, social profiles, Amazon and Walmart products, Google News, Maps and Trends, App Store, SEO data and email checks.",
+  "docs_url": "https://scrapingrabbit.com/docs",
+  "pricing_url": "https://scrapingrabbit.com/pricing",
+  "base_url": "https://api.scrapingrabbit.com/v1",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "SCRAPINGRABBIT_API_KEY"
+        ],
+        "description": "a ScrapingRabbit API key (sr_live_..., from scrapingrabbit.com/dashboard/keys). Sent in the x-api-key header."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "x-api-key",
+        "value": "{api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Billed in credits: each endpoint costs 1 or 5 credits per successful call (see its notes); failed calls and calls where the source has nothing are free, and /account/credits is free. A new account gets 100 free credits.",
+    "The key can also go as an Authorization: Bearer token; this file uses the x-api-key header.",
+    "Each call has a 30-second limit; past it the answer is HTTP 504 UPSTREAM_TIMEOUT and nothing is charged.",
+    "Rate limits per key, per minute: free 10, Starter 60, Pro 120, Scale 300."
+  ],
+  "sources": [
+    "https://scrapingrabbit.com/openapi.json",
+    "https://scrapingrabbit.com/docs",
+    "https://scrapingrabbit.com/pricing"
+  ],
+  "curated": "2026-12-06",
+  "endpoints": [
+    {
+      "id": "scrapingrabbit.youtube.transcript",
+      "name": "Get a YouTube video transcript",
+      "summary": "The transcript of one YouTube video, with timestamps, from the captions the video has.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/youtube/transcript",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "YouTube video link. Works with watch, youtu.be, Shorts and embed links, or a bare video ID."
+        }
+      },
+      "notes": [
+        "1 credit per successful call; failed calls are free.",
+        "Only videos with captions (creator-written or YouTube's automatic ones) have a transcript; private videos and videos with captions turned off return none."
+      ],
+      "job": "video.transcript",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.youtube.channel",
+      "name": "A YouTube channel's stats",
+      "summary": "A channel's subscribers, views, video count and links.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/youtube/channel",
+      "params": {
+        "channel_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Channel handle or link. Use a @handle, a channel link, or a channel ID that starts with UC."
+        }
+      },
+      "notes": [
+        "1 credit per successful call; failed calls are free.",
+        "Hidden subscriber counts show as unavailable, and YouTube rounds large counts."
+      ],
+      "job": "social.profile",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.youtube.video_tags",
+      "name": "A YouTube video's tags",
+      "summary": "The tags and keywords a YouTube video uses.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/youtube/video",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "YouTube video link. Works with watch, youtu.be, Shorts and embed links, or a bare video ID."
+        }
+      },
+      "notes": [
+        "1 credit per successful call; failed calls are free.",
+        "Tags appear only when the creator added them; many videos have none."
+      ],
+      "job": "social.posts",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.youtube.comments",
+      "name": "A YouTube video's top comments",
+      "summary": "Top comments of a YouTube video, with likes and replies.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/youtube/comments",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "YouTube video link. Works with watch, youtu.be, Shorts and embed links, or a bare video ID."
+        },
+        "next_page_token": {
+          "in": "query",
+          "type": "string",
+          "description": "Get the next page of comments. Pass the pagination.next_page_token from the previous answer, unchanged. Each page is one call."
+        }
+      },
+      "notes": [
+        "1 credit per successful call; failed calls are free.",
+        "Paged: pass pagination.next_page_token from the previous response, unchanged, as next_page_token; each page is a separate call. Videos with comments turned off return nothing."
+      ],
+      "job": "social.comments",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.tiktok.transcript",
+      "name": "Get a TikTok video transcript",
+      "summary": "The spoken words of a TikTok video as text, from TikTok's captions.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/tiktok/transcript",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "TikTok video link. Paste the full video link. Short vm.tiktok.com links are not supported, open them first and copy the long link."
+        }
+      },
+      "notes": [
+        "5 credits per successful call; failed calls are free.",
+        "Short vm.tiktok.com links are not accepted: pass the full video link. Photo posts, private videos and videos without captions return no transcript."
+      ],
+      "job": "video.transcript",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.tiktok.username_check",
+      "name": "Check a TikTok username",
+      "summary": "Whether a TikTok username is free, or which account has it.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/tiktok/username/check",
+      "params": {
+        "username": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "TikTok username. Type a username with or without the @, or paste a profile link."
+        }
+      },
+      "notes": [
+        "5 credits per successful call; failed calls are free.",
+        "From public TikTok data at the time of the call; a name shown as free can still be refused by TikTok at sign-up."
+      ],
+      "job": "social.profile",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.tiktok.profile",
+      "name": "A TikTok profile",
+      "summary": "Public stats, bio and link of a TikTok profile.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/tiktok/profile",
+      "params": {
+        "username": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "TikTok username. Type a username with or without the @, or paste a profile link."
+        }
+      },
+      "notes": [
+        "5 credits per successful call; failed calls are free."
+      ],
+      "job": "social.profile",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.tiktok.engagement",
+      "name": "A TikTok account's engagement rate",
+      "summary": "An account's engagement rate, from its latest 10 videos, by followers and by views.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/tiktok/engagement",
+      "params": {
+        "username": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "TikTok username. Type a username with or without the @, or paste a profile link."
+        }
+      },
+      "notes": [
+        "5 credits per successful call; failed calls are free.",
+        "Uses only the latest 10 videos, so one viral or weak video moves the rate a lot."
+      ],
+      "job": "social.analytics",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.instagram.username_check",
+      "name": "Check an Instagram username",
+      "summary": "Whether an Instagram username is free, or which account has it.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/instagram/username/check",
+      "params": {
+        "username": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Instagram username. Type a username with or without the @, or paste a profile link."
+        }
+      },
+      "notes": [
+        "5 credits per successful call; failed calls are free.",
+        "From public Instagram data at the time of the call; a name shown as free can still be refused by Instagram at sign-up."
+      ],
+      "job": "social.profile",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.instagram.profile",
+      "name": "An Instagram profile",
+      "summary": "Public stats, bio and links of an Instagram profile.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/instagram/profile",
+      "params": {
+        "username": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Instagram username. Type a username with or without the @, or paste a profile link."
+        }
+      },
+      "notes": [
+        "5 credits per successful call; failed calls are free.",
+        "A private account returns its public header only."
+      ],
+      "job": "social.profile",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.instagram.highlights",
+      "name": "An Instagram profile's highlights",
+      "summary": "A profile's story highlights and the stories inside them.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/instagram/highlights",
+      "params": {
+        "username": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Instagram username. Type a username with or without the @, or paste a profile link."
+        }
+      },
+      "notes": [
+        "5 credits per successful call; failed calls are free.",
+        "Photo and video links point at Instagram's own servers and can expire; a private account may return no highlights."
+      ],
+      "job": "social.posts",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.seo.domain_age",
+      "name": "A domain's registration date and age",
+      "summary": "When a domain was first registered, and how old it is.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/seo/domain-age",
+      "params": {
+        "domain": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Domain name. Enter a domain such as example.com. Links are cleaned up for you."
+        }
+      },
+      "notes": [
+        "1 credit per successful call; failed calls are free.",
+        "Some registries do not publish creation dates, so some domains return no result."
+      ],
+      "job": "domain.whois",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.seo.domain_authority",
+      "name": "A domain's Moz authority scores",
+      "summary": "Moz Domain Authority, Page Authority and spam score for a site.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/seo/domain-authority",
+      "params": {
+        "domain": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Domain name. Enter a domain such as example.com. Links are cleaned up for you."
+        }
+      },
+      "notes": [
+        "1 credit per successful call; failed calls are free.",
+        "These are Moz scores, not Google ranking factors, and they move as Moz updates its index."
+      ],
+      "job": "domain.overview",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.google.autocomplete",
+      "name": "Google search suggestions",
+      "summary": "The searches Google suggests as someone types.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/google/autocomplete",
+      "params": {
+        "query": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Start of a search. Type a word or phrase. Add a trailing space to see what usually comes next."
+        }
+      },
+      "notes": [
+        "1 credit per successful call; failed calls are free.",
+        "Suggestions are not search volumes."
+      ],
+      "job": "serp.google.autocomplete",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.seo.website_traffic",
+      "name": "A site's estimated organic traffic",
+      "summary": "Estimated organic search traffic and ranking keywords of a site.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/seo/website-traffic",
+      "params": {
+        "domain": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Domain name. Enter a domain such as example.com. Links are cleaned up for you."
+        }
+      },
+      "notes": [
+        "1 credit per successful call; failed calls are free.",
+        "Estimates from the keywords a site ranks for, not the site's own analytics; very small or new sites often return no data."
+      ],
+      "job": "domain.overview",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.email.verify",
+      "name": "Check an email address",
+      "summary": "Format, mail servers and type of an email address.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/email/verify",
+      "params": {
+        "email": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Email address. Enter one email address."
+        }
+      },
+      "notes": [
+        "1 credit per successful call; failed calls are free.",
+        "Checks the format and the domain's mail setup only; it does not connect to the mailbox, so it cannot prove an inbox exists."
+      ],
+      "job": "email.verify",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.amazon.autocomplete",
+      "name": "Amazon search suggestions",
+      "summary": "The searches Amazon suggests as a shopper types.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/amazon/autocomplete",
+      "params": {
+        "query": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Start of a search. Type a word or phrase a shopper might start with."
+        }
+      },
+      "notes": [
+        "1 credit per successful call; failed calls are free.",
+        "Suggestions show what is popular, not search volumes."
+      ],
+      "job": "products.autocomplete",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.snapchat.profile",
+      "name": "A Snapchat profile",
+      "summary": "A public Snapchat profile, read without an account.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/snapchat/profile",
+      "params": {
+        "username": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Snapchat username. Enter a username, with or without the @."
+        }
+      },
+      "notes": [
+        "5 credits per successful call; failed calls are free.",
+        "Private accounts return no data."
+      ],
+      "job": "social.profile",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.google.trends",
+      "name": "Google Trends interest over a year",
+      "summary": "How interest in one search term moved over the past year.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/google/trends",
+      "params": {
+        "query": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Search term. Type one search term."
+        }
+      },
+      "notes": [
+        "5 credits per successful call; failed calls are free.",
+        "Values are relative, 0 to 100 where 100 is the term's own peak, not search counts."
+      ],
+      "job": "trends.query",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.google.maps",
+      "name": "Search businesses on Google Maps",
+      "summary": "Local businesses from Google Maps, with rating, phone and website.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/google/maps",
+      "params": {
+        "query": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "What and where. Type a business type and a place, like a search on Google Maps."
+        }
+      },
+      "notes": [
+        "5 credits per successful call; failed calls are free.",
+        "One page of about 20 businesses per call; phone and website appear only where the business published them."
+      ],
+      "job": "places.search",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.google.news",
+      "name": "Google News headlines",
+      "summary": "Latest Google News headlines on a topic, company or person.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/google/news",
+      "params": {
+        "query": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Topic or company. Type a topic, a company or a person."
+        }
+      },
+      "notes": [
+        "5 credits per successful call; failed calls are free."
+      ],
+      "job": "news.search",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.apple.search",
+      "name": "Search the App Store",
+      "summary": "App Store search results, with rating and price.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/apple/search",
+      "params": {
+        "query": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "App name or topic. Type an app name or what the app does."
+        }
+      },
+      "notes": [
+        "1 credit per successful call; failed calls are free.",
+        "US App Store only."
+      ],
+      "job": "apps.search",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.apple.reviews",
+      "name": "App Store reviews of an app",
+      "summary": "One page of the most helpful reviews of an app.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/apple/reviews",
+      "params": {
+        "product_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "App Store link or app id. Paste an App Store link, or the number after 'id' in it."
+        }
+      },
+      "notes": [
+        "1 credit per successful call; failed calls are free.",
+        "US App Store only."
+      ],
+      "job": "apps.reviews",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.amazon.bestsellers",
+      "name": "Amazon best sellers in a category",
+      "summary": "The top-selling products in an Amazon.com category.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/amazon/bestsellers",
+      "params": {
+        "category_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Category id. Use a category id such as electronics, books or home-garden. A sub-category looks like electronics/281407."
+        }
+      },
+      "notes": [
+        "1 credit per successful call; failed calls are free.",
+        "Amazon.com only; a wrong category id returns no results."
+      ],
+      "job": "products.bestsellers",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.youtube.resolve",
+      "name": "Resolve a YouTube handle to a channel ID",
+      "summary": "Turn a YouTube @handle into its channel ID.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/youtube/resolve",
+      "params": {
+        "handle": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Channel handle or link. Enter a handle like @mkbhd, or a youtube.com/@handle link."
+        }
+      },
+      "notes": [
+        "1 credit per successful call; failed calls are free.",
+        "Needs a handle (starting with @) or a link that contains one; a channel without a handle cannot be looked up this way."
+      ],
+      "job": "social.profile",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.youtube.channel_banner",
+      "name": "A YouTube channel's banner and avatar",
+      "summary": "A channel's full-size banner and profile picture.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/youtube/channel/banner",
+      "params": {
+        "channel_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Channel handle or link. Enter a handle like @mkbhd, a youtube.com link or a channel ID."
+        }
+      },
+      "notes": [
+        "1 credit per successful call; failed calls are free.",
+        "A channel without a banner returns only the profile picture."
+      ],
+      "job": "social.profile",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.amazon.search",
+      "name": "Search Amazon products",
+      "summary": "One page of Amazon.com product results, with rating and price.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/amazon/search",
+      "params": {
+        "query": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Product search. Type what you would search for on Amazon."
+        }
+      },
+      "notes": [
+        "1 credit per successful call; failed calls are free.",
+        "Amazon.com only; some listings have no price."
+      ],
+      "job": "products.search",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.walmart.autocomplete",
+      "name": "Walmart search suggestions",
+      "summary": "The searches Walmart suggests as a shopper types.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/walmart/autocomplete",
+      "params": {
+        "query": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Start of a search. Type a word or phrase a shopper might start with."
+        }
+      },
+      "notes": [
+        "1 credit per successful call; failed calls are free.",
+        "Suggestions show what is popular, not search volumes."
+      ],
+      "job": "products.autocomplete",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.walmart.search",
+      "name": "Search Walmart products",
+      "summary": "One page of Walmart product results, with price and rating.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/walmart/search",
+      "params": {
+        "query": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Product search. Type what you would search for on Walmart."
+        }
+      },
+      "notes": [
+        "1 credit per successful call; failed calls are free.",
+        "Some listings show a price range or no price. The docs say Walmart sometimes blocks a lookup and to retry on an error."
+      ],
+      "job": "products.search",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.x.transcript",
+      "name": "Get an X video transcript",
+      "summary": "The spoken words of a video in an X post as text, from X's captions.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/twitter/transcript",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "X post link. Paste the link of a post that has a video. x.com and twitter.com links both work."
+        }
+      },
+      "notes": [
+        "5 credits per successful call; failed calls are free.",
+        "Takes x.com or twitter.com post links. Posts without a video, videos without captions and private accounts return no transcript."
+      ],
+      "job": "video.transcript",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.account.credits",
+      "name": "Your credit balance",
+      "summary": "The key's current credit balance.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/account/credits",
+      "params": {},
+      "notes": [
+        "Free: costs no credit, but counts toward the rate limit."
+      ],
+      "job": "account.usage",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    }
+  ]
+}
