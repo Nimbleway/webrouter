@@ -6,7 +6,8 @@ and ``artifacts/router1.json``. This script
 1. runs that code on the fixed requests of :mod:`scripts.data_driven_prompts` and writes what it returned to
    ``tests/data/data_driven/golden.jsonl.gz``;
 2. copies the table to ``src/web_router/data/data_driven/tool_table.json`` and writes ``manifest.json`` beside it,
-   with the version, table checksum and delivered training-source metadata;
+   with the version, table checksum and delivered training-source metadata. The method table and the
+   search-or-research model, which no delivery builds yet, are kept as shipped and named again;
 3. with ``LOOKUP``, the delivered lookup table, writes ``provider_table.json``: each search row web-router can
    run as measured, by candidate id (:mod:`scripts.data_driven_providers`), named in the manifest by checksum.
    Without it the shipped provider table stays. ``VERSION`` is the delivered table's own; to refresh the provider
@@ -35,6 +36,7 @@ from scripts.data_driven_manifest import (
     PROVIDER_FILE,
     TABLE_FILE,
     carried,
+    carried_entries,
     check_provider_version,
     check_version,
     left_out,
@@ -94,6 +96,7 @@ def write_release(source: Path, version: str, *, destination: Path | None = None
     if providers is not None:
         check_provider_version(before, providers, version)
         manifest[PROVIDER_ENTRY] = providers
+    manifest.update(carried_entries(before, DATA))
     (destination / DATA_DRIVEN_MANIFEST_FILE).write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
 
