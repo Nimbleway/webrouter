@@ -6,6 +6,32 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html); while on
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-06
+
+### Added
+
+- `web-router-mcp --transport http` accepts browser extensions as clients: list their origins, such as `chrome-extension://<id>` or `moz-extension://*`, in `WEB_ROUTER_MCP_ALLOWED_ORIGINS`. They get past the 403 "Invalid Origin header" and receive CORS headers. Off by default; wildcards other than an extension scheme's are refused, and the token rule off loopback is unchanged.
+- Vendor catalog: GetYouTubeTranscript, with 14 read-only endpoints (YouTube transcripts, search, channels, playlists and videos), written from the vendor's own documentation and not yet called live. The catalog lists 475 vendors and 3,508 endpoints.
+- Add opt-in persistent local Chromium profiles to the Python SDK and allow stdio MCP servers to expose selected profiles through operator-configured aliases.
+- Extract `auto` parses document URLs (`.pdf`, `.docx`, `.pptx`, `.xlsx` and older Office formats) with LiteParse, a local parser that needs no key, before the web chain; what it cannot read goes down the chain as before. LlamaParse is opt-in: `document_parser: "llamaparse"` with `LLAMA_CLOUD_API_KEY`. `document_parser: None` turns the step off.
+- Add `search(provider="context")` using Context.dev query-relevant Highlights. A configured key also adds it last in `auto`; its account-dependent USD price remains unknown.
+
+### Changed
+
+- The MCP `web-router://capabilities` resource now lists, under `keyless`, the backends `auto` runs with no key, as `webrouter providers` does. A backend that already runs keyless, such as `nimble` for search and extract, moves from `unlock` to a new `raise_limits` map, beside Jina's optional key: its key lifts the keyless limits.
+- Starting the MCP server (`web-router-mcp` or `webrouter mcp`) without its `mcp` extra now also prints the `uvx --python ">=3.11" --from "webrouter[mcp]" web-router-mcp` command that runs it with no install, with the flags you gave (`--transport http` and the rest), beside the `pip install "webrouter[mcp]"` line.
+- Vendor catalog: all 14 GetYouTubeTranscript endpoints are now checked live (a real call matched each entry), so the vendor's Checked column reads live instead of docs.
+- The built-in provider enum lives in its own module; the public imports and serialized enum values stay the same.
+
+### Fixed
+
+- Detect image-only 1x1 tracking pixels in HTML extract responses so they carry the tracking-pixel warning and fail over under `auto`.
+- The CLI reports a usage error with the supplied path when a JSON `@path` refers to an unknown home directory.
+- The MCP server also runs as `webrouter mcp`, with the same flags as `web-router-mcp`, and the MCP Registry entry now starts it that way: installing WebRouter from the registry in VS Code works, including on machines whose default Python is older than 3.11.
+- A page whose body is a PDF file's raw bytes now carries a warning. Under `auto`, that URL is tried on the next backend, and it fails with the reason when every backend returns raw bytes or nothing. A call to one named `provider` still returns the page, with the warning.
+- Nimble extract now keeps the warnings Nimble reports on a page it fetched, such as an option it ignored, on `ExtractedDocument.warnings` instead of only in `raw`.
+- A budget no longer charges an `auto` member that refuses an option it does not map, or a value it cannot take, before sending anything, so under a tight cap the next member still fits and the call answers instead of failing with that refusal.
+
 ## [0.17.0] - 2026-11-29
 
 ### Added

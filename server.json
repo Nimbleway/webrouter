@@ -8,12 +8,12 @@
     "url": "https://github.com/Nimbleway/webrouter",
     "source": "github"
   },
-  "version": "0.17.0",
+  "version": "0.18.0",
   "packages": [
     {
       "registryType": "pypi",
       "identifier": "webrouter",
-      "version": "0.17.0",
+      "version": "0.18.0",
       "runtimeHint": "uvx",
       "runtimeArguments": [
         {
@@ -24,7 +24,7 @@
         {
           "type": "named",
           "name": "--with",
-          "value": "webrouter[mcp]==0.17.0"
+          "value": "webrouter[mcp]==0.18.0"
         }
       ],
       "packageArguments": [
