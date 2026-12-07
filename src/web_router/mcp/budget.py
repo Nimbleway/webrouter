@@ -96,6 +96,14 @@ class ConnectionBudget:
             for token in reversed(tokens):
                 unbind(token)
 
+    def time_up(self) -> bool:
+        """Whether the active budget or the call's deadline leaves no time to keep polling.
+
+        A status call keeps its original wait limit, but the next call will bind the latest task.
+        """
+        chain, deadline = self._chain(), current_deadline()
+        return (chain is not None and chain.time_left() == 0.0) or (deadline is not None and deadline.left() <= 0.0)
+
     def status(self) -> dict[str, Any] | None:
         """Where the task stands, what is left counted against the ceiling too, and what the connection spent.
 
@@ -146,13 +154,6 @@ def wait_left(wait: float) -> float:
     chain, deadline = chain_in_force(None), current_deadline()
     lefts = [chain.time_left() if chain else None, max(0.0, deadline.left()) if deadline else None]
     return min([wait, *(left for left in lefts if left is not None)])
-
-
-def time_up() -> bool:
-    """Whether the budget or the call's deadline in force has no time left, so :func:`wait_left` cuts every wait to
-    nothing."""
-    chain, deadline = chain_in_force(None), current_deadline()
-    return (chain is not None and chain.time_left() == 0.0) or (deadline is not None and deadline.left() <= 0.0)
 
 
 def positive_limit(arguments: Mapping[str, Any], name: str, tool: str = MCP_TOOL_BUDGET_START) -> float:

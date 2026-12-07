@@ -1,1 +1,1 @@
-MCP: once a task's time limit has run out, `research_status` and `browse_status` no longer tell the model to call again at once (a call can no longer wait, so that was a tight polling loop). Their note now says the time limit has run out and to answer with what it has.
+MCP polling guidance from [#478](https://github.com/Nimbleway/webrouter/issues/478) applies while another status call can wait. When the time limit prevents `research_status` or `browse_status` from waiting again, the note tells the caller to answer with what it has.

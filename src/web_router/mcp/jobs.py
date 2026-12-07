@@ -7,7 +7,7 @@ stops, and otherwise says it is still going once its wait runs out.
 
 from __future__ import annotations
 
-from typing import Any, overload
+from typing import TYPE_CHECKING, Any, overload
 
 from web_router.constants import (
     MCP_TOOL_BROWSE,
@@ -18,11 +18,13 @@ from web_router.constants import (
 )
 from web_router.constants_mcp_context import MCP_STATUS_STILL_RUNNING, MCP_STATUS_TIME_UP
 from web_router.exceptions import BrowseTimeoutError, ProviderError, ResearchTimeoutError
-from web_router.mcp.budget import time_up
 from web_router.mcp.shaping import shape_progress
 from web_router.providers.base import BrowseJob, ResearchJob
 from web_router.types import ResearchProgress
 from web_router.types_browse import BrowseProgress
+
+if TYPE_CHECKING:
+    from web_router.mcp.budget import ConnectionBudget
 
 
 def tool_waits(research_wait: float, browse_wait: float) -> dict[str, float]:
@@ -59,19 +61,12 @@ async def settle(job: ResearchJob | BrowseJob, wait: float) -> ResearchProgress 
     return job.progress
 
 
-def still_running(progress: ResearchProgress | BrowseProgress, handle: str, *, wait: float, tool: str) -> str | None:
-    """The note telling the model to call ``tool`` again, for a job still going after the call waited ``wait``s; once
-    no time is left, the note saying so instead, since another call could not wait either."""
-    if progress.is_terminal:
-        return None
-    if time_up():
-        return MCP_STATUS_TIME_UP.format(wait=wait)
-    return MCP_STATUS_STILL_RUNNING.format(wait=wait, tool=tool, handle=handle)
-
-
-def shape_waited(progress: ResearchProgress | BrowseProgress, handle: str, *, wait: float, tool: str) -> dict[str, Any]:
-    """:func:`shape_progress` for a status call that waited ``wait`` seconds, with :func:`still_running`'s note."""
+def shape_waited(
+    progress: ResearchProgress | BrowseProgress, handle: str, wait: float, tool: str, budget: ConnectionBudget
+) -> dict[str, Any]:
+    """Report progress and tell the caller whether it can keep polling a running job."""
     shaped = shape_progress(progress, handle)
-    if note := still_running(progress, handle, wait=wait, tool=tool):
-        shaped["note"] = note
+    if not progress.is_terminal:
+        note = MCP_STATUS_TIME_UP if budget.time_up() else MCP_STATUS_STILL_RUNNING
+        shaped["note"] = note.format(wait=wait, tool=tool, handle=handle)
     return shaped
