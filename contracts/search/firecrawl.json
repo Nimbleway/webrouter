@@ -36,13 +36,25 @@
           "markdown"
         ]
       }
+    },
+    "include_domains": {
+      "sample": {
+        "body.includeDomains": [
+          "example.com"
+        ]
+      }
+    },
+    "exclude_domains": {
+      "sample": {
+        "body.excludeDomains": [
+          "example.org"
+        ]
+      }
     }
   },
   "not_mapped": [
     "country",
     "effort",
-    "exclude_domains",
-    "include_domains",
     "locale",
     "recency"
   ],
@@ -52,7 +64,9 @@
   ],
   "verified": {
     "max_results": "live: tests/providers/test_firecrawl_search.py::test_live_search_returns_results",
-    "search_depth": "live: tests/providers/test_firecrawl_search.py::test_live_deep_search_returns_each_page"
+    "search_depth": "live: tests/providers/test_firecrawl_search.py::test_live_deep_search_returns_each_page",
+    "include_domains": "live: tests/providers/test_firecrawl_search.py::test_live_domain_lists_keep_to_or_drop_the_domain; keyless on 2026-12-04, python.org kept 5 of 5 results on python.org and its subdomains",
+    "exclude_domains": "live: tests/providers/test_firecrawl_search.py::test_live_domain_lists_keep_to_or_drop_the_domain; keyless on 2026-12-04, python.org left no python.org result where the included query had 5 of 5"
   },
   "vendor_options": {
     "sources": {
@@ -62,14 +76,6 @@
     "categories": {
       "status": "passthrough",
       "note": "developer, gov, research or pdf."
-    },
-    "includeDomains": {
-      "status": "passthrough",
-      "note": "Hostnames to keep; not yet mapped from include_domains."
-    },
-    "excludeDomains": {
-      "status": "passthrough",
-      "note": "Hostnames to drop; not yet mapped from exclude_domains."
     },
     "tbs": {
       "status": "passthrough",

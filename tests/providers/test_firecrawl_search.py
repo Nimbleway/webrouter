@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 from typing import Any
+from urllib.parse import urlparse
 
 import httpx
 import pytest
@@ -62,11 +63,59 @@ def test_the_search_posts_to_v2_with_a_bearer_key(monkeypatch: pytest.MonkeyPatc
     assert len(response.results) == 3 and response.cost_source is None
 
 
+def test_the_domain_lists_are_sent_as_firecrawls_own_fields(provider: FirecrawlProvider) -> None:
+    included = provider._build_payload(SearchRequest(query="q", include_domains=["python.org", "docs.rs"]))
+    excluded = provider._build_payload(SearchRequest(query="q", exclude_domains=["medium.com"]))
+
+    assert included == {"query": "q", "includeDomains": ["python.org", "docs.rs"]}
+    assert excluded == {"query": "q", "excludeDomains": ["medium.com"]}
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        {"include_domains": ["a.com"], "exclude_domains": ["b.com"]},
+        {"include_domains": ["github.com/python"]},
+        {"exclude_domains": ["https://example.com"]},
+        {"include_domains": ["site:a.com OR b"]},
+    ],
+    ids=["both-lists", "path", "protocol", "operator"],
+)
+def test_a_domain_list_firecrawl_cannot_take_is_refused_unsent(options: dict) -> None:
+    sent: list[httpx.Request] = []
+    provider = _answered_with(RECORDED, sent, allow_keyless=True)
+    with pytest.raises(UnsupportedParameterError, match="one domain list, not both"):
+        provider.search(SearchRequest(query="q", **options))
+    assert not sent
+
+
+def test_a_query_past_firecrawls_limit_with_its_operators_is_refused_unsent() -> None:
+    """Firecrawl adds the lists to the query as site: operators; past 2,048 characters it finds nothing."""
+    sent: list[httpx.Request] = []
+    provider = _answered_with(RECORDED, sent, allow_keyless=True)
+    domains = [f"example{n}.com" for n in range(150)]
+    assert len(" ".join(["q", *(f"-site:{domain}" for domain in domains[:100])])) <= 2048
+    provider.search(SearchRequest(query="q", exclude_domains=domains[:100]))
+
+    with pytest.raises(ProviderError, match="at most 2048 characters"):
+        provider.search(SearchRequest(query="q", include_domains=domains))
+    assert len(sent) == 1
+
+
+def test_firecrawls_query_limit_counts_an_emoji_as_two() -> None:
+    """Firecrawl measures the query in UTF-16 code units: 2,048 code points with one emoji came back empty."""
+    sent: list[httpx.Request] = []
+    provider = _answered_with(RECORDED, sent, allow_keyless=True)
+    provider.search(SearchRequest(query="\U0001f600" + "a" * 2046))
+
+    with pytest.raises(ProviderError, match="this one would be 2049"):
+        provider.search(SearchRequest(query="\U0001f600" + "a" * 2047))
+    assert len(sent) == 1
+
+
 @pytest.mark.parametrize(
     "option",
     [
-        {"include_domains": ["a.com"]},
-        {"exclude_domains": ["b.com"]},
         {"recency": "week"},
         {"country": "US"},
         {"locale": "en"},
@@ -153,6 +202,19 @@ def test_live_search_returns_results() -> None:
     response = FirecrawlProvider().search(SearchRequest(query="python asyncio tutorial", max_results=3))
     assert 0 < len(response.results) <= 3
     assert all(result.url.startswith("http") for result in response.results)
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("list_name", ["include_domains", "exclude_domains"])
+def test_live_domain_lists_keep_to_or_drop_the_domain(list_name: str) -> None:
+    if not os.environ.get("FIRECRAWL_API_KEY"):
+        pytest.skip("FIRECRAWL_API_KEY not set")
+    request = SearchRequest(query="asyncio", max_results=5, **{list_name: ["python.org"]})
+    response = FirecrawlProvider().search(request)
+    hosts = [urlparse(result.url).hostname or "" for result in response.results]
+    on_domain = [host == "python.org" or host.endswith(".python.org") for host in hosts]
+    assert response.results
+    assert all(on_domain) if list_name == "include_domains" else not any(on_domain)
 
 
 @pytest.mark.integration
