@@ -38,6 +38,20 @@ def test_a_limit_that_is_not_a_count_is_refused_not_sliced(every_match: list[str
     assert repr(limit) in str(refused.value) and "1 or more" in str(refused.value)
 
 
+_PASTED = "sk-live-made-up-for-this-test-0000"
+"""Made up, in the shape of a key: what a caller could pass as ``limit`` by mistake."""
+
+
+@pytest.mark.parametrize("limit", [_PASTED, _PASTED.encode(), [_PASTED]], ids=["str", "bytes", "list"])
+def test_a_refused_limit_that_is_not_a_number_is_named_by_type_never_repeated(limit: Any) -> None:
+    with WebRouter() as router, pytest.raises(InvalidParameterError) as refused:
+        router.find_data_api_endpoints(_QUERY, limit=limit)
+
+    assert refused.value.field == "limit"
+    assert _PASTED not in str(refused.value) and _PASTED not in refused.value.reason
+    assert f"type {type(limit).__name__}" in refused.value.reason and "1 or more" in refused.value.reason
+
+
 @pytest.mark.parametrize("limit", [0, -1])
 def test_the_catalog_refuses_it_for_every_caller(limit: int) -> None:
     with pytest.raises(InvalidParameterError):
