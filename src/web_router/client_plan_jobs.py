@@ -11,6 +11,7 @@ from web_router.constants import PROVIDER_AUTO
 from web_router.constants_candidates import AUTO_GETTERS
 from web_router.exceptions import BrowseTimeoutError, ResearchTimeoutError
 from web_router.exceptions_budget import BudgetExceededError
+from web_router.providers._deadline import current_deadline
 from web_router.providers.base import BrowseJob, ResearchJob
 from web_router.routing.attempts import CallRoute, in_route
 from web_router.routing.budget import budget_scope, recorded
@@ -55,15 +56,15 @@ class AsyncPlanJobs(PlanRun, AsyncRouted):
 
     async def _submit_planned(
         self, plan: Plan, budget: Budget | None, wait: float
-    ) -> tuple[ResearchJob | BrowseJob, ResearchResponse | BrowseResponse | None]:
+    ) -> tuple[ResearchJob | BrowseJob, ResearchResponse | BrowseResponse | None, float]:
         """Start ``plan``'s research or browse run and await its answer for ``wait`` seconds at most.
 
         Start under the plan's order and budget, then apply the shorter tool wait to the answer. A deadline
         around the start would make that short wait part of backend selection and rule out longer jobs.
 
-        Return the job and its answer if it finishes within ``wait``. The reported cost then settles the estimate.
-        For a pending job the answer is ``None``. Its decision includes the start's charge, and its answer is
-        metered and logged once when first seen.
+        Return the job, its answer if ready, and the polling window allowed after startup. The reported cost then
+        settles the estimate. A pending job's decision includes the start's charge, and its answer is metered and
+        logged once when first seen.
         """
         started = monotonic()
         with self._spending(plan.tool), ExitStack() as stack:
@@ -71,11 +72,13 @@ class AsyncPlanJobs(PlanRun, AsyncRouted):
             job: ResearchJob | BrowseJob = await chain.asubmit(request)
             job.decision = charged(scope, self._record(plan), job.provider)
             job.meter(partial(answered_job, job=job, tool=plan.tool, request=request, started=started, router=self))
+            deadline = current_deadline()
+            waited = wait if deadline is None else min(wait, max(0.0, deadline.left()))
             try:
-                response = await job.aresult(timeout=wait)
+                response = await job.aresult(timeout=waited)
             except (ResearchTimeoutError, BrowseTimeoutError):
-                return job, None
-            return job, scope.settle(self._settled(response, plan))
+                return job, None, waited
+            return job, scope.settle(self._settled(response, plan)), waited
 
 
 def _ordered(stack: ExitStack, plan: Plan) -> None:

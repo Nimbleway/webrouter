@@ -8,6 +8,8 @@ from __future__ import annotations
 import asyncio
 import re
 from collections.abc import Iterator
+from time import monotonic
+from types import SimpleNamespace
 from typing import Any, ClassVar
 
 import pytest
@@ -83,10 +85,32 @@ async def test_a_pending_note_says_how_long_the_tool_actually_waited() -> None:
 
 
 @pytest.mark.usefixtures("slow_research")
-async def test_a_pending_note_from_web_run_counts_its_own_time_limit() -> None:
+async def test_a_pending_note_from_web_run_counts_the_time_left_after_submission(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    now = monotonic()
+    clock = SimpleNamespace(monotonic=lambda: now)
+    monkeypatch.setattr("web_router.providers._deadline.time", clock)
+    monkeypatch.setattr("web_router.providers.base.time", clock)
+
+    async def start(provider: FakeResearchProvider, request: ResearchRequest) -> ResearchProgress:
+        nonlocal now
+        now += 2.0
+        return provider._start(request)
+
+    async def poll(provider: FakeResearchProvider, request: ResearchRequest, job_id: str) -> ResearchProgress:
+        nonlocal now
+        now += 1.0
+        return provider._fetch(request, job_id)
+
+    monkeypatch.setattr(FakeResearchProvider, "_astart", start)
+    monkeypatch.setattr(FakeResearchProvider, "_afetch", poll)
     tools = researching(research_wait=25.0)
-    pending = await asyncio.wait_for(ok_on(tools, MCP_TOOL_WEB_RUN, prompt="q", time_limit_s=0.3), 5)
-    assert _waited(pending) <= 0.3, "cut to web_run's own time limit, not the tool's 25 s"
+
+    pending = await asyncio.wait_for(ok_on(tools, MCP_TOOL_WEB_RUN, prompt="q", time_limit_s=3.0), 5)
+
+    assert pending["state"] == "running"
+    assert _waited(pending) == 1.0
 
 
 def _waited(pending: dict[str, Any]) -> float:
