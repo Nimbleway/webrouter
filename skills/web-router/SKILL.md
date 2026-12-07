@@ -119,7 +119,8 @@ Beside the ladder:
   run is still going: `research`/`browse` return a handle after ~25 seconds —
   poll `research_status`/`browse_status` (free; each poll waits up to ~25
   seconds, so call it again right away) instead of calling the method again,
-  which starts and bills a second run.
+  which starts and bills a second run. Once a poll says the time limit has run
+  out, it can no longer wait: stop polling and answer with what you have.
 - With `budget_start` and `budget_status` offered, start a budget before a
   task that may bill, and check it before a billed run. A call refused with
   `BudgetExceededError` did not run; do not retry it unchanged.

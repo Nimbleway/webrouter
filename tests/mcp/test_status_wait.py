@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 import time
 from typing import Any
 
@@ -212,13 +213,37 @@ async def test_a_poll_past_the_time_limit_says_to_answer_rather_than_call_again(
         payload = await _quick_poll(tools, MCP_TOOL_RESEARCH_STATUS, handle)
 
         assert payload["state"] == "running"
-        assert "time limit has run out" in payload["note"] and "no need to pause" not in payload["note"]
-        assert MCP_TOOL_BUDGET_START in payload["note"] and repr(handle) in payload["note"]
+        assert "waited 0s" in payload["note"] and "time limit has run out" in payload["note"]
+        # Neither "call again" nor a way to more time: the limit is the caller's, and a new task can't outlast an
+        # expired connection ceiling or be started where the allowlist leaves budget_start off.
+        assert "no need to pause" not in payload["note"] and MCP_TOOL_BUDGET_START not in payload["note"]
+    finally:
+        unregister_research_provider(FAKE)
+
+
+async def test_a_poll_that_waits_out_the_last_of_the_time_says_how_long_it_waited(tools: WebRouterTools) -> None:
+    class SlowResearchProvider(FakeResearchProvider):
+        polls_before_done = 1_000
+
+    register_research_provider(FAKE, SlowResearchProvider)
+    try:
+        handle = await _started(tools, 5.0)
+        assert not (await call_tool(tools, MCP_TOOL_BUDGET_START, {"max_cost_usd": 1.0, "time_limit_s": 0.3})).is_error
+
+        started = time.monotonic()
+        payload = _payload(await call_tool(tools, MCP_TOOL_RESEARCH_STATUS, {"handle": handle}))
+
+        assert 0.2 <= time.monotonic() - started < 1.0
+        waited = re.search(r"waited ([\d.]+)s", payload["note"])
+        assert waited and float(waited.group(1)) >= 0.2  # the wait it made, not the nothing left after it
+        assert "time limit has run out" in payload["note"]
     finally:
         unregister_research_provider(FAKE)
 
 
 async def test_a_new_budget_lets_the_poll_wait_again(tools: WebRouterTools) -> None:
+    """The time-up note is per call: with time left again, a poll waits and says to call again."""
+
     class SlowResearchProvider(FakeResearchProvider):
         polls_before_done = 1_000
 
@@ -250,6 +275,6 @@ async def test_a_browse_poll_past_the_time_limit_says_the_time_is_up(tools: WebR
 
         payload = await _quick_poll(tools, MCP_TOOL_BROWSE_STATUS, str(pending["handle"]))
 
-        assert "time limit has run out" in payload["note"] and MCP_TOOL_BROWSE_STATUS in payload["note"]
+        assert "time limit has run out" in payload["note"] and "no need to pause" not in payload["note"]
     finally:
         unregister_browse_provider(FAKE)

@@ -16,7 +16,6 @@ from web_router.constants import (
     MCP_TOOL_RESEARCH_STATUS,
     MCP_TOOL_WAITS,
 )
-from web_router.constants_mcp import MCP_TOOL_BUDGET_START
 from web_router.constants_mcp_context import MCP_STATUS_STILL_RUNNING, MCP_STATUS_TIME_UP
 from web_router.exceptions import BrowseTimeoutError, ProviderError, ResearchTimeoutError
 from web_router.mcp.budget import time_up
@@ -66,7 +65,7 @@ def still_running(progress: ResearchProgress | BrowseProgress, handle: str, *, w
     if progress.is_terminal:
         return None
     if time_up():
-        return MCP_STATUS_TIME_UP.format(budget_start=MCP_TOOL_BUDGET_START, tool=tool, handle=handle)
+        return MCP_STATUS_TIME_UP.format(wait=wait)
     return MCP_STATUS_STILL_RUNNING.format(wait=wait, tool=tool, handle=handle)
 
 

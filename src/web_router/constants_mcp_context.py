@@ -99,15 +99,16 @@ polled every 1.5 seconds, 130 to 150 times a run, and a careful one spent 6 to 1
 """
 
 MCP_STATUS_TIME_UP = (
-    "Still going, but the task's time limit has run out, so this call did not wait, and a call again would not "
-    "either. Answer with what you have. To keep waiting for this run, start a new budget with {budget_start}, then "
-    "call {tool} with handle {handle!r}."
+    "Still going after this call waited {wait:g}s, and the time limit has run out, so another call would not wait. "
+    "Answer with what you have."
 )
 """A status tool's note on a job still going once the budget or the call's deadline has no time left.
 
 The wait is cut to the time left, so past the limit each poll answers at once, and :data:`MCP_STATUS_STILL_RUNNING`'s
 "call again; no need to pause" sent models back into the tight loop the wait was for: a Codex agent on a 300 s task
-polled a Nimble research run 141 times in a row, 0.3 s apart.
+polled a Nimble research run 141 times in a row, 0.3 s apart. It names no way to get more time: the limit is the
+caller's, a new ``budget_start`` task can't outlast an expired connection ceiling, and an allowlist may not serve
+``budget_start`` at all.
 """
 
 MCP_JSON_SEPARATORS = (",", ":")
