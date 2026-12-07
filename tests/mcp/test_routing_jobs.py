@@ -280,6 +280,34 @@ async def test_web_run_charges_a_run_that_finishes_inside_the_wait_what_it_repor
     assert shaped["tool"] == "research" and (status["spent_usd"], status["reserved_usd"]) == (0.01, 0.0)
 
 
+@pytest.mark.usefixtures("reported_research")
+async def test_web_run_pending_handle_carries_the_charge_and_logs_one_answer(
+    priced: Table, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    priced.update(first=0.04)
+    monkeypatch.setattr(_Reported, "polls_before_done", 2)
+    tools = _researching(research_wait=0.0)
+    sink = _Sink()
+    tools.router.log_spend(sink)
+    await ok_on(tools, MCP_TOOL_BUDGET_START, max_cost_usd=1.0, time_limit_s=300)
+
+    pending = await ok_on(tools, MCP_TOOL_WEB_RUN, prompt="q")
+
+    assert pending["state"] == "running"
+    assert pending["decision"]["estimated_cost_usd"] == 0.04
+    assert sink.entries == []
+
+    tools.research_wait = 5.0
+    answer = await ok_on(tools, "research_status", handle=pending["handle"])
+    assert answer["state"] == "completed"
+    await ok_on(tools, "research_status", handle=pending["handle"])
+
+    (entry,) = sink.entries
+    assert entry.method == "research" and entry.outcome == "answered"
+    assert entry.decision_id == pending["decision"]["decision_id"]
+    assert (entry.call_estimate_usd, entry.cost_usd, entry.cost_source) == (0.04, 0.01, COST_REPORTED)
+
+
 class _FailsToStart(FakeResearchProvider):
     def _start(self, request: ResearchRequest) -> ResearchProgress:
         raise ProviderError(self.name, "upstream broke after taking the run")
