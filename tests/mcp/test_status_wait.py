@@ -31,6 +31,7 @@ from web_router.exceptions import ProviderError
 from web_router.mcp.budget import ConnectionBudget
 from web_router.mcp.server import call_tool, list_tools
 from web_router.mcp.tools import WebRouterTools
+from web_router.providers._deadline import call_deadline
 from web_router.providers.base import Job, ResearchJob
 from web_router.registry import (
     register_browse_provider,
@@ -201,6 +202,20 @@ async def _quick_poll(tools: WebRouterTools, tool: str, handle: str) -> dict[str
     payload = _payload(await call_tool(tools, tool, {"handle": handle}))
     assert time.monotonic() - started < 1.0  # nothing left to wait
     return payload
+
+
+async def test_a_poll_with_an_expired_call_deadline_says_the_time_is_up(
+    tools: WebRouterTools, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(FakeResearchProvider, "polls_before_done", 1_000)
+    handle = await _started(tools, 5.0)
+    _payload(await call_tool(tools, MCP_TOOL_BUDGET_START, {"max_cost_usd": 1.0, "time_limit_s": 60.0}))
+
+    with call_deadline(0.0):
+        payload = await _quick_poll(tools, MCP_TOOL_RESEARCH_STATUS, handle)
+
+    assert payload["state"] == "running"
+    assert "time limit has run out" in payload["note"]
 
 
 async def test_a_poll_past_the_time_limit_says_to_answer_rather_than_call_again(tools: WebRouterTools) -> None:
