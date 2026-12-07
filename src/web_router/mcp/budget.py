@@ -148,6 +148,13 @@ def wait_left(wait: float) -> float:
     return min([wait, *(left for left in lefts if left is not None)])
 
 
+def time_up() -> bool:
+    """Whether the budget or the call's deadline in force has no time left, so :func:`wait_left` cuts every wait to
+    nothing."""
+    chain, deadline = chain_in_force(None), current_deadline()
+    return (chain is not None and chain.time_left() == 0.0) or (deadline is not None and deadline.left() <= 0.0)
+
+
 def positive_limit(arguments: Mapping[str, Any], name: str, tool: str = MCP_TOOL_BUDGET_START) -> float:
     """``arguments[name]`` as a limit: a finite number above zero, or ``ValueError`` naming ``tool``."""
     value = arguments[name]

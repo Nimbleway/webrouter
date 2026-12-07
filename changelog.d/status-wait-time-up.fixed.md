@@ -1,0 +1,1 @@
+MCP: once a task's time limit has run out, `research_status` and `browse_status` no longer tell the model to call again at once (each call can no longer wait, so that was a tight polling loop). Their note now says the time is up: answer with what you have, or start a new budget with `budget_start` to keep waiting.

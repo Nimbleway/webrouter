@@ -7,7 +7,9 @@ still going. Jobs here are polled every hundredth of a second, so the waits run 
 
 from __future__ import annotations
 
+import asyncio
 import json
+import time
 from typing import Any
 
 import pytest
@@ -19,6 +21,7 @@ from web_router.constants import (
     MCP_REDACTED,
     MCP_TOOL_BROWSE,
     MCP_TOOL_BROWSE_STATUS,
+    MCP_TOOL_BUDGET_START,
     MCP_TOOL_RESEARCH,
     MCP_TOOL_RESEARCH_STATUS,
 )
@@ -180,3 +183,73 @@ def test_each_status_tool_says_how_long_it_waits(all_runnable: None) -> None:
 
     assert "12s" in described[MCP_TOOL_RESEARCH_STATUS]
     assert "7s" in described[MCP_TOOL_BROWSE_STATUS]
+
+
+async def _past_its_time_limit(tools: WebRouterTools) -> None:
+    """A task budget whose time limit has run out."""
+    assert not (await call_tool(tools, MCP_TOOL_BUDGET_START, {"max_cost_usd": 1.0, "time_limit_s": 0.05})).is_error
+    await asyncio.sleep(0.1)
+
+
+async def _quick_poll(tools: WebRouterTools, tool: str, handle: str) -> dict[str, Any]:
+    started = time.monotonic()
+    payload = _payload(await call_tool(tools, tool, {"handle": handle}))
+    assert time.monotonic() - started < 1.0  # nothing left to wait
+    return payload
+
+
+async def test_a_poll_past_the_time_limit_says_to_answer_rather_than_call_again(tools: WebRouterTools) -> None:
+    """Past the limit the wait is cut to nothing: a note saying "call again, no need to pause" was a tight loop."""
+
+    class SlowResearchProvider(FakeResearchProvider):
+        polls_before_done = 1_000
+
+    register_research_provider(FAKE, SlowResearchProvider)
+    try:
+        handle = await _started(tools, 5.0)
+        await _past_its_time_limit(tools)
+
+        payload = await _quick_poll(tools, MCP_TOOL_RESEARCH_STATUS, handle)
+
+        assert payload["state"] == "running"
+        assert "time limit has run out" in payload["note"] and "no need to pause" not in payload["note"]
+        assert MCP_TOOL_BUDGET_START in payload["note"] and repr(handle) in payload["note"]
+    finally:
+        unregister_research_provider(FAKE)
+
+
+async def test_a_new_budget_lets_the_poll_wait_again(tools: WebRouterTools) -> None:
+    class SlowResearchProvider(FakeResearchProvider):
+        polls_before_done = 1_000
+
+    register_research_provider(FAKE, SlowResearchProvider)
+    try:
+        handle = await _started(tools, 0.2)
+        await _past_its_time_limit(tools)
+        assert not (await call_tool(tools, MCP_TOOL_BUDGET_START, {"max_cost_usd": 1.0, "time_limit_s": 60})).is_error
+
+        started = time.monotonic()
+        payload = _payload(await call_tool(tools, MCP_TOOL_RESEARCH_STATUS, {"handle": handle}))
+
+        assert time.monotonic() - started >= 0.2
+        assert "no need to pause" in payload["note"]
+    finally:
+        unregister_research_provider(FAKE)
+
+
+async def test_a_browse_poll_past_the_time_limit_says_the_time_is_up(tools: WebRouterTools) -> None:
+    class SlowBrowseProvider(FakeBrowseProvider):
+        polls_before_done = 1_000
+
+    register_browse_provider(FAKE, SlowBrowseProvider)
+    try:
+        pending = _payload(await call_tool(tools, MCP_TOOL_BROWSE, {"task": "find it"}))
+        assert pending["state"] == "running"
+        tools.browse_wait = 5.0
+        await _past_its_time_limit(tools)
+
+        payload = await _quick_poll(tools, MCP_TOOL_BROWSE_STATUS, str(pending["handle"]))
+
+        assert "time limit has run out" in payload["note"] and MCP_TOOL_BROWSE_STATUS in payload["note"]
+    finally:
+        unregister_browse_provider(FAKE)

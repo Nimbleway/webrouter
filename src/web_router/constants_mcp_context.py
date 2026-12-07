@@ -98,6 +98,18 @@ left the pacing to the model, and models do not pace: against Nimble research ru
 polled every 1.5 seconds, 130 to 150 times a run, and a careful one spent 6 to 14 turns of its turn limit on polls.
 """
 
+MCP_STATUS_TIME_UP = (
+    "Still going, but the task's time limit has run out, so this call did not wait, and a call again would not "
+    "either. Answer with what you have. To keep waiting for this run, start a new budget with {budget_start}, then "
+    "call {tool} with handle {handle!r}."
+)
+"""A status tool's note on a job still going once the budget or the call's deadline has no time left.
+
+The wait is cut to the time left, so past the limit each poll answers at once, and :data:`MCP_STATUS_STILL_RUNNING`'s
+"call again; no need to pause" sent models back into the tight loop the wait was for: a Codex agent on a 300 s task
+polled a Nimble research run 141 times in a row, 0.3 s apart.
+"""
+
 MCP_JSON_SEPARATORS = (",", ":")
 """How a result is serialized: compact, since every space is a token the model pays for and never reads."""
 

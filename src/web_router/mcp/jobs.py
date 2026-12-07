@@ -16,8 +16,10 @@ from web_router.constants import (
     MCP_TOOL_RESEARCH_STATUS,
     MCP_TOOL_WAITS,
 )
-from web_router.constants_mcp_context import MCP_STATUS_STILL_RUNNING
+from web_router.constants_mcp import MCP_TOOL_BUDGET_START
+from web_router.constants_mcp_context import MCP_STATUS_STILL_RUNNING, MCP_STATUS_TIME_UP
 from web_router.exceptions import BrowseTimeoutError, ProviderError, ResearchTimeoutError
+from web_router.mcp.budget import time_up
 from web_router.mcp.shaping import shape_progress
 from web_router.providers.base import BrowseJob, ResearchJob
 from web_router.types import ResearchProgress
@@ -59,9 +61,12 @@ async def settle(job: ResearchJob | BrowseJob, wait: float) -> ResearchProgress 
 
 
 def still_running(progress: ResearchProgress | BrowseProgress, handle: str, *, wait: float, tool: str) -> str | None:
-    """The note telling the model to call ``tool`` again, for a job still going after the call waited ``wait``s."""
+    """The note telling the model to call ``tool`` again, for a job still going after the call waited ``wait``s; once
+    no time is left, the note saying so instead, since another call could not wait either."""
     if progress.is_terminal:
         return None
+    if time_up():
+        return MCP_STATUS_TIME_UP.format(budget_start=MCP_TOOL_BUDGET_START, tool=tool, handle=handle)
     return MCP_STATUS_STILL_RUNNING.format(wait=wait, tool=tool, handle=handle)
 
 
