@@ -22,7 +22,7 @@ from web_router.routing.plan_type import Plan
 from web_router.routing.record import stamp
 from web_router.routing.routed import AsyncRouted
 from web_router.routing.router_setup import RouterSetup
-from web_router.routing.submitted import answered_job
+from web_router.routing.submitted import answered_job, charged
 from web_router.types import BrowseResponse, NormalizedRequest, ResearchResponse
 from web_router.types_decision import DecisionRecord
 
@@ -69,8 +69,7 @@ class AsyncPlanJobs(PlanRun, AsyncRouted):
         with self._spending(plan.tool), ExitStack() as stack:
             chain, request, scope = self._run_scope(stack, plan, budget)
             job: ResearchJob | BrowseJob = await chain.asubmit(request)
-            record = self._record(plan)
-            job.decision = record if scope.ledger is None else scope.ledger.record(record, answered=job.provider)
+            job.decision = charged(scope, self._record(plan), job.provider)
             job.meter(partial(answered_job, job=job, tool=plan.tool, request=request, started=started, router=self))
             try:
                 response = await job.aresult(timeout=wait)

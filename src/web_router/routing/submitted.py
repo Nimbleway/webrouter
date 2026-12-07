@@ -55,7 +55,7 @@ def submitted(tool: ToolName, backend: _Submits[_JobT], request: NormalizedReque
     runtime = getattr(router, "_runtime", None)
     with lent(runtime), budget_scope(None, tool, backend, request, router) as scope, noting(runtime, backend):
         job = backend.submit(request)
-        job.decision = _charged(scope, record, job.provider)
+        job.decision = charged(scope, record, job.provider)
     job.meter(partial(answered_job, job=job, tool=tool, request=request, started=started, router=router))
     return job
 
@@ -67,7 +67,7 @@ async def asubmitted(tool: ToolName, backend: _ASubmits[_JobT], request: Normali
     runtime = getattr(router, "_runtime", None)
     with lent(runtime), budget_scope(None, tool, backend, request, router) as scope, noting(runtime, backend):
         job = await backend.asubmit(request)
-        job.decision = _charged(scope, record, job.provider)
+        job.decision = charged(scope, record, job.provider)
     job.meter(partial(answered_job, job=job, tool=tool, request=request, started=started, router=router))
     return job
 
@@ -91,6 +91,6 @@ def answered_job(
     return answered
 
 
-def _charged(scope: BudgetedCall[Any], record: DecisionRecord | None, provider: str) -> DecisionRecord | None:
+def charged(scope: BudgetedCall[Any], record: DecisionRecord | None, provider: str) -> DecisionRecord | None:
     """``record`` with what ``scope``'s budget charged the start ``provider`` made; as it is with no budget."""
     return record if scope.ledger is None else scope.ledger.record(record, answered=provider)
