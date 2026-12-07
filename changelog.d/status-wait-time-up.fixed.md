@@ -1,1 +1,1 @@
-When a job is still running and the time limit runs out, the MCP tools `research_status` and `browse_status` tell the caller to answer with what it has. They recommend polling again immediately while the next call can wait.
+When a job is still running and the time limit runs out, the MCP tools `research_status` and `browse_status` tell the caller to answer with what it has. While the next poll can wait, they continue to recommend retrying immediately.
