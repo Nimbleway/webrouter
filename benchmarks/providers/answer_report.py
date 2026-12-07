@@ -109,7 +109,7 @@ def _baseline(setup: dict[str, Any], asked: set[str]) -> dict[str, Any] | None:
     theirs = check_baseline(setup, BASELINE_KEYS)
     rows = [
         json.loads(line)
-        for line in (Path(folder) / "rows.jsonl").read_text(encoding="utf-8").splitlines()
+        for line in (Path(folder) / "rows.jsonl").read_text(encoding="utf-8").split("\n")
         if line and json.loads(line)["question"] in asked
     ]
     providers = [p for p in theirs["providers"] if any(r["provider"] == p for r in rows)]

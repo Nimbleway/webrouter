@@ -1308,7 +1308,7 @@ def write(folder: Path, rows: list[dict[str, Any]], setup: dict[str, Any]) -> st
 
 
 def read(folder: Path) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-    rows = [json.loads(line) for line in (folder / ROWS_FILE).read_text(encoding="utf-8").splitlines() if line]
+    rows = [json.loads(line) for line in (folder / ROWS_FILE).read_text(encoding="utf-8").split("\n") if line]
     return rows, json.loads((folder / RUN_FILE).read_text(encoding="utf-8"))
 
 

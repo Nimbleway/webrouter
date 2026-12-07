@@ -72,7 +72,7 @@ def load_set(
         joined_file = joined / (name + ".jsonl")
         if not joined_file.is_file():
             raise SystemExit(MSG_NO_JOINED.format(path=joined_file))
-        for line in joined_file.read_text(encoding="utf-8").splitlines():
+        for line in joined_file.read_text(encoding="utf-8").split("\n"):
             if line:
                 row = json.loads(line)
                 prompts[row["question_id"]] = row["question"]

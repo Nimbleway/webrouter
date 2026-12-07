@@ -140,7 +140,7 @@ def combine_scans(
         if repeated:
             raise SystemExit(MSG_REPEATED_BACKEND.format(folder=folder, providers=", ".join(repeated)))
         theirs_rows = [
-            json.loads(line) for line in (folder / "rows.jsonl").read_text(encoding="utf-8").splitlines() if line
+            json.loads(line) for line in (folder / "rows.jsonl").read_text(encoding="utf-8").split("\n") if line
         ]
         if rows and {identity(r) for r in theirs_rows} != {identity(r) for r in rows}:
             raise SystemExit(other_rows.format(folder=folder))

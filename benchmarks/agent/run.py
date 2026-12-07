@@ -584,7 +584,7 @@ def _jsonrpc_body(response: httpx.Response) -> dict[str, Any]:
     """A JSON-RPC reply sent as JSON or as one server-sent event."""
     if not response.headers.get("content-type", "").startswith("text/event-stream"):
         return response.json() if response.content else {}
-    for line in response.text.splitlines():
+    for line in re.split(r"\r\n|\n|\r", response.text):
         if line.startswith("data:"):
             return json.loads(line[len("data:") :])
     return {}
@@ -1341,7 +1341,7 @@ def load_questions(args: argparse.Namespace) -> Dataset:
     asked = {
         json.loads(line)["question"]
         for folder in args.exclude
-        for line in (folder / ROWS_FILE).read_text(encoding="utf-8").splitlines()
+        for line in (folder / ROWS_FILE).read_text(encoding="utf-8").split("\n")
         if line.strip()
     }
     full = _load(args, None)
