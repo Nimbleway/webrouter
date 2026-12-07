@@ -8,12 +8,14 @@ one the budget maps, as :mod:`web_router.routing.routed` maps it for
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from functools import partial
 from time import monotonic
 from typing import Any, Protocol, TypeVar
 
 from pydantic import BaseModel
 
+from web_router.hooks import arun_before, hooked_call, run_after, run_before, sync_after_call
 from web_router.providers._cooldown import noting
 from web_router.providers._runtime import lent
 from web_router.providers.base import Job
@@ -52,11 +54,12 @@ def submitted(tool: ToolName, backend: _Submits[_JobT], request: NormalizedReque
     """
     started = monotonic()
     request, record = unrouted(backend, request, limited(None, router))  # before the scope, which admits a named one
-    runtime = getattr(router, "_runtime", None)
+    runtime, hooks = getattr(router, "_runtime", None), getattr(router, "_hooks", ())
     with lent(runtime), budget_scope(None, tool, backend, request, router) as scope, noting(runtime, backend):
+        run_before(hooks, hooked_call(tool, request))  # the request that starts the job: nothing billed yet
         job = backend.submit(request)
         job.decision = _charged(scope, record, job.provider)
-    job.meter(partial(_answered, job=job, tool=tool, request=request, started=started, router=router))
+    job.meter(_stamp(job, tool, request, started, router))
     return job
 
 
@@ -64,12 +67,34 @@ async def asubmitted(tool: ToolName, backend: _ASubmits[_JobT], request: Normali
     """As :func:`submitted`, awaited."""
     started = monotonic()
     request, record = unrouted(backend, request, limited(None, router))
-    runtime = getattr(router, "_runtime", None)
+    runtime, hooks = getattr(router, "_runtime", None), getattr(router, "_hooks", ())
+    sync_after_call(hooks, tool)  # a job's answer is seen inside a poll, where nothing can await
     with lent(runtime), budget_scope(None, tool, backend, request, router) as scope, noting(runtime, backend):
+        await arun_before(hooks, hooked_call(tool, request))
         job = await backend.asubmit(request)
         job.decision = _charged(scope, record, job.provider)
-    job.meter(partial(_answered, job=job, tool=tool, request=request, started=started, router=router))
+    job.meter(_stamp(job, tool, request, started, router))
     return job
+
+
+def _stamp(
+    job: Job[Any, Any, Any], tool: ToolName, request: NormalizedRequest, started: float, router: object
+) -> Callable[[Any], Any]:
+    """What the job puts on its answer: metered and logged once, then shown to ``router``'s hooks.
+
+    A hook that refuses the answer refuses it on every later poll too, since the job keeps the stamp until one
+    passes, but the spend is logged only the first time: the run was billed once.
+    """
+    answer = partial(_answered, job=job, tool=tool, request=request, started=started, router=router)
+    hooks, hooked = getattr(router, "_hooks", ()), hooked_call(tool, request)
+    seen: list[Any] = []
+
+    def stamp(response: Any) -> Any:
+        if not seen:
+            seen.append(answer(response))
+        return run_after(hooks, hooked, seen[0])
+
+    return stamp
 
 
 def _answered(
