@@ -10,8 +10,6 @@ from __future__ import annotations
 from collections.abc import Awaitable, Callable, Mapping
 from typing import TYPE_CHECKING, Any
 
-from pydantic import BaseModel
-
 from web_router.constants import (
     MCP_MSG_BROWSE_PENDING,
     MCP_MSG_RESEARCH_PENDING,
@@ -52,6 +50,7 @@ from web_router.types_answer import AnswerResponse
 from web_router.types_decision import DecisionRecord
 
 if TYPE_CHECKING:
+    from web_router.client_plan import RunResponse
     from web_router.mcp.tools import WebRouterTools
 
 _SHAPERS: dict[type, tuple[str, Callable[..., dict[str, Any]]]] = {
@@ -128,16 +127,16 @@ async def _job_ran(tools: WebRouterTools, plan: Plan, budget: Budget | None) -> 
     return _shaped(tools, response)
 
 
-def _shaped(tools: WebRouterTools, response: BaseModel) -> dict[str, Any]:
+def _shaped(tools: WebRouterTools, response: RunResponse) -> dict[str, Any]:
     """A finished response, shaped as its method's own tool shapes it, its raw payload kept for ``fetch_raw``."""
     tool, shape = _SHAPERS[type(response)]
     # A browse payload can carry the session the agent ran in, so fetch_raw hands back its redacted copy.
-    raw = redact(response.raw)[0] if tool == MCP_TOOL_BROWSE else response.raw  # type: ignore[attr-defined]
+    raw = redact(response.raw)[0] if tool == MCP_TOOL_BROWSE else response.raw
     handle = tools.store.add(MCP_TOOL_WEB_RUN, raw=raw).handle
     return {
         "tool": tool,
         **shape(response, handle, budget=result_budget(tool)),
-        "decision": _shown(tools, response.decision),  # type: ignore[attr-defined]
+        "decision": _shown(tools, response.decision),
     }
 
 
