@@ -11,7 +11,6 @@ from typing import Any
 import pytest
 
 from tests.conftest import FakeBrowseProvider, FakeResearchProvider
-from tests.mcp.conftest import FAKE
 from tests.mcp.status_helpers import quick_polls as quick_polls
 from tests.mcp.status_helpers import start_research, status_payload
 from web_router.constants import (
@@ -25,12 +24,6 @@ from web_router.mcp.server import call_tool
 from web_router.mcp.tools import WebRouterTools
 from web_router.providers._deadline import call_deadline
 from web_router.providers.base import ResearchJob
-from web_router.registry import (
-    register_browse_provider,
-    register_research_provider,
-    unregister_browse_provider,
-    unregister_research_provider,
-)
 from web_router.routing.contract import Budget
 from web_router.types import ResearchProgress
 
@@ -62,67 +55,53 @@ async def test_a_poll_with_an_expired_call_deadline_says_the_time_is_up(
     assert "time limit has run out" in payload["note"]
 
 
-async def test_a_poll_past_the_time_limit_says_to_answer_rather_than_call_again(tools: WebRouterTools) -> None:
+async def test_a_poll_past_the_time_limit_says_to_answer_rather_than_call_again(
+    tools: WebRouterTools, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Past the limit the wait is cut to nothing: a note saying "call again, no need to pause" was a tight loop."""
 
-    class SlowResearchProvider(FakeResearchProvider):
-        polls_before_done = 1_000
+    monkeypatch.setattr(FakeResearchProvider, "polls_before_done", 1_000)
+    handle = await start_research(tools, 5.0)
+    await _past_its_time_limit(tools)
 
-    register_research_provider(FAKE, SlowResearchProvider)
-    try:
-        handle = await start_research(tools, 5.0)
-        await _past_its_time_limit(tools)
+    payload = await _quick_poll(tools, MCP_TOOL_RESEARCH_STATUS, handle)
 
-        payload = await _quick_poll(tools, MCP_TOOL_RESEARCH_STATUS, handle)
-
-        assert payload["state"] == "running"
-        assert "waited 0s" in payload["note"] and "time limit has run out" in payload["note"]
-        # Neither "call again" nor a way to more time: the limit is the caller's, and a new task can't outlast an
-        # expired connection ceiling or be started where the allowlist leaves budget_start off.
-        assert "no need to pause" not in payload["note"] and MCP_TOOL_BUDGET_START not in payload["note"]
-    finally:
-        unregister_research_provider(FAKE)
+    assert payload["state"] == "running"
+    assert "waited 0s" in payload["note"] and "time limit has run out" in payload["note"]
+    # Neither "call again" nor a way to more time: the limit is the caller's, and a new task can't outlast an
+    # expired connection ceiling or be started where the allowlist leaves budget_start off.
+    assert "no need to pause" not in payload["note"] and MCP_TOOL_BUDGET_START not in payload["note"]
 
 
-async def test_a_poll_that_waits_out_the_last_of_the_time_says_how_long_it_waited(tools: WebRouterTools) -> None:
-    class SlowResearchProvider(FakeResearchProvider):
-        polls_before_done = 1_000
+async def test_a_poll_that_waits_out_the_last_of_the_time_says_how_long_it_waited(
+    tools: WebRouterTools, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(FakeResearchProvider, "polls_before_done", 1_000)
+    handle = await start_research(tools, 5.0)
+    assert not (await call_tool(tools, MCP_TOOL_BUDGET_START, {"max_cost_usd": 1.0, "time_limit_s": 0.3})).is_error
 
-    register_research_provider(FAKE, SlowResearchProvider)
-    try:
-        handle = await start_research(tools, 5.0)
-        assert not (await call_tool(tools, MCP_TOOL_BUDGET_START, {"max_cost_usd": 1.0, "time_limit_s": 0.3})).is_error
+    started = time.monotonic()
+    payload = status_payload(await call_tool(tools, MCP_TOOL_RESEARCH_STATUS, {"handle": handle}))
 
-        started = time.monotonic()
-        payload = status_payload(await call_tool(tools, MCP_TOOL_RESEARCH_STATUS, {"handle": handle}))
-
-        assert 0.2 <= time.monotonic() - started < 1.0
-        waited = re.search(r"waited ([\d.]+)s", payload["note"])
-        assert waited and float(waited.group(1)) >= 0.2  # the wait it made, not the nothing left after it
-        assert "time limit has run out" in payload["note"]
-    finally:
-        unregister_research_provider(FAKE)
+    assert 0.2 <= time.monotonic() - started < 1.0
+    waited = re.search(r"waited ([\d.]+)s", payload["note"])
+    assert waited and float(waited.group(1)) >= 0.2  # the wait it made, not the nothing left after it
+    assert "time limit has run out" in payload["note"]
 
 
-async def test_a_new_budget_lets_the_poll_wait_again(tools: WebRouterTools) -> None:
+async def test_a_new_budget_lets_the_poll_wait_again(tools: WebRouterTools, monkeypatch: pytest.MonkeyPatch) -> None:
     """The time-up note is per call: with time left again, a poll waits and says to call again."""
 
-    class SlowResearchProvider(FakeResearchProvider):
-        polls_before_done = 1_000
+    monkeypatch.setattr(FakeResearchProvider, "polls_before_done", 1_000)
+    handle = await start_research(tools, 0.2)
+    await _past_its_time_limit(tools)
+    assert not (await call_tool(tools, MCP_TOOL_BUDGET_START, {"max_cost_usd": 1.0, "time_limit_s": 60})).is_error
 
-    register_research_provider(FAKE, SlowResearchProvider)
-    try:
-        handle = await start_research(tools, 0.2)
-        await _past_its_time_limit(tools)
-        assert not (await call_tool(tools, MCP_TOOL_BUDGET_START, {"max_cost_usd": 1.0, "time_limit_s": 60})).is_error
+    started = time.monotonic()
+    payload = status_payload(await call_tool(tools, MCP_TOOL_RESEARCH_STATUS, {"handle": handle}))
 
-        started = time.monotonic()
-        payload = status_payload(await call_tool(tools, MCP_TOOL_RESEARCH_STATUS, {"handle": handle}))
-
-        assert time.monotonic() - started >= 0.2
-        assert "no need to pause" in payload["note"]
-    finally:
-        unregister_research_provider(FAKE)
+    assert time.monotonic() - started >= 0.2
+    assert "no need to pause" in payload["note"]
 
 
 @pytest.mark.parametrize(
@@ -163,19 +142,15 @@ async def test_an_in_flight_poll_gives_guidance_for_the_replacement_budget(
     assert expected_note in payload["note"]
 
 
-async def test_a_browse_poll_past_the_time_limit_says_the_time_is_up(tools: WebRouterTools) -> None:
-    class SlowBrowseProvider(FakeBrowseProvider):
-        polls_before_done = 1_000
+async def test_a_browse_poll_past_the_time_limit_says_the_time_is_up(
+    tools: WebRouterTools, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(FakeBrowseProvider, "polls_before_done", 1_000)
+    pending = status_payload(await call_tool(tools, MCP_TOOL_BROWSE, {"task": "find it"}))
+    assert pending["state"] == "running"
+    tools.browse_wait = 5.0
+    await _past_its_time_limit(tools)
 
-    register_browse_provider(FAKE, SlowBrowseProvider)
-    try:
-        pending = status_payload(await call_tool(tools, MCP_TOOL_BROWSE, {"task": "find it"}))
-        assert pending["state"] == "running"
-        tools.browse_wait = 5.0
-        await _past_its_time_limit(tools)
+    payload = await _quick_poll(tools, MCP_TOOL_BROWSE_STATUS, str(pending["handle"]))
 
-        payload = await _quick_poll(tools, MCP_TOOL_BROWSE_STATUS, str(pending["handle"]))
-
-        assert "time limit has run out" in payload["note"] and "no need to pause" not in payload["note"]
-    finally:
-        unregister_browse_provider(FAKE)
+    assert "time limit has run out" in payload["note"] and "no need to pause" not in payload["note"]
