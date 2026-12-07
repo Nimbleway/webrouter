@@ -49,7 +49,11 @@ _ARG_KINDS: dict[str, tuple[str, Callable[[Any], bool]]] = {
     "query": ("a string", lambda value: isinstance(value, str)),
     "vendor": ("a string", lambda value: isinstance(value, str)),
     "category": ("a string", lambda value: isinstance(value, str)),
-    "limit": ("a whole number", lambda value: isinstance(value, int) and not isinstance(value, bool)),
+    # Checked here as well as in the catalog: with no query the vendors are listed and the catalog never sees it.
+    "limit": (
+        "a whole number of 1 or more",
+        lambda value: isinstance(value, int) and not isinstance(value, bool) and value >= 1,
+    ),
     "configured": ("true or false", lambda value: isinstance(value, bool)),
 }
 

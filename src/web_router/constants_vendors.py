@@ -31,6 +31,9 @@ VENDOR_ERROR_BODY_LIMIT: Final = 2000
 VENDOR_FIND_LIMIT: Final = 20
 """Endpoints :meth:`~web_router.WebRouter.find_data_api_endpoints` returns when no limit is given."""
 
+MSG_VENDOR_FIND_LIMIT: Final = "the most endpoints to return is a whole number of 1 or more, or None; got {limit!r}."
+"""Why ``limit`` is refused: a slice would read 0 as "none" and a negative number as "all but the last few"."""
+
 VENDOR_FIND_STOP_WORDS: Final = frozenset(
     {
         "a",
