@@ -12,7 +12,6 @@ from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel
 
-from web_router.client_plan import asubmit_planned
 from web_router.constants import (
     MCP_MSG_BROWSE_PENDING,
     MCP_MSG_RESEARCH_PENDING,
@@ -121,7 +120,7 @@ async def _job_ran(tools: WebRouterTools, plan: Plan, budget: Budget | None) -> 
     so waiting under one turned away every backend whose p90 is longer than the wait -- every measured one.
     """
     note, wait = _JOBS[plan.tool], {MCP_TOOL_RESEARCH: tools.research_wait, MCP_TOOL_BROWSE: tools.browse_wait}
-    job, response = await asubmit_planned(tools.router, plan, budget, waited := wait_left(wait[plan.tool]))
+    job, response = await tools.router._submit_planned(plan, budget, waited := wait_left(wait[plan.tool]))
     if response is None:
         handle = tools.store.add(plan.tool, job=job).handle
         pending = shape_pending(job, handle, wait=waited, note=note)

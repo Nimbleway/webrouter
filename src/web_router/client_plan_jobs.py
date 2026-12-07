@@ -1,0 +1,99 @@
+"""Start a planned job and wait for its answer, using the same budget and route as run()."""
+
+from __future__ import annotations
+
+from contextlib import ExitStack
+from functools import partial
+from time import monotonic
+from typing import Any
+
+from web_router.constants import PROVIDER_AUTO
+from web_router.constants_candidates import AUTO_GETTERS
+from web_router.exceptions import BrowseTimeoutError, ResearchTimeoutError
+from web_router.exceptions_budget import BudgetExceededError
+from web_router.providers.base import BrowseJob, ResearchJob
+from web_router.routing.attempts import CallRoute, in_route
+from web_router.routing.budget import budget_scope, recorded
+from web_router.routing.candidates import REQUEST_OF
+from web_router.routing.contract import Budget
+from web_router.routing.decide import router_set
+from web_router.routing.eligible import budget_dropped
+from web_router.routing.plan_type import Plan
+from web_router.routing.record import stamp
+from web_router.routing.routed import AsyncRouted
+from web_router.routing.router_setup import RouterSetup
+from web_router.routing.submitted import answered_job
+from web_router.types import BrowseResponse, NormalizedRequest, ResearchResponse
+from web_router.types_decision import DecisionRecord
+
+
+class PlanRun(RouterSetup):
+    """The shared route, budget scope, and decision record for running a plan."""
+
+    def _run_scope(self, stack: ExitStack, plan: Plan, budget: Budget | None) -> tuple[Any, NormalizedRequest, Any]:
+        """The ``auto`` the plan runs on, its request, and the budget's scope, entered with the plan's order."""
+        chain = getattr(self, AUTO_GETTERS[plan.tool])(PROVIDER_AUTO)
+        request = REQUEST_OF[plan.tool](**{k: v for k, v in plan.params.items() if v is not None})
+        scope = stack.enter_context(
+            recorded(stack.enter_context(budget_scope(budget, plan.tool, chain, request, self)))
+        )
+        _ordered(stack, plan)
+        return chain, request, scope
+
+    @staticmethod
+    def _record(plan: Plan) -> DecisionRecord:
+        """The plan's record; a plan made by hand, whose record has no id, is stamped here."""
+        return plan.decision if plan.decision.decision_id else plan.decision.model_copy(update=stamp(plan.prompt))
+
+    def _settled(self, response: Any, plan: Plan) -> Any:
+        """``response`` with the plan's record."""
+        return response.model_copy(update={"decision": self._record(plan)})
+
+
+class AsyncPlanJobs(PlanRun, AsyncRouted):
+    """Planned jobs that can hand back a handle while their backend keeps going."""
+
+    async def _submit_planned(
+        self, plan: Plan, budget: Budget | None, wait: float
+    ) -> tuple[ResearchJob | BrowseJob, ResearchResponse | BrowseResponse | None]:
+        """Start ``plan``'s research or browse run and await its answer for ``wait`` seconds at most.
+
+        Start under the plan's order and budget, then apply the shorter tool wait to the answer. A deadline
+        around the start would make that short wait part of backend selection and rule out longer jobs.
+
+        Return the job and its answer if it finishes within ``wait``. The reported cost then settles the estimate.
+        For a pending job the answer is ``None``. Its decision includes the start's charge, and its answer is
+        metered and logged once when first seen.
+        """
+        started = monotonic()
+        with self._spending(plan.tool), ExitStack() as stack:
+            chain, request, scope = self._run_scope(stack, plan, budget)
+            job: ResearchJob | BrowseJob = await chain.asubmit(request)
+            record = self._record(plan)
+            job.decision = record if scope.ledger is None else scope.ledger.record(record, answered=job.provider)
+            job.meter(partial(answered_job, job=job, tool=plan.tool, request=request, started=started, router=self))
+            try:
+                response = await job.aresult(timeout=wait)
+            except (ResearchTimeoutError, BrowseTimeoutError):
+                return job, None
+            return job, scope.settle(self._settled(response, plan))
+
+
+def _ordered(stack: ExitStack, plan: Plan) -> None:
+    """Put the plan's order for its method in force beside the budget's hook.
+
+    A plan that names no order for its method, as one made by hand may, leaves ``auto``'s own. An empty order
+    runs nothing: planning left the method no backend. When the budget left them out, that is
+    :class:`~web_router.BudgetExceededError`, naming each, as a budgeted call raises when nothing fits;
+    otherwise ``auto``, offered no member, raises as it does with none to try.
+
+    Raises:
+        BudgetExceededError: for an empty order whose record says the budget dropped the method's backends.
+    """
+    providers = plan.providers.get(plan.tool)
+    if providers is None:
+        return
+    if not providers and (skipped := budget_dropped(plan)):
+        raise BudgetExceededError(skipped)
+    route = CallRoute(order={plan.tool: list(providers)}, router_params=router_set(plan.decision))
+    stack.enter_context(in_route(route))
