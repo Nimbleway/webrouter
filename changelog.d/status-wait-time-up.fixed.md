@@ -1,1 +1,1 @@
-MCP status tools have an intentional time-limit exception to the immediate-retry guidance in [#478](https://github.com/Nimbleway/webrouter/issues/478) (compliance rule 5056913). When the time limit prevents another `research_status` or `browse_status` call from waiting, the note tells the caller to answer with what it has.
+When a job is still running and the time limit runs out, the MCP tools `research_status` and `browse_status` tell the caller to answer with what it has. They recommend polling again immediately while the next call can wait.
