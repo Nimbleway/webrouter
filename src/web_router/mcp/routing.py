@@ -119,7 +119,7 @@ async def _job_ran(tools: WebRouterTools, plan: Plan, budget: Budget | None) -> 
     so waiting under one turned away every backend whose p90 is longer than the wait -- every measured one.
     """
     note, wait = _JOBS[plan.tool], {MCP_TOOL_RESEARCH: tools.research_wait, MCP_TOOL_BROWSE: tools.browse_wait}
-    job, response, waited = await tools.router._submit_planned(plan, budget, wait[plan.tool])
+    job, response, waited = await tools.router.submit_planned(plan, budget, wait[plan.tool])
     if response is None:
         handle = tools.store.add(plan.tool, job=job).handle
         pending = shape_pending(job, handle, wait=waited, note=note)

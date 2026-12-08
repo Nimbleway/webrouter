@@ -54,7 +54,7 @@ class PlanRun(RouterSetup):
 class AsyncPlanJobs(PlanRun, AsyncRouted):
     """Planned jobs that can hand back a handle while their backend keeps going."""
 
-    async def _submit_planned(
+    async def submit_planned(
         self, plan: Plan, budget: Budget | None, wait: float
     ) -> tuple[ResearchJob | BrowseJob, ResearchResponse | BrowseResponse | None, float]:
         """Start ``plan``'s research or browse run and await its answer for ``wait`` seconds at most.
