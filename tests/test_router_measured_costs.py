@@ -114,7 +114,7 @@ def test_a_direct_call_the_router_routes_is_priced_with_its_measured_costs() -> 
     assert router.shown["browse:browser-use"] == 0.3
 
 
-@pytest.mark.parametrize("cost", [float("inf"), float("nan")])
+@pytest.mark.parametrize("cost", [float("inf"), float("nan"), 10**400])
 def test_a_non_finite_measured_cost_is_refused(cost: float) -> None:
     with pytest.raises(ConfigurationError, match="measured_costs"):
         WebRouter(router=Measuring({("browse", "browser-use", None): cost}))
