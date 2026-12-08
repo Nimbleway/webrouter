@@ -56,7 +56,7 @@ class SyncRouted(RouterSetup):
         """
         started, tool = monotonic(), TOOL_OF[type(request)]
         warn_if_in_loop(tool)
-        with self._priced():
+        with self._priced(tool, chain):
             request, chosen = named(chain, request, limited(budget, self))  # before the scope, which admits a named one
             with self._spending(tool), lent(self._runtime), budget_scope(budget, tool, chain, request, self) as scope:
                 routed = self._route_request(chain, request, scope.budget)
@@ -77,7 +77,7 @@ class AsyncRouted(RouterSetup):
     ) -> _ResponseT:
         """Await ``call``, which calls ``chain``, as :meth:`SyncRouted._routed` runs it."""
         started, tool = monotonic(), TOOL_OF[type(request)]
-        with self._priced():
+        with self._priced(tool, chain):
             request, chosen = named(chain, request, limited(budget, self))  # before the scope, which admits a named one
             with self._spending(tool), lent(self._runtime), budget_scope(budget, tool, chain, request, self) as scope:
                 routed = self._route_request(chain, request, scope.budget)

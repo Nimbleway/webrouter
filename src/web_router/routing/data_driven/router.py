@@ -131,7 +131,7 @@ class DataDrivenRouter:
         """The row's methods with the rules applied, first to last, and the reason for the first."""
         tools = self._ranked(row, req)
         reason = self._reason(row, tools[0])
-        if self.browse and tools[0] == "extract" and browse_rule(req.prompt):
+        if self.browse and tools[0] == "extract" and req.urls and browse_rule(req.prompt, req.urls[0]):
             tools, reason = _first("browse", tools), DATA_DRIVEN_REASON_BROWSE_RULE.format(reason=reason)
         if self.stage2 is not None and tools[0] in ("search", "research"):
             picked: ToolName = "research" if self.stage2.research(req.prompt) else "search"
@@ -144,7 +144,9 @@ class DataDrivenRouter:
         if not req.urls:  # nothing to read: extract is never a fallback either
             tools = [tool for tool in tools if tool != "extract"]
         cap = req.budget.max_cost_usd if req.budget is not None else None
-        measured = self.methods.of(tools[0]) if tools[0] in ("research", "browse") else []
+        rows = self.methods.of(tools[0]) if tools[0] in ("research", "browse") else []
+        shown = {(c.tool, c.provider, c.mode) for c in req.candidates if c.measured}
+        measured = [r for r in rows if (r.method, r.provider, r.mode) in shown] or rows  # the tiers this call can run
         if cap is not None and measured and min(r.cost for r in measured) > cap * DATA_DRIVEN_BIG_CALL_SHARE:
             cheaper: ToolName = "extract" if tools[0] == "browse" and req.urls else "search"
             was, tools = tools[0], _first(cheaper, tools)

@@ -3,6 +3,7 @@ the top-quality tier with no budget, the best that fits under one, and the relea
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Any
 
 import pytest
@@ -71,6 +72,25 @@ def test_a_research_call_over_half_the_budget_left_runs_search() -> None:
     decision = DataDrivenRouter().route(_req(RESEARCH, budget=cheapest * 1.5))
     assert decision.tools and decision.tools[0] == "search"
     assert "instead of research" in (decision.reason or "")
+
+
+def test_the_half_budget_check_reads_only_the_tiers_the_call_can_run() -> None:
+    rows = shipped_methods().of("research")
+    cheapest = min(rows, key=lambda row: row.cost)
+    others = [row for row in rows if row.provider != cheapest.provider]
+    budget = min(row.cost for row in others) * 1.5  # the cheapest tier fits under half; no other backend's does
+    req = _req(RESEARCH, budget=budget)
+    without = tuple(c for c in req.candidates if c.tool != "research" or c.provider != cheapest.provider)
+    decision = DataDrivenRouter().route(replace(req, candidates=without))
+    assert decision.tools and decision.tools[0] == "search"
+    assert "instead of research" in (decision.reason or "")
+
+
+def test_the_browse_rule_reads_the_url_browse_would_start_from() -> None:
+    page = "https://www.cpsc.gov/Recalls/2026/strollers-recalled-for-fall-hazard-26-114"
+    prompt = f"find the recall for strollers on {SITE} using {page}"
+    decision = DataDrivenRouter(browse=True).route(_req(prompt, urls=(page,)))
+    assert decision.tools and decision.tools[0] == "extract"
 
 
 def test_a_row_whose_backend_the_call_was_not_shown_is_not_ranked() -> None:

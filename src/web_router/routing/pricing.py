@@ -144,7 +144,7 @@ _MEASURED: ContextVar[MeasuredCosts] = ContextVar("web_router_measured_costs", d
 @contextmanager
 def measured_costs(costs: MeasuredCosts) -> Iterator[None]:
     """Price the block's attempts with ``costs`` wherever the price list has no price: the attached router's
-    ``measured_costs``, in force only for the calls that router routes, so no other router's pricing changes."""
+    ``measured_costs``, in force only for that router's calls: ``plan()``, ``run()`` and the method calls it routes."""
     token = _MEASURED.set(costs)
     try:
         yield

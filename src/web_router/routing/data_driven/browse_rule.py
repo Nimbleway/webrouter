@@ -35,7 +35,11 @@ def url_scope(text: str) -> str:
     return "page" if leaf else "section"
 
 
-def browse_rule(text: str) -> bool:
-    """Whether the table's extract should be browse: find something by using a site, from its root or a section."""
+def browse_rule(text: str, url: str | None = None) -> bool:
+    """Whether the table's extract should be browse: find something by using a site, from its root or a section.
+
+    ``url`` is the page browse would start from, when the caller screened the text's URLs: its scope is read
+    instead of the text's first URL, so a URL the call may not read never decides it.
+    """
     intent = (p.OVR_NAV_RE.search(text) and p.OVR_SITE_CUE_RE.search(text)) or p.OVR_USE_SITE_RE.search(text)
-    return bool(intent or UI_ACTION_RE.search(text)) and url_scope(text) in ("site", "section")
+    return bool(intent or UI_ACTION_RE.search(text)) and url_scope(url or text) in ("site", "section")
