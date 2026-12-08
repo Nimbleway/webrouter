@@ -23,7 +23,7 @@ from web_router.constants import PROVIDER_AUTO
 from web_router.constants_candidates import AUTO_GETTERS, MSG_DROPPED_REFUSES_MODE
 from web_router.exceptions import WebRouterError
 from web_router.exceptions_typed import InvalidParameterError
-from web_router.providers._modes import SEARCH, offers
+from web_router.providers._modes import SEARCH, offers, with_mode
 from web_router.providers._pinning import pinned_request
 from web_router.types import NormalizedRequest, SearchRequest
 
@@ -80,7 +80,8 @@ def mode_requests(
 def _browse_modes(router: Any, name: str, request: NormalizedRequest, wanted: Sequence[str]) -> list[ModeEntry]:
     """The browse modes a router's ``extra_modes`` names for member ``name`` (an agent's model, such as
     ``browser-use-claude-sonnet-5``), each as the pinned request a call in that mode sends; refused ones with why.
-    A browse backend builds no payload before the call, so a mode is checked by pinning it alone."""
+    A browse backend builds no payload before the call, so a mode is checked by pinning it and merging its fields
+    alone: one that writes a field the request's ``provider_options`` also sets is refused here, not at the call."""
     owner = _member(router, BROWSE, name)
     if owner is None or getattr(owner, "pinned", None):
         return []
@@ -88,6 +89,10 @@ def _browse_modes(router: Any, name: str, request: NormalizedRequest, wanted: Se
     for mode in wanted:
         try:
             moded = pinned_request(owner, request, mode)
+            with_mode({}, owner, moded)
+        except InvalidParameterError as exc:
+            entries.append((mode, MSG_DROPPED_REFUSES_MODE.format(why=exc)))
+            continue
         except WebRouterError as exc:
             entries.append((mode, MSG_DROPPED_REFUSES_MODE.format(why=type(exc).__name__)))
             continue

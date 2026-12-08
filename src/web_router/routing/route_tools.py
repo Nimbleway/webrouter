@@ -110,7 +110,12 @@ def _costed(key: object, usd: object) -> bool:
         return False
     method, backend, mode = key
     named = isinstance(method, str) and isinstance(backend, str) and (mode is None or isinstance(mode, str))
-    return named and isinstance(usd, int | float) and not isinstance(usd, bool) and math.isfinite(usd) and usd >= 0
+    if not (named and isinstance(usd, int | float) and not isinstance(usd, bool)):
+        return False
+    try:
+        return math.isfinite(usd) and usd >= 0
+    except OverflowError:  # an integer too large for a float
+        return False
 
 
 def checked_prefer(prefer: object) -> Prefer | None:
