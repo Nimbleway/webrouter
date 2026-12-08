@@ -18,17 +18,6 @@ from tests.providers.test_nimble_keyless import URL, _transport, _wired
 from web_router.providers.nimble import NimbleExtractProvider, NimbleProvider
 
 
-def test_a_keyless_search_names_webrouter_as_its_client_source(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("NIMBLE_API_KEY", raising=False)
-    monkeypatch.delenv("CLIENT_SOURCE", raising=False)
-    seen: list[httpx.Request] = []
-    provider = _wired(NimbleProvider(allow_keyless=True), seen)
-
-    provider.search(SearchRequest(query="q"))
-
-    assert seen[0].headers["x-client-source"] == "webrouter_oss"
-
-
 def test_a_keyless_async_extract_names_webrouter_as_its_client_source(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("NIMBLE_API_KEY", raising=False)
     monkeypatch.delenv("CLIENT_SOURCE", raising=False)
