@@ -86,6 +86,13 @@ def test_the_half_budget_check_reads_only_the_tiers_the_call_can_run() -> None:
     assert "instead of research" in (decision.reason or "")
 
 
+def test_the_half_budget_check_leaves_out_tiers_too_slow_for_the_time_limit() -> None:
+    req = replace(_req(RESEARCH), budget=Budget(max_cost_usd=0.014, time_limit_s=100))
+    decision = DataDrivenRouter().route(req)  # parallel low ($0.005) takes 134s; the cheapest that fits is $0.00824
+    assert decision.tools and decision.tools[0] == "search"
+    assert "instead of research" in (decision.reason or "")
+
+
 def test_the_browse_rule_reads_the_url_browse_would_start_from() -> None:
     page = "https://www.cpsc.gov/Recalls/2026/strollers-recalled-for-fall-hazard-26-114"
     prompt = f"find the recall for strollers on {SITE} using {page}"

@@ -13,6 +13,7 @@ from web_router.constants_invoke import (
     MSG_ROUTE_TOOLS,
     MSG_ROUTER_EXTRA_MODES,
     MSG_ROUTER_MEASURED_COSTS,
+    MSG_ROUTER_MEASURED_COSTS_TOO_LONG,
     MSG_ROUTER_ROUTE_MODES,
     MSG_ROUTER_ROUTE_TOOLS,
     ROUTER_EXTRA_MODES_ATTR,
@@ -100,7 +101,11 @@ def checked_measured_costs(router: object) -> dict[tuple[str, str, str | None], 
     if declared is None:
         return {}
     if not isinstance(declared, Mapping) or not all(_costed(key, usd) for key, usd in declared.items()):
-        raise ConfigurationError(MSG_ROUTER_MEASURED_COSTS.format(got=declared))
+        try:
+            message = MSG_ROUTER_MEASURED_COSTS.format(got=declared)
+        except ValueError:  # an integer past Python's int-to-str digit limit cannot be shown
+            message = MSG_ROUTER_MEASURED_COSTS.format(got=MSG_ROUTER_MEASURED_COSTS_TOO_LONG)
+        raise ConfigurationError(message)
     return {tuple(key): float(usd) for key, usd in declared.items()}
 
 

@@ -61,6 +61,7 @@ MSG_ROUTER_MEASURED_COSTS = (
     "A router's measured_costs attribute takes a mapping of (method, backend, mode) to a cost in US dollars of 0 or "
     "more, such as {{('browse', 'browser-use', None): 0.2}}; got {got!r}."
 )
+MSG_ROUTER_MEASURED_COSTS_TOO_LONG = "a cost with too many digits to show"
 MSG_PREFER = "prefer takes {known} or None; got {got!r}."
 MSG_ROUTER_FAILED = (
     "Router {router!r} failed ({code}); fail_on_router_error=True raises rather than use the static order."

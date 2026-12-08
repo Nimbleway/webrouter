@@ -146,7 +146,10 @@ class DataDrivenRouter:
         cap = req.budget.max_cost_usd if req.budget is not None else None
         rows = self.methods.of(tools[0]) if tools[0] in ("research", "browse") else []
         shown = {(c.tool, c.provider, c.mode) for c in req.candidates if c.measured}
-        measured = [r for r in rows if (r.method, r.provider, r.mode) in shown] or rows  # the tiers this call can run
+        limit = req.budget.time_limit_s if req.budget is not None else None
+        measured = [  # the tiers this call can run: shown, and within its time limit
+            r for r in rows if (r.method, r.provider, r.mode) in shown and (limit is None or r.point.p50_s <= limit)
+        ]
         if cap is not None and measured and min(r.cost for r in measured) > cap * DATA_DRIVEN_BIG_CALL_SHARE:
             cheaper: ToolName = "extract" if tools[0] == "browse" and req.urls else "search"
             was, tools = tools[0], _first(cheaper, tools)
