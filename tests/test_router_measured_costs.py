@@ -6,8 +6,8 @@ from typing import Any
 
 import pytest
 
-from web_router import AsyncWebRouter, Budget, RouteDecision, RouteRequest, WebRouter
-from web_router.exceptions import ConfigurationError
+from web_router import AsyncWebRouter, Budget, BudgetExceededError, RouteDecision, RouteRequest, WebRouter
+from web_router.exceptions import ConfigurationError, RouterError
 from web_router.routing.attempts import Attempt
 from web_router.routing.pricing import attempt_cost, measured_costs
 from web_router.types import BrowseRequest, SearchRequest
@@ -78,3 +78,43 @@ async def test_the_async_router_prices_with_it_too() -> None:
 def test_a_malformed_measured_costs_is_refused(costs: Any) -> None:
     with pytest.raises(ConfigurationError, match="measured_costs"):
         WebRouter(router=Measuring(costs))
+
+
+class Routes(Measuring):
+    """A router asked about every method's own call, which notes its candidates' costs and then stops the call."""
+
+    route_tools = ("browse",)
+
+    def route(self, req: RouteRequest) -> RouteDecision:
+        super().route(req)
+        raise RuntimeError("stop before any backend runs")
+
+
+TASK = "find the pricing page on https://example.com"
+
+
+@pytest.mark.parametrize("provider", ["auto", "browser-use"])
+def test_a_direct_call_the_router_is_not_asked_about_is_priced_from_the_list(provider: str) -> None:
+    """``route_tools=()``, like ``data-driven``: a direct browse is not the router's call, so nothing prices it."""
+    router = Measuring(MEASURED)
+    router.route_tools = ()  # type: ignore[attr-defined]
+    with pytest.raises(BudgetExceededError, match="price unknown"):
+        WebRouter(router=router).browse(TASK, budget=Budget(max_cost_usd=1.0), provider=provider)
+
+
+def test_a_direct_call_pinned_to_a_backend_is_priced_from_the_list() -> None:
+    with pytest.raises(BudgetExceededError, match="price unknown"):
+        WebRouter(router=Routes(MEASURED)).browse(TASK, budget=Budget(max_cost_usd=1.0), provider="browser-use")
+
+
+def test_a_direct_call_the_router_routes_is_priced_with_its_measured_costs() -> None:
+    router = Routes(MEASURED)
+    with pytest.raises(RouterError):
+        WebRouter(router=router, fail_on_router_error=True).browse(TASK, budget=Budget(max_cost_usd=1.0))
+    assert router.shown["browse:browser-use"] == 0.3
+
+
+@pytest.mark.parametrize("cost", [float("inf"), float("nan")])
+def test_a_non_finite_measured_cost_is_refused(cost: float) -> None:
+    with pytest.raises(ConfigurationError, match="measured_costs"):
+        WebRouter(router=Measuring({("browse", "browser-use", None): cost}))

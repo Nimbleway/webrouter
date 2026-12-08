@@ -218,9 +218,10 @@ def merge(
         base = (requests or {}).get(tool) or prompt_request(tool, request)
         on = backends(request, tool, providers)
         moded = only_in_modes(request, tool, providers)
-        # Options are checked on the backends the router ranked, the ones it chose them for (all, when it ranked
-        # none); a fallback it did not rank stays only where it takes them and they fit the budget (rule 5).
-        lead = backends(request, tool, ranked) or on
+        # Options are checked on the backends the router ranked that are still in the order, the ones it chose them
+        # for (all, when none is left); a fallback it did not rank stays only where it takes them and they fit the
+        # budget (rule 5). The ranked ones are always kept, so the order is never emptied by it.
+        lead = backends(request, tool, [entry for entry in ranked if entry in providers]) or on
         params = checked_params(tool, decision, lead, base, request.budget, caller_set, url_check, ignored, moded)
         if params and lead != on:
             providers = _fallbacks_that_take(tool, request, providers, ranked, params, base, moded, ignored)

@@ -32,6 +32,7 @@ from web_router.constants_merge import (
     MSG_PARAM_UNCHECKED,
     MSG_PARAM_UNDECLARED,
     MSG_PARAM_URL_REFUSED,
+    MSG_PARAMS_PRICED,
     ROUTER_PARAMS,
 )
 from web_router.exceptions import ProviderNotFoundError, ProviderNotInstalledError
@@ -129,7 +130,9 @@ def fallback_refusal(
         without = with_it
     if budget is None or moded or not params:
         return None
-    what = MSG_PARAM_PRICED.format(id=candidate_id(tool, provider), key=", ".join(params), value="as set")
+    what = MSG_PARAMS_PRICED.format(
+        id=candidate_id(tool, provider), options=", ".join(f"{key}={value}" for key, value in params.items())
+    )
     return fit_reason(Attempt(tool=cast(ToolName, tool), provider=provider, request=without), budget, what)
 
 

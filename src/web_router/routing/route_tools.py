@@ -3,6 +3,7 @@ which modes it asks for beyond those, the costs it measured, and what a router p
 
 from __future__ import annotations
 
+import math
 from collections.abc import Collection, Mapping
 from typing import cast, get_args
 
@@ -104,12 +105,12 @@ def checked_measured_costs(router: object) -> dict[tuple[str, str, str | None], 
 
 
 def _costed(key: object, usd: object) -> bool:
-    """Whether one ``measured_costs`` entry is a ``(method, backend, mode)`` key with a cost of 0 or more."""
+    """Whether one ``measured_costs`` entry is a ``(method, backend, mode)`` key with a finite cost of 0 or more."""
     if not isinstance(key, tuple) or len(key) != 3:
         return False
     method, backend, mode = key
     named = isinstance(method, str) and isinstance(backend, str) and (mode is None or isinstance(mode, str))
-    return named and isinstance(usd, int | float) and not isinstance(usd, bool) and usd >= 0
+    return named and isinstance(usd, int | float) and not isinstance(usd, bool) and math.isfinite(usd) and usd >= 0
 
 
 def checked_prefer(prefer: object) -> Prefer | None:
