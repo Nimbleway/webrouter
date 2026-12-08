@@ -21,7 +21,8 @@ from web_router.constants_nimble import (
 from web_router.exceptions import ConfigurationError
 from web_router.providers._clamp import clamp_timeout
 from web_router.providers._deadline import current_deadline
-from web_router.providers._utils import compact, resolve_api_key, with_user_agent
+from web_router.providers._user_agent import with_user_agent
+from web_router.providers._utils import compact, resolve_api_key
 from web_router.providers.base import _BaseProvider
 
 _ClientT = TypeVar("_ClientT", Nimble, AsyncNimble)

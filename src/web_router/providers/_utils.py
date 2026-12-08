@@ -18,7 +18,6 @@ from web_router.constants import (
     MSG_BROWSER_OPTION_CONFLICT_ASIDES,
     MSG_OPTION_VALUE,
 )
-from web_router.constants_user_agent import USER_AGENT_HEADER, WEB_ROUTER_USER_AGENT
 from web_router.exceptions import ConfigurationError
 from web_router.providers._modes import ModeOwner, with_mode
 from web_router.types import (
@@ -250,14 +249,6 @@ def mapped(table: Mapping[_K, _V], key: _K | None) -> _V | None:
 def field_names(payload: Mapping[str, Any]) -> str:
     """A reply's top-level fields, for an error saying what came back in place of what was read: ``none`` if empty."""
     return ", ".join(sorted(payload)) or "none"
-
-
-def with_user_agent(headers: Mapping[str, Any] | None) -> dict[str, Any]:
-    """``headers`` with WebRouter's ``User-Agent`` added, unless they already name one in any letter case."""
-    given = dict(headers or {})
-    if any(name.lower() == USER_AGENT_HEADER.lower() for name in given):
-        return given
-    return {USER_AGENT_HEADER: WEB_ROUTER_USER_AGENT, **given}
 
 
 def compact(mapping: dict[str, Any]) -> dict[str, Any]:

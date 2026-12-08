@@ -21,7 +21,8 @@ from web_router.constants import (
 from web_router.exceptions import ConfigurationError, ProviderError
 from web_router.providers._clamp import clamped
 from web_router.providers._deadline_body import bound_body
-from web_router.providers._utils import WarmClients, compact, resolve_api_key, with_user_agent
+from web_router.providers._user_agent import with_user_agent
+from web_router.providers._utils import WarmClients, compact, resolve_api_key
 from web_router.providers.base import _BaseProvider
 
 
