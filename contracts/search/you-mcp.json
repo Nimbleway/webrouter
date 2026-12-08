@@ -71,7 +71,8 @@
     }
   },
   "not_mapped": [
-    "effort"
+    "effort",
+    "index"
   ],
   "source": [
     "https://you.com/docs/agents/mcp-server",

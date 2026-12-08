@@ -1,6 +1,6 @@
 ---
 title: "Search options"
-description: "Search the web through any provider with one call: result count, search depth, effort, recency and refused values."
+description: "Search the web through any provider with one call: result count, search depth, effort, recency, vertical indexes and refused values."
 sidebarTitle: "Search"
 icon: "magnifying-glass"
 ---
@@ -18,6 +18,8 @@ response = router.search(
     effort="low",  # "low" | "medium" | "high" | "max"
 )
 ```
+
+`index` is the one option only a few providers map: see [Vertical indexes](#vertical-indexes).
 
 Every option except `query` is optional. Which ones a given provider maps is in
 the [search support table](/providers#search); setting one it does not map raises rather than being
@@ -146,6 +148,69 @@ date gets today (UTC) minus 1, 7, 30 or 365 days.
 | Octen | `time_range` (`day`, `week`, `month`, `year`) |
 
 WebIQ, Parallel MCP, Keirolabs and SpecStream do not map it.
+
+## Vertical indexes
+
+`index` searches one kind of thing instead of the general web. You name the
+kind once, and WebRouter sends the option of the backend that serves the call.
+
+```python
+response = router.search("AI labs in Paris", provider="exa", index="company")
+print(response.index)  # "company"
+```
+
+A provider whose cell is empty has no such index. Providers that are not in the
+table have none.
+
+| `index` | Nimble (`focus`) | Exa (`category`) | Tavily (`topic`) | Perplexity (`search_type`) |
+| --- | --- | --- | --- | --- |
+| `company` | `company` | `company` | | |
+| `people` | | `people` | | `people` |
+| `news` | `news` | `news` | `news` | |
+| `academic` | `academic` | `publication` | | |
+| `finance` | | | `finance` | |
+| `code` | `coding` | | | |
+| `places` | `location` | | | |
+| `shopping` | `shopping` | | | |
+| `social` | `social` | | | |
+
+`response.index` is the index that served the call. It is `None` when the
+general web did.
+
+### With a named provider
+
+A provider without the index raises `UnsupportedIndexError` before anything is
+sent. The error lists the providers that have the index in `providers`.
+
+A provider also refuses some options beside an index:
+
+| Provider | Index | Refused beside it |
+| --- | --- | --- |
+| Nimble | `news`, `academic`, `code`, `places`, `shopping`, `social` | A `search_depth` other than `lite` |
+| Nimble | `company` | `include_answer` in `provider_options` |
+| Exa | `company`, `people` | `recency` |
+| Exa | `people` | `exclude_domains` |
+| Tavily | `news`, `finance` | `country` |
+| Perplexity | `people` | `effort` |
+
+A shared option raises `UnsupportedParameterError`. These raise
+`InvalidParameterError`:
+
+- `include_answer` beside Nimble's `company` index.
+- The vendor option of the table above (`focus`, `category`, `topic` or `search_type`) set in `provider_options` beside `index`.
+
+### With `auto`
+
+`auto` works in this order:
+
+1. It tries the backends in its chain that have the index, in chain order.
+2. It passes over a backend that refuses an option you set beside the index.
+3. When no backend has the index, or each one fails, it searches the general web as a call without `index` does.
+
+In the third case `response.index` is `None`, and no error is raised for the index.
+
+Records a backend returns for an index stay where that backend puts them, in
+each result's `extra` (Nimble's company records are under `extra["entities"]`).
 
 ## Values a backend refuses
 

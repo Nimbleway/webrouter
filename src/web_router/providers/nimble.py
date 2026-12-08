@@ -45,10 +45,11 @@ from web_router.constants_nimble import MSG_NIMBLE_LITE_RECENCY
 from web_router.exceptions import ProviderError
 from web_router.providers._cost import keyless_cost
 from web_router.providers._deadline import research_budget
+from web_router.providers._index import IndexedSearch
 from web_router.providers._nimble_clients import _NimbleClients, _NimbleKeyless
 from web_router.providers._research_start import aread_or_running, read_or_running
 from web_router.providers._utils import best_text, build_payload, compact, mapped, model_to_dict
-from web_router.providers.base import ExtractProvider, ResearchProvider, SearchProvider
+from web_router.providers.base import ExtractProvider, ResearchProvider
 from web_router.providers.nimble_citations import research_citations
 from web_router.snippet import as_snippet
 from web_router.types import (
@@ -71,11 +72,11 @@ from web_router.types import (
 _MAPPED_RESULT_FIELDS = frozenset({"url", "title", "description", "content", "metadata", "additional_data"})
 
 
-class NimbleProvider(_NimbleKeyless, SearchProvider):
+class NimbleProvider(_NimbleKeyless, IndexedSearch):
     """Routes searches to the Nimble Search API."""
 
     name: ClassVar[str] = PROVIDER_NIMBLE
-    supported_parameters: ClassVar[frozenset[str]] = frozenset(NIMBLE_PARAM_NAMES) | {"search_depth"}
+    supported_parameters: ClassVar[frozenset[str]] = frozenset(NIMBLE_PARAM_NAMES) | {"search_depth", "index"}
     refusal_reasons: ClassVar[dict[str, str]] = {"recency": MSG_NIMBLE_LITE_RECENCY}
 
     @classmethod
@@ -93,7 +94,7 @@ class NimbleProvider(_NimbleKeyless, SearchProvider):
     def _build_payload(self, request: SearchRequest) -> dict[str, Any]:
         """Translate a normalized request into Nimble ``search()`` keyword arguments."""
         depth = NIMBLE_PARAMS_BY_DEPTH[request.search_depth] if request.search_depth else {}
-        return build_payload(request, NIMBLE_PARAM_NAMES, query=request.query, **depth)
+        return build_payload(request, NIMBLE_PARAM_NAMES, query=request.query, **depth, **self._index(request))
 
     def _to_response(self, request: SearchRequest, payload: dict[str, Any]) -> SearchResponse:
         results = []

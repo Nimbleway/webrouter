@@ -52,6 +52,7 @@ from web_router.constants_perplexity import (
 )
 from web_router.providers._cost import stated_cost
 from web_router.providers._http import HttpResearchProvider, HttpSearchProvider
+from web_router.providers._index import IndexedSearch
 from web_router.providers._search_text import lite_body, refused_domains
 from web_router.providers._utils import build_payload, error_detail, mapped
 from web_router.providers.perplexity_answer import (
@@ -77,13 +78,14 @@ _MAPPED_RESULT_FIELDS = frozenset({"url", "title", "snippet", "date"})
 _LANGUAGE = re.compile(PERPLEXITY_LANGUAGE_PATTERN)
 
 
-class PerplexityProvider(HttpSearchProvider):
+class PerplexityProvider(IndexedSearch, HttpSearchProvider):
     """Routes searches to the Perplexity Search API."""
 
     name: ClassVar[str] = PROVIDER_PERPLEXITY
     tiers = PERPLEXITY_TIERS
     supported_parameters: ClassVar[frozenset[str]] = frozenset(
         {*PERPLEXITY_SEARCH_NAMES, "include_domains", "exclude_domains", "locale", "recency", "search_depth", "effort"}
+        | {"index"}
     )
     depth_levels: ClassVar[frozenset[SearchDepth]] = frozenset(PERPLEXITY_PAGE_BUDGET_BY_DEPTH)
     refusal_reasons: ClassVar[dict[str, str]] = {
@@ -117,6 +119,7 @@ class PerplexityProvider(HttpSearchProvider):
                 PERPLEXITY_ANSWER_RECENCY_FIELD: mapped(PERPLEXITY_ANSWER_RECENCY, request.recency),
                 PERPLEXITY_PAGE_BUDGET_FIELD: mapped(PERPLEXITY_PAGE_BUDGET_BY_DEPTH, request.search_depth),
                 PERPLEXITY_SEARCH_TYPE_FIELD: mapped(PERPLEXITY_SEARCH_TYPE_BY_EFFORT, request.effort),
+                **self._index(request),
             },
         )
 

@@ -43,6 +43,7 @@
     "effort",
     "exclude_domains",
     "include_domains",
+    "index",
     "locale",
     "recency"
   ],
