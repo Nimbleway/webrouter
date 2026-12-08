@@ -55,6 +55,6 @@ def test_headers_as_pairs_or_a_mapping_are_sent_beside_webrouters_user_agent(giv
     assert sent.get_list("user-agent") == [WEB_ROUTER_USER_AGENT]
 
 
-@pytest.mark.parametrize("given", [[("User-Agent", "mine")], {"User-Agent": "mine"}])
-def test_a_callers_user_agent_as_pairs_or_a_mapping_replaces_webrouters(given: Any) -> None:
+@pytest.mark.parametrize("given", [[("User-Agent", "mine")], {"User-Agent": "mine"}, {b"User-Agent": b"mine"}])
+def test_a_callers_user_agent_as_pairs_a_mapping_or_bytes_replaces_webrouters(given: Any) -> None:
     assert _sent(headers=given).headers.get_list("user-agent") == ["mine"]
