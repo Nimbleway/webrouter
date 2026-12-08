@@ -120,6 +120,7 @@
             "pages": [
               "integrations/langchain",
               "integrations/haystack",
+              "integrations/opik",
               "integrations/links/llamaindex",
               "integrations/links/vercel-ai-sdk",
               "integrations/links/ag2"
@@ -148,6 +149,7 @@
               "integrations/links/open-webui",
               "integrations/librechat",
               "integrations/deeptutor",
+              "integrations/ragflow",
               "integrations/links/astrbot"
             ]
           },

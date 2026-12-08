@@ -23,33 +23,26 @@ from __future__ import annotations
 import asyncio
 from contextlib import ExitStack
 from time import monotonic
-from typing import Any
 
+from web_router.client_plan_jobs import AsyncPlanJobs, PlanRun
 from web_router.constants import PROVIDER_AUTO
-from web_router.constants_candidates import AUTO_GETTERS, ONE_PAGE_URL
+from web_router.constants_candidates import ONE_PAGE_URL
 from web_router.constants_urls import MSG_PLAN_EXTRACT_NO_URL, MSG_PLAN_EXTRACT_REFUSED
 from web_router.exceptions import MissingParameterError
-from web_router.exceptions_budget import BudgetExceededError
 from web_router.providers._deadline import call_deadline
-from web_router.routing.attempts import CallRoute, in_route
-from web_router.routing.budget import budget_scope, recorded
-from web_router.routing.candidates import REQUEST_OF, CandidateSet, base_params, build_candidates, default_requests
+from web_router.routing.candidates import CandidateSet, base_params, build_candidates, default_requests
 from web_router.routing.contract import Budget, RouteRequest, ToolName
-from web_router.routing.decide import decided, router_set
-from web_router.routing.eligible import budget_dropped
+from web_router.routing.decide import decided
 from web_router.routing.invoke import RouterOutcome
 from web_router.routing.metered import metered
 from web_router.routing.plan_type import Plan
 from web_router.routing.pool import limited
-from web_router.routing.record import stamp
 from web_router.routing.request_modes import runnable
-from web_router.routing.routed import AsyncRouted, SyncRouted
-from web_router.routing.router_setup import RouterSetup
+from web_router.routing.routed import SyncRouted
 from web_router.types import (
     BrowseResponse,
     ExtractRequest,
     ExtractResponse,
-    NormalizedRequest,
     ResearchResponse,
     SearchResponse,
 )
@@ -59,7 +52,7 @@ RunResponse = SearchResponse | ExtractResponse | AnswerResponse | ResearchRespon
 """What :meth:`~web_router.WebRouter.run` returns: the planned method's own response."""
 
 
-class _Planner(RouterSetup):
+class _Planner(PlanRun):
     """What both routers share for plan and run: the request a router is shown, the plan, the call it makes."""
 
     def _plan_request(
@@ -104,42 +97,6 @@ class _Planner(RouterSetup):
     def _asks(self, req: RouteRequest) -> bool:
         return self._router is not None and runnable(req.candidates)
 
-    def _run_scope(self, stack: ExitStack, plan: Plan, budget: Budget | None) -> tuple[Any, NormalizedRequest, Any]:
-        """The ``auto`` the plan runs on, its request, and the budget's scope, entered with the plan's order."""
-        chain = getattr(self, AUTO_GETTERS[plan.tool])(PROVIDER_AUTO)
-        request = REQUEST_OF[plan.tool](**{k: v for k, v in plan.params.items() if v is not None})
-        scope = stack.enter_context(
-            recorded(stack.enter_context(budget_scope(budget, plan.tool, chain, request, self)))
-        )
-        _ordered(stack, plan)
-        return chain, request, scope
-
-
-def _ordered(stack: ExitStack, plan: Plan) -> None:
-    """Put the plan's order for its method in force beside the budget's hook.
-
-    A plan that names no order for its method, as one made by hand may, leaves ``auto``'s own. An empty order
-    runs nothing: planning left the method no backend. When the budget left them out, that is
-    :class:`~web_router.BudgetExceededError`, naming each, as a budgeted call raises when nothing fits;
-    otherwise ``auto``, offered no member, raises as it does with none to try.
-
-    Raises:
-        BudgetExceededError: for an empty order whose record says the budget dropped the method's backends.
-    """
-    providers = plan.providers.get(plan.tool)
-    if providers is None:
-        return
-    if not providers and (skipped := budget_dropped(plan)):
-        raise BudgetExceededError(skipped)
-    route = CallRoute(order={plan.tool: list(providers)}, router_params=router_set(plan.decision))
-    stack.enter_context(in_route(route))
-
-
-def _settled(response: Any, plan: Plan) -> Any:
-    """``response`` with the plan's record; a plan made by hand, whose record has no id, is stamped here."""
-    record = plan.decision if plan.decision.decision_id else plan.decision.model_copy(update=stamp(plan.prompt))
-    return response.model_copy(update={"decision": record})
-
 
 class SyncPlan(_Planner, SyncRouted):
     def plan(self, prompt: str, *, budget: Budget | None = None, tool: ToolName | None = None) -> Plan:
@@ -172,11 +129,11 @@ class SyncPlan(_Planner, SyncRouted):
                 stack.enter_context(call_deadline(None if budget is None else budget.time_limit_s))
                 plan = self.plan(plan, budget=budget, tool=tool)
             chain, request, scope = self._run_scope(stack, plan, budget)
-            answered = scope.settle(_settled(getattr(chain, plan.tool)(request), plan))
+            answered = scope.settle(self._settled(getattr(chain, plan.tool)(request), plan))
         return self._spent(metered(answered, plan.tool, request, started), plan.tool)  # type: ignore[no-any-return]
 
 
-class AsyncPlan(_Planner, AsyncRouted):
+class AsyncPlan(_Planner, AsyncPlanJobs):
     async def plan(self, prompt: str, *, budget: Budget | None = None, tool: ToolName | None = None) -> Plan:
         """As :meth:`SyncPlan.plan`, asking the router without blocking the event loop."""
         parts = self._plan_request(prompt, budget, tool, await asyncio.to_thread(self._screen, prompt))
@@ -191,7 +148,7 @@ class AsyncPlan(_Planner, AsyncRouted):
                 stack.enter_context(call_deadline(None if budget is None else budget.time_limit_s))
                 plan = await self.plan(plan, budget=budget, tool=tool)
             chain, request, scope = self._run_scope(stack, plan, budget)
-            answered = scope.settle(_settled(await getattr(chain, f"a{plan.tool}")(request), plan))
+            answered = scope.settle(self._settled(await getattr(chain, f"a{plan.tool}")(request), plan))
         return self._spent(metered(answered, plan.tool, request, started), plan.tool)  # type: ignore[no-any-return]
 
 
