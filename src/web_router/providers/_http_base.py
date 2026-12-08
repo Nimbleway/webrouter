@@ -21,7 +21,7 @@ from web_router.constants import (
 from web_router.exceptions import ConfigurationError, ProviderError
 from web_router.providers._clamp import clamped
 from web_router.providers._deadline_body import bound_body
-from web_router.providers._utils import WarmClients, compact, resolve_api_key
+from web_router.providers._utils import WarmClients, compact, resolve_api_key, with_user_agent
 from web_router.providers.base import _BaseProvider
 
 
@@ -74,7 +74,7 @@ class _HttpProvider(WarmClients, _BaseProvider):
         headers = {"Accept": "application/json"}
         if key is not None:
             headers.update(self._auth_headers(key))
-        headers.update(kwargs.pop("headers", None) or {})
+        headers = with_user_agent({**headers, **(kwargs.pop("headers", None) or {})})
 
         follow_redirects = bool(kwargs.pop("follow_redirects", FOLLOW_REDIRECTS))
         if follow_redirects and key is not None:

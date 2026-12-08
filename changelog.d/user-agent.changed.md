@@ -1,0 +1,1 @@
+Every provider and vendor call now sends `User-Agent: webrouter/<version>`, so backends can tell WebRouter traffic apart. A `User-Agent` you set (headers, your own client or session) or one a vendor requires (NWS, Discogs) is kept. Nimble calls also keep `X-Client-Source: webrouter_oss`.

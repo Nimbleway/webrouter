@@ -30,6 +30,7 @@ from tavily.errors import (
 
 from web_router._environment import reads_environment
 from web_router.constants_tavily import TAVILY_LIMIT_MARKER
+from web_router.constants_user_agent import USER_AGENT_HEADER, WEB_ROUTER_USER_AGENT
 from web_router.exceptions import ProviderError, describe
 from web_router.providers._utils import WarmClients, compact
 from web_router.types_errors import ERROR_KIND_AUTH, ERROR_KIND_BAD_REQUEST, ERROR_KIND_RATE_LIMIT, ProviderErrorKind
@@ -81,6 +82,8 @@ class TavilyClients:
             key = ""
         self._sync_kwargs = {"api_key": key, **shared, **compact({"session": session})}
         self._async_kwargs = {"api_key": key, **shared, **compact({"client": client})}
+        self._callers_session = session is not None
+        self._callers_client = client is not None
         self._sync: TavilyClient | None = None
         self._async: AsyncTavilyClient | None = None
         self._lock = threading.Lock()
@@ -90,6 +93,9 @@ class TavilyClients:
         with self._lock:
             if self._sync is None:
                 self._sync = TavilyClient(**self._sync_kwargs)
+                # The SDK takes no headers of its own; only the session it built is ours to label.
+                if not self._callers_session:
+                    self._sync.session.headers[USER_AGENT_HEADER] = WEB_ROUTER_USER_AGENT
             return self._sync
 
     @property
@@ -97,6 +103,8 @@ class TavilyClients:
         with self._lock:
             if self._async is None:
                 self._async = AsyncTavilyClient(**self._async_kwargs)
+                if not self._callers_client:
+                    self._async._client.headers[USER_AGENT_HEADER] = WEB_ROUTER_USER_AGENT
             return self._async
 
 

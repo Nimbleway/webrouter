@@ -21,7 +21,7 @@ from web_router.constants_nimble import (
 from web_router.exceptions import ConfigurationError
 from web_router.providers._clamp import clamp_timeout
 from web_router.providers._deadline import current_deadline
-from web_router.providers._utils import compact, resolve_api_key
+from web_router.providers._utils import compact, resolve_api_key, with_user_agent
 from web_router.providers.base import _BaseProvider
 
 _ClientT = TypeVar("_ClientT", Nimble, AsyncNimble)
@@ -86,7 +86,11 @@ class _NimbleClients(_BaseProvider):
     def _connect(self, api_key: str | None, async_client: AsyncNimble | None) -> None:
         client_kwargs = compact({**self.options, "api_key": api_key})
         if async_client is None:
-            client_kwargs = {"client_source": NIMBLE_CLIENT_SOURCE, **client_kwargs}
+            client_kwargs = {
+                "client_source": NIMBLE_CLIENT_SOURCE,
+                **client_kwargs,
+                "default_headers": with_user_agent(client_kwargs.get("default_headers")),
+            }
             client_kwargs = client_kwargs if self.reads_environment else _unread(client_kwargs)
             self._client = Nimble(**client_kwargs)
             self._async_client = AsyncNimble(**client_kwargs)
