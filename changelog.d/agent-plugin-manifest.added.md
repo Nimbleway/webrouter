@@ -1,0 +1,1 @@
+The repository is now an Agent Plugins plugin: its root `plugin.json` and `mcp.json` let GitHub Copilot and other Agent Plugins clients install WebRouter with its MCP server (run from PyPI through uvx) and the `web-router` skill.

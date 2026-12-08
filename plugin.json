@@ -1,0 +1,21 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "webrouter",
+  "description": "Search, read and browse the web from your agent: one interface over about 30 providers, with free keyless search and page extraction. Bundles the WebRouter MCP server and a skill that picks the cheapest method that answers.",
+  "version": "0.18.0",
+  "author": {
+    "name": "Nimble",
+    "url": "https://nimbleway.com"
+  },
+  "homepage": "https://docs.webrouter.net",
+  "repository": "https://github.com/Nimbleway/webrouter",
+  "license": "Apache-2.0",
+  "keywords": [
+    "web-search",
+    "web-extraction",
+    "web-scraping",
+    "research",
+    "browser-automation",
+    "mcp"
+  ]
+}
