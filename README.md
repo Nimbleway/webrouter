@@ -95,6 +95,8 @@ Keys are read from the environment. Copy [`.env.example`](https://github.com/Nim
 names every variable and where to get it, and fill in the ones you hold. To pass them in code instead, and never
 from the environment, see [keys from code only](https://docs.webrouter.net/configuration#keys-from-code-only).
 
+Looking for a managed solution? [Web Router Managed Solution](https://docs.nimbleway.com/nimble-sdk/web-router/overview) runs WebRouter for you: one Nimble key reaches many providers, with no vendor accounts or keys to manage.
+
 ## Methods
 
 | Method | What it does | Keyless |
