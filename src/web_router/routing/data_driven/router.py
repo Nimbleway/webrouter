@@ -26,6 +26,7 @@ opts in. ``answer`` is not a method the table was trained on, so it is never pic
 
 from __future__ import annotations
 
+import math
 from typing import Any
 
 from web_router.constants_data_driven import (
@@ -150,7 +151,8 @@ class DataDrivenRouter:
         measured = [  # the tiers this call can run: shown, and within its time limit
             r for r in rows if (r.method, r.provider, r.mode) in shown and (limit is None or r.point.p50_s <= limit)
         ]
-        if cap is not None and measured and min(r.cost for r in measured) > cap * DATA_DRIVEN_BIG_CALL_SHARE:
+        cheapest = min((r.cost for r in measured), default=math.inf)  # none it can run: none fits either
+        if cap is not None and rows and cheapest > cap * DATA_DRIVEN_BIG_CALL_SHARE:
             cheaper: ToolName = "extract" if tools[0] == "browse" and req.urls else "search"
             was, tools = tools[0], _first(cheaper, tools)
             reason = DATA_DRIVEN_REASON_BIG_CALL.format(reason=reason, tool=cheaper, was=was)
