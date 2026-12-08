@@ -10,8 +10,6 @@ from __future__ import annotations
 from collections.abc import Awaitable, Callable, Mapping
 from typing import TYPE_CHECKING, Any
 
-from pydantic import BaseModel
-
 from web_router.constants import (
     MCP_MSG_BROWSE_PENDING,
     MCP_MSG_RESEARCH_PENDING,
@@ -20,9 +18,7 @@ from web_router.constants import (
     MCP_TOOL_EXTRACT,
     MCP_TOOL_RESEARCH,
     MCP_TOOL_SEARCH,
-    PROVIDER_AUTO,
 )
-from web_router.constants_candidates import AUTO_GETTERS
 from web_router.constants_mcp import (
     MCP_ROUTER_OPERATOR,
     MCP_TOOL_BUDGET_START,
@@ -30,8 +26,7 @@ from web_router.constants_mcp import (
     MCP_TOOL_WEB_RUN,
 )
 from web_router.constants_mcp_context import ENV_MCP_TOOLS, MCP_MSG_PLAN_NOT_SERVED
-from web_router.exceptions import BrowseTimeoutError, ResearchTimeoutError
-from web_router.mcp.budget import budget_start, budget_status, positive_limit, wait_left
+from web_router.mcp.budget import budget_start, budget_status, positive_limit
 from web_router.mcp.shaping import (
     redact,
     result_budget,
@@ -43,24 +38,19 @@ from web_router.mcp.shaping import (
 )
 from web_router.mcp.shaping_answer import shape_answer
 from web_router.providers._deadline import call_deadline
-from web_router.providers.base import BrowseJob, ResearchJob
 from web_router.routing.contract import Budget
 from web_router.routing.plan_type import Plan
 from web_router.types import (
-    BrowseRequest,
     BrowseResponse,
     ExtractResponse,
-    NormalizedRequest,
-    ResearchProgress,
-    ResearchRequest,
     ResearchResponse,
     SearchResponse,
 )
 from web_router.types_answer import AnswerResponse
-from web_router.types_browse import BrowseProgress
 from web_router.types_decision import DecisionRecord
 
 if TYPE_CHECKING:
+    from web_router.client_plan import RunResponse
     from web_router.mcp.tools import WebRouterTools
 
 _SHAPERS: dict[type, tuple[str, Callable[..., dict[str, Any]]]] = {
@@ -75,11 +65,9 @@ _SHAPERS: dict[type, tuple[str, Callable[..., dict[str, Any]]]] = {
 _CAPS = ("max_cost_usd", "time_limit_s")
 """``web_run``'s own caps on one call, each held to the same rule as ``budget_start``'s limits."""
 
-_JOBS: dict[str, tuple[type[ResearchJob] | type[BrowseJob], type[NormalizedRequest], type[BaseModel], str]] = {
-    MCP_TOOL_RESEARCH: (ResearchJob, ResearchRequest, ResearchProgress, MCP_MSG_RESEARCH_PENDING),
-    MCP_TOOL_BROWSE: (BrowseJob, BrowseRequest, BrowseProgress, MCP_MSG_BROWSE_PENDING),
-}
-"""The methods that run as jobs: ``web_run`` waits for them as their own tools do, then hands back a handle."""
+_JOBS: dict[str, str] = {MCP_TOOL_RESEARCH: MCP_MSG_RESEARCH_PENDING, MCP_TOOL_BROWSE: MCP_MSG_BROWSE_PENDING}
+"""The methods that run as jobs, and the note a handle to one carries: ``web_run`` waits for them as their own
+tools do, then hands back a handle."""
 
 
 def _shown(tools: WebRouterTools, record: DecisionRecord | None) -> dict[str, Any] | None:
@@ -119,14 +107,28 @@ async def web_run(tools: WebRouterTools, arguments: Mapping[str, Any]) -> dict[s
 
 async def _ran(tools: WebRouterTools, plan: Plan, budget: Budget | None) -> dict[str, Any]:
     """``plan`` run, shaped as its method's own tool shapes it; a job still going after its wait, as a handle."""
-    wait = {MCP_TOOL_RESEARCH: tools.research_wait, MCP_TOOL_BROWSE: tools.browse_wait}.get(plan.tool)
-    waited = None if wait is None else wait_left(wait)
-    try:
-        # A job is waited for as its own tool waits, then handed back by the id its own timeout carries.
-        with call_deadline(waited):
-            response = await tools.router.run(plan, budget=budget)
-    except (ResearchTimeoutError, BrowseTimeoutError) as exc:
-        return _pending(tools, plan, exc.job_id, waited or 0.0)
+    if plan.tool in _JOBS:
+        return await _job_ran(tools, plan, budget)
+    return _shaped(tools, await tools.router.run(plan, budget=budget))
+
+
+async def _job_ran(tools: WebRouterTools, plan: Plan, budget: Budget | None) -> dict[str, Any]:
+    """A research or browse plan, started as its own tool starts one and waited for as that tool waits.
+
+    The start is held to the call's own budget, never to the wait: a deadline is time the budget counts as left,
+    so waiting under one turned away every backend whose p90 is longer than the wait -- every measured one.
+    """
+    note, wait = _JOBS[plan.tool], {MCP_TOOL_RESEARCH: tools.research_wait, MCP_TOOL_BROWSE: tools.browse_wait}
+    job, response, waited = await tools.router.submit_planned(plan, budget, wait[plan.tool])
+    if response is None:
+        handle = tools.store.add(plan.tool, job=job).handle
+        pending = shape_pending(job, handle, wait=waited, note=note)
+        return {"tool": plan.tool, **pending, "decision": _shown(tools, job.decision or plan.decision)}
+    return _shaped(tools, response)
+
+
+def _shaped(tools: WebRouterTools, response: RunResponse) -> dict[str, Any]:
+    """A finished response, shaped as its method's own tool shapes it, its raw payload kept for ``fetch_raw``."""
     tool, shape = _SHAPERS[type(response)]
     # A browse payload can carry the session the agent ran in, so fetch_raw hands back its redacted copy.
     raw = redact(response.raw)[0] if tool == MCP_TOOL_BROWSE else response.raw
@@ -136,17 +138,6 @@ async def _ran(tools: WebRouterTools, plan: Plan, budget: Budget | None) -> dict
         **shape(response, handle, budget=result_budget(tool)),
         "decision": _shown(tools, response.decision),
     }
-
-
-def _pending(tools: WebRouterTools, plan: Plan, job_id: str, wait: float) -> dict[str, Any]:
-    """The job ``plan`` started on its ``auto``, still running after ``wait``: a handle its status tool polls."""
-    job_cls, request_cls, progress_cls, note = _JOBS[plan.tool]
-    chain = getattr(tools.router, AUTO_GETTERS[plan.tool])(PROVIDER_AUTO)  # the instance that holds the run
-    request = request_cls(**{name: value for name, value in plan.params.items() if value is not None})
-    job = job_cls(chain, request, progress_cls(job_id=job_id, state="running"))  # type: ignore[arg-type]
-    handle = tools.store.add(plan.tool, job=job).handle
-    pending = shape_pending(job, handle, wait=wait, note=note)
-    return {"tool": plan.tool, **pending, "decision": _shown(tools, plan.decision)}
 
 
 ROUTING_TOOLS: dict[str, Callable[[WebRouterTools, Mapping[str, Any]], Awaitable[dict[str, Any]]]] = {
