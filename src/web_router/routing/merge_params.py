@@ -131,7 +131,8 @@ def fallback_refusal(
     if budget is None or moded or not params:
         return None
     what = MSG_PARAMS_PRICED.format(
-        id=candidate_id(tool, provider), options=", ".join(f"{key}={value}" for key, value in params.items())
+        id=candidate_id(tool, provider),
+        options=", ".join(f"{key}={_shown_value(key, value)}" for key, value in params.items()),
     )
     return fit_reason(Attempt(tool=cast(ToolName, tool), provider=provider, request=without), budget, what)
 

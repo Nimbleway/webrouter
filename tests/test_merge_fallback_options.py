@@ -11,6 +11,8 @@ import pytest
 from tests.merge_helpers import merge_with
 from web_router import Budget, RouteDecision
 from web_router.registry import get_research_provider_class
+from web_router.routing.merge_params import fallback_refusal
+from web_router.types import ExtractRequest
 
 HIGH = {"research": {"effort": "high"}}
 
@@ -59,3 +61,11 @@ def test_a_fallback_left_out_names_each_option_it_was_priced_with() -> None:
     merged = merge_with(decision, pinned="research", budget=Budget(max_cost_usd=0.2))
     assert "research:nimble with effort=high" in merged.notes.ignored["research:nimble"]
     assert "as set" not in merged.notes.ignored["research:nimble"]
+
+
+def test_a_fallback_note_shows_urls_by_count_not_their_text() -> None:
+    url = "https://example.com/private path?token=abc"
+    request = ExtractRequest(urls=["https://example.com/"])
+    why = fallback_refusal("extract", {"urls": [url]}, request, "tavily", Budget(max_cost_usd=0.000001), False)
+    assert why is not None and "1 URLs" in why
+    assert "private" not in why and "token" not in why
