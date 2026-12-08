@@ -13,3 +13,5 @@ WEB_ROUTER_USER_AGENT: Final = f"webrouter/{__version__}"
 
 Never laid over one the caller or a vendor's catalog entry sets; a backend that requires its own format keeps it.
 """
+
+MSG_USER_AGENT_NOT_SET: Final = "Could not set the WebRouter User-Agent: %s has no %r; its calls go out without it."

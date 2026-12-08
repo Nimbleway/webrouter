@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+from types import SimpleNamespace
 from typing import Any, ClassVar
 
 import httpx
@@ -9,6 +11,7 @@ import pytest
 
 from web_router.constants_user_agent import WEB_ROUTER_USER_AGENT
 from web_router.providers._http import HttpSearchProvider
+from web_router.providers._user_agent import label
 from web_router.types import SearchRequest, SearchResponse
 
 
@@ -58,3 +61,18 @@ def test_headers_as_pairs_or_a_mapping_are_sent_beside_webrouters_user_agent(giv
 @pytest.mark.parametrize("given", [[("User-Agent", "mine")], {"User-Agent": "mine"}, {b"User-Agent": b"mine"}])
 def test_a_callers_user_agent_as_pairs_a_mapping_or_bytes_replaces_webrouters(given: Any) -> None:
     assert _sent(headers=given).headers.get_list("user-agent") == ["mine"]
+
+
+def test_a_client_without_the_attribute_is_left_unlabelled_and_logged(caplog: pytest.LogCaptureFixture) -> None:
+    with caplog.at_level(logging.WARNING):
+        label(object(), "session")
+    assert len(caplog.records) == 1
+    assert "'session'" in caplog.records[0].getMessage()
+
+
+def test_a_client_with_the_attribute_is_labelled_and_nothing_is_logged(caplog: pytest.LogCaptureFixture) -> None:
+    owner = SimpleNamespace(session=SimpleNamespace(headers={}))
+    with caplog.at_level(logging.WARNING):
+        label(owner, "session")
+    assert owner.session.headers == {"User-Agent": WEB_ROUTER_USER_AGENT}
+    assert caplog.records == []

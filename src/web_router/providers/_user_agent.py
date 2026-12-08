@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Mapping
-from contextlib import suppress
 from typing import Any
 
-from web_router.constants_user_agent import USER_AGENT_HEADER, WEB_ROUTER_USER_AGENT
+from web_router.constants_user_agent import MSG_USER_AGENT_NOT_SET, USER_AGENT_HEADER, WEB_ROUTER_USER_AGENT
 
 
 def with_user_agent(headers: Mapping[str, Any] | None) -> dict[str, Any]:
@@ -21,7 +21,9 @@ def with_user_agent(headers: Mapping[str, Any] | None) -> dict[str, Any]:
 def label(owner: object, attribute: str) -> None:
     """Set WebRouter's ``User-Agent`` on the headers of ``owner``'s ``attribute``, an SDK's own HTTP session.
 
-    Best effort: an SDK release that renames the attribute must not stop its calls.
+    Best effort: an SDK release that renames the attribute must not stop its calls, so that is logged, not raised.
     """
-    with suppress(AttributeError):
+    try:
         getattr(owner, attribute).headers[USER_AGENT_HEADER] = WEB_ROUTER_USER_AGENT
+    except AttributeError:
+        logging.getLogger(__name__).warning(MSG_USER_AGENT_NOT_SET, type(owner).__name__, attribute)
