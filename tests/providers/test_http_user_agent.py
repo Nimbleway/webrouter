@@ -46,3 +46,15 @@ def test_a_call_names_webrouter_and_its_version_as_its_user_agent() -> None:
 @pytest.mark.parametrize("name", ["User-Agent", "user-agent"])
 def test_a_callers_user_agent_in_any_case_replaces_webrouters(name: str) -> None:
     assert _sent(headers={name: "mine"}).headers.get_list("user-agent") == ["mine"]
+
+
+@pytest.mark.parametrize("given", [[("X-A", "1")], {"X-A": "1"}])
+def test_headers_as_pairs_or_a_mapping_are_sent_beside_webrouters_user_agent(given: Any) -> None:
+    sent = _sent(headers=given).headers
+    assert sent.get_list("x-a") == ["1"]
+    assert sent.get_list("user-agent") == [WEB_ROUTER_USER_AGENT]
+
+
+@pytest.mark.parametrize("given", [[("User-Agent", "mine")], {"User-Agent": "mine"}])
+def test_a_callers_user_agent_as_pairs_or_a_mapping_replaces_webrouters(given: Any) -> None:
+    assert _sent(headers=given).headers.get_list("user-agent") == ["mine"]

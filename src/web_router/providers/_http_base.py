@@ -75,7 +75,7 @@ class _HttpProvider(WarmClients, _BaseProvider):
         headers = {"Accept": "application/json"}
         if key is not None:
             headers.update(self._auth_headers(key))
-        headers = with_user_agent({**headers, **(kwargs.pop("headers", None) or {})})
+        headers = with_user_agent({**headers, **dict(kwargs.pop("headers", None) or {})})
 
         follow_redirects = bool(kwargs.pop("follow_redirects", FOLLOW_REDIRECTS))
         if follow_redirects and key is not None:
