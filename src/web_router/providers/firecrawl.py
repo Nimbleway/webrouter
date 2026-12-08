@@ -43,6 +43,7 @@ from web_router.constants_firecrawl import (
     MSG_FIRECRAWL_SEARCH_UNSUCCESSFUL,
 )
 from web_router.exceptions import ConfigurationError, ProviderError
+from web_router.exceptions_typed import InvalidParameterError
 from web_router.providers._cost import keyless_cost
 from web_router.providers._http import HttpExtractProvider, HttpSearchProvider, _HttpProvider
 from web_router.providers._search_text import (
@@ -130,8 +131,9 @@ class FirecrawlProvider(_FirecrawlAccount, HttpSearchProvider):
         # Firecrawl counts UTF-16 code units, so a character outside the BMP is two; len() would count it as one.
         length = len(query.encode("utf-16-le", "surrogatepass")) // 2
         if length > FIRECRAWL_QUERY_MAX_CHARS:
-            raise ProviderError(
-                self.name, MSG_FIRECRAWL_QUERY_TOO_LONG.format(chars=FIRECRAWL_QUERY_MAX_CHARS, length=length)
+            # InvalidParameterError is the refusal a budget counts nothing for and auto passes over; nothing was sent.
+            raise InvalidParameterError(
+                "query", MSG_FIRECRAWL_QUERY_TOO_LONG.format(chars=FIRECRAWL_QUERY_MAX_CHARS, length=length)
             )
         # A copy, so a body merged into later can never change the table every search reads.
         depth = deepcopy(mapped(FIRECRAWL_DEPTH, request.search_depth) or {})

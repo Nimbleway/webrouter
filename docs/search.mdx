@@ -150,8 +150,9 @@ WebIQ, Parallel MCP, Keirolabs and SpecStream do not map it.
 ## Values a backend refuses
 
 Each of these raises `UnsupportedParameterError` before anything is sent. A
-query too long for its operators raises `ProviderError` instead. `auto` moves
-on to the next eligible backend.
+query too long for its operators raises `ProviderError` instead, or
+`InvalidParameterError` on Firecrawl. `auto` moves on to the next eligible
+backend.
 
 | Backend | Refused |
 | --- | --- |
