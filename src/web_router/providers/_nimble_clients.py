@@ -12,7 +12,12 @@ from typing import Any, ClassVar, TypeVar
 from nimble_python import AsyncNimble, Nimble, omit
 
 from web_router.constants import ENV_NIMBLE_API_KEY, MSG_NIMBLE_ASYNC_CLIENT_ONLY, MSG_NIMBLE_CLIENT_AND_KEY
-from web_router.constants_nimble import ENV_NIMBLE_CUSTOM_HEADERS, NIMBLE_AUTH_HEADER, NIMBLE_SDK_BASE_URL
+from web_router.constants_nimble import (
+    ENV_NIMBLE_CUSTOM_HEADERS,
+    NIMBLE_AUTH_HEADER,
+    NIMBLE_CLIENT_SOURCE,
+    NIMBLE_SDK_BASE_URL,
+)
 from web_router.exceptions import ConfigurationError
 from web_router.providers._clamp import clamp_timeout
 from web_router.providers._deadline import current_deadline
@@ -81,6 +86,7 @@ class _NimbleClients(_BaseProvider):
     def _connect(self, api_key: str | None, async_client: AsyncNimble | None) -> None:
         client_kwargs = compact({**self.options, "api_key": api_key})
         if async_client is None:
+            client_kwargs = {"client_source": NIMBLE_CLIENT_SOURCE, **client_kwargs}
             client_kwargs = client_kwargs if self.reads_environment else _unread(client_kwargs)
             self._client = Nimble(**client_kwargs)
             self._async_client = AsyncNimble(**client_kwargs)

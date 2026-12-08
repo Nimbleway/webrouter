@@ -128,3 +128,35 @@ def test_live_keyless_search_and_extract(monkeypatch: pytest.MonkeyPatch) -> Non
 
     assert results
     assert "documentation examples" in documents[0].content
+
+
+def test_a_keyless_search_names_webrouter_as_its_client_source(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("NIMBLE_API_KEY", raising=False)
+    monkeypatch.delenv("CLIENT_SOURCE", raising=False)
+    seen: list[httpx.Request] = []
+    provider = _wired(NimbleProvider(allow_keyless=True), seen)
+
+    provider.search(SearchRequest(query="q"))
+
+    assert seen[0].headers["x-client-source"] == "webrouter_oss"
+
+
+def test_a_keyless_async_extract_names_webrouter_as_its_client_source(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("NIMBLE_API_KEY", raising=False)
+    monkeypatch.delenv("CLIENT_SOURCE", raising=False)
+    seen: list[httpx.Request] = []
+    provider = _wired(NimbleExtractProvider(allow_keyless=True), seen)
+
+    asyncio.run(provider.aextract(ExtractRequest(urls=[URL])))
+
+    assert seen[0].headers["x-client-source"] == "webrouter_oss"
+
+
+def test_a_callers_own_client_keeps_its_client_source() -> None:
+    seen: list[httpx.Request] = []
+    client = AsyncNimble(api_key="k", client_source="my_app", http_client=httpx.AsyncClient(transport=_transport(seen)))
+    provider = NimbleProvider(async_client=client)
+
+    asyncio.run(provider.asearch(SearchRequest(query="q")))
+
+    assert seen[0].headers["x-client-source"] == "my_app"
