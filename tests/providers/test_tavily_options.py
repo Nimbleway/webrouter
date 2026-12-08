@@ -135,6 +135,21 @@ def test_a_callers_own_session_and_client_keep_their_user_agent() -> None:
     assert provider._async_client._client.headers["User-Agent"] == "my-app/1"
 
 
+def test_an_sdk_without_the_session_attributes_still_builds_both_clients(monkeypatch: pytest.MonkeyPatch) -> None:
+    from web_router.providers import tavily_clients
+
+    class BareClient:
+        def __init__(self, **kwargs: object) -> None:
+            self.kwargs = kwargs
+
+    monkeypatch.setattr(tavily_clients, "TavilyClient", BareClient)
+    monkeypatch.setattr(tavily_clients, "AsyncTavilyClient", BareClient)
+    provider = TavilyProvider(api_key="test-key")
+
+    assert isinstance(provider._client, BareClient)
+    assert isinstance(provider._async_client, BareClient)
+
+
 @pytest.mark.integration
 @pytest.mark.skipif(not os.getenv("TAVILY_API_KEY"), reason="TAVILY_API_KEY not set")
 def test_live_lite_content_size_with_and_without_one_chunk() -> None:

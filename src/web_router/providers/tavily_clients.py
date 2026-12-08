@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import threading
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from typing import Any, Final
 
 from tavily import AsyncTavilyClient, TavilyClient
@@ -93,9 +93,11 @@ class TavilyClients:
         with self._lock:
             if self._sync is None:
                 self._sync = TavilyClient(**self._sync_kwargs)
-                # The SDK takes no headers of its own; only the session it built is ours to label.
+                # The SDK takes no headers of its own; only the session it built is ours to label. The label is
+                # best effort: an SDK release that renames these attributes must not stop Tavily calls.
                 if not self._callers_session:
-                    self._sync.session.headers[USER_AGENT_HEADER] = WEB_ROUTER_USER_AGENT
+                    with suppress(AttributeError):
+                        self._sync.session.headers[USER_AGENT_HEADER] = WEB_ROUTER_USER_AGENT
             return self._sync
 
     @property
@@ -104,7 +106,8 @@ class TavilyClients:
             if self._async is None:
                 self._async = AsyncTavilyClient(**self._async_kwargs)
                 if not self._callers_client:
-                    self._async._client.headers[USER_AGENT_HEADER] = WEB_ROUTER_USER_AGENT
+                    with suppress(AttributeError):
+                        self._async._client.headers[USER_AGENT_HEADER] = WEB_ROUTER_USER_AGENT
             return self._async
 
 
