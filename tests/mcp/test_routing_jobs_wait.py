@@ -12,6 +12,7 @@ from tests.mcp.conftest import CONFIG, Table, ok_on, outcome
 from tests.mcp.routing_job_helpers import as_research_members, researching, route_to_research
 from tests.mcp.routing_job_helpers import slow_research as slow_research
 from tests.routing_helpers import MEMBERS
+from tests.spend_helpers import Kept
 from web_router import RouteDecision, RouteRequest, prices
 from web_router.constants_cost import COST_REPORTED
 from web_router.constants_mcp import ENV_MCP_ROUTER, MCP_TOOL_BUDGET_START, MCP_TOOL_BUDGET_STATUS, MCP_TOOL_WEB_RUN
@@ -23,7 +24,6 @@ from web_router.registry import (
     register_browse_provider,
     unregister_browse_provider,
 )
-from web_router.spend import SpendEntry
 from web_router.types import ResearchProgress, ResearchRequest
 
 # -- a measured run longer than the wait still starts --------------------------------------
@@ -112,7 +112,7 @@ async def test_web_run_pending_handle_carries_the_charge_and_logs_one_answer(
     priced.update(first=0.04)
     monkeypatch.setattr(_Reported, "polls_before_done", 2)
     tools = researching(research_wait=0.0)
-    sink = _Sink()
+    sink = Kept()
     tools.router.log_spend(sink)
     await ok_on(tools, MCP_TOOL_BUDGET_START, max_cost_usd=1.0, time_limit_s=300)
 
@@ -146,16 +146,8 @@ def fails_to_start() -> Iterator[None]:
 @pytest.mark.usefixtures("fails_to_start")
 async def test_web_run_logs_a_job_start_that_failed_after_it_may_have_billed() -> None:
     tools = researching(research_wait=5)
-    sink = _Sink()
+    sink = Kept()
     tools.router.log_spend(sink)
     failed, _ = await outcome(tools, MCP_TOOL_WEB_RUN, prompt="q")
     assert failed and sink.entries, "a start that raised after it may have billed is logged, as run() logs one"
     assert {(entry.method, entry.outcome) for entry in sink.entries} == {("research", OUTCOME_FAILED)}
-
-
-class _Sink:
-    def __init__(self) -> None:
-        self.entries: list[SpendEntry] = []
-
-    def record(self, entry: SpendEntry) -> None:
-        self.entries.append(entry)
