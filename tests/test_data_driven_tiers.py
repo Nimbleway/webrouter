@@ -93,6 +93,15 @@ def test_the_half_budget_check_leaves_out_tiers_too_slow_for_the_time_limit() ->
     assert "instead of research" in (decision.reason or "")
 
 
+def test_a_browse_with_no_tier_the_call_can_run_runs_extract() -> None:
+    site = "https://www.gamestop.com"
+    req = _req(f"log in to {site} and add a PS5 to the cart", budget=0.01, urls=(site,))
+    no_browse = tuple(c for c in req.candidates if c.tool != "browse")  # none fits the budget, so none is shown
+    decision = DataDrivenRouter(browse=True).route(replace(req, candidates=no_browse))
+    assert decision.tools and decision.tools[0] == "extract"
+    assert "instead of browse" in (decision.reason or "")
+
+
 def test_the_browse_rule_reads_the_url_browse_would_start_from() -> None:
     page = "https://www.cpsc.gov/Recalls/2026/strollers-recalled-for-fall-hazard-26-114"
     prompt = f"find the recall for strollers on {SITE} using {page}"
