@@ -397,6 +397,8 @@ src/web_router/
 │   ├── routing_keys.py where such a router posts, a preset's host included, and its key,
 │   │                   read from the process environment before any .env file
 │   ├── routing.py      web_run: plan a prompt with that router, run it, a job as a handle
+│   ├── web_run_text.py what web_run and the status tools say: the one-thing-per-call
+│   │                   wording only when the router can pick research
 │   ├── vendor_tools.py data_apis, data_api_endpoint and call_data_api
 │   ├── session_tools.py the routing and vendor tools, registered after the methods' own
 │   ├── budget.py       one connection's budget: the ceiling, budget_start's task, and

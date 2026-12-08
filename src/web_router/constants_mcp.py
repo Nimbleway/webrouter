@@ -94,10 +94,7 @@ _MCP_TIME_PROPERTY: dict[str, Any] = {
 MCP_WEB_RUN_PROPERTIES: dict[str, dict[str, Any]] = {
     "prompt": {
         "type": "string",
-        "description": (
-            "What you need in plain words, with any URL to start from: one fact, one page, or one list or table "
-            "compiled across sources per call."
-        ),
+        "description": "What to find or read; URL requests can select billed research.",
     },
     "max_cost_usd": {
         **_MCP_COST_PROPERTY,
@@ -116,14 +113,41 @@ MCP_BUDGET_START_PROPERTIES: dict[str, dict[str, Any]] = {
 }
 
 MCP_DESC_WEB_RUN = (
+    "Hand a request in plain words to web-router, which plans and runs it: by default a search; a router "
+    "the operator set may read a URL or run research instead -- billed and minutes long, so set "
+    "`max_cost_usd`. "
+    "Call a tool directly for its options. "
+    "`dry_run=true` returns the plan and bills nothing."
+)
+"""``web_run`` on a server whose router cannot pick research: no router set, or none of research's backends keyed."""
+
+MCP_DESC_WEB_RUN_ROUTED = (
     "Get information from the web: say what you need in plain words, with any URL to start from. Ask for one "
     "thing per call -- a fact, a page, or a list or table that has to be compiled across many sources -- and "
     "web-router picks how to get it (a web search, reading a page, a multi-source research run, or browsing a "
     "site) and the backend, within the budget. A research run returns a draft report: check its key facts and "
     "that it is about the right entity against the pages it cites (a web_run with the URL) before you rely on "
-    "it. Research and browse take minutes: a run still going comes back as a handle for `research_status` or "
-    "`browse_status`. When direct tools are also offered, call one only to set an option it has. "
+    "it. Research and browse are billed and take minutes, so set `max_cost_usd`: with no budget they run at "
+    "the top tier. A run still going comes back as a handle for `research_status` or `browse_status`. When "
+    "direct tools are also offered, call one only to set an option it has. "
     "`dry_run=true` returns the plan and bills nothing."
+)
+"""``web_run`` on a server whose router can pick research, browse or a page read: see :data:`MCP_DESC_WEB_RUN`."""
+
+MCP_WEB_RUN_PROMPT_ROUTED = (
+    "What you need in plain words, with any URL to start from: one fact, one page, or one list or table "
+    "compiled across sources per call."
+)
+"""``web_run``'s ``prompt`` description beside :data:`MCP_DESC_WEB_RUN_ROUTED`."""
+
+MCP_DESC_RESEARCH_STATUS_ROUTED = (
+    "Waits up to {wait:g}s on a research run (started by `research` or `web_run`): its state, or the answer once "
+    "it has one. Free."
+)
+
+MCP_DESC_BROWSE_STATUS_ROUTED = (
+    "Waits up to {wait:g}s on a browse task (started by `browse` or `web_run`): its state, or the answer and the "
+    "agent's steps once it has one. Free."
 )
 
 MCP_DESC_BUDGET_START = (

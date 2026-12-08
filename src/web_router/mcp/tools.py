@@ -64,10 +64,8 @@ from web_router.constants import (
     MCP_TOOL_BROWSER_SCREENSHOT,
     MCP_TOOL_BROWSER_SNAPSHOT,
     MCP_TOOL_BROWSER_TYPE,
-    MCP_TOOL_DESCRIPTIONS,
     MCP_TOOL_EXTRACT,
     MCP_TOOL_FETCH_RAW,
-    MCP_TOOL_PROPERTIES,
     MCP_TOOL_REQUIRED,
     MCP_TOOL_RESEARCH,
     MCP_TOOL_RESEARCH_STATUS,
@@ -82,7 +80,7 @@ from web_router.constants_mcp_context import MCP_OUTPUT_SCHEMAS
 from web_router.constants_mcp_hints import MCP_TOOL_HINTS
 from web_router.constants_mcp_profiles import MSG_PROFILE_ALIAS_DESCRIPTION, PROFILE_ALIAS
 from web_router.exceptions import BrowseTimeoutError, ResearchTimeoutError
-from web_router.mcp import allowlist, methods, profile_report, schema
+from web_router.mcp import allowlist, methods, profile_report, schema, web_run_text
 from web_router.mcp.answer_tool import answer_tool
 from web_router.mcp.browser_open import lower, noted, open_browser_tool
 from web_router.mcp.browsers import BrowserSessions, check_target, playwright_installed
@@ -248,7 +246,9 @@ class WebRouterTools:
         """The server's instructions, saying what the model can do about it when no key reached the server."""
         browser = MCP_TOOL_BROWSER_OPEN in self.served and playwright_installed()
         hidden = allowlist.unrunnable(self.served, browser=playwright_installed())
-        return self.env.noted(server_instructions(keyed=self.keyed(), remote=remote, browser=browser, hidden=hidden))
+        web_run = web_run_text.offered(self.routing, self.served)
+        text = server_instructions(keyed=self.keyed(), remote=remote, browser=browser, hidden=hidden, web_run=web_run)
+        return self.env.noted(text)
 
     def tools_changed(self) -> bool:
         """Whether the tool list changed since this was last asked -- true once, so the client is told once."""
@@ -486,7 +486,7 @@ class WebRouterTools:
 
     def _description(self, tool: str) -> str:
         """The tool's description, plus a warning when nothing can serve it here."""
-        description = MCP_TOOL_DESCRIPTIONS[tool]
+        description = web_run_text.description(tool, self.routing)
         if tool in self._waits:
             description = description.format(wait=self._waits[tool])
         elif tool == MCP_TOOL_BROWSER_OPEN:
@@ -509,7 +509,7 @@ class WebRouterTools:
         maps. A model that sends one anyway still reaches the library and its
         :class:`~web_router.exceptions.UnsupportedParameterError`, never a silent drop.
         """
-        properties: dict[str, Any] = dict(MCP_TOOL_PROPERTIES[tool])
+        properties = web_run_text.properties(tool, self.routing)
         method = METHODS.get(tool)
         providers = method.configured() if method is not None else []
         if method is not None:

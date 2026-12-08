@@ -23,12 +23,13 @@ from web_router.constants_mcp import MCP_TOOL_WEB_RUN
 from web_router.constants_mcp_context import ENV_MCP_TOOLS, MCP_OUTPUT_SCHEMAS
 from web_router.mcp import allowlist
 from web_router.mcp.env_credentials import credential_variables
+from web_router.mcp.routing_config import McpRouting
 from web_router.mcp.server import build_server, call_tool
 from web_router.mcp.shaping import render, shape_research
 from web_router.mcp.tools import WebRouterTools
 from web_router.types import ResearchResponse
 
-TOOL_LIST_BUDGET = 27_416  # +194: `web_run` asks for one thing per call and to check research reports
+TOOL_LIST_BUDGET = 27_496  # +80: the routed `web_run` wording also says research is billed and to set a budget
 """Bytes of compact JSON the whole tool list may take with every backend configured -- about 6.6k tokens.
 
 It was 31,051 (about 7.8k tokens) before descriptions were cut down and the
@@ -39,7 +40,9 @@ SpecStream's name in the ``search`` and ``extract`` provider lists brings it to 
 arguments take it from 26,666 to 26,767, and Apify's name in the ``search`` and ``extract`` provider lists to
 26,783. The document parsers ``liteparse`` and ``llamaparse`` in ``extract``'s ``provider`` list bring it to 26,790.
 ``web_run``'s description asking for one thing per call and to check a research report against its sources, and
-the status tools naming it as a starter, take it to 27,386.
+the status tools naming it as a starter, take it to 27,386; saying research and browse are billed and to set
+``max_cost_usd``, to 27,489. That wording is served only with a router that can pick research (measured here with
+the data-driven router); without one the list keeps ``web_run``'s search wording, at 26,814.
 """
 
 TOOL_BUDGET = 2_680
@@ -67,8 +70,9 @@ def _listed(tools: WebRouterTools) -> list[dict[str, Any]]:
     return [tool.model_dump(mode="json", by_alias=True, exclude_none=True) for tool in tools.list_tools()]
 
 
-def test_the_default_tool_list_stays_inside_its_budget(every_key: None) -> None:
-    listed = _listed(WebRouterTools())
+@pytest.mark.parametrize("router", [None, "data-driven"])
+def test_the_default_tool_list_stays_inside_its_budget(every_key: None, router: str | None) -> None:
+    listed = _listed(WebRouterTools(routing=McpRouting(router=router)))
 
     sizes = {tool["name"]: _size(tool) for tool in listed}
     assert _size(listed) <= TOOL_LIST_BUDGET, f"{_size(listed)} bytes; per tool: {sizes}"

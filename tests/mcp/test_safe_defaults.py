@@ -29,13 +29,16 @@ from web_router.exceptions import ConfigurationError
 from web_router.mcp import allowlist, env_warnings
 from web_router.mcp.env_credentials import credential_variables
 from web_router.mcp.navigation import NavigationPolicy
+from web_router.mcp.routing_config import McpRouting
 from web_router.mcp.tools import WebRouterTools
 from web_router.mcp.urls import screen
 
-SLIM_TOOL_LIST_BUDGET = 11_371
+SLIM_TOOL_LIST_BUDGET = 11_457
 """Bytes of compact JSON the slim list may take with every key set, about 2.8k tokens: 10,702 when set, 10,793 before
 ``web_run``'s description asked for the whole task in one request, 11,170 after, and 11,364 once it asked for one
-thing per call and to check research reports."""
+thing per call and to check research reports. Since then that wording is served only with a router that can pick
+research, where it also says research is billed: 11,450 with the data-driven router; without a router the list keeps
+``web_run``'s search wording."""
 
 METADATA = "http://169.254.169.254/latest/meta-data/"
 CDP = "ws://127.0.0.1:9222/devtools"
@@ -147,10 +150,13 @@ def test_cloud_metadata_is_refused_by_the_browser_and_extract_even_with_the_swit
         screen("extract", [METADATA])
 
 
-def test_the_slim_tool_list_stays_inside_its_budget(monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize("router", [None, "data-driven"])
+def test_the_slim_tool_list_stays_inside_its_budget(monkeypatch: pytest.MonkeyPatch, router: str | None) -> None:
     for env_var in credential_variables():
         monkeypatch.setenv(env_var, "fake")
 
-    listed = [tool.model_dump(mode="json", by_alias=True, exclude_none=True) for tool in WebRouterTools().list_tools()]
+    tools = WebRouterTools(routing=McpRouting(router=router))
+    listed = [tool.model_dump(mode="json", by_alias=True, exclude_none=True) for tool in tools.list_tools()]
 
-    assert len(json.dumps(listed, separators=(",", ":"))) <= SLIM_TOOL_LIST_BUDGET
+    size = len(json.dumps(listed, separators=(",", ":")))
+    assert size <= SLIM_TOOL_LIST_BUDGET, size

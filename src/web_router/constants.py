@@ -3842,8 +3842,7 @@ MCP_DESC_RESEARCH = (
 )
 
 MCP_DESC_RESEARCH_STATUS = (
-    "Waits up to {wait:g}s on a research run (started by `research` or `web_run`): its state, or the answer once "
-    "it has one. Free."
+    "Waits up to {wait:g}s on a run `research` started: its state, or the answer once it has one. Free."
 )
 
 MCP_DESC_BROWSE = (
@@ -3853,8 +3852,8 @@ MCP_DESC_BROWSE = (
 )
 
 MCP_DESC_BROWSE_STATUS = (
-    "Waits up to {wait:g}s on a browse task (started by `browse` or `web_run`): its state, or the answer and the "
-    "agent's steps once it has one. Free."
+    "Waits up to {wait:g}s on a task `browse` started: its state, or the answer and the agent's steps once it "
+    "has one. Free."
 )
 
 MCP_DESC_FETCH_RAW = (
