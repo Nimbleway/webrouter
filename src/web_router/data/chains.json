@@ -39,7 +39,8 @@
       "specstream",
       "firecrawl",
       "apify",
-      "context"
+      "context",
+      "desearch"
     ],
     "unmeasured": [
       "keenable",
@@ -55,7 +56,8 @@
       "specstream",
       "firecrawl",
       "apify",
-      "context"
+      "context",
+      "desearch"
     ],
     "too_few_questions": [],
     "no_row_served": [],

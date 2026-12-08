@@ -3490,6 +3490,28 @@
       "latency_n": null,
       "latency_runs": null,
       "latency_measured": null
+    },
+    {
+      "provider": "desearch",
+      "method": "search",
+      "mode": null,
+      "price_usd": 1.0,
+      "unit": "per_1k",
+      "note": "One billable request returns a page of up to 20 results. Empty pages are free.",
+      "source_url": "https://api.desearch.ai/pricing.json",
+      "checked": "2026-12-08",
+      "setup": "`desearch`",
+      "setting": "`start` sets the result offset",
+      "does": "Titles, URLs and search snippets",
+      "kind": null,
+      "depth_assumed": null,
+      "adds_usd": null,
+      "writes": null,
+      "latency_p50_s": null,
+      "latency_p90_s": null,
+      "latency_n": null,
+      "latency_runs": null,
+      "latency_measured": null
     }
   ]
 }

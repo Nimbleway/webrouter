@@ -241,6 +241,14 @@ month.
 
 Context Search is billed in account credits: search and Highlights each cost 1 credit per 10 results. Credit-to-dollar rates vary by plan and grandfathered account rate, so no account-independent USD estimate is reported. See [pricing](https://www.context.dev/pricing).
 
+### Desearch
+
+<!-- prices: method=search provider=desearch -->
+| Setup | What web-router sends | What it returns | Estimated price | Source | Checked |
+|---|---|---|---|---|---|
+| `desearch` | `start` sets the result offset | Titles, URLs and search snippets | $1 per 1k; One billable request returns a page of up to 20 results. Empty pages are free. | [api.desearch.ai](https://api.desearch.ai/pricing.json) | 2026-12-08 |
+<!-- /prices -->
+
 <!-- prices: method=search provider=context -->
 | Setup | What web-router sends | What it returns | Estimated price | Source | Checked |
 |---|---|---|---|---|---|

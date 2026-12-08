@@ -75,6 +75,7 @@ PROVIDER_TAVILY = Provider.TAVILY.value
 PROVIDER_YOU = Provider.YOU.value
 PROVIDER_BRAVE = Provider.BRAVE.value
 PROVIDER_CONTEXT = Provider.CONTEXT.value
+PROVIDER_DESEARCH = Provider.DESEARCH.value
 PROVIDER_EXA = Provider.EXA.value
 PROVIDER_PARALLEL = Provider.PARALLEL.value
 PROVIDER_PERPLEXITY = Provider.PERPLEXITY.value
@@ -188,6 +189,7 @@ ENV_BRIGHTDATA_API_KEY = "BRIGHTDATA_API_TOKEN"
 ENV_BRIGHTDATA_ZONE = "BRIGHTDATA_ZONE"
 ENV_FIRECRAWL_API_KEY = "FIRECRAWL_API_KEY"
 ENV_CONTEXT_DEV_API_KEY = "CONTEXT_DEV_API_KEY"
+ENV_DESEARCH_API_KEY = "DESEARCH_API_KEY"
 ENV_JINA_API_KEY = "JINA_API_KEY"
 ENV_LLAMA_CLOUD_API_KEY = "LLAMA_CLOUD_API_KEY"
 ENV_OBSCURA_PATH = "OBSCURA_PATH"
@@ -205,6 +207,7 @@ ENV_BY_PROVIDER: dict[str, str | None] = {
     PROVIDER_YOU: ENV_YOU_API_KEY,
     PROVIDER_BRAVE: ENV_BRAVE_API_KEY,
     PROVIDER_CONTEXT: ENV_CONTEXT_DEV_API_KEY,
+    PROVIDER_DESEARCH: ENV_DESEARCH_API_KEY,
     PROVIDER_EXA: ENV_EXA_API_KEY,
     PROVIDER_PARALLEL: ENV_PARALLEL_API_KEY,
     PROVIDER_PERPLEXITY: ENV_PERPLEXITY_API_KEY,
@@ -551,10 +554,7 @@ for that request, not kept out of the chain.
 AUTO_APPENDED: tuple[str, ...] = _chain("search", "appended")
 """Keyed members the frozen results do not rank, tried after the keyless tier, with a credential, in joining order.
 
-From ``data/chains.json``, unmeasured: ``keenable``, ``deepseek``, ``agentcore``, ``valyu``, ``seltz``, ``octen``,
-``keirolabs``, ``specstream``, ``firecrawl`` and ``apify`` joined after the scan that set the order, unranked by it. A
-backend that joins later goes at the end of the file's ``appended``, so joining changes no environment's routing;
-``make chains`` moves it ahead of the keyless tier only once frozen results rank it.
+New backends join at the end of ``appended`` in ``data/chains.json`` until frozen results rank them.
 """
 
 AUTO_KEYLESS: tuple[tuple[str, dict[str, Any]], ...] = (

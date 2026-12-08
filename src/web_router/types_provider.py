@@ -24,6 +24,7 @@ class Provider(str, Enum):
     YOU = "you"
     BRAVE = "brave"
     CONTEXT = "context"
+    DESEARCH = "desearch"
     EXA = "exa"
     PARALLEL = "parallel"
     PERPLEXITY = "perplexity"

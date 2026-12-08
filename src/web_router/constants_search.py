@@ -27,7 +27,7 @@ def described(model: type[BaseModel], field: str) -> str:
 
 MCP_SEARCH_PROPERTIES: dict[str, dict[str, Any]] = {
     "query": {"type": "string", "description": "What to search for."},
-    "max_results": {"type": "integer", "minimum": 1, "description": "Unset, the backend's default; 5 to 10 suit most."},
+    "max_results": {"type": "integer", "minimum": 1, "description": "Backend default. Try 5 to 10."},
     "search_depth": {
         "type": "string",
         "enum": list(get_args(SearchDepth)),
