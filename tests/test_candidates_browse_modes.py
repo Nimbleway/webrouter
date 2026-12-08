@@ -6,11 +6,15 @@ import pytest
 
 from web_router import WebRouter
 from web_router.providers._attempt_step import in_mode
+from web_router.providers._pinning import in_its_mode
+from web_router.providers.auto import AutoBrowseProvider
+from web_router.providers.base import BrowseJob
 from web_router.registry import get_browse_provider_class
 from web_router.routing.attempts import Attempt
 from web_router.routing.candidates import build_candidates
 from web_router.routing.pricing import attempt_cost, measured_costs
-from web_router.types import BrowseRequest
+from web_router.types import BrowseRequest, BrowseResponse
+from web_router.types_browse import BrowseProgress
 
 MODE = "browser-use-claude-sonnet-5"
 BROWSE = {"browse": BrowseRequest(task="t", start_url="https://example.com")}
@@ -55,3 +59,28 @@ def test_a_browse_mode_that_writes_a_field_the_caller_set_is_refused_when_offere
     found = build_candidates(WebRouter(), asked, extra_modes={"browser-use": [MODE]})
     assert [c.id for c in found.candidates if c.provider == "browser-use"] == ["browse:browser-use"]
     assert any(MODE in str(dropped) and "llm" in str(dropped) for dropped in found.dropped.items())
+
+
+class _Finished:
+    """A member's browse job submitted in ``request``'s mode."""
+
+    provider = "browser-use"
+
+    def __init__(self, request: BrowseRequest) -> None:
+        self._request = request
+
+
+def test_a_finished_browse_in_a_mode_is_priced_at_that_mode() -> None:
+    moded = in_mode(get_browse_provider_class("browser-use")(), BROWSE["browse"], MODE)
+    answer = BrowseResponse(provider="browser-use", task="t")
+    with measured_costs({("browse", "browser-use", MODE): 0.4, ("browse", "browser-use", None): 0.1}):
+        priced = in_its_mode(_Finished(moded), answer)
+    assert (priced.cost_usd, priced.cost_source) == (0.4, "estimated")
+
+
+def test_the_auto_browse_chain_meters_each_task_it_starts() -> None:
+    job = BrowseJob(
+        get_browse_provider_class("browser-use")(), BROWSE["browse"], BrowseProgress(job_id="j", state="running")
+    )
+    AutoBrowseProvider()._took("browser-use", job)
+    assert job.stamp is not None

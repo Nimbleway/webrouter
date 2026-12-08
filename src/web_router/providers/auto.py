@@ -114,6 +114,7 @@ from web_router.providers._chain import (
     _valued,
 )
 from web_router.providers._members import BuiltMembers, _Members
+from web_router.providers._pinning import in_its_mode
 from web_router.providers.auto_browser import AutoBrowserProvider as AutoBrowserProvider
 from web_router.providers.base import (
     BrowseJob,
@@ -681,12 +682,10 @@ class AutoBrowseProvider(BrowseProvider):
         raise UnsupportedParameterError(self.name, (wanted - widest) or unmapped, detail=detail)
 
     def _took(self, provider_name: str, job: BrowseJob) -> BrowseProgress:
-        """Remember which member owns this task, under a handle that names it.
-
-        The member's name is part of the handle because task ids are issued per
-        backend, and two that collided would otherwise be one entry.
-        """
+        """Remember which member owns this task, under a handle naming it (task ids are issued per backend, and
+        two that collided would be one entry); its answer is priced at the mode it was submitted in."""
         handle = f"{provider_name}{AUTO_BROWSE_JOB_SEPARATOR}{job.job_id}"
+        job.meter(partial(in_its_mode, job))
         self._jobs[handle] = job
         return job.progress.model_copy(update={"job_id": handle})
 

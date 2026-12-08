@@ -92,6 +92,18 @@ def costed(response: Any, owner: Any, request: NormalizedRequest) -> Any:
     return response.model_copy(update={"cost_usd": cost, "cost_source": source})
 
 
+def in_its_mode(job: Any, response: Any) -> Any:
+    """A finished browse ``response`` that states no cost, priced at the mode ``job`` was submitted in (an agent's
+    model a router picked), not at the backend's default, which is all the caller's own request names."""
+    from web_router.routing.metered import estimated_cost  # the routing package imports the providers
+
+    submitted = job._request
+    if response.cost_usd is not None or not getattr(submitted, "mode", None):
+        return response
+    cost = estimated_cost("browse", job.provider, submitted)
+    return response if cost is None else response.model_copy(update={"cost_usd": cost, "cost_source": COST_ESTIMATED})
+
+
 @cache
 def _pinned(base: type, mode: str, method: str) -> type:
     """``base`` with ``mode`` stamped on each ``method`` call, sync and async, and the answer priced at it."""

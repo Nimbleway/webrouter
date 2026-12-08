@@ -9,7 +9,7 @@ routable call through it.
 from __future__ import annotations
 
 from collections.abc import Collection, Mapping
-from contextlib import AbstractContextManager, nullcontext
+from contextlib import AbstractContextManager
 from types import MappingProxyType
 from typing import Any, TypeVar
 
@@ -48,6 +48,10 @@ _RequestT = TypeVar("_RequestT", bound=NormalizedRequest)
 
 TOOL_OF: dict[type[NormalizedRequest], ToolName] = {cls: tool for tool, cls in REQUEST_OF.items()}
 """The tool a request is for, read from its type."""
+
+
+_NONE_MEASURED: MeasuredCosts = MappingProxyType({})
+"""No measured costs: what a call the router is not asked about is priced with."""
 
 
 class RouterSetup(RouterOwner, SpendSinkHolder):
@@ -100,9 +104,9 @@ class RouterSetup(RouterOwner, SpendSinkHolder):
     def _priced(self, tool: str | None = None, chain: Any = None) -> AbstractContextManager[None]:
         """The router's measured costs in force for the block. With no ``tool``, for ``plan()`` and ``run()``;
         for a method's own call, only when the router routes it (:meth:`_routes`), so a direct call it is never
-        asked about, or one pinned to a backend, is priced from the list alone."""
+        asked about, or one pinned to a backend, is priced from the list alone, even inside another router's call."""
         if tool is not None and not self._routes(tool, chain):
-            return nullcontext()
+            return measured_costs(_NONE_MEASURED)  # clears an enclosing router's costs, as in a nested call
         return measured_costs(self._measured_costs)
 
     def _routes(self, tool: str | None, chain: Any) -> bool:
