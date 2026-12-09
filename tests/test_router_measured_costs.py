@@ -123,3 +123,16 @@ def test_a_non_finite_measured_cost_is_refused(cost: float) -> None:
 def test_a_direct_call_inside_another_routers_call_is_priced_from_the_list() -> None:
     with measured_costs(MEASURED), pytest.raises(BudgetExceededError, match="price unknown"):
         WebRouter().browse(TASK, budget=Budget(max_cost_usd=1.0), provider="browser-use")
+
+
+def test_a_job_started_inside_another_routers_call_is_priced_from_the_list() -> None:
+    wr, unknown = WebRouter(), pytest.raises(BudgetExceededError, match="price unknown")
+    with measured_costs(MEASURED), wr.budget(Budget(max_cost_usd=1.0)), unknown:
+        wr.submit_browse(TASK, provider="browser-use")
+
+
+async def test_an_async_job_started_inside_another_routers_call_is_priced_from_the_list() -> None:
+    wr = AsyncWebRouter()
+    with measured_costs(MEASURED), pytest.raises(BudgetExceededError, match="price unknown"):
+        async with wr.budget(Budget(max_cost_usd=1.0)):
+            await wr.submit_browse(TASK, provider="browser-use")
