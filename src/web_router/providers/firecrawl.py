@@ -31,26 +31,23 @@ from web_router.constants_firecrawl import (
     FIRECRAWL_EXTRACT_FORMATS,
     FIRECRAWL_EXTRACT_PATH,
     FIRECRAWL_MAX_LIMIT,
-    FIRECRAWL_QUERY_MAX_CHARS,
     FIRECRAWL_SEARCH_BODY_FIELD,
     FIRECRAWL_SEARCH_NAMES,
     FIRECRAWL_SEARCH_PARAMETERS,
     FIRECRAWL_SEARCH_PATH,
     FIRECRAWL_WEB_RESULTS,
     MSG_FIRECRAWL_NO_RESULTS,
-    MSG_FIRECRAWL_QUERY_TOO_LONG,
     MSG_FIRECRAWL_SEARCH_DOMAINS,
     MSG_FIRECRAWL_SEARCH_UNSUCCESSFUL,
 )
 from web_router.exceptions import ConfigurationError, ProviderError
-from web_router.exceptions_typed import InvalidParameterError
 from web_router.providers._cost import keyless_cost
+from web_router.providers._firecrawl_search_checks import check_query_length, domains_with_path
 from web_router.providers._http import HttpExtractProvider, HttpSearchProvider, _HttpProvider
 from web_router.providers._search_text import (
     DOMAIN_LISTS,
     named_result,
     refused_domains,
-    site_operators,
     unsited_domains,
 )
 from web_router.providers._utils import build_payload, field_names, mapped
@@ -120,21 +117,10 @@ class FirecrawlProvider(_FirecrawlAccount, HttpSearchProvider):
 
         Firecrawl answers 400 to either (checked keyless on 2026-12-04).
         """
-        lists = {name: getattr(request, name) or [] for name in DOMAIN_LISTS}
-        with_path = {name: domains for name, domains in lists.items() if any("/" in domain for domain in domains)}
-        return {**refused_domains(request), **unsited_domains(request), **with_path}
+        return {**refused_domains(request), **unsited_domains(request), **domains_with_path(request)}
 
     def _build_payload(self, request: SearchRequest) -> dict[str, Any]:
-        # Firecrawl adds the domain lists to the query as site: operators, as built here, and finds
-        # nothing for a query past its limit, so that is refused rather than sent.
-        query = " ".join([request.query, *site_operators(request.include_domains, request.exclude_domains)])
-        # Firecrawl counts UTF-16 code units, so a character outside the BMP is two; len() would count it as one.
-        length = len(query.encode("utf-16-le", "surrogatepass")) // 2
-        if length > FIRECRAWL_QUERY_MAX_CHARS:
-            # InvalidParameterError is the refusal a budget counts nothing for and auto passes over; nothing was sent.
-            raise InvalidParameterError(
-                "query", MSG_FIRECRAWL_QUERY_TOO_LONG.format(chars=FIRECRAWL_QUERY_MAX_CHARS, length=length)
-            )
+        check_query_length(request)
         # A copy, so a body merged into later can never change the table every search reads.
         depth = deepcopy(mapped(FIRECRAWL_DEPTH, request.search_depth) or {})
         return build_payload(
