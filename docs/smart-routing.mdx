@@ -669,15 +669,28 @@ httpx, which the base install (`pip install webrouter`) includes.
   `{"id", "p"}`, which a strict schema can hold) and a confidence. `model` is required: the router names no default model, so pass the
   model's name as its server spells it. `router_config` also takes either a
   `preset` or a `base_url`, and `api_key_env`, `api_key`, `timeout_s` (3 s) and `route_tools`
-  (research and browse unless set). Presets: `openai` and `anthropic` (a strict
-  JSON schema whose enum is the offered ids), `openrouter` (the same, where the
-  model supports it), `deepseek` and `groq` (JSON mode). A `base_url` of your
+  (research and browse unless set). The `openai` and `anthropic` presets request
+  a strict JSON schema whose enum is the offered ids. The `openrouter` and
+  `trustedrouter` presets do the same where the model supports it.
+  The `deepseek` and `groq` presets use JSON mode. A `base_url` of your
   own asks for JSON in the prompt only, and needs `api_key_env` unless it is
   on this machine. `response_format` (`json_schema`, `json_object` or
   `prompt`) overrides either choice. Either way the reply is checked as above.
 
   ```python
   WebRouter(router="llm", router_config={"preset": "openai", "model": "<model>"})
+  ```
+
+  For TrustedRouter, set `TRUSTEDROUTER_API_KEY` and pass `trustedrouter/auto` to let TrustedRouter choose the model:
+
+  ```python
+  WebRouter(
+      router="llm",
+      router_config={
+          "preset": "trustedrouter",
+          "model": "trustedrouter/auto",
+      },
+  )
   ```
 
 - **`router="systemone"`**: a System One decision API, asked one `choice`
@@ -720,12 +733,14 @@ other methods and orders search's backends. `llm`, the slowest, also leaves out
 answer and extract. To have a model router order the backends of direct
 `search()` calls too, add search to `route_tools`.
 
-Each preset's key comes from that vendor's variable (`OPENAI_API_KEY`,
+WebRouter reads the preset's key once when it builds the router. It uses the
+vendor's variable (`OPENAI_API_KEY`,
 `ANTHROPIC_API_KEY`, `DEEPSEEK_API_KEY`, `GROQ_API_KEY`,
-`OPENROUTER_API_KEY`, `TYPESAFE_API_KEY`, `GEMINI_API_KEY`), read once
-when the router is built, and is sent only to that vendor's host: naming one
-for another `base_url` raises `ConfigurationError`, as does a key that is
-missing. Each call sends the server the prompt -- for an extract, its URLs
+`OPENROUTER_API_KEY`, `TRUSTEDROUTER_API_KEY`, `TYPESAFE_API_KEY`, `GEMINI_API_KEY`)
+and sends the key only to that vendor's host. A missing key or a `base_url`
+on another host raises `ConfigurationError`.
+
+Each call sends the server the prompt -- for an extract, its URLs
 whole, query strings included -- the budget (except `gemini`, which sends
 none), the router's `prefer`, if any, and the candidate ids, which name
 your configured backends, with their estimated cost and p90 latency, and the

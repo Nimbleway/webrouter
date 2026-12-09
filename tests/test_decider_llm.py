@@ -28,6 +28,7 @@ PRESETS = {
     "openai": ("https://api.openai.com/v1/chat/completions", "OPENAI_API_KEY", "json_schema"),
     "anthropic": ("https://api.anthropic.com/v1/chat/completions", "ANTHROPIC_API_KEY", "json_schema"),
     "openrouter": ("https://openrouter.ai/api/v1/chat/completions", "OPENROUTER_API_KEY", "json_schema"),
+    "trustedrouter": ("https://api.trustedrouter.com/v1/chat/completions", "TRUSTEDROUTER_API_KEY", "json_schema"),
     "deepseek": ("https://api.deepseek.com/chat/completions", "DEEPSEEK_API_KEY", "json_object"),
     "groq": ("https://api.groq.com/openai/v1/chat/completions", "GROQ_API_KEY", "json_object"),
 }
@@ -90,12 +91,23 @@ def test_response_format_overrides_the_presets_choice(
     assert server.body().get("response_format", {}).get("type") == sent
 
 
-def test_openai_api_key_goes_only_to_api_openai_com(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("OPENAI_API_KEY", TOKEN)
-    with pytest.raises(ConfigurationError, match=r"OPENAI_API_KEY is sent only to api\.openai\.com") as caught:
-        LLMDecider(base_url="https://proxy.example.com/v1", api_key_env="OPENAI_API_KEY", model="m")
+@pytest.mark.parametrize(
+    ("env", "host", "other_preset"),
+    [
+        ("OPENAI_API_KEY", "api.openai.com", "groq"),
+        ("TRUSTEDROUTER_API_KEY", "api.trustedrouter.com", "openrouter"),
+        ("OPENROUTER_API_KEY", "openrouter.ai", "trustedrouter"),
+    ],
+)
+def test_preset_keys_go_only_to_their_own_hosts(
+    env: str, host: str, other_preset: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv(env, TOKEN)
+    with pytest.raises(ConfigurationError, match="sent only to") as caught:
+        LLMDecider(base_url="https://proxy.example.com/v1", api_key_env=env, model="m")
+    assert f"{env} is sent only to {host}" in str(caught.value)
     with pytest.raises(ConfigurationError, match="sent only to"):
-        LLMDecider(preset="groq", api_key_env="OPENAI_API_KEY", model="m")
+        LLMDecider(preset=other_preset, api_key_env=env, model="m")
     assert TOKEN not in str(caught.value)
 
 
@@ -103,6 +115,7 @@ def test_openai_api_key_goes_only_to_api_openai_com(monkeypatch: pytest.MonkeyPa
     ("config", "message"),
     [
         ({"preset": "openai"}, "OPENAI_API_KEY is not set"),
+        ({"preset": "trustedrouter"}, "TRUSTEDROUTER_API_KEY is not set"),
         ({"base_url": "https://llm.example.com/v1"}, "needs router_config\\['api_key_env'\\]"),
         ({"base_url": "https://llm.example.com/v1", "api_key_env": "MY_LLM_KEY"}, "MY_LLM_KEY is not set"),
         ({}, "needs router_config\\['preset'\\] or router_config\\['base_url'\\]"),
@@ -118,7 +131,7 @@ def test_openai_api_key_goes_only_to_api_openai_com(monkeypatch: pytest.MonkeyPa
 def test_a_bad_setup_is_refused_when_the_router_is_built(
     config: dict[str, Any], message: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    for env in ("OPENAI_API_KEY", "MY_LLM_KEY"):
+    for env in ("OPENAI_API_KEY", "TRUSTEDROUTER_API_KEY", "MY_LLM_KEY"):
         monkeypatch.delenv(env, raising=False)
     with pytest.raises(ConfigurationError, match=message) as caught:
         llm_router(model="m", **config)
@@ -165,13 +178,16 @@ def _first_offered(req: httpx.Request) -> httpx.Response:
     return chat({"ranked": enum[:1]})(req)
 
 
-def test_by_name_with_router_config_it_routes_a_plan(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("OPENAI_API_KEY", TOKEN)
-    serve(monkeypatch, _first_offered)
-    with WebRouter(router="llm", router_config={"preset": "openai", "model": "m"}) as client:
+@pytest.mark.parametrize(("preset", "model"), [("openai", "m"), ("trustedrouter", "trustedrouter/auto")])
+def test_by_name_with_router_config_it_routes_a_plan(preset: str, model: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    url, env, _ = PRESETS[preset]
+    monkeypatch.setenv(env, TOKEN)
+    server = serve(monkeypatch, _first_offered)
+    with WebRouter(router="llm", router_config={"preset": preset, "model": model}) as client:
         plan = client.plan("who won the 2022 world cup")
-    assert plan.decision.router == "llm(api.openai.com)"
-    assert plan.decision.reason == f"llm(api.openai.com): {plan.tool}:{plan.providers[plan.tool][0]}"
+    assert server.body()["model"] == model
+    assert plan.decision.router == f"llm({httpx.URL(url).host})"
+    assert plan.decision.reason == f"{plan.decision.router}: {plan.tool}:{plan.providers[plan.tool][0]}"
 
 
 def test_the_failures_class_and_host_ride_on_router_errors_cause() -> None:
