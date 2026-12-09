@@ -1306,6 +1306,1165 @@
       "job": "news.search",
       "docs_url": "https://docs.asksurf.ai/data-api/project/ai-news",
       "verified": {"docs": "https://docs.asksurf.ai/data-api/project/ai-news"}
+    },
+    {
+      "id": "surf.project.defi_ranking",
+      "name": "Rank DeFi protocols",
+      "summary": "A DeFi protocol leaderboard by TVL, fees, revenue, volume or users.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/project/defi/ranking",
+      "params": {
+        "metric": {"in": "query", "type": "string", "required": true, "description": "Ranking metric. Can be tvl, revenue, fees, volume, or users.", "example": "tvl", "enum": ["tvl", "revenue", "fees", "volume", "users"]},
+        "limit": {"in": "query", "type": "integer", "description": "Results per page. Default 20. Max 100."},
+        "offset": {"in": "query", "type": "integer", "description": "Pagination offset. Default 0."}
+      },
+      "job": "crypto.metrics",
+      "docs_url": "https://docs.asksurf.ai/data-api/project/defi-ranking",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/project/defi-ranking"}
+    },
+    {
+      "id": "surf.signal.detail",
+      "name": "Get a project's signal card",
+      "summary": "One project's signal card: score, price change, dimension scores, signals and AI summary.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/heatscore/detail",
+      "params": {
+        "id": {"in": "query", "type": "string", "description": "Surf token UUID. Pass exactly one of id or project_slug."},
+        "project_slug": {"in": "query", "type": "string", "description": "Project slug. Pass exactly one of id or project_slug."},
+        "time_range": {"in": "query", "type": "string", "description": "Window to compute signal score over: 24h or 7d. Default 24h.", "enum": ["24h", "7d"]}
+      },
+      "notes": ["4 credits per call.", "Give id or project_slug."],
+      "docs_url": "https://docs.asksurf.ai/data-api/signal/detail",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/signal/detail"}
+    },
+    {
+      "id": "surf.signal.projects",
+      "name": "Rank projects by signal score",
+      "summary": "A ranked page of project signal cards over 24 hours or 7 days.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/heatscore/projects",
+      "params": {
+        "time_range": {"in": "query", "type": "string", "description": "Window to compute signal scores over: 24h or 7d. Returns a ranked snapshot, not a time-series. Default 24h.", "enum": ["24h", "7d"]},
+        "limit": {"in": "query", "type": "integer", "description": "Results per page. Default 20. Max 100."},
+        "offset": {"in": "query", "type": "integer", "description": "Pagination offset. Default 0."}
+      },
+      "notes": ["4 credits per call."],
+      "docs_url": "https://docs.asksurf.ai/data-api/signal/projects",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/signal/projects"}
+    },
+    {
+      "id": "surf.signal.token_of_the_day",
+      "name": "Get the token of the day",
+      "summary": "Surf's token-of-the-day signal cards.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/heatscore/token-of-the-day",
+      "params": {
+        "limit": {"in": "query", "type": "integer", "description": "Results per page. Default 20. Max 100."},
+        "offset": {"in": "query", "type": "integer", "description": "Pagination offset. Default 0."}
+      },
+      "notes": ["4 credits per call."],
+      "docs_url": "https://docs.asksurf.ai/data-api/signal/token-of-the-day",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/signal/token-of-the-day"}
+    },
+    {
+      "id": "surf.signal.token_of_the_week",
+      "name": "Get the token of the week",
+      "summary": "Surf's token-of-the-week signal cards.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/heatscore/token-of-week",
+      "params": {
+        "limit": {"in": "query", "type": "integer", "description": "Results per page. Default 20. Max 100."},
+        "offset": {"in": "query", "type": "integer", "description": "Pagination offset. Default 0."}
+      },
+      "notes": ["4 credits per call."],
+      "docs_url": "https://docs.asksurf.ai/data-api/signal/token-of-week",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/signal/token-of-week"}
+    },
+    {
+      "id": "surf.social.mindshare",
+      "name": "Get a project's social mindshare",
+      "summary": "A project's social view-count series on X or Binance Square, by interval.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/social/mindshare",
+      "params": {
+        "id": {"in": "query", "type": "string", "description": "Surf project UUID. Provide one of id or q."},
+        "q": {"in": "query", "type": "string", "description": "Entity name to resolve like uniswap, ethereum, or aave. Provide one of id or q."},
+        "interval": {"in": "query", "type": "string", "required": true, "description": "Bucket size for each point in the returned time-series: 5m, 1h, 1d, or 7d. This is NOT a window — the default window is 30 days; pass from/to to bound the range.", "example": "1d", "enum": ["5m", "1h", "1d", "7d"]},
+        "from": {"in": "query", "type": "string", "description": "Start timestamp. Accepts Unix seconds (1704067200) or date string (2024-01-01)"},
+        "to": {"in": "query", "type": "string", "description": "End timestamp. Accepts Unix seconds (1706745600) or date string (2024-02-01)"},
+        "include_tag_percents": {"in": "query", "type": "boolean", "description": "Set to true to additionally return per-tag mindshare percentage time-series in the tag_percents field. A project can belong to multiple tags; each tag returns its own sparse time-series (values are 0~100 percentages, not ratios). Default false."},
+        "source": {"in": "query", "type": "string", "description": "Data lane: x (X/Twitter, default) or binance_square (Binance Square). Response shape is identical across sources.", "enum": ["x", "binance_square"]}
+      },
+      "notes": ["Give exactly one of id or q. Measures attention, not sentiment. No paging; from defaults to 30 days before to."],
+      "job": "social.analytics",
+      "docs_url": "https://docs.asksurf.ai/openapi.json",
+      "verified": {"docs": "https://docs.asksurf.ai/openapi.json"}
+    },
+    {
+      "id": "surf.wallet.protocols",
+      "name": "List a wallet's DeFi positions",
+      "summary": "A wallet's lending, staking, LP and farming positions with token breakdowns and USD values.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/wallet/protocols",
+      "params": {
+        "address": {"in": "query", "type": "string", "required": true, "description": "Wallet address — must be a raw 0x-prefixed hex address, not an ENS name."},
+        "limit": {"in": "query", "type": "integer", "description": "Results per page. Default 20. Max 100."},
+        "offset": {"in": "query", "type": "integer", "description": "Pagination offset. Default 0."}
+      },
+      "notes": ["Always billed: no free repeat within 10 seconds.", "EVM addresses only."],
+      "job": "crypto.account",
+      "docs_url": "https://docs.asksurf.ai/data-api/wallet/protocols",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/wallet/protocols"}
+    },
+    {
+      "id": "surf.wallet.transfers",
+      "name": "List a wallet's token transfers",
+      "summary": "ERC-20 and SPL transfers in and out of a wallet, with token, USD value and counterparty.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/wallet/transfers",
+      "params": {
+        "address": {"in": "query", "type": "string", "required": true, "description": "Wallet address — must be a raw address (0x-prefixed hex for EVM, base58 for Solana). ENS names are not supported; resolve to a 0x address first."},
+        "chain": {"in": "query", "type": "string", "description": "Chain. Can be ethereum, base, solana, tron, bsc, or arbitrum. Default ethereum.", "enum": ["ethereum", "base", "solana", "tron", "bsc", "arbitrum"]},
+        "flow": {"in": "query", "type": "string", "description": "Filter by transfer direction relative to the queried wallet. in for incoming, out for outgoing. Omit for both directions.", "enum": ["in", "out"]},
+        "token": {"in": "query", "type": "string", "description": "Filter by token contract address. Use 0x0000000000000000000000000000000000000000 for native token transfers. Omit for all tokens."},
+        "limit": {"in": "query", "type": "integer", "description": "Results per page. Default 20, max 100. NOTE: Solana (chain=solana) is hard-capped at 40 per call by the upstream Solscan API — values above 40 return at most 40 items."},
+        "offset": {"in": "query", "type": "integer", "description": "Pagination offset. For Solana, this maps to Solscan's 1-indexed page parameter (page = offset/page_size + 1). Default 0."}
+      },
+      "notes": ["A raw address, not an ENS name. Data refreshes about daily."],
+      "job": "crypto.transfers",
+      "docs_url": "https://docs.asksurf.ai/data-api/wallet/transfers",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/wallet/transfers"}
+    },
+    {
+      "id": "surf.onchain.dex_activity",
+      "name": "Get a DEX protocol's activity",
+      "summary": "Active traders, trade count and USD volume for a DEX protocol or router, in total or by day.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/onchain/dex/activity",
+      "params": {
+        "chain": {"in": "query", "type": "string", "required": true, "description": "Chain to query.", "example": "ethereum", "enum": ["ethereum", "base", "bsc", "arbitrum", "tron"]},
+        "project": {"in": "query", "type": "string", "description": "DEX project name (e.g. uniswap, pancakeswap, aerodrome). Exactly one of project / address is required."},
+        "address": {"in": "query", "type": "string", "description": "A specific router/contract measured as tx_to. Exactly one of project / address is required."},
+        "time_range": {"in": "query", "type": "string", "description": "Look-back window (hard 90d cap). Overridden by from/to when set. Default 7d.", "enum": ["1d", "7d", "30d", "90d"]},
+        "from": {"in": "query", "type": "string", "description": "Start of range — Unix seconds or YYYY-MM-DD. With to, the range may span at most 90 days."},
+        "to": {"in": "query", "type": "string", "description": "End of range — Unix seconds or YYYY-MM-DD. Without from, the window is time_range ending at to."},
+        "group_by": {"in": "query", "type": "string", "description": "total = single aggregate; day = daily series (newest first). Default total.", "enum": ["total", "day"]}
+      },
+      "notes": ["Give chain and exactly one of project or address. Data refreshes about daily; USD volume lags about three days."],
+      "job": "crypto.metrics",
+      "docs_url": "https://docs.asksurf.ai/data-api/onchain/dex-activity",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/onchain/dex-activity"}
+    },
+    {
+      "id": "surf.onchain.bridge_ranking",
+      "name": "Rank bridge protocols",
+      "summary": "Bridge protocols ranked by USD volume over a window.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/onchain/bridge/ranking",
+      "params": {
+        "time_range": {"in": "query", "type": "string", "description": "Window to aggregate bridge volume over: 7d, 30d, 90d, 180d, 1y, or all. Returns a single ranked snapshot (not a time-series). This endpoint uses time_range only — it does NOT accept interval. Default 30d.", "enum": ["7d", "30d", "90d", "180d", "1y", "all"]},
+        "limit": {"in": "query", "type": "integer", "description": "Results per page. Default 20. Max 100."},
+        "offset": {"in": "query", "type": "integer", "description": "Pagination offset. Default 0."}
+      },
+      "notes": ["4 credits per call."],
+      "job": "crypto.metrics",
+      "docs_url": "https://docs.asksurf.ai/data-api/onchain/bridge-ranking",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/onchain/bridge-ranking"}
+    },
+    {
+      "id": "surf.onchain.yield_ranking",
+      "name": "Rank DeFi yield pools",
+      "summary": "Individual DeFi yield pools ranked by APY or TVL.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/onchain/yield/ranking",
+      "params": {
+        "project": {"in": "query", "type": "string", "description": "Filter by protocol name like lido, aave, or uniswap."},
+        "sort_by": {"in": "query", "type": "string", "description": "Ranking metric: apy or tvl_usd. When sorted by apy, only pools with TVL >= $100k are included. Default apy.", "enum": ["apy", "tvl_usd"]},
+        "order": {"in": "query", "type": "string", "description": "Sort direction. Default desc.", "enum": ["asc", "desc"]},
+        "limit": {"in": "query", "type": "integer", "description": "Results per page. Default 20. Max 100."},
+        "offset": {"in": "query", "type": "integer", "description": "Pagination offset. Default 0."}
+      },
+      "notes": ["4 credits per call."],
+      "job": "crypto.metrics",
+      "docs_url": "https://docs.asksurf.ai/data-api/onchain/yield-ranking",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/onchain/yield-ranking"}
+    },
+    {
+      "id": "surf.onchain.schema",
+      "name": "List on-chain tables and columns",
+      "summary": "The tables and columns available to surf.onchain.query and the SQL jobs.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/onchain/schema",
+      "params": {
+        "table": {"in": "query", "type": "string", "description": "Optional logical table name from the agent database. Use this to include bounded physical partition, ordering-key, and size metadata."}
+      },
+      "notes": ["4 credits per call.", "Call this first; pass table for its partition, sort key and size."],
+      "job": "datasets.schema",
+      "docs_url": "https://docs.asksurf.ai/data-api/onchain/schema",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/onchain/schema"}
+    },
+    {
+      "id": "surf.onchain.query",
+      "name": "Query on-chain tables without SQL",
+      "summary": "Rows from one on-chain table, filtered, sorted and limited by a JSON description.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/onchain/query",
+      "params": {
+        "fields": {"in": "body", "type": "array", "description": "Columns to return. Omit to return all columns."},
+        "filters": {"in": "body", "type": "array", "description": "WHERE conditions (ANDed together)"},
+        "limit": {"in": "body", "type": "integer", "description": "Max rows to return. Default 20, max 10000."},
+        "offset": {"in": "body", "type": "integer", "description": "Rows to skip for pagination. Default 0."},
+        "sort": {"in": "body", "type": "array", "description": "ORDER BY clauses."},
+        "source": {"in": "body", "type": "string", "required": true, "description": "Fully-qualified table name like agent.ethereum_yields_daily. Use GET /v1/onchain/schema for available tables.", "example": "agent.ethereum_yields_daily"}
+      },
+      "notes": ["A read over POST: the body describes the query.", "4 credits per call.", "source is agent.<table> from surf.onchain.schema. Up to 10,000 rows (default 20), 30-second timeout. Filter on block_date for large tables and never on symbol (unindexed)."],
+      "job": "datasets.query",
+      "docs_url": "https://docs.asksurf.ai/data-api/onchain/query",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/onchain/query"}
+    },
+    {
+      "id": "surf.onchain.sql_preflight",
+      "name": "Check and estimate an on-chain SQL query",
+      "summary": "Validates a read-only ClickHouse query and estimates rows and bytes scanned, without running it.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/onchain/sql/preflight",
+      "params": {
+        "max_rows": {"in": "body", "type": "integer", "description": "Maximum result rows in the synchronous plan. Default 1000."},
+        "sql": {"in": "body", "type": "string", "required": true, "description": "Read-only ClickHouse SELECT/WITH query to validate and estimate without executing it.", "example": "SELECT block_date, project, apy, tvl_usd FROM agent.ethereum_yields_daily WHERE block_date >= today() - 7 LIMIT 100"}
+      },
+      "notes": ["A read over POST: the query is planned, not executed.", "4 credits per call.", "An accepted preflight can still exceed the job's own scan limits (by default 10 million rows and 1 GiB)."],
+      "job": "datasets.query",
+      "docs_url": "https://docs.asksurf.ai/data-api/onchain/sql",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/onchain/sql"}
+    },
+    {
+      "id": "surf.onchain.sql_job_start",
+      "name": "Start an on-chain SQL job",
+      "summary": "Queues a read-only ClickHouse query and returns a job id at once.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/onchain/sql/jobs",
+      "params": {
+        "idempotency_key": {"in": "header", "type": "string", "description": "Use a new key for each execution. Reuse the key only when retrying the same submission.", "wire_name": "Idempotency-Key"},
+        "max_rows": {"in": "body", "type": "integer", "description": "Maximum number of result rows to retain. Default 1000."},
+        "sql": {"in": "body", "type": "string", "required": true, "description": "Exact read-only ClickHouse SQL to execute asynchronously. The submitted SQL and date range are preserved.", "example": "SELECT block_date, project, symbol, apy FROM agent.ethereum_yields_daily WHERE block_date >= today() - 30 ORDER BY apy DESC"}
+      },
+      "notes": ["Starts a billed job: 4 credits a call. Poll surf.onchain.sql_job_status, then read surf.onchain.sql_job_results.", "A read over POST: the SQL must be read-only. Send a new idempotency_key per run; without one, the same SQL and max_rows can return the earlier job for 24 hours."],
+      "job": "jobs.start",
+      "docs_url": "https://docs.asksurf.ai/data-api/onchain/sql",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/onchain/sql"}
+    },
+    {
+      "id": "surf.onchain.sql_job_status",
+      "name": "Get an on-chain SQL job's status",
+      "summary": "A SQL job's state, elapsed time, progress counters and result links.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/onchain/sql/jobs/{job_id}",
+      "params": {
+        "job_id": {"in": "path", "type": "string", "required": true, "description": "Asynchronous SQL job identifier."}
+      },
+      "notes": ["Polling never runs the query again."],
+      "job": "jobs.status",
+      "docs_url": "https://docs.asksurf.ai/data-api/onchain/sql",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/onchain/sql"}
+    },
+    {
+      "id": "surf.onchain.sql_job_results",
+      "name": "Get an on-chain SQL job's results",
+      "summary": "A finished SQL job's complete result, as JSON or CSV.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/onchain/sql/jobs/{job_id}/results",
+      "params": {
+        "job_id": {"in": "path", "type": "string", "required": true, "description": "Asynchronous SQL job identifier."},
+        "format": {"in": "query", "type": "string", "description": "Result representation. Default json.", "enum": ["json", "csv"]}
+      },
+      "notes": ["Results are kept for 24 hours."],
+      "job": "jobs.result",
+      "docs_url": "https://docs.asksurf.ai/data-api/onchain/sql",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/onchain/sql"}
+    },
+    {
+      "id": "surf.search.fund",
+      "name": "Search crypto funds",
+      "summary": "Searches crypto VC funds by name.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/search/fund",
+      "params": {
+        "q": {"in": "query", "type": "string", "required": true, "description": "Search keyword — fund name like a16z, paradigm, or coinbase ventures.", "example": "a16z"},
+        "limit": {"in": "query", "type": "integer", "description": "Results per page. Default 20. Max 100."},
+        "offset": {"in": "query", "type": "integer", "description": "Pagination offset. Default 0."}
+      },
+      "notes": ["Returns fund ids for surf.fund.detail and surf.fund.portfolio."],
+      "job": "investors.search",
+      "docs_url": "https://docs.asksurf.ai/data-api/search/fund",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/search/fund"}
+    },
+    {
+      "id": "surf.fund.ranking",
+      "name": "Rank crypto funds",
+      "summary": "Top crypto VC funds by tier or portfolio size.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/fund/ranking",
+      "params": {
+        "metric": {"in": "query", "type": "string", "required": true, "description": "Ranking metric. Can be tier (lower is better) or portfolio_count (number of invested projects).", "example": "tier", "enum": ["tier", "portfolio_count"]},
+        "limit": {"in": "query", "type": "integer", "description": "Results per page. Default 20. Max 100."},
+        "offset": {"in": "query", "type": "integer", "description": "Pagination offset. Default 0."}
+      },
+      "notes": ["A lower tier is better."],
+      "job": "investors.search",
+      "docs_url": "https://docs.asksurf.ai/data-api/fund/ranking",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/fund/ranking"}
+    },
+    {
+      "id": "surf.search.events",
+      "name": "Search a project's events",
+      "summary": "A project's launches, upgrades, partnerships, listings and other events.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/search/events",
+      "params": {
+        "id": {"in": "query", "type": "string", "description": "Surf project UUID. PREFERRED — always use this when available from a previous response (e.g. project_id from /fund/portfolio or id from /search/project). Takes priority over q."},
+        "q": {"in": "query", "type": "string", "description": "Fuzzy entity name search. Only use when 'id' is not available. May return unexpected results for ambiguous names."},
+        "type": {"in": "query", "type": "string", "description": "Filter by event type. Can be launch, upgrade, partnership, news, airdrop, listing, or twitter.", "enum": ["launch", "upgrade", "partnership", "news", "airdrop", "listing", "twitter"]},
+        "limit": {"in": "query", "type": "integer", "description": "Results per page. Default 20. Max 100."},
+        "offset": {"in": "query", "type": "integer", "description": "Pagination offset. Default 0."}
+      },
+      "notes": ["Give id (Surf project UUID) or q; 404 when the project is not found."],
+      "job": "events.list",
+      "docs_url": "https://docs.asksurf.ai/data-api/search/events",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/search/events"}
+    },
+    {
+      "id": "surf.search.airdrops",
+      "name": "Search airdrops",
+      "summary": "Airdrop opportunities filtered by keyword, phase, reward type and task type.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/search/airdrop",
+      "params": {
+        "q": {"in": "query", "type": "string", "description": "Search keyword for coin name."},
+        "phase": {"in": "query", "type": "string", "description": "Comma-separated lifecycle phases. active = tasks open, can participate (POTENTIAL + CONFIRMED). claimable = eligible, can claim (SNAPSHOT + VERIFICATION + REWARD_AVAILABLE). completed = done (DISTRIBUTED). Default active,claimable."},
+        "reward_type": {"in": "query", "type": "string", "description": "Filter by reward type.", "enum": ["airdrop", "points", "whitelist", "nft", "role", "ambassador"]},
+        "task_type": {"in": "query", "type": "string", "description": "Filter activities containing tasks of this type.", "enum": ["social", "bounty-platforms", "testnet", "mainnet", "role", "form", "liquidity", "mint-nft", "game", "trading", "staking", "depin", "node", "ambassador", "hold", "check-wallet", "mint-domain", "predictions", "deploy"]},
+        "has_open": {"in": "query", "type": "boolean", "description": "Only return activities with currently OPEN tasks. Default false."},
+        "sort_by": {"in": "query", "type": "string", "description": "Field to sort results by. Default last_status_update.", "enum": ["total_raise", "xscore", "last_status_update"]},
+        "order": {"in": "query", "type": "string", "description": "Sort order. Default desc.", "enum": ["asc", "desc"]},
+        "limit": {"in": "query", "type": "integer", "description": "Results per page. Default 20. Max 100."},
+        "offset": {"in": "query", "type": "integer", "description": "Pagination offset. Default 0."},
+        "include_tasks": {"in": "query", "type": "boolean", "description": "Include full task list per activity. Default false."}
+      },
+      "docs_url": "https://docs.asksurf.ai/data-api/search/airdrop",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/search/airdrop"}
+    },
+    {
+      "id": "surf.search.airdrop_activities",
+      "name": "List airdrop activities",
+      "summary": "A page of airdrop activities with reward type, status and social metrics.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/search/airdrop/activities",
+      "params": {
+        "limit": {"in": "query", "type": "integer", "description": "Results per page. Default 20. Max 100."},
+        "offset": {"in": "query", "type": "integer", "description": "Pagination offset. Default 0."}
+      },
+      "docs_url": "https://docs.asksurf.ai/data-api/search/airdrop-activities",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/search/airdrop-activities"}
+    },
+    {
+      "id": "surf.smart_money.kol_ranking",
+      "name": "Rank crypto KOLs by trading skill",
+      "summary": "Crypto KOLs ranked on the composite, smart or big-account board, with scores, 90-day PnL and volume.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/smart-money/kol/ranking",
+      "params": {
+        "type": {"in": "query", "type": "string", "description": "Board: composite (skill + influence), smart (trading skill only), bigv (large following and trading volume) Default composite.", "enum": ["composite", "smart", "bigv"]},
+        "sort_by": {"in": "query", "type": "string", "description": "Sort field. Defaults to the board's own order: rank for composite and smart (by unrounded scores), volume (spot + perp, unrounded) for bigv.", "enum": ["composite_score", "smart_score", "influence_score", "pnl", "followers", "volume"]},
+        "order": {"in": "query", "type": "string", "description": "Sort order. Default desc.", "enum": ["asc", "desc"]},
+        "limit": {"in": "query", "type": "integer", "description": "Results per page. Default 20. Max 100."},
+        "offset": {"in": "query", "type": "integer", "description": "Pagination offset. Default 0."}
+      },
+      "notes": ["Responses carry no wallet addresses or transaction ids; per-KOL amounts are rounded to 2 significant figures."],
+      "docs_url": "https://docs.asksurf.ai/data-api/smart-money/kol-ranking",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/smart-money/kol-ranking"}
+    },
+    {
+      "id": "surf.smart_money.kol_detail",
+      "name": "Get a KOL's smart-money profile",
+      "summary": "One KOL's scores, boards, spot and perp statistics, and whether they hold what they call.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/smart-money/kol/detail",
+      "params": {
+        "handle": {"in": "query", "type": "string", "required": true, "description": "Trader handle (with or without @, case-insensitive): an X handle, or fomo:<handle> for a trader known only from FOMO."}
+      },
+      "notes": ["Look up by X handle, or fomo:<handle> for a FOMO-only trader; 404 when not tracked.", "Responses carry no wallet addresses or transaction ids; per-KOL amounts are rounded to 2 significant figures."],
+      "docs_url": "https://docs.asksurf.ai/data-api/smart-money/kol-detail",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/smart-money/kol-detail"}
+    },
+    {
+      "id": "surf.smart_money.kol_history",
+      "name": "Get a KOL's score history",
+      "summary": "A KOL's daily scores and board ranks, oldest first.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/smart-money/kol/history",
+      "params": {
+        "handle": {"in": "query", "type": "string", "required": true, "description": "Trader handle (with or without @, case-insensitive): an X handle (a former handle works too), or fomo:<handle> for a trader known only from FOMO."},
+        "time_range": {"in": "query", "type": "string", "description": "How many days back, today included. Default 30d.", "enum": ["7d", "30d", "90d"]}
+      },
+      "notes": ["404 when the KOL is not tracked.", "Responses carry no wallet addresses or transaction ids."],
+      "docs_url": "https://docs.asksurf.ai/openapi.json",
+      "verified": {"docs": "https://docs.asksurf.ai/openapi.json"}
+    },
+    {
+      "id": "surf.smart_money.kol_activity",
+      "name": "List KOLs' opened and closed positions",
+      "summary": "What the named KOLs opened and closed, by day, market and token, over the last 90 days.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/smart-money/kol/activity",
+      "params": {
+        "handles": {"in": "query", "type": "string", "required": true, "description": "Comma-separated X/Twitter handles (with or without @, case-insensitive, at most 50)"},
+        "since": {"in": "query", "type": "string", "description": "Earliest day to include: Unix seconds or YYYY-MM-DD (UTC). Defaults to 7 days ago; anything older than 90 days is raised to 90 days ago."},
+        "min_usd": {"in": "query", "type": "number", "description": "Minimum size in USD (perp: notional) of a row. Default 1000."},
+        "market": {"in": "query", "type": "string", "description": "spot (on-chain DEX), perp (perpetual futures) or all. Default all.", "enum": ["spot", "perp", "all"]},
+        "limit": {"in": "query", "type": "integer", "description": "Rows per page. Default 50. Max 200."},
+        "offset": {"in": "query", "type": "integer", "description": "Pagination offset. Default 0."}
+      },
+      "notes": ["Up to 50 comma-separated X handles; since defaults to 7 days ago.", "Responses carry no wallet addresses or transaction ids; per-KOL amounts are rounded to 2 significant figures."],
+      "docs_url": "https://docs.asksurf.ai/openapi.json",
+      "verified": {"docs": "https://docs.asksurf.ai/openapi.json"}
+    },
+    {
+      "id": "surf.smart_money.kol_coverage",
+      "name": "Check whether KOLs are tracked",
+      "summary": "For each X handle, whether Surf tracks and scores it, and why not when it doesn't.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/smart-money/kol/coverage",
+      "params": {
+        "handles": {"in": "query", "type": "string", "required": true, "description": "Comma-separated X/Twitter handles (with or without @, case-insensitive, at most 50)"}
+      },
+      "notes": ["Up to 50 comma-separated X handles; an untracked one answers tracked false, not 404.", "Responses carry no wallet addresses or transaction ids; per-KOL amounts are rounded to 2 significant figures."],
+      "docs_url": "https://docs.asksurf.ai/openapi.json",
+      "verified": {"docs": "https://docs.asksurf.ai/openapi.json"}
+    },
+    {
+      "id": "surf.smart_money.kol_holdings",
+      "name": "Get KOLs' current holdings",
+      "summary": "The named KOLs' current portfolios in USD: largest token holdings and open perp positions.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/smart-money/kol/holdings",
+      "params": {
+        "handles": {"in": "query", "type": "string", "required": true, "description": "Comma-separated X/Twitter handles (with or without @, case-insensitive, at most 50)"},
+        "min_usd": {"in": "query", "type": "number", "description": "Minimum USD value of a holding or perp position. Default 500."},
+        "limit": {"in": "query", "type": "integer", "description": "Token holdings (and perp positions) per KOL. Default 20. Max 50."}
+      },
+      "notes": ["Up to 50 comma-separated X handles. USD values only, never token amounts.", "Responses carry no wallet addresses or transaction ids; per-KOL amounts are rounded to 2 significant figures."],
+      "docs_url": "https://docs.asksurf.ai/openapi.json",
+      "verified": {"docs": "https://docs.asksurf.ai/openapi.json"}
+    },
+    {
+      "id": "surf.smart_money.flow_summary",
+      "name": "Get KOLs' overall net buying",
+      "summary": "Whole-market totals of KOL buying and selling in spot or perps, by window.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/smart-money/flow/summary",
+      "params": {
+        "market": {"in": "query", "type": "string", "description": "Restrict to one market: spot (on-chain DEX) or perp (perpetual futures). Both when omitted.", "enum": ["spot", "perp"]},
+        "time_range": {"in": "query", "type": "string", "description": "Restrict to one window. All windows when omitted.", "enum": ["3d", "7d", "30d", "90d"]},
+        "scope": {"in": "query", "type": "string", "description": "Restrict to one scope: all (every KOL on the composite board) or smart (the Smart KOLs among them). Both when omitted.", "enum": ["all", "smart"]}
+      },
+      "notes": ["Responses carry no wallet addresses or transaction ids."],
+      "docs_url": "https://docs.asksurf.ai/openapi.json",
+      "verified": {"docs": "https://docs.asksurf.ai/openapi.json"}
+    },
+    {
+      "id": "surf.smart_money.token_flows",
+      "name": "Rank tokens by KOL net buying",
+      "summary": "Tokens ranked by the net buying or selling of tracked KOLs, in spot or perps.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/smart-money/token/flows",
+      "params": {
+        "market": {"in": "query", "type": "string", "description": "spot (on-chain DEX buys/sells) or perp (perpetual futures longs/shorts) Default spot.", "enum": ["spot", "perp"]},
+        "time_range": {"in": "query", "type": "string", "description": "Window to aggregate flows over. Default 30d.", "enum": ["3d", "7d", "30d", "90d"]},
+        "direction": {"in": "query", "type": "string", "description": "inflow (net buying / net long) or outflow (net selling / net short) Default inflow.", "enum": ["inflow", "outflow"]},
+        "chain": {"in": "query", "type": "string", "description": "Spot only: restrict to one chain (canonical long-form names; covers every chain the Smart Money data has had so far)", "enum": ["solana", "ethereum", "base", "bsc", "arbitrum", "robinhood", "hyperevm", "monad", "arc", "polygon", "avalanche", "optimism", "worldchain", "ink", "xlayer", "cronos", "celo", "unichain", "berachain", "katana", "flare", "ronin", "linea", "plasma", "mantle", "abstract", "zksync", "sonic", "gnosis", "gravity", "hemi", "plume", "zora", "scroll", "soneium", "megaeth", "manta", "etherlink", "mode", "fuse", "citrea", "fraxtal", "taiko", "bob", "sophon", "xdc", "metis", "sei", "rootstock", "kaia", "zircuit", "zetachain", "lisk", "conflux", "morph", "apechain", "bitlayer", "core", "story", "stable", "tempo"]},
+        "limit": {"in": "query", "type": "integer", "description": "Results per page. Default 20. Max 100."},
+        "offset": {"in": "query", "type": "integer", "description": "Pagination offset. Default 0."}
+      },
+      "notes": ["Responses carry no wallet addresses or transaction ids; per-KOL amounts are rounded to 2 significant figures."],
+      "docs_url": "https://docs.asksurf.ai/data-api/smart-money/token-flows",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/smart-money/token-flows"}
+    },
+    {
+      "id": "surf.smart_money.token_calls",
+      "name": "Rank tokens by KOL bullish calls",
+      "summary": "Tokens ranked by how many tracked KOLs called them bullish, checked against their positions.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/smart-money/token/calls",
+      "params": {
+        "time_range": {"in": "query", "type": "string", "description": "Window to count calls over. Default 30d.", "enum": ["7d", "30d", "120d"]},
+        "include_majors": {"in": "query", "type": "boolean", "description": "Include major assets (BTC, ETH, SOL, ...) Default false."},
+        "chain": {"in": "query", "type": "string", "description": "Restrict to tokens on one chain (canonical long-form names)", "enum": ["solana", "ethereum", "base", "bsc", "arbitrum", "robinhood", "hyperevm", "monad", "arc", "polygon", "avalanche", "optimism", "worldchain", "ink", "xlayer", "cronos", "celo", "unichain", "berachain", "katana", "flare", "ronin", "linea", "plasma", "mantle", "abstract", "zksync", "sonic", "gnosis", "gravity", "hemi", "plume", "zora", "scroll", "soneium", "megaeth", "manta", "etherlink", "mode", "fuse", "citrea", "fraxtal", "taiko", "bob", "sophon", "xdc", "metis", "sei", "rootstock", "kaia", "zircuit", "zetachain", "lisk", "conflux", "morph", "apechain", "bitlayer", "core", "story", "stable", "tempo"]},
+        "limit": {"in": "query", "type": "integer", "description": "Results per page. Default 20. Max 100."},
+        "offset": {"in": "query", "type": "integer", "description": "Pagination offset. Default 0."}
+      },
+      "notes": ["Major assets are left out unless include_majors=true.", "Responses carry no wallet addresses or transaction ids; per-KOL amounts are rounded to 2 significant figures."],
+      "docs_url": "https://docs.asksurf.ai/data-api/smart-money/token-calls",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/smart-money/token-calls"}
+    },
+    {
+      "id": "surf.smart_money.token_consensus",
+      "name": "List tokens KOLs broadly buy",
+      "summary": "Spot tokens several KOLs are net buying, optionally also called bullish in the same window.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/smart-money/token/consensus",
+      "params": {
+        "time_range": {"in": "query", "type": "string", "description": "Window the flows and calls are computed over. Default 30d.", "enum": ["7d", "30d"]},
+        "signal": {"in": "query", "type": "string", "description": "consensus: broad buying (at least 3 net buyers, largest buyer under 75%); called: net buying that KOLs also called bullish; both: both at once. Default consensus.", "enum": ["consensus", "called", "both"]},
+        "chain": {"in": "query", "type": "string", "description": "Restrict to one chain (canonical long-form names)", "enum": ["solana", "ethereum", "base", "bsc", "arbitrum", "robinhood", "hyperevm", "monad", "arc", "polygon", "avalanche", "optimism", "worldchain", "ink", "xlayer", "cronos", "celo", "unichain", "berachain", "katana", "flare", "ronin", "linea", "plasma", "mantle", "abstract", "zksync", "sonic", "gnosis", "gravity", "hemi", "plume", "zora", "scroll", "soneium", "megaeth", "manta", "etherlink", "mode", "fuse", "citrea", "fraxtal", "taiko", "bob", "sophon", "xdc", "metis", "sei", "rootstock", "kaia", "zircuit", "zetachain", "lisk", "conflux", "morph", "apechain", "bitlayer", "core", "story", "stable", "tempo"]},
+        "limit": {"in": "query", "type": "integer", "description": "Results per page. Default 20. Max 100."},
+        "offset": {"in": "query", "type": "integer", "description": "Pagination offset. Default 0."}
+      },
+      "notes": ["Responses carry no wallet addresses or transaction ids."],
+      "docs_url": "https://docs.asksurf.ai/openapi.json",
+      "verified": {"docs": "https://docs.asksurf.ai/openapi.json"}
+    },
+    {
+      "id": "surf.smart_money.token_tweets",
+      "name": "List KOL posts calling a token",
+      "summary": "Tracked KOLs' posts calling a token, with the call direction and their position at the time.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/smart-money/token/tweets",
+      "params": {
+        "symbol": {"in": "query", "type": "string", "required": true, "description": "Token symbol (case-insensitive)", "example": "PUMP"},
+        "limit": {"in": "query", "type": "integer", "description": "Results per page. Default 20. Max 100."},
+        "offset": {"in": "query", "type": "integer", "description": "Pagination offset. Default 0."}
+      },
+      "notes": ["Returns post ids and URLs, not post text; an unknown symbol answers an empty list.", "Responses carry no wallet addresses or transaction ids; per-KOL amounts are rounded to 2 significant figures."],
+      "docs_url": "https://docs.asksurf.ai/openapi.json",
+      "verified": {"docs": "https://docs.asksurf.ai/openapi.json"}
+    },
+    {
+      "id": "surf.smart_money.fomo_traders",
+      "name": "Rank FOMO traders",
+      "summary": "Traders on the FOMO social trading app ranked by volume, followers, trades or portfolio.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/smart-money/fomo/traders",
+      "params": {
+        "sort_by": {"in": "query", "type": "string", "description": "Sort field (descending): volume (total traded on FOMO), followers, trades (number of trades), portfolio (current value) Default volume.", "enum": ["volume", "followers", "trades", "portfolio"]},
+        "time_range": {"in": "query", "type": "string", "description": "Only traders whose latest FOMO trade is within this window; all: every trader, including inactive ones. Default 30d.", "enum": ["7d", "30d", "90d", "all"]},
+        "limit": {"in": "query", "type": "integer", "description": "Results per page. Default 20. Max 100."},
+        "offset": {"in": "query", "type": "integer", "description": "Pagination offset (the list holds the top 500) Default 0."}
+      },
+      "notes": ["Responses carry no wallet addresses or transaction ids; per-KOL amounts are rounded to 2 significant figures."],
+      "docs_url": "https://docs.asksurf.ai/openapi.json",
+      "verified": {"docs": "https://docs.asksurf.ai/openapi.json"}
+    },
+    {
+      "id": "surf.smart_money.fomo_trader",
+      "name": "Get a FOMO trader's profile and trades",
+      "summary": "One FOMO trader's public profile, stats, recent trades and comments.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/smart-money/fomo/trader",
+      "params": {
+        "handle": {"in": "query", "type": "string", "required": true, "description": "FOMO handle (case-insensitive; @ and a fomo: prefix are optional)"},
+        "time_range": {"in": "query", "type": "string", "description": "Window for recent trades and comments, today included. Default 30d.", "enum": ["7d", "30d", "90d"]}
+      },
+      "notes": ["404 when there is no such public account.", "Responses carry no wallet addresses or transaction ids; per-KOL amounts are rounded to 2 significant figures."],
+      "docs_url": "https://docs.asksurf.ai/openapi.json",
+      "verified": {"docs": "https://docs.asksurf.ai/openapi.json"}
+    },
+    {
+      "id": "surf.smart_money.fomo_tokens",
+      "name": "Rank tokens FOMO traders discuss",
+      "summary": "Tokens ranked by how many FOMO traders commented on their trades in them.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/smart-money/fomo/tokens",
+      "params": {
+        "time_range": {"in": "query", "type": "string", "description": "Window the comments are counted over. Default 1d.", "enum": ["1d", "7d"]},
+        "chain": {"in": "query", "type": "string", "description": "Only tokens of this chain.", "enum": ["solana", "robinhood", "bsc", "ethereum", "base", "arc", "monad"]},
+        "limit": {"in": "query", "type": "integer", "description": "Results per page. Default 20. Max 100."},
+        "offset": {"in": "query", "type": "integer", "description": "Pagination offset (the list holds the top 200) Default 0."}
+      },
+      "notes": ["Responses carry no wallet addresses or transaction ids."],
+      "docs_url": "https://docs.asksurf.ai/openapi.json",
+      "verified": {"docs": "https://docs.asksurf.ai/openapi.json"}
+    },
+    {
+      "id": "surf.smart_money.fomo_comments",
+      "name": "List FOMO traders' trade comments",
+      "summary": "What FOMO traders wrote on their own trades, newest first, with the token's price at the time.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/smart-money/fomo/comments",
+      "params": {
+        "handle": {"in": "query", "type": "string", "description": "Only this FOMO trader's comments (case-insensitive; @ and a fomo: prefix are optional)"},
+        "chain": {"in": "query", "type": "string", "description": "Only comments on tokens of this chain; required with address.", "enum": ["solana", "robinhood", "bsc", "ethereum", "base", "arc", "monad"]},
+        "address": {"in": "query", "type": "string", "description": "Only comments on this token contract (needs chain)"},
+        "symbol": {"in": "query", "type": "string", "description": "Only comments on tokens with this symbol (case-insensitive, $ optional)"},
+        "time_range": {"in": "query", "type": "string", "description": "How far back. Default 7d.", "enum": ["1d", "7d", "30d"]},
+        "limit": {"in": "query", "type": "integer", "description": "Results per page. Default 20. Max 100."},
+        "offset": {"in": "query", "type": "integer", "description": "Pagination offset. Default 0."}
+      },
+      "notes": ["Responses carry no wallet addresses or transaction ids; per-KOL amounts are rounded to 2 significant figures."],
+      "docs_url": "https://docs.asksurf.ai/openapi.json",
+      "verified": {"docs": "https://docs.asksurf.ai/openapi.json"}
+    },
+    {
+      "id": "surf.stablecoin.assets",
+      "name": "List covered stablecoin deployments",
+      "summary": "The stablecoin deployments the transfer data covers, with their asset ids.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/stablecoin/assets",
+      "params": {
+        "rwa_asset_id": {"in": "query", "type": "string", "description": "RWA asset UUID returned by /rwa/assets. Identifies a product across its deployments."},
+        "chain": {"in": "query", "type": "string", "description": "Optional chain.", "enum": ["ethereum", "base", "arbitrum", "bsc", "hyperevm", "robinhoodchain", "tron", "tempo"]},
+        "asset_id": {"in": "query", "type": "string", "description": "Legacy stablecoin slug (e.g. usdc). If also supplying rwa_asset_id, both must identify the same asset."},
+        "symbol": {"in": "query", "type": "string", "description": "Deployment symbol, case-insensitive."},
+        "limit": {"in": "query", "type": "integer", "description": "Results per page. Default 100. Max 500."},
+        "offset": {"in": "query", "type": "integer", "description": "Rows to skip. Default 0."}
+      },
+      "job": "crypto.assets",
+      "docs_url": "https://docs.asksurf.ai/data-api/stablecoin/assets",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/stablecoin/assets"}
+    },
+    {
+      "id": "surf.stablecoin.metrics",
+      "name": "Get daily stablecoin transfers",
+      "summary": "Daily on-chain transfer totals for a stablecoin product or one deployment.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/stablecoin/metrics",
+      "params": {
+        "rwa_asset_id": {"in": "query", "type": "string", "description": "RWA asset UUID returned by /rwa/assets. Identifies a product across its deployments."},
+        "asset_id": {"in": "query", "type": "string", "description": "Legacy stablecoin slug (e.g. usdc). If also supplying rwa_asset_id, both must identify the same asset."},
+        "chain": {"in": "query", "type": "string", "description": "Covered chain (case-insensitive): ethereum, base, arbitrum, bsc, hyperevm, robinhoodchain, tron or tempo."},
+        "token_address": {"in": "query", "type": "string", "description": "Deployment address; requires chain."},
+        "from": {"in": "query", "type": "string", "description": "Inclusive UTC date YYYY-MM-DD."},
+        "to": {"in": "query", "type": "string", "description": "Exclusive UTC date YYYY-MM-DD."},
+        "group_by": {"in": "query", "type": "string", "description": "One row per UTC day and deployment, or per day and asset. Only deployment rows report exact daily active_senders. Default deployment.", "enum": ["deployment", "asset"]},
+        "limit": {"in": "query", "type": "integer", "description": "Results per page. Default 1000. Max 5000."},
+        "offset": {"in": "query", "type": "integer", "description": "Rows to skip. Default 0."}
+      },
+      "notes": ["Mints and burns to the zero address are left out. For market cap and holders use surf.rwa.metrics."],
+      "job": "crypto.metrics",
+      "docs_url": "https://docs.asksurf.ai/data-api/stablecoin/metrics",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/stablecoin/metrics"}
+    },
+    {
+      "id": "surf.stablecoin.overview",
+      "name": "Rank stablecoins by transfers",
+      "summary": "Stablecoin transfer totals over a period, or a ranking across covered assets.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/stablecoin/overview",
+      "params": {
+        "rwa_asset_id": {"in": "query", "type": "string", "description": "RWA asset UUID returned by /rwa/assets. Identifies a product across its deployments."},
+        "asset_id": {"in": "query", "type": "string", "description": "Legacy stablecoin slug (e.g. usdc). If also supplying rwa_asset_id, both must identify the same asset."},
+        "chain": {"in": "query", "type": "string", "description": "Covered chain (case-insensitive): ethereum, base, arbitrum, bsc, hyperevm, robinhoodchain, tron or tempo."},
+        "token_address": {"in": "query", "type": "string", "description": "Deployment address; requires chain."},
+        "from": {"in": "query", "type": "string", "description": "Inclusive UTC date YYYY-MM-DD."},
+        "to": {"in": "query", "type": "string", "description": "Exclusive UTC date YYYY-MM-DD."},
+        "sort_by": {"in": "query", "type": "string", "description": "Period ranking field. Use transfer_volume_usd for comparable amounts across different tokens. Default transfer_volume.", "enum": ["transfer_volume", "transfer_volume_usd", "transfer_count"]},
+        "order": {"in": "query", "type": "string", "description": "Sort order. Default desc.", "enum": ["asc", "desc"]},
+        "limit": {"in": "query", "type": "integer", "description": "Results per page. Default 100. Max 500."},
+        "offset": {"in": "query", "type": "integer", "description": "Rows to skip. Default 0."}
+      },
+      "notes": ["Mints and burns to the zero address are left out; sort_by=transfer_volume_usd ranks by USD volume."],
+      "job": "crypto.metrics",
+      "docs_url": "https://docs.asksurf.ai/data-api/stablecoin/overview",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/stablecoin/overview"}
+    },
+    {
+      "id": "surf.rwa.assets",
+      "name": "Find tokenized assets",
+      "summary": "Stablecoins and tokenized stocks, funds and commodities, with their deployments.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/rwa/assets",
+      "params": {
+        "rwa_asset_id": {"in": "query", "type": "string", "description": "RWA asset UUID returned by /rwa/assets. Identifies a product across its deployments."},
+        "token_id": {"in": "query", "type": "string", "description": "Surf token UUID from a token or equity lookup. Matches the token by chain and contract address."},
+        "asset_class": {"in": "query", "type": "string", "description": "Filter by primary asset class.", "enum": ["stablecoin", "tokenized_stock", "tokenized_fund", "tokenized_commodity"]},
+        "symbol": {"in": "query", "type": "string", "description": "Exact token ticker, case-insensitive."},
+        "q": {"in": "query", "type": "string", "description": "Substring of the token name or ticker."},
+        "chain": {"in": "query", "type": "string", "description": "Filter by a deployment chain listed in this catalog."},
+        "limit": {"in": "query", "type": "integer", "description": "Assets per page. Default 20. Max 100."},
+        "offset": {"in": "query", "type": "integer", "description": "Assets to skip. Default 0."}
+      },
+      "notes": ["Resolve an ambiguous symbol here and pass the rwa_asset_id on to surf.rwa.metrics."],
+      "job": "crypto.assets",
+      "docs_url": "https://docs.asksurf.ai/openapi.json",
+      "verified": {"docs": "https://docs.asksurf.ai/openapi.json"}
+    },
+    {
+      "id": "surf.rwa.metrics",
+      "name": "Get a tokenized asset's daily metrics",
+      "summary": "Daily market cap, holders and activity for one tokenized product.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/rwa/metrics",
+      "params": {
+        "rwa_asset_id": {"in": "query", "type": "string", "description": "RWA asset UUID returned by /rwa/assets. Identifies a product across its deployments."},
+        "token_id": {"in": "query", "type": "string", "description": "Surf token UUID from a token or equity lookup. Matches the token by chain and contract address."},
+        "id": {"in": "query", "type": "string", "description": "Legacy alias of rwa_asset_id. Both UUIDs must agree when supplied together."},
+        "symbol": {"in": "query", "type": "string", "description": "Exact token ticker. Use rwa_asset_id to select a product with an ambiguous ticker."},
+        "address": {"in": "query", "type": "string", "description": "Deployment address identifying the asset. Requires chain. Metrics cover the selected chain."},
+        "asset_class": {"in": "query", "type": "string", "description": "Narrow the asset lookup to one class.", "enum": ["stablecoin", "tokenized_stock", "tokenized_fund", "tokenized_commodity"]},
+        "chain": {"in": "query", "type": "string", "description": "Limit the series to a deployment chain listed in the catalog."},
+        "group_by": {"in": "query", "type": "string", "description": "One daily observation per asset or per asset and chain. Default asset.", "enum": ["asset", "chain"]},
+        "from": {"in": "query", "type": "string", "description": "Inclusive UTC day. Accepts a date or a midnight timestamp. Defaults to 30 days ago."},
+        "to": {"in": "query", "type": "string", "description": "Exclusive UTC day. Defaults to today. Maximum range is 366 days."},
+        "limit": {"in": "query", "type": "integer", "description": "Observations per page. Default 20. Max 100."},
+        "offset": {"in": "query", "type": "integer", "description": "Observations to skip. Default 0."}
+      },
+      "notes": ["An ambiguous match answers 422 with candidate ids: pick one from surf.rwa.assets."],
+      "job": "crypto.metrics",
+      "docs_url": "https://docs.asksurf.ai/openapi.json",
+      "verified": {"docs": "https://docs.asksurf.ai/openapi.json"}
+    },
+    {
+      "id": "surf.prediction_markets.analytics",
+      "name": "Get prediction-market analytics",
+      "summary": "Volume and open-interest trends, top markets and momentum signals, platform-wide or for one category.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/prediction-market/analytics",
+      "params": {
+        "category": {"in": "query", "type": "string", "description": "Category to analyze. Omit to get platform-wide totals across all categories.", "enum": ["crypto", "culture", "economics", "financials", "politics", "stem", "sports"]},
+        "platform": {"in": "query", "type": "string", "description": "Filter to one platform.", "enum": ["polymarket", "kalshi"]},
+        "time_range": {"in": "query", "type": "string", "description": "Window for category trends: 7d, 30d, 90d, 180d, or 1y. Bucket size is fixed at 1 day — this endpoint uses time_range only and does NOT accept interval. Default 30d.", "enum": ["7d", "30d", "90d", "180d", "1y"]},
+        "top_n": {"in": "query", "type": "integer", "description": "Number of top markets to include. Default 10."},
+        "sort_by": {"in": "query", "type": "string", "description": "Sort field for momentum markets. Default volume_7d.", "enum": ["volume_7d", "whale_flow_net_7d", "price_change_7d", "oi_change_7d"]},
+        "order": {"in": "query", "type": "string", "description": "Sort direction. Default desc.", "enum": ["asc", "desc"]},
+        "limit": {"in": "query", "type": "integer", "description": "Limit for momentum markets list. Default 20. Max 100."},
+        "offset": {"in": "query", "type": "integer", "description": "Pagination offset for momentum markets. Default 0."}
+      },
+      "notes": ["4 credits per call.", "Omit category for totals across Polymarket and Kalshi."],
+      "docs_url": "https://docs.asksurf.ai/data-api/prediction-market/analytics",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/prediction-market/analytics"}
+    },
+    {
+      "id": "surf.prediction_markets.correlations",
+      "name": "Find correlated Polymarket markets",
+      "summary": "Pairs of Polymarket markets in a category whose prices moved together over 30 days.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/prediction-market/correlations",
+      "params": {
+        "category": {"in": "query", "type": "string", "required": true, "description": "Category (correlations are within-category only)", "enum": ["crypto", "culture", "economics", "financials", "politics", "stem", "sports"]},
+        "condition_id": {"in": "query", "type": "string", "description": "Filter to pairs involving this market."},
+        "min_correlation": {"in": "query", "type": "number", "description": "Minimum absolute correlation. Default 0.5."},
+        "limit": {"in": "query", "type": "integer", "description": "Results per page. Default 20. Max 100."},
+        "offset": {"in": "query", "type": "integer", "description": "Pagination offset. Default 0."}
+      },
+      "notes": ["4 credits per call.", "Covers the top 100 markets by 7-day volume."],
+      "docs_url": "https://docs.asksurf.ai/data-api/prediction-market/correlations",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/prediction-market/correlations"}
+    },
+    {
+      "id": "surf.prediction_markets.matched_pairs",
+      "name": "Match Polymarket and Kalshi markets",
+      "summary": "The same question listed on both Polymarket and Kalshi, with current prices and the spread.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/prediction-market/matching/pairs",
+      "params": {
+        "category": {"in": "query", "type": "string", "description": "Filter by category.", "enum": ["crypto", "culture", "economics", "financials", "politics", "stem", "sports"]},
+        "match_type": {"in": "query", "type": "string", "description": "Filter by match type.", "enum": ["exact", "related"]},
+        "active_only": {"in": "query", "type": "boolean", "description": "Only return pairs where both markets are currently active. Default false."},
+        "min_confidence": {"in": "query", "type": "integer", "description": "Minimum confidence score (0-100) Default 0."},
+        "polymarket_condition_id": {"in": "query", "type": "string", "description": "Find match for this Polymarket market."},
+        "kalshi_market_ticker": {"in": "query", "type": "string", "description": "Find match for this Kalshi market."},
+        "sort_by": {"in": "query", "type": "string", "description": "Sort field. Default confidence.", "enum": ["confidence", "polymarket_volume", "kalshi_volume", "spread_pct"]},
+        "order": {"in": "query", "type": "string", "description": "Sort order. Default desc.", "enum": ["asc", "desc"]},
+        "limit": {"in": "query", "type": "integer", "description": "Maximum rows to return. Default 20."},
+        "offset": {"in": "query", "type": "integer", "description": "Pagination offset. Default 0."}
+      },
+      "notes": ["4 credits per call."],
+      "docs_url": "https://docs.asksurf.ai/data-api/prediction-market/matching-pairs",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/prediction-market/matching-pairs"}
+    },
+    {
+      "id": "surf.prediction_markets.matched_daily",
+      "name": "Compare a matched pair day by day",
+      "summary": "Daily volume and open interest for one Polymarket and Kalshi matched pair.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/prediction-market/matching/daily",
+      "params": {
+        "polymarket_condition_id": {"in": "query", "type": "string", "required": true, "description": "Polymarket condition ID.", "example": "0x6fefc0438c7598b23531457c8c60541990d0786bd4bd9dfc3eabc8d95c291092"},
+        "kalshi_market_ticker": {"in": "query", "type": "string", "required": true, "description": "Kalshi market ticker.", "example": "KXBTC2026250-27JAN01-250000"},
+        "time_range": {"in": "query", "type": "string", "description": "Window of daily data to return: 1d, 7d, 30d, 90d, 180d, 1y, or all. Bucket size is fixed at 1 day — this endpoint uses time_range only and does NOT accept interval. Default 30d.", "enum": ["1d", "7d", "30d", "90d", "180d", "1y", "all"]},
+        "limit": {"in": "query", "type": "integer", "description": "Maximum rows. Default 200."},
+        "offset": {"in": "query", "type": "integer", "description": "Pagination offset. Default 0."}
+      },
+      "notes": ["4 credits per call.", "Polymarket volume is in USD, Kalshi volume in contracts."],
+      "docs_url": "https://docs.asksurf.ai/data-api/prediction-market/matching-daily",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/prediction-market/matching-daily"}
+    },
+    {
+      "id": "surf.polymarket.events",
+      "name": "Get a Polymarket event",
+      "summary": "A Polymarket event with its markets, status and volume.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/prediction-market/polymarket/events",
+      "params": {
+        "event_slug": {"in": "query", "type": "string", "required": true, "description": "Polymarket event slug (identifies a multi-outcome question with several nested markets). Known World Cup match sibling slugs are expanded to the canonical match group.", "example": "what-price-will-bitcoin-hit-before-2027"},
+        "limit": {"in": "query", "type": "integer", "description": "Results per page. Default 20. Max 100."},
+        "offset": {"in": "query", "type": "integer", "description": "Pagination offset. Default 0."}
+      },
+      "notes": ["4 credits per call."],
+      "docs_url": "https://docs.asksurf.ai/data-api/prediction-market/polymarket-events",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/prediction-market/polymarket-events"}
+    },
+    {
+      "id": "surf.polymarket.trades",
+      "name": "List Polymarket trades",
+      "summary": "Trades and other activity for a Polymarket market or wallet.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/prediction-market/polymarket/trades",
+      "params": {
+        "condition_id": {"in": "query", "type": "string", "description": "Market condition identifier."},
+        "address": {"in": "query", "type": "string", "description": "Wallet address — returns trades where the address is maker or taker."},
+        "type": {"in": "query", "type": "string", "description": "Filter by activity type: trade (default, spot trades only), redemption (splits/merges/redemptions), or all (all activity). Use redemption or all to get non-trade wallet activity; address is required for these types.", "enum": ["trade", "redemption", "all"]},
+        "outcome_label": {"in": "query", "type": "string", "description": "Filter by outcome label: Yes or No.", "enum": ["Yes", "No"]},
+        "min_amount": {"in": "query", "type": "number", "description": "Minimum trade amount in USD."},
+        "from": {"in": "query", "type": "string", "description": "Start of time range. Accepts Unix seconds (1704067200) or date string (2024-01-01). Defaults to the last 30 days when omitted; pass an earlier date to search a settled market's full history."},
+        "to": {"in": "query", "type": "string", "description": "End of time range. Accepts Unix seconds (1706745600) or date string (2024-02-01)"},
+        "sort_by": {"in": "query", "type": "string", "description": "Field to sort results by. Default timestamp.", "enum": ["timestamp", "notional_volume_usd"]},
+        "limit": {"in": "query", "type": "integer", "description": "Results per page. Default 50. Max 500."},
+        "offset": {"in": "query", "type": "integer", "description": "Pagination offset. Default 0."}
+      },
+      "notes": ["4 credits per call.", "Without from, covers the last 30 days."],
+      "docs_url": "https://docs.asksurf.ai/data-api/prediction-market/polymarket-trades",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/prediction-market/polymarket-trades"}
+    },
+    {
+      "id": "surf.polymarket.positions",
+      "name": "List a wallet's Polymarket positions",
+      "summary": "One wallet's open positions on Polymarket.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/prediction-market/polymarket/positions",
+      "params": {
+        "address": {"in": "query", "type": "string", "required": true, "description": "Polymarket proxy wallet address."},
+        "limit": {"in": "query", "type": "integer", "description": "Results per page. Default 50. Max 100."},
+        "offset": {"in": "query", "type": "integer", "description": "Pagination offset. Default 0."}
+      },
+      "notes": ["4 credits per call."],
+      "docs_url": "https://docs.asksurf.ai/data-api/prediction-market/polymarket-positions",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/prediction-market/polymarket-positions"}
+    },
+    {
+      "id": "surf.polymarket.prices",
+      "name": "Get a Polymarket market's price history",
+      "summary": "One price per interval for a Polymarket market.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/prediction-market/polymarket/prices",
+      "params": {
+        "condition_id": {"in": "query", "type": "string", "required": true, "description": "Market condition identifier.", "example": "0x6fefc0438c7598b23531457c8c60541990d0786bd4bd9dfc3eabc8d95c291092"},
+        "time_range": {"in": "query", "type": "string", "description": "Window of history to return (how much data, from now backward): 7d, 30d, 90d, 180d, or 1y. Ignored when interval=latest. Distinct from interval (which sets bucket size within this window). Default 30d.", "enum": ["7d", "30d", "90d", "180d", "1y"]},
+        "interval": {"in": "query", "type": "string", "description": "Bucket size for each point in the returned series: 1h (hourly), 1d (daily), or latest (single most-recent snapshot). Distinct from time_range (which sets the window size). Default 1d.", "enum": ["1h", "1d", "latest"]}
+      },
+      "notes": ["4 credits per call."],
+      "docs_url": "https://docs.asksurf.ai/data-api/prediction-market/polymarket-prices",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/prediction-market/polymarket-prices"}
+    },
+    {
+      "id": "surf.polymarket.ohlcv",
+      "name": "Get Polymarket candles",
+      "summary": "OHLCV candles for a Polymarket market.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/prediction-market/polymarket/price-ohlcv/{condition_id}",
+      "params": {
+        "condition_id": {"in": "path", "type": "string", "required": true, "description": "Polymarket condition ID.", "example": "0x6fefc0438c7598b23531457c8c60541990d0786bd4bd9dfc3eabc8d95c291092"},
+        "start_time": {"in": "query", "type": "integer", "description": "Start time (Unix seconds). 0 means no lower bound. Cache aligns to 5-minute buckets, so two requests within the same bucket return the same cached result."},
+        "end_time": {"in": "query", "type": "integer", "description": "End time (Unix seconds). 0 means current time. Cache aligns to 5-minute buckets, so two requests within the same bucket return the same cached result."},
+        "interval": {"in": "query", "type": "integer", "description": "Candle interval in minutes: 1=1min, 60=1hour, 1440=1day. Default 60."}
+      },
+      "notes": ["4 credits per call."],
+      "docs_url": "https://docs.asksurf.ai/data-api/prediction-market/polymarket-ohlcv",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/prediction-market/polymarket-ohlcv"}
+    },
+    {
+      "id": "surf.polymarket.volumes",
+      "name": "Get a Polymarket market's volume history",
+      "summary": "USD volume and trade count over time for a Polymarket market or token.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/prediction-market/polymarket/volumes",
+      "params": {
+        "condition_id": {"in": "query", "type": "string", "description": "Market condition identifier (required if token_id not provided)"},
+        "token_id": {"in": "query", "type": "string", "description": "Token ID (alternative identifier, resolved to condition_id internally)"},
+        "time_range": {"in": "query", "type": "string", "description": "Window of history to return (how much data, from now backward): 7d, 30d, 90d, 180d, 1y, or all for the market's full history. Distinct from interval (which sets bucket size within the window). Default 30d.", "enum": ["7d", "30d", "90d", "180d", "1y", "all"]},
+        "interval": {"in": "query", "type": "string", "description": "Bucket size for each point in the returned series: 1h (hourly) or 1d (daily). Distinct from time_range (which sets the window size). Honors start_time/end_time when provided. Default 1d.", "enum": ["1h", "1d"]},
+        "granularity": {"in": "query", "type": "string", "description": "Aggregation granularity (alternative to interval). When provided, queries daily table with buy/sell volume breakdown.", "enum": ["day", "week", "month", "year", "all"]},
+        "start_time": {"in": "query", "type": "integer", "description": "Start of the range as Unix seconds. Works with both interval and granularity and takes precedence over time_range; use it to read markets that settled before the default window."},
+        "end_time": {"in": "query", "type": "integer", "description": "End of the range as Unix seconds. Works with both interval and granularity and takes precedence over time_range."}
+      },
+      "notes": ["4 credits per call.", "Defaults to the last 30 days; use start_time/end_time or time_range=all for a market that settled earlier."],
+      "docs_url": "https://docs.asksurf.ai/data-api/prediction-market/polymarket-volumes",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/prediction-market/polymarket-volumes"}
+    },
+    {
+      "id": "surf.polymarket.volume_split",
+      "name": "Split a Polymarket market's volume by side",
+      "summary": "YES and NO volume per interval for a Polymarket market.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/prediction-market/polymarket/volume-split/{condition_id}",
+      "params": {
+        "condition_id": {"in": "path", "type": "string", "required": true, "description": "Polymarket condition ID.", "example": "0x6fefc0438c7598b23531457c8c60541990d0786bd4bd9dfc3eabc8d95c291092"},
+        "granularity": {"in": "query", "type": "string", "description": "Time granularity for volume aggregation. Default hour.", "enum": ["hour", "day", "week"]},
+        "start_time": {"in": "query", "type": "integer", "description": "Start time (Unix seconds). 0 means no lower bound. Cache aligns to 5-minute buckets, so two requests within the same bucket return the same cached result."},
+        "end_time": {"in": "query", "type": "integer", "description": "End time (Unix seconds). 0 means current time. Cache aligns to 5-minute buckets, so two requests within the same bucket return the same cached result."}
+      },
+      "notes": ["4 credits per call."],
+      "docs_url": "https://docs.asksurf.ai/data-api/prediction-market/polymarket-volume-split",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/prediction-market/polymarket-volume-split"}
+    },
+    {
+      "id": "surf.polymarket.open_interest",
+      "name": "Get a Polymarket market's open interest",
+      "summary": "Daily open interest for a Polymarket market.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/prediction-market/polymarket/open-interest",
+      "params": {
+        "condition_id": {"in": "query", "type": "string", "required": true, "description": "Market condition identifier.", "example": "0x6fefc0438c7598b23531457c8c60541990d0786bd4bd9dfc3eabc8d95c291092"},
+        "time_range": {"in": "query", "type": "string", "description": "Window of history to return: 7d, 30d, 90d, 180d, or 1y. This endpoint uses time_range only — it does NOT accept interval. Default 30d.", "enum": ["7d", "30d", "90d", "180d", "1y"]}
+      },
+      "notes": ["4 credits per call."],
+      "docs_url": "https://docs.asksurf.ai/data-api/prediction-market/polymarket-open-interest",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/prediction-market/polymarket-open-interest"}
+    },
+    {
+      "id": "surf.polymarket.orderbooks",
+      "name": "Get Polymarket order book history",
+      "summary": "Historical order book snapshots for one Polymarket outcome token.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/prediction-market/polymarket/orderbooks",
+      "params": {
+        "token_id": {"in": "query", "type": "string", "required": true, "description": "Token identifier.", "example": "73662070458561467734997715458900555626841827840002814944742182699282770895284"},
+        "start_time": {"in": "query", "type": "integer", "description": "Start time in Unix milliseconds. 0 means 7 days ago."},
+        "end_time": {"in": "query", "type": "integer", "description": "End time in Unix milliseconds. 0 means current time."},
+        "limit": {"in": "query", "type": "integer", "description": "Maximum number of snapshots to return. Default 100."},
+        "pagination_key": {"in": "query", "type": "string", "description": "Base64 cursor for pagination."}
+      },
+      "notes": ["4 credits per call.", "Timestamps are in milliseconds; page with pagination_key."],
+      "docs_url": "https://docs.asksurf.ai/data-api/prediction-market/polymarket-orderbooks",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/prediction-market/polymarket-orderbooks"}
+    },
+    {
+      "id": "surf.polymarket.leaderboard",
+      "name": "Rank Polymarket traders",
+      "summary": "Polymarket wallets ranked by realized PnL, volume or trade count.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/prediction-market/polymarket/leaderboard",
+      "params": {
+        "sort_by": {"in": "query", "type": "string", "description": "Ranking metric. Default pnl.", "enum": ["pnl", "volume", "trade_count"]},
+        "order": {"in": "query", "type": "string", "description": "Sort direction. Default desc.", "enum": ["asc", "desc"]},
+        "limit": {"in": "query", "type": "integer", "description": "Results per page. Default 20. Max 100."},
+        "offset": {"in": "query", "type": "integer", "description": "Pagination offset. Default 0."}
+      },
+      "notes": ["4 credits per call."],
+      "docs_url": "https://docs.asksurf.ai/data-api/prediction-market/polymarket-leaderboard",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/prediction-market/polymarket-leaderboard"}
+    },
+    {
+      "id": "surf.polymarket.smart_money",
+      "name": "Get Polymarket smart-money signals",
+      "summary": "Net smart-wallet direction per Polymarket market, or individual trades of 10,000 USD and up.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/prediction-market/polymarket/smart-money",
+      "params": {
+        "view": {"in": "query", "type": "string", "description": "positioning = aggregate smart wallet direction per market; trades = individual $10K+ trades with wallet metadata. Default positioning.", "enum": ["positioning", "trades"]},
+        "condition_id": {"in": "query", "type": "string", "description": "Filter to a specific market (omit to browse all)"},
+        "category": {"in": "query", "type": "string", "description": "Filter by category.", "enum": ["crypto", "culture", "economics", "financials", "politics", "stem", "sports"]},
+        "direction": {"in": "query", "type": "string", "description": "Filter by net smart money direction (only for view=positioning)", "enum": ["bullish", "bearish", "neutral"]},
+        "whale_tier": {"in": "query", "type": "string", "description": "Trade size tier filter (only for view=trades)", "enum": ["whale", "large", "mega"]},
+        "from": {"in": "query", "type": "string", "description": "Start time as Unix seconds or date string (only for view=trades)"},
+        "to": {"in": "query", "type": "string", "description": "End time as Unix seconds or date string (only for view=trades)"},
+        "sort_by": {"in": "query", "type": "string", "description": "Sort field. Default smart_wallets_involved.", "enum": ["smart_wallets_involved", "smart_buy_volume_usd", "smart_sell_volume_usd", "amount_usd", "block_time"]},
+        "order": {"in": "query", "type": "string", "description": "Sort direction. Default desc.", "enum": ["asc", "desc"]},
+        "limit": {"in": "query", "type": "integer", "description": "Results per page. Default 20. Max 100."},
+        "offset": {"in": "query", "type": "integer", "description": "Pagination offset. Default 0."}
+      },
+      "notes": ["4 credits per call.", "view=positioning (default) for signals per market, view=trades for the large trades."],
+      "docs_url": "https://docs.asksurf.ai/data-api/prediction-market/polymarket-smart-money",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/prediction-market/polymarket-smart-money"}
+    },
+    {
+      "id": "surf.kalshi.events",
+      "name": "Get Kalshi events",
+      "summary": "Kalshi events with their markets.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/prediction-market/kalshi/events",
+      "params": {
+        "event_ticker": {"in": "query", "type": "string", "description": "Event ticker identifier. When omitted, returns top active events by volume. Use GET /v1/search/prediction-market?platform=kalshi&q={keyword} to discover valid tickers."},
+        "limit": {"in": "query", "type": "integer", "description": "Results per page. Default 20. Max 100."},
+        "offset": {"in": "query", "type": "integer", "description": "Pagination offset. Default 0."}
+      },
+      "notes": ["4 credits per call."],
+      "docs_url": "https://docs.asksurf.ai/data-api/prediction-market/kalshi-events",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/prediction-market/kalshi-events"}
+    },
+    {
+      "id": "surf.kalshi.markets",
+      "name": "Get Kalshi markets",
+      "summary": "Kalshi markets with price, volume and status.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/prediction-market/kalshi/markets",
+      "params": {
+        "market_ticker": {"in": "query", "type": "string", "description": "Market ticker identifier. When omitted, returns top active markets by volume. Use GET /v1/search/prediction-market?platform=kalshi&q={keyword} to discover valid tickers."},
+        "limit": {"in": "query", "type": "integer", "description": "Results per page. Default 20. Max 100."},
+        "offset": {"in": "query", "type": "integer", "description": "Pagination offset. Default 0."}
+      },
+      "notes": ["4 credits per call."],
+      "docs_url": "https://docs.asksurf.ai/data-api/prediction-market/kalshi-markets",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/prediction-market/kalshi-markets"}
+    },
+    {
+      "id": "surf.kalshi.trades",
+      "name": "List a Kalshi market's trades",
+      "summary": "Individual trades in one Kalshi market.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/prediction-market/kalshi/trades",
+      "params": {
+        "ticker": {"in": "query", "type": "string", "required": true, "description": "Market ticker identifier. Use GET /v1/prediction-market/kalshi/markets or GET /v1/search/prediction-market?platform=kalshi&q={keyword} to discover valid tickers.", "example": "KXBTC2026250-27JAN01-250000"},
+        "taker_side": {"in": "query", "type": "string", "description": "Filter by taker side: yes or no.", "enum": ["yes", "no"]},
+        "min_amount": {"in": "query", "type": "integer", "description": "Minimum notional volume in USD (each contract = $1)"},
+        "from": {"in": "query", "type": "string", "description": "Start of time range. Accepts Unix seconds (1704067200) or date string (2024-01-01)"},
+        "to": {"in": "query", "type": "string", "description": "End of time range. Accepts Unix seconds (1706745600) or date string (2024-02-01)"},
+        "sort_by": {"in": "query", "type": "string", "description": "Field to sort results by. Default timestamp.", "enum": ["timestamp", "notional_volume_usd"]},
+        "order": {"in": "query", "type": "string", "description": "Sort order. Default desc.", "enum": ["asc", "desc"]},
+        "limit": {"in": "query", "type": "integer", "description": "Results per page. Default 50. Max 500."},
+        "offset": {"in": "query", "type": "integer", "description": "Pagination offset. Default 0."}
+      },
+      "notes": ["4 credits per call."],
+      "docs_url": "https://docs.asksurf.ai/data-api/prediction-market/kalshi-trades",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/prediction-market/kalshi-trades"}
+    },
+    {
+      "id": "surf.kalshi.prices",
+      "name": "Get a Kalshi market's price history",
+      "summary": "Daily or hourly prices for one Kalshi market, or its latest price.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/prediction-market/kalshi/prices",
+      "params": {
+        "ticker": {"in": "query", "type": "string", "required": true, "description": "Market ticker identifier. Use GET /v1/prediction-market/kalshi/markets or GET /v1/search/prediction-market?platform=kalshi&q={keyword} to discover valid tickers.", "example": "KXBTC2026250-27JAN01-250000"},
+        "time_range": {"in": "query", "type": "string", "description": "Window of history to return: 7d, 30d, 90d, 180d, or 1y. Ignored when interval=latest. Distinct from interval (which sets bucket size within the window). Default 30d.", "enum": ["7d", "30d", "90d", "180d", "1y"]},
+        "interval": {"in": "query", "type": "string", "description": "Bucket size for each point in the series: 1h (hourly OHLC), 1d (daily OHLC), or latest (single most-recent trade price). Distinct from time_range (window size). Default 1d.", "enum": ["1h", "1d", "latest"]}
+      },
+      "notes": ["4 credits per call."],
+      "docs_url": "https://docs.asksurf.ai/data-api/prediction-market/kalshi-prices",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/prediction-market/kalshi-prices"}
+    },
+    {
+      "id": "surf.kalshi.volumes",
+      "name": "Get a Kalshi market's volume history",
+      "summary": "Daily volume for one Kalshi market.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/prediction-market/kalshi/volumes",
+      "params": {
+        "ticker": {"in": "query", "type": "string", "required": true, "description": "Market ticker identifier. Use GET /v1/prediction-market/kalshi/markets or GET /v1/search/prediction-market?platform=kalshi&q={keyword} to discover valid tickers.", "example": "KXBTC2026250-27JAN01-250000"},
+        "time_range": {"in": "query", "type": "string", "description": "Window of history to return: 7d, 30d, 90d, 180d, or 1y. This endpoint uses time_range only — it does NOT accept interval. Default 30d.", "enum": ["7d", "30d", "90d", "180d", "1y"]}
+      },
+      "notes": ["4 credits per call."],
+      "docs_url": "https://docs.asksurf.ai/data-api/prediction-market/kalshi-volumes",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/prediction-market/kalshi-volumes"}
+    },
+    {
+      "id": "surf.kalshi.open_interest",
+      "name": "Get a Kalshi market's open interest",
+      "summary": "Daily open interest for one Kalshi market.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/prediction-market/kalshi/open-interest",
+      "params": {
+        "ticker": {"in": "query", "type": "string", "required": true, "description": "Market ticker identifier. Use GET /v1/prediction-market/kalshi/markets or GET /v1/search/prediction-market?platform=kalshi&q={keyword} to discover valid tickers.", "example": "KXBTC2026250-27JAN01-250000"},
+        "time_range": {"in": "query", "type": "string", "description": "Window of history to return: 7d, 30d, 90d, 180d, or 1y. This endpoint uses time_range only — it does NOT accept interval. Default 30d.", "enum": ["7d", "30d", "90d", "180d", "1y"]}
+      },
+      "notes": ["4 credits per call."],
+      "docs_url": "https://docs.asksurf.ai/data-api/prediction-market/kalshi-open-interest",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/prediction-market/kalshi-open-interest"}
+    },
+    {
+      "id": "surf.kalshi.orderbooks",
+      "name": "Get Kalshi order book history",
+      "summary": "Historical yes-side order book snapshots for one Kalshi market.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/prediction-market/kalshi/orderbooks",
+      "params": {
+        "ticker": {"in": "query", "type": "string", "required": true, "description": "Kalshi market ticker.", "example": "KXBTC2026250-27JAN01-250000"},
+        "start_time": {"in": "query", "type": "integer", "description": "Start time in Unix milliseconds. 0 means 7 days ago."},
+        "end_time": {"in": "query", "type": "integer", "description": "End time in Unix milliseconds. 0 means current time."},
+        "limit": {"in": "query", "type": "integer", "description": "Maximum number of snapshots to return. Default 100."},
+        "pagination_key": {"in": "query", "type": "string", "description": "Base64 cursor for pagination."}
+      },
+      "notes": ["4 credits per call.", "Timestamps are in milliseconds and prices in cents; page with pagination_key."],
+      "docs_url": "https://docs.asksurf.ai/data-api/prediction-market/kalshi-orderbooks",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/prediction-market/kalshi-orderbooks"}
+    },
+    {
+      "id": "surf.x.tweets",
+      "name": "Get X posts by id",
+      "summary": "X posts by numeric id, in the order asked.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/x/tweets",
+      "params": {
+        "ids": {"in": "query", "type": "string", "required": true, "description": "Comma-separated numeric tweet IDs, from 1 to 100 values; each ID must contain 1 to 19 digits without leading zeros."}
+      },
+      "notes": ["At least 7 credits per unique id; unavailable ids are billed and left out."],
+      "job": "social.posts",
+      "docs_url": "https://docs.asksurf.ai/openapi.json",
+      "verified": {"docs": "https://docs.asksurf.ai/openapi.json"}
     }
   ]
 }
