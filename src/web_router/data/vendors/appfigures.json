@@ -44,7 +44,20 @@
     "https://docs.appfigures.com/reference/sales/",
     "https://docs.appfigures.com/reference/usage/",
     "https://docs.appfigures.com/reference/data/",
-    "https://docs.appfigures.com/reference/api-usage/"
+    "https://docs.appfigures.com/reference/api-usage/",
+    "https://docs.appfigures.com/reference/sdks",
+    "https://docs.appfigures.com/reference/estimates",
+    "https://docs.appfigures.com/reference/revenue",
+    "https://docs.appfigures.com/reference/subscriptions",
+    "https://docs.appfigures.com/reference/ads",
+    "https://docs.appfigures.com/reference/ad-spend",
+    "https://docs.appfigures.com/reference/payments",
+    "https://docs.appfigures.com/reference/featured",
+    "https://docs.appfigures.com/reference/aso-keyword-ranks",
+    "https://docs.appfigures.com/reference/search-ads-intelligence",
+    "https://docs.appfigures.com/reference/demographics",
+    "https://docs.appfigures.com/reference/complementary-apps",
+    "https://docs.appfigures.com/reference/root"
   ],
   "curated": "2026-12-09",
   "endpoints": [
@@ -545,6 +558,218 @@
       "docs_url": "https://docs.appfigures.com/reference/api-usage",
       "verified": {
         "docs": "https://docs.appfigures.com/reference/api-usage"
+      }
+    },
+    {
+      "id": "appfigures.products.get",
+      "name": "Get an app by Appfigures ID",
+      "summary": "An app, in-app purchase or book by its Appfigures product ID: name, developer, store, version, release date, icon.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/products/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Appfigures product ID.",
+          "example": "212135374"
+        }
+      },
+      "notes": [
+        "Apps in your account also carry account fields (source, children, features)."
+      ],
+      "job": "apps.product",
+      "docs_url": "https://docs.appfigures.com/reference/products",
+      "verified": {
+        "docs": "https://docs.appfigures.com/reference/products"
+      }
+    },
+    {
+      "id": "appfigures.products.mine",
+      "name": "List your apps",
+      "summary": "Every product owned by or shared with your Appfigures account.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/products/mine",
+      "params": {
+        "store": {
+          "in": "query",
+          "type": "string",
+          "description": "Only this store, e.g. apple, google_play, amazon_appstore (full list at /data/stores)."
+        },
+        "include_inactive": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true to include inactive products; default false."
+        }
+      },
+      "notes": [
+        "Your account's own products only; needs the products:read scope."
+      ],
+      "job": "apps.product",
+      "docs_url": "https://docs.appfigures.com/reference/products",
+      "verified": {
+        "docs": "https://docs.appfigures.com/reference/products"
+      }
+    },
+    {
+      "id": "appfigures.products.sdks",
+      "name": "Get an app's SDKs",
+      "summary": "The mobile SDKs detected in an app, now or in the past, with first-seen and last-change dates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/products/{product_id}/sdks",
+      "params": {
+        "product_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Appfigures product ID."
+        }
+      },
+      "notes": [
+        "active false means the SDK was removed; last_updated is when that was detected. Look SDK ids up in /data/sdks."
+      ],
+      "job": "company.technologies",
+      "docs_url": "https://docs.appfigures.com/reference/sdks",
+      "verified": {
+        "docs": "https://docs.appfigures.com/reference/sdks"
+      }
+    },
+    {
+      "id": "appfigures.reviews.count",
+      "name": "Count reviews",
+      "summary": "Review counts for the same filters as the reviews list, broken down by stars, version, country and product.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/reviews/count",
+      "params": {
+        "products": {
+          "in": "query",
+          "type": "string",
+          "description": "Product IDs, comma-separated; default all products in the account."
+        },
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Only reviews containing this text."
+        },
+        "countries": {
+          "in": "query",
+          "type": "string",
+          "description": "Country ISO codes, comma-separated; default all."
+        },
+        "stars": {
+          "in": "query",
+          "type": "string",
+          "description": "Star counts, comma-separated (1,5)."
+        },
+        "versions": {
+          "in": "query",
+          "type": "string",
+          "description": "App versions, comma-separated."
+        },
+        "author": {
+          "in": "query",
+          "type": "string",
+          "description": "Author name."
+        },
+        "start": {
+          "in": "query",
+          "type": "string",
+          "description": "Only reviews on or after this date, yyyy-mm-dd."
+        },
+        "end": {
+          "in": "query",
+          "type": "string",
+          "description": "Only reviews on or before this date, yyyy-mm-dd."
+        }
+      },
+      "notes": [
+        "Needs the Public Data API add-on for apps your account does not own (on a free account, for every app); add-on requests cost prepaid credits."
+      ],
+      "job": "apps.reviews",
+      "docs_url": "https://docs.appfigures.com/reference/reviews",
+      "verified": {
+        "docs": "https://docs.appfigures.com/reference/reviews"
+      }
+    },
+    {
+      "id": "appfigures.reviews.replies",
+      "name": "Get replies to a review",
+      "summary": "The developer replies posted to one review through Appfigures, with when and by whom.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/reviews/{review_id}/response",
+      "params": {
+        "review_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Appfigures review ID (from reviews.list)."
+        }
+      },
+      "notes": [
+        "Available on select plans and may need a commercial license."
+      ],
+      "job": "apps.reviews",
+      "docs_url": "https://docs.appfigures.com/reference/reviews",
+      "verified": {
+        "docs": "https://docs.appfigures.com/reference/reviews"
+      }
+    },
+    {
+      "id": "appfigures.reports.estimates",
+      "name": "Get download and revenue estimates",
+      "summary": "Estimated downloads and net revenue for any iOS App Store or Google Play app, as totals or grouped by product, country, date or store.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/reports/estimates",
+      "params": {
+        "products": {
+          "in": "query",
+          "type": "string",
+          "description": "Product IDs, comma-separated; default all active products in your account."
+        },
+        "start_date": {
+          "in": "query",
+          "type": "string",
+          "description": "First date, inclusive: yyyy-mm-dd or an offset (-30); default the earliest data."
+        },
+        "end_date": {
+          "in": "query",
+          "type": "string",
+          "description": "Last date, inclusive: yyyy-mm-dd or an offset; default the latest data."
+        },
+        "group_by": {
+          "in": "query",
+          "type": "string",
+          "description": "Pivots, comma-separated, nesting the answer in that order: product, country, date, store; omit for totals."
+        },
+        "countries": {
+          "in": "query",
+          "type": "string",
+          "description": "Country ISO codes, semicolon-separated; default all."
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Output format; default json.",
+          "enum": [
+            "json",
+            "csv"
+          ]
+        }
+      },
+      "notes": [
+        "Available on select plans and may need an extra license.",
+        "Figures are Appfigures' model estimates, not store-reported numbers."
+      ],
+      "job": "apps.stats",
+      "docs_url": "https://docs.appfigures.com/reference/estimates",
+      "verified": {
+        "docs": "https://docs.appfigures.com/reference/estimates"
       }
     }
   ]
