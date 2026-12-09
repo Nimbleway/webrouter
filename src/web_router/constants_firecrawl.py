@@ -59,7 +59,8 @@ country and language filters are reachable through ``provider_options``
 FIRECRAWL_QUERY_MAX_CHARS = 2048
 """The longest query Firecrawl searches, counting the ``site:`` operators it adds for the domain lists.
 
-It is not documented. Checked keyless on 2026-12-04: a query of 2,048
+Firecrawl's API reference lists ``maxLength: 500`` for ``query`` (read on 2026-12-08), but the live API
+accepted 2,048 in the probes below. Checked keyless on 2026-12-04: a query of 2,048
 characters with its operators returned results, and one of 2,049, with either
 list or with none, answered ``success: true`` with no results and no credits
 used. So a longer one is refused before it is sent, never cut. Firecrawl counts
