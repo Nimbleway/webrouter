@@ -65,6 +65,8 @@ All optional. Without any, search and extract run on free tiers.
 - `WEB_ROUTER_MCP_TOOLS`: serve only the named tools.
 - `WEB_ROUTER_MCP_TOKEN` (HTTP only): the bearer token clients must send;
   required to listen anywhere but loopback. A secret.
+- `WEB_ROUTER_MCP_ALLOWED_ORIGINS` (HTTP only): extra browser origins to
+  accept, such as `chrome-extension://<id>`, for a browser extension client.
 
 ### Install
 

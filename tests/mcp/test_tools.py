@@ -734,11 +734,11 @@ def test_the_server_steers_an_interactive_page_to_a_browser_the_user_agrees_to(t
 def test_the_capabilities_say_which_keys_would_unlock_more(
     tools: WebRouterTools, no_keys: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("TAVILY_API_KEY", "set")
+    monkeypatch.setenv("EXA_API_KEY", "set")
     unlock = tools.capabilities()["unlock"]
 
     assert unlock["search"]["perplexity"] == ["PERPLEXITY_API_KEY"]
-    assert "tavily" not in unlock["search"], "a backend with its key is not listed"
+    assert "exa" not in unlock["search"], "a backend with its key is not listed"
     assert unlock["extract"]["oxylabs"] == ["OXYLABS_USERNAME", "OXYLABS_PASSWORD"]
     assert "steel" in unlock["browser"] and "local" not in unlock["browser"]
     assert "`unlock` names the variable" in tools.instructions()

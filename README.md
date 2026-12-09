@@ -68,8 +68,9 @@ print(results.provider, [doc.url for doc in pages.documents])
   ([budgets](#budgets-and-cost-control)).
 - **Free to start.** Search and extract work with no key; each key you add
   unlocks more providers. A local browser needs no key either.
-- **Built for agents.** An MCP server, plus ready-made tools for LangChain,
-  Claude and OpenAI agents.
+- **Built for agents.** An MCP server, ready-made tools for LangChain, Claude
+  and the OpenAI API, and quickstarts for the Claude Agent SDK and the OpenAI
+  Agents SDK.
 - **Measure, don't guess.** `benchmark()` and `evaluate()` compare providers on
   your own queries and score their accuracy against known answers.
 - **Yours to run.** Apache 2.0, runs in your process with your own keys, and
@@ -236,8 +237,13 @@ tools = web_router_tools(WebRouter(), max_results=5)  # LangChain
 ```
 
 `web_router.integrations.anthropic` and `web_router.integrations.openai` give
-Claude and OpenAI agents the same tools as plain tool definitions. See
-[Agent integrations](https://docs.webrouter.net/integrations).
+Claude and OpenAI models the same tools as plain tool definitions: see the
+[Claude tools](https://docs.webrouter.net/integrations/claude#managed-agents-and-the-messages-api) and the
+[OpenAI API tools](https://docs.webrouter.net/integrations/openai#responses-api-and-chat-completions).
+To use them with an agent SDK, wrap each tool in the SDK's own tool type: see the
+[Claude Agent SDK quickstart](https://docs.webrouter.net/integrations/claude#claude-agent-sdk-quickstart) and the
+[OpenAI Agents SDK quickstart](https://docs.webrouter.net/integrations/openai#openai-agents-sdk-quickstart).
+All integrations: [Agent integrations](https://docs.webrouter.net/integrations).
 
 ## Data flow
 

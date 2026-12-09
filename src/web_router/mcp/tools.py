@@ -80,7 +80,7 @@ from web_router.constants_mcp_context import MCP_OUTPUT_SCHEMAS
 from web_router.constants_mcp_hints import MCP_TOOL_HINTS
 from web_router.constants_mcp_profiles import MSG_PROFILE_ALIAS_DESCRIPTION, PROFILE_ALIAS
 from web_router.exceptions import BrowseTimeoutError, ResearchTimeoutError
-from web_router.mcp import allowlist, methods, profile_report, schema, web_run_text
+from web_router.mcp import allowlist, key_maps, methods, profile_report, schema, web_run_text
 from web_router.mcp.answer_tool import answer_tool
 from web_router.mcp.browser_open import lower, noted, open_browser_tool
 from web_router.mcp.browsers import BrowserSessions, check_target, playwright_installed
@@ -230,7 +230,7 @@ class WebRouterTools:
             **methods.configured(),
             "default_provider": self.router.default_provider,
             "env": env,
-            "unlock": methods.unlock(),
+            **key_maps.key_maps(),
             "tools": profile_report.report(self._every, self.served),
             "routing": self.capabilities_routing(),
         }
@@ -315,7 +315,7 @@ class WebRouterTools:
             raise self._not_a_job(record, MCP_TOOL_RESEARCH_STATUS, MCP_TOOL_RESEARCH)
         progress = await settle(record.job, waited := wait_left(self.research_wait))
         if progress.response is None:
-            return shape_waited(progress, record.handle, wait=waited, tool=MCP_TOOL_RESEARCH_STATUS)
+            return shape_waited(progress, record.handle, waited, MCP_TOOL_RESEARCH_STATUS, self.budget)
         record.raw = progress.response.raw
         return shape_research(progress.response, record.handle, budget=result_budget(MCP_TOOL_RESEARCH))
 
@@ -339,7 +339,7 @@ class WebRouterTools:
         progress = await settle(record.job, waited := wait_left(self.browse_wait))
         if progress.response is None:
             # A failed task's detail is the backend's own message, which can quote a session URL.
-            shaped, count = redact(shape_waited(progress, record.handle, wait=waited, tool=MCP_TOOL_BROWSE_STATUS))
+            shaped, count = redact(shape_waited(progress, record.handle, waited, MCP_TOOL_BROWSE_STATUS, self.budget))
             if count:
                 shaped["note"] = noted(shaped.get("note", ""), [redaction_note(count).strip()])
             return dict(shaped)

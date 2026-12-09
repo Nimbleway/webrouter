@@ -45,6 +45,10 @@ CLI_DESCRIPTION = (
     "each behaving the same whichever backend serves it."
 )
 
+CLI_MCP_COMMAND = "mcp"
+"""``webrouter mcp`` runs the MCP server, as ``web-router-mcp`` does: the MCP Registry starts a PyPI server by the
+package's own command name, so the server has to be reachable as ``webrouter``."""
+
 CLI_EPILOG = """\
 output:
   stdout is one JSON object, the call's response (the backend's untouched payload only with --raw).
@@ -61,6 +65,9 @@ exit codes:
 keys:
   Read from the environment only. Run `webrouter providers` to see which backends are configured, and see
   .env.example for every variable. With no key at all, search and extract still work through keyless backends.
+
+mcp server:
+  `webrouter mcp` runs the MCP server and takes the same flags as `web-router-mcp` (needs the mcp extra).
 
 cost:
   search, extract and answer answer in seconds. research and browse are jobs of minutes and bill per run;

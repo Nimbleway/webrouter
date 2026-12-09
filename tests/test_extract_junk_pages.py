@@ -12,7 +12,7 @@ from web_router.exceptions import ProviderError
 from web_router.exceptions_typed import ExtractFailedError
 from web_router.providers._error_pages import junk, off_site, split_error_pages
 from web_router.providers.base import ExtractProvider
-from web_router.types import ExtractedDocument, ExtractRequest, ExtractResponse
+from web_router.types import ExtractedDocument, ExtractFormat, ExtractRequest, ExtractResponse
 
 __all__ = ["registered"]
 
@@ -64,10 +64,13 @@ def _serving(
     raises: bool = False,
     landed: str | None = None,
     status_code: int | None = None,
+    fmt: ExtractFormat = "markdown",
 ) -> type[ExtractProvider]:
     """A backend that answers each URL with ``content``, or with ``content[url]`` when it maps URLs to pages."""
 
     class Serving(_member(name)):  # type: ignore[misc]
+        supported_formats = frozenset({"markdown", "html", "text"})
+
         def _respond(self, urls: list[str]) -> ExtractResponse:
             type(self).calls.append(list(urls))
             if raises:
@@ -78,6 +81,7 @@ def _serving(
                     ExtractedDocument(
                         url=landed or u,
                         content=content if isinstance(content, str) else content[u],
+                        format=fmt,
                         status_code=status_code,
                     )
                     for u in urls
@@ -87,10 +91,15 @@ def _serving(
     return Serving
 
 
-def _extract(registered: list[str], *members: type[ExtractProvider]) -> ExtractResponse:
+def _extract(
+    registered: list[str],
+    *members: type[ExtractProvider],
+    urls: list[str] | None = None,
+    fmt: ExtractFormat | None = None,
+) -> ExtractResponse:
     auto = _chain(registered, *members)
     try:
-        return auto.extract(ExtractRequest(urls=[ROOMS]))
+        return auto.extract(ExtractRequest(urls=urls or [ROOMS], format=fmt))
     finally:
         auto.close()
 

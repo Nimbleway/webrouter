@@ -119,6 +119,8 @@
             "group": "Frameworks and SDKs",
             "pages": [
               "integrations/langchain",
+              "integrations/haystack",
+              "integrations/opik",
               "integrations/links/llamaindex",
               "integrations/links/vercel-ai-sdk",
               "integrations/links/ag2"
@@ -146,6 +148,7 @@
               "integrations/links/dify",
               "integrations/links/open-webui",
               "integrations/librechat",
+              "integrations/ragflow",
               "integrations/links/astrbot"
             ]
           },

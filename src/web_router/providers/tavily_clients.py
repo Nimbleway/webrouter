@@ -31,6 +31,7 @@ from tavily.errors import (
 from web_router._environment import reads_environment
 from web_router.constants_tavily import TAVILY_LIMIT_MARKER
 from web_router.exceptions import ProviderError, describe
+from web_router.providers._user_agent import label
 from web_router.providers._utils import WarmClients, compact
 from web_router.types_errors import ERROR_KIND_AUTH, ERROR_KIND_BAD_REQUEST, ERROR_KIND_RATE_LIMIT, ProviderErrorKind
 
@@ -90,6 +91,9 @@ class TavilyClients:
         with self._lock:
             if self._sync is None:
                 self._sync = TavilyClient(**self._sync_kwargs)
+                # The SDK takes no headers of its own; only the session it built is ours to label.
+                if "session" not in self._sync_kwargs:
+                    label(self._sync, "session")
             return self._sync
 
     @property
@@ -97,6 +101,8 @@ class TavilyClients:
         with self._lock:
             if self._async is None:
                 self._async = AsyncTavilyClient(**self._async_kwargs)
+                if "client" not in self._async_kwargs:
+                    label(self._async, "_client")
             return self._async
 
 
