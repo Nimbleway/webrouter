@@ -1,0 +1,1263 @@
+{
+  "vendor": "socialtap",
+  "name": "SocialTap",
+  "category": "social",
+  "summary": "Public social media data in one schema: profiles, posts, comments, transcripts and search on TikTok, Instagram, YouTube, X, LinkedIn, Reddit and Threads, and ad library search.",
+  "docs_url": "https://socialtap.dev/docs/?ref=oss-webrouter",
+  "pricing_url": "https://socialtap.dev/pricing/",
+  "base_url": "https://socialtap.dev",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "SOCIALTAP_API_KEY"
+        ],
+        "description": "SocialTap API key (st_live_..., from the dashboard). Sent in the x-api-key header."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "x-api-key",
+        "value": "{api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Billed in credits per successful call, per page on lists; failed calls are free. Transcripts made by speech-to-text and LinkedIn answers from a data partner cost more. socialtap.account.get shows the balance and is free.",
+    "Every answer is {data, page, meta} with the same fields on every platform; null means the platform does not show a value.",
+    "Lists page with cursor: pass page.next_cursor from the previous answer until page.has_more is false. Each page is billed.",
+    "max_age=<seconds> lets a stored answer that old or newer stand in for a live call; a cache hit is free.",
+    "The API has more endpoints than this entry (hashtags, sounds, followers, Facebook pages and groups, and other platforms): see the OpenAPI document."
+  ],
+  "sources": [
+    "https://socialtap.dev/openapi.json",
+    "https://socialtap.dev/docs/",
+    "https://socialtap.dev/llms.txt",
+    "https://socialtap.dev/docs/credits/"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "socialtap.account.get",
+      "name": "Get the credit balance",
+      "summary": "The account's credit balance and plan, and the calling key's scopes and spend limit.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/account",
+      "params": {},
+      "job": "account.usage",
+      "docs_url": "https://socialtap.dev/docs/account/",
+      "verified": {
+        "docs": "https://socialtap.dev/openapi.json",
+        "live": "2026-12-09"
+      },
+      "notes": [
+        "Free."
+      ]
+    },
+    {
+      "id": "socialtap.tiktok.profile",
+      "name": "Get a TikTok profile",
+      "summary": "Exact follower, following, like and video counts, bio, avatar, verified badge and country.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/tiktok/profile",
+      "params": {
+        "handle": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A TikTok username (@ optional), a profile link, a numeric user ID or a secUid.",
+          "example": "nasa"
+        },
+        "max_age": {
+          "in": "query",
+          "type": "integer",
+          "description": "Accept a stored answer up to this many seconds old; a cache hit is free. Omit to always fetch live."
+        }
+      },
+      "job": "social.profile",
+      "docs_url": "https://socialtap.dev/docs/reference/tiktok/profile/",
+      "verified": {
+        "docs": "https://socialtap.dev/openapi.json",
+        "live": "2026-12-09"
+      },
+      "notes": []
+    },
+    {
+      "id": "socialtap.tiktok.posts",
+      "name": "List a TikTok account's posts",
+      "summary": "An account's videos and photo posts, newest first, with views, likes, comments and shares.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/tiktok/posts",
+      "params": {
+        "handle": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A TikTok username (@ optional), a profile link, a numeric user ID or a secUid.",
+          "example": "nasa"
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "page.next_cursor from the previous answer, other inputs unchanged. Omit for the first page."
+        },
+        "max_age": {
+          "in": "query",
+          "type": "integer",
+          "description": "Accept a stored answer up to this many seconds old; a cache hit is free. Omit to always fetch live."
+        }
+      },
+      "job": "social.posts",
+      "docs_url": "https://socialtap.dev/docs/reference/tiktok/posts/",
+      "verified": {
+        "docs": "https://socialtap.dev/openapi.json",
+        "live": "2026-12-09"
+      },
+      "notes": []
+    },
+    {
+      "id": "socialtap.tiktok.post",
+      "name": "Get a TikTok post",
+      "summary": "One video or photo post with its caption, media, publish time and exact counts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/tiktok/post",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A TikTok video or photo post link (also vm.tiktok.com and tiktok.com/t/ short links) or a numeric post ID.",
+          "example": "https://www.tiktok.com/@niinoclock/video/7673108027645414678"
+        },
+        "max_age": {
+          "in": "query",
+          "type": "integer",
+          "description": "Accept a stored answer up to this many seconds old; a cache hit is free. Omit to always fetch live."
+        }
+      },
+      "job": "social.posts",
+      "docs_url": "https://socialtap.dev/docs/reference/tiktok/post/",
+      "verified": {
+        "docs": "https://socialtap.dev/openapi.json",
+        "live": "2026-12-09"
+      },
+      "notes": []
+    },
+    {
+      "id": "socialtap.tiktok.comments",
+      "name": "List comments on a TikTok post",
+      "summary": "Top-level comments with their authors and exact like and reply counts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/tiktok/comments",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A TikTok video or photo post link (also vm.tiktok.com and tiktok.com/t/ short links) or a numeric post ID.",
+          "example": "https://www.tiktok.com/@scout2015/video/6718335390845095173"
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "page.next_cursor from the previous answer, other inputs unchanged. Omit for the first page."
+        },
+        "max_age": {
+          "in": "query",
+          "type": "integer",
+          "description": "Accept a stored answer up to this many seconds old; a cache hit is free. Omit to always fetch live."
+        }
+      },
+      "job": "social.comments",
+      "docs_url": "https://socialtap.dev/docs/reference/tiktok/comments/",
+      "verified": {
+        "docs": "https://socialtap.dev/openapi.json",
+        "live": "2026-12-09"
+      },
+      "notes": []
+    },
+    {
+      "id": "socialtap.tiktok.transcript",
+      "name": "Get a TikTok video transcript",
+      "summary": "Timed transcript of a video, from its captions or its audio.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/tiktok/transcript",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A TikTok video or photo post link (also vm.tiktok.com and tiktok.com/t/ short links) or a numeric post ID.",
+          "example": "https://www.tiktok.com/@hankgreen1/video/7047596209028074758"
+        },
+        "lang": {
+          "in": "query",
+          "type": "string",
+          "description": "BCP-47 tag (en, pt-BR): the caption track in this language, or TikTok's translation into it. Omit for the original language."
+        },
+        "transcribe_audio": {
+          "in": "query",
+          "type": "string",
+          "description": "Speech-to-text for media without captions, at a higher price. Omitted: media up to 3 minutes is transcribed, longer media returns no_transcript (free). true: longer media too. false: captions only.",
+          "enum": [
+            "true",
+            "false"
+          ]
+        },
+        "max_age": {
+          "in": "query",
+          "type": "integer",
+          "description": "Accept a stored answer up to this many seconds old; a cache hit is free. Omit to always fetch live."
+        }
+      },
+      "job": "video.transcript",
+      "docs_url": "https://socialtap.dev/docs/reference/tiktok/transcript/",
+      "verified": {
+        "docs": "https://socialtap.dev/openapi.json",
+        "live": "2026-12-09"
+      },
+      "notes": [
+        "Captions when the video has them, else speech-to-text, which is billed per started minute of media; transcribe_audio=false keeps it to captions."
+      ]
+    },
+    {
+      "id": "socialtap.tiktok.search_posts",
+      "name": "Search TikTok videos",
+      "summary": "Videos for a keyword, as TikTok's Discover page ranks them in a country.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/tiktok/search_posts",
+      "params": {
+        "query": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Words to find videos for.",
+          "example": "cooking"
+        },
+        "country": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 3166-1 alpha-2 country code, e.g. US. TikTok ranks a keyword's videos per country."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "page.next_cursor from the previous answer, other inputs unchanged. Omit for the first page."
+        },
+        "max_age": {
+          "in": "query",
+          "type": "integer",
+          "description": "Accept a stored answer up to this many seconds old; a cache hit is free. Omit to always fetch live."
+        }
+      },
+      "job": "social.search",
+      "docs_url": "https://socialtap.dev/docs/reference/tiktok/search_posts/",
+      "verified": {
+        "docs": "https://socialtap.dev/openapi.json",
+        "live": "2026-12-09"
+      },
+      "notes": []
+    },
+    {
+      "id": "socialtap.instagram.profile",
+      "name": "Get an Instagram profile",
+      "summary": "Exact follower, following and post counts, bio, bio links and verified badge.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/instagram/profile",
+      "params": {
+        "handle": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A username or @username, a user ID, or a profile link.",
+          "example": "natgeo"
+        },
+        "max_age": {
+          "in": "query",
+          "type": "integer",
+          "description": "Accept a stored answer up to this many seconds old; a cache hit is free. Omit to always fetch live."
+        }
+      },
+      "job": "social.profile",
+      "docs_url": "https://socialtap.dev/docs/reference/instagram/profile/",
+      "verified": {
+        "docs": "https://socialtap.dev/openapi.json",
+        "live": "2026-12-09"
+      },
+      "notes": []
+    },
+    {
+      "id": "socialtap.instagram.posts",
+      "name": "List an Instagram account's posts",
+      "summary": "Posts, reels and carousels from a profile, with media, likes, comments and views.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/instagram/posts",
+      "params": {
+        "handle": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A username or @username, a user ID, or a profile link.",
+          "example": "nasa"
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "page.next_cursor from the previous answer, other inputs unchanged. Omit for the first page."
+        },
+        "max_age": {
+          "in": "query",
+          "type": "integer",
+          "description": "Accept a stored answer up to this many seconds old; a cache hit is free. Omit to always fetch live."
+        }
+      },
+      "job": "social.posts",
+      "docs_url": "https://socialtap.dev/docs/reference/instagram/posts/",
+      "verified": {
+        "docs": "https://socialtap.dev/openapi.json",
+        "live": "2026-12-09"
+      },
+      "notes": []
+    },
+    {
+      "id": "socialtap.instagram.post",
+      "name": "Get an Instagram post or reel",
+      "summary": "One post, reel or carousel with its caption, author, every media item and like, comment and view counts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/instagram/post",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "An Instagram post, reel or carousel link, or its shortcode.",
+          "example": "https://www.instagram.com/reel/De1S3KpCXf0/"
+        },
+        "max_age": {
+          "in": "query",
+          "type": "integer",
+          "description": "Accept a stored answer up to this many seconds old; a cache hit is free. Omit to always fetch live."
+        }
+      },
+      "job": "social.posts",
+      "docs_url": "https://socialtap.dev/docs/reference/instagram/post/",
+      "verified": {
+        "docs": "https://socialtap.dev/openapi.json",
+        "live": "2026-12-09"
+      },
+      "notes": []
+    },
+    {
+      "id": "socialtap.instagram.comments",
+      "name": "List comments on an Instagram post",
+      "summary": "Comments on a post or reel, newest first, with their authors and likes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/instagram/comments",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "An Instagram post, reel or carousel link, or its shortcode or numeric media ID.",
+          "example": "https://www.instagram.com/p/DeuOR-CjKE9/"
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "page.next_cursor from the previous answer, other inputs unchanged. Omit for the first page."
+        },
+        "max_age": {
+          "in": "query",
+          "type": "integer",
+          "description": "Accept a stored answer up to this many seconds old; a cache hit is free. Omit to always fetch live."
+        }
+      },
+      "job": "social.comments",
+      "docs_url": "https://socialtap.dev/docs/reference/instagram/comments/",
+      "verified": {
+        "docs": "https://socialtap.dev/openapi.json",
+        "live": "2026-12-09"
+      },
+      "notes": []
+    },
+    {
+      "id": "socialtap.instagram.transcript",
+      "name": "Get an Instagram reel transcript",
+      "summary": "Timed transcript of a public reel or video post, by speech-to-text.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/instagram/transcript",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "An Instagram reel or video post link, or its shortcode. In a carousel, ?img_index=N picks the item.",
+          "example": "https://www.instagram.com/reel/De1S3KpCXf0/"
+        },
+        "transcribe_audio": {
+          "in": "query",
+          "type": "string",
+          "description": "Speech-to-text for media without captions, at a higher price. Omitted: media up to 3 minutes is transcribed, longer media returns no_transcript (free). true: longer media too. false: captions only.",
+          "enum": [
+            "true",
+            "false"
+          ]
+        },
+        "max_age": {
+          "in": "query",
+          "type": "integer",
+          "description": "Accept a stored answer up to this many seconds old; a cache hit is free. Omit to always fetch live."
+        }
+      },
+      "job": "video.transcript",
+      "docs_url": "https://socialtap.dev/docs/reference/instagram/transcript/",
+      "verified": {
+        "docs": "https://socialtap.dev/openapi.json",
+        "live": "2026-12-09"
+      },
+      "notes": [
+        "Instagram shows no captions to logged-out visitors, so the text comes from speech-to-text, billed per started minute of media."
+      ]
+    },
+    {
+      "id": "socialtap.youtube.profile",
+      "name": "Get a YouTube channel",
+      "summary": "Subscribers, exact view and video counts, description and the channel's links.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/youtube/profile",
+      "params": {
+        "handle": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A YouTube channel: a handle (@NASA), a channel link on any tab, or a UC... channel ID.",
+          "example": "@NASA"
+        },
+        "max_age": {
+          "in": "query",
+          "type": "integer",
+          "description": "Accept a stored answer up to this many seconds old; a cache hit is free. Omit to always fetch live."
+        }
+      },
+      "job": "social.profile",
+      "docs_url": "https://socialtap.dev/docs/reference/youtube/profile/",
+      "verified": {
+        "docs": "https://socialtap.dev/openapi.json",
+        "live": "2026-12-09"
+      },
+      "notes": []
+    },
+    {
+      "id": "socialtap.youtube.posts",
+      "name": "List a YouTube channel's videos",
+      "summary": "Videos, shorts or live streams of a channel, newest, most viewed or oldest first.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/youtube/posts",
+      "params": {
+        "handle": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A YouTube channel: a handle (@NASA), a channel link on any tab, or a UC... channel ID.",
+          "example": "@MrBeast"
+        },
+        "tab": {
+          "in": "query",
+          "type": "string",
+          "description": "The channel tab to list.",
+          "enum": [
+            "videos",
+            "shorts",
+            "live"
+          ]
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Order of the results. popular: most viewed first.",
+          "enum": [
+            "newest",
+            "popular",
+            "oldest"
+          ]
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "page.next_cursor from the previous answer, other inputs unchanged. Omit for the first page."
+        },
+        "max_age": {
+          "in": "query",
+          "type": "integer",
+          "description": "Accept a stored answer up to this many seconds old; a cache hit is free. Omit to always fetch live."
+        }
+      },
+      "job": "social.posts",
+      "docs_url": "https://socialtap.dev/docs/reference/youtube/posts/",
+      "verified": {
+        "docs": "https://socialtap.dev/openapi.json",
+        "live": "2026-12-09"
+      },
+      "notes": []
+    },
+    {
+      "id": "socialtap.youtube.post",
+      "name": "Get a YouTube video",
+      "summary": "One video, short or community post with its description and exact view, like and comment counts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/youtube/post",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A YouTube video, short or live link (watch, youtu.be, /shorts/, /live/, /embed/) or an 11-character video ID; or a community post link (/post/<id>).",
+          "example": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+        },
+        "max_age": {
+          "in": "query",
+          "type": "integer",
+          "description": "Accept a stored answer up to this many seconds old; a cache hit is free. Omit to always fetch live."
+        }
+      },
+      "job": "social.posts",
+      "docs_url": "https://socialtap.dev/docs/reference/youtube/post/",
+      "verified": {
+        "docs": "https://socialtap.dev/openapi.json",
+        "live": "2026-12-09"
+      },
+      "notes": []
+    },
+    {
+      "id": "socialtap.youtube.comments",
+      "name": "List comments on a YouTube video",
+      "summary": "Comments, newest or top first, with likes and reply counts; the pinned comment first.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/youtube/comments",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A YouTube video, short or live link (watch, youtu.be, /shorts/, /live/, /embed/) or an 11-character video ID.",
+          "example": "https://www.youtube.com/watch?v=jNQXAC9IVRw"
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "newest: newest first. popular: YouTube's Top comments ranking.",
+          "enum": [
+            "newest",
+            "popular"
+          ]
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "page.next_cursor from the previous answer, other inputs unchanged. Omit for the first page."
+        },
+        "max_age": {
+          "in": "query",
+          "type": "integer",
+          "description": "Accept a stored answer up to this many seconds old; a cache hit is free. Omit to always fetch live."
+        }
+      },
+      "job": "social.comments",
+      "docs_url": "https://socialtap.dev/docs/reference/youtube/comments/",
+      "verified": {
+        "docs": "https://socialtap.dev/openapi.json",
+        "live": "2026-12-09"
+      },
+      "notes": []
+    },
+    {
+      "id": "socialtap.youtube.transcript",
+      "name": "Get a YouTube video transcript",
+      "summary": "Timed transcript of a video, from its captions or its audio.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/youtube/transcript",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A YouTube video, short or live link (watch, youtu.be, /shorts/, /live/, /embed/) or an 11-character video ID.",
+          "example": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+        },
+        "lang": {
+          "in": "query",
+          "type": "string",
+          "description": "BCP-47 tag (en, pt-BR): the caption track in this language; nothing is translated. Omit for the original audio's language."
+        },
+        "transcribe_audio": {
+          "in": "query",
+          "type": "string",
+          "description": "Speech-to-text for media without captions, at a higher price. Omitted: media up to 3 minutes is transcribed, longer media returns no_transcript (free). true: longer media too. false: captions only.",
+          "enum": [
+            "true",
+            "false"
+          ]
+        },
+        "max_age": {
+          "in": "query",
+          "type": "integer",
+          "description": "Accept a stored answer up to this many seconds old; a cache hit is free. Omit to always fetch live."
+        }
+      },
+      "job": "video.transcript",
+      "docs_url": "https://socialtap.dev/docs/reference/youtube/transcript/",
+      "verified": {
+        "docs": "https://socialtap.dev/openapi.json",
+        "live": "2026-12-09"
+      },
+      "notes": [
+        "Captions when the video has them, else speech-to-text, which is billed per started minute of media; transcribe_audio=false keeps it to captions."
+      ]
+    },
+    {
+      "id": "socialtap.youtube.search_posts",
+      "name": "Search YouTube",
+      "summary": "Videos, shorts and live streams for a keyword, with views and channels.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/youtube/search_posts",
+      "params": {
+        "query": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Words or a phrase, as on youtube.com; YouTube's operators (\"exact phrase\", intitle:, -word) pass through.",
+          "example": "marathon training"
+        },
+        "kind": {
+          "in": "query",
+          "type": "string",
+          "description": "all: every result. video, short or live: only that kind.",
+          "enum": [
+            "all",
+            "video",
+            "short",
+            "live"
+          ]
+        },
+        "duration": {
+          "in": "query",
+          "type": "string",
+          "description": "short: under 3 minutes, medium: 3 to 20, long: over 20. Not with kind short or live.",
+          "enum": [
+            "short",
+            "medium",
+            "long"
+          ]
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "relevance: YouTube's best match. popular: roughly most viewed first.",
+          "enum": [
+            "relevance",
+            "popular"
+          ]
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "page.next_cursor from the previous answer, other inputs unchanged. Omit for the first page."
+        },
+        "max_age": {
+          "in": "query",
+          "type": "integer",
+          "description": "Accept a stored answer up to this many seconds old; a cache hit is free. Omit to always fetch live."
+        }
+      },
+      "job": "social.search",
+      "docs_url": "https://socialtap.dev/docs/reference/youtube/search_posts/",
+      "verified": {
+        "docs": "https://socialtap.dev/openapi.json",
+        "live": "2026-12-09"
+      },
+      "notes": []
+    },
+    {
+      "id": "socialtap.x.profile",
+      "name": "Get an X profile",
+      "summary": "Exact follower and following counts, post count, bio, links and verification.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/x/profile",
+      "params": {
+        "handle": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "An X username (@ optional), a numeric user ID, or a profile link on x.com or twitter.com.",
+          "example": "NASA"
+        },
+        "max_age": {
+          "in": "query",
+          "type": "integer",
+          "description": "Accept a stored answer up to this many seconds old; a cache hit is free. Omit to always fetch live."
+        }
+      },
+      "job": "social.profile",
+      "docs_url": "https://socialtap.dev/docs/reference/x/profile/",
+      "verified": {
+        "docs": "https://socialtap.dev/openapi.json",
+        "live": "2026-12-09"
+      },
+      "notes": []
+    },
+    {
+      "id": "socialtap.x.posts",
+      "name": "List an X account's posts",
+      "summary": "An account's posts with text, media and exact view, like, reply and repost counts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/x/posts",
+      "params": {
+        "handle": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "An X username (@ optional), a numeric user ID, or a profile link on x.com or twitter.com.",
+          "example": "NASA"
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "page.next_cursor from the previous answer, other inputs unchanged. Omit for the first page."
+        },
+        "max_age": {
+          "in": "query",
+          "type": "integer",
+          "description": "Accept a stored answer up to this many seconds old; a cache hit is free. Omit to always fetch live."
+        }
+      },
+      "job": "social.posts",
+      "docs_url": "https://socialtap.dev/docs/reference/x/posts/",
+      "verified": {
+        "docs": "https://socialtap.dev/openapi.json",
+        "live": "2026-12-09"
+      },
+      "notes": [
+        "Logged out, X lists each account one way: its timeline, newest first, or about a hundred of its most liked posts in one page."
+      ]
+    },
+    {
+      "id": "socialtap.x.post",
+      "name": "Get an X post",
+      "summary": "One post with its full text, media, quoted post and exact view, like, reply and repost counts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/x/post",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "An X post link (x.com or twitter.com /status/<id>) or a numeric post ID.",
+          "example": "https://x.com/NASA/status/2117633046002225363"
+        },
+        "max_age": {
+          "in": "query",
+          "type": "integer",
+          "description": "Accept a stored answer up to this many seconds old; a cache hit is free. Omit to always fetch live."
+        }
+      },
+      "job": "social.posts",
+      "docs_url": "https://socialtap.dev/docs/reference/x/post/",
+      "verified": {
+        "docs": "https://socialtap.dev/openapi.json",
+        "live": "2026-12-09"
+      },
+      "notes": []
+    },
+    {
+      "id": "socialtap.linkedin.profile",
+      "name": "Get a LinkedIn company or member",
+      "summary": "A company's industry, size and followers, or a member's headline, experience and education.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/linkedin/profile",
+      "params": {
+        "handle": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A LinkedIn Page or member: linkedin.com/company/<name>, /school/<name> or /in/<name>, or that path without the host (company/microsoft, in/williamhgates). A bare name is a company's. No numeric IDs.",
+          "example": "https://www.linkedin.com/company/microsoft/"
+        },
+        "max_age": {
+          "in": "query",
+          "type": "integer",
+          "description": "Accept a stored answer up to this many seconds old; a cache hit is free. Omit to always fetch live."
+        }
+      },
+      "job": "social.profile",
+      "docs_url": "https://socialtap.dev/docs/reference/linkedin/profile/",
+      "verified": {
+        "docs": "https://socialtap.dev/openapi.json",
+        "live": "2026-12-09"
+      },
+      "notes": [
+        "A member LinkedIn hides from logged-out visitors is read through a data partner, at a higher price."
+      ]
+    },
+    {
+      "id": "socialtap.linkedin.posts",
+      "name": "List a LinkedIn company's or member's posts",
+      "summary": "Posts of a Page or a member, newest first, with exact reaction and comment counts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/linkedin/posts",
+      "params": {
+        "handle": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A LinkedIn Page or member: linkedin.com/company/<name>, /school/<name> or /in/<name>, or that path without the host (company/microsoft, in/williamhgates). A bare name is a company's.",
+          "example": "https://www.linkedin.com/company/microsoft/"
+        },
+        "media": {
+          "in": "query",
+          "type": "string",
+          "description": "Only posts of one kind: image, video or article.",
+          "enum": [
+            "image",
+            "video",
+            "article"
+          ]
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "page.next_cursor from the previous answer, other inputs unchanged. Omit for the first page."
+        },
+        "max_age": {
+          "in": "query",
+          "type": "integer",
+          "description": "Accept a stored answer up to this many seconds old; a cache hit is free. Omit to always fetch live."
+        }
+      },
+      "job": "social.posts",
+      "docs_url": "https://socialtap.dev/docs/reference/linkedin/posts/",
+      "verified": {
+        "docs": "https://socialtap.dev/openapi.json",
+        "live": "2026-12-09"
+      },
+      "notes": [
+        "A member's later pages, and members LinkedIn hides, come through a data partner, at a higher price."
+      ]
+    },
+    {
+      "id": "socialtap.reddit.subreddit_posts",
+      "name": "List a subreddit's posts",
+      "summary": "Hot, New, Top or Rising posts of a subreddit, with exact scores and comment counts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/reddit/subreddit_posts",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A subreddit: its link, r/<name> or its name. r/all is refused (Reddit shows it only signed in); use r/popular.",
+          "example": "https://www.reddit.com/r/golang/"
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "best: Reddit's own ranking. popular: Reddit's Top.",
+          "enum": [
+            "best",
+            "hot",
+            "newest",
+            "popular",
+            "rising",
+            "controversial"
+          ]
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "page.next_cursor from the previous answer, other inputs unchanged. Omit for the first page."
+        },
+        "max_age": {
+          "in": "query",
+          "type": "integer",
+          "description": "Accept a stored answer up to this many seconds old; a cache hit is free. Omit to always fetch live."
+        }
+      },
+      "job": "social.posts",
+      "docs_url": "https://socialtap.dev/docs/reference/reddit/subreddit_posts/",
+      "verified": {
+        "docs": "https://socialtap.dev/openapi.json",
+        "live": "2026-12-09"
+      },
+      "notes": []
+    },
+    {
+      "id": "socialtap.reddit.comments",
+      "name": "List comments on a Reddit post",
+      "summary": "A post's comments and replies, in thread order, with scores.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/reddit/comments",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A Reddit post link (any reddit.com host, redd.it, a /s/ share link) or a post ID.",
+          "example": "https://www.reddit.com/r/IAmA/comments/z1c9z/i_am_barack_obama_president_of_the_united_states/"
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "relevance: the post's own order. popular: Top. qa: comments the author answered first.",
+          "enum": [
+            "relevance",
+            "newest",
+            "oldest",
+            "popular",
+            "controversial",
+            "qa"
+          ]
+        },
+        "replies": {
+          "in": "query",
+          "type": "string",
+          "description": "shown: only the replies Reddit shows. all: the whole tree, over more pages.",
+          "enum": [
+            "all",
+            "shown"
+          ]
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "page.next_cursor from the previous answer, other inputs unchanged. Omit for the first page."
+        },
+        "max_age": {
+          "in": "query",
+          "type": "integer",
+          "description": "Accept a stored answer up to this many seconds old; a cache hit is free. Omit to always fetch live."
+        }
+      },
+      "job": "social.comments",
+      "docs_url": "https://socialtap.dev/docs/reference/reddit/comments/",
+      "verified": {
+        "docs": "https://socialtap.dev/openapi.json",
+        "live": "2026-12-09"
+      },
+      "notes": []
+    },
+    {
+      "id": "socialtap.reddit.search_posts",
+      "name": "Search Reddit posts",
+      "summary": "Posts for a keyword, across Reddit or in one subreddit.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/reddit/search_posts",
+      "params": {
+        "query": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Words or a phrase; Reddit's operators (\"exact phrase\", subreddit:, author:, title:, site:) pass through.",
+          "example": "golang generics"
+        },
+        "subreddit": {
+          "in": "query",
+          "type": "string",
+          "description": "Only posts in this subreddit: its name, r/<name> or its link."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "relevance: Reddit's best match. popular: Top. most_comments: most comments first.",
+          "enum": [
+            "relevance",
+            "newest",
+            "popular",
+            "most_comments"
+          ]
+        },
+        "include_body": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Also return each post's text, at the same price."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "page.next_cursor from the previous answer, other inputs unchanged. Omit for the first page."
+        },
+        "max_age": {
+          "in": "query",
+          "type": "integer",
+          "description": "Accept a stored answer up to this many seconds old; a cache hit is free. Omit to always fetch live."
+        }
+      },
+      "job": "social.search",
+      "docs_url": "https://socialtap.dev/docs/reference/reddit/search_posts/",
+      "verified": {
+        "docs": "https://socialtap.dev/openapi.json",
+        "live": "2026-12-09"
+      },
+      "notes": []
+    },
+    {
+      "id": "socialtap.threads.posts",
+      "name": "List a Threads account's posts",
+      "summary": "An account's posts, pinned first, with exact like, reply and repost counts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/threads/posts",
+      "params": {
+        "handle": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A Threads username or @username, a numeric account ID, or a profile link (threads.com or threads.net).",
+          "example": "zuck"
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "page.next_cursor from the previous answer, other inputs unchanged. Omit for the first page."
+        },
+        "max_age": {
+          "in": "query",
+          "type": "integer",
+          "description": "Accept a stored answer up to this many seconds old; a cache hit is free. Omit to always fetch live."
+        }
+      },
+      "job": "social.posts",
+      "docs_url": "https://socialtap.dev/docs/reference/threads/posts/",
+      "verified": {
+        "docs": "https://socialtap.dev/openapi.json",
+        "live": "2026-12-09"
+      },
+      "notes": []
+    },
+    {
+      "id": "socialtap.threads.search_posts",
+      "name": "Search Threads posts",
+      "summary": "Public posts for a keyword, best match or newest first.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/threads/search_posts",
+      "params": {
+        "query": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Keywords, matched against post text, topic tags and authors.",
+          "example": "coffee"
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "relevance: best matches across all time. newest: fresh results.",
+          "enum": [
+            "relevance",
+            "newest"
+          ]
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "page.next_cursor from the previous answer, other inputs unchanged. Omit for the first page."
+        },
+        "max_age": {
+          "in": "query",
+          "type": "integer",
+          "description": "Accept a stored answer up to this many seconds old; a cache hit is free. Omit to always fetch live."
+        }
+      },
+      "job": "social.search",
+      "docs_url": "https://socialtap.dev/docs/reference/threads/search_posts/",
+      "verified": {
+        "docs": "https://socialtap.dev/openapi.json",
+        "live": "2026-12-09"
+      },
+      "notes": []
+    },
+    {
+      "id": "socialtap.facebook.search_ads",
+      "name": "Search the Meta Ad Library",
+      "summary": "Ads in Meta's Ad Library for a keyword, with the advertiser, run days, where they ran and their creatives.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/facebook/search_ads",
+      "params": {
+        "query": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Keywords in the ad's text; wrap in double quotes for an exact phrase.",
+          "example": "coffee"
+        },
+        "country": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 3166-1 alpha-2 country code, e.g. US. Only ads delivered there."
+        },
+        "status": {
+          "in": "query",
+          "type": "string",
+          "description": "active: ads still running; inactive: ads that stopped; all: both.",
+          "enum": [
+            "active",
+            "inactive",
+            "all"
+          ]
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "page.next_cursor from the previous answer, other inputs unchanged. Omit for the first page."
+        },
+        "max_age": {
+          "in": "query",
+          "type": "integer",
+          "description": "Accept a stored answer up to this many seconds old; a cache hit is free. Omit to always fetch live."
+        }
+      },
+      "job": "ads.library.search",
+      "docs_url": "https://socialtap.dev/docs/reference/facebook/search_ads/",
+      "verified": {
+        "docs": "https://socialtap.dev/openapi.json",
+        "live": "2026-12-09"
+      },
+      "notes": []
+    },
+    {
+      "id": "socialtap.linkedin.search_ads",
+      "name": "Search the LinkedIn Ad Library",
+      "summary": "Ads by keyword, advertiser or payer: advertiser, format, headline, text and media.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/linkedin/search_ads",
+      "params": {
+        "query": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Words in the ad, the advertiser's name or the payer's line, or company IDs with commas, as search_by says.",
+          "example": "hiring"
+        },
+        "search_by": {
+          "in": "query",
+          "type": "string",
+          "description": "What query names: keyword, advertiser (fuzzy), advertiser_id (exact) or payer.",
+          "enum": [
+            "keyword",
+            "advertiser",
+            "advertiser_id",
+            "payer"
+          ]
+        },
+        "country": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 3166-1 alpha-2 country code, e.g. US. Only ads shown there."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "newest or oldest, by when each ad started running.",
+          "enum": [
+            "newest",
+            "oldest"
+          ]
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "page.next_cursor from the previous answer, other inputs unchanged. Omit for the first page."
+        },
+        "max_age": {
+          "in": "query",
+          "type": "integer",
+          "description": "Accept a stored answer up to this many seconds old; a cache hit is free. Omit to always fetch live."
+        }
+      },
+      "job": "ads.library.search",
+      "docs_url": "https://socialtap.dev/docs/reference/linkedin/search_ads/",
+      "verified": {
+        "docs": "https://socialtap.dev/openapi.json",
+        "live": "2026-12-09"
+      },
+      "notes": []
+    },
+    {
+      "id": "socialtap.google.search_ads",
+      "name": "Search Google's Ads Transparency Center by website",
+      "summary": "Ads that lead to a website, from every advertiser that runs them, with format, image and first and last day shown.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/google/search_ads",
+      "params": {
+        "query": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The website: its domain (lululemon.com) or any link to it.",
+          "example": "lululemon.com"
+        },
+        "country": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 3166-1 alpha-2 country code, e.g. US. Only ads shown there."
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Only ads of this format.",
+          "enum": [
+            "text",
+            "image",
+            "video"
+          ]
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "page.next_cursor from the previous answer, other inputs unchanged. Omit for the first page."
+        },
+        "max_age": {
+          "in": "query",
+          "type": "integer",
+          "description": "Accept a stored answer up to this many seconds old; a cache hit is free. Omit to always fetch live."
+        }
+      },
+      "job": "ads.library.search",
+      "docs_url": "https://socialtap.dev/docs/reference/google/search_ads/",
+      "verified": {
+        "docs": "https://socialtap.dev/openapi.json",
+        "live": "2026-12-09"
+      },
+      "notes": []
+    }
+  ]
+}
