@@ -1,0 +1,257 @@
+{
+  "vendor": "heurist",
+  "name": "Heurist Mesh",
+  "category": "finance",
+  "summary": "Crypto data tools from Heurist Mesh agents: CoinGecko token data, DEX pairs, DefiLlama protocol and chain metrics, GoPlus token security, wallet holdings, Binance funding and open interest, Aave reserves and Layer 2 summaries.",
+  "docs_url": "https://docs.heurist.ai/heurist-mesh/api",
+  "pricing_url": "https://docs.heurist.ai/protocol-overview/credits",
+  "base_url": "https://mesh.heurist.xyz",
+  "auth": {
+    "credentials": {
+      "api_key": {"env": ["HEURIST_API_KEY"], "description": "a Heurist API key with prepaid credits (heurist.ai/credits), sent as api_key in the JSON body"}
+    },
+    "inject": [
+      {"in": "body", "name": "api_key", "value": "{api_key}"}
+    ]
+  },
+  "notes": [
+    "Every call is POST /mesh_request with {api_key, agent_id, input: {tool, tool_arguments, raw_data_only}}; the router adds api_key. Each endpoint here is one agent tool: agent_id is fixed, and input names the tool and its arguments.",
+    "Send raw_data_only true: false (the default) adds a summary written by the agent's language model.",
+    "Billed in prepaid credits, 100 credits = 1 USD; the price differs per tool and is shown on each agent card in the Mesh Console (mesh.heurist.ai/console). The result is under result, in the agent's own shape.",
+    "Agent ids and tool arguments come from the Mesh agent metadata (mesh.heurist.ai/metadata.json), which changes as agents are added or retired."
+  ],
+  "sources": [
+    "https://docs.heurist.ai/heurist-mesh/api",
+    "https://docs.heurist.ai/heurist-mesh/overview",
+    "https://docs.heurist.ai/protocol-overview/credits",
+    "https://mesh.heurist.ai/metadata.json"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "heurist.coingecko.token_info",
+      "name": "Get a token's CoinGecko market data",
+      "summary": "Price, market cap, volume and price changes for one token from CoinGecko.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/mesh_request",
+      "params": {
+        "agent_id": {"in": "body", "type": "string", "required": true, "description": "The Mesh agent; always CoinGeckoTokenInfoAgent.", "enum": ["CoinGeckoTokenInfoAgent"], "example": "CoinGeckoTokenInfoAgent"},
+        "input": {"in": "body", "type": "object", "required": true, "description": "{\"tool\": \"get_token_info\", \"tool_arguments\": {...}, \"raw_data_only\": true}. tool must be get_token_info. tool_arguments: coingecko_id (string, required): the CoinGecko id, or a symbol or name as fallback. raw_data_only true returns the data without the agent's written summary.", "example": {"tool": "get_token_info", "tool_arguments": {"coingecko_id": "ethereum"}, "raw_data_only": true}}
+      },
+      "notes": ["A read over POST: every Mesh call is a POST to /mesh_request; it fetches data and saves nothing."],
+      "docs_url": "https://docs.heurist.ai/heurist-mesh/api",
+      "verified": {"docs": "https://mesh.heurist.ai/metadata.json"}
+    },
+    {
+      "id": "heurist.coingecko.trending",
+      "name": "List today's trending coins",
+      "summary": "Today's trending crypto assets on CoinGecko by trading activity, with basic market data.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/mesh_request",
+      "params": {
+        "agent_id": {"in": "body", "type": "string", "required": true, "description": "The Mesh agent; always CoinGeckoTokenInfoAgent.", "enum": ["CoinGeckoTokenInfoAgent"], "example": "CoinGeckoTokenInfoAgent"},
+        "input": {"in": "body", "type": "object", "required": true, "description": "{\"tool\": \"get_trending_coins\", \"tool_arguments\": {...}, \"raw_data_only\": true}. tool must be get_trending_coins. tool_arguments: none: send {}. raw_data_only true returns the data without the agent's written summary.", "example": {"tool": "get_trending_coins", "tool_arguments": {}, "raw_data_only": true}}
+      },
+      "notes": ["A read over POST: every Mesh call is a POST to /mesh_request; it fetches data and saves nothing."],
+      "docs_url": "https://docs.heurist.ai/heurist-mesh/api",
+      "verified": {"docs": "https://mesh.heurist.ai/metadata.json"}
+    },
+    {
+      "id": "heurist.coingecko.prices",
+      "name": "Get several tokens' prices",
+      "summary": "Current price, market cap, 24-hour volume and 24-hour change for several tokens.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/mesh_request",
+      "params": {
+        "agent_id": {"in": "body", "type": "string", "required": true, "description": "The Mesh agent; always CoinGeckoTokenInfoAgent.", "enum": ["CoinGeckoTokenInfoAgent"], "example": "CoinGeckoTokenInfoAgent"},
+        "input": {"in": "body", "type": "object", "required": true, "description": "{\"tool\": \"get_token_price_multi\", \"tool_arguments\": {...}, \"raw_data_only\": true}. tool must be get_token_price_multi. tool_arguments: ids (string, required): comma-separated CoinGecko ids. raw_data_only true returns the data without the agent's written summary.", "example": {"tool": "get_token_price_multi", "tool_arguments": {"ids": "bitcoin,ethereum"}, "raw_data_only": true}}
+      },
+      "notes": ["A read over POST: every Mesh call is a POST to /mesh_request; it fetches data and saves nothing."],
+      "docs_url": "https://docs.heurist.ai/heurist-mesh/api",
+      "verified": {"docs": "https://mesh.heurist.ai/metadata.json"}
+    },
+    {
+      "id": "heurist.dexscreener.search_pairs",
+      "name": "Search DEX trading pairs",
+      "summary": "DEX trading pairs matching a token name, symbol or address, with price, volume, liquidity and exchange.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/mesh_request",
+      "params": {
+        "agent_id": {"in": "body", "type": "string", "required": true, "description": "The Mesh agent; always DexScreenerTokenInfoAgent.", "enum": ["DexScreenerTokenInfoAgent"], "example": "DexScreenerTokenInfoAgent"},
+        "input": {"in": "body", "type": "object", "required": true, "description": "{\"tool\": \"search_pairs\", \"tool_arguments\": {...}, \"raw_data_only\": true}. tool must be search_pairs. tool_arguments: search_term (string, required): token name, symbol or address. raw_data_only true returns the data without the agent's written summary.", "example": {"tool": "search_pairs", "tool_arguments": {"search_term": "PEPE"}, "raw_data_only": true}}
+      },
+      "notes": ["A read over POST: every Mesh call is a POST to /mesh_request; it fetches data and saves nothing."],
+      "docs_url": "https://docs.heurist.ai/heurist-mesh/api",
+      "verified": {"docs": "https://mesh.heurist.ai/metadata.json"}
+    },
+    {
+      "id": "heurist.dexscreener.pair",
+      "name": "Get a DEX pair's market data",
+      "summary": "Price, 24-hour volume, liquidity and price changes for one DEX pair.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/mesh_request",
+      "params": {
+        "agent_id": {"in": "body", "type": "string", "required": true, "description": "The Mesh agent; always DexScreenerTokenInfoAgent.", "enum": ["DexScreenerTokenInfoAgent"], "example": "DexScreenerTokenInfoAgent"},
+        "input": {"in": "body", "type": "object", "required": true, "description": "{\"tool\": \"get_specific_pair_info\", \"tool_arguments\": {...}, \"raw_data_only\": true}. tool must be get_specific_pair_info. tool_arguments: chain (string, required): chain id such as solana, bsc, ethereum, base; pair_address (string, required): the pair (LP) contract address, not the quote token's. raw_data_only true returns the data without the agent's written summary."}
+      },
+      "notes": ["A read over POST: every Mesh call is a POST to /mesh_request; it fetches data and saves nothing."],
+      "docs_url": "https://docs.heurist.ai/heurist-mesh/api",
+      "verified": {"docs": "https://mesh.heurist.ai/metadata.json"}
+    },
+    {
+      "id": "heurist.dexscreener.token_pairs",
+      "name": "List a token's DEX pairs",
+      "summary": "Every DEX pair a token trades in on one chain, with paired token, exchange, price, volume and liquidity.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/mesh_request",
+      "params": {
+        "agent_id": {"in": "body", "type": "string", "required": true, "description": "The Mesh agent; always DexScreenerTokenInfoAgent.", "enum": ["DexScreenerTokenInfoAgent"], "example": "DexScreenerTokenInfoAgent"},
+        "input": {"in": "body", "type": "object", "required": true, "description": "{\"tool\": \"get_token_pairs\", \"tool_arguments\": {...}, \"raw_data_only\": true}. tool must be get_token_pairs. tool_arguments: chain (string, required): chain id such as solana, bsc, ethereum, base; token_address (string, required): the token contract address. raw_data_only true returns the data without the agent's written summary.", "example": {"tool": "get_token_pairs", "tool_arguments": {"chain": "ethereum", "token_address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48"}, "raw_data_only": true}}
+      },
+      "notes": ["A read over POST: every Mesh call is a POST to /mesh_request; it fetches data and saves nothing."],
+      "docs_url": "https://docs.heurist.ai/heurist-mesh/api",
+      "verified": {"docs": "https://mesh.heurist.ai/metadata.json"}
+    },
+    {
+      "id": "heurist.defillama.protocol",
+      "name": "Get a DeFi protocol's metrics",
+      "summary": "TVL, fees, volume (for DEXes), revenue, chains and growth trend of one DeFi protocol from DefiLlama.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/mesh_request",
+      "params": {
+        "agent_id": {"in": "body", "type": "string", "required": true, "description": "The Mesh agent; always DefiLlamaAgent.", "enum": ["DefiLlamaAgent"], "example": "DefiLlamaAgent"},
+        "input": {"in": "body", "type": "object", "required": true, "description": "{\"tool\": \"get_protocol_metrics\", \"tool_arguments\": {...}, \"raw_data_only\": true}. tool must be get_protocol_metrics. tool_arguments: protocol (string, required): the DefiLlama slug, e.g. aave-v3 or curve-dex. raw_data_only true returns the data without the agent's written summary.", "example": {"tool": "get_protocol_metrics", "tool_arguments": {"protocol": "aave-v3"}, "raw_data_only": true}}
+      },
+      "notes": ["A read over POST: every Mesh call is a POST to /mesh_request; it fetches data and saves nothing.", "1 credit a call."],
+      "docs_url": "https://docs.heurist.ai/heurist-mesh/api",
+      "verified": {"docs": "https://mesh.heurist.ai/metadata.json"}
+    },
+    {
+      "id": "heurist.defillama.chain",
+      "name": "Get a blockchain's DeFi metrics",
+      "summary": "TVL, fees, top protocols by fees and growth trends of one blockchain from DefiLlama.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/mesh_request",
+      "params": {
+        "agent_id": {"in": "body", "type": "string", "required": true, "description": "The Mesh agent; always DefiLlamaAgent.", "enum": ["DefiLlamaAgent"], "example": "DefiLlamaAgent"},
+        "input": {"in": "body", "type": "object", "required": true, "description": "{\"tool\": \"get_chain_metrics\", \"tool_arguments\": {...}, \"raw_data_only\": true}. tool must be get_chain_metrics. tool_arguments: chain (string, required): chain name, e.g. Solana or Base. raw_data_only true returns the data without the agent's written summary.", "example": {"tool": "get_chain_metrics", "tool_arguments": {"chain": "Base"}, "raw_data_only": true}}
+      },
+      "notes": ["A read over POST: every Mesh call is a POST to /mesh_request; it fetches data and saves nothing.", "0.3 credits a call."],
+      "docs_url": "https://docs.heurist.ai/heurist-mesh/api",
+      "verified": {"docs": "https://mesh.heurist.ai/metadata.json"}
+    },
+    {
+      "id": "heurist.goplus.token_security",
+      "name": "Check a token contract's security",
+      "summary": "A token contract's authority settings, admin permissions, holder concentration, liquidity and other GoPlus security metrics.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/mesh_request",
+      "params": {
+        "agent_id": {"in": "body", "type": "string", "required": true, "description": "The Mesh agent; always GoplusAnalysisAgent.", "enum": ["GoplusAnalysisAgent"], "example": "GoplusAnalysisAgent"},
+        "input": {"in": "body", "type": "object", "required": true, "description": "{\"tool\": \"fetch_security_details\", \"tool_arguments\": {...}, \"raw_data_only\": true}. tool must be fetch_security_details. tool_arguments: contract_address (string, required): the token contract address; chain_id (string): the chain id (1 Ethereum, 56 BSC, 137 Polygon, 8453 Base, 42161 Arbitrum and others GoPlus lists) or solana, default 1. raw_data_only true returns the data without the agent's written summary.", "example": {"tool": "fetch_security_details", "tool_arguments": {"contract_address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48", "chain_id": "1"}, "raw_data_only": true}}
+      },
+      "notes": ["A read over POST: every Mesh call is a POST to /mesh_request; it fetches data and saves nothing.", "1 credit a call."],
+      "docs_url": "https://docs.heurist.ai/heurist-mesh/api",
+      "verified": {"docs": "https://mesh.heurist.ai/metadata.json"}
+    },
+    {
+      "id": "heurist.zerion.wallet_tokens",
+      "name": "List an EVM wallet's token holdings",
+      "summary": "Each token an EVM wallet holds, with amount, USD value, 1-day price change, contract address and chain, from Zerion.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/mesh_request",
+      "params": {
+        "agent_id": {"in": "body", "type": "string", "required": true, "description": "The Mesh agent; always ZerionWalletAnalysisAgent.", "enum": ["ZerionWalletAnalysisAgent"], "example": "ZerionWalletAnalysisAgent"},
+        "input": {"in": "body", "type": "object", "required": true, "description": "{\"tool\": \"fetch_wallet_tokens\", \"tool_arguments\": {...}, \"raw_data_only\": true}. tool must be fetch_wallet_tokens. tool_arguments: wallet_address (string, required): a 0x EVM wallet address, 42 characters. raw_data_only true returns the data without the agent's written summary."}
+      },
+      "notes": ["A read over POST: every Mesh call is a POST to /mesh_request; it fetches data and saves nothing.", "0.5 credits a call. EVM wallets only."],
+      "docs_url": "https://docs.heurist.ai/heurist-mesh/api",
+      "verified": {"docs": "https://mesh.heurist.ai/metadata.json"}
+    },
+    {
+      "id": "heurist.binance.oi_funding",
+      "name": "Get a perp's open interest trend and funding",
+      "summary": "A 7-day open interest trend in 4-hour steps, plus the latest funding rate and its APR, for one Binance USD-M perpetual.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/mesh_request",
+      "params": {
+        "agent_id": {"in": "body", "type": "string", "required": true, "description": "The Mesh agent; always FundingRateAgent.", "enum": ["FundingRateAgent"], "example": "FundingRateAgent"},
+        "input": {"in": "body", "type": "object", "required": true, "description": "{\"tool\": \"get_symbol_oi_and_funding\", \"tool_arguments\": {...}, \"raw_data_only\": true}. tool must be get_symbol_oi_and_funding. tool_arguments: symbol (string, required): asset ticker or full symbol, e.g. BTC or BTCUSDT. raw_data_only true returns the data without the agent's written summary.", "example": {"tool": "get_symbol_oi_and_funding", "tool_arguments": {"symbol": "BTC"}, "raw_data_only": true}}
+      },
+      "notes": ["A read over POST: every Mesh call is a POST to /mesh_request; it fetches data and saves nothing.", "0.1 credits a call. Binance USD-M perpetuals only."],
+      "docs_url": "https://docs.heurist.ai/heurist-mesh/api",
+      "verified": {"docs": "https://mesh.heurist.ai/metadata.json"}
+    },
+    {
+      "id": "heurist.aave.reserves",
+      "name": "Get Aave v3 reserve data",
+      "summary": "Aave v3 reserves on one chain: liquidity, borrow and supply rates and asset details.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/mesh_request",
+      "params": {
+        "agent_id": {"in": "body", "type": "string", "required": true, "description": "The Mesh agent; always AaveAgent.", "enum": ["AaveAgent"], "example": "AaveAgent"},
+        "input": {"in": "body", "type": "object", "required": true, "description": "{\"tool\": \"get_aave_reserves\", \"tool_arguments\": {...}, \"raw_data_only\": true}. tool must be get_aave_reserves. tool_arguments: chain_id (number, required): 1 Ethereum, 137 Polygon, 43114 Avalanche C-Chain or 42161 Arbitrum One; block_identifier (string): a block number or hash for historical data; asset_filter (string): one asset symbol, e.g. USDC. raw_data_only true returns the data without the agent's written summary.", "example": {"tool": "get_aave_reserves", "tool_arguments": {"chain_id": 1, "asset_filter": "USDC"}, "raw_data_only": true}}
+      },
+      "notes": ["A read over POST: every Mesh call is a POST to /mesh_request; it fetches data and saves nothing."],
+      "docs_url": "https://docs.heurist.ai/heurist-mesh/api",
+      "verified": {"docs": "https://mesh.heurist.ai/metadata.json"}
+    },
+    {
+      "id": "heurist.token.search",
+      "name": "Find a token by address, symbol or name",
+      "summary": "Up to 5 candidate tokens for an address, ticker or name, with basic market and trading context.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/mesh_request",
+      "params": {
+        "agent_id": {"in": "body", "type": "string", "required": true, "description": "The Mesh agent; always TokenResolverAgent.", "enum": ["TokenResolverAgent"], "example": "TokenResolverAgent"},
+        "input": {"in": "body", "type": "object", "required": true, "description": "{\"tool\": \"token_search\", \"tool_arguments\": {...}, \"raw_data_only\": true}. tool must be token_search. tool_arguments: query (string, required): a 0x address, Solana mint, ticker or token name (without suffixes such as protocol or network); chain (string): a chain hint such as base, ethereum, solana; type_hint (string): address, symbol or name. raw_data_only true returns the data without the agent's written summary.", "example": {"tool": "token_search", "tool_arguments": {"query": "AAVE", "type_hint": "symbol"}, "raw_data_only": true}}
+      },
+      "notes": ["A read over POST: every Mesh call is a POST to /mesh_request; it fetches data and saves nothing.", "0.2 credits a call. One asset per query; when several match, the one with the largest market cap or liquidity is usually meant."],
+      "docs_url": "https://docs.heurist.ai/heurist-mesh/api",
+      "verified": {"docs": "https://mesh.heurist.ai/metadata.json"}
+    },
+    {
+      "id": "heurist.token.profile",
+      "name": "Get a token's profile and market data",
+      "summary": "A normalized token profile with market data and, on request, top DEX pairs, Binance funding rates and technical indicators.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/mesh_request",
+      "params": {
+        "agent_id": {"in": "body", "type": "string", "required": true, "description": "The Mesh agent; always TokenResolverAgent.", "enum": ["TokenResolverAgent"], "example": "TokenResolverAgent"},
+        "input": {"in": "body", "type": "object", "required": true, "description": "{\"tool\": \"token_profile\", \"tool_arguments\": {...}, \"raw_data_only\": true}. tool must be token_profile. tool_arguments: give ONE OF chain + address, symbol (well-known native tokens only) or coingecko_id (preferred); include (array of pairs, funding_rates, technical_indicators; default [pairs]); top_n_pairs (integer 1-10, default 3); indicator_interval (1h or 1d, default 1d). raw_data_only true returns the data without the agent's written summary.", "example": {"tool": "token_profile", "tool_arguments": {"coingecko_id": "ethereum", "include": ["pairs"]}, "raw_data_only": true}}
+      },
+      "notes": ["A read over POST: every Mesh call is a POST to /mesh_request; it fetches data and saves nothing.", "0.2 credits a call. funding_rates covers Binance-listed large caps only, technical_indicators large caps only."],
+      "docs_url": "https://docs.heurist.ai/heurist-mesh/api",
+      "verified": {"docs": "https://mesh.heurist.ai/metadata.json"}
+    },
+    {
+      "id": "heurist.l2beat.summary",
+      "name": "Get the Layer 2 summary",
+      "summary": "TVL, market share, chain type and stage of Layer 2 chains from L2Beat.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/mesh_request",
+      "params": {
+        "agent_id": {"in": "body", "type": "string", "required": true, "description": "The Mesh agent; always L2BeatAgent.", "enum": ["L2BeatAgent"], "example": "L2BeatAgent"},
+        "input": {"in": "body", "type": "object", "required": true, "description": "{\"tool\": \"get_l2_summary\", \"tool_arguments\": {...}, \"raw_data_only\": true}. tool must be get_l2_summary. tool_arguments: category (string): rollups (default) or validiumsAndOptimiums. raw_data_only true returns the data without the agent's written summary.", "example": {"tool": "get_l2_summary", "tool_arguments": {"category": "rollups"}, "raw_data_only": true}}
+      },
+      "notes": ["A read over POST: every Mesh call is a POST to /mesh_request; it fetches data and saves nothing.", "1 credit a call."],
+      "docs_url": "https://docs.heurist.ai/heurist-mesh/api",
+      "verified": {"docs": "https://mesh.heurist.ai/metadata.json"}
+    }
+  ]
+}

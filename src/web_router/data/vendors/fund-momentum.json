@@ -1,0 +1,217 @@
+{
+  "vendor": "fund-momentum",
+  "name": "Fund Momentum",
+  "category": "company-data",
+  "summary": "Venture capital fund intelligence from Fund Momentum: actively deploying VC funds, their closes, investor signals and General Partners, limited partners, and startup-to-fund matching.",
+  "docs_url": "https://fundmomentum.vc/mcp/developers",
+  "pricing_url": "https://fundmomentum.vc/pricing",
+  "base_url": "https://fundmomentum.vc",
+  "auth": {
+    "credentials": {
+      "api_key": {"env": ["FUND_MOMENTUM_API_KEY"], "description": "a Fund Momentum API key (fundmomentum.vc/pricing; a free key needs no card), sent in the X-API-Key header"}
+    },
+    "inject": [
+      {"in": "header", "name": "X-API-Key", "value": "{api_key}"}
+    ]
+  },
+  "notes": [
+    "Plans: Free key (EUR 0) 300 calls and 20 profile pulls a month; Starter (EUR 9 a month) 1,000 calls and 200 pulls; Pro (EUR 19 a month) 10,000 calls, unlimited pulls, and the only plan with signals, GP profiles and matching. An agent key on prepaid credits (1 credit = EUR 0.01) pays per call instead. Without a key, 10 calls a day.",
+    "A profile pull is one fund profile or one LP row. Pace limits per minute: 20 Free, 30 Starter, 60 Pro and agent keys.",
+    "Take a fund's slug from fund-momentum.funds.search or fund-momentum.match: slugs are not derived from names, and a guess returns not_found (never charged).",
+    "Errors are {error: {code, message, error_reason, next_step}}: 401 missing or invalid key, 402 payment needed, 403 insufficient tier, 429 a quota with resets_at. Amounts and currencies are as the fund stated them, never converted."
+  ],
+  "sources": [
+    "https://fundmomentum.vc/mcp/developers",
+    "https://fundmomentum.vc/openapi.json",
+    "https://fundmomentum.vc/_api/mcp-tools",
+    "https://fundmomentum.vc/pricing",
+    "https://fundmomentum.vc/llms.txt"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "fund-momentum.funds.search",
+      "name": "Search VC funds",
+      "summary": "Actively deploying venture funds by stage, country, region, industry and recent close, with slug, fund size, industries and latest close.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/_api/v1/funds",
+      "params": {
+        "stage": {"in": "query", "type": "string", "description": "Funding stage; matches multi-stage funds whose range covers it.", "enum": ["growth", "late_stage", "pre_seed", "seed", "series_a", "series_b", "series_c"], "example": "seed"},
+        "country": {"in": "query", "type": "string", "description": "Country spelled out in full, not an ISO code.", "example": "Germany"},
+        "region": {"in": "query", "type": "string", "description": "Hard filter on the country of the manager's headquarters. DACH = Germany, Austria, Switzerland; EU = the 27 member states; Nordics = Sweden, Norway, Denmark, Finland, Iceland.", "enum": ["DACH", "EU", "Nordics", "UK", "US"]},
+        "industry": {"in": "query", "type": "string", "description": "Industry focus, one of the values fund-momentum.enums lists (e.g. ai_ml, fintech, climate_sustainability).", "example": "fintech"},
+        "closed_since": {"in": "query", "type": "string", "description": "Only funds whose latest covered close is on or after this date, YYYY-MM-DD; results then come newest close first."},
+        "limit": {"in": "query", "type": "integer", "description": "Results to return. Default 10; over the plan's ceiling is rejected with 400, not clamped."},
+        "offset": {"in": "query", "type": "integer", "description": "Paging offset; Pro and paying agents only."},
+        "max_credits": {"in": "query", "type": "integer", "description": "1 to 25: caps the page at this many rows (1 credit per fund). Only lowers limit; not applied to Starter or Pro subscribers."}
+      },
+      "notes": [
+        "On agent credits, 1 credit (EUR 0.01) per fund returned; an empty result is free. Ceiling per call: 10 keyless and on a Free key, 50 on Starter and agent credits, 250 on Pro.",
+        "Every answer carries a billing object (credits_charged, next_offset, next_page_cost); a short page says why in truncated_reason.",
+        "fundSizeM is in millions in fundSizeCurrency, never converted; null when only free text such as 'Not disclosed' is on record."
+      ],
+      "job": "company.funds.search",
+      "docs_url": "https://fundmomentum.vc/mcp/developers",
+      "verified": {"docs": "https://fundmomentum.vc/openapi.json"}
+    },
+    {
+      "id": "fund-momentum.funds.get",
+      "name": "Get a VC fund's profile",
+      "summary": "One fund's profile with provenance per field and, when covered, its latest close (type, date, amount, source).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/_api/v1/funds/detail",
+      "params": {
+        "slug": {"in": "query", "type": "string", "description": "Fund slug exactly as a search returned it; never built from the fund's name.", "required": true, "example": "calm-storm-ventures-fund-ii"}
+      },
+      "notes": [
+        "Free, but one profile pull: Free keys get 20 a month, Starter 200, Pro unlimited; EUR 0.01 on agent credits.",
+        "A fund with no last_close has not been covered by Fund Momentum, which is not the same as not closed. Treat fields marked unverified in provenance as unconfirmed."
+      ],
+      "job": "company.funds.get",
+      "docs_url": "https://fundmomentum.vc/mcp/developers",
+      "verified": {"docs": "https://fundmomentum.vc/openapi.json"}
+    },
+    {
+      "id": "fund-momentum.funds.signals",
+      "name": "Get a fund's investor signals",
+      "summary": "GP thesis, bullish and contrarian signals, founder dos and don'ts, deployment status and source URLs for one fund.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/_api/v1/funds/signals",
+      "params": {
+        "slug": {"in": "query", "type": "string", "description": "Fund slug exactly as a search returned it; never built from the fund's name.", "required": true, "example": "calm-storm-ventures-fund-ii"}
+      },
+      "notes": ["Pro plan, or EUR 0.10 a call on agent credits; without either the answer is a 402 payment challenge. A fund without signals returns not_found before any charge."],
+      "docs_url": "https://fundmomentum.vc/mcp/developers",
+      "verified": {"docs": "https://fundmomentum.vc/openapi.json"}
+    },
+    {
+      "id": "fund-momentum.funds.gps",
+      "name": "Get a fund's General Partner profiles",
+      "summary": "The General Partners of one fund and what each personally focuses on.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/_api/v1/funds/gps",
+      "params": {
+        "slug": {"in": "query", "type": "string", "description": "Fund slug exactly as a search returned it; never built from the fund's name.", "required": true, "example": "calm-storm-ventures-fund-ii"},
+        "gp_name": {"in": "query", "type": "string", "description": "Only this GP."}
+      },
+      "notes": ["Pro plan, or EUR 0.10 a call on agent credits; without either the answer is a 402 payment challenge. A fund with no GP data returns not_found before any charge."],
+      "docs_url": "https://fundmomentum.vc/mcp/developers",
+      "verified": {"docs": "https://fundmomentum.vc/openapi.json"}
+    },
+    {
+      "id": "fund-momentum.match",
+      "name": "Match a startup to VC funds",
+      "summary": "The top 10 funds for a startup described in plain language, each with slug, reason and score.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/_api/v1/match",
+      "params": {
+        "description": {"in": "body", "type": "string", "required": true, "description": "Startup description, up to 500 characters.", "example": "climate hardware, pre-seed, Europe"},
+        "country": {"in": "body", "type": "string", "description": "Country spelled out in full."},
+        "stage": {"in": "body", "type": "string", "description": "Funding stage.", "enum": ["growth", "late_stage", "pre_seed", "seed", "series_a", "series_b", "series_c"]},
+        "region": {"in": "body", "type": "string", "description": "Soft boost; never excludes a fund.", "enum": ["DACH", "EU", "Nordics", "UK", "US"]}
+      },
+      "notes": ["A read over POST: it ranks funds and saves nothing.", "Pro plan, or EUR 0.25 a call on agent credits. Takes 3 to 10 seconds; allow for it before retrying."],
+      "docs_url": "https://fundmomentum.vc/mcp/developers",
+      "verified": {"docs": "https://fundmomentum.vc/openapi.json"}
+    },
+    {
+      "id": "fund-momentum.lps.coverage",
+      "name": "Count covered limited partners",
+      "summary": "How many LPs the dataset holds for a country and LP type: counts only, no names.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/_api/v1/lps/coverage",
+      "params": {
+        "country": {"in": "query", "type": "string", "description": "Country spelled out in full.", "example": "Germany"},
+        "lp_type": {"in": "query", "type": "string", "description": "LP type, one of the values fund-momentum.enums lists."}
+      },
+      "notes": ["Free on every tier and keyless; counts under 5 show as <5."],
+      "docs_url": "https://fundmomentum.vc/mcp/developers",
+      "verified": {"docs": "https://fundmomentum.vc/openapi.json"}
+    },
+    {
+      "id": "fund-momentum.lps.search",
+      "name": "Search limited partners",
+      "summary": "LP records: name, slug, type, HQ, geographic focus, website and emerging-manager backing.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/_api/v1/lps",
+      "params": {
+        "country": {"in": "query", "type": "string", "description": "Country spelled out in full.", "example": "Germany"},
+        "lp_type": {"in": "query", "type": "string", "description": "LP type, one of the values fund-momentum.enums lists."},
+        "backs_emerging_managers": {"in": "query", "type": "boolean", "description": "true: only LPs that have backed an emerging manager."},
+        "limit": {"in": "query", "type": "integer", "description": "1 to 25; above 25 is rejected. Default 10."}
+      },
+      "notes": [
+        "One profile pull per LP row (Free 20 a month, Starter 200, Pro unlimited up to 500 rows per rolling 24 hours); EUR 0.01 per row on agent credits. When the allowance runs short the page is cut (truncated_reason pull_quota); at zero, 429 pull_quota_exceeded."
+      ],
+      "docs_url": "https://fundmomentum.vc/mcp/developers",
+      "verified": {"docs": "https://fundmomentum.vc/openapi.json"}
+    },
+    {
+      "id": "fund-momentum.changes",
+      "name": "List funds changed since a time",
+      "summary": "Funds created, with updated signals, or with a new close since a timestamp, for cheap polling.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/_api/v1/changes",
+      "params": {
+        "since": {"in": "query", "type": "string", "description": "ISO 8601 timestamp or Unix epoch in milliseconds. Omit for the last 7 days."},
+        "change_type": {"in": "query", "type": "array", "description": "One or more of created, signal_updated, close_updated. For what closed, use close_updated."},
+        "limit": {"in": "query", "type": "integer", "description": "1 to 200. Default 50."},
+        "if_none_match": {"in": "query", "type": "string", "description": "The etag of the previous answer for the same since and filter."}
+      },
+      "notes": [
+        "To poll, send back next_since and etag from the previous answer. An unchanged window answers 200 with unchanged: true (never 304) and is free, as is an empty poll.",
+        "Keyless calls reach back at most 7 days, a Free key 30; a shortened window is reported as since_floor_applied."
+      ],
+      "job": "company.funds.changes",
+      "docs_url": "https://fundmomentum.vc/mcp/developers",
+      "verified": {"docs": "https://fundmomentum.vc/openapi.json"}
+    },
+    {
+      "id": "fund-momentum.enums",
+      "name": "List accepted filter values",
+      "summary": "The accepted values for stage, industry and lp_type.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/_api/v1/enums",
+      "params": {},
+      "notes": ["Free and unmetered, no key needed."],
+      "docs_url": "https://fundmomentum.vc/mcp/developers",
+      "verified": {"docs": "https://fundmomentum.vc/openapi.json"}
+    },
+    {
+      "id": "fund-momentum.usage",
+      "name": "Get your plan usage",
+      "summary": "Tier, calls or credits left, profile pulls used and when they reset.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/_api/v1/usage",
+      "params": {},
+      "notes": ["Free; never charges."],
+      "docs_url": "https://fundmomentum.vc/mcp/developers",
+      "verified": {"docs": "https://fundmomentum.vc/openapi.json"}
+    },
+    {
+      "id": "fund-momentum.search",
+      "name": "Search fund, LP and post pages",
+      "summary": "Fund profiles, LP profiles and Fund Momentum posts matching a question, as Markdown excerpts ranked by relevance.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/_api/search",
+      "params": {
+        "q": {"in": "query", "type": "string", "description": "The question or keywords; natural language works.", "required": true, "example": "climate fintech seed fund germany"},
+        "limit": {"in": "query", "type": "integer", "description": "Results to return. Default 10, max 25."}
+      },
+      "notes": ["Returns Markdown excerpts with a relevance score (best hit 1.000), not JSON fund rows: use fund-momentum.funds.search for structured fields."],
+      "docs_url": "https://fundmomentum.vc/llms.txt",
+      "verified": {"docs": "https://fundmomentum.vc/llms.txt"}
+    }
+  ]
+}

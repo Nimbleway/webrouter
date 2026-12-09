@@ -1,0 +1,239 @@
+{
+  "vendor": "everyinfra",
+  "name": "EveryInfra",
+  "category": "social",
+  "summary": "One prepaid key for 816 data actions on 114 social, review, e-commerce, jobs and travel platforms, plus 17 web search tools.",
+  "docs_url": "https://everyinfra.com/docs",
+  "pricing_url": "https://everyinfra.com/en/pricing.md",
+  "base_url": "https://api.everyinfra.com",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "EVERYINFRA_API_KEY"
+        ],
+        "description": "An EveryInfra API key, created in the console after signing up at everyinfra.com; calls draw on a prepaid USD balance."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Authorization",
+        "value": "Bearer {api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Prepaid USD balance; only successful calls with data are charged. Top-ups start at USD 10.",
+    "Errors are {error: {code, message, request_id}}; 429 rate_limited and 503 timeout are not charged: lower limit or switch to async rather than retrying the same payload.",
+    "CAPTCHA solving, SMS numbers, email sending, proxies and the chat-completions API are left out."
+  ],
+  "sources": [
+    "https://everyinfra.com/docs.md",
+    "https://everyinfra.com/llms.txt",
+    "https://everyinfra.com/agents.md",
+    "https://everyinfra.com/openapi.json"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "everyinfra.social.catalog",
+      "name": "List platforms and actions",
+      "summary": "Every platform/action the data endpoint supports, with required params and price; one platform in full detail.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/social/catalog",
+      "params": {
+        "compact": {
+          "in": "query",
+          "type": "string",
+          "description": "Set to 1 for the minimal view (about 260 KB instead of 2 MB).",
+          "example": "1"
+        },
+        "platform": {
+          "in": "query",
+          "type": "string",
+          "description": "Only this platform, in full detail: optional params, allowed values and returned fields.",
+          "example": "trustpilot"
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Set to meanings to append the shared field glossary."
+        }
+      },
+      "notes": [
+        "No key needed. Call it before social.run: the full catalog is about 2 MB, so pass compact=1 or a platform."
+      ],
+      "job": "datasets.list",
+      "credentials": [],
+      "docs_url": "https://everyinfra.com/openapi.json",
+      "verified": {
+        "docs": "https://everyinfra.com/llms.txt"
+      }
+    },
+    {
+      "id": "everyinfra.social.run",
+      "name": "Fetch platform data",
+      "summary": "One platform/action call (search, profile, posts, reviews, products, jobs...) across 114 social, review, e-commerce, jobs and travel sites.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/social",
+      "params": {
+        "platform": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Platform id from the catalog.",
+          "example": "xiaohongshu"
+        },
+        "action": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Action id for that platform, from the catalog.",
+          "example": "search"
+        },
+        "params": {
+          "in": "body",
+          "type": "object",
+          "description": "The action's params, named as the catalog lists them for that platform/action.",
+          "example": {
+            "keyword": "AI tools",
+            "limit": 20
+          }
+        },
+        "mode": {
+          "in": "body",
+          "type": "string",
+          "description": "sync (default) waits up to about 85 s; async answers 202 with a job_id to poll with jobs.get.",
+          "enum": [
+            "sync",
+            "async"
+          ]
+        }
+      },
+      "notes": [
+        "Starts a billed call: priced per platform/action (from USD 0.000556 a call); multi-target params bill per target. Failed calls and empty results are not charged.",
+        "A read over POST. Read the catalog (social.catalog with platform=<id>) first: it names each action's required params, allowed values and price; an unknown param is rejected with did_you_mean and allowed.",
+        "limit is items per call, not pages; page with page_token where the action supports it. Some actions always run async and return a job_id."
+      ],
+      "job": "social.search",
+      "docs_url": "https://everyinfra.com/openapi.json",
+      "verified": {
+        "docs": "https://everyinfra.com/openapi.json"
+      }
+    },
+    {
+      "id": "everyinfra.search.tools",
+      "name": "List search tools",
+      "summary": "The search tools, what each is good at, its params and price.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/search/tools",
+      "notes": [
+        "No key needed."
+      ],
+      "credentials": [],
+      "docs_url": "https://everyinfra.com/openapi.json",
+      "verified": {
+        "docs": "https://everyinfra.com/openapi.json"
+      }
+    },
+    {
+      "id": "everyinfra.search",
+      "name": "Search the web",
+      "summary": "Web, news, scholar, places, shopping, media, forum, semantic or cross-checked search, or reading, mapping and crawling a site.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/search",
+      "params": {
+        "tool": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The retrieval mechanism: web, news, scholar, places, shopping, media, lens, suggest, semantic, deep, similar, forum, crosscheck, read, map, crawl or harvest.",
+          "example": "web",
+          "enum": [
+            "crawl",
+            "crosscheck",
+            "deep",
+            "forum",
+            "harvest",
+            "lens",
+            "map",
+            "media",
+            "news",
+            "places",
+            "read",
+            "scholar",
+            "semantic",
+            "shopping",
+            "similar",
+            "suggest",
+            "web"
+          ]
+        },
+        "params": {
+          "in": "body",
+          "type": "object",
+          "description": "The tool's params, e.g. {\"q\": \"...\", \"num\": 10}; search.tools lists each tool's params.",
+          "example": {
+            "q": "vector databases",
+            "num": 10
+          }
+        }
+      },
+      "notes": [
+        "Starts a billed call: most tools cost USD 0.000694 a call; crosscheck USD 0.002778, billed per mechanism that ran.",
+        "A read over POST. A param the tool does not take is rejected with 422, never ignored.",
+        "harvest is long-running (seconds to minutes)."
+      ],
+      "job": "web.search",
+      "docs_url": "https://everyinfra.com/openapi.json",
+      "verified": {
+        "docs": "https://everyinfra.com/openapi.json"
+      }
+    },
+    {
+      "id": "everyinfra.jobs.get",
+      "name": "Get an async job",
+      "summary": "An async job's status and, once succeeded, its rows.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/jobs/{job_id}",
+      "params": {
+        "job_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The job_id from an async call."
+        }
+      },
+      "notes": [
+        "Poll until status is succeeded (rows in results) or failed. Polling is free. On submit_unknown do not resubmit: follow next_action."
+      ],
+      "job": "jobs.result",
+      "docs_url": "https://everyinfra.com/openapi.json",
+      "verified": {
+        "docs": "https://everyinfra.com/openapi.json"
+      }
+    },
+    {
+      "id": "everyinfra.account.get",
+      "name": "Get account balance and usage",
+      "summary": "Balance in USD, discount tier, per-minute rate limit and the last 24 hours of usage.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/account",
+      "notes": [
+        "Free and not counted against the rate limit."
+      ],
+      "job": "account.usage",
+      "docs_url": "https://everyinfra.com/openapi.json",
+      "verified": {
+        "docs": "https://everyinfra.com/openapi.json"
+      }
+    }
+  ]
+}
