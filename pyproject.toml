@@ -191,7 +191,7 @@ path = "src/web_router/_version.py"
 packages = ["src/web_router"]
 
 [tool.hatch.build.targets.sdist]
-include = ["src/web_router", "tests", "scripts", "contracts", "README.md", "CHANGELOG.md", "VENDORS.md", "server.json"]
+include = ["src/web_router", "tests", "scripts", "contracts", "README.md", "CHANGELOG.md", "VENDORS.md", "server.json", "/plugin.json", "/mcp.json", "/skills"]
 
 [tool.uv]
 managed = true
