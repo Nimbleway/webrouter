@@ -51,6 +51,21 @@ def test_a_refused_limit_that_is_not_a_number_is_named_by_type_never_repeated() 
     assert "type str" in refused.value.reason and "1 or more" in refused.value.reason
 
 
+class _PastedRepr(int):
+    """A whole number whose ``repr`` is the made-up secret, as a subclass is free to make it."""
+
+    def __repr__(self) -> str:
+        return _PASTED
+
+
+def test_a_refused_number_of_a_subclass_is_named_by_type_not_by_its_own_repr() -> None:
+    with WebRouter() as router, pytest.raises(InvalidParameterError) as refused:
+        router.find_data_api_endpoints(_QUERY, limit=_PastedRepr(0))
+
+    assert refused.value.field == "limit"
+    assert _PASTED not in str(refused.value) and _PASTED not in refused.value.reason
+
+
 def test_a_count_still_caps_the_matches_best_first(every_match: list[str]) -> None:
     with WebRouter() as router:
         assert [endpoint.id for endpoint in router.find_data_api_endpoints(_QUERY, limit=1)] == every_match[:1]
