@@ -3374,6 +3374,1829 @@
       "verified": {
         "docs": "https://api.strale.io/openapi.json"
       }
+    },
+    {
+      "id": "strale.email_deliverability_check",
+      "name": "Score a domain's email deliverability",
+      "summary": "A 0-100 deliverability score for a domain from SPF, DKIM, DMARC, mail servers and blocklist status.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "email-deliverability-check",
+          "enum": [
+            "email-deliverability-check"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: domain.",
+          "example": {
+            "domain": "example.com"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 5
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 5 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do."
+      ],
+      "job": "domain.blacklists",
+      "docs_url": "https://strale.io/tools/email-deliverability-check",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.phone_validate",
+      "name": "Validate a phone number",
+      "summary": "A phone number's E.164 form, country and possible line type from numbering-plan rules.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "phone-validate",
+          "enum": [
+            "phone-validate"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: phone_number; optional country_code hint.",
+          "example": {
+            "phone_number": "+46701740605"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 2
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 2 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do.",
+        "Numbering-plan checks only: it does not confirm the number is in service."
+      ],
+      "job": "phone.validate",
+      "docs_url": "https://strale.io/tools/phone-validate",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.phone_type_detect",
+      "name": "Detect a phone number's line type",
+      "summary": "A phone number's likely line type and SMS capability from numbering-plan data.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "phone-type-detect",
+          "enum": [
+            "phone-type-detect"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: phone_number; optional country_code hint.",
+          "example": {
+            "phone_number": "+46701740605"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 2
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 2 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do.",
+        "Inferred from the numbering plan, not from the network."
+      ],
+      "job": "phone.carrier",
+      "docs_url": "https://strale.io/tools/phone-type-detect",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.address_validate",
+      "name": "Validate a postal address",
+      "summary": "A postal address matched to map records: a standardised form, components, coordinates and confidence.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "address-validate",
+          "enum": [
+            "address-validate"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: address (free text); optional country_code hint.",
+          "example": {
+            "address": "10 Downing Street, London, UK"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 3
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 3 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do.",
+        "About one call a second, shared with strale.address_geocode; extra calls queue."
+      ],
+      "job": "address.verify",
+      "docs_url": "https://strale.io/tools/address-validate",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.address_geocode",
+      "name": "Geocode an address",
+      "summary": "Latitude, longitude, components and bounding box for an address or place, from OpenStreetMap.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "address-geocode",
+          "enum": [
+            "address-geocode"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: address (an address or place name).",
+          "example": {
+            "address": "Eiffel Tower, Paris"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 2
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 2 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do.",
+        "About one call a second, shared with strale.address_validate; extra calls queue."
+      ],
+      "job": "geo.geocode",
+      "docs_url": "https://strale.io/tools/address-geocode",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.postal_code_lookup",
+      "name": "Look up a postal code",
+      "summary": "City, region and approximate coordinates for a postal or ZIP code in about 60 countries.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "postal-code-lookup",
+          "enum": [
+            "postal-code-lookup"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: postal_code; optional country_code (default US).",
+          "example": {
+            "postal_code": "10001",
+            "country_code": "US"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 2
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 2 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do."
+      ],
+      "job": "reference.geo",
+      "docs_url": "https://strale.io/tools/postal-code-lookup",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.nl_bag_address",
+      "name": "Look up a Dutch address in BAG",
+      "summary": "A Kadaster BAG record for a Dutch address: street, city, construction year, floor area, use and grid coordinates.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "nl-bag-address",
+          "enum": [
+            "nl-bag-address"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: postcode (1234AB) and huisnummer; optional huisletter and toevoeging.",
+          "example": {
+            "postcode": "1012JS",
+            "huisnummer": "1"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 5
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 5 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do."
+      ],
+      "job": "property.records.get",
+      "docs_url": "https://strale.io/tools/nl-bag-address",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.nl_energy_label",
+      "name": "Look up a Dutch energy label",
+      "summary": "A Dutch building's EP-Online energy label: class, energy index, CO2, building details and validity.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "nl-energy-label",
+          "enum": [
+            "nl-energy-label"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: postcode with huisnummer, or bag_id.",
+          "example": {
+            "postcode": "1012JS",
+            "huisnummer": "1"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 5
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 5 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do.",
+        "Not every building has a label."
+      ],
+      "job": "property.records.get",
+      "docs_url": "https://strale.io/tools/nl-energy-label",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.nl_housing_price_index",
+      "name": "Get the Dutch house price index",
+      "summary": "The national Dutch house price index (2020 = 100) and average sale prices by month, with year-on-year change.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "nl-housing-price-index",
+          "enum": [
+            "nl-housing-price-index"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: all optional: months (1-60, default 12) and year.",
+          "example": {
+            "months": 12
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 3
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 3 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do.",
+        "National figures only."
+      ],
+      "job": "property.market",
+      "docs_url": "https://strale.io/tools/nl-housing-price-index",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.nl_housing_stats",
+      "name": "Get Dutch housing statistics by municipality",
+      "summary": "Average sale prices, homes sold and owner-occupied and rental stock for a Dutch municipality, over time.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "nl-housing-stats",
+          "enum": [
+            "nl-housing-stats"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: city or gm_code (e.g. GM0363).",
+          "example": {
+            "city": "Amsterdam"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 3
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 3 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do."
+      ],
+      "job": "property.market",
+      "docs_url": "https://strale.io/tools/nl-housing-stats",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.nl_woz_value",
+      "name": "Get average WOZ values by municipality",
+      "summary": "Average WOZ property values for a Dutch municipality, with year-on-year trends.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "nl-woz-value",
+          "enum": [
+            "nl-woz-value"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: city or gm_code (e.g. GM0363).",
+          "example": {
+            "city": "Amsterdam"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 3
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 3 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do.",
+        "Municipality averages, not individual property values."
+      ],
+      "job": "property.valuation",
+      "docs_url": "https://strale.io/tools/nl-woz-value",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.places_search",
+      "name": "Find places near a point",
+      "summary": "Businesses and places around a coordinate from Overture Maps open data: category, address, coordinates and licence.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "places-search",
+          "enum": [
+            "places-search"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: latitude and longitude; optional query, category, radius_m (10-5000, default 1000) and limit (1-50, default 20).",
+          "example": {
+            "latitude": 59.3326,
+            "longitude": 18.0649,
+            "radius_m": 1000,
+            "query": "cafe",
+            "limit": 10
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 5
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 5 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do.",
+        "Geocode an address first: this takes coordinates only."
+      ],
+      "job": "places.search",
+      "docs_url": "https://strale.io/tools/places-search",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.timezone_lookup",
+      "name": "Look up a time zone",
+      "summary": "The IANA zone, current UTC offset, daylight saving status and local time for a country, city or coordinates.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "timezone-lookup",
+          "enum": [
+            "timezone-lookup"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: query (a country code, city name or coordinates).",
+          "example": {
+            "query": "SE"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 2
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 2 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do.",
+        "City lookup covers about 100 major cities; a multi-zone country returns its primary zone."
+      ],
+      "job": "reference.timezone",
+      "docs_url": "https://strale.io/tools/timezone-lookup",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.iso_country_lookup",
+      "name": "Look up a country",
+      "summary": "A country's ISO codes, region, capital, currency and EU, Schengen and euro membership.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "iso-country-lookup",
+          "enum": [
+            "iso-country-lookup"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: query (a name, alpha-2, alpha-3 or numeric code).",
+          "example": {
+            "query": "Finland"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 2
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 2 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do."
+      ],
+      "job": "reference.geo",
+      "docs_url": "https://strale.io/tools/iso-country-lookup",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.port_lookup",
+      "name": "Look up a port",
+      "summary": "Coordinates, country and time zone for a port by name or UN/LOCODE.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "port-lookup",
+          "enum": [
+            "port-lookup"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: query (a port name or UN/LOCODE).",
+          "example": {
+            "query": "NLRTM"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 5
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 5 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do."
+      ],
+      "job": "reference.geo",
+      "docs_url": "https://strale.io/tools/port-lookup",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.weather_lookup",
+      "name": "Get the weather and a 7-day forecast",
+      "summary": "Current weather and a 7-day forecast for a city or coordinates, from Open-Meteo.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "weather-lookup",
+          "enum": [
+            "weather-lookup"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: city, or latitude and longitude.",
+          "example": {
+            "city": "Stockholm"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 5
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 5 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do."
+      ],
+      "job": "weather.forecast",
+      "docs_url": "https://strale.io/tools/weather-lookup",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.usgs_earthquake_search",
+      "name": "Search earthquakes",
+      "summary": "USGS earthquakes by magnitude, dates and distance from a point: magnitude, place, time, depth, tsunami flag and alert level.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "usgs-earthquake-search",
+          "enum": [
+            "usgs-earthquake-search"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: all optional: min_magnitude (default 4.5), max_magnitude, start_time (default 30 days ago), end_time, latitude with longitude and max_radius_km (default 500), order (time or magnitude) and limit (1-100, default 20).",
+          "example": {
+            "min_magnitude": 5,
+            "start_time": "2026-10-01",
+            "end_time": "2026-10-31",
+            "limit": 5
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 2
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 2 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do."
+      ],
+      "job": "alerts.disaster.search",
+      "docs_url": "https://strale.io/tools/usgs-earthquake-search",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.holiday_calendar",
+      "name": "List a country's public holidays",
+      "summary": "Public holidays for a country and year: dates, names, types and regions.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "holiday-calendar",
+          "enum": [
+            "holiday-calendar"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: country_code; optional year (default the current year).",
+          "example": {
+            "country_code": "SE",
+            "year": 2026
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 2
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 2 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do.",
+        "Some countries are not covered."
+      ],
+      "job": "reference.geo",
+      "docs_url": "https://strale.io/tools/holiday-calendar",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.public_holiday_lookup",
+      "name": "Look up public holidays and the next one",
+      "summary": "Public holidays for a country and year, with the next upcoming holiday.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "public-holiday-lookup",
+          "enum": [
+            "public-holiday-lookup"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: country_code; optional year.",
+          "example": {
+            "country_code": "SE",
+            "year": 2027
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 3
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 3 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do.",
+        "National holidays only; regional and bank holidays may be missing."
+      ],
+      "job": "reference.geo",
+      "docs_url": "https://strale.io/tools/public-holiday-lookup",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.business_day_check",
+      "name": "Check whether a date is a business day",
+      "summary": "Whether a date is a working day in a country, counting weekends and public holidays, and the next one if not.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "business-day-check",
+          "enum": [
+            "business-day-check"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: date (YYYY-MM-DD) and country_code.",
+          "example": {
+            "date": "2026-12-25",
+            "country_code": "SE"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 2
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 2 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do."
+      ],
+      "job": "reference.geo",
+      "docs_url": "https://strale.io/tools/business-day-check",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.financial_year_dates",
+      "name": "Look up a country's financial-year dates",
+      "summary": "Reference financial-year dates, tax filing deadlines and VAT filing frequency for a country.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "financial-year-dates",
+          "enum": [
+            "financial-year-dates"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: country_code.",
+          "example": {
+            "country_code": "SE"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 2
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 2 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do."
+      ],
+      "job": "reference.codes",
+      "docs_url": "https://strale.io/tools/financial-year-dates",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.country_tax_rates",
+      "name": "Look up a country's tax rates",
+      "summary": "Reference corporate, VAT and personal income tax rates for a country.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "country-tax-rates",
+          "enum": [
+            "country-tax-rates"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: country_code.",
+          "example": {
+            "country_code": "SE"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 2
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 2 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do.",
+        "Reference rates that may lag the latest budget: verify before filing."
+      ],
+      "job": "reference.codes",
+      "docs_url": "https://strale.io/tools/country-tax-rates",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.vat_rate_lookup",
+      "name": "Look up EU VAT rates",
+      "summary": "Standard, reduced and zero VAT rates in an EU or EEA country, and the rate for one category.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "vat-rate-lookup",
+          "enum": [
+            "vat-rate-lookup"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: country_code; optional category (standard, food, books, medicine, transport or digital).",
+          "example": {
+            "country_code": "SE",
+            "category": "books"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 3
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 3 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do.",
+        "From a hand-kept reference table: recent rate changes may be missing."
+      ],
+      "job": "reference.codes",
+      "docs_url": "https://strale.io/tools/vat-rate-lookup",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.employment_cost_estimate",
+      "name": "Estimate employer cost for a salary",
+      "summary": "Total employer cost and net salary for a gross salary in 20+ countries: social contributions, pension and income tax.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "employment-cost-estimate",
+          "enum": [
+            "employment-cost-estimate"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: gross_salary and country_code; optional currency.",
+          "example": {
+            "gross_salary": 600000,
+            "country_code": "SE",
+            "currency": "SEK"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 3
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 3 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do.",
+        "A rule-based estimate from reference rates, not payroll advice."
+      ],
+      "job": "jobs.salaries",
+      "docs_url": "https://strale.io/tools/employment-cost-estimate",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.work_permit_requirements",
+      "name": "Check work permit rules",
+      "summary": "Whether a national of one country needs a work permit in another, covering EU free movement, Schengen and Nordic rules.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "work-permit-requirements",
+          "enum": [
+            "work-permit-requirements"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: nationality and destination (country codes); optional purpose.",
+          "example": {
+            "nationality": "IN",
+            "destination": "SE"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 2
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 2 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do.",
+        "Rule-based guidance from a reference table: confirm with the immigration authority."
+      ],
+      "job": "reference.codes",
+      "docs_url": "https://strale.io/tools/work-permit-requirements",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.data_protection_authority_lookup",
+      "name": "Find a country's data protection authority",
+      "summary": "The data protection authority of an EU or EEA country: name, website, complaint route and contacts.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "data-protection-authority-lookup",
+          "enum": [
+            "data-protection-authority-lookup"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: country_code (EU/EEA).",
+          "example": {
+            "country_code": "SE"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 5
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 5 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do."
+      ],
+      "job": "reference.agencies",
+      "docs_url": "https://strale.io/tools/data-protection-authority-lookup",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.country_economic_indicators",
+      "name": "Get a country's economic indicators",
+      "summary": "GDP, growth, inflation, unemployment and population for a country from the World Bank.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "country-economic-indicators",
+          "enum": [
+            "country-economic-indicators"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: country_code (ISO 2 or 3 letters); optional year and indicators (gdp_usd, gdp_growth_percent, gdp_per_capita_usd, inflation_percent, unemployment_percent, population, gni_per_capita_usd, exports_percent_gdp, imports_percent_gdp, fdi_inflow_percent_gdp).",
+          "example": {
+            "country_code": "SE"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 8
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 8 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do.",
+        "Indicators can come from different years."
+      ],
+      "job": "economics.series",
+      "docs_url": "https://strale.io/tools/country-economic-indicators",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.country_trade_data",
+      "name": "Get a country's trade figures",
+      "summary": "A country's trade totals from the World Bank, with product and partner breakdowns.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "country-trade-data",
+          "enum": [
+            "country-trade-data"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: country_code; optional year.",
+          "example": {
+            "country_code": "SE"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 20
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 20 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do.",
+        "Product and partner breakdowns, and totals the World Bank lacks, are fixed 2023 estimates."
+      ],
+      "job": "trade.flows",
+      "docs_url": "https://strale.io/tools/country-trade-data",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.nordic_statistics",
+      "name": "Read a Nordic statistics table",
+      "summary": "A curated table from Statistics Sweden, Statistics Norway or Statistics Finland, filtered by dimension.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "nordic-statistics",
+          "enum": [
+            "nordic-statistics"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: office (SCB, SSB or STATFIN), table (an id from Strale's curated list), filters (dimension to value or list of values); optional since_period and until_period (YYYY, YYYY-MM or YYYY-Qn).",
+          "example": {
+            "office": "SSB",
+            "table": "07459",
+            "filters": {
+              "Region": "0",
+              "ContentsCode": "Personer1",
+              "Tid": "2024"
+            }
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 3
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 3 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do.",
+        "Only the curated tables are accepted; there is no table search."
+      ],
+      "job": "economics.series",
+      "docs_url": "https://strale.io/tools/nordic-statistics",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.customs_duty_lookup",
+      "name": "Look up EU customs duty",
+      "summary": "The EU duty rate, preferential rates and anti-dumping status for an HS code and origin country.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "customs-duty-lookup",
+          "enum": [
+            "customs-duty-lookup"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: hs_code (6, 8 or 10 digits) and origin_country (ISO alpha-2); optional destination_country (an EU member state, or EU).",
+          "example": {
+            "hs_code": "8471.30",
+            "origin_country": "CN",
+            "destination_country": "SE"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 20
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 20 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do.",
+        "Strale tags this capability AI-generated: an AI step takes part in producing the answer."
+      ],
+      "job": "trade.flows",
+      "docs_url": "https://strale.io/tools/customs-duty-lookup",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.dangerous_goods_classify",
+      "name": "Look up dangerous-goods data",
+      "summary": "Hazard class, packing group and labels for a substance by UN number or name.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "dangerous-goods-classify",
+          "enum": [
+            "dangerous-goods-classify"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: substance (a UN number or substance name).",
+          "example": {
+            "substance": "UN1203"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 2
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 2 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do.",
+        "Reference guidance, not a certified classification."
+      ],
+      "job": "reference.codes",
+      "docs_url": "https://strale.io/tools/dangerous-goods-classify",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.incoterms_explain",
+      "name": "Look up an Incoterms 2020 rule",
+      "summary": "What seller and buyer each do under an Incoterms 2020 rule, where risk and cost pass, and when to use it.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "incoterms-explain",
+          "enum": [
+            "incoterms-explain"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: incoterm (e.g. EXW, FOB, CIF, DDP).",
+          "example": {
+            "incoterm": "FOB"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 3
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 3 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do."
+      ],
+      "job": "reference.text",
+      "docs_url": "https://strale.io/tools/incoterms-explain",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.shipping_cost_estimate",
+      "name": "Estimate a parcel's shipping cost",
+      "summary": "Estimated PostNord, DHL and UPS prices by origin, destination, weight and service level.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "shipping-cost-estimate",
+          "enum": [
+            "shipping-cost-estimate"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: origin_country, destination_country and weight_kg; optional service.",
+          "example": {
+            "origin_country": "SE",
+            "destination_country": "DE",
+            "weight_kg": 2
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 15
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 15 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do.",
+        "Estimates from general carrier pricing, not account rates."
+      ],
+      "job": "shipping.rates",
+      "docs_url": "https://strale.io/tools/shipping-cost-estimate",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.container_track",
+      "name": "Track a shipping container",
+      "summary": "The carrier behind a container number, with tracking status where it can be read and tracking links.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "container-track",
+          "enum": [
+            "container-track"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: container_number; optional carrier.",
+          "example": {
+            "container_number": "MSCU1234567"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 5
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 5 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do.",
+        "Strale tags this capability AI-generated: an AI step takes part in producing the answer.",
+        "Live status is read from the MSC, CMA CGM and Hapag-Lloyd sites only; other carriers return links."
+      ],
+      "job": "shipping.tracking",
+      "docs_url": "https://strale.io/tools/container-track",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.marketplace_fee_calculate",
+      "name": "Calculate marketplace seller fees",
+      "summary": "Seller fees, net revenue and the fee breakdown on Amazon, eBay, Etsy or Shopify for a sale price.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "marketplace-fee-calculate",
+          "enum": [
+            "marketplace-fee-calculate"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: marketplace (amazon, ebay, etsy or shopify) and sale_price; optional category.",
+          "example": {
+            "marketplace": "amazon",
+            "sale_price": 100,
+            "category": "electronics"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 5
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 5 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do.",
+        "Reference fee tables: actual fees depend on seller tier."
+      ],
+      "job": "reference.codes",
+      "docs_url": "https://strale.io/tools/marketplace-fee-calculate",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.exchange_rate",
+      "name": "Get an exchange rate",
+      "summary": "The current rate between two currencies from the European Central Bank, with the inverse and the date.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "exchange-rate",
+          "enum": [
+            "exchange-rate"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: from and to (ISO 4217 codes).",
+          "example": {
+            "from": "USD",
+            "to": "EUR"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 2
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 2 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do.",
+        "Daily reference rates, published once per working day."
+      ],
+      "job": "market.fx",
+      "docs_url": "https://strale.io/tools/exchange-rate",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.currency_convert",
+      "name": "Convert an amount between currencies",
+      "summary": "An amount converted at European Central Bank reference rates, with the rate used.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "currency-convert",
+          "enum": [
+            "currency-convert"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: amount, from and to (ISO 4217 codes).",
+          "example": {
+            "amount": 100,
+            "from": "USD",
+            "to": "EUR"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 2
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 2 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do.",
+        "Daily reference rates, published once per working day."
+      ],
+      "job": "market.fx",
+      "docs_url": "https://strale.io/tools/currency-convert",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.forex_history",
+      "name": "Get exchange rate history",
+      "summary": "Daily rates between two currencies over a period, with average, low, high and change.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "forex-history",
+          "enum": [
+            "forex-history"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: from and to (currency codes); optional start_date and end_date.",
+          "example": {
+            "from": "USD",
+            "to": "EUR",
+            "start_date": "2026-01-01",
+            "end_date": "2026-06-30"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 5
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 5 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do.",
+        "Daily rates only, no intraday data."
+      ],
+      "job": "market.fx",
+      "docs_url": "https://strale.io/tools/forex-history",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.stock_quote",
+      "name": "Get a stock quote",
+      "summary": "A ticker's latest reported price, change, volume and market status.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "stock-quote",
+          "enum": [
+            "stock-quote"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: symbol (e.g. AAPL or VOLV-B.ST).",
+          "example": {
+            "symbol": "AAPL"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 5
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 5 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do.",
+        "Quotes can be 15-20 minutes delayed."
+      ],
+      "job": "market.quote",
+      "docs_url": "https://strale.io/tools/stock-quote",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.ticker_lookup",
+      "name": "Find a company's stock ticker",
+      "summary": "Ticker symbol, exchange and security type for a company name.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "ticker-lookup",
+          "enum": [
+            "ticker-lookup"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: query (a company name).",
+          "example": {
+            "query": "Spotify"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 5
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 5 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do."
+      ],
+      "job": "market.symbols",
+      "docs_url": "https://strale.io/tools/ticker-lookup",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
     }
   ]
 }
