@@ -38,8 +38,8 @@ def test_a_limit_that_is_not_a_count_is_refused_not_sliced(every_match: list[str
     assert repr(limit) in str(refused.value) and "1 or more" in str(refused.value)
 
 
-_PASTED = "sk-live-made-up-for-this-test-0000"
-"""Made up, in the shape of a key: what a caller could pass as ``limit`` by mistake."""
+_PASTED = "made-up-secret-for-this-test-0000"
+"""Made up: what a caller could pass as ``limit`` by mistake. No key prefix: the credential scan reads tests too."""
 
 
 @pytest.mark.parametrize("limit", [_PASTED, _PASTED.encode(), [_PASTED]], ids=["str", "bytes", "list"])
