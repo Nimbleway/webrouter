@@ -111,6 +111,19 @@ def test_preset_keys_go_only_to_their_own_hosts(
     assert TOKEN not in str(caught.value)
 
 
+def test_mixed_case_preset_key_is_still_bound_on_windows(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("web_router.routing.decider_http.os_name", "nt")
+    monkeypatch.setenv("TrustedRouter_Api_Key", TOKEN)
+    with pytest.raises(ConfigurationError, match=r"is sent only to api\.trustedrouter\.com"):
+        LLMDecider(preset="openrouter", api_key_env="TrustedRouter_Api_Key", model="m")
+
+
+def test_a_distinct_key_on_posix_can_still_name_a_custom_server(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("web_router.routing.decider_http.os_name", "posix")
+    monkeypatch.setenv("trustedrouter_api_key", TOKEN)
+    LLMDecider(base_url="https://proxy.example.com/v1", api_key_env="trustedrouter_api_key", model="m")
+
+
 @pytest.mark.parametrize(
     ("config", "message"),
     [

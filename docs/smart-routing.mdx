@@ -737,8 +737,9 @@ WebRouter reads the preset's key once when it builds the router. It uses the
 vendor's variable (`OPENAI_API_KEY`,
 `ANTHROPIC_API_KEY`, `DEEPSEEK_API_KEY`, `GROQ_API_KEY`,
 `OPENROUTER_API_KEY`, `TRUSTEDROUTER_API_KEY`, `TYPESAFE_API_KEY`, `GEMINI_API_KEY`)
-and sends the key only to that vendor's host. A missing key or a `base_url`
-on another host raises `ConfigurationError`.
+and sends the key only to that vendor's host. A missing required key or using
+a vendor's variable for a different host raises `ConfigurationError`.
+For a custom server, set `api_key_env` to its own variable.
 
 Each call sends the server the prompt -- for an extract, its URLs
 whole, query strings included -- the budget (except `gemini`, which sends
