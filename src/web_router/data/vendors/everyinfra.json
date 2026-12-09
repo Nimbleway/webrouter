@@ -32,7 +32,8 @@
     "https://everyinfra.com/docs.md",
     "https://everyinfra.com/llms.txt",
     "https://everyinfra.com/agents.md",
-    "https://everyinfra.com/openapi.json"
+    "https://everyinfra.com/openapi.json",
+    "https://api.everyinfra.com/api/v1/social/catalog"
   ],
   "curated": "2026-12-09",
   "endpoints": [
@@ -233,6 +234,237 @@
       "docs_url": "https://everyinfra.com/openapi.json",
       "verified": {
         "docs": "https://everyinfra.com/openapi.json"
+      }
+    },
+    {
+      "id": "everyinfra.twitter.search",
+      "name": "Search X posts",
+      "summary": "Public X (Twitter) posts matching a query, with engagement counts and author details.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/social",
+      "params": {
+        "platform": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Always twitter.",
+          "enum": [
+            "twitter"
+          ],
+          "example": "twitter"
+        },
+        "action": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Always search.",
+          "enum": [
+            "search"
+          ],
+          "example": "search"
+        },
+        "params": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "keyword (required): the search expression, X operators such as from: and since: allowed; sort: latest asks for newest first (X ranks by Top otherwise, and latest is not strictly by time); limit (default 20, max 200); page_token: next_page_token from the previous answer, for the next page (tokens last 24 h; each page is a call).",
+          "example": {
+            "keyword": "vector database",
+            "limit": 20
+          }
+        },
+        "mode": {
+          "in": "body",
+          "type": "string",
+          "description": "sync (default) waits up to about 85 s; async answers 202 with a job_id to poll with everyinfra.jobs.get.",
+          "enum": [
+            "sync",
+            "async"
+          ]
+        }
+      },
+      "notes": [
+        "Starts a billed call: USD 0.000792 a unit of 20 rows; empty results and failures are not charged.",
+        "A read over POST: the same /api/v1/social call as everyinfra.social.run, with platform and action fixed."
+      ],
+      "job": "social.search",
+      "docs_url": "https://everyinfra.com/openapi.json",
+      "verified": {
+        "docs": "https://api.everyinfra.com/api/v1/social/catalog?platform=twitter"
+      }
+    },
+    {
+      "id": "everyinfra.twitter.profile",
+      "name": "Get an X profile",
+      "summary": "One X (Twitter) account's profile, built from the author data on its recent posts.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/social",
+      "params": {
+        "platform": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Always twitter.",
+          "enum": [
+            "twitter"
+          ],
+          "example": "twitter"
+        },
+        "action": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Always profile.",
+          "enum": [
+            "profile"
+          ],
+          "example": "profile"
+        },
+        "params": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "username (required): the handle, with or without @, not a profile URL.",
+          "example": {
+            "username": "example"
+          }
+        },
+        "mode": {
+          "in": "body",
+          "type": "string",
+          "description": "sync (default) waits up to about 85 s; async answers 202 with a job_id to poll with everyinfra.jobs.get.",
+          "enum": [
+            "sync",
+            "async"
+          ]
+        }
+      },
+      "notes": [
+        "Starts a billed call: USD 0.000556 a call; empty results and failures are not charged.",
+        "A read over POST: the same /api/v1/social call as everyinfra.social.run, with platform and action fixed."
+      ],
+      "job": "social.profile",
+      "docs_url": "https://everyinfra.com/openapi.json",
+      "verified": {
+        "docs": "https://api.everyinfra.com/api/v1/social/catalog?platform=twitter"
+      }
+    },
+    {
+      "id": "everyinfra.twitter.user_posts",
+      "name": "List an X account's posts",
+      "summary": "An X (Twitter) account's recent posts with engagement counts.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/social",
+      "params": {
+        "platform": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Always twitter.",
+          "enum": [
+            "twitter"
+          ],
+          "example": "twitter"
+        },
+        "action": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Always user_posts.",
+          "enum": [
+            "user_posts"
+          ],
+          "example": "user_posts"
+        },
+        "params": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "username (required): the handle, with or without @; limit (default 20, max 200); page_token: next_page_token from the previous answer, for the next page (tokens last 24 h; each page is a call).",
+          "example": {
+            "username": "example",
+            "limit": 20
+          }
+        },
+        "mode": {
+          "in": "body",
+          "type": "string",
+          "description": "sync (default) waits up to about 85 s; async answers 202 with a job_id to poll with everyinfra.jobs.get.",
+          "enum": [
+            "sync",
+            "async"
+          ]
+        }
+      },
+      "notes": [
+        "Starts a billed call: USD 0.000556 a unit of 20 rows; empty results and failures are not charged.",
+        "A read over POST: the same /api/v1/social call as everyinfra.social.run, with platform and action fixed.",
+        "Replies may be missing from the timeline on some requests."
+      ],
+      "job": "social.posts",
+      "docs_url": "https://everyinfra.com/openapi.json",
+      "verified": {
+        "docs": "https://api.everyinfra.com/api/v1/social/catalog?platform=twitter"
+      }
+    },
+    {
+      "id": "everyinfra.twitter.replies",
+      "name": "List replies to an X post",
+      "summary": "Replies to one X (Twitter) post, up to 20 a page.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/social",
+      "params": {
+        "platform": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Always twitter.",
+          "enum": [
+            "twitter"
+          ],
+          "example": "twitter"
+        },
+        "action": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Always comments.",
+          "enum": [
+            "comments"
+          ],
+          "example": "comments"
+        },
+        "params": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "id (required): the numeric post id after /status/ in the URL, as a string, not the URL; limit (default 20, max 50); page_token: next_page_token from the previous answer, for the next page (tokens last 24 h; each page is a call).",
+          "example": {
+            "id": "1790000000000000000"
+          }
+        },
+        "mode": {
+          "in": "body",
+          "type": "string",
+          "description": "sync (default) waits up to about 85 s; async answers 202 with a job_id to poll with everyinfra.jobs.get.",
+          "enum": [
+            "sync",
+            "async"
+          ]
+        }
+      },
+      "notes": [
+        "Starts a billed call: USD 0.000556 a unit of 20 rows; empty results and failures are not charged.",
+        "A read over POST: the same /api/v1/social call as everyinfra.social.run, with platform and action fixed."
+      ],
+      "job": "social.comments",
+      "docs_url": "https://everyinfra.com/openapi.json",
+      "verified": {
+        "docs": "https://api.everyinfra.com/api/v1/social/catalog?platform=twitter"
       }
     }
   ]

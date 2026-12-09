@@ -620,6 +620,489 @@
       "verified": {
         "docs": "https://api.ploid.com/v1/openapi.json"
       }
+    },
+    {
+      "id": "ploid.companies.technographics",
+      "name": "Detect a website's technology stack",
+      "summary": "Technologies found on a domain's website and in its public DNS, each with an assessment and up to five pieces of evidence.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/technographics",
+      "params": {
+        "domain": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The website's domain; paths, ports, IP addresses and internal hosts are refused.",
+          "example": "example.com"
+        },
+        "freshness": {
+          "in": "body",
+          "type": "object",
+          "description": "{max_age_days: 0-365}: how old a stored scan may be and still be served (default 30); 0 asks for a new scan.",
+          "example": {
+            "max_age_days": 30
+          }
+        },
+        "idempotency_key": {
+          "in": "header",
+          "type": "string",
+          "description": "Optional; reusing the same key with the same request within 24 hours replays the first answer and bills once.",
+          "wire_name": "Idempotency-Key"
+        }
+      },
+      "notes": [
+        "A read over POST, billed: 1 ACU per result with at least one website page captured and one non-inferred website record, from a new scan or a stored one alike; DNS-only, blocked, failed and empty results are free.",
+        "Beta: tech_id may change. A new scan runs within 25 s; at most 2 at once and 200 an hour per workspace (429 scan_capacity_exceeded with Retry-After). Scale plan and custom agreements only (403 plan_upgrade_required otherwise); needs the people:search scope."
+      ],
+      "job": "company.technologies",
+      "docs_url": "https://ploid.com/documentation/api/technographics",
+      "verified": {
+        "docs": "https://ploid.com/documentation/api/technographics"
+      }
+    },
+    {
+      "id": "ploid.github.search",
+      "name": "Search GitHub accounts",
+      "summary": "GitHub accounts from Ploid's index by company, repository, commit and pull-request activity, language and profile flags.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/github/search",
+      "params": {
+        "query": {
+          "in": "body",
+          "type": "string",
+          "description": "Free text over login, company and repository names (up to 200 chars).",
+          "example": "vector database"
+        },
+        "login": {
+          "in": "body",
+          "type": "string",
+          "description": "Exact login, case-insensitive."
+        },
+        "login_prefix": {
+          "in": "body",
+          "type": "string",
+          "description": "Login starts with this text (2-100 chars)."
+        },
+        "type": {
+          "in": "body",
+          "type": "string",
+          "description": "Account type.",
+          "enum": [
+            "User",
+            "Organization",
+            "Bot",
+            "Mannequin"
+          ]
+        },
+        "company": {
+          "in": "body",
+          "type": "string",
+          "description": "Company on the profile; known aliases also match.",
+          "example": "Example Corp"
+        },
+        "repo": {
+          "in": "body",
+          "type": "string",
+          "description": "Worked on this repository, owner/name.",
+          "example": "example-org/example-repo"
+        },
+        "repo_owner": {
+          "in": "body",
+          "type": "string",
+          "description": "Worked on any repository this user or organization owns."
+        },
+        "hireable": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Profile marked hireable."
+        },
+        "has_email": {
+          "in": "body",
+          "type": "boolean",
+          "description": "A public email was ever listed; the address itself is never returned."
+        },
+        "site_admin": {
+          "in": "body",
+          "type": "boolean",
+          "description": "GitHub staff account."
+        },
+        "github_star": {
+          "in": "body",
+          "type": "boolean",
+          "description": "GitHub Star program member."
+        },
+        "min_commits": {
+          "in": "body",
+          "type": "integer",
+          "description": "At least this many commits pushed, 2011 through October 2025."
+        },
+        "min_merged_pull_requests": {
+          "in": "body",
+          "type": "integer",
+          "description": "At least this many authored pull requests merged, 2011 through October 2025."
+        },
+        "min_recent_pushes": {
+          "in": "body",
+          "type": "integer",
+          "description": "At least this many pushes in the 12 months before the index was built."
+        },
+        "active_since": {
+          "in": "body",
+          "type": "string",
+          "description": "Public activity on or after this date, YYYY-MM-DD."
+        },
+        "language": {
+          "in": "body",
+          "type": "string",
+          "description": "One of the account's ten most-used languages.",
+          "example": "Rust"
+        },
+        "include_automation": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Keep likely bot, CI and release accounts (default false; they are dropped unless login is given)."
+        },
+        "sort": {
+          "in": "body",
+          "type": "string",
+          "description": "relevance (default), or most commits, merged pull requests, recent pushes or latest activity first.",
+          "enum": [
+            "relevance",
+            "commits",
+            "merged_pull_requests",
+            "recent_activity",
+            "last_active"
+          ]
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Page size, 1-100 (default 25; at most 10 with include_profiles).",
+          "example": 25
+        },
+        "offset": {
+          "in": "body",
+          "type": "integer",
+          "description": "Results to skip, 0-999.",
+          "example": 0
+        },
+        "include_profiles": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Attach each account's live public GitHub profile; limits the page to 10."
+        },
+        "idempotency_key": {
+          "in": "header",
+          "type": "string",
+          "description": "Optional; reusing the same key with the same request within 24 hours replays the first answer and bills once.",
+          "wire_name": "Idempotency-Key"
+        }
+      },
+      "notes": [
+        "A read over POST, billed: 1 ACU per completed search plus 1 ACU per live profile attached; failed searches are free.",
+        "Every filter is ANDed; give at least one. Page with offset up to 1,000 results deep, following next_offset with the same limit. Emails and phone numbers are never returned. Needs the people:search scope."
+      ],
+      "job": "code.users.search",
+      "docs_url": "https://ploid.com/documentation/api/github",
+      "verified": {
+        "docs": "https://ploid.com/documentation/api/github"
+      }
+    },
+    {
+      "id": "ploid.github.people_search",
+      "name": "Search GitHub accounts tied to LinkedIn profiles",
+      "summary": "GitHub accounts matching GitHub filters, each read live and tied to a LinkedIn profile, optionally filtered on that profile.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/github/people-search",
+      "params": {
+        "query": {
+          "in": "body",
+          "type": "string",
+          "description": "Free text over login, company and repository names (up to 200 chars).",
+          "example": "vector database"
+        },
+        "login": {
+          "in": "body",
+          "type": "string",
+          "description": "Exact login, case-insensitive."
+        },
+        "login_prefix": {
+          "in": "body",
+          "type": "string",
+          "description": "Login starts with this text (2-100 chars)."
+        },
+        "type": {
+          "in": "body",
+          "type": "string",
+          "description": "Account type.",
+          "enum": [
+            "User",
+            "Organization",
+            "Bot",
+            "Mannequin"
+          ]
+        },
+        "company": {
+          "in": "body",
+          "type": "string",
+          "description": "Company on the profile; known aliases also match.",
+          "example": "Example Corp"
+        },
+        "repo": {
+          "in": "body",
+          "type": "string",
+          "description": "Worked on this repository, owner/name.",
+          "example": "example-org/example-repo"
+        },
+        "repo_owner": {
+          "in": "body",
+          "type": "string",
+          "description": "Worked on any repository this user or organization owns."
+        },
+        "hireable": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Profile marked hireable."
+        },
+        "has_email": {
+          "in": "body",
+          "type": "boolean",
+          "description": "A public email was ever listed; the address itself is never returned."
+        },
+        "site_admin": {
+          "in": "body",
+          "type": "boolean",
+          "description": "GitHub staff account."
+        },
+        "github_star": {
+          "in": "body",
+          "type": "boolean",
+          "description": "GitHub Star program member."
+        },
+        "min_commits": {
+          "in": "body",
+          "type": "integer",
+          "description": "At least this many commits pushed, 2011 through October 2025."
+        },
+        "min_merged_pull_requests": {
+          "in": "body",
+          "type": "integer",
+          "description": "At least this many authored pull requests merged, 2011 through October 2025."
+        },
+        "min_recent_pushes": {
+          "in": "body",
+          "type": "integer",
+          "description": "At least this many pushes in the 12 months before the index was built."
+        },
+        "active_since": {
+          "in": "body",
+          "type": "string",
+          "description": "Public activity on or after this date, YYYY-MM-DD."
+        },
+        "language": {
+          "in": "body",
+          "type": "string",
+          "description": "One of the account's ten most-used languages.",
+          "example": "Rust"
+        },
+        "include_automation": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Keep likely bot, CI and release accounts (default false; they are dropped unless login is given)."
+        },
+        "sort": {
+          "in": "body",
+          "type": "string",
+          "description": "relevance (default), or most commits, merged pull requests, recent pushes or latest activity first.",
+          "enum": [
+            "relevance",
+            "commits",
+            "merged_pull_requests",
+            "recent_activity",
+            "last_active"
+          ]
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "GitHub accounts scanned per page, 1-10 (default 10).",
+          "example": 10
+        },
+        "offset": {
+          "in": "body",
+          "type": "integer",
+          "description": "Accounts to skip, 0-999; follow next_offset.",
+          "example": 0
+        },
+        "linkedin": {
+          "in": "body",
+          "type": "object",
+          "description": "Hard filters on the linked LinkedIn profile, as in ploid.people.search filters: one value, or {any_of, none_of}.",
+          "example": {
+            "title": "software engineer"
+          }
+        },
+        "require_linkedin": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Drop accounts that could not be tied to a LinkedIn profile (default false)."
+        },
+        "idempotency_key": {
+          "in": "header",
+          "type": "string",
+          "description": "Optional; reusing the same key with the same request within 24 hours replays the first answer and bills once.",
+          "wire_name": "Idempotency-Key"
+        }
+      },
+      "notes": [
+        "A read over POST, billed: 1 ACU per completed search plus 1 ACU per person returned; failed searches are free.",
+        "A LinkedIn link is the one listed on GitHub, or the one indexed person whose name and employer or location agree; ambiguous matches stay unlinked. A page can return fewer people than it scanned: follow next_offset. Emails and phone numbers are never returned. Needs the people:search scope."
+      ],
+      "job": "people.search",
+      "docs_url": "https://ploid.com/documentation/api/github",
+      "verified": {
+        "docs": "https://ploid.com/documentation/api/github"
+      }
+    },
+    {
+      "id": "ploid.linkedin.search",
+      "name": "Search LinkedIn people",
+      "summary": "LinkedIn people by keywords, location, title, current company and school.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/linkedin/search",
+      "params": {
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "keywords (string), and location, title, currentCompany and school, each a string or a list of up to 10 (joined, at most 200 chars).",
+          "example": {
+            "title": "product manager",
+            "location": "Berlin"
+          }
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Results, 1-100 (default 25).",
+          "example": 25
+        },
+        "cursor": {
+          "in": "body",
+          "type": "string",
+          "description": "Paging cursor from the previous answer."
+        }
+      },
+      "notes": [
+        "A read over POST. Needs the linkedin:read scope."
+      ],
+      "job": "people.search",
+      "docs_url": "https://api.ploid.com/v1/openapi.json",
+      "verified": {
+        "docs": "https://api.ploid.com/v1/openapi.json"
+      }
+    },
+    {
+      "id": "ploid.linkedin.comments",
+      "name": "List a LinkedIn profile's comments",
+      "summary": "Comments a LinkedIn profile has posted.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/linkedin/profiles/comments",
+      "params": {
+        "profile": {
+          "in": "query",
+          "type": "string",
+          "description": "LinkedIn profile URL or slug.",
+          "example": "jane-doe-example"
+        },
+        "profileId": {
+          "in": "query",
+          "type": "string",
+          "description": "LinkedIn profile id, instead of profile."
+        },
+        "page": {
+          "in": "query",
+          "type": "string",
+          "description": "Page number."
+        },
+        "paginationToken": {
+          "in": "query",
+          "type": "string",
+          "description": "Paging token from the previous answer."
+        }
+      },
+      "notes": [
+        "Needs the linkedin:read scope."
+      ],
+      "job": "social.comments",
+      "docs_url": "https://api.ploid.com/v1/openapi.json",
+      "verified": {
+        "docs": "https://api.ploid.com/v1/openapi.json"
+      }
+    },
+    {
+      "id": "ploid.linkedin.company_posts",
+      "name": "List a LinkedIn company's posts",
+      "summary": "Recent posts of a LinkedIn company page.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/linkedin/companies/posts",
+      "params": {
+        "company": {
+          "in": "query",
+          "type": "string",
+          "description": "LinkedIn company page URL.",
+          "example": "https://www.linkedin.com/company/example-corp"
+        },
+        "companyId": {
+          "in": "query",
+          "type": "string",
+          "description": "LinkedIn company id, instead of company."
+        },
+        "companyUniversalName": {
+          "in": "query",
+          "type": "string",
+          "description": "The company's LinkedIn universal name, instead of company."
+        },
+        "page": {
+          "in": "query",
+          "type": "string",
+          "description": "Page number."
+        },
+        "paginationToken": {
+          "in": "query",
+          "type": "string",
+          "description": "Paging token from the previous answer."
+        }
+      },
+      "notes": [
+        "Needs the linkedin:read scope."
+      ],
+      "job": "social.posts",
+      "docs_url": "https://api.ploid.com/v1/openapi.json",
+      "verified": {
+        "docs": "https://api.ploid.com/v1/openapi.json"
+      }
+    },
+    {
+      "id": "ploid.account.usage",
+      "name": "Get ACU usage",
+      "summary": "Workspace ACU usage, the calling key's id and budget, and the number of active keys.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/account/usage",
+      "notes": [
+        "Free; needs the account:read scope."
+      ],
+      "job": "account.usage",
+      "docs_url": "https://api.ploid.com/v1/openapi.json",
+      "verified": {
+        "docs": "https://api.ploid.com/v1/openapi.json"
+      }
     }
   ]
 }
