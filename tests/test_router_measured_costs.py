@@ -136,3 +136,18 @@ async def test_an_async_job_started_inside_another_routers_call_is_priced_from_t
     with measured_costs(MEASURED), pytest.raises(BudgetExceededError, match="price unknown"):
         async with wr.budget(Budget(max_cost_usd=1.0)):
             await wr.submit_browse(TASK, provider="browser-use")
+
+
+@pytest.mark.parametrize("provider", ["auto", "browser-use"])
+def test_a_job_is_never_priced_at_its_own_routers_measured_costs(provider: str) -> None:
+    wr, unknown = WebRouter(router=Routes(MEASURED)), pytest.raises(BudgetExceededError, match="price unknown")
+    with wr.budget(Budget(max_cost_usd=1.0)), unknown:
+        wr.submit_browse(TASK, provider=provider)
+
+
+@pytest.mark.parametrize("provider", ["auto", "browser-use"])
+async def test_an_async_job_is_never_priced_at_its_own_routers_measured_costs(provider: str) -> None:
+    wr = AsyncWebRouter(router=Routes(MEASURED))
+    with pytest.raises(BudgetExceededError, match="price unknown"):
+        async with wr.budget(Budget(max_cost_usd=1.0)):
+            await wr.submit_browse(TASK, provider=provider)
