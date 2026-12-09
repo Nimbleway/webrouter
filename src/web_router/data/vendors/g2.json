@@ -596,6 +596,1033 @@
       "verified": {
         "docs": "https://data.g2.com/openapi/v2.yaml"
       }
+    },
+    {
+      "id": "g2.categories.features",
+      "name": "List a category's features",
+      "summary": "The features G2 rates in one category, per product, with rating and review count.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v2/categories/{category_id}/features",
+      "params": {
+        "category_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Category UUID or slug."
+        },
+        "product_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Only this product's features (G2 product ID).",
+          "wire_name": "filter[product_uuid_eq]"
+        },
+        "is_verified": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only verified (true) or unverified (false) features.",
+          "wire_name": "filter[is_verified_eq]"
+        },
+        "functionality": {
+          "in": "query",
+          "type": "string",
+          "description": "Only features of this functionality.",
+          "wire_name": "filter[functionality_eq]"
+        },
+        "updated_after": {
+          "in": "query",
+          "type": "string",
+          "description": "Only records updated after this time, RFC3339.",
+          "wire_name": "filter[updated_at_gt]"
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated fields to return, e.g. section_title,feature,description,review_count,rating,available.",
+          "wire_name": "fields[product_features]"
+        },
+        "include": {
+          "in": "query",
+          "type": "string",
+          "description": "Set to product to embed each feature's product."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records per page, 1-250 (default 25).",
+          "wire_name": "page[size]"
+        },
+        "page_after": {
+          "in": "query",
+          "type": "string",
+          "description": "Cursor for the next page, from the previous answer's links/meta.",
+          "wire_name": "page[after]"
+        }
+      },
+      "notes": [
+        "Needs the product_features.read permission."
+      ],
+      "docs_url": "https://data.g2.com/api/v2/docs/index.html",
+      "verified": {
+        "docs": "https://data.g2.com/openapi/v2.yaml"
+      }
+    },
+    {
+      "id": "g2.categories.features_all",
+      "name": "List features across categories",
+      "summary": "Product features in every category, grouped by category.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v2/categories/features",
+      "params": {
+        "product_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Only this product's features (G2 product ID).",
+          "wire_name": "filter[product_uuid_eq]"
+        },
+        "is_verified": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only verified (true) or unverified (false) features.",
+          "wire_name": "filter[is_verified_eq]"
+        },
+        "functionality": {
+          "in": "query",
+          "type": "string",
+          "description": "Only features of this functionality.",
+          "wire_name": "filter[functionality_eq]"
+        },
+        "updated_after": {
+          "in": "query",
+          "type": "string",
+          "description": "Only records updated after this time, RFC3339.",
+          "wire_name": "filter[updated_at_gt]"
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated fields to return, e.g. section_title,feature,description,review_count,rating,available.",
+          "wire_name": "fields[product_features]"
+        },
+        "include": {
+          "in": "query",
+          "type": "string",
+          "description": "Set to product to embed each feature's product."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records per page, 1-250 (default 25).",
+          "wire_name": "page[size]"
+        },
+        "page_after": {
+          "in": "query",
+          "type": "string",
+          "description": "Cursor for the next page, from the previous answer's links/meta.",
+          "wire_name": "page[after]"
+        }
+      },
+      "notes": [
+        "Needs the product_features.read permission."
+      ],
+      "docs_url": "https://data.g2.com/api/v2/docs/index.html",
+      "verified": {
+        "docs": "https://data.g2.com/openapi/v2.yaml"
+      }
+    },
+    {
+      "id": "g2.products.features_all",
+      "name": "List features across products",
+      "summary": "Features of every product the token can read, grouped by product, filterable by category or product.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v2/products/features",
+      "params": {
+        "category_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Only features in this category UUID.",
+          "wire_name": "filter[category_uuid_eq]"
+        },
+        "product_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Only this product UUID.",
+          "wire_name": "filter[product_uuid_eq]"
+        },
+        "functionality": {
+          "in": "query",
+          "type": "string",
+          "description": "Only features of this functionality type.",
+          "wire_name": "filter[functionality_eq]"
+        },
+        "is_verified": {
+          "in": "query",
+          "type": "string",
+          "description": "Only verified (true) or unverified (false) features.",
+          "wire_name": "filter[is_verified_eq]"
+        },
+        "updated_after": {
+          "in": "query",
+          "type": "string",
+          "description": "Only records updated after this date.",
+          "wire_name": "filter[updated_at_gt]"
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated fields to return, e.g. section_title,feature,description,review_count,rating,available.",
+          "wire_name": "fields[product_features]"
+        },
+        "include": {
+          "in": "query",
+          "type": "string",
+          "description": "Set to category to embed each feature's category."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records per page, 1-250 (default 25).",
+          "wire_name": "page[size]"
+        },
+        "page_after": {
+          "in": "query",
+          "type": "string",
+          "description": "Cursor for the next page, from the previous answer's links/meta.",
+          "wire_name": "page[after]"
+        }
+      },
+      "notes": [
+        "Needs the product_features.read permission."
+      ],
+      "docs_url": "https://data.g2.com/api/v2/docs/index.html",
+      "verified": {
+        "docs": "https://data.g2.com/openapi/v2.yaml"
+      }
+    },
+    {
+      "id": "g2.products.discussions",
+      "name": "List a product's discussions",
+      "summary": "Community discussion threads about a product on G2, with comment counts and whether the vendor answered.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v2/products/{product_id}/discussions",
+      "params": {
+        "product_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Product UUID or slug.",
+          "example": "salesforce-sales-cloud"
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated fields to return, e.g. content,comments_count,official_response_present,created_at.",
+          "wire_name": "fields[discussions]"
+        },
+        "include": {
+          "in": "query",
+          "type": "string",
+          "description": "Relationships to embed, comma-separated: user, comments."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records per page, 1-250 (default 25).",
+          "wire_name": "page[size]"
+        },
+        "page_after": {
+          "in": "query",
+          "type": "string",
+          "description": "Cursor for the next page, from the previous answer's links/meta.",
+          "wire_name": "page[after]"
+        }
+      },
+      "notes": [
+        "Needs the products.discussions.read permission."
+      ],
+      "job": "social.comments",
+      "docs_url": "https://data.g2.com/api/v2/docs/index.html",
+      "verified": {
+        "docs": "https://data.g2.com/openapi/v2.yaml"
+      }
+    },
+    {
+      "id": "g2.products.integration_reviews",
+      "name": "List a product's integration reviews",
+      "summary": "Reviews of how well other products integrate with a product, with NPS scores.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v2/products/{product_id}/integration_reviews",
+      "params": {
+        "product_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Primary product UUID or slug.",
+          "example": "salesforce-sales-cloud"
+        },
+        "integration_product_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Only reviews of this integrated product UUID.",
+          "wire_name": "filter[product_uuid_eq]"
+        },
+        "nps": {
+          "in": "query",
+          "type": "string",
+          "description": "Only this NPS score, 0-10.",
+          "wire_name": "filter[nps_eq]"
+        },
+        "nps_gt": {
+          "in": "query",
+          "type": "string",
+          "description": "Only NPS scores above this.",
+          "wire_name": "filter[nps_gt]"
+        },
+        "nps_lt": {
+          "in": "query",
+          "type": "string",
+          "description": "Only NPS scores below this.",
+          "wire_name": "filter[nps_lt]"
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated fields to return, e.g. nps,description,product_name,primary_product_name,created_at.",
+          "wire_name": "fields[integration_reviews]"
+        },
+        "include": {
+          "in": "query",
+          "type": "string",
+          "description": "Relationships to embed, comma-separated: product, primary_product, user."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records per page, 1-250 (default 25).",
+          "wire_name": "page[size]"
+        },
+        "page_after": {
+          "in": "query",
+          "type": "string",
+          "description": "Cursor for the next page, from the previous answer's links/meta.",
+          "wire_name": "page[after]"
+        }
+      },
+      "notes": [
+        "Needs the integration_reviews.read permission."
+      ],
+      "job": "products.reviews",
+      "docs_url": "https://data.g2.com/api/v2/docs/index.html",
+      "verified": {
+        "docs": "https://data.g2.com/openapi/v2.yaml"
+      }
+    },
+    {
+      "id": "g2.products.market_intelligence_reviews",
+      "name": "List a product's market intelligence reviews",
+      "summary": "A product's reviews in the market intelligence view, with its competitors listed in meta for follow-up calls.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v2/products/{product_id}/market_intelligence/reviews",
+      "params": {
+        "product_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Product UUID or slug.",
+          "example": "salesforce-sales-cloud"
+        },
+        "company_segment": {
+          "in": "query",
+          "type": "array",
+          "description": "Company size segment ids: 179 Small-Business (0-50 employees), 180 Mid-Market (51-1000), 181 Enterprise (1001+).",
+          "wire_name": "filter[company_segment][]"
+        },
+        "country": {
+          "in": "query",
+          "type": "array",
+          "description": "Reviewer country names.",
+          "wire_name": "filter[country][]"
+        },
+        "region": {
+          "in": "query",
+          "type": "array",
+          "description": "Geographic regions.",
+          "wire_name": "filter[region][]"
+        },
+        "industry": {
+          "in": "query",
+          "type": "array",
+          "description": "Industry ids.",
+          "wire_name": "filter[industry][]"
+        },
+        "role": {
+          "in": "query",
+          "type": "array",
+          "description": "User role ids.",
+          "wire_name": "filter[role][]"
+        },
+        "category_ids": {
+          "in": "query",
+          "type": "array",
+          "description": "Category ids.",
+          "wire_name": "filter[category_ids][]"
+        },
+        "nps": {
+          "in": "query",
+          "type": "array",
+          "description": "Raw NPS scores, 0-10.",
+          "wire_name": "filter[nps][]"
+        },
+        "star_rating": {
+          "in": "query",
+          "type": "array",
+          "description": "Derived star ratings, 1-5.",
+          "wire_name": "filter[nps_score][]"
+        },
+        "updated_after": {
+          "in": "query",
+          "type": "string",
+          "description": "Only reviews updated after this date.",
+          "wire_name": "filter[updated_at_gt]"
+        },
+        "updated_before": {
+          "in": "query",
+          "type": "string",
+          "description": "Only reviews updated before this date.",
+          "wire_name": "filter[updated_at_lt]"
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated fields to return, e.g. url,title,rating,product_name,company_segment_name,industry_name.",
+          "wire_name": "fields[reviews]"
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records per page, 1-250 (default 25).",
+          "wire_name": "page[size]"
+        },
+        "page_after": {
+          "in": "query",
+          "type": "string",
+          "description": "Cursor for the next page, from the previous answer's links/meta.",
+          "wire_name": "page[after]"
+        }
+      },
+      "notes": [
+        "Needs the products.reviews.read permission.",
+        "meta lists the product's competitors only when access to the product is direct; call again with a competitor's id for its reviews."
+      ],
+      "job": "products.reviews",
+      "docs_url": "https://data.g2.com/api/v2/docs/index.html",
+      "verified": {
+        "docs": "https://data.g2.com/openapi/v2.yaml"
+      }
+    },
+    {
+      "id": "g2.products.snippets",
+      "name": "List a product's review snippets",
+      "summary": "Review snippets of a product: excerpt, star rating, submission date and review link.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v2/products/{product_id}/snippets",
+      "params": {
+        "product_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Product UUID or slug.",
+          "example": "salesforce-sales-cloud"
+        },
+        "star_rating": {
+          "in": "query",
+          "type": "string",
+          "description": "Star rating filter.",
+          "wire_name": "filter[nps_score]"
+        },
+        "company_segment": {
+          "in": "query",
+          "type": "string",
+          "description": "Company segment filter.",
+          "wire_name": "filter[company_segment]"
+        },
+        "industry": {
+          "in": "query",
+          "type": "string",
+          "description": "Industry filter.",
+          "wire_name": "filter[industry]"
+        },
+        "category_ids": {
+          "in": "query",
+          "type": "string",
+          "description": "Category ids filter.",
+          "wire_name": "filter[category_ids]"
+        },
+        "role": {
+          "in": "query",
+          "type": "string",
+          "description": "User role filter.",
+          "wire_name": "filter[role]"
+        },
+        "tags": {
+          "in": "query",
+          "type": "string",
+          "description": "Tags filter.",
+          "wire_name": "filter[tags]"
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated fields to return, e.g. content,review_url,star_rating,submitted_at.",
+          "wire_name": "fields[snippets]"
+        },
+        "include": {
+          "in": "query",
+          "type": "string",
+          "description": "Relationships to embed, comma-separated: user, review."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records per page, 1-250 (default 25).",
+          "wire_name": "page[size]"
+        },
+        "page_after": {
+          "in": "query",
+          "type": "string",
+          "description": "Cursor for the next page, from the previous answer's links/meta.",
+          "wire_name": "page[after]"
+        }
+      },
+      "notes": [
+        "Needs the products.snippets.read permission.",
+        "G2's spec lists this call under the account token together with an OAuth openid/profile grant; the docs do not say whether the token alone is enough."
+      ],
+      "job": "products.reviews",
+      "docs_url": "https://data.g2.com/api/v2/docs/index.html",
+      "verified": {
+        "docs": "https://data.g2.com/openapi/v2.yaml"
+      }
+    },
+    {
+      "id": "g2.products.badges",
+      "name": "List a product's badges",
+      "summary": "The G2 medals (badges) a product earned, by season, year and category.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v2/products/{product_id}/badges",
+      "params": {
+        "product_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Product UUID or slug.",
+          "example": "salesforce-sales-cloud"
+        },
+        "season": {
+          "in": "query",
+          "type": "string",
+          "description": "Report season.",
+          "enum": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "wire_name": "filter[season]"
+        },
+        "year": {
+          "in": "query",
+          "type": "string",
+          "description": "Report year.",
+          "example": "2025",
+          "wire_name": "filter[year]"
+        },
+        "category_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Only medals in this category UUID.",
+          "wire_name": "filter[category_id]"
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated fields to return, e.g. title,description,badge_type,image,segment,full_title.",
+          "wire_name": "fields[medals]"
+        },
+        "include": {
+          "in": "query",
+          "type": "string",
+          "description": "Relationships to embed, comma-separated: product, categories."
+        },
+        "page_number": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1; default 1.",
+          "wire_name": "page[number]"
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records per page, 1-250 (default 25).",
+          "wire_name": "page[size]"
+        }
+      },
+      "notes": [
+        "Needs the product.badges.read permission.",
+        "G2's spec lists this call under the account token together with an OAuth openid/profile grant; the docs do not say whether the token alone is enough.",
+        "Pages by number, not by cursor."
+      ],
+      "docs_url": "https://data.g2.com/api/v2/docs/index.html",
+      "verified": {
+        "docs": "https://data.g2.com/openapi/v2.yaml"
+      }
+    },
+    {
+      "id": "g2.products.video_reviews",
+      "name": "List a product's video reviews",
+      "summary": "Video reviews of a product, with title, description, thumbnail and video provider.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v2/products/{product_id}/video_reviews",
+      "params": {
+        "product_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Product UUID or slug.",
+          "example": "salesforce-sales-cloud"
+        },
+        "updated_after": {
+          "in": "query",
+          "type": "string",
+          "description": "Only records updated after this date.",
+          "wire_name": "filter[updated_at_gt]"
+        },
+        "created_after": {
+          "in": "query",
+          "type": "string",
+          "description": "Only records created after this date.",
+          "wire_name": "filter[created_at_gt]"
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated fields to return, e.g. url,title,description,thumbnail_url,video_provider,created_at.",
+          "wire_name": "fields[video_reviews]"
+        },
+        "include": {
+          "in": "query",
+          "type": "string",
+          "description": "Relationships to embed, comma-separated: product, vendor."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records per page, 1-250 (default 25).",
+          "wire_name": "page[size]"
+        },
+        "page_after": {
+          "in": "query",
+          "type": "string",
+          "description": "Cursor for the next page, from the previous answer's links/meta.",
+          "wire_name": "page[after]"
+        }
+      },
+      "notes": [
+        "Needs the products.video_reviews.read permission.",
+        "G2's spec lists this call under the account token together with an OAuth openid/profile grant; the docs do not say whether the token alone is enough."
+      ],
+      "job": "products.reviews",
+      "docs_url": "https://data.g2.com/api/v2/docs/index.html",
+      "verified": {
+        "docs": "https://data.g2.com/openapi/v2.yaml"
+      }
+    },
+    {
+      "id": "g2.products.videos",
+      "name": "List a product's videos",
+      "summary": "The videos on a product's G2 profile, with URL, description, thumbnail and provider.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v2/products/{product_id}/videos",
+      "params": {
+        "product_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Product UUID or slug.",
+          "example": "salesforce-sales-cloud"
+        },
+        "state": {
+          "in": "query",
+          "type": "string",
+          "description": "verified (default) or all, to add unverified rows.",
+          "enum": [
+            "verified",
+            "all"
+          ],
+          "wire_name": "filter[state]"
+        },
+        "order": {
+          "in": "query",
+          "type": "string",
+          "description": "Set to 'rank asc' for display order."
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated fields to return, e.g. url,description,thumbnail_url,video_provider.",
+          "wire_name": "fields[product_videos]"
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records per page, 1-250 (default 25).",
+          "wire_name": "page[size]"
+        },
+        "page_after": {
+          "in": "query",
+          "type": "string",
+          "description": "Cursor for the next page, from the previous answer's links/meta.",
+          "wire_name": "page[after]"
+        }
+      },
+      "notes": [
+        "Needs the products.videos.read permission."
+      ],
+      "job": "products.images",
+      "docs_url": "https://data.g2.com/api/v2/docs/index.html",
+      "verified": {
+        "docs": "https://data.g2.com/openapi/v2.yaml"
+      }
+    },
+    {
+      "id": "g2.products.screenshots",
+      "name": "List a product's screenshots",
+      "summary": "The screenshots on a product's G2 profile, with URL, title, description and position.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v2/products/{product_id}/screenshots",
+      "params": {
+        "product_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Product UUID or slug.",
+          "example": "salesforce-sales-cloud"
+        },
+        "order": {
+          "in": "query",
+          "type": "string",
+          "description": "Set to 'rank asc' for display order; default newest first."
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated fields to return, e.g. url,file_name,title,description,position.",
+          "wire_name": "fields[screenshots]"
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records per page, 1-250 (default 25).",
+          "wire_name": "page[size]"
+        },
+        "page_after": {
+          "in": "query",
+          "type": "string",
+          "description": "Cursor for the next page, from the previous answer's links/meta.",
+          "wire_name": "page[after]"
+        }
+      },
+      "notes": [
+        "Needs the products.attachments.read permission."
+      ],
+      "job": "products.images",
+      "docs_url": "https://data.g2.com/api/v2/docs/index.html",
+      "verified": {
+        "docs": "https://data.g2.com/openapi/v2.yaml"
+      }
+    },
+    {
+      "id": "g2.products.downloads",
+      "name": "List a product's downloads",
+      "summary": "The downloadable files on a product's G2 profile, with URL, title and label.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v2/products/{product_id}/downloads",
+      "params": {
+        "product_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Product UUID or slug.",
+          "example": "salesforce-sales-cloud"
+        },
+        "order": {
+          "in": "query",
+          "type": "string",
+          "description": "Set to 'rank asc' for display order; default newest first."
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated fields to return, e.g. url,file_name,title,description,label,position.",
+          "wire_name": "fields[downloads]"
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records per page, 1-250 (default 25).",
+          "wire_name": "page[size]"
+        },
+        "page_after": {
+          "in": "query",
+          "type": "string",
+          "description": "Cursor for the next page, from the previous answer's links/meta.",
+          "wire_name": "page[after]"
+        }
+      },
+      "notes": [
+        "Needs the products.attachments.read permission."
+      ],
+      "job": "products.images",
+      "docs_url": "https://data.g2.com/api/v2/docs/index.html",
+      "verified": {
+        "docs": "https://data.g2.com/openapi/v2.yaml"
+      }
+    },
+    {
+      "id": "g2.products.categories",
+      "name": "List a product's categories",
+      "summary": "The categories a product is published in on G2, in order, with its main category marked.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v2/products/{product_id}/categories",
+      "params": {
+        "product_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Product UUID or slug.",
+          "example": "salesforce-sales-cloud"
+        }
+      },
+      "notes": [
+        "Needs the product_categories.read permission.",
+        "Category names are in included; position counts from 1."
+      ],
+      "job": "reference.categories",
+      "docs_url": "https://data.g2.com/api/v2/docs/index.html",
+      "verified": {
+        "docs": "https://data.g2.com/openapi/v2.yaml"
+      }
+    },
+    {
+      "id": "g2.products.pricing",
+      "name": "Get a product's pricing settings",
+      "summary": "The pricing settings on a product's G2 profile.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v2/products/{product_id}/pricing_config",
+      "params": {
+        "product_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Product UUID or slug.",
+          "example": "salesforce-sales-cloud"
+        }
+      },
+      "notes": [
+        "Needs the product_pricing_config.read permission."
+      ],
+      "docs_url": "https://data.g2.com/api/v2/docs/index.html",
+      "verified": {
+        "docs": "https://data.g2.com/openapi/v2.yaml"
+      }
+    },
+    {
+      "id": "g2.products.pricing_tiers",
+      "name": "List a product's pricing plans",
+      "summary": "The pricing plans listed on a product's G2 profile.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v2/products/{product_id}/pricing_tiers",
+      "params": {
+        "product_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Product UUID or slug.",
+          "example": "salesforce-sales-cloud"
+        }
+      },
+      "notes": [
+        "Needs the product_pricing_tiers.read permission."
+      ],
+      "docs_url": "https://data.g2.com/api/v2/docs/index.html",
+      "verified": {
+        "docs": "https://data.g2.com/openapi/v2.yaml"
+      }
+    },
+    {
+      "id": "g2.products.integrations",
+      "name": "List a product's integrations",
+      "summary": "The integrations listed on a product's G2 profile.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v2/products/{product_id}/integrations",
+      "params": {
+        "product_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Product UUID or slug.",
+          "example": "salesforce-sales-cloud"
+        }
+      },
+      "notes": [
+        "Needs the product_integrations.read permission."
+      ],
+      "job": "products.related",
+      "docs_url": "https://data.g2.com/api/v2/docs/index.html",
+      "verified": {
+        "docs": "https://data.g2.com/openapi/v2.yaml"
+      }
+    },
+    {
+      "id": "g2.questions.list",
+      "name": "List review questions",
+      "summary": "The questions G2's review form asks, with type, input type and whether each is required.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v2/questions",
+      "params": {
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated fields to return, e.g. title,description,question_type,input_type,is_required.",
+          "wire_name": "fields[questions]"
+        },
+        "include": {
+          "in": "query",
+          "type": "string",
+          "description": "Set to categories to embed each question's categories."
+        },
+        "updated_after": {
+          "in": "query",
+          "type": "string",
+          "description": "Only records updated after this date.",
+          "wire_name": "filter[updated_at_gt]"
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records per page, 1-250 (default 25).",
+          "wire_name": "page[size]"
+        },
+        "page_after": {
+          "in": "query",
+          "type": "string",
+          "description": "Cursor for the next page, from the previous answer's links/meta.",
+          "wire_name": "page[after]"
+        }
+      },
+      "notes": [
+        "Needs the questions.read permission."
+      ],
+      "job": "datasets.schema",
+      "docs_url": "https://data.g2.com/api/v2/docs/index.html",
+      "verified": {
+        "docs": "https://data.g2.com/openapi/v2.yaml"
+      }
+    },
+    {
+      "id": "g2.questions.get",
+      "name": "Get a review question",
+      "summary": "One question from G2's review form.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v2/questions/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Question id."
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated fields to return, e.g. title,description,question_type,input_type,is_required.",
+          "wire_name": "fields[questions]"
+        },
+        "include": {
+          "in": "query",
+          "type": "string",
+          "description": "Set to categories to embed the question's categories."
+        }
+      },
+      "notes": [
+        "Needs the questions.read permission."
+      ],
+      "job": "datasets.schema",
+      "docs_url": "https://data.g2.com/api/v2/docs/index.html",
+      "verified": {
+        "docs": "https://data.g2.com/openapi/v2.yaml"
+      }
+    },
+    {
+      "id": "g2.reports.get",
+      "name": "Get a report",
+      "summary": "One licensed Grid, Momentum, Usability, Implementation, Relationship or Results report, optionally with its product scores.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v2/reports/{report_type}/{report_id}",
+      "params": {
+        "report_type": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Report family.",
+          "example": "grid",
+          "enum": [
+            "grid",
+            "momentum",
+            "implementation",
+            "relationship",
+            "results",
+            "usability"
+          ]
+        },
+        "report_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Report UUID from reports.list."
+        },
+        "include": {
+          "in": "query",
+          "type": "string",
+          "description": "Set to report_products to add the product snapshots (positions and scores)."
+        }
+      },
+      "notes": [
+        "Needs reports.read and an active report entitlement; only reports reachable through the account's claimed or owned products.",
+        "The answer's record type follows report_type: grid_reports, momentum_reports and so on."
+      ],
+      "docs_url": "https://data.g2.com/api/v2/docs/index.html",
+      "verified": {
+        "docs": "https://data.g2.com/openapi/v2.yaml"
+      }
     }
   ]
 }

@@ -495,6 +495,251 @@
       "verified": {
         "docs": "https://docs.fuseai.com/api-reference/account/get-the-token-owners-credit-balance"
       }
+    },
+    {
+      "id": "fuseai.companies.count",
+      "name": "Count companies matching a search",
+      "summary": "How many companies match a query or company filters; no companies listed.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/business/data/companies/count",
+      "params": {
+        "query": {
+          "in": "body",
+          "type": "string",
+          "description": "Plain-English description of the companies, turned into filters server-side; instead of filters.",
+          "example": "Series B fintech companies in New York with 50 to 200 employees"
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Company filters in the fuseai.companies.search vocabulary; send exactly one of filters or query."
+        }
+      },
+      "notes": [
+        "A read over POST, free (creditsCharged 0). Needs a key usage plan with company_count.",
+        "The first call answers 202 status pending with the resolved filters; repeat the request every few seconds with those filters (not the query) until 200 status ready carries `total`. A count is cached 15 minutes; 503 when the data provider fails or is busy (retry in a minute).",
+        "unresolvedCriteria lists parts of a query that could not be mapped to a filter."
+      ],
+      "job": "company.search",
+      "docs_url": "https://docs.fuseai.com/api-reference/data/count-companies-matching-a-search-free",
+      "verified": {
+        "docs": "https://docs.fuseai.com/api-reference/data/count-companies-matching-a-search-free"
+      }
+    },
+    {
+      "id": "fuseai.people.reverse_phone",
+      "name": "Find who a phone number belongs to",
+      "summary": "The person behind a phone number: LinkedIn profile, name, current job and company.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/business/data/people/reverse-phone",
+      "params": {
+        "phone": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The number, best in international format with its country code; spaces, dashes and brackets are fine, and a number without a country code is read as a US one.",
+          "example": "+14155550123"
+        },
+        "idempotency_key": {
+          "in": "header",
+          "type": "string",
+          "description": "Optional; the same key with the same body is charged once however often it is sent.",
+          "wire_name": "X-Idempotency-Key"
+        }
+      },
+      "notes": [
+        "A read over POST, charged at the plan's people_reverse_phone price only when someone is found; nothing is saved.",
+        "status is found or not_found (person null). 504 when the provider did not answer in time (free, retry); 422 PHONE_NUMBER_INVALID when the value is not a phone number."
+      ],
+      "job": "people.enrich",
+      "docs_url": "https://docs.fuseai.com/api-reference/data/find-who-a-phone-number-belongs-to",
+      "verified": {
+        "docs": "https://docs.fuseai.com/api-reference/data/find-who-a-phone-number-belongs-to"
+      }
+    },
+    {
+      "id": "fuseai.emails.verify",
+      "name": "Verify an email address",
+      "summary": "Whether an address can receive mail: valid, invalid, risky (catch-all domain) or unknown.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/business/data/emails/verify",
+      "params": {
+        "email": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The address to check (up to 320 chars).",
+          "example": "jane@example.com"
+        },
+        "idempotency_key": {
+          "in": "header",
+          "type": "string",
+          "description": "Optional; the same key with the same body is charged once however often it is sent.",
+          "wire_name": "X-Idempotency-Key"
+        }
+      },
+      "notes": [
+        "A read over POST, charged at the plan's email_verify price for every verdict but unknown; nothing is sent to the address and nothing is saved.",
+        "invalid also covers addresses that should never be mailed. 504 when no verdict came back in time (free, retry)."
+      ],
+      "job": "email.verify",
+      "docs_url": "https://docs.fuseai.com/api-reference/data/verify-an-email-address",
+      "verified": {
+        "docs": "https://docs.fuseai.com/api-reference/data/verify-an-email-address"
+      }
+    },
+    {
+      "id": "fuseai.people.enrich_job.start",
+      "name": "Start an email and phone lookup for up to 100 people",
+      "summary": "A background job finding emails, phones or both for 1-100 people; poll it with fuseai.people.enrich_job.get.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/business/data/people/enrich-jobs",
+      "params": {
+        "people": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "1-100 people, each {linkedinUrl} or {name, companyName or companyDomain}; results come back in the same order.",
+          "example": [
+            {
+              "linkedinUrl": "https://www.linkedin.com/in/jane-doe-example"
+            },
+            {
+              "name": "Jane Doe",
+              "companyDomain": "example.com"
+            }
+          ]
+        },
+        "find": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "What to find for each person: email, phone or both.",
+          "example": [
+            "email"
+          ]
+        },
+        "idempotency_key": {
+          "in": "header",
+          "type": "string",
+          "description": "Optional; the same key with the same body is charged once however often it is sent.",
+          "wire_name": "X-Idempotency-Key"
+        }
+      },
+      "notes": [
+        "Starts a billed job: each row is charged like fuseai.people.email and fuseai.people.phone, only for values found; nothing is saved to the workspace.",
+        "A read over POST. The balance must cover a value of every kind asked on every row first (402 otherwise). Answers 202 with a jobId; 100 people take a few minutes. Needs people_enrich_jobs, plus people_email or people_phone, on the key's plan.",
+        "A job that runs out of credits stops with stoppedReason INSUFFICIENT_CREDITS and keeps the rows it finished. Jobs are kept 7 days."
+      ],
+      "job": "jobs.start",
+      "docs_url": "https://docs.fuseai.com/api-reference/data/find-emails-and-phones-for-up-to-100-people",
+      "verified": {
+        "docs": "https://docs.fuseai.com/api-reference/data/find-emails-and-phones-for-up-to-100-people"
+      }
+    },
+    {
+      "id": "fuseai.people.enrich_job.get",
+      "name": "Get a people lookup job",
+      "summary": "A people lookup job's status and the rows done so far: email, phone, LinkedIn URL and credits per person.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/business/data/people/enrich-jobs/{jobId}",
+      "params": {
+        "jobId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The jobId fuseai.people.enrich_job.start answered."
+        }
+      },
+      "notes": [
+        "Free to poll every few seconds. status is pending, processing, completed, stopped (see stoppedReason) or failed; each row is found, not_found or not_identifiable. 404 once the job is older than 7 days."
+      ],
+      "job": "jobs.result",
+      "docs_url": "https://docs.fuseai.com/api-reference/data/get-a-people-enrichment-jobs-progress-and-rows",
+      "verified": {
+        "docs": "https://docs.fuseai.com/api-reference/data/get-a-people-enrichment-jobs-progress-and-rows"
+      }
+    },
+    {
+      "id": "fuseai.emails.verify_job.start",
+      "name": "Start verifying up to 100 email addresses",
+      "summary": "A background job checking 1-100 addresses; poll it with fuseai.emails.verify_job.get.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/business/data/emails/verify-jobs",
+      "params": {
+        "emails": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "1-100 addresses, each once; results come back in the same order, in lower case.",
+          "example": [
+            "jane@example.com",
+            "john@example.com"
+          ]
+        },
+        "idempotency_key": {
+          "in": "header",
+          "type": "string",
+          "description": "Optional; the same key with the same body is charged once however often it is sent.",
+          "wire_name": "X-Idempotency-Key"
+        }
+      },
+      "notes": [
+        "Starts a billed job: each address is charged like fuseai.emails.verify, for every verdict but unknown and not_checked; nothing is saved.",
+        "A read over POST. The balance must cover a charged verdict on every address first (402 otherwise). Answers 202 with a jobId. Needs email_verify_jobs and email_verify on the key's plan.",
+        "A stopped or failed job cannot be resumed: send only the unfinished addresses again, as resending finished ones checks and charges them again."
+      ],
+      "job": "jobs.start",
+      "docs_url": "https://docs.fuseai.com/api-reference/data/verify-up-to-100-email-addresses",
+      "verified": {
+        "docs": "https://docs.fuseai.com/api-reference/data/verify-up-to-100-email-addresses"
+      }
+    },
+    {
+      "id": "fuseai.emails.verify_job.get",
+      "name": "Get an email verification job",
+      "summary": "An email verification job's status and the verdicts so far.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/business/data/emails/verify-jobs/{jobId}",
+      "params": {
+        "jobId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The jobId fuseai.emails.verify_job.start answered."
+        }
+      },
+      "notes": [
+        "Free to poll every few seconds. Each row's status is valid, invalid, risky, unknown or not_checked (no verdict in 3 checks: verify it again later). 404 once the job is older than 7 days."
+      ],
+      "job": "jobs.result",
+      "docs_url": "https://docs.fuseai.com/api-reference/data/get-an-email-verification-jobs-progress-and-rows",
+      "verified": {
+        "docs": "https://docs.fuseai.com/api-reference/data/get-an-email-verification-jobs-progress-and-rows"
+      }
+    },
+    {
+      "id": "fuseai.data.pricing",
+      "name": "Get your key's usage plan",
+      "summary": "Each data API the key may call, its credits per call and its per-minute and per-day limits.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/business/data/pricing",
+      "notes": [
+        "Free. A key without its own usage plan gets the public plan; an API missing from the plan answers 403 API_NOT_ON_PLAN."
+      ],
+      "job": "account.usage",
+      "docs_url": "https://docs.fuseai.com/api-reference/data/get-your-keys-usage-plan",
+      "verified": {
+        "docs": "https://docs.fuseai.com/api-reference/data/get-your-keys-usage-plan"
+      }
     }
   ]
 }
