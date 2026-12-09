@@ -33,7 +33,7 @@ def test_the_skip_list_names_only_real_tools() -> None:
 
 
 CURSOR_RULE = ROOT / "rules" / "web-router.mdc"
-RULE_FIELDS = {"handle", "failures", "documents", "provider", "local"}
+RULE_FIELDS = {"handle", "failures", "documents", "provider", "local", "unlock"}
 """Backticked words in the Cursor rule that name a result field or argument value, not a tool."""
 
 

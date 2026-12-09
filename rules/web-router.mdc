@@ -6,12 +6,18 @@ alwaysApply: false
 # WebRouter: pick the cheapest method that answers
 
 Read the `web-router://capabilities` resource once to see which backends this
-install holds keys for and which tools the server serves. `search` and
-`extract` need no key. The default slim profile leaves out `browse`,
-`browse_status`, the `browser_*` tools, `live_data` and `live_data_sources`;
-the resource lists left-out tools under `tools.off`. Skip a step whose tool
-is not served, or ask the user to set `WEB_ROUTER_MCP_PROFILE=full` in the
-server's environment.
+install holds keys for. `search` and `extract` need no key. Use only the tools
+your client lists; a tool can be missing for three reasons:
+
+- The server's tool selection left it out. The resource names it under
+  `tools.off`, and `tools.switch` says what the user changes to add it. The
+  default slim profile leaves out `browse`, `browse_status`, the `browser_*`
+  tools, `live_data` and `live_data_sources`.
+- It needs a key this install lacks. The resource's `unlock` names, per
+  method, the key that would add it; a status tool follows its method.
+- The `browser_*` tools need Playwright, which the server's MCP extra installs.
+
+Skip a step whose tool is missing, or tell the user what would add it.
 
 Work up this list and stop at the first step that serves the task:
 
