@@ -2119,9 +2119,9 @@ from outside a handle can outlive the memory, and it raises as an unknown id.
 """
 
 # --- Nimble research --------------------------------------------------------
-# The Web Search Agent, through the same nimble-python SDK the search and
-# extract providers use. Mapped against the SDK's generated types rather than
-# prose documentation, so the field names here are the ones the API declares.
+# The Web Search Agent, through the same Nimble client the search and extract
+# providers use. Mapped against the generated types of Nimble's Python SDK
+# rather than prose documentation, so the field names are the ones the API declares.
 
 NIMBLE_RESEARCH_EFFORT: dict[ResearchEffort, str] = {
     # Nimble's API takes low/medium/high/x-high; its own `max` is listed as

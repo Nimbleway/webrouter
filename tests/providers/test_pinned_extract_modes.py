@@ -11,13 +11,13 @@ from typing import Any
 
 import httpx
 import pytest
-from nimble_python import AsyncNimble
 
 from scripts.contracts_modes import parts
 from tests.providers._pin_helpers import recording, sent
 from web_router import AsyncWebRouter, Budget
 from web_router.exceptions_budget import BudgetExceededError
 from web_router.exceptions_typed import InvalidParameterError
+from web_router.providers._nimble_http import AsyncNimbleClient
 from web_router.providers.auto import AutoExtractProvider
 from web_router.registry import create_extract_provider, get_extract_provider_class
 from web_router.routing.metered import combined_cost, metered
@@ -41,7 +41,7 @@ def build(pin: str, transport: httpx.MockTransport) -> Any:
     if name == "tavily":
         return create_extract_provider(pin, api_key="k", client=httpx.AsyncClient(transport=transport))
     if name == "nimble":
-        client = AsyncNimble(api_key="k", http_client=httpx.AsyncClient(transport=transport))
+        client = AsyncNimbleClient(api_key="k", http_client=httpx.AsyncClient(transport=transport))
         return create_extract_provider(pin, async_client=client)
     provider = create_extract_provider(pin, api_key="k", **({"username": "u"} if name == "oxylabs" else {}))
     http = getattr(provider, "api", provider)
@@ -123,7 +123,7 @@ async def test_a_chain_prices_a_pinned_answer_at_its_mode_and_leaves_an_unpriced
 @pytest.mark.parametrize(("cap", "sends"), [(0.001, 0), (0.01, 1)])
 async def test_a_named_pin_is_priced_at_its_mode_before_the_budget_lets_it_send(cap: float, sends: int) -> None:
     bodies: list[dict[str, Any]] = []
-    client = AsyncNimble(api_key="k", http_client=httpx.AsyncClient(transport=recording(bodies, NIMBLE_REPLY)))
+    client = AsyncNimbleClient(api_key="k", http_client=httpx.AsyncClient(transport=recording(bodies, NIMBLE_REPLY)))
     router = AsyncWebRouter(provider_config={"nimble": {"async_client": client}})
     refused = pytest.raises(BudgetExceededError) if sends == 0 else contextlib.nullcontext()
     with refused:  # nimble-max is $0.0025 a page; Nimble's default row, $0.001, would slip under the lower cap

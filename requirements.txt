@@ -18,7 +18,6 @@ anyio==4.16.0
     #   langsmith
     #   litellm
     #   mcp
-    #   nimble-python
     #   openai
     #   sse-starlette
     #   starlette
@@ -55,9 +54,7 @@ colorama==0.4.6 ; sys_platform == 'win32'
 cryptography==50.0.2
     # via pyjwt
 distro==1.9.0
-    # via
-    #   langsmith
-    #   nimble-python
+    # via langsmith
 docstring-parser==0.18.0
     # via anthropic
 fastuuid==0.14.0 ; python_full_version < '3.15'
@@ -94,7 +91,6 @@ httpx==0.28.1
     #   huggingface-hub
     #   langchain-core
     #   litellm
-    #   nimble-python
     #   tavily-python
     #   webrouter
 httpx2==2.16.0
@@ -160,8 +156,6 @@ multidict==7.2.1
     # via
     #   aiohttp
     #   yarl
-nimble-python==1.6.0
-    # via webrouter
 openai==3.49.0
     # via
     #   litellm
@@ -198,7 +192,6 @@ pydantic==2.14.3
     #   litellm
     #   mcp
     #   mcp-types
-    #   nimble-python
     #   openai
     #   pydantic-settings
     #   webrouter
@@ -252,7 +245,6 @@ sniffio==1.3.1
     # via
     #   anthropic
     #   langsmith
-    #   nimble-python
     #   openai
 sse-starlette==3.7.0
     # via mcp
@@ -290,7 +282,6 @@ typing-extensions==4.16.0
     #   litellm
     #   mcp
     #   mcp-types
-    #   nimble-python
     #   openai
     #   opentelemetry-api
     #   pydantic

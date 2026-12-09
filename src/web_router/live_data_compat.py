@@ -86,7 +86,7 @@ def install() -> None:
 
     Called once from :mod:`web_router`, which every submodule import runs first, so those modules carry no
     compatibility code of their own. ``web_router.providers.nimble_template`` is a module of its own instead:
-    importing it here would pull in the optional Nimble SDK.
+    importing it here would load the Nimble providers on every import.
     """
     for module in OLD_HOMES.keys() - {"web_router.providers.nimble_template"}:
         target = importlib.import_module(module)

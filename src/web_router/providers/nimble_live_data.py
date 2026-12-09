@@ -1,8 +1,8 @@
-"""The Nimble Extract Template provider, over the ``nimble-python`` SDK's ``extract.templates`` resource.
+"""The Nimble Extract Template provider, over Nimble's ``/v2/extract/templates`` endpoints.
 
 Kept apart from :mod:`web_router.providers.nimble`, which holds the search,
 extract and research classes, so that module stops growing; it shares their
-SDK clients and constructor through :class:`~web_router.providers._nimble_clients._NimbleClients`.
+clients and constructor through :class:`~web_router.providers._nimble_clients._NimbleClients`.
 """
 
 from __future__ import annotations
@@ -11,14 +11,13 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import Any, ClassVar
 
-from nimble_python import NotFoundError
-
 from web_router.constants import (
     NIMBLE_EXTRACT_FORMATS,
     PROVIDER_NIMBLE,
 )
 from web_router.exceptions_live_data import LiveDataSourceNotFoundError
 from web_router.providers._nimble_clients import _NimbleClients
+from web_router.providers._nimble_errors import NimbleNotFoundError
 from web_router.providers._utils import build_payload, compact, model_to_dict
 from web_router.providers.base import LiveDataProvider
 from web_router.providers.nimble_live_data_map import to_page, to_response, to_source
@@ -52,12 +51,12 @@ class NimbleLiveDataProvider(_NimbleClients, LiveDataProvider):
     def _run(self, request: LiveDataRequest) -> LiveDataResponse:
         with _unknown_live_data_source_named(self.name, request.source):
             raw = self._within_deadline(self._sync_client).extract.templates.run(**self._build_payload(request))
-        return to_response(self.name, request, _dump(raw))
+        return to_response(self.name, request, raw)
 
     async def _arun(self, request: LiveDataRequest) -> LiveDataResponse:
         with _unknown_live_data_source_named(self.name, request.source):
             raw = await self._within_deadline(self._async_client).extract.templates.run(**self._build_payload(request))
-        return to_response(self.name, request, _dump(raw))
+        return to_response(self.name, request, raw)
 
     def _list(self, *, limit: int | None, offset: int | None) -> LiveDataSourcePage:
         raw = self._sync_client.extract.templates.list(**compact({"limit": limit, "offset": offset}))
@@ -91,21 +90,10 @@ class NimbleLiveDataProvider(_NimbleClients, LiveDataProvider):
         )
 
 
-def _dump(raw: Any) -> dict[str, Any]:
-    """A run's answer as the fields the API sent.
-
-    The SDK reads each item of a listing's ``parsing`` list as its success
-    wrapper: a full ``model_dump`` would add that wrapper's ``status`` and
-    ``entities`` to every record as None, and warn that the item is not one.
-    """
-    dump: dict[str, Any] = raw.to_dict(warnings=False)
-    return dump
-
-
 @contextmanager
 def _unknown_live_data_source_named(provider: str, source: str) -> Iterator[None]:
     """Turn Nimble's 404 for a source name into :class:`LiveDataSourceNotFoundError`, on a run or a describe."""
     try:
         yield
-    except NotFoundError as exc:
+    except NimbleNotFoundError as exc:
         raise LiveDataSourceNotFoundError(provider, source, original=exc) from exc
