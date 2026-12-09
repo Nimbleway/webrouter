@@ -1,0 +1,291 @@
+{
+  "vendor": "orbitsearch",
+  "name": "Orbit Search",
+  "category": "enrichment",
+  "summary": "Search people by plain-English description or structured criteria and read source-backed public profiles, built to a chosen depth.",
+  "docs_url": "https://docs.orbitsearch.com",
+  "pricing_url": "https://developer.orbitsearch.com/pricing",
+  "base_url": "https://api.orbitsearch.com",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "ORBIT_API_KEY"
+        ],
+        "description": "An Orbit API key from the Developer Dashboard; search needs the search:read scope and embedded profiles profile:read."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Authorization",
+        "value": "Bearer {api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Credits are held when a search or enrich starts, charged per result delivered, and the rest released when it ends; a hold larger than the available balance answers 402. Rates are in orbitsearch.pricing (free, no key). Profile reads and status polls are free.",
+    "Search and enrich are jobs: start, then poll the status path until a terminal status. Builds continue and are charged even if you stop polling.",
+    "Face and photo search, identity signals (email, phone, address, username, URL inputs), watchers, webhooks, key management and agent sign-up are left out of this entry."
+  ],
+  "sources": [
+    "https://docs.orbitsearch.com/llms.txt",
+    "https://docs.orbitsearch.com/openapi.json",
+    "https://docs.orbitsearch.com/authentication.md",
+    "https://docs.orbitsearch.com/quickstart.md",
+    "https://docs.orbitsearch.com/concepts/credits.md",
+    "https://docs.orbitsearch.com/api/search/search.md",
+    "https://docs.orbitsearch.com/api/search/search-status.md",
+    "https://docs.orbitsearch.com/api/enrich/read-profile.md",
+    "https://docs.orbitsearch.com/api/enrich/enrich-profile.md",
+    "https://docs.orbitsearch.com/api/enrich/enrich-status.md"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "orbitsearch.search.start",
+      "name": "Start a people search",
+      "summary": "Find people matching a plain-English description or structured intent, built to the requested profile depth.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v3/search",
+      "params": {
+        "query": {
+          "in": "body",
+          "type": "string",
+          "description": "Plain-English description of the people you want. Give query, intent, or both.",
+          "example": "Machine learning engineers in San Francisco"
+        },
+        "intent": {
+          "in": "body",
+          "type": "object",
+          "description": "Structured criteria (names, experiences, schools, geo...) overlaid on what the query derives; no version field.",
+          "example": {
+            "experiences": [
+              {
+                "titleAnyOf": [
+                  "Research Engineer",
+                  "ML Engineer"
+                ],
+                "organization": "Anthropic",
+                "temporalScope": "current"
+              }
+            ],
+            "geo": {
+              "distance": "25 miles"
+            }
+          }
+        },
+        "candidate_discovery": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Go beyond known index matches to discover more people (default false); costs a generation per discovered profile.",
+          "example": true
+        },
+        "candidate_discovery_limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Most discovered people, 1-50 (default 10); only with candidate_discovery.",
+          "example": 10
+        },
+        "profile_depth": {
+          "in": "body",
+          "type": "string",
+          "description": "Minimum profile depth per ready result: quick (identity and contact), partial (default) or full; full builds take 25-30 minutes.",
+          "enum": [
+            "quick",
+            "partial",
+            "full"
+          ],
+          "example": "partial"
+        },
+        "include_profile": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Embed each readable result's profile (default true)."
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Most matches from the existing index, 1-100 (default 20); discovered results come on top.",
+          "example": 10
+        },
+        "request_id": {
+          "in": "body",
+          "type": "string",
+          "description": "Your idempotency key; reuse only to retry the same request."
+        },
+        "idempotency_key": {
+          "in": "header",
+          "type": "string",
+          "description": "A client-generated key for a safe retry of the same request.",
+          "wire_name": "Idempotency-Key"
+        }
+      },
+      "notes": [
+        "Starts a billed job: holds the cached-profile rate for limit plus, with candidate_discovery, the generation rate for profile_depth per allowed discovery; charges per result delivered and releases the rest at the end.",
+        "Answers 202 while running with a search id: poll orbitsearch.search.status until completed, completed_with_errors or failed. Results only ever move forward (generating, enriching, ready, failed).",
+        "Each result carries confidence (0-1) and confidence_level; it is provisional until the result list is final."
+      ],
+      "job": "people.search",
+      "docs_url": "https://docs.orbitsearch.com/api/search/search",
+      "verified": {
+        "docs": "https://docs.orbitsearch.com/api/search/search"
+      }
+    },
+    {
+      "id": "orbitsearch.search.status",
+      "name": "Get a search's status",
+      "summary": "The latest snapshot of a search: status, results so far, and billing.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/search/{search_id}",
+      "params": {
+        "search_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The id orbitsearch.search.start returned."
+        }
+      },
+      "notes": [
+        "Free; polling does not charge again. Poll while status is running."
+      ],
+      "job": "jobs.status",
+      "docs_url": "https://docs.orbitsearch.com/api/search/search-status",
+      "verified": {
+        "docs": "https://docs.orbitsearch.com/api/search/search-status"
+      }
+    },
+    {
+      "id": "orbitsearch.profile.get",
+      "name": "Read a profile",
+      "summary": "The current public profile for an Orbit profile id, alias or public slug.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/enrich/{profile_id}",
+      "params": {
+        "profile_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "An Orbit profile id, known alias id or public profile slug.",
+          "example": "example-person-a1b2c3d4"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "json (default) or markdown (a JSON package of Markdown files).",
+          "enum": [
+            "json",
+            "markdown"
+          ]
+        }
+      },
+      "notes": [
+        "Free. A stale profile can schedule a background refresh; use orbitsearch.profile.enrich for a given depth."
+      ],
+      "job": "people.enrich",
+      "docs_url": "https://docs.orbitsearch.com/api/enrich/read-profile",
+      "verified": {
+        "docs": "https://docs.orbitsearch.com/api/enrich/read-profile"
+      }
+    },
+    {
+      "id": "orbitsearch.profile.enrich",
+      "name": "Enrich a profile",
+      "summary": "Build or upgrade one known profile to quick, partial or full depth, or regenerate it.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v3/enrich/{profile_id}",
+      "params": {
+        "profile_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "An Orbit profile id or public slug.",
+          "example": "example-person-a1b2c3d4"
+        },
+        "operation": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "quick (returns the current profile at once), partial (under two minutes), full or regenerate (25-30 minutes).",
+          "enum": [
+            "quick",
+            "partial",
+            "full",
+            "regenerate"
+          ],
+          "example": "partial"
+        },
+        "include_profile": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Embed the full public profile when available (default true)."
+        },
+        "request_id": {
+          "in": "body",
+          "type": "string",
+          "description": "Your idempotency key; keep it stable across retries of the same operation."
+        },
+        "idempotency_key": {
+          "in": "header",
+          "type": "string",
+          "description": "A client-generated key for a safe retry of the same request.",
+          "wire_name": "Idempotency-Key"
+        }
+      },
+      "notes": [
+        "Starts a billed job: holds the generation rate for the operation (regenerate holds the full rate); a profile already at that depth is not charged.",
+        "A 202 carries request_id: poll orbitsearch.enrich.status, every few seconds for partial and about every 15 s for full."
+      ],
+      "job": "people.enrich",
+      "docs_url": "https://docs.orbitsearch.com/api/enrich/enrich-profile",
+      "verified": {
+        "docs": "https://docs.orbitsearch.com/api/enrich/enrich-profile"
+      }
+    },
+    {
+      "id": "orbitsearch.enrich.status",
+      "name": "Get an enrich request's status",
+      "summary": "The latest snapshot of one profile enrichment request, with its billing.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/enrich/requests/{request_id}",
+      "params": {
+        "request_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The request id an enrich call returned."
+        }
+      },
+      "notes": [
+        "Free. Poll while status is running; read billing.consumedCredits once billing.status is settled."
+      ],
+      "job": "jobs.status",
+      "docs_url": "https://docs.orbitsearch.com/api/enrich/enrich-status",
+      "verified": {
+        "docs": "https://docs.orbitsearch.com/api/enrich/enrich-status"
+      }
+    },
+    {
+      "id": "orbitsearch.pricing",
+      "name": "Get the pricing catalog",
+      "summary": "Current credit rates for search, generation, profile reads and other operations.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/pricing",
+      "notes": [
+        "Free and needs no API key."
+      ],
+      "job": "account.usage",
+      "credentials": [],
+      "docs_url": "https://docs.orbitsearch.com/concepts/credits",
+      "verified": {
+        "docs": "https://docs.orbitsearch.com/concepts/credits"
+      }
+    }
+  ]
+}

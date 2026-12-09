@@ -1,0 +1,554 @@
+{
+  "vendor": "channel3",
+  "name": "Channel3",
+  "category": "commerce",
+  "summary": "Cross-retailer product catalog: product search by text or image, similar products, URL lookup, offers and prices, reviews, price history, brands, categories and retailer websites.",
+  "docs_url": "https://channel3.ai/docs",
+  "pricing_url": "https://channel3.ai/docs/pricing",
+  "base_url": "https://api.trychannel3.com",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "CHANNEL3_API_KEY"
+        ],
+        "description": "A Channel3 API key from the Channel3 dashboard, sent as the x-api-key header."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "x-api-key",
+        "value": "{api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "search, browse, image-search, similar and lookup cost 1 credit each; product, review, brand, category and website reads are free. 1,000 free credits a month, then $0.007 per credit.",
+    "Ids chain: brands.search, websites.search and categories.search return the ids and slugs that product filters take; product ids from search or lookup feed products.get, products.similar, products.reviews and prices.history.",
+    "Locale (country, language, currency) decides which offers and prices come back; set it in config on POST reads and as query inputs on products.get."
+  ],
+  "sources": [
+    "https://channel3.ai/docs/llms.txt",
+    "https://api.trychannel3.com/openapi.json",
+    "https://channel3.ai/docs/pricing.md",
+    "https://channel3.ai/docs/guides/price-tracking.md",
+    "https://channel3.ai/docs/api-reference/price-tracking/get-price-history.md",
+    "https://channel3.ai/docs/api-reference/v1/brand-detail.md",
+    "https://channel3.ai/docs/api-reference/v1/browse.md",
+    "https://channel3.ai/docs/api-reference/v1/category-detail.md",
+    "https://channel3.ai/docs/api-reference/v1/list-product-reviews.md",
+    "https://channel3.ai/docs/api-reference/v1/lookup-product.md",
+    "https://channel3.ai/docs/api-reference/v1/product-detail.md",
+    "https://channel3.ai/docs/api-reference/v1/reporting-usage.md",
+    "https://channel3.ai/docs/api-reference/v1/search-brands.md",
+    "https://channel3.ai/docs/api-reference/v1/search-categories.md",
+    "https://channel3.ai/docs/api-reference/v1/search-websites.md",
+    "https://channel3.ai/docs/api-reference/v1/search.md",
+    "https://channel3.ai/docs/api-reference/v1/similar-products.md",
+    "https://channel3.ai/docs/api-reference/v1/website-detail.md"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "channel3.products.search",
+      "name": "Search products",
+      "summary": "Products matching a text query and/or an image, with prices, images and merchant offers.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/search",
+      "params": {
+        "query": {
+          "in": "body",
+          "description": "Free-text product query. At least one of query, image_url, base64_image or page_token is required.",
+          "example": "running shoes"
+        },
+        "image_url": {
+          "in": "body",
+          "description": "Image URL to search with, alone or with query."
+        },
+        "base64_image": {
+          "in": "body",
+          "description": "Base64-encoded image to search with."
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Results per page, default 20, max 30."
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Filters: brand_ids, website_ids (ids or domains), category_ids (slugs), exclude_brand_ids, exclude_website_ids, exclude_category_ids, gender (male/female), age (list), conditions (new/used; default new), availability (InStock/OutOfStock; default InStock), sale ('on_sale'), price {min_price, max_price} in dollars and cents, colors, attributes {handle: [values]}, numeric_attributes, requires_sticker."
+        },
+        "config": {
+          "in": "body",
+          "type": "object",
+          "description": "As in browse, plus mode: default (lexical + semantic, recommended), keyword (lexical only, lowest latency) or agentic (an LLM plans several sub-searches; slower)."
+        },
+        "page_token": {
+          "in": "body",
+          "description": "next_page_token from a previous response, for the next page."
+        },
+        "conversation_id": {
+          "in": "header",
+          "description": "Shopper conversation id, 1-64 letters, digits, underscores or hyphens; send the same value on every call of one conversation so analytics group them.",
+          "wire_name": "x-conversation-id"
+        }
+      },
+      "notes": [
+        "A read over POST. 1 credit per call (1,000 free credits a month, then $0.007 each).",
+        "Prices in filters.price are dollars and cents, not cents."
+      ],
+      "job": "products.search",
+      "docs_url": "https://channel3.ai/docs/api-reference/v1/search.md",
+      "verified": {
+        "docs": "https://channel3.ai/docs/api-reference/v1/search.md"
+      }
+    },
+    {
+      "id": "channel3.products.browse",
+      "name": "Browse products by brand, website or category",
+      "summary": "A filter-only product listing (no text query) for a brand, website or category.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/browse",
+      "params": {
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Same filters as products.search; at least one of brand_ids, category_ids or website_ids is required unless config.collection_id is set."
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Results per page, default 20, max 30."
+        },
+        "page_token": {
+          "in": "body",
+          "description": "next_page_token from a previous browse response."
+        },
+        "config": {
+          "in": "body",
+          "type": "object",
+          "description": "Locale and scope: language (ISO 639-1), country (ISO 3166-1 alpha-2), currency (ISO 4217), length_unit (mm/cm/m/in/ft), weight_unit (mg/g/kg/oz/lb), collection_id, offer_refresh_timeout_ms (2000-10000; restricted, 403 without access)."
+        }
+      },
+      "notes": [
+        "A read over POST. 1 credit per call.",
+        "Paging stops after 5 pages: next_page_token is null on the last one."
+      ],
+      "job": "products.search",
+      "docs_url": "https://channel3.ai/docs/api-reference/v1/browse.md",
+      "verified": {
+        "docs": "https://channel3.ai/docs/api-reference/v1/browse.md"
+      }
+    },
+    {
+      "id": "channel3.products.similar",
+      "name": "Find similar products",
+      "summary": "Products similar to a catalog product, kept to the seed product's category.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/similar",
+      "params": {
+        "product_id": {
+          "in": "body",
+          "required": true,
+          "description": "Canonical Channel3 product id, from a search or lookup result.",
+          "example": "2yh8WH5"
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Results per page, default 20, max 30."
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Filters: brand_ids, website_ids (ids or domains), category_ids (slugs), exclude_brand_ids, exclude_website_ids, exclude_category_ids, gender (male/female), age (list), conditions (new/used; default new), availability (InStock/OutOfStock; default InStock), sale ('on_sale'), price {min_price, max_price} in dollars and cents, colors, attributes {handle: [values]}, numeric_attributes, requires_sticker."
+        },
+        "config": {
+          "in": "body",
+          "type": "object",
+          "description": "Locale and scope: language (ISO 639-1), country (ISO 3166-1 alpha-2), currency (ISO 4217), length_unit (mm/cm/m/in/ft), weight_unit (mg/g/kg/oz/lb), collection_id, offer_refresh_timeout_ms (2000-10000; restricted, 403 without access)."
+        },
+        "page_token": {
+          "in": "body",
+          "description": "next_page_token from a previous similar response."
+        }
+      },
+      "notes": [
+        "A read over POST. 1 credit per call.",
+        "Only catalog products work as the seed: a product resolved by lookup from a merchant outside the catalog is refused."
+      ],
+      "job": "products.related",
+      "docs_url": "https://channel3.ai/docs/api-reference/v1/similar-products.md",
+      "verified": {
+        "docs": "https://channel3.ai/docs/api-reference/v1/similar-products.md"
+      }
+    },
+    {
+      "id": "channel3.products.lookup",
+      "name": "Look up a product by URL",
+      "summary": "Structured product data (same model as product detail) for a store product page URL.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/lookup",
+      "params": {
+        "url": {
+          "in": "body",
+          "required": true,
+          "description": "Product page URL."
+        },
+        "max_staleness_hours": {
+          "in": "body",
+          "type": "integer",
+          "description": "Oldest cached data accepted before a fresh fetch, in hours; default 3."
+        },
+        "realtime_fetch": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Fetch the page live when the URL is not in the catalog or its data is stale (default true). False returns stale data as-is and 404 for URLs outside the catalog."
+        }
+      },
+      "notes": [
+        "A read over POST. 1 credit per call.",
+        "Products from merchants outside the catalog resolve for display but cannot be used with products.similar or price history."
+      ],
+      "job": "products.get",
+      "docs_url": "https://channel3.ai/docs/api-reference/v1/lookup-product.md",
+      "verified": {
+        "docs": "https://channel3.ai/docs/api-reference/v1/lookup-product.md"
+      }
+    },
+    {
+      "id": "channel3.products.get",
+      "name": "Get a product",
+      "summary": "One product by id: title, brand, images, attributes and offers with prices and buy links.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/products/{product_id}",
+      "params": {
+        "product_id": {
+          "in": "path",
+          "required": true,
+          "description": "Canonical product id.",
+          "example": "2yh8WH5"
+        },
+        "website_ids": {
+          "in": "query",
+          "type": "array",
+          "description": "Website ids or domains (e.g. nike.com) to constrain the buy URL to when several merchants sell it."
+        },
+        "language": {
+          "in": "query",
+          "description": "ISO 639-1 language code."
+        },
+        "country": {
+          "in": "query",
+          "description": "ISO 3166-1 alpha-2 country code; defaults to US when language and currency are unset."
+        },
+        "currency": {
+          "in": "query",
+          "description": "ISO 4217 currency code; inferred from country."
+        },
+        "length_unit": {
+          "in": "query",
+          "description": "Unit for length dimensions: mm, cm, m, in or ft; default the merchant's."
+        },
+        "weight_unit": {
+          "in": "query",
+          "description": "Unit for weight: mg, g, kg, oz or lb; default the merchant's."
+        }
+      },
+      "notes": [
+        "Free: no credits."
+      ],
+      "job": "products.get",
+      "docs_url": "https://channel3.ai/docs/api-reference/v1/product-detail.md",
+      "verified": {
+        "docs": "https://channel3.ai/docs/api-reference/v1/product-detail.md"
+      }
+    },
+    {
+      "id": "channel3.products.reviews",
+      "name": "List a product's reviews",
+      "summary": "Ratings and reviews of a product, newest first.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/products/{product_id}/reviews",
+      "params": {
+        "product_id": {
+          "in": "path",
+          "required": true,
+          "description": "Canonical product id.",
+          "example": "2yh8WH5"
+        },
+        "cursor": {
+          "in": "query",
+          "description": "next_cursor from the previous page."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results, 1-100; default 20."
+        },
+        "reviewer_type": {
+          "in": "query",
+          "description": "Only reviews by humans or by agents.",
+          "enum": [
+            "human",
+            "agent"
+          ]
+        }
+      },
+      "notes": [
+        "Free. A filtered page can hold fewer than limit items, or none: keep paging until next_cursor is null."
+      ],
+      "job": "products.reviews",
+      "docs_url": "https://channel3.ai/docs/api-reference/v1/list-product-reviews.md",
+      "verified": {
+        "docs": "https://channel3.ai/docs/api-reference/v1/list-product-reviews.md"
+      }
+    },
+    {
+      "id": "channel3.prices.history",
+      "name": "Get a product's price history",
+      "summary": "Daily price points for a product over up to 90 days.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v0/price-tracking/history/{canonical_product_id}",
+      "params": {
+        "canonical_product_id": {
+          "in": "path",
+          "required": true,
+          "description": "Canonical product id.",
+          "example": "2yh8WH5"
+        },
+        "days": {
+          "in": "query",
+          "type": "integer",
+          "description": "Days of history, 1-90; default 90."
+        }
+      },
+      "notes": [
+        "History comes from Channel3's existing data where it has some; a product never tracked may have little or none."
+      ],
+      "job": "ecommerce.products.history",
+      "docs_url": "https://channel3.ai/docs/api-reference/price-tracking/get-price-history.md",
+      "verified": {
+        "docs": "https://channel3.ai/docs/api-reference/price-tracking/get-price-history.md"
+      }
+    },
+    {
+      "id": "channel3.brands.search",
+      "name": "Search brands",
+      "summary": "Brands matching a name, with ids to filter product search.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/brands/search",
+      "params": {
+        "query": {
+          "in": "query",
+          "required": true,
+          "description": "Brand name, 1-200 characters.",
+          "example": "Nike"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Brands, 1-20; default 5."
+        },
+        "category_ids": {
+          "in": "query",
+          "type": "array",
+          "description": "Category slugs: only brands selling in these (matched within each category's top 1,000 brands)."
+        },
+        "country": {
+          "in": "query",
+          "description": "ISO 3166-1 alpha-2 country that best_commission_rate is scoped to; default US."
+        }
+      },
+      "notes": [
+        "Free."
+      ],
+      "job": "products.brands",
+      "docs_url": "https://channel3.ai/docs/api-reference/v1/search-brands.md",
+      "verified": {
+        "docs": "https://channel3.ai/docs/api-reference/v1/search-brands.md"
+      }
+    },
+    {
+      "id": "channel3.brands.get",
+      "name": "Get a brand",
+      "summary": "One brand by id, with its best commission rate.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/brands/{brand_id}",
+      "params": {
+        "brand_id": {
+          "in": "path",
+          "required": true,
+          "description": "Brand id from brands.search."
+        },
+        "country": {
+          "in": "query",
+          "description": "ISO 3166-1 alpha-2 country that best_commission_rate is scoped to; default US."
+        }
+      },
+      "notes": [
+        "Free."
+      ],
+      "job": "products.brands",
+      "docs_url": "https://channel3.ai/docs/api-reference/v1/brand-detail.md",
+      "verified": {
+        "docs": "https://channel3.ai/docs/api-reference/v1/brand-detail.md"
+      }
+    },
+    {
+      "id": "channel3.categories.search",
+      "name": "Search categories",
+      "summary": "Product categories matching a keyword, by keyword and semantic match.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/categories/search",
+      "params": {
+        "query": {
+          "in": "query",
+          "required": true,
+          "description": "Free text, 1-200 characters.",
+          "example": "yoga mats"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Categories, 1-20; default 5."
+        }
+      },
+      "notes": [
+        "Free. Use the returned slugs as category_ids in product filters."
+      ],
+      "job": "products.categories",
+      "docs_url": "https://channel3.ai/docs/api-reference/v1/search-categories.md",
+      "verified": {
+        "docs": "https://channel3.ai/docs/api-reference/v1/search-categories.md"
+      }
+    },
+    {
+      "id": "channel3.categories.get",
+      "name": "Get a category",
+      "summary": "One category by slug, with its parent, children and structured attributes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/categories/{slug}",
+      "params": {
+        "slug": {
+          "in": "path",
+          "required": true,
+          "description": "Category slug."
+        }
+      },
+      "notes": [
+        "Free. The attributes listed here are the handles filters.attributes and numeric_attributes take."
+      ],
+      "job": "products.categories",
+      "docs_url": "https://channel3.ai/docs/api-reference/v1/category-detail.md",
+      "verified": {
+        "docs": "https://channel3.ai/docs/api-reference/v1/category-detail.md"
+      }
+    },
+    {
+      "id": "channel3.websites.search",
+      "name": "Search retailer websites",
+      "summary": "Retailer websites matching a name or domain, with ids to filter product search.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/websites/search",
+      "params": {
+        "query": {
+          "in": "query",
+          "required": true,
+          "description": "Retailer name or domain, 1-200 characters.",
+          "example": "nike.com"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Websites, 1-20; default 5."
+        },
+        "category_ids": {
+          "in": "query",
+          "type": "array",
+          "description": "Category slugs."
+        },
+        "country": {
+          "in": "query",
+          "description": "ISO 3166-1 alpha-2 country that best_commission_rate is scoped to; default US."
+        }
+      },
+      "notes": [
+        "Free."
+      ],
+      "job": "ecommerce.shops.search",
+      "docs_url": "https://channel3.ai/docs/api-reference/v1/search-websites.md",
+      "verified": {
+        "docs": "https://channel3.ai/docs/api-reference/v1/search-websites.md"
+      }
+    },
+    {
+      "id": "channel3.websites.get",
+      "name": "Get a retailer website",
+      "summary": "One retailer website by id or domain, with its best commission rate.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/websites/{website_id}",
+      "params": {
+        "website_id": {
+          "in": "path",
+          "required": true,
+          "description": "Website id or domain.",
+          "example": "nike.com"
+        },
+        "country": {
+          "in": "query",
+          "description": "ISO 3166-1 alpha-2 country that best_commission_rate is scoped to; default US."
+        }
+      },
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://channel3.ai/docs/api-reference/v1/website-detail.md",
+      "verified": {
+        "docs": "https://channel3.ai/docs/api-reference/v1/website-detail.md"
+      }
+    },
+    {
+      "id": "channel3.account.usage",
+      "name": "Get API usage",
+      "summary": "Daily request counts per endpoint for your account.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/reporting/usage",
+      "params": {
+        "start_date": {
+          "in": "query",
+          "description": "Inclusive start, ISO 8601 datetime (naive = UTC); default 30 days ago."
+        },
+        "end_date": {
+          "in": "query",
+          "description": "Inclusive end, ISO 8601 datetime; default now. Window at most 90 days."
+        },
+        "timezone": {
+          "in": "query",
+          "description": "IANA timezone the days are bucketed in; default UTC."
+        }
+      },
+      "job": "account.usage",
+      "docs_url": "https://channel3.ai/docs/api-reference/v1/reporting-usage.md",
+      "verified": {
+        "docs": "https://channel3.ai/docs/api-reference/v1/reporting-usage.md"
+      }
+    }
+  ]
+}
