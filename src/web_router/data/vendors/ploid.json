@@ -26,7 +26,7 @@
   "notes": [
     "Paid calls spend the workspace's ACU (credit) balance; most bill only on a hit, and rejected calls are never billed. 402 insufficient_acu when the balance or the key's budget is short.",
     "Honour Retry-After on 429. /v1/socials and /v1/linkedin/* are also capped at 60 requests a minute and 600 an hour.",
-    "Monitors, datasets, People Sets, deep person runs and chat completions are left out of this entry."
+    "Monitors, datasets, People Sets, deep person runs, chat completions, the root-level /search, /contents and /enrich aliases, and the per-workspace workers search are left out of this entry."
   ],
   "sources": [
     "https://ploid.com/llms.txt",
@@ -36,7 +36,9 @@
     "https://ploid.com/documentation/api/companies",
     "https://ploid.com/documentation/api/social",
     "https://ploid.com/documentation/api/enrichment",
-    "https://ploid.com/documentation/api/errors-and-limits"
+    "https://ploid.com/documentation/api/errors-and-limits",
+    "https://ploid.com/documentation/api/github",
+    "https://ploid.com/documentation/api/technographics"
   ],
   "curated": "2026-12-09",
   "endpoints": [
@@ -517,6 +519,103 @@
         "Free; needs the account:read scope."
       ],
       "job": "account.usage",
+      "docs_url": "https://api.ploid.com/v1/openapi.json",
+      "verified": {
+        "docs": "https://api.ploid.com/v1/openapi.json"
+      }
+    },
+    {
+      "id": "ploid.people.candidates",
+      "name": "Find candidate identities by name",
+      "summary": "Up to 10 basic indexed profiles matching a person's name, optionally narrowed by company, location and title, to pick from before a paid lookup.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/search/candidates",
+      "params": {
+        "name": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The person's name (2-200 chars); common given-name variants also match.",
+          "example": "Jane Doe"
+        },
+        "company": {
+          "in": "body",
+          "type": "string",
+          "description": "Employer, matched exactly with its aliases, never a namesake.",
+          "example": "Example Corp"
+        },
+        "location": {
+          "in": "body",
+          "type": "string",
+          "description": "Location filter."
+        },
+        "title": {
+          "in": "body",
+          "type": "string",
+          "description": "Job title filter."
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Profiles, 1-10 (default 5).",
+          "example": 5
+        },
+        "idempotency_key": {
+          "in": "header",
+          "type": "string",
+          "description": "Optional; reusing the same key with the same request within 24 hours replays the first answer and bills once.",
+          "wire_name": "Idempotency-Key"
+        }
+      },
+      "notes": [
+        "A read over POST, billed: 1 ACU per completed search, even with no matches; failed searches are free. Never starts research or enrichment.",
+        "Identities and employment come from the index unverified: identity_verified is always false, and profile_url holds a non-LinkedIn profile only. No paging. 30 requests a minute and 300 an hour per workspace; needs the people:search scope."
+      ],
+      "job": "people.search",
+      "docs_url": "https://api.ploid.com/v1/openapi.json",
+      "verified": {
+        "docs": "https://api.ploid.com/v1/openapi.json"
+      }
+    },
+    {
+      "id": "ploid.companies.recruiters",
+      "name": "List recruiters at companies",
+      "summary": "Recruiters at up to 10 companies, with role counts and whether each count is complete.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/companies/recruiters",
+      "params": {
+        "companies": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "1-10 companies, each {company_name} with optional number_of_employees and zip_code.",
+          "example": [
+            {
+              "company_name": "Example Corp",
+              "zip_code": "94105"
+            }
+          ]
+        },
+        "max_recruiters": {
+          "in": "body",
+          "type": "integer",
+          "description": "Most recruiters per company, 1-150 (default 150).",
+          "example": 25
+        },
+        "idempotency_key": {
+          "in": "header",
+          "type": "string",
+          "description": "Optional; reusing the same key with the same request within 24 hours replays the first answer and bills once.",
+          "wire_name": "Idempotency-Key"
+        }
+      },
+      "notes": [
+        "A read over POST, billed per returned match for each distinct company; placeholder company names are skipped and not billed.",
+        "Merges a live LinkedIn search, web search results and Ploid's people index. Needs the people:search scope."
+      ],
+      "job": "company.employees",
       "docs_url": "https://api.ploid.com/v1/openapi.json",
       "verified": {
         "docs": "https://api.ploid.com/v1/openapi.json"

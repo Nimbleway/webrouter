@@ -801,6 +801,338 @@
       "verified": {
         "docs": "https://developers.trustpilot.com/service-reviews-api/"
       }
+    },
+    {
+      "id": "trustpilot.reviews.web_links",
+      "name": "Get a review's web links",
+      "summary": "Links to a review's public page on Trustpilot for one locale.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/reviews/{reviewId}/web-links",
+      "params": {
+        "review_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The review id.",
+          "example": "507f191e810c19729de860ea",
+          "wire_name": "reviewId"
+        },
+        "locale": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Locale of the links.",
+          "example": "en-GB"
+        }
+      },
+      "docs_url": "https://developers.trustpilot.com/service-reviews-api/",
+      "verified": {
+        "docs": "https://developers.trustpilot.com/service-reviews-api/"
+      }
+    },
+    {
+      "id": "trustpilot.conversations.get",
+      "name": "Get a public conversation",
+      "summary": "A public conversation on a product review and its comments, such as the business's replies.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/conversations/{conversationId}",
+      "params": {
+        "conversation_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The conversation id.",
+          "example": "507f191e810c19729de860ea",
+          "wire_name": "conversationId"
+        }
+      },
+      "job": "products.reviews",
+      "docs_url": "https://developers.trustpilot.com/product-reviews-api/",
+      "verified": {
+        "docs": "https://developers.trustpilot.com/product-reviews-api/"
+      }
+    },
+    {
+      "id": "trustpilot.product_reviews.batch_summaries",
+      "name": "Get product review summaries for several SKUs",
+      "summary": "Star average, star distribution and review count for each of several SKUs, one summary per SKU.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/product-reviews/business-units/{businessUnitId}/batch-summaries",
+      "params": {
+        "business_unit_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The business unit id (from find or search).",
+          "example": "507f191e810c19729de860ea",
+          "wire_name": "businessUnitId"
+        },
+        "skus": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "The SKUs to summarize.",
+          "example": [
+            "ABCD-1234",
+            "ACDC-4321"
+          ]
+        }
+      },
+      "notes": [
+        "A read over POST: the body only names the SKUs."
+      ],
+      "job": "products.reviews",
+      "docs_url": "https://developers.trustpilot.com/product-reviews-api/",
+      "verified": {
+        "docs": "https://developers.trustpilot.com/product-reviews-api/"
+      }
+    },
+    {
+      "id": "trustpilot.product_reviews.attribute_summaries",
+      "name": "Get product attribute rating summaries",
+      "summary": "Aggregated attribute ratings (e.g. quality) for several SKUs: occurrences per rating and the average.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/product-reviews/business-units/{businessUnitId}/attribute-summaries",
+      "params": {
+        "business_unit_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The business unit id (from find or search).",
+          "example": "507f191e810c19729de860ea",
+          "wire_name": "businessUnitId"
+        },
+        "skus": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "The SKUs to summarize.",
+          "example": [
+            "ABCD-1234",
+            "ACDC-4321"
+          ]
+        },
+        "locale": {
+          "in": "body",
+          "type": "string",
+          "description": "Locale for attribute names.",
+          "example": "da-DK"
+        }
+      },
+      "notes": [
+        "A read over POST: the body only names the SKUs."
+      ],
+      "job": "products.reviews",
+      "docs_url": "https://developers.trustpilot.com/product-reviews-api/",
+      "verified": {
+        "docs": "https://developers.trustpilot.com/product-reviews-api/"
+      }
+    },
+    {
+      "id": "trustpilot.product_reviews.imported_summary",
+      "name": "Get imported product reviews summary",
+      "summary": "Star average, distribution and count of product reviews the business imported from elsewhere, for one or more SKUs together.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/product-reviews/business-units/{businessUnitId}/imported-reviews-summaries",
+      "params": {
+        "business_unit_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The business unit id (from find or search).",
+          "example": "507f191e810c19729de860ea",
+          "wire_name": "businessUnitId"
+        },
+        "sku": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "One SKU, or several comma-separated (summarized together).",
+          "example": "ABCD-1234"
+        }
+      },
+      "job": "products.reviews",
+      "docs_url": "https://developers.trustpilot.com/product-reviews-api/",
+      "verified": {
+        "docs": "https://developers.trustpilot.com/product-reviews-api/"
+      }
+    },
+    {
+      "id": "trustpilot.product_reviews.imported_list",
+      "name": "List imported product reviews",
+      "summary": "Product reviews the business imported from elsewhere: text, stars, date and consumer display name.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/product-reviews/business-units/{businessUnitId}/imported-reviews",
+      "params": {
+        "business_unit_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The business unit id (from find or search).",
+          "example": "507f191e810c19729de860ea",
+          "wire_name": "businessUnitId"
+        },
+        "sku": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "One SKU, or several comma-separated.",
+          "example": "ABCD-1234"
+        },
+        "stars": {
+          "in": "query",
+          "type": "string",
+          "description": "Star ratings, comma-separated.",
+          "example": "4,5"
+        },
+        "language": {
+          "in": "query",
+          "type": "string",
+          "description": "Only reviews in this language.",
+          "example": "en"
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page to retrieve; past the last page returns an empty array."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Reviews per page.",
+          "wire_name": "perPage"
+        }
+      },
+      "job": "products.reviews",
+      "docs_url": "https://developers.trustpilot.com/product-reviews-api/",
+      "verified": {
+        "docs": "https://developers.trustpilot.com/product-reviews-api/"
+      }
+    },
+    {
+      "id": "trustpilot.resources.locales",
+      "name": "List supported locales",
+      "summary": "Every locale Trustpilot supports, with the URL of each localized Trustpilot site.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/resources/metadata/locales",
+      "params": {
+        "translation_locale": {
+          "in": "query",
+          "type": "string",
+          "description": "Language for the translatedName field.",
+          "example": "en-US",
+          "wire_name": "translationLocale"
+        }
+      },
+      "job": "reference.codes",
+      "docs_url": "https://developers.trustpilot.com/resources-api/",
+      "verified": {
+        "docs": "https://developers.trustpilot.com/resources-api/"
+      }
+    },
+    {
+      "id": "trustpilot.resources.countries",
+      "name": "List countries",
+      "summary": "Every country known to Trustpilot, with its English name.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/resources/metadata/countries",
+      "params": {
+        "locale": {
+          "in": "query",
+          "type": "string",
+          "description": "Language for the translatedName field.",
+          "example": "en-US"
+        }
+      },
+      "job": "reference.geo",
+      "docs_url": "https://developers.trustpilot.com/resources-api/",
+      "verified": {
+        "docs": "https://developers.trustpilot.com/resources-api/"
+      }
+    },
+    {
+      "id": "trustpilot.resources.star_images",
+      "name": "Get star images",
+      "summary": "Trustpilot's star rating images for a star count, in each available size.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/resources/images/stars/{stars}",
+      "params": {
+        "stars": {
+          "in": "path",
+          "type": "number",
+          "required": true,
+          "description": "Number of stars.",
+          "example": 4
+        }
+      },
+      "docs_url": "https://developers.trustpilot.com/resources-api/",
+      "verified": {
+        "docs": "https://developers.trustpilot.com/resources-api/"
+      }
+    },
+    {
+      "id": "trustpilot.resources.star_string",
+      "name": "Get the star rating label",
+      "summary": "The word Trustpilot uses for a star rating (e.g. Excellent), in one locale.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/resources/strings/stars/{stars}",
+      "params": {
+        "stars": {
+          "in": "path",
+          "type": "number",
+          "required": true,
+          "description": "Number of stars.",
+          "example": 4
+        },
+        "locale": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Locale of the label.",
+          "example": "da-DK"
+        }
+      },
+      "job": "reference.codes",
+      "docs_url": "https://developers.trustpilot.com/resources-api/",
+      "verified": {
+        "docs": "https://developers.trustpilot.com/resources-api/"
+      }
+    },
+    {
+      "id": "trustpilot.resources.logos",
+      "name": "Get Trustpilot logo images",
+      "summary": "Trustpilot's own logo in each available size.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/resources/images/logos",
+      "params": {},
+      "docs_url": "https://developers.trustpilot.com/resources-api/",
+      "verified": {
+        "docs": "https://developers.trustpilot.com/resources-api/"
+      }
+    },
+    {
+      "id": "trustpilot.resources.icons",
+      "name": "Get Trustpilot icon images",
+      "summary": "Trustpilot's checkbox icon in each available size.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/resources/images/icons",
+      "params": {},
+      "docs_url": "https://developers.trustpilot.com/resources-api/",
+      "verified": {
+        "docs": "https://developers.trustpilot.com/resources-api/"
+      }
     }
   ]
 }

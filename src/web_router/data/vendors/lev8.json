@@ -24,9 +24,9 @@
     ]
   },
   "notes": [
-    "Everything but the balance spends credits: Entity Search 5 credits to start (20 with enable_web_search) plus 2 per result (10 per creator result); Contact Search 10 per email or 30 per phone found; Enrich 2 when it succeeds.",
+    "Everything but the balance spends credits: Entity Search 5 credits to start (20 with enable_web_search) plus 2 per result (10 per creator result); Contact Search 10 per email or 30 per phone found; Enrich 2 when it succeeds; social and GitHub list Extract 1 credit per five items returned, rounded up.",
     "Entity Search is a job: create_task returns leads_search_id, then poll status and read results with fetch. Status and fetch work only for the key that created the task.",
-    "Deep Search, Extract and anything else outside these reads are left out of this entry."
+    "Deep Search (a written answer, which the answer method covers), Enrich (generated field values), Extract's web2list (a web page read as a list, which the extract method covers) and anything else outside these reads are left out of this entry."
   ],
   "sources": [
     "https://docs.lev8.com/llms.txt",
@@ -40,7 +40,9 @@
     "https://docs.lev8.com/api-reference/entity-search/fetch.md",
     "https://docs.lev8.com/api-reference/contact-search.md",
     "https://docs.lev8.com/api-reference/contact-search/search.md",
-    "https://docs.lev8.com/api-reference/credit-balance/get-balance.md"
+    "https://docs.lev8.com/api-reference/credit-balance/get-balance.md",
+    "https://docs.lev8.com/api-reference/extract.md",
+    "https://docs.lev8.com/api-reference/extract/run.md"
   ],
   "curated": "2026-12-09",
   "endpoints": [
@@ -245,6 +247,63 @@
       "docs_url": "https://docs.lev8.com/api-reference/credit-balance/get-balance",
       "verified": {
         "docs": "https://docs.lev8.com/api-reference/credit-balance/get-balance"
+      }
+    },
+    {
+      "id": "lev8.social.lists",
+      "name": "List an account's followers, following, stargazers or contributors",
+      "summary": "Followers or followed accounts on X, Instagram, TikTok or GitHub, or a GitHub repository's stargazers or contributors, in one synchronous call.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/extract",
+      "params": {
+        "type": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Which list: <platform>_followers or <platform>_following for an account, or a GitHub repository's stargazers or contributors.",
+          "enum": [
+            "x_followers",
+            "x_following",
+            "github_user_followers",
+            "github_user_following",
+            "github_repo_stargazers",
+            "github_repo_contributors",
+            "ins_followers",
+            "ins_following",
+            "tiktok_followers",
+            "tiktok_following"
+          ],
+          "example": "github_repo_stargazers"
+        },
+        "target": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "A username on that platform (without @) for the account lists; owner/repo or the repository URL for the repository lists. Up to 2,048 characters.",
+          "example": "example-org/example-repo"
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Most items to return, 1-10,000 (default 100).",
+          "example": 100
+        },
+        "idempotency_key": {
+          "in": "header",
+          "type": "string",
+          "description": "Optional stable key, up to 128 chars: replaying the same body with it returns the earlier result without charging again.",
+          "wire_name": "Idempotency-Key"
+        }
+      },
+      "notes": [
+        "A read over POST, billed: 1 credit per five items returned, rounded up; credits for limit are reserved first and the rest released. success false costs nothing and carries the reason in data.",
+        "The answer is {success, data, metadata}: data is the list of items on success. Needs a key with Extract access (403 otherwise)."
+      ],
+      "job": "social.followers",
+      "docs_url": "https://docs.lev8.com/api-reference/extract/run",
+      "verified": {
+        "docs": "https://docs.lev8.com/api-reference/extract"
       }
     }
   ]

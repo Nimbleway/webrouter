@@ -24,8 +24,8 @@
     ]
   },
   "notes": [
-    "Billed in USD from the organization's prepaid balance: searches cost $0.001 per row returned, and limit x $0.001 is held before the search runs. Counts, filters, autocomplete, resolve and the balance are free.",
-    "Searches and counts are POSTs with a JSON body but change nothing. Saved searches, lists, enrichment, campaigns and agent sign-up are left out of this entry.",
+    "Billed in USD from the organization's prepaid balance: searches cost $0.001 per row returned, and limit x $0.001 is held before the search runs. An email check costs $0.01 a verdict. Counts, filters, autocomplete, resolve, prices, usage and the balance are free.",
+    "Searches, counts and email checks are POSTs with a JSON body but change nothing. Saved searches, lists, enrichment (it saves each person as a contact), campaigns and agent sign-up are left out of this entry.",
     "Rate limits are per organization and per endpoint group (searches 20/min and 1,000/day); a 429 has an empty {} body and a Retry-After header."
   ],
   "sources": [
@@ -44,7 +44,10 @@
     "https://docs.outbound.dev/api-reference/companies/suggest-company-filter-values.md",
     "https://docs.outbound.dev/api-reference/companies/resolve-a-company.md",
     "https://docs.outbound.dev/api-reference/companies/list-a-companys-people.md",
-    "https://docs.outbound.dev/api-reference/billing/get-the-balance.md"
+    "https://docs.outbound.dev/api-reference/billing/get-the-balance.md",
+    "https://docs.outbound.dev/api-reference/enrichment/verify-an-email-address.md",
+    "https://docs.outbound.dev/api-reference/billing/list-prices.md",
+    "https://docs.outbound.dev/api-reference/usage-and-requests/get-usage.md"
   ],
   "curated": "2026-12-09",
   "endpoints": [
@@ -465,6 +468,89 @@
       "docs_url": "https://docs.outbound.dev/api-reference/billing/get-the-balance",
       "verified": {
         "docs": "https://docs.outbound.dev/api-reference/billing/get-the-balance"
+      }
+    },
+    {
+      "id": "outbound-dev.emails.verify",
+      "name": "Verify an email address",
+      "summary": "Whether an address can receive mail: valid, invalid, risky (catch-all domain) or unknown, without writing to it.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/emails/verify",
+      "params": {
+        "email": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The address to check (up to 320 chars); it is checked trimmed and in lower case.",
+          "example": "jane@example.com"
+        },
+        "idempotency_key": {
+          "in": "header",
+          "type": "string",
+          "description": "Optional, 1-255 visible ASCII characters such as a UUID: a retry with the same key and body gets the first answer instead of being charged again.",
+          "wire_name": "Idempotency-Key"
+        }
+      },
+      "notes": [
+        "A read over POST, billed: $0.01 a verdict, held before the check and released when there is none; unknown is free.",
+        "invalid also covers spam traps and do-not-mail addresses. A check ends within about 25 s; one with no verdict in time answers an empty 500 and costs nothing. Its own limit: 60 a minute and 5,000 a day. Needs the enrichment scope on a key that can write, though nothing is saved."
+      ],
+      "job": "email.verify",
+      "docs_url": "https://docs.outbound.dev/api-reference/enrichment/verify-an-email-address",
+      "verified": {
+        "docs": "https://docs.outbound.dev/api-reference/enrichment/verify-an-email-address"
+      }
+    },
+    {
+      "id": "outbound-dev.prices",
+      "name": "List prices",
+      "summary": "The price of every billable item in US dollars, with the price list's version.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/prices",
+      "notes": [
+        "Free, for any key."
+      ],
+      "job": "account.usage",
+      "docs_url": "https://docs.outbound.dev/api-reference/billing/list-prices",
+      "verified": {
+        "docs": "https://docs.outbound.dev/api-reference/billing/list-prices"
+      }
+    },
+    {
+      "id": "outbound-dev.usage",
+      "name": "Get usage",
+      "summary": "Calls, billed units, misses, errors and spend per UTC day, by product and by route.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/usage",
+      "params": {
+        "from": {
+          "in": "query",
+          "type": "string",
+          "description": "First UTC day, YYYY-MM-DD. Without from and to: the last 30 days, today included.",
+          "example": "2026-11-01"
+        },
+        "to": {
+          "in": "query",
+          "type": "string",
+          "description": "Last UTC day, YYYY-MM-DD; a range covers at most 90 days.",
+          "example": "2026-11-14"
+        },
+        "apiKeyId": {
+          "in": "query",
+          "type": "string",
+          "description": "Only this key's usage; a key without full access reads only its own anyway."
+        }
+      },
+      "notes": [
+        "Free. A key with full access reads the whole organization's usage."
+      ],
+      "job": "account.usage",
+      "docs_url": "https://docs.outbound.dev/api-reference/usage-and-requests/get-usage",
+      "verified": {
+        "docs": "https://docs.outbound.dev/api-reference/usage-and-requests/get-usage"
       }
     }
   ]
