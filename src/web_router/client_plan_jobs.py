@@ -68,7 +68,8 @@ class AsyncPlanJobs(PlanRun, AsyncRouted):
         logged once when first seen.
         """
         started = monotonic()
-        with self._spending(plan.tool), ExitStack() as stack:
+        # The router's costs, as run() has them: its plan priced the start, so the start's admission must too.
+        with self._priced(), self._spending(plan.tool), ExitStack() as stack:
             chain, request, scope = self._run_scope(stack, plan, budget)
             job: ResearchJob | BrowseJob = await chain.asubmit(request)
             job.decision = charged(scope, self._record(plan), job.provider)
