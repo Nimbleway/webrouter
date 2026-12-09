@@ -82,6 +82,14 @@ def test_under_a_budget_research_runs_the_best_quality_that_fits() -> None:
     assert "best measured quality that fits the budget left" in (decision.reason or "")
 
 
+@pytest.mark.parametrize("prefer", [None, "accurate"])
+def test_under_a_budget_the_reason_names_the_best_that_fits_with_or_without_accurate(prefer: str | None) -> None:
+    decision = DataDrivenRouter().route(_req(RESEARCH, budget=0.2, prefer=prefer))
+    assert (decision.providers, decision.params) == ({"research": ["parallel"]}, {"research": {"effort": "high"}})
+    assert "best measured quality that fits the budget left" in (decision.reason or "")
+    assert "the cheapest of the best first" not in (decision.reason or "")
+
+
 def test_a_research_call_over_half_the_budget_left_runs_search() -> None:
     cheapest = min(row.cost for row in shipped_methods().of("research"))
     decision = DataDrivenRouter().route(_req(RESEARCH, budget=cheapest * 1.5))

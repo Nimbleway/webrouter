@@ -6,12 +6,12 @@ good and cheaper, or faster.
 
 - ``cheap`` walks the cost line from its cheapest point up.
 - ``fast`` walks the speed line from its fastest point up.
-- ``accurate``, or no preference, walks the cost line from its best point down, after the *knee*: when cheaper
-  points overlap the best one within their confidence intervals, the cheapest of them goes first. So a call with
-  no budget gets the best quality for its cost, not the most expensive tier. This holds for every method's tiers
-  (:func:`tier_rows`) as for search's.
-- Under a budget with no preference, the cost line is walked from its best point that fits down, with no knee:
-  the call spends what it was given on quality. Points over the budget left are never tried.
+- ``accurate``, or no preference, with no budget walks the cost line from its best point down, after the *knee*:
+  when cheaper points overlap the best one within their confidence intervals, the cheapest of them goes first. So
+  a call with no budget gets the best quality for its cost, not the most expensive tier. This holds for every
+  method's tiers (:func:`tier_rows`) as for search's.
+- ``accurate``, or no preference, under a budget walks the cost line from its best point that fits down, with no
+  knee: the call spends what it was given on quality. Points over the budget left are never tried.
 
 A failed attempt moves to the next point of the same line, never to the other line. After the line, every other
 backend runs at its default mode, in ``auto``'s order; one tried in a measured mode is not tried again at its default.
@@ -76,8 +76,8 @@ def budgeted(req: RouteRequest) -> bool:
 
 
 def tier_rows(req: RouteRequest, rows: Sequence[MethodRow], prefer: Prefer | None) -> list[MethodRow]:
-    """The measured rows of one method the call can run, in ``prefer``'s order: with none, from the knee down with
-    no budget (the best quality for its cost), or from the best that fits under one.
+    """The measured rows of one method the call can run, in ``prefer``'s order: with none or ``accurate``, from the
+    knee down with no budget (the best quality for its cost), or from the best that fits under one.
 
     A row runs only when the call was shown its backend, at the row's mode, as a measured candidate; it fits only
     when its measured cost is within the budget left and its median latency within the time limit.
