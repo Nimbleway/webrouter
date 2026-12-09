@@ -3,7 +3,13 @@
   "method": "extract",
   "class": "web_router.providers.tavily_extract.TavilyExtractProvider",
   "transport": {
-    "kind": "sdk"
+    "kind": "http",
+    "base_url": "https://api.tavily.com",
+    "paths": {
+      "extract_path": "/extract"
+    },
+    "method": "POST",
+    "auth_header": "Authorization"
   },
   "credentials": [
     "TAVILY_API_KEY"
@@ -11,6 +17,7 @@
   "keyless": "through auto, allow_keyless=True",
   "always_sent": {
     "body.format": "markdown",
+    "body.timeout": 30.0,
     "body.urls": [
       "https://example.com"
     ]
@@ -42,8 +49,7 @@
   "default_format": "markdown",
   "batches_urls": true,
   "source": [
-    "https://docs.tavily.com/documentation/api-reference/endpoint/extract",
-    "tavily-python TavilyClient.extract"
+    "https://docs.tavily.com/documentation/api-reference/endpoint/extract"
   ],
   "verified": {
     "format": "live: tests/test_integration_surface.py::test_markdown_really_comes_back_without_markup",

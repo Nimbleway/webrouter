@@ -5,11 +5,8 @@ import os
 import pytest
 
 from web_router.exceptions import UnsupportedFormatError
-from web_router.types import ExtractFailure, ExtractRequest, SearchRequest
-
-pytest.importorskip("tavily", reason="tavily extra not installed")
-
 from web_router.providers.tavily import TavilyExtractProvider, TavilyProvider
+from web_router.types import ExtractFailure, ExtractRequest, SearchRequest
 
 URL = "https://example.com"
 
@@ -41,7 +38,7 @@ def test_depth_maps_onto_tavilys_two_knobs(provider: TavilyProvider, depth: str,
     assert params == {"query": "hi", **expected}
 
 
-def test_provider_options_reach_the_sdk_untranslated(provider: TavilyProvider) -> None:
+def test_provider_options_reach_the_body_untranslated(provider: TavilyProvider) -> None:
     """The escape hatch for anything Tavily supports that we do not map."""
     params = provider._build_payload(SearchRequest(query="hi", provider_options={"chunks_per_source": 1}))
     assert params["chunks_per_source"] == 1

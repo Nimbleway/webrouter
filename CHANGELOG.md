@@ -6,6 +6,10 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html); while on
 
 ## [Unreleased]
 
+### Changed
+
+- Tavily search and extract call Tavily's REST API directly over httpx, so `webrouter` no longer installs `tavily-python` (or its `requests` and `tiktoken` dependencies through it) and no longer constrains its version. Requests, answers, error kinds, keyless mode and timeouts stay the same; `TAVILY_PROJECT` and `TAVILY_ORG_ID` are still sent. Breaking for code that built a Tavily provider with SDK-only options: `session=`, `client=`, `proxies=`, `client_source=`, `project_id=`, `org_id=`, `session_id=`, `human_id=` and `client_name=` now raise `ConfigurationError` naming the httpx options to use instead (`transport=`, `proxy=`, `headers=`). `TAVILY_HTTP_PROXY` and `TAVILY_HTTPS_PROXY` are no longer read; the standard `HTTPS_PROXY` is.
+
 ## [0.18.0] - 2026-12-06
 
 ### Added

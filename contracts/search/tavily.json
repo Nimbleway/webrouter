@@ -3,7 +3,13 @@
   "method": "search",
   "class": "web_router.providers.tavily.TavilyProvider",
   "transport": {
-    "kind": "sdk"
+    "kind": "http",
+    "base_url": "https://api.tavily.com",
+    "paths": {
+      "search_path": "/search"
+    },
+    "method": "POST",
+    "auth_header": "Authorization"
   },
   "credentials": [
     "TAVILY_API_KEY"
@@ -93,8 +99,7 @@
     "deep"
   ],
   "source": [
-    "https://docs.tavily.com/documentation/api-reference/endpoint/search",
-    "tavily-python TavilyClient.search"
+    "https://docs.tavily.com/documentation/api-reference/endpoint/search"
   ],
   "verified": {
     "max_results": "live: tests/test_integration_surface.py::test_max_results_is_an_upper_bound",

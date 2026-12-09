@@ -66,8 +66,7 @@ TAVILY_LANGUAGE_FILTER: dict[str, Any] = {"filter_by_language": True}
 """Sent with ``language``: without it a language only boosts ranking, and ``locale`` is a filter."""
 
 TAVILY_RECENCY_FILTER: dict[str, Any] = {"filter_by_published_date": True}
-"""Sent with ``time_range``: without it a page with no date it can detect is kept. A forwarded field: the SDK's
-``search`` does not declare it and passes it into the body through ``**kwargs``."""
+"""Sent with ``time_range``: without it a page with no date it can detect is kept."""
 
 TAVILY_TIME_RANGE: dict[Recency, str] = {"day": "day", "week": "week", "month": "month", "year": "year"}
 """``time_range``, by publish date or last updated date: Tavily's own values, one for one."""
@@ -77,6 +76,53 @@ MSG_TAVILY_COUNTRY = (
     "without another topic, leave country unset, or name another provider -- see the search table at https://docs.webrouter.net/providers#search."
 )
 
+# --- The REST API, called over httpx -------------------------------------------
+# docs.tavily.com/documentation/api-reference, read 2026-12-09. What the old ``tavily-python`` SDK sent is kept: the
+# same bodies, the same default timeouts, and the same reading of each error status.
+
+TAVILY_BASE_URL = "https://api.tavily.com"
+TAVILY_SEARCH_PATH = "/search"
+TAVILY_EXTRACT_PATH = "/extract"
+
+TAVILY_SEARCH_TIMEOUT = 60.0
+TAVILY_EXTRACT_TIMEOUT = 30.0
+"""A search's and an extract's timeout, in seconds, when the provider was given none: under a per-call deadline it is
+clamped to the time left. An extract also sends it in the body, where Tavily bounds its own fetching by it."""
+
+TAVILY_SEARCH_TIMEOUT_CAP = 120.0
+"""The longest a search waits for its answer, whatever timeout it was given."""
+
+TAVILY_KEYLESS_HEADERS = {"X-Tavily-Access-Mode": "keyless"}
+"""Sent instead of a credential, on Tavily's anonymous tier."""
+
+TAVILY_ENV_HEADERS = {"TAVILY_PROJECT": "X-Project-ID", "TAVILY_ORG_ID": "X-Tavily-Orgid"}
+"""Variable -> the header that carries it on every call, for usage tracked by project or organization."""
+
+TAVILY_HEADER_FIELDS = {
+    "project_id": "X-Project-ID",
+    "session_id": "X-Session-Id",
+    "human_id": "X-Human-Id",
+    "client_name": "X-Client-Name",
+}
+"""``provider_options`` that Tavily reads as a header of the one call, not as a body field."""
+
+TAVILY_SDK_ONLY_OPTIONS = frozenset(
+    {"session", "client", "proxies", "client_source", "project_id", "org_id", "session_id", "human_id", "client_name"}
+)
+"""Constructor options the ``tavily-python`` SDK took, which an ``httpx`` client does not."""
+
+MSG_TAVILY_SDK_OPTION = (
+    "Tavily is called over httpx now, without its SDK, so {options} is not taken. Pass httpx client options instead: "
+    "transport=, proxy= or headers= (Tavily reads X-Project-ID, X-Tavily-Orgid, X-Session-Id, X-Human-Id and "
+    "X-Client-Name as headers)."
+)
+
+MSG_TAVILY_KEYLESS_LIMIT = "Tavily's keyless tier refused the call ({code}): {message}"
+
+TAVILY_FORBIDDEN_STATUSES = frozenset({403, 432, 433})
+"""A refused key (403), or a plan's or pay-as-you-go limit reached (432, 433): :data:`TAVILY_LIMIT_MARKER` tells
+them apart."""
+
 TAVILY_LIMIT_MARKER = "limit"
-"""A word in a ``ForbiddenError``'s text, lowercased, by which Tavily's 432 and 433 say a plan or pay-as-you-go limit
-was reached rather than that the key was refused (a 403): the SDK raises the same exception for all three."""
+"""A word in the error Tavily answers a :data:`TAVILY_FORBIDDEN_STATUSES` status with, lowercased, by which it says a
+limit was reached rather than that the key was refused."""

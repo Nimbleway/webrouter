@@ -171,7 +171,7 @@ class ParallelLiteLLMProvider(LiteLLMSearchMixin, ParallelProvider):
 class TavilyLiteLLMProvider(LiteLLMSearchMixin, HttpSearchProvider):
     """Tavily search through a LiteLLM proxy, mapped as :class:`TavilyProvider` maps it.
 
-    Over plain HTTP rather than Tavily's SDK, so it carries the mapping, not the provider.
+    Through the proxy rather than Tavily's own API, so it carries the mapping, not the provider.
     """
 
     name: ClassVar[str] = PROVIDER_TAVILY_LITELLM
