@@ -1,0 +1,1 @@
+Tavily search and extract call Tavily's REST API over httpx, so `webrouter` no longer installs `tavily-python` (nor the `requests` and `tiktoken` it brought). Requests, answers, error kinds, keyless mode and timeouts stay the same. `TAVILY_HTTP_PROXY` and `TAVILY_HTTPS_PROXY` are no longer read; the standard `HTTPS_PROXY` is.
