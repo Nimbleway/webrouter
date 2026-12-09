@@ -2,7 +2,7 @@
   "vendor": "apple-music",
   "name": "Apple Music API",
   "category": "media",
-  "summary": "Apple Music's catalog: search songs, albums, artists and playlists, look them up by ID, ISRC or UPC, and read top charts per country storefront.",
+  "summary": "Apple Music's catalog API: songs, albums, artists, music videos, playlists, stations, curators, record labels, charts, genres and search, per storefront.",
   "docs_url": "https://developer.apple.com/documentation/applemusicapi",
   "base_url": "https://api.music.apple.com",
   "auth": {
@@ -44,7 +44,12 @@
     "https://developer.apple.com/documentation/applemusicapi/playlists-api",
     "https://developer.apple.com/documentation/applemusicapi/charts-api",
     "https://developer.apple.com/documentation/applemusicapi/music-genres",
-    "https://developer.apple.com/documentation/applemusicapi/storefronts-and-localization"
+    "https://developer.apple.com/documentation/applemusicapi/storefronts-and-localization",
+    "https://developer.apple.com/documentation/applemusicapi/music-videos-api",
+    "https://developer.apple.com/documentation/applemusicapi/apple-music-stations",
+    "https://developer.apple.com/documentation/applemusicapi/activities-api",
+    "https://developer.apple.com/documentation/applemusicapi/curators-api",
+    "https://developer.apple.com/documentation/applemusicapi/record-labels-api"
   ],
   "curated": "2026-12-09",
   "endpoints": [
@@ -469,6 +474,228 @@
       "docs_url": "https://developer.apple.com/documentation/applemusicapi/get-all-storefronts",
       "verified": {
         "docs": "https://developer.apple.com/documentation/applemusicapi/get-all-storefronts"
+      }
+    },
+    {
+      "id": "apple-music.songs.relationship",
+      "name": "Get a song's related resources",
+      "summary": "A catalog song's albums, artists, composers, genres, music videos or station, fetched directly.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/catalog/{storefront}/songs/{id}/{relationship}",
+      "params": {
+        "storefront": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Storefront: an ISO 3166 alpha-2 country code, lower case (an id from the storefronts list).",
+          "example": "us"
+        },
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Catalog song ID."
+        },
+        "relationship": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Relationship to fetch.",
+          "enum": [
+            "albums",
+            "artists",
+            "composers",
+            "genres",
+            "music-videos",
+            "station"
+          ]
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of related resources to return."
+        },
+        "l": {
+          "in": "query",
+          "type": "string",
+          "description": "Language tag for the response; default the storefront's defaultLanguageTag."
+        }
+      },
+      "notes": [
+        "The library relationship needs a Music User Token and is not offered here."
+      ],
+      "job": "music.release.list",
+      "docs_url": "https://developer.apple.com/documentation/applemusicapi/fetch-a-relationship-on-this-resource-by-name-56rq7",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/applemusicapi/fetch-a-relationship-on-this-resource-by-name-56rq7"
+      }
+    },
+    {
+      "id": "apple-music.equivalents",
+      "name": "Get equivalent catalog content",
+      "summary": "The content in this storefront equivalent to given songs, albums or music videos, for IDs that are not available here.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/catalog/{storefront}/{type}",
+      "params": {
+        "storefront": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Storefront: an ISO 3166 alpha-2 country code, lower case (an id from the storefronts list).",
+          "example": "us"
+        },
+        "type": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Resource type the IDs belong to.",
+          "enum": [
+            "albums",
+            "music-videos",
+            "songs"
+          ]
+        },
+        "equivalents": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Catalog IDs (from any storefront), comma-separated; up to 300 songs or 25 music videos.",
+          "wire_name": "filter[equivalents]"
+        },
+        "restrict": {
+          "in": "query",
+          "type": "string",
+          "description": "Set to explicit to leave out explicit content.",
+          "enum": [
+            "explicit"
+          ]
+        },
+        "l": {
+          "in": "query",
+          "type": "string",
+          "description": "Language tag for the response; default the storefront's defaultLanguageTag."
+        }
+      },
+      "notes": [
+        "One call per type: the albums, songs and music-videos forms are documented separately and take the same inputs."
+      ],
+      "job": "music.release.list",
+      "docs_url": "https://developer.apple.com/documentation/applemusicapi/get-equivalent-ids-for-the-albums-3ce20",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/applemusicapi/get-equivalent-ids-for-the-albums-3ce20"
+      }
+    },
+    {
+      "id": "apple-music.albums.relationship",
+      "name": "Get an album's related resources",
+      "summary": "A catalog album's artists, genres, record labels or tracks, fetched directly.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/catalog/{storefront}/albums/{id}/{relationship}",
+      "params": {
+        "storefront": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Storefront: an ISO 3166 alpha-2 country code, lower case (an id from the storefronts list).",
+          "example": "us"
+        },
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Catalog album ID."
+        },
+        "relationship": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Relationship to fetch.",
+          "enum": [
+            "artists",
+            "genres",
+            "record-labels",
+            "tracks"
+          ]
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of related resources to return."
+        },
+        "l": {
+          "in": "query",
+          "type": "string",
+          "description": "Language tag for the response; default the storefront's defaultLanguageTag."
+        }
+      },
+      "notes": [
+        "The library relationship needs a Music User Token and is not offered here."
+      ],
+      "job": "music.release.list",
+      "docs_url": "https://developer.apple.com/documentation/applemusicapi/fetch-a-relationship-on-this-resource-by-name-4hthr",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/applemusicapi/fetch-a-relationship-on-this-resource-by-name-4hthr"
+      }
+    },
+    {
+      "id": "apple-music.albums.view",
+      "name": "Get an album view",
+      "summary": "Albums or videos related to a catalog album: where it appears, its other versions, related albums or related videos.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/catalog/{storefront}/albums/{id}/view/{view}",
+      "params": {
+        "storefront": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Storefront: an ISO 3166 alpha-2 country code, lower case (an id from the storefronts list).",
+          "example": "us"
+        },
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Catalog album ID."
+        },
+        "view": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "View to fetch.",
+          "enum": [
+            "appears-on",
+            "other-versions",
+            "related-albums",
+            "related-videos"
+          ]
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of related resources to return."
+        },
+        "with": {
+          "in": "query",
+          "type": "string",
+          "description": "Set to attributes to return the view's own attributes as well.",
+          "enum": [
+            "attributes"
+          ]
+        },
+        "l": {
+          "in": "query",
+          "type": "string",
+          "description": "Language tag for the response; default the storefront's defaultLanguageTag."
+        }
+      },
+      "job": "music.release.list",
+      "docs_url": "https://developer.apple.com/documentation/applemusicapi/fetch-a-view-on-this-resource-by-name-2we6l",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/applemusicapi/fetch-a-view-on-this-resource-by-name-2we6l"
       }
     }
   ]
