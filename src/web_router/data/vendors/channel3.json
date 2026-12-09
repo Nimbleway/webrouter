@@ -46,7 +46,13 @@
     "https://channel3.ai/docs/api-reference/v1/search-websites.md",
     "https://channel3.ai/docs/api-reference/v1/search.md",
     "https://channel3.ai/docs/api-reference/v1/similar-products.md",
-    "https://channel3.ai/docs/api-reference/v1/website-detail.md"
+    "https://channel3.ai/docs/api-reference/v1/website-detail.md",
+    "https://channel3.ai/docs/api-reference/v1/image-search.md",
+    "https://channel3.ai/docs/api-reference/v1/find-products-in-image.md",
+    "https://channel3.ai/docs/api-reference/v1/list-categories.md",
+    "https://channel3.ai/docs/api-reference/v1/list-brands.md",
+    "https://channel3.ai/docs/api-reference/v1/reporting-clicks.md",
+    "https://channel3.ai/docs/api-reference/v1/reporting-transactions.md"
   ],
   "curated": "2026-12-09",
   "endpoints": [
@@ -548,6 +554,261 @@
       "docs_url": "https://channel3.ai/docs/api-reference/v1/reporting-usage.md",
       "verified": {
         "docs": "https://channel3.ai/docs/api-reference/v1/reporting-usage.md"
+      }
+    },
+    {
+      "id": "channel3.products.image_search",
+      "name": "Search products by image",
+      "summary": "Catalog products that look like an image, with prices, images and merchant offers.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/image-search",
+      "params": {
+        "image_url": {
+          "in": "body",
+          "description": "Public URL of the image. Give exactly one of image_url or base64_image.",
+          "example": "https://example.com/images/red-sneaker.jpg"
+        },
+        "base64_image": {
+          "in": "body",
+          "description": "Base64-encoded image bytes, without a data URI prefix."
+        },
+        "segment": {
+          "in": "body",
+          "description": "Segmentation: omit for none, AUTO to crop the main product, or an object name (e.g. shoe) to crop that object."
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Results per page, default 20, max 30."
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Filters: brand_ids, website_ids (ids or domains), category_ids (slugs), exclude_brand_ids, exclude_website_ids, exclude_category_ids, gender (male/female), age (list), conditions (new/used; default new), availability (InStock/OutOfStock; default InStock), sale ('on_sale'), price {min_price, max_price} in dollars and cents, colors, attributes {handle: [values]}, numeric_attributes, requires_sticker."
+        },
+        "config": {
+          "in": "body",
+          "type": "object",
+          "description": "Locale and scope: language (ISO 639-1), country (ISO 3166-1 alpha-2), currency (ISO 4217), length_unit (mm/cm/m/in/ft), weight_unit (mg/g/kg/oz/lb), collection_id, offer_refresh_timeout_ms (2000-10000; restricted, 403 without access)."
+        },
+        "page_token": {
+          "in": "body",
+          "description": "next_page_token from a previous image-search response."
+        },
+        "conversation_id": {
+          "in": "header",
+          "description": "Shopper conversation id, 1-64 letters, digits, underscores or hyphens; send the same value on every call of one conversation so analytics group them.",
+          "wire_name": "x-conversation-id"
+        }
+      },
+      "notes": [
+        "A read over POST. 1 credit per call.",
+        "For text, or text and image together, use products.search."
+      ],
+      "job": "products.search",
+      "docs_url": "https://channel3.ai/docs/api-reference/v1/image-search.md",
+      "verified": {
+        "docs": "https://channel3.ai/docs/api-reference/v1/image-search.md"
+      }
+    },
+    {
+      "id": "channel3.products.in_image",
+      "name": "Find the products in a scene image",
+      "summary": "Names up to six objects in a photo, locates each, and returns catalog matches per object.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/experimental/find-products-in-image",
+      "params": {
+        "image_url": {
+          "in": "body",
+          "description": "Public URL of the image. Give exactly one of image_url or base64_image.",
+          "example": "https://example.com/images/living-room.jpg"
+        },
+        "base64_image": {
+          "in": "body",
+          "description": "Base64-encoded image bytes, without a data URI prefix."
+        },
+        "max_things": {
+          "in": "body",
+          "type": "integer",
+          "description": "Most objects to detect and search, 1-6; default 6."
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Catalog matches per object, 1-30; default 10."
+        },
+        "return_masks": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Include each object's segmentation mask (default false)."
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Filters: brand_ids, website_ids (ids or domains), category_ids (slugs), exclude_brand_ids, exclude_website_ids, exclude_category_ids, gender (male/female), age (list), conditions (new/used; default new), availability (InStock/OutOfStock; default InStock), sale ('on_sale'), price {min_price, max_price} in dollars and cents, colors, attributes {handle: [values]}, numeric_attributes, requires_sticker."
+        },
+        "config": {
+          "in": "body",
+          "type": "object",
+          "description": "Locale and scope: language (ISO 639-1), country (ISO 3166-1 alpha-2), currency (ISO 4217), length_unit (mm/cm/m/in/ft), weight_unit (mg/g/kg/oz/lb), collection_id, offer_refresh_timeout_ms (2000-10000; restricted, 403 without access)."
+        }
+      },
+      "notes": [
+        "A read over POST. 5 credits per call. Experimental: the path is under /experimental.",
+        "limit and filters apply to each detected object, not to the whole answer."
+      ],
+      "job": "products.search",
+      "docs_url": "https://channel3.ai/docs/api-reference/v1/find-products-in-image.md",
+      "verified": {
+        "docs": "https://channel3.ai/docs/api-reference/v1/find-products-in-image.md"
+      }
+    },
+    {
+      "id": "channel3.categories.list",
+      "name": "List categories",
+      "summary": "Every product category, a page at a time, or only the top-level ones.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/categories",
+      "params": {
+        "roots_only": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only top-level categories (default false)."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page, from 1 (default 1)."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Categories per page, 1-100; default 20."
+        }
+      },
+      "notes": [
+        "Free. Use the slugs as category_ids in product filters."
+      ],
+      "job": "products.categories",
+      "docs_url": "https://channel3.ai/docs/api-reference/v1/list-categories.md",
+      "verified": {
+        "docs": "https://channel3.ai/docs/api-reference/v1/list-categories.md"
+      }
+    },
+    {
+      "id": "channel3.brands.list",
+      "name": "List brands",
+      "summary": "Brands best first, a page at a time, optionally only those selling in given categories.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/brands",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Brands per page, 1-100; default 20."
+        },
+        "cursor": {
+          "in": "query",
+          "description": "Cursor from the previous page; omit for the first."
+        },
+        "category_ids": {
+          "in": "query",
+          "type": "array",
+          "description": "Category slugs: only brands selling in these (each category's top 1,000 brands). An unknown slug answers 422."
+        },
+        "country": {
+          "in": "query",
+          "description": "ISO 3166-1 alpha-2 country that best_commission_rate is scoped to; default US."
+        }
+      },
+      "notes": [
+        "Free. Capped at the top 5,000 brands."
+      ],
+      "job": "products.brands",
+      "docs_url": "https://channel3.ai/docs/api-reference/v1/list-brands.md",
+      "verified": {
+        "docs": "https://channel3.ai/docs/api-reference/v1/list-brands.md"
+      }
+    },
+    {
+      "id": "channel3.account.clicks",
+      "name": "List affiliate clicks",
+      "summary": "Your account's click events on Channel3 buy links over a window, with a summary, newest first.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/reporting/clicks",
+      "params": {
+        "start_date": {
+          "in": "query",
+          "description": "Inclusive start, ISO 8601 datetime (naive = UTC); default 30 days ago."
+        },
+        "end_date": {
+          "in": "query",
+          "description": "Inclusive end, ISO 8601 datetime; default now. Window at most 90 days."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page, from 1 (default 1)."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Clicks per page, 1-100; default 20."
+        },
+        "user_id": {
+          "in": "query",
+          "description": "Only clicks attributed to this user id of yours (the x-user-id sent on catalog calls)."
+        }
+      },
+      "job": "account.history",
+      "docs_url": "https://channel3.ai/docs/api-reference/v1/reporting-clicks.md",
+      "verified": {
+        "docs": "https://channel3.ai/docs/api-reference/v1/reporting-clicks.md"
+      }
+    },
+    {
+      "id": "channel3.account.transactions",
+      "name": "List affiliate transactions",
+      "summary": "Your account's purchases from Channel3 buy links over a window, with net commission and GMV totals, newest first.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/reporting/transactions",
+      "params": {
+        "start_date": {
+          "in": "query",
+          "description": "Inclusive start, ISO 8601 datetime (naive = UTC); default 30 days ago."
+        },
+        "end_date": {
+          "in": "query",
+          "description": "Inclusive end, ISO 8601 datetime; default now. Window at most 90 days."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page, from 1 (default 1)."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Transactions per page, 1-100; default 20."
+        },
+        "user_id": {
+          "in": "query",
+          "description": "Only transactions attributed to this user id of yours."
+        }
+      },
+      "notes": [
+        "Commission is net of Channel3's take rate; network-approved commissions show as pending."
+      ],
+      "job": "account.history",
+      "docs_url": "https://channel3.ai/docs/api-reference/v1/reporting-transactions.md",
+      "verified": {
+        "docs": "https://channel3.ai/docs/api-reference/v1/reporting-transactions.md"
       }
     }
   ]

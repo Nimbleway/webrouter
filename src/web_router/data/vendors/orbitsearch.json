@@ -2,7 +2,7 @@
   "vendor": "orbitsearch",
   "name": "Orbit Search",
   "category": "enrichment",
-  "summary": "Search people by plain-English description or structured criteria and read source-backed public profiles, built to a chosen depth.",
+  "summary": "Search people by plain-English description, structured criteria, whole company or school, or in bulk; read source-backed public profiles built to a chosen depth, and find how two people are connected.",
   "docs_url": "https://docs.orbitsearch.com",
   "pricing_url": "https://developer.orbitsearch.com/pricing",
   "base_url": "https://api.orbitsearch.com",
@@ -38,7 +38,12 @@
     "https://docs.orbitsearch.com/api/search/search-status.md",
     "https://docs.orbitsearch.com/api/enrich/read-profile.md",
     "https://docs.orbitsearch.com/api/enrich/enrich-profile.md",
-    "https://docs.orbitsearch.com/api/enrich/enrich-status.md"
+    "https://docs.orbitsearch.com/api/enrich/enrich-status.md",
+    "https://docs.orbitsearch.com/api/search/population-quote.md",
+    "https://docs.orbitsearch.com/api/search/population.md",
+    "https://docs.orbitsearch.com/api/search/bulk-search.md",
+    "https://docs.orbitsearch.com/api/enrich/batch-enrich.md",
+    "https://docs.orbitsearch.com/api/people/network-graph.md"
   ],
   "curated": "2026-12-09",
   "endpoints": [
@@ -285,6 +290,309 @@
       "docs_url": "https://docs.orbitsearch.com/concepts/credits",
       "verified": {
         "docs": "https://docs.orbitsearch.com/concepts/credits"
+      }
+    },
+    {
+      "id": "orbitsearch.population.quote",
+      "name": "Price a population search",
+      "summary": "The credits a search of everyone at a company or everyone who attended a school would reserve, before starting it.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v3/search/populations/quote",
+      "params": {
+        "population": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The population: kind (company for its current employees, school for its alumni), id (Orbit's numeric id for the company or school) and name (1-200 characters).",
+          "example": {
+            "kind": "company",
+            "id": "123456",
+            "name": "Example Corp"
+          }
+        },
+        "size": {
+          "in": "body",
+          "type": "integer",
+          "description": "How many people the population has, if known."
+        },
+        "profile_depth": {
+          "in": "body",
+          "type": "string",
+          "description": "Depth every person is built to; default partial. Deeper costs more.",
+          "enum": [
+            "quick",
+            "partial",
+            "full"
+          ],
+          "example": "partial"
+        }
+      },
+      "notes": [
+        "A read over POST; starts nothing. credits is the whole amount orbitsearch.population.start reserves; one population search covers at most max_people (5,000).",
+        "The docs do not name an endpoint that returns the numeric company or school id."
+      ],
+      "job": "account.usage",
+      "docs_url": "https://docs.orbitsearch.com/api/search/population-quote",
+      "verified": {
+        "docs": "https://docs.orbitsearch.com/api/search/population-quote"
+      }
+    },
+    {
+      "id": "orbitsearch.population.start",
+      "name": "Search a whole company or school",
+      "summary": "Every current employee of a company, or everyone who attended a school, built to one profile depth.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v3/search/populations",
+      "params": {
+        "population": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The population: kind (company for its current employees, school for its alumni), id (Orbit's numeric id for the company or school) and name (1-200 characters).",
+          "example": {
+            "kind": "company",
+            "id": "123456",
+            "name": "Example Corp"
+          }
+        },
+        "size": {
+          "in": "body",
+          "type": "integer",
+          "description": "How many people the population has, if known."
+        },
+        "profile_depth": {
+          "in": "body",
+          "type": "string",
+          "description": "Depth every person is built to; default partial. Deeper costs more.",
+          "enum": [
+            "quick",
+            "partial",
+            "full"
+          ],
+          "example": "partial"
+        },
+        "request_id": {
+          "in": "body",
+          "type": "string",
+          "description": "Your idempotency key: the same id returns the same search; a different population under it answers 409."
+        },
+        "idempotency_key": {
+          "in": "header",
+          "type": "string",
+          "description": "A client-generated key for a safe retry of the same request.",
+          "wire_name": "Idempotency-Key"
+        }
+      },
+      "notes": [
+        "Starts a billed job: reserves the credits orbitsearch.population.quote gives, settles them as people are built and releases the rest at the end.",
+        "Returns a search snapshot: poll orbitsearch.search.status while status is running; people are appended as they are found. Profiles are not embedded: read each with orbitsearch.profile.get."
+      ],
+      "job": "people.search",
+      "docs_url": "https://docs.orbitsearch.com/api/search/population",
+      "verified": {
+        "docs": "https://docs.orbitsearch.com/api/search/population"
+      }
+    },
+    {
+      "id": "orbitsearch.profile.enrich_batch",
+      "name": "Enrich up to 20 profiles",
+      "summary": "Apply one enrich operation (quick, partial, full or regenerate) to 1-20 known profiles at once.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v3/enrich",
+      "params": {
+        "profile_ids": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "1-20 Orbit profile ids or public slugs; duplicates are merged.",
+          "example": [
+            "example-person-a1b2c3d4",
+            "example-person-e5f6a7b8"
+          ]
+        },
+        "operation": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "quick (returns current profiles at once), partial, full or regenerate, applied to every profile.",
+          "enum": [
+            "quick",
+            "partial",
+            "full",
+            "regenerate"
+          ],
+          "example": "partial"
+        },
+        "include_profile": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Embed each finished profile when available (default true); needs the profile:read scope."
+        },
+        "request_id": {
+          "in": "body",
+          "type": "string",
+          "description": "Idempotency key for the whole batch."
+        },
+        "idempotency_key": {
+          "in": "header",
+          "type": "string",
+          "description": "A client-generated key for a safe retry of the same request.",
+          "wire_name": "Idempotency-Key"
+        }
+      },
+      "notes": [
+        "Starts a billed job: each profile is held and charged at the single-enrich rate for the operation.",
+        "200 when every profile finished, 202 when any is still running. There is no batch status: poll each running child's links.status (orbitsearch.enrich.status with the child request_id, batch-id:identifier, URL-encoded).",
+        "The face_search input (portrait-based expansion, ten times the full rate) is left out of this entry."
+      ],
+      "job": "people.enrich",
+      "docs_url": "https://docs.orbitsearch.com/api/enrich/batch-enrich",
+      "verified": {
+        "docs": "https://docs.orbitsearch.com/api/enrich/batch-enrich"
+      }
+    },
+    {
+      "id": "orbitsearch.network.path",
+      "name": "Find how two people are connected",
+      "summary": "The chain of people linking one profile to another (at most six links), with each tie's kind and strength.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/people/{profile_id}/network/path",
+      "params": {
+        "profile_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Orbit profile id (UUID) of the person the path starts from.",
+          "example": "00000000-0000-4000-8000-000000000001"
+        },
+        "to": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Orbit profile id (UUID) of the person the path ends at.",
+          "example": "00000000-0000-4000-8000-000000000002"
+        },
+        "mode": {
+          "in": "query",
+          "type": "string",
+          "description": "shortest (fewest people, default) or strongest (strongest ties, at most one link longer).",
+          "enum": [
+            "shortest",
+            "strongest"
+          ]
+        },
+        "idempotency_key": {
+          "in": "header",
+          "type": "string",
+          "description": "A client-generated key for a safe retry of the same request.",
+          "wire_name": "Idempotency-Key"
+        }
+      },
+      "notes": [
+        "A found path is charged at the Network Graph path rate (see orbitsearch.pricing); no path is free, with found false and a reason. Needs the profile:read scope.",
+        "Each link's strength is 0-1; the path's strength is their product."
+      ],
+      "job": "people.network",
+      "docs_url": "https://docs.orbitsearch.com/api/people/network-graph",
+      "verified": {
+        "docs": "https://docs.orbitsearch.com/api/people/network-graph"
+      }
+    },
+    {
+      "id": "orbitsearch.bulk.start",
+      "name": "Submit a bulk people search",
+      "summary": "Queue up to 5,000 people searches as one resumable job.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v3/search/bulk",
+      "params": {
+        "request_id": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Idempotency key for the whole job, 1-128 characters: resubmit with the same one to get the original job.",
+          "example": "bulk-job-0001"
+        },
+        "items": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "1-5,000 searches, each with a unique id (1-128 characters) and the orbitsearch.search.start fields except request_id; at most 32 KiB per item and 8 MiB in all.",
+          "example": [
+            {
+              "id": "row-1",
+              "query": "Data engineers in Austin",
+              "limit": 5
+            }
+          ]
+        }
+      },
+      "notes": [
+        "Starts a billed job: credits are reserved as groups of items start, charged per result as in orbitsearch.search.start, and the rest released.",
+        "Answers 202 with job_id: poll orbitsearch.bulk.status about every three seconds and page results with orbitsearch.bulk.results. At most four unfinished jobs per account (409 bulk_search_queue_full with Retry-After).",
+        "Face searches are not accepted in a bulk job."
+      ],
+      "job": "people.search",
+      "docs_url": "https://docs.orbitsearch.com/api/search/bulk-search",
+      "verified": {
+        "docs": "https://docs.orbitsearch.com/api/search/bulk-search"
+      }
+    },
+    {
+      "id": "orbitsearch.bulk.status",
+      "name": "Get a bulk search's progress",
+      "summary": "A bulk job's status and its counts of total, completed, failed, canceled and pending items.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/search/bulk/{job_id}",
+      "params": {
+        "job_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The job_id orbitsearch.bulk.start returned."
+        }
+      },
+      "notes": [
+        "Free. Statuses: queued, running, waiting_for_credits (resumes once credits are added), needs_attention, completed, completed_with_errors, canceled."
+      ],
+      "job": "jobs.status",
+      "docs_url": "https://docs.orbitsearch.com/api/search/bulk-search",
+      "verified": {
+        "docs": "https://docs.orbitsearch.com/api/search/bulk-search"
+      }
+    },
+    {
+      "id": "orbitsearch.bulk.results",
+      "name": "Read a bulk search's results",
+      "summary": "One page of up to ten bulk items in input order, each with its status and search snapshot.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/search/bulk/{job_id}/results",
+      "params": {
+        "job_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The job_id orbitsearch.bulk.start returned."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Input position to start from, 0-5000 (default 0); use next_offset for the next page."
+        }
+      },
+      "notes": [
+        "Free; reading results does not charge again. An item's result is null until its group is billed: revisit unfinished pages."
+      ],
+      "job": "jobs.results",
+      "docs_url": "https://docs.orbitsearch.com/api/search/bulk-search",
+      "verified": {
+        "docs": "https://docs.orbitsearch.com/api/search/bulk-search"
       }
     }
   ]

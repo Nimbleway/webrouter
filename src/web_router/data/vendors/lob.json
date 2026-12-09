@@ -2,7 +2,7 @@
   "vendor": "lob",
   "name": "Lob",
   "category": "verification",
-  "summary": "Address verification: USPS CASS-standardized US addresses and international addresses with deliverability, US address autocomplete and US reverse geocoding to ZIP codes.",
+  "summary": "Address verification: USPS CASS-standardized US addresses and international addresses with deliverability, one at a time or 20 per call, US address autocomplete, US ZIP code lookup and US reverse geocoding to ZIP codes.",
   "docs_url": "https://docs.lob.com/",
   "pricing_url": "https://www.lob.com/pricing/address-verification",
   "base_url": "https://api.lob.com/v1",
@@ -236,6 +236,109 @@
       "docs_url": "https://docs.lob.com/#operation/reverse_geocode_lookup",
       "verified": {
         "docs": "https://docs.lob.com/#operation/reverse_geocode_lookup"
+      }
+    },
+    {
+      "id": "lob.address.verify_us_bulk",
+      "name": "Verify up to 20 US addresses",
+      "summary": "CASS-standardized, corrected US or US-territory addresses with deliverability, for a list of up to 20 in one call.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/bulk/us_verifications",
+      "params": {
+        "addresses": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "1-20 address objects, each with primary_line and either zip_code or city and state; optional recipient, secondary_line and urbanization.",
+          "example": [
+            {
+              "primary_line": "210 King Street",
+              "city": "San Francisco",
+              "state": "CA",
+              "zip_code": "94107"
+            },
+            {
+              "primary_line": "500 Main St",
+              "zip_code": "94107"
+            }
+          ]
+        },
+        "case": {
+          "in": "query",
+          "description": "Casing of the returned lines; default upper.",
+          "enum": [
+            "upper",
+            "proper"
+          ]
+        }
+      },
+      "notes": [
+        "A read over POST. Needs a live key for real results: a test key returns dummy answers keyed off primary_line.",
+        "The answer lists one result per address in order; an address that failed comes back as an error object in its place, and errors is true when any did."
+      ],
+      "job": "address.verify",
+      "docs_url": "https://docs.lob.com/#operation/bulk_us_verifications",
+      "verified": {
+        "docs": "https://docs.lob.com/#operation/bulk_us_verifications"
+      }
+    },
+    {
+      "id": "lob.address.verify_intl_bulk",
+      "name": "Verify up to 20 international addresses",
+      "summary": "Standardized non-US addresses with deliverability, for a list of up to 20 in one call.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/bulk/intl_verifications",
+      "params": {
+        "addresses": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "1-20 address objects, each with primary_line and country (ISO alpha-2, not US or US territories); optional recipient, secondary_line, city, state and postal_code.",
+          "example": [
+            {
+              "primary_line": "370 Water St",
+              "city": "Summerside",
+              "state": "Prince Edward Island",
+              "postal_code": "C1N 1C4",
+              "country": "CA"
+            }
+          ]
+        }
+      },
+      "notes": [
+        "A read over POST. Needs a live key for real results: a test key returns dummy answers keyed off primary_line.",
+        "The answer lists one result per address in order; an address that failed comes back as an error object in its place, and errors is true when any did."
+      ],
+      "job": "address.verify",
+      "docs_url": "https://docs.lob.com/#operation/bulk_intl_verifications",
+      "verified": {
+        "docs": "https://docs.lob.com/#operation/bulk_intl_verifications"
+      }
+    },
+    {
+      "id": "lob.zip.lookup",
+      "name": "Look up a US ZIP code",
+      "summary": "The cities, state, county and county FIPS code a US ZIP code covers, its USPS preferred city and its ZIP type.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/us_zip_lookups",
+      "params": {
+        "zip_code": {
+          "in": "body",
+          "required": true,
+          "description": "5-digit US ZIP code.",
+          "example": "94107"
+        }
+      },
+      "notes": [
+        "A read over POST. The USPS preferred city is always first in cities."
+      ],
+      "job": "reference.geo",
+      "docs_url": "https://docs.lob.com/#operation/zip_lookup",
+      "verified": {
+        "docs": "https://docs.lob.com/#operation/zip_lookup"
       }
     }
   ]
