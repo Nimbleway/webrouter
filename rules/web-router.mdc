@@ -1,9 +1,9 @@
 ---
-description: Use when a task needs live web data through the web-router MCP tools; says which method to pick, from search to a browser session
+description: Use when a task needs live web data through the WebRouter MCP tools; says which method to pick, from search to a browser session
 alwaysApply: false
 ---
 
-# web-router: pick the cheapest method that answers
+# WebRouter: pick the cheapest method that answers
 
 Read the `web-router://capabilities` resource once to see which backends this
 install holds keys for and which tools the server serves. `search` and

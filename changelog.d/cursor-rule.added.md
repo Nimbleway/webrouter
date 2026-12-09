@@ -1,1 +1,1 @@
-A Cursor rule, `rules/web-router.mdc`, tells a Cursor agent which web-router MCP tool to pick, from `search` and `extract` up to `research` and a browser session, and what each one bills. Cursor plugin directories that read this repository pick it up next to the MCP server and the skill.
+A Cursor rule, `rules/web-router.mdc`, tells a Cursor agent which WebRouter MCP tool to pick, from `search` and `extract` up to `research` and a browser session, and what each one bills. Cursor plugin directories that read this repository pick it up next to the MCP server and the skill.
