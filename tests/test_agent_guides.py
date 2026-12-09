@@ -42,3 +42,11 @@ def test_the_cursor_rule_names_only_real_tools() -> None:
     named = set(re.findall(r"`([a-z_]+)`", CURSOR_RULE.read_text(encoding="utf-8")))
     stale = sorted(named - set(MCP_TOOL_HINTS) - RULE_FIELDS)
     assert not stale, f"rules/web-router.mdc names {stale}, which are not MCP tools; rename them or add to RULE_FIELDS"
+
+
+def test_the_cursor_rule_has_a_description() -> None:
+    # Cursor reads `description` to decide when to attach an Agent Requested rule; without it the rule never loads.
+    text = CURSOR_RULE.read_text(encoding="utf-8")
+    front = re.match(r"---\n(.*?)\n---\n", text, re.DOTALL)
+    assert front, "rules/web-router.mdc must start with a --- frontmatter block"
+    assert re.search(r"^description: *\S", front.group(1), re.MULTILINE), "its frontmatter needs a description"
