@@ -771,6 +771,885 @@
       "verified": {
         "docs": "https://docs.appfigures.com/reference/estimates"
       }
+    },
+    {
+      "id": "appfigures.reports.revenue",
+      "name": "Get revenue report",
+      "summary": "Your apps' revenue by source (sales, in-app purchases, subscriptions, ads, education, business, returns), net and gross.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/reports/revenue",
+      "params": {
+        "start_date": {
+          "in": "query",
+          "type": "string",
+          "description": "First date, inclusive: yyyy-mm-dd or an offset (-30); default the earliest data."
+        },
+        "end_date": {
+          "in": "query",
+          "type": "string",
+          "description": "Last date, inclusive: yyyy-mm-dd or an offset; default the latest data."
+        },
+        "group_by": {
+          "in": "query",
+          "type": "string",
+          "description": "Pivots, comma-separated, nesting the answer in that order: product, country, date, store; omit for totals."
+        },
+        "products": {
+          "in": "query",
+          "type": "string",
+          "description": "Product IDs, comma-separated; default all active products in your account."
+        },
+        "countries": {
+          "in": "query",
+          "type": "string",
+          "description": "Country ISO codes, semicolon-separated; default all."
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Output format; default json.",
+          "enum": [
+            "json",
+            "csv"
+          ]
+        }
+      },
+      "notes": [
+        "Covers only apps in your account, and needs the private:read scope."
+      ],
+      "job": "analytics.report",
+      "docs_url": "https://docs.appfigures.com/reference/revenue",
+      "verified": {
+        "docs": "https://docs.appfigures.com/reference/revenue"
+      }
+    },
+    {
+      "id": "appfigures.reports.subscriptions",
+      "name": "Get subscriptions report",
+      "summary": "Your apps' subscription metrics: active and paying subscriptions, trials, MRR, revenue and churn.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/reports/subscriptions",
+      "params": {
+        "start_date": {
+          "in": "query",
+          "type": "string",
+          "description": "First date, inclusive: yyyy-mm-dd or an offset (-30); default the earliest data."
+        },
+        "end_date": {
+          "in": "query",
+          "type": "string",
+          "description": "Last date, inclusive: yyyy-mm-dd or an offset; default the latest data."
+        },
+        "group_by": {
+          "in": "query",
+          "type": "string",
+          "description": "Pivots, comma-separated, nesting the answer in that order: product, country, date, store; omit for totals."
+        },
+        "products": {
+          "in": "query",
+          "type": "string",
+          "description": "In-app purchase (subscription) product IDs, comma-separated; or an app's ID with include_inapps=true. Default all active subscriptions."
+        },
+        "include_inapps": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true to expand app IDs in products to their subscriptions."
+        },
+        "countries": {
+          "in": "query",
+          "type": "string",
+          "description": "Country ISO codes, semicolon-separated; default all."
+        },
+        "granularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Date granularity when grouping by date; default daily.",
+          "enum": [
+            "daily",
+            "weekly",
+            "monthly",
+            "yearly"
+          ]
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Output format; default json.",
+          "enum": [
+            "json",
+            "csv"
+          ]
+        }
+      },
+      "notes": [
+        "Covers only apps in your account, and needs the private:read scope."
+      ],
+      "job": "analytics.report",
+      "docs_url": "https://docs.appfigures.com/reference/subscriptions",
+      "verified": {
+        "docs": "https://docs.appfigures.com/reference/subscriptions"
+      }
+    },
+    {
+      "id": "appfigures.reports.ads",
+      "name": "Get ad publishing report",
+      "summary": "Ad revenue, requests, fill rate, impressions, eCPM and clicks from the ad networks linked to your account.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/reports/ads",
+      "params": {
+        "start_date": {
+          "in": "query",
+          "type": "string",
+          "description": "First date, inclusive: yyyy-mm-dd or an offset (-30); default the earliest data."
+        },
+        "end_date": {
+          "in": "query",
+          "type": "string",
+          "description": "Last date, inclusive: yyyy-mm-dd or an offset; default the latest data."
+        },
+        "group_by": {
+          "in": "query",
+          "type": "string",
+          "description": "Pivots, comma-separated, nesting the answer in that order: product, country, date, store, network; omit for totals."
+        },
+        "products": {
+          "in": "query",
+          "type": "string",
+          "description": "Product IDs, comma-separated; default all active products in your account."
+        },
+        "countries": {
+          "in": "query",
+          "type": "string",
+          "description": "Country ISO codes, semicolon-separated; default all."
+        },
+        "networks": {
+          "in": "query",
+          "type": "string",
+          "description": "Ad networks, comma-separated (names from /data/stores); default all."
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Output format; default json.",
+          "enum": [
+            "json",
+            "csv"
+          ]
+        }
+      },
+      "notes": [
+        "Covers only apps in your account, and needs the private:read scope.",
+        "Grouping by store needs combine=true, which the docs mention but do not describe; it is not offered here."
+      ],
+      "job": "analytics.report",
+      "docs_url": "https://docs.appfigures.com/reference/ads",
+      "verified": {
+        "docs": "https://docs.appfigures.com/reference/ads"
+      }
+    },
+    {
+      "id": "appfigures.reports.adspend",
+      "name": "Get ad spend report",
+      "summary": "Your campaigns' installs, clicks, impressions, cost, CPC, CPA and CTR across linked ad networks.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/reports/adspend",
+      "params": {
+        "start_date": {
+          "in": "query",
+          "type": "string",
+          "description": "First date, inclusive: yyyy-mm-dd or an offset (-30); default the earliest data."
+        },
+        "end_date": {
+          "in": "query",
+          "type": "string",
+          "description": "Last date, inclusive: yyyy-mm-dd or an offset; default the latest data."
+        },
+        "group_by": {
+          "in": "query",
+          "type": "string",
+          "description": "Pivots, comma-separated, nesting the answer in that order: product, country, date, store, network; omit for totals."
+        },
+        "products": {
+          "in": "query",
+          "type": "string",
+          "description": "Product IDs, comma-separated; default all active products in your account."
+        },
+        "countries": {
+          "in": "query",
+          "type": "string",
+          "description": "Country ISO codes, semicolon-separated; default all."
+        },
+        "networks": {
+          "in": "query",
+          "type": "string",
+          "description": "Ad networks, comma-separated (names from /data/stores); default all."
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Output format; default json.",
+          "enum": [
+            "json",
+            "csv"
+          ]
+        }
+      },
+      "notes": [
+        "Covers only apps in your account, and needs the private:read scope."
+      ],
+      "job": "ads.report.query",
+      "docs_url": "https://docs.appfigures.com/reference/ad-spend",
+      "verified": {
+        "docs": "https://docs.appfigures.com/reference/ad-spend"
+      }
+    },
+    {
+      "id": "appfigures.reports.payments",
+      "name": "Get payments report",
+      "summary": "The payouts expected and received for your apps: estimated, financial and converted revenue.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/reports/payments",
+      "params": {
+        "start_date": {
+          "in": "query",
+          "type": "string",
+          "description": "First date, inclusive: yyyy-mm-dd or an offset (-30); default the earliest data."
+        },
+        "end_date": {
+          "in": "query",
+          "type": "string",
+          "description": "Last date, inclusive: yyyy-mm-dd or an offset; default the latest data."
+        },
+        "group_by": {
+          "in": "query",
+          "type": "string",
+          "description": "Pivots, comma-separated, nesting the answer in that order: product, country, date, store; omit for totals."
+        },
+        "products": {
+          "in": "query",
+          "type": "string",
+          "description": "Product IDs, comma-separated; default all active products in your account."
+        },
+        "countries": {
+          "in": "query",
+          "type": "string",
+          "description": "Country ISO codes, semicolon-separated; default all."
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Output format; default json.",
+          "enum": [
+            "json",
+            "csv"
+          ]
+        }
+      },
+      "notes": [
+        "Covers only apps in your account, and needs the private:read scope."
+      ],
+      "job": "analytics.report",
+      "docs_url": "https://docs.appfigures.com/reference/payments",
+      "verified": {
+        "docs": "https://docs.appfigures.com/reference/payments"
+      }
+    },
+    {
+      "id": "appfigures.featured.summary",
+      "name": "Get featured summary",
+      "summary": "Which apps were featured in the stores over a period, in which countries and featured paths.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/featured/summary/{start_date}/{end_date}",
+      "params": {
+        "start_date": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "First day, yyyy-mm-dd.",
+          "example": "2026-11-01"
+        },
+        "end_date": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Last day, yyyy-mm-dd.",
+          "example": "2026-11-30"
+        },
+        "products": {
+          "in": "query",
+          "type": "string",
+          "description": "Product IDs, semicolon-separated; default all active products in the account."
+        }
+      },
+      "notes": [
+        "Needs the public:read scope; each request uses five partner credits. Needs the Public Data API add-on for apps your account does not own (on a free account, for every app); add-on requests cost prepaid credits."
+      ],
+      "job": "apps.stats",
+      "docs_url": "https://docs.appfigures.com/reference/featured",
+      "verified": {
+        "docs": "https://docs.appfigures.com/reference/featured"
+      }
+    },
+    {
+      "id": "appfigures.featured.full",
+      "name": "Get full featured report",
+      "summary": "Every feature one app had in a period: country, category, device, path and its positions over time.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/featured/full/{product_id}/{start_date}/{end_date}",
+      "params": {
+        "product_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Appfigures product ID."
+        },
+        "start_date": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "First day, yyyy-mm-dd.",
+          "example": "2026-11-01"
+        },
+        "end_date": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Last day, yyyy-mm-dd.",
+          "example": "2026-11-30"
+        },
+        "countries": {
+          "in": "query",
+          "type": "string",
+          "description": "Country ISO codes to filter by; default all."
+        }
+      },
+      "notes": [
+        "Needs the Public Data API add-on and the public:read scope."
+      ],
+      "job": "apps.stats",
+      "docs_url": "https://docs.appfigures.com/reference/featured",
+      "verified": {
+        "docs": "https://docs.appfigures.com/reference/featured"
+      }
+    },
+    {
+      "id": "appfigures.featured.counts",
+      "name": "Count features",
+      "summary": "How many featured pages each app was on, per day or week, newest first.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/featured/counts",
+      "params": {
+        "end": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Last day, yyyy-mm-dd; default today."
+        },
+        "products": {
+          "in": "query",
+          "type": "string",
+          "description": "Product IDs, semicolon-separated; default all products in the account."
+        },
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "Periods to return; default 5."
+        },
+        "granularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Period length; default weekly.",
+          "enum": [
+            "daily",
+            "weekly"
+          ]
+        },
+        "show_empty": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true to return the last count periods even when empty; default false."
+        }
+      },
+      "notes": [
+        "Needs the Public Data API add-on and the public:read scope."
+      ],
+      "job": "apps.stats",
+      "docs_url": "https://docs.appfigures.com/reference/featured",
+      "verified": {
+        "docs": "https://docs.appfigures.com/reference/featured"
+      }
+    },
+    {
+      "id": "appfigures.featured.history",
+      "name": "Get featured history",
+      "summary": "One app's full position history in one featured category.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/featured/history/{product_id}/{featured_category_id}",
+      "params": {
+        "product_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Appfigures product ID."
+        },
+        "featured_category_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Featured category ID, from featured.full."
+        }
+      },
+      "notes": [
+        "Needs the Public Data API add-on and the public:read scope."
+      ],
+      "job": "apps.stats",
+      "docs_url": "https://docs.appfigures.com/reference/featured",
+      "verified": {
+        "docs": "https://docs.appfigures.com/reference/featured"
+      }
+    },
+    {
+      "id": "appfigures.aso.stats",
+      "name": "Get keyword rank stats",
+      "summary": "Summary of one app's ranks across the keywords you track: average and best positions, top-5/25/100 counts, movers.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/aso/stats",
+      "params": {
+        "products": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "One Appfigures product ID."
+        },
+        "countries": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "One country ISO code.",
+          "example": "US"
+        },
+        "device": {
+          "in": "query",
+          "type": "string",
+          "description": "Device, iOS apps only.",
+          "enum": [
+            "handheld",
+            "tablet"
+          ]
+        },
+        "start": {
+          "in": "query",
+          "type": "string",
+          "description": "Start of the date range."
+        },
+        "end": {
+          "in": "query",
+          "type": "string",
+          "description": "End of the date range."
+        },
+        "granularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Granularity; hourly is not on every plan.",
+          "enum": [
+            "daily",
+            "hourly"
+          ]
+        }
+      },
+      "notes": [
+        "Covers the keywords tracked in your Appfigures account only."
+      ],
+      "job": "rank_tracking.keywords",
+      "docs_url": "https://docs.appfigures.com/reference/aso-keyword-ranks",
+      "verified": {
+        "docs": "https://docs.appfigures.com/reference/aso-keyword-ranks"
+      }
+    },
+    {
+      "id": "appfigures.aso.ranks",
+      "name": "Get keyword rank trends",
+      "summary": "One app's rank for each keyword you track, with change, number of ranking apps, popularity and competitiveness.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/aso",
+      "params": {
+        "group_by": {
+          "in": "query",
+          "type": "string",
+          "description": "Grouping; only keyword is supported.",
+          "enum": [
+            "keyword"
+          ]
+        },
+        "products": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "One Appfigures product ID."
+        },
+        "countries": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "One country ISO code.",
+          "example": "US"
+        },
+        "device": {
+          "in": "query",
+          "type": "string",
+          "description": "Device, iOS apps only.",
+          "enum": [
+            "handheld",
+            "tablet"
+          ]
+        },
+        "start_date": {
+          "in": "query",
+          "type": "string",
+          "description": "Start of the date range."
+        },
+        "end_date": {
+          "in": "query",
+          "type": "string",
+          "description": "End of the date range."
+        },
+        "normalize": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true to include entries for days without data."
+        },
+        "granularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Granularity; hourly is not on every plan.",
+          "enum": [
+            "daily",
+            "hourly"
+          ]
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page to fetch."
+        }
+      },
+      "notes": [
+        "Covers the keywords tracked in your Appfigures account only.",
+        "popularity and competitiveness (1-100) are not on every plan."
+      ],
+      "job": "rank_tracking.keywords",
+      "docs_url": "https://docs.appfigures.com/reference/aso-keyword-ranks",
+      "verified": {
+        "docs": "https://docs.appfigures.com/reference/aso-keyword-ranks"
+      }
+    },
+    {
+      "id": "appfigures.search_ads.keywords",
+      "name": "Get an app's paid keywords",
+      "summary": "The Apple Search Ads keywords an app was seen in over a period, with its estimated share of paid impressions.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/search-ads/products",
+      "params": {
+        "product": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "One Appfigures product ID."
+        },
+        "countries": {
+          "in": "query",
+          "type": "string",
+          "description": "Country ISO-2 codes, comma-separated.",
+          "example": "US,GB"
+        },
+        "start_date": {
+          "in": "query",
+          "type": "string",
+          "description": "Start of the range: yyyy-mm-dd or negative days (-30)."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page, from 1; default 1."
+        },
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "Keywords per page; default 10."
+        }
+      },
+      "notes": [
+        "Impression shares are Appfigures' estimates from observed paid results, not Apple's figures.",
+        "The docs' argument table names the start parameter start, but their example sends start_date; this entry sends start_date."
+      ],
+      "job": "ads.library.search",
+      "docs_url": "https://docs.appfigures.com/reference/search-ads-intelligence",
+      "verified": {
+        "docs": "https://docs.appfigures.com/reference/search-ads-intelligence"
+      }
+    },
+    {
+      "id": "appfigures.search_ads.apps",
+      "name": "Get apps paying for a keyword",
+      "summary": "The apps seen in Apple Search Ads results for a keyword over the last 14 days, with how often each was seen.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/search-ads",
+      "params": {
+        "term": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The keyword text (not its ID).",
+          "example": "games"
+        },
+        "country": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "One country ISO-2 code.",
+          "example": "US"
+        },
+        "storefront": {
+          "in": "query",
+          "type": "string",
+          "description": "Store; only apple:ios is supported.",
+          "enum": [
+            "apple:ios"
+          ]
+        },
+        "product": {
+          "in": "query",
+          "type": "string",
+          "description": "One Appfigures product ID."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page, from 1; default 1."
+        },
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "Apps per page; default 500."
+        }
+      },
+      "notes": [
+        "Counts are observations of paid results, not Apple's impression figures."
+      ],
+      "job": "ads.library.search",
+      "docs_url": "https://docs.appfigures.com/reference/search-ads-intelligence",
+      "verified": {
+        "docs": "https://docs.appfigures.com/reference/search-ads-intelligence"
+      }
+    },
+    {
+      "id": "appfigures.demographics",
+      "name": "Get audience demographics",
+      "summary": "Review counts by age bracket and gender for up to 50 apps per page, the raw counts behind an app's audience estimate.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/demographics",
+      "params": {
+        "products": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Product IDs, comma- or semicolon-separated."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page, from 1; default 1."
+        },
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "Apps per page, 1-50; default 10."
+        }
+      },
+      "notes": [
+        "Needs the Public Data API add-on and the public:read scope; each request uses five partner credits.",
+        "Estimated from review text; apps with fewer than 50 reviews are listed under metadata.unsupported_products instead.",
+        "Values are counts, not shares; in-app purchases are skipped."
+      ],
+      "job": "apps.stats",
+      "docs_url": "https://docs.appfigures.com/reference/demographics",
+      "verified": {
+        "docs": "https://docs.appfigures.com/reference/demographics"
+      }
+    },
+    {
+      "id": "appfigures.complementary_apps",
+      "name": "Get complementary apps",
+      "summary": "Other apps the same users also use, grouped by category with a relative overlap score.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/complementary-apps",
+      "params": {
+        "product": {
+          "in": "query",
+          "type": "string",
+          "description": "Appfigures product ID; give this or unified_app."
+        },
+        "unified_app": {
+          "in": "query",
+          "type": "string",
+          "description": "Appfigures unified app ID (ua_...); give this or product."
+        },
+        "top": {
+          "in": "query",
+          "type": "integer",
+          "description": "Apps per category; default 10."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page of categories, from 1; default 1."
+        },
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "Categories per page; default 5."
+        }
+      },
+      "notes": [
+        "Needs the Public Data API add-on and the public:read scope; each request uses five partner credits.",
+        "Scores are relative to the requested app: compare them within one answer only."
+      ],
+      "job": "products.related",
+      "docs_url": "https://docs.appfigures.com/reference/complementary-apps",
+      "verified": {
+        "docs": "https://docs.appfigures.com/reference/complementary-apps"
+      }
+    },
+    {
+      "id": "appfigures.data.countries",
+      "name": "List countries",
+      "summary": "Every country Appfigures supports, with ISO codes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/countries",
+      "params": {},
+      "notes": [
+        "Needs no scope."
+      ],
+      "job": "reference.geo",
+      "docs_url": "https://docs.appfigures.com/reference/data",
+      "verified": {
+        "docs": "https://docs.appfigures.com/reference/data"
+      }
+    },
+    {
+      "id": "appfigures.data.countries_apple",
+      "name": "List Apple countries",
+      "summary": "The countries Apple's stores support.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/countries/apple",
+      "params": {},
+      "notes": [
+        "Needs no scope."
+      ],
+      "job": "reference.geo",
+      "docs_url": "https://docs.appfigures.com/reference/data",
+      "verified": {
+        "docs": "https://docs.appfigures.com/reference/data"
+      }
+    },
+    {
+      "id": "appfigures.data.languages",
+      "name": "List translation languages",
+      "summary": "Languages reviews can be translated into (the lang input of reviews.list).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/languages",
+      "params": {},
+      "notes": [
+        "Needs no scope."
+      ],
+      "job": "reference.codes",
+      "docs_url": "https://docs.appfigures.com/reference/data",
+      "verified": {
+        "docs": "https://docs.appfigures.com/reference/data"
+      }
+    },
+    {
+      "id": "appfigures.data.currencies",
+      "name": "List currencies",
+      "summary": "Currencies Appfigures reports money in.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/currencies",
+      "params": {},
+      "notes": [
+        "Needs no scope."
+      ],
+      "job": "reference.codes",
+      "docs_url": "https://docs.appfigures.com/reference/data",
+      "verified": {
+        "docs": "https://docs.appfigures.com/reference/data"
+      }
+    },
+    {
+      "id": "appfigures.data.stores",
+      "name": "List stores",
+      "summary": "Supported stores and ad networks, with the names other routes take.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/stores",
+      "params": {},
+      "notes": [
+        "Needs no scope."
+      ],
+      "job": "reference.codes",
+      "docs_url": "https://docs.appfigures.com/reference/data",
+      "verified": {
+        "docs": "https://docs.appfigures.com/reference/data"
+      }
+    },
+    {
+      "id": "appfigures.data.sdks",
+      "name": "List SDKs",
+      "summary": "The mobile SDKs Appfigures detects, with the IDs products.sdks returns.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/sdks",
+      "params": {},
+      "notes": [
+        "Needs no scope."
+      ],
+      "job": "reference.codes",
+      "docs_url": "https://docs.appfigures.com/reference/data",
+      "verified": {
+        "docs": "https://docs.appfigures.com/reference/data"
+      }
+    },
+    {
+      "id": "appfigures.account",
+      "name": "Get account info",
+      "summary": "The authenticated user (id, name, username) and today's API usage against the daily limit.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/",
+      "params": {},
+      "job": "account.validate",
+      "docs_url": "https://docs.appfigures.com/reference/root",
+      "verified": {
+        "docs": "https://docs.appfigures.com/reference/root"
+      }
     }
   ]
 }
