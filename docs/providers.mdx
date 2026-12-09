@@ -109,7 +109,7 @@ and what `response.provider` and `configured_providers()` report back.
 Context's [keyless access](https://docs.context.dev/keyless) is for trying the API in a personal session, with variable rate limits.
 Set `provider="context"` and `provider_config={"context": {"allow_keyless": True}}` to opt in.
 An available `CONTEXT_DEV_API_KEY` still takes precedence and enables Highlights.
-Production traffic needs a key. Context does not join `auto`'s keyless chain.
+Production traffic needs a key. The default `auto` chain still requires a Context key.
 
 A backend maps an option only where its API has a documented field or query
 operator for it; [Search](/search) says how each one does, and

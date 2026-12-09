@@ -85,6 +85,7 @@ from web_router.constants import (
     MSG_AUTO_SKIPPED,
     MSG_AUTO_UNMAPPED,
     PROVIDER_AUTO,
+    PROVIDER_CONTEXT,
 )
 from web_router.constants_search import MSG_AUTO_REFUSES
 from web_router.exceptions import (
@@ -184,7 +185,11 @@ class AutoProvider(BuiltMembers, SearchProvider):
 
         configured = set(configured_providers()) | set(in_code)
         keyed = _keyed_chain(AUTO_PREFERRED, configured)
-        appended = _keyed_chain(AUTO_APPENDED, configured)
+        # Context's anonymous access is for explicit personal sessions, never a missing key on the default route.
+        appended = tuple(
+            (name, {"allow_keyless": False} if name == PROVIDER_CONTEXT else options)
+            for name, options in _keyed_chain(AUTO_APPENDED, configured)
+        )
         return keyed + _keyless_after(keyed + appended, AUTO_KEYLESS) + appended
 
     @property
