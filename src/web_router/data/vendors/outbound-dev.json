@@ -1,0 +1,471 @@
+{
+  "vendor": "outbound-dev",
+  "name": "outbound.dev",
+  "category": "enrichment",
+  "summary": "B2B people and company search, counts, filter vocabularies and company resolution, priced per result.",
+  "docs_url": "https://docs.outbound.dev",
+  "pricing_url": "https://docs.outbound.dev/billing",
+  "base_url": "https://api.outbound.dev",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "OUTBOUND_API_KEY"
+        ],
+        "description": "An outbound.dev API key (ob_live_..., console > API keys); a read-only key can call every endpoint here."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Authorization",
+        "value": "Bearer {api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Billed in USD from the organization's prepaid balance: searches cost $0.001 per row returned, and limit x $0.001 is held before the search runs. Counts, filters, autocomplete, resolve and the balance are free.",
+    "Searches and counts are POSTs with a JSON body but change nothing. Saved searches, lists, enrichment, campaigns and agent sign-up are left out of this entry.",
+    "Rate limits are per organization and per endpoint group (searches 20/min and 1,000/day); a 429 has an empty {} body and a Retry-After header."
+  ],
+  "sources": [
+    "https://docs.outbound.dev/llms.txt",
+    "https://api.outbound.dev/v1/openapi.json",
+    "https://docs.outbound.dev/authentication.md",
+    "https://docs.outbound.dev/rate-limits.md",
+    "https://docs.outbound.dev/billing.md",
+    "https://docs.outbound.dev/api-reference/people/search-people.md",
+    "https://docs.outbound.dev/api-reference/people/count-people.md",
+    "https://docs.outbound.dev/api-reference/people/list-people-filter-values.md",
+    "https://docs.outbound.dev/api-reference/people/suggest-people-filter-values.md",
+    "https://docs.outbound.dev/api-reference/companies/search-companies.md",
+    "https://docs.outbound.dev/api-reference/companies/count-companies.md",
+    "https://docs.outbound.dev/api-reference/companies/list-company-filter-values.md",
+    "https://docs.outbound.dev/api-reference/companies/suggest-company-filter-values.md",
+    "https://docs.outbound.dev/api-reference/companies/resolve-a-company.md",
+    "https://docs.outbound.dev/api-reference/companies/list-a-companys-people.md",
+    "https://docs.outbound.dev/api-reference/billing/get-the-balance.md"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "outbound-dev.people.search",
+      "name": "Search people",
+      "summary": "People by plain-language query or filters, or one person by LinkedIn URL; no emails or phones.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/people/search",
+      "params": {
+        "query": {
+          "in": "body",
+          "type": "string",
+          "description": "Who to find, in plain language; turned into filters, which the answer returns as `filters`. Send exactly one of query or filters.",
+          "example": "operations directors at logistics companies in Portugal"
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Filters by name, values from outbound-dev.people.filters and outbound-dev.people.autocomplete.",
+          "example": {
+            "job_title_levels": [
+              "director",
+              "vp"
+            ],
+            "job_title_role": [
+              "operations"
+            ]
+          }
+        },
+        "linkedinUrl": {
+          "in": "body",
+          "type": "string",
+          "description": "Look up one person by LinkedIn profile URL, in/<slug> or the bare slug; on its own or narrowing a search."
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "People per page, 1-100 (default 10).",
+          "example": 25
+        },
+        "cursor": {
+          "in": "body",
+          "type": "string",
+          "description": "The previous page's pagination.nextCursor, sent with the filters the first page answered with."
+        }
+      },
+      "notes": [
+        "A read over POST, billed: $0.001 per person returned; limit x $0.001 is held first and the unused part released.",
+        "Page by sending the returned `filters` (not the query) with pagination.nextCursor as cursor. A page can hold fewer than limit; only a missing nextCursor ends the results."
+      ],
+      "job": "people.search",
+      "docs_url": "https://docs.outbound.dev/api-reference/people/search-people",
+      "verified": {
+        "docs": "https://docs.outbound.dev/api-reference/people/search-people"
+      }
+    },
+    {
+      "id": "outbound-dev.people.count",
+      "name": "Count people",
+      "summary": "How many people a search would find, without listing them.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/people/count",
+      "params": {
+        "query": {
+          "in": "body",
+          "type": "string",
+          "description": "Who to find, in plain language; turned into filters, which the answer returns as `filters`. Send exactly one of query or filters.",
+          "example": "operations directors at logistics companies in Portugal"
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Filters by name, values from outbound-dev.people.filters and outbound-dev.people.autocomplete.",
+          "example": {
+            "job_title_levels": [
+              "director",
+              "vp"
+            ],
+            "job_title_role": [
+              "operations"
+            ]
+          }
+        }
+      },
+      "notes": [
+        "A read over POST, free.",
+        "The first answer may be 202 status pending: repeat the same request every few seconds until 200 status ready carries `total`; up to about 90 s."
+      ],
+      "job": "people.search",
+      "docs_url": "https://docs.outbound.dev/api-reference/people/count-people",
+      "verified": {
+        "docs": "https://docs.outbound.dev/api-reference/people/count-people"
+      }
+    },
+    {
+      "id": "outbound-dev.people.filters",
+      "name": "List people filter values",
+      "summary": "The people-search filters and the values each accepts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/people/filters",
+      "params": {
+        "field": {
+          "in": "query",
+          "type": "string",
+          "description": "One filter's values, by its name; omitted, every filter's.",
+          "example": "job_title_levels"
+        }
+      },
+      "notes": [
+        "Free. A free-text filter has no fixed values: its `autocomplete` names the outbound-dev.people.autocomplete query."
+      ],
+      "job": "reference.filters",
+      "docs_url": "https://docs.outbound.dev/api-reference/people/list-people-filter-values",
+      "verified": {
+        "docs": "https://docs.outbound.dev/api-reference/people/list-people-filter-values"
+      }
+    },
+    {
+      "id": "outbound-dev.people.autocomplete",
+      "name": "Suggest people filter values",
+      "summary": "Type-ahead values for free-text people filters; send a suggestion's name as the value.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/people/autocomplete",
+      "params": {
+        "field": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The filter to suggest values for.",
+          "enum": [
+            "title",
+            "company",
+            "website",
+            "location",
+            "region",
+            "school",
+            "skill"
+          ],
+          "example": "title"
+        },
+        "q": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "What has been typed so far, up to 100 chars.",
+          "example": "operations"
+        }
+      },
+      "notes": [
+        "Free."
+      ],
+      "job": "reference.filters",
+      "docs_url": "https://docs.outbound.dev/api-reference/people/suggest-people-filter-values",
+      "verified": {
+        "docs": "https://docs.outbound.dev/api-reference/people/suggest-people-filter-values"
+      }
+    },
+    {
+      "id": "outbound-dev.companies.search",
+      "name": "Search companies",
+      "summary": "Companies by plain-language query or filters.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/companies/search",
+      "params": {
+        "query": {
+          "in": "body",
+          "type": "string",
+          "description": "Which companies to find, in plain language. Send exactly one of query or filters.",
+          "example": "logistics companies in Portugal"
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Filters by name, values from outbound-dev.companies.filters and outbound-dev.companies.autocomplete (case-sensitive).",
+          "example": {
+            "headquartersCountryCode": [
+              "PRT"
+            ]
+          }
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Companies per page, 1-100 (default 25).",
+          "example": 25
+        },
+        "cursor": {
+          "in": "body",
+          "type": "string",
+          "description": "The previous page's pagination.nextCursor, sent with the filters the first page answered with."
+        }
+      },
+      "notes": [
+        "A read over POST, billed: $0.001 per company returned; limit x $0.001 is held first.",
+        "Page by sending the returned `filters` with pagination.nextCursor as cursor."
+      ],
+      "job": "company.search",
+      "docs_url": "https://docs.outbound.dev/api-reference/companies/search-companies",
+      "verified": {
+        "docs": "https://docs.outbound.dev/api-reference/companies/search-companies"
+      }
+    },
+    {
+      "id": "outbound-dev.companies.count",
+      "name": "Count companies",
+      "summary": "How many companies a search would find, without listing them.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/companies/count",
+      "params": {
+        "query": {
+          "in": "body",
+          "type": "string",
+          "description": "Which companies to find, in plain language. Send exactly one of query or filters.",
+          "example": "logistics companies in Portugal"
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Filters by name, values from outbound-dev.companies.filters and outbound-dev.companies.autocomplete (case-sensitive).",
+          "example": {
+            "headquartersCountryCode": [
+              "PRT"
+            ]
+          }
+        }
+      },
+      "notes": [
+        "A read over POST, free. A 202 status pending means repeat the same request every few seconds until 200 status ready."
+      ],
+      "job": "company.search",
+      "docs_url": "https://docs.outbound.dev/api-reference/companies/count-companies",
+      "verified": {
+        "docs": "https://docs.outbound.dev/api-reference/companies/count-companies"
+      }
+    },
+    {
+      "id": "outbound-dev.companies.filters",
+      "name": "List company filter values",
+      "summary": "Values the company filters take: industries, NAICS codes, countries, funding stages, technologies, tags.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/companies/filters",
+      "params": {
+        "field": {
+          "in": "query",
+          "type": "string",
+          "description": "One filter's values, by its name; omitted, one list per filter.",
+          "example": "industriesV2"
+        },
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Only values whose label holds this text or whose code starts with it.",
+          "example": "hospital"
+        }
+      },
+      "notes": [
+        "Free. Without field, each list feeds a differently named filter (e.g. countries[].apiCode for headquartersCountryCode); values are case-sensitive."
+      ],
+      "job": "reference.filters",
+      "docs_url": "https://docs.outbound.dev/api-reference/companies/list-company-filter-values",
+      "verified": {
+        "docs": "https://docs.outbound.dev/api-reference/companies/list-company-filter-values"
+      }
+    },
+    {
+      "id": "outbound-dev.companies.autocomplete",
+      "name": "Suggest company filter values",
+      "summary": "Company names, headquarters places (headquartersCity) or states (headquartersStateName) as typed.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/companies/autocomplete",
+      "params": {
+        "field": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "company, location or state.",
+          "enum": [
+            "company",
+            "location",
+            "state"
+          ],
+          "example": "company"
+        },
+        "q": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "What has been typed so far, two characters or more.",
+          "example": "Maersk"
+        },
+        "orgType": {
+          "in": "query",
+          "type": "string",
+          "description": "With field=company only: investors, for the investors filter.",
+          "enum": [
+            "investor"
+          ]
+        },
+        "countries": {
+          "in": "query",
+          "type": "string",
+          "description": "With field=state only: comma-separated countries (USA or US) whose states to suggest."
+        }
+      },
+      "notes": [
+        "Free."
+      ],
+      "job": "reference.filters",
+      "docs_url": "https://docs.outbound.dev/api-reference/companies/suggest-company-filter-values",
+      "verified": {
+        "docs": "https://docs.outbound.dev/api-reference/companies/suggest-company-filter-values"
+      }
+    },
+    {
+      "id": "outbound-dev.companies.resolve",
+      "name": "Resolve a company",
+      "summary": "One company's name, domain, LinkedIn page and logo from its name, domain or LinkedIn URL.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/companies/resolve",
+      "params": {
+        "name": {
+          "in": "body",
+          "type": "string",
+          "description": "The company's name.",
+          "example": "A.P. Moller - Maersk"
+        },
+        "domain": {
+          "in": "body",
+          "type": "string",
+          "description": "The company's website domain.",
+          "example": "maersk.com"
+        },
+        "linkedinUrl": {
+          "in": "body",
+          "type": "string",
+          "description": "The company's LinkedIn page URL."
+        }
+      },
+      "notes": [
+        "A read over POST, free. Send at least one; only the most precise is used (linkedinUrl, then domain, then name).",
+        "No match is a 200 with status not_found, never a guess."
+      ],
+      "job": "company.match",
+      "docs_url": "https://docs.outbound.dev/api-reference/companies/resolve-a-company",
+      "verified": {
+        "docs": "https://docs.outbound.dev/api-reference/companies/resolve-a-company"
+      }
+    },
+    {
+      "id": "outbound-dev.companies.people",
+      "name": "List a company's people",
+      "summary": "People at one company, narrowed by people filters such as seniority or department.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/companies/people",
+      "params": {
+        "company": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The company as outbound-dev.companies.resolve takes it: name, domain or linkedinUrl.",
+          "example": {
+            "domain": "maersk.com"
+          }
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "People filters from outbound-dev.people.filters, plus excludedTitlesAtCompany (up to 50 title words to leave out).",
+          "example": {
+            "job_title_levels": [
+              "director"
+            ]
+          }
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "People per page, 1-25 (default 10).",
+          "example": 10
+        },
+        "cursor": {
+          "in": "body",
+          "type": "string",
+          "description": "The previous page's pagination.nextCursor, sent with the filters the first page answered with."
+        }
+      },
+      "notes": [
+        "A read over POST, billed: $0.001 per person returned; a company not found costs nothing."
+      ],
+      "job": "company.employees",
+      "docs_url": "https://docs.outbound.dev/api-reference/companies/list-a-companys-people",
+      "verified": {
+        "docs": "https://docs.outbound.dev/api-reference/companies/list-a-companys-people"
+      }
+    },
+    {
+      "id": "outbound-dev.wallet",
+      "name": "Get the balance",
+      "summary": "Organization balance, amount held for calls in progress, what new calls can use, and this key's spend today.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/wallet",
+      "notes": [
+        "Free, for any key."
+      ],
+      "job": "account.usage",
+      "docs_url": "https://docs.outbound.dev/api-reference/billing/get-the-balance",
+      "verified": {
+        "docs": "https://docs.outbound.dev/api-reference/billing/get-the-balance"
+      }
+    }
+  ]
+}

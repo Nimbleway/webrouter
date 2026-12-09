@@ -1,0 +1,526 @@
+{
+  "vendor": "ploid",
+  "name": "Ploid",
+  "category": "enrichment",
+  "summary": "People search over an index of billions of profiles, identity resolution, reverse email, contact enrichment, company search, and public social and LinkedIn profile reads.",
+  "docs_url": "https://ploid.com/documentation/api",
+  "pricing_url": "https://ploid.com/pricing",
+  "base_url": "https://api.ploid.com",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "PLOID_API_KEY"
+        ],
+        "description": "A Ploid API key (workspace settings > API keys); each endpoint needs its scope: people:search, people:enrich, linkedin:read or account:read."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Authorization",
+        "value": "Bearer {api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Paid calls spend the workspace's ACU (credit) balance; most bill only on a hit, and rejected calls are never billed. 402 insufficient_acu when the balance or the key's budget is short.",
+    "Honour Retry-After on 429. /v1/socials and /v1/linkedin/* are also capped at 60 requests a minute and 600 an hour.",
+    "Monitors, datasets, People Sets, deep person runs and chat completions are left out of this entry."
+  ],
+  "sources": [
+    "https://ploid.com/llms.txt",
+    "https://api.ploid.com/v1/openapi.json",
+    "https://ploid.com/documentation/api",
+    "https://ploid.com/documentation/api/search",
+    "https://ploid.com/documentation/api/companies",
+    "https://ploid.com/documentation/api/social",
+    "https://ploid.com/documentation/api/enrichment",
+    "https://ploid.com/documentation/api/errors-and-limits"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "ploid.people.search",
+      "name": "Search people",
+      "summary": "Up to 150 people inline from a plain-English query and/or hard filters, optionally verified against criteria with evidence.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/search",
+      "params": {
+        "query": {
+          "in": "body",
+          "type": "string",
+          "description": "Who to find, in plain English (up to 4,000 chars). Give a query, at least one filter, or both.",
+          "example": "software engineers at fintech companies in San Francisco"
+        },
+        "type": {
+          "in": "body",
+          "type": "string",
+          "description": "instant (index only), fast (re-ranked, no verification), auto (default: verified matches) or deep (verified, always grounded on the public web).",
+          "enum": [
+            "instant",
+            "fast",
+            "auto",
+            "deep"
+          ],
+          "example": "auto"
+        },
+        "num_results": {
+          "in": "body",
+          "type": "integer",
+          "description": "Results (default 10). Capped at 150 here: Ploid turns a larger value into a background People Set, a saved list.",
+          "enum": [
+            10,
+            25,
+            50,
+            100,
+            150
+          ],
+          "example": 25
+        },
+        "offset": {
+          "in": "body",
+          "type": "integer",
+          "description": "Skip this many ranked matches (0-149), for paging; instant and fast only.",
+          "example": 0
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Hard filters, ANDed: title, company or company_domain, location, seniority (entry ... cxo), industry. Each takes one value or {any_of, none_of} (up to 10 values each).",
+          "example": {
+            "title": "software engineer",
+            "seniority": "senior",
+            "industry": "fintech",
+            "location": "San Francisco"
+          }
+        },
+        "criteria": {
+          "in": "body",
+          "type": "array",
+          "description": "Up to 5 plain-English conditions each result must meet, each researched and cited; auto or deep only.",
+          "example": [
+            "Has founded a venture-backed company"
+          ]
+        },
+        "contents": {
+          "in": "body",
+          "type": "object",
+          "description": "Which fields to return per person.",
+          "example": {
+            "fields": [
+              "linkedin",
+              "title",
+              "company",
+              "location"
+            ]
+          }
+        },
+        "idempotency_key": {
+          "in": "header",
+          "type": "string",
+          "description": "Optional; reusing the same key with the same request within 24 hours replays the first answer and bills once.",
+          "wire_name": "Idempotency-Key"
+        }
+      },
+      "notes": [
+        "A read over POST, billed in ACU; uncertain and rejected candidates are excluded from results and billing.",
+        "auto answers within about 60 s and deep within about 120 s; status partial means the count was not filled in time. Paging (offset, meta.next_offset) works only for instant and fast.",
+        "An unsupported filter is refused (422 unsupported_filters), never skipped."
+      ],
+      "job": "people.search",
+      "docs_url": "https://ploid.com/documentation/api/search",
+      "verified": {
+        "docs": "https://ploid.com/documentation/api/search"
+      }
+    },
+    {
+      "id": "ploid.people.resolve",
+      "name": "Identify one person",
+      "summary": "A full name plus one clue (company, role, location, address, email or phone) resolved to one person and a permanent person_id.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/resolve",
+      "params": {
+        "name": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Full name; a partial or misspelled surname is tolerated."
+        },
+        "company": {
+          "in": "body",
+          "type": "string",
+          "description": "Company name or web domain.",
+          "example": "acme.com"
+        },
+        "role": {
+          "in": "body",
+          "type": "string",
+          "description": "Job title or role."
+        },
+        "location": {
+          "in": "body",
+          "type": "string",
+          "description": "City, region or country."
+        },
+        "work_email": {
+          "in": "body",
+          "type": "string",
+          "description": "Work email; its domain identifies the employer unless it is a free mailbox."
+        },
+        "phone": {
+          "in": "body",
+          "type": "string",
+          "description": "Phone number, 7-15 digits in any common format."
+        },
+        "idempotency_key": {
+          "in": "header",
+          "type": "string",
+          "description": "Optional; reusing the same key with the same request within 24 hours replays the first answer and bills once.",
+          "wire_name": "Idempotency-Key"
+        }
+      },
+      "notes": [
+        "A read over POST, billed: 2 ACU when a person is found; no match is free. Give name and at least one clue.",
+        "The match is model-assessed, not identity-verified; the person_id feeds ploid.people.enrich."
+      ],
+      "job": "people.enrich",
+      "docs_url": "https://api.ploid.com/v1/openapi.json",
+      "verified": {
+        "docs": "https://api.ploid.com/v1/openapi.json"
+      }
+    },
+    {
+      "id": "ploid.people.reverse_email",
+      "name": "Find the person behind an email",
+      "summary": "An email's LinkedIn profile and permanent person_id.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/reverse",
+      "params": {
+        "email": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The email to look up."
+        },
+        "name": {
+          "in": "body",
+          "type": "string",
+          "description": "When given, the person found must carry this name."
+        },
+        "fast_only": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Answer from Ploid's graph only (about a second), skipping the slower contact-network lookup (10-50 s)."
+        }
+      },
+      "notes": [
+        "A read over POST, billed: 1 ACU when a profile is found; no match is free."
+      ],
+      "job": "people.enrich",
+      "docs_url": "https://api.ploid.com/v1/openapi.json",
+      "verified": {
+        "docs": "https://api.ploid.com/v1/openapi.json"
+      }
+    },
+    {
+      "id": "ploid.people.enrich",
+      "name": "Find a person's email or phone",
+      "summary": "Work email, personal email, phone or LinkedIn URL for one person, each with status, confidence, source and last_seen.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/enrich",
+      "params": {
+        "fields": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "What to find: work_email, personal_email, phone, linkedin_url (linkedin_url needs an email identifier).",
+          "example": [
+            "work_email",
+            "personal_email",
+            "phone"
+          ]
+        },
+        "linkedin_url": {
+          "in": "body",
+          "type": "string",
+          "description": "The person's LinkedIn profile URL (linkedin.com/in/...). Give exactly one identity: this, person_id, email, or name plus company_domain.",
+          "example": "https://www.linkedin.com/in/example"
+        },
+        "person_id": {
+          "in": "body",
+          "type": "string",
+          "description": "Permanent Ploid person id, from ploid.people.resolve or reverse_email."
+        },
+        "email": {
+          "in": "body",
+          "type": "string",
+          "description": "An email; alone it is a reverse lookup for the person behind it."
+        },
+        "name": {
+          "in": "body",
+          "type": "string",
+          "description": "Full name, with company_domain."
+        },
+        "company_domain": {
+          "in": "body",
+          "type": "string",
+          "description": "Employer domain, with name.",
+          "example": "company.com"
+        },
+        "idempotency_key": {
+          "in": "header",
+          "type": "string",
+          "description": "Optional; reusing the same key with the same request within 24 hours replays the first answer and bills once.",
+          "wire_name": "Idempotency-Key"
+        }
+      },
+      "notes": [
+        "A read over POST, billed per field found: work email 1, personal email 3, phone 10 credits; not_found and unavailable fields are free (meta.usage lists what was billed).",
+        "A field still being looked up comes back unavailable with Retry-After: 30; retry with a fresh Idempotency-Key asking only for those fields. 503 upstream_unavailable when every field failed (retryable, not billed)."
+      ],
+      "job": "people.email.find",
+      "docs_url": "https://ploid.com/documentation/api/enrichment",
+      "verified": {
+        "docs": "https://ploid.com/documentation/api/enrichment"
+      }
+    },
+    {
+      "id": "ploid.companies.search",
+      "name": "Search companies",
+      "summary": "Companies by name or filters (industry, size, SEC Form D funding, founding year, location, incorporation state, SEC CIK), plus state registry records.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/companies/search",
+      "params": {
+        "name": {
+          "in": "body",
+          "type": "string",
+          "description": "Company name; legal suffixes optional.",
+          "example": "Stripe"
+        },
+        "industry": {
+          "in": "body",
+          "type": "string",
+          "description": "Industry label, NAICS code or SEC industry group."
+        },
+        "location": {
+          "in": "body",
+          "type": "string",
+          "description": "Headquarters or reported city or region."
+        },
+        "jurisdiction": {
+          "in": "body",
+          "type": "string",
+          "description": "US state of incorporation, postal code or name.",
+          "example": "DE"
+        },
+        "employee_min": {
+          "in": "body",
+          "type": "integer",
+          "description": "At least this many employees."
+        },
+        "has_funding": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Only companies with (true) or without (false) an SEC Form D filing."
+        },
+        "funding_min_usd": {
+          "in": "body",
+          "type": "integer",
+          "description": "Raised at least this many USD on Form D."
+        },
+        "founded_after": {
+          "in": "body",
+          "type": "integer",
+          "description": "Founded in or after this year."
+        },
+        "sec_cik": {
+          "in": "body",
+          "type": "string",
+          "description": "SEC Central Index Key."
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Results, 1-50 (default 10).",
+          "example": 10
+        },
+        "idempotency_key": {
+          "in": "header",
+          "type": "string",
+          "description": "Optional; reusing the same key with the same request within 24 hours replays the first answer and bills once.",
+          "wire_name": "Idempotency-Key"
+        }
+      },
+      "notes": [
+        "A read over POST, billed: 1 ACU per completed search, even with no results; failed searches are free.",
+        "Give a name or at least one filter. Industry, size, funding, founding year and CIK filters return only deduplicated companies, not registry records."
+      ],
+      "job": "company.search",
+      "docs_url": "https://ploid.com/documentation/api/companies",
+      "verified": {
+        "docs": "https://ploid.com/documentation/api/companies"
+      }
+    },
+    {
+      "id": "ploid.socials.profile",
+      "name": "Get a public social profile",
+      "summary": "One public profile from LinkedIn, X, Instagram, TikTok, YouTube, GitHub, Reddit or Facebook.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/socials",
+      "params": {
+        "platform": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The platform; use x rather than the twitter alias.",
+          "enum": [
+            "linkedin",
+            "x",
+            "twitter",
+            "instagram",
+            "tiktok",
+            "youtube",
+            "github",
+            "reddit",
+            "facebook"
+          ],
+          "example": "github"
+        },
+        "identifier": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Handle, vanity slug or profile URL; a URL's domain must match platform.",
+          "example": "octocat"
+        },
+        "idempotency_key": {
+          "in": "header",
+          "type": "string",
+          "description": "Optional; reusing the same key with the same request within 24 hours replays the first answer and bills once.",
+          "wire_name": "Idempotency-Key"
+        }
+      },
+      "notes": [
+        "A read over POST, billed at the platform's credit cost when found; not-found and provider failures are free."
+      ],
+      "job": "social.profile",
+      "docs_url": "https://ploid.com/documentation/api/social",
+      "verified": {
+        "docs": "https://ploid.com/documentation/api/social"
+      }
+    },
+    {
+      "id": "ploid.linkedin.profile",
+      "name": "Get a LinkedIn profile",
+      "summary": "A public LinkedIn profile by URL, vanity slug or @handle.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/linkedin/profile",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "description": "LinkedIn profile URL, slug or @handle.",
+          "example": "https://www.linkedin.com/in/example"
+        },
+        "include": {
+          "in": "query",
+          "type": "string",
+          "description": "companies adds each position's company page (up to 10 lookups, each billed like a company read).",
+          "enum": [
+            "companies"
+          ]
+        }
+      },
+      "notes": [
+        "Needs the linkedin:read scope."
+      ],
+      "job": "social.profile",
+      "docs_url": "https://ploid.com/documentation/api/social",
+      "verified": {
+        "docs": "https://ploid.com/documentation/api/social"
+      }
+    },
+    {
+      "id": "ploid.linkedin.posts",
+      "name": "List a LinkedIn profile's posts",
+      "summary": "Recent posts of a LinkedIn profile.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/linkedin/posts",
+      "params": {
+        "identifier": {
+          "in": "query",
+          "type": "string",
+          "description": "LinkedIn profile URL, slug or @handle.",
+          "example": "example"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Posts, 1-20 (default 10).",
+          "example": 10
+        }
+      },
+      "notes": [
+        "Needs the linkedin:read scope."
+      ],
+      "job": "social.posts",
+      "docs_url": "https://ploid.com/documentation/api/social",
+      "verified": {
+        "docs": "https://ploid.com/documentation/api/social"
+      }
+    },
+    {
+      "id": "ploid.linkedin.company",
+      "name": "Get a LinkedIn company",
+      "summary": "A LinkedIn company page by URL or universal name.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/linkedin/companies/get",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "description": "LinkedIn company page URL."
+        },
+        "universalName": {
+          "in": "query",
+          "type": "string",
+          "description": "The company's LinkedIn universal name."
+        }
+      },
+      "notes": [
+        "Needs the linkedin:read scope."
+      ],
+      "job": "company.enrich",
+      "docs_url": "https://api.ploid.com/v1/openapi.json",
+      "verified": {
+        "docs": "https://api.ploid.com/v1/openapi.json"
+      }
+    },
+    {
+      "id": "ploid.account.credits",
+      "name": "Get the ACU balance",
+      "summary": "Workspace ACU balance and the calling key's budget state.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/account/credits",
+      "notes": [
+        "Free; needs the account:read scope."
+      ],
+      "job": "account.usage",
+      "docs_url": "https://api.ploid.com/v1/openapi.json",
+      "verified": {
+        "docs": "https://api.ploid.com/v1/openapi.json"
+      }
+    }
+  ]
+}
