@@ -1,7 +1,7 @@
 ---
 title: "MCP server"
+sidebarTitle: "Self-hosted MCP server"
 description: "Run web-router as a self-hosted MCP server, over stdio or HTTP, for Claude Code, Claude Desktop, Cursor, Codex and any MCP client: install, keys, tools, browser guards, routing and budgets."
-icon: "server"
 ---
 
 A self-hosted stdio MCP server that gives an agent — Claude Code, Claude
@@ -22,17 +22,30 @@ Docker: see [Serve over HTTP for a team](#serve-over-http-for-a-team).
 Installing and adding keys are the next two sections; the rest of this page is
 reference.
 
+The server is listed in the [Official MCP Registry](https://registry.modelcontextprotocol.io/?q=io.github.Nimbleway/webrouter)
+as `io.github.Nimbleway/webrouter`.
+
 ## Install in one line, with no credentials at all
 
 The one prerequisite is [uv](https://docs.astral.sh/uv/getting-started/installation/).
 There is nothing to clone and no key to add: `uvx` fetches the server from PyPI
 and runs it, and the default `auto` chain falls back to backends that need no
-key. Pick your client:
+key.
+
+Every line passes `--python ">=3.11"`, which makes uv use Python 3.11 or later,
+downloading one if your default is older (unless Python downloads are turned
+off in your uv settings). Keep the quotes: without them the shell reads `>=` as
+a redirect. If a line copied from elsewhere fails with `the current Python
+version (3.9.6) does not satisfy Python>=3.11`, add `--python ">=3.11"` before
+`--from` (or `"--python", ">=3.11"` at the start of `args`), then run
+`uv cache clean webrouter`.
+
+Pick your client:
 
 <Tabs>
   <Tab title="Claude Code">
     ```bash
-    claude mcp add --scope user web-router -- uvx --from "webrouter[mcp]" web-router-mcp
+    claude mcp add --scope user web-router -- uvx --python ">=3.11" --from "webrouter[mcp]" web-router-mcp
     ```
 
     `--scope user` makes it available in every project. Leave it out to add it
@@ -40,7 +53,7 @@ key. Pick your client:
   </Tab>
   <Tab title="Codex">
     ```bash
-    codex mcp add web-router -- uvx --from "webrouter[mcp]" web-router-mcp
+    codex mcp add web-router -- uvx --python ">=3.11" --from "webrouter[mcp]" web-router-mcp
     ```
 
     Or add it to `~/.codex/config.toml` by hand:
@@ -48,7 +61,7 @@ key. Pick your client:
     ```toml
     [mcp_servers.web-router]
     command = "uvx"
-    args = ["--from", "webrouter[mcp]", "web-router-mcp"]
+    args = ["--python", ">=3.11", "--from", "webrouter[mcp]", "web-router-mcp"]
     ```
   </Tab>
   <Tab title="Cursor, Claude Desktop and others">
@@ -61,7 +74,7 @@ key. Pick your client:
       "mcpServers": {
         "web-router": {
           "command": "uvx",
-          "args": ["--from", "webrouter[mcp]", "web-router-mcp"]
+          "args": ["--python", ">=3.11", "--from", "webrouter[mcp]", "web-router-mcp"]
         }
       }
     }
@@ -80,7 +93,11 @@ which provider answered.
 
 To see what the server found, ask the model to read the
 `web-router://capabilities` resource: the backends configured per method, where
-the keys came from, and `unlock`, the keys that would add more.
+the keys came from, `keyless`, the backends `auto` runs with no key (the same
+map `webrouter providers` prints), `unlock`, the keys that would add more, and
+`raise_limits`, the keys of backends that already run keyless: one lifts that
+backend's keyless limits and, if only `auto` reaches it keyless, lets you name
+it as `provider`.
 
 `webrouter[mcp]` brings every tool, the `browser_*` ones included; the `local`
 browser drives the Chrome or Chromium on your machine.
@@ -90,7 +107,8 @@ list for a client that does not need them all.
 To install it rather than run it through `uvx`, `pip install "webrouter[mcp]"`
 (or `"webrouter[all]"`) puts `web-router-mcp` on your `PATH`; register that
 command with your client instead. An install without the `mcp` extra has the
-command too; it prints the line that installs the extra and exits.
+command too; it prints the line that installs the extra, and the `uvx` command
+that runs the server with the flags you gave, and exits.
 
 ### From a clone, for contributors
 
@@ -163,7 +181,7 @@ than silently skipped. With no file anywhere the server starts keyless.
 To use a `.env` you already keep elsewhere, name it in `WEB_ROUTER_ENV_FILE`:
 
 ```bash
-claude mcp add --scope user web-router -e WEB_ROUTER_ENV_FILE="$HOME/work/.env" -- uvx --from "webrouter[mcp]" web-router-mcp
+claude mcp add --scope user web-router -e WEB_ROUTER_ENV_FILE="$HOME/work/.env" -- uvx --python ">=3.11" --from "webrouter[mcp]" web-router-mcp
 ```
 
 For a client configured by file, the variable goes in the block's `env`:
@@ -412,6 +430,8 @@ handle — calling `research` again would start, and pay for, a second run.
 `research_status` waits too: up to 25 seconds, or less if the budget has less
 left, answering the moment the run finishes. So a model can call it again
 right away, and a run of a few minutes takes a handful of polls, not hundreds.
+Once the time limit has run out, a poll can't wait at all, so its note says so
+and tells the model to answer with what it has rather than call again.
 `browse` and `browse_status` work the same way, and each status tool refuses a
 handle from the other.
 
@@ -689,22 +709,45 @@ key at all that is `local`, so the schema offers `headless`, `timeout` and
 value of one it cannot serve, rather than ignoring it — an option sent anyway
 reaches the library and its error, never a silent drop.
 
-With no `provider`, `auto` picks one, and `stealth` at any level (`"off"`
+With both `provider` and `profile_alias` unset, `auto` picks a backend, and `stealth` at any level (`"off"`
 included), `proxy_country` or `solve_captchas` pass over `local`, which offers
 none of them. Only a cloud
 vendor can serve them, and every cloud vendor **bills for the session**. The
 `browser_open` description says so to the model; leave those three unset, or
 pass `provider="local"`, to stay free.
 
-It deliberately does **not** take `provider_options`, which reach the backend
-untranslated — for `local` they are Chrome command-line switches — or `profile`
-/ `persist_profile`, a saved, logged-in identity you own. Those are set in code,
-never from a conversation, and passing one is refused by name.
+The SDK handles raw profile names, the persistence flag, and browser
+command-line switches. MCP offers only the configured aliases below.
 
 The tools need Playwright, which the `mcp` extra installs. Where it is
 missing the server leaves every `browser_*` tool out of its tool list, and a
 client that calls `browser_open` anyway is refused before a session is opened —
 and billed for — that nothing could drive.
+
+### Saved local profiles over stdio
+
+First establish the login in a [named local SDK profile](/browser#local-chromium-profiles).
+In the dedicated MCP server's process environment, set
+`WEB_ROUTER_MCP_BROWSER_PROFILE_ALIASES` to a JSON object mapping aliases to
+WebRouter local profile names. Both use the local profile naming rules.
+
+```sh
+export WEB_ROUTER_MCP_TOOLS='browser_*'
+export WEB_ROUTER_MCP_BROWSER_PROFILE_ALIASES='{"pilot":"messaging-pilot"}'
+web-router-mcp
+```
+
+The client can call `browser_open(profile_alias="pilot")`, then use the
+returned session ID with the other browser tools. An alias selects `local`
+and saves changes back to its configured profile. An explicit `provider`
+must be `local`. Opens without an alias retain their usual behavior. A given
+local profile allows one open session at a time.
+
+The aliases are read once at stdio startup. The tool schema lists the alias
+keys, and tool responses identify sessions by their MCP IDs. Keep this
+server's configuration scoped to clients you trust to act as the signed-in
+account. HTTP servers omit aliases. Use a separate stdio server configuration
+for a scheduled agent that needs access to a test account.
 
 ### Where the browser may go
 
@@ -849,7 +892,8 @@ the configured answer backends in ranked order. A tool with nothing to run on
 is not listed at all -- research, browse, `answer` and the live data tools
 until a key for one of their backends is set -- and a call to one names the
 variable that would add it. The capabilities resource's `unlock` lists them
-either way. A tool `WEB_ROUTER_MCP_TOOLS` names is listed regardless, and its
+either way; a backend `auto` already runs keyless, such as `nimble` for search,
+is under `raise_limits` instead. A tool `WEB_ROUTER_MCP_TOOLS` names is listed regardless, and its
 description says nothing is configured.
 
 The resource `web-router://capabilities` carries the same lists as JSON, plus `browse` and `browser`
@@ -963,7 +1007,7 @@ web-router-mcp --transport http --host 0.0.0.0 --port 9000
   `127.0.0.1`, `::1` and `localhost`, spelled exactly so, run without one:
   those are the hosts where it also turns away requests whose `Host` or
   `Origin` names another site, so a web page cannot reach it through DNS
-  rebinding.
+  rebinding (unless you allow its origin, below).
 - **With a token, every request must carry it** as
   `Authorization: Bearer <token>`; anything else gets a 401. Set one on
   loopback too if other users share the machine. Generate one with
@@ -978,6 +1022,25 @@ web-router-mcp --transport http --host 0.0.0.0 --port 9000
 - **Every client shares one session**: one router, one budget
   (`WEB_ROUTER_MCP_MAX_COST_USD` caps them all together) and one set of browser
   sessions.
+- **A browser extension needs its origin allowed.** On a tokenless host a
+  request whose `Origin` is not loopback gets a 403, and an extension sends its
+  own, such as `chrome-extension://<id>`. List the extensions you trust in
+  `WEB_ROUTER_MCP_ALLOWED_ORIGINS`, comma-separated:
+
+  ```bash
+  WEB_ROUTER_MCP_ALLOWED_ORIGINS="chrome-extension://abcdefghijklmnopabcdefghijklmnop" web-router-mcp --transport http
+  ```
+
+  Requests from those origins pass, with the CORS headers a browser needs; on a
+  tokenless host `Host` is still checked. `chrome-extension://*`, `moz-extension://*` and
+  `safari-web-extension://*` allow every extension of that browser, so any
+  extension installed there can spend your keys; Firefox gives each install
+  its own id, so it usually needs the wildcard. Other wildcards, such as `*` or
+  `https://*`, are refused at startup: they would let any web page in. An exact
+  web origin such as `https://app.example` is accepted, and gives every page on
+  that site, and any script injected into one, full use of the server: list
+  one only for a site you control. An allowed origin never replaces the token
+  off loopback.
 - **It speaks plain HTTP.** Off a trusted network, put it behind a reverse
   proxy that terminates TLS, so the token never crosses the network in clear.
   With a token set the server accepts whatever `Host` the proxy forwards: the
@@ -1028,6 +1091,7 @@ the cloud browsers are.
 | `WEB_ROUTER_MCP_LOAD_ENV`, `WEB_ROUTER_MCP_REMEMBERED_ENV`, `WEB_ROUTER_MCP_CWD_ENV` | `off`, `anywhere`, `on` | Where keys may come from: what `load_env` may do, where a remembered `.env` is read, and whether the working directory's is. See [Using this safely with untrusted pages](#using-this-safely-with-untrusted-pages). |
 | `WEB_ROUTER_MCP_PRIVATE_URLS` | `off` | `on` lets the browser tools open loopback and private-network addresses. See [Where the browser may go](#where-the-browser-may-go). Read from the real environment only. |
 | `WEB_ROUTER_MCP_TOKEN` | unset | Under `--transport http`, the bearer token every request must carry; required on any host but `127.0.0.1`, `localhost` and `::1`. See [Serve over HTTP for a team](#serve-over-http-for-a-team). Read from the real environment only. |
+| `WEB_ROUTER_MCP_ALLOWED_ORIGINS` | unset | Under `--transport http`, extra browser origins the server accepts, comma-separated: an exact origin such as `chrome-extension://<id>`, or `chrome-extension://*`, `moz-extension://*` or `safari-web-extension://*` for every extension of that browser. Any other wildcard, or a value that is not an origin, stops the server from starting. Never replaces `WEB_ROUTER_MCP_TOKEN`. See [Serve over HTTP for a team](#serve-over-http-for-a-team). Read from the real environment only. |
 | `WEB_ROUTER_MCP_MAX_CHARS` | `8000` | How large one shaped tool result may be; a finished research run's may be five times as large. An unreadable value, or one of zero or less, falls back to the default rather than stopping the server. |
 | `WEB_ROUTER_MCP_ALLOW_FILE_URLS` | unset | `1` lets the browser tools open `file:` URLs. Off by default; see [Where the browser may go](#where-the-browser-may-go). |
 | `WEB_ROUTER_MCP_ROUTER` | none: `web_run` searches | The router `web_run` plans with: `<module>:<attribute>`, `remote`, another built-in router such as `fallback`, or `off`. An empty value stops the server from starting. See [Routing and budgets](#routing-and-budgets-web_run-budget_start-budget_status). |

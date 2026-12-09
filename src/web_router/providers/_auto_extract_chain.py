@@ -11,7 +11,7 @@ answered the last. The response keeps the first answering member as its
 reason from each member that answered for it.
 
 A junk page fails its URL the same way (:func:`_screened`): a tracking pixel
-always, an off-site page only while a member is left. A held page comes
+or a PDF's raw bytes always, an off-site page only while a member is left. A held page comes
 back, warning and all, when no later member reads its URL, unless a later
 member reports that the requested page is gone. A near-empty page is not
 junk here: it stays a document with its warning.

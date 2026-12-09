@@ -23,9 +23,11 @@ async def initialize(app: Any, *requests: Mapping[str, str]) -> list[httpx.Respo
     """POST ``initialize`` to ``app`` once per header set in ``requests``, with the served app's lifespan running.
 
     ``app`` is what :func:`~web_router.mcp.http_transport.build_app` returned: the served Starlette app, or
-    the token check wrapped around it.
+    the token check and the extra origins' wrappers around it.
     """
-    served = getattr(app, "app", app)
+    served = app
+    while not hasattr(served, "router"):  # under the token check and the origin wrappers
+        served = served.app
     responses = []
     async with served.router.lifespan_context(served):
         transport = httpx.ASGITransport(app=app)

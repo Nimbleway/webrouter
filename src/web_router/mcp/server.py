@@ -28,8 +28,6 @@ from __future__ import annotations
 
 import base64
 import json
-import os
-import signal
 from collections.abc import Mapping
 from functools import partial
 from typing import Any
@@ -52,17 +50,16 @@ from mcp_types import (
 
 from web_router._version import __version__
 from web_router.constants import (
-    MCP_BROWSER_SHUTDOWN_TIMEOUT,
     MCP_MIME_PNG,
     MCP_SERVER_NAME,
-    MCP_SHUTDOWN_SIGNALS,
-    MCP_SIGNAL_EXIT_BASE,
 )
+from web_router.mcp.browser_profiles import configured_profiles, require_local_stdio
 from web_router.mcp.env import EnvSources
 from web_router.mcp.masking import mask_configured, render_masked
 from web_router.mcp.messages import failure_result
 from web_router.mcp.resources import list_resource_templates, list_resources, read_resource
 from web_router.mcp.routing_config import McpRouting
+from web_router.mcp.shutdown import exit_on_signal, shutdown
 from web_router.mcp.tools import WebRouterTools
 from web_router.mcp.untrusted import tool_output
 from web_router.mcp.vendor_tools import renamed_tool, with_renamed_note
@@ -101,6 +98,7 @@ async def call_tool(tools: WebRouterTools, name: str, arguments: Mapping[str, An
 
 def build_server(tools: WebRouterTools, *, remote: bool = False) -> Server[object]:
     """Wire the handlers onto a low-level server for one session's tools; ``remote`` when served over HTTP."""
+    require_local_stdio(tools.browser_profiles, remote)
 
     async def on_list_tools(
         context: ServerRequestContext[object],
@@ -142,7 +140,11 @@ def build_server(tools: WebRouterTools, *, remote: bool = False) -> Server[objec
 
 
 async def serve(
-    tools: WebRouterTools | None = None, *, env: EnvSources | None = None, routing: McpRouting | None = None
+    tools: WebRouterTools | None = None,
+    *,
+    env: EnvSources | None = None,
+    routing: McpRouting | None = None,
+    browser_profiles: Mapping[str, str] | None = None,
 ) -> None:
     """Serve one stdio session, then release every browser session and close every provider it built.
 
@@ -150,16 +152,16 @@ async def serve(
     runs shielded from any cancellation and bounded by
     :data:`~web_router.constants.MCP_BROWSER_SHUTDOWN_TIMEOUT`. A signal in
     :data:`~web_router.constants.MCP_SHUTDOWN_SIGNALS` runs the same release
-    and then exits the process -- see :func:`_exit_on_signal`.
+    and then exits the process -- see :func:`exit_on_signal`.
 
     ``env`` is what the entry point's startup lookup found, and ``routing`` the router it read before that
     lookup, for the tools this builds when ``tools`` is not given.
     """
-    tools = tools if tools is not None else WebRouterTools(env=env, routing=routing)
+    tools = tools if tools is not None else WebRouterTools(env=env, routing=routing, browser_profiles=browser_profiles)
     try:
         async with anyio.create_task_group() as group:
             group.start_soon(tools.browsers.run_reaper)
-            group.start_soon(_exit_on_signal, tools)
+            group.start_soon(exit_on_signal, tools)
             async with stdio_server() as (read_stream, write_stream):
                 server = build_server(tools)
                 # `load_env` changes what the schemas offer, so the client is told to list them again.
@@ -167,34 +169,7 @@ async def serve(
                 await server.run(read_stream, write_stream, options)
             group.cancel_scope.cancel()
     finally:
-        await _shutdown(tools)
-
-
-async def _shutdown(tools: WebRouterTools) -> None:
-    with anyio.move_on_after(MCP_BROWSER_SHUTDOWN_TIMEOUT, shield=True):
-        await tools.aclose()
-
-
-async def _exit_on_signal(tools: WebRouterTools) -> None:
-    """On the first shutdown signal, release every session and exit, so a killed server bills nothing.
-
-    Without a handler SIGTERM ends the process where it stands, and every
-    browser it held keeps running. Cancelling the protocol loop instead is not
-    enough: the SDK reads stdin on a worker thread that cancellation waits for,
-    and that read returns only when the client writes or hangs up. So the
-    release runs here, and the process then exits with the conventional
-    128 + signal number status rather than waiting on a read that may never end.
-    """
-    signals = [getattr(signal, name) for name in MCP_SHUTDOWN_SIGNALS if hasattr(signal, name)]
-    try:
-        with anyio.open_signal_receiver(*signals) as received:
-            async for signum in received:
-                # Still inside the receiver, so a second signal cannot cut the release short.
-                await _shutdown(tools)
-                os._exit(MCP_SIGNAL_EXIT_BASE + int(signum))
-    except NotImplementedError:
-        # Windows' event loop cannot receive signals; stdin closing still ends the session.
-        return
+        await shutdown(tools)
 
 
 def main() -> None:
@@ -206,4 +181,11 @@ def main() -> None:
     and finding no file is a no-op, so a server with no key anywhere starts on
     the keyless tier.
     """
-    anyio.run(partial(serve, routing=McpRouting.from_environ(), env=EnvSources.at_startup()))  # router keys before .env
+    anyio.run(
+        partial(
+            serve,
+            browser_profiles=configured_profiles(),
+            routing=McpRouting.from_environ(),
+            env=EnvSources.at_startup(),
+        )
+    )

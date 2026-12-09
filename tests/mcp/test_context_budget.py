@@ -38,6 +38,7 @@ bring it to 26,289; ``extract``'s two (``data_apis``, ``configured_only``), to 2
 SpecStream's name in the ``search`` and ``extract`` provider lists brings it to 26,663. ``fetch_raw``'s page
 arguments take it from 26,666 to 26,767, and Apify's name in the ``search`` and ``extract`` provider lists to
 26,783.
+The document parsers ``liteparse`` and ``llamaparse`` in ``extract``'s ``provider`` list bring it to 26,790.
 """
 
 TOOL_BUDGET = 2_680

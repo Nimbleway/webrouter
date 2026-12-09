@@ -6,7 +6,6 @@ the schemas and the no-backend hints all read the same facts.
 
 from __future__ import annotations
 
-import os
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
 from typing import Any
@@ -157,21 +156,6 @@ def unconfigured_live_data(tool: str, arguments: Mapping[str, Any]) -> Method | 
 def configured() -> dict[str, list[str]]:
     """The backends configured here, per method, keyed as the capabilities resource names them."""
     return configured_by_method()
-
-
-def unlock() -> dict[str, dict[str, list[str]]]:
-    """Per method, the backends no key has reached yet and the variables that would add each -- names only."""
-    unlock: dict[str, dict[str, list[str]]] = {}
-    for method in EACH_METHOD:
-        configured = set(method.configured())
-        missing = {
-            provider: [name for name in env_names(env) if not os.environ.get(name)]
-            for provider, env in method.env.items()
-            if env and provider not in configured
-        }
-        if missing:
-            unlock[method.key] = missing
-    return unlock
 
 
 def keyed(method: Method) -> list[str]:

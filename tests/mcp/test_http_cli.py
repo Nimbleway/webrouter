@@ -13,7 +13,12 @@ from web_router.constants_mcp_env import (
     MCP_LOAD_ENV_OFF,
     MCP_PRIVATE_URLS_OFF,
 )
-from web_router.constants_mcp_http import ENV_MCP_TOKEN, MCP_HTTP_DEFAULT_HOST, MCP_HTTP_DEFAULT_PORT
+from web_router.constants_mcp_http import (
+    ENV_MCP_ALLOWED_ORIGINS,
+    ENV_MCP_TOKEN,
+    MCP_HTTP_DEFAULT_HOST,
+    MCP_HTTP_DEFAULT_PORT,
+)
 from web_router.mcp import http_transport
 from web_router.mcp.env_policy import switch
 
@@ -80,3 +85,28 @@ def test_the_http_command_turns_load_env_and_private_addresses_off(
     assert served
     assert switch(ENV_MCP_LOAD_ENV) == MCP_LOAD_ENV_OFF
     assert switch(ENV_MCP_PRIVATE_URLS) == MCP_PRIVATE_URLS_OFF
+
+
+def test_the_command_refuses_an_origin_it_cannot_read_before_serving(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv(ENV_MCP_ALLOWED_ORIGINS, "*")
+    monkeypatch.setattr(http_transport.anyio, "run", _never_serves)
+
+    with pytest.raises(SystemExit) as exited:
+        mcp_cli.main(["--transport", "http"])
+
+    assert exited.value.code == 2
+    assert ENV_MCP_ALLOWED_ORIGINS in capsys.readouterr().err
+
+
+def test_the_command_serves_the_origins_the_operator_set(
+    monkeypatch: pytest.MonkeyPatch, stdio_switches: None, isolated_home: Path
+) -> None:
+    served: list[object] = []
+    monkeypatch.setenv(ENV_MCP_ALLOWED_ORIGINS, "chrome-extension://*")
+    monkeypatch.setattr(http_transport.anyio, "run", lambda run: served.append(run.args[0]))
+
+    http_transport.main(MCP_HTTP_DEFAULT_HOST, MCP_HTTP_DEFAULT_PORT)
+
+    assert [settings.origins for settings in served] == [("chrome-extension://*",)]  # type: ignore[attr-defined]

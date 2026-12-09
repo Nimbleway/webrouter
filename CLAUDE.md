@@ -82,9 +82,11 @@ project the user is in. For Claude Desktop, Cursor and other clients, see
 [the MCP guide](https://docs.webrouter.net/mcp-server). After adding keys, the server needs a restart, or
 call its `load_env` tool with the path of the user's `.env`.
 
-The `web-router://capabilities` resource shows which backends are configured,
-and its `unlock` map lists each backend still missing a key and the variable
-that would add it: ask the model to read it.
+The `web-router://capabilities` resource shows which backends are configured;
+its `keyless` map lists what `auto` runs with no key, its `unlock` map each
+backend still missing a key and the variable that would add it, and its
+`raise_limits` map the keys that lift a keyless backend's limits: ask the
+model to read it.
 
 ## Teach the agent to use it
 
