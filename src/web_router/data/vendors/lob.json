@@ -1,0 +1,242 @@
+{
+  "vendor": "lob",
+  "name": "Lob",
+  "category": "verification",
+  "summary": "Address verification: USPS CASS-standardized US addresses and international addresses with deliverability, US address autocomplete and US reverse geocoding to ZIP codes.",
+  "docs_url": "https://docs.lob.com/",
+  "pricing_url": "https://www.lob.com/pricing/address-verification",
+  "base_url": "https://api.lob.com/v1",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "LOB_API_KEY"
+        ],
+        "description": "A Lob secret API key (live_... for real results; test_... returns sample answers) from dashboard.lob.com > Settings > API Keys, sent as the HTTP Basic username with a blank password."
+      }
+    },
+    "basic": {
+      "username": "{api_key}",
+      "password": ""
+    }
+  },
+  "notes": [
+    "A test_ key validates required fields but returns placeholder data (or fixed samples for special primary_line values): use a live_ key for real verification.",
+    "US and international verifications are billed per lookup on a live key; plan bundles lower the price. Test keys return test data and are not billed."
+  ],
+  "sources": [
+    "https://docs.lob.com/",
+    "https://raw.githubusercontent.com/lob/lob-openapi/main/dist/lob-api-bundled.yml",
+    "https://www.lob.com/pricing/address-verification"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "lob.address.verify_us",
+      "name": "Verify a US address",
+      "summary": "CASS-standardized, corrected US or US-territory address with deliverability, components and geo data.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/us_verifications",
+      "params": {
+        "address": {
+          "in": "body",
+          "description": "The whole address as one string. Give this alone, or the component fields instead.",
+          "example": "210 King Street 94107"
+        },
+        "primary_line": {
+          "in": "body",
+          "description": "Street line (components form)."
+        },
+        "secondary_line": {
+          "in": "body",
+          "description": "Second address line, usually empty."
+        },
+        "urbanization": {
+          "in": "body",
+          "description": "Puerto Rico urbanization only."
+        },
+        "city": {
+          "in": "body",
+          "description": "City; city and state are required without zip_code."
+        },
+        "state": {
+          "in": "body",
+          "description": "Two-letter state code or state name."
+        },
+        "zip_code": {
+          "in": "body",
+          "description": "5-digit ZIP or ZIP+4."
+        },
+        "recipient": {
+          "in": "body",
+          "description": "Person or firm name; not allowed with address."
+        },
+        "case": {
+          "in": "query",
+          "description": "Casing of the returned lines; default upper.",
+          "enum": [
+            "upper",
+            "proper"
+          ]
+        }
+      },
+      "notes": [
+        "A read over POST. Billed per lookup on a live key (from $0.05 per US lookup on the Developer plan; cheaper with plan bundles).",
+        "Send either address or the component fields, never both. deliverability in the answer is the verdict: deliverable, deliverable_unnecessary_unit, deliverable_incorrect_unit, deliverable_missing_unit or undeliverable."
+      ],
+      "job": "address.verify",
+      "docs_url": "https://docs.lob.com/#operation/us_verification",
+      "verified": {
+        "docs": "https://docs.lob.com/#operation/us_verification"
+      }
+    },
+    {
+      "id": "lob.address.verify_intl",
+      "name": "Verify an international address",
+      "summary": "Standardized non-US address with deliverability and components.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/intl_verifications",
+      "params": {
+        "country": {
+          "in": "body",
+          "required": true,
+          "description": "ISO 3166 alpha-2 country; not US or US territories (use address.verify_us).",
+          "example": "CA"
+        },
+        "address": {
+          "in": "body",
+          "description": "The whole address as one string, or use the component fields.",
+          "example": "370 Water St C1N 1C4"
+        },
+        "primary_line": {
+          "in": "body",
+          "description": "Street line."
+        },
+        "secondary_line": {
+          "in": "body",
+          "description": "Second line."
+        },
+        "city": {
+          "in": "body",
+          "description": "City."
+        },
+        "state": {
+          "in": "body",
+          "description": "State or province name."
+        },
+        "postal_code": {
+          "in": "body",
+          "description": "Postal code."
+        },
+        "recipient": {
+          "in": "body",
+          "description": "Person or firm name."
+        },
+        "lang_output": {
+          "in": "header",
+          "description": "native: answer in the country's language; match: in the request's language. Default English.",
+          "enum": [
+            "native",
+            "match"
+          ],
+          "wire_name": "x-lang-output"
+        }
+      },
+      "notes": [
+        "A read over POST. Billed per lookup on a live key (from $0.07 per international lookup on the Developer plan; cheaper with plan bundles)."
+      ],
+      "job": "address.verify",
+      "docs_url": "https://docs.lob.com/#operation/intl_verification",
+      "verified": {
+        "docs": "https://docs.lob.com/#operation/intl_verification"
+      }
+    },
+    {
+      "id": "lob.address.autocomplete",
+      "name": "Autocomplete a US address",
+      "summary": "Up to 10 full US address suggestions for a partial street line.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/us_autocompletions",
+      "params": {
+        "address_prefix": {
+          "in": "body",
+          "required": true,
+          "description": "Partial street line: numbers and street name.",
+          "example": "185 B"
+        },
+        "city": {
+          "in": "body",
+          "description": "Filter by city."
+        },
+        "state": {
+          "in": "body",
+          "description": "Filter by state."
+        },
+        "zip_code": {
+          "in": "body",
+          "description": "Filter by ZIP; partial matches."
+        },
+        "case": {
+          "in": "query",
+          "description": "Casing of primary_line, city and state; default upper.",
+          "enum": [
+            "upper",
+            "proper"
+          ]
+        },
+        "valid_addresses": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only suggestions that verify as valid addresses (default false)."
+        }
+      },
+      "notes": [
+        "A read over POST.",
+        "Without valid_addresses=true, suggestions are not all real addresses: verify the chosen one."
+      ],
+      "job": "address.autocomplete",
+      "docs_url": "https://docs.lob.com/#operation/autocompletion",
+      "verified": {
+        "docs": "https://docs.lob.com/#operation/autocompletion"
+      }
+    },
+    {
+      "id": "lob.address.reverse_geocode",
+      "name": "Reverse geocode a US location",
+      "summary": "ZIP codes and their distance for a US latitude and longitude.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/us_reverse_geocode_lookups",
+      "params": {
+        "latitude": {
+          "in": "body",
+          "type": "number",
+          "required": true,
+          "description": "Latitude, decimal degrees."
+        },
+        "longitude": {
+          "in": "body",
+          "type": "number",
+          "required": true,
+          "description": "Longitude, decimal degrees."
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Locations returned, 1-50; default 5."
+        }
+      },
+      "notes": [
+        "A read over POST. US locations only."
+      ],
+      "job": "geo.reverse",
+      "docs_url": "https://docs.lob.com/#operation/reverse_geocode_lookup",
+      "verified": {
+        "docs": "https://docs.lob.com/#operation/reverse_geocode_lookup"
+      }
+    }
+  ]
+}

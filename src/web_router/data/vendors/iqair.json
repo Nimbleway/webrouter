@@ -1,0 +1,288 @@
+{
+  "vendor": "iqair",
+  "name": "IQAir AirVisual",
+  "category": "environment",
+  "summary": "Air quality from IQAir's AirVisual network: current US and China AQI, pollutants and weather by city, coordinates or monitoring station, plus a global city AQI ranking.",
+  "docs_url": "https://api-docs.iqair.com/",
+  "pricing_url": "https://www.iqair.com/air-pollution-data-api",
+  "base_url": "https://api.airvisual.com",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "IQAIR_API_KEY"
+        ],
+        "description": "An AirVisual API key from iqair.com/dashboard/api (a free Community key covers the city reads), sent as the key query parameter."
+      }
+    },
+    "inject": [
+      {
+        "in": "query",
+        "name": "key",
+        "value": "{api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Places are addressed by English names, not ids: walk countries.list, states.list and cities.list (and stations.list) to get the exact spellings.",
+    "Failures come back as return codes such as call_limit_reached (minute or monthly quota), feature_not_available (plan too low), too_many_requests (over 10 calls a second).",
+    "Stations update once an hour. Temperatures are Celsius, wind m/s, pressure hPa; PM2.5 and PM10 are µg/m³ but other pollutants' units vary (see units in the answer)."
+  ],
+  "sources": [
+    "https://api-docs.iqair.com/",
+    "https://documenter.gw.postman.com/api/collections/6466593/T1DmDyYs?segregateAuth=true&versionTag=latest"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "iqair.countries.list",
+      "name": "List supported countries",
+      "summary": "Countries with at least one active station, by English name.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/countries",
+      "params": {},
+      "job": "reference.geo",
+      "docs_url": "https://api-docs.iqair.com/",
+      "verified": {
+        "docs": "https://api-docs.iqair.com/"
+      }
+    },
+    {
+      "id": "iqair.states.list",
+      "name": "List supported states",
+      "summary": "States of a country that have active stations.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/states",
+      "params": {
+        "country": {
+          "in": "query",
+          "required": true,
+          "description": "Country's English name, as countries.list returns it.",
+          "example": "USA"
+        }
+      },
+      "job": "reference.geo",
+      "docs_url": "https://api-docs.iqair.com/",
+      "verified": {
+        "docs": "https://api-docs.iqair.com/"
+      }
+    },
+    {
+      "id": "iqair.cities.list",
+      "name": "List supported cities",
+      "summary": "Cities of a state that have active stations.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/cities",
+      "params": {
+        "state": {
+          "in": "query",
+          "required": true,
+          "description": "State's English name, as states.list returns it.",
+          "example": "California"
+        },
+        "country": {
+          "in": "query",
+          "required": true,
+          "description": "Country's English name, as countries.list returns it.",
+          "example": "USA"
+        }
+      },
+      "job": "reference.geo",
+      "docs_url": "https://api-docs.iqair.com/",
+      "verified": {
+        "docs": "https://api-docs.iqair.com/"
+      }
+    },
+    {
+      "id": "iqair.city.get",
+      "name": "Get a city's air quality",
+      "summary": "Current US and China AQI, main pollutant and weather for a named city.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/city",
+      "params": {
+        "city": {
+          "in": "query",
+          "required": true,
+          "description": "City's English name, as cities.list returns it.",
+          "example": "Los Angeles"
+        },
+        "state": {
+          "in": "query",
+          "required": true,
+          "description": "State's English name, as states.list returns it.",
+          "example": "California"
+        },
+        "country": {
+          "in": "query",
+          "required": true,
+          "description": "Country's English name, as countries.list returns it.",
+          "example": "USA"
+        }
+      },
+      "notes": [
+        "Values returned depend on the plan: higher plans add pollutant concentrations, forecasts and history."
+      ],
+      "job": "weather.air_quality",
+      "docs_url": "https://api-docs.iqair.com/",
+      "verified": {
+        "docs": "https://api-docs.iqair.com/"
+      }
+    },
+    {
+      "id": "iqair.city.nearest",
+      "name": "Get the nearest city's air quality",
+      "summary": "Air quality and weather for the city nearest a coordinate, or nearest the caller's IP.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/nearest_city",
+      "params": {
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, -90 to 90; omit lat and lon to locate by the caller's IP address."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, -180 to 180."
+        }
+      },
+      "notes": [
+        "Without lat and lon the city is found from the IP address the request comes from, which is the server's, not the user's.",
+        "Values returned depend on the plan: higher plans add pollutant concentrations, forecasts and history."
+      ],
+      "job": "weather.air_quality",
+      "docs_url": "https://api-docs.iqair.com/",
+      "verified": {
+        "docs": "https://api-docs.iqair.com/"
+      }
+    },
+    {
+      "id": "iqair.stations.list",
+      "name": "List stations in a city",
+      "summary": "Active monitoring stations of a city, by English name.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/stations",
+      "params": {
+        "city": {
+          "in": "query",
+          "required": true,
+          "description": "City's English name, as cities.list returns it.",
+          "example": "Los Angeles"
+        },
+        "state": {
+          "in": "query",
+          "required": true,
+          "description": "State's English name, as states.list returns it.",
+          "example": "California"
+        },
+        "country": {
+          "in": "query",
+          "required": true,
+          "description": "Country's English name, as countries.list returns it.",
+          "example": "USA"
+        }
+      },
+      "notes": [
+        "Needs the Startup plan or above."
+      ],
+      "job": "weather.stations",
+      "docs_url": "https://api-docs.iqair.com/",
+      "verified": {
+        "docs": "https://api-docs.iqair.com/"
+      }
+    },
+    {
+      "id": "iqair.station.get",
+      "name": "Get a station's air quality",
+      "summary": "Current AQI, pollutants and weather measured at a named station.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/station",
+      "params": {
+        "station": {
+          "in": "query",
+          "required": true,
+          "description": "Station's English name, as stations.list returns it."
+        },
+        "city": {
+          "in": "query",
+          "required": true,
+          "description": "City's English name, as cities.list returns it.",
+          "example": "Los Angeles"
+        },
+        "state": {
+          "in": "query",
+          "required": true,
+          "description": "State's English name, as states.list returns it.",
+          "example": "California"
+        },
+        "country": {
+          "in": "query",
+          "required": true,
+          "description": "Country's English name, as countries.list returns it.",
+          "example": "USA"
+        }
+      },
+      "notes": [
+        "Needs the Startup plan or above.",
+        "Values returned depend on the plan: higher plans add pollutant concentrations, forecasts and history."
+      ],
+      "job": "weather.air_quality",
+      "docs_url": "https://api-docs.iqair.com/",
+      "verified": {
+        "docs": "https://api-docs.iqair.com/"
+      }
+    },
+    {
+      "id": "iqair.station.nearest",
+      "name": "Get the nearest station's air quality",
+      "summary": "Air quality at the monitoring station nearest a coordinate, or nearest the caller's IP.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/nearest_station",
+      "params": {
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude, -90 to 90; omit lat and lon to locate by the caller's IP address."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude, -180 to 180."
+        }
+      },
+      "notes": [
+        "Needs the Startup plan or above. Answers status no_nearest_station when none is in range."
+      ],
+      "job": "weather.air_quality",
+      "docs_url": "https://api-docs.iqair.com/",
+      "verified": {
+        "docs": "https://api-docs.iqair.com/"
+      }
+    },
+    {
+      "id": "iqair.cities.ranking",
+      "name": "Get the global city AQI ranking",
+      "summary": "Selected major world cities sorted from highest to lowest current AQI, US and China standards.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/city_ranking",
+      "params": {},
+      "notes": [
+        "Needs the Enterprise plan."
+      ],
+      "job": "weather.air_quality",
+      "docs_url": "https://api-docs.iqair.com/",
+      "verified": {
+        "docs": "https://api-docs.iqair.com/"
+      }
+    }
+  ]
+}

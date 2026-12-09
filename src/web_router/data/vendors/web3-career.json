@@ -1,0 +1,98 @@
+{
+  "vendor": "web3-career",
+  "name": "Web3 Career",
+  "category": "company-data",
+  "summary": "Web3, blockchain and crypto job listings from web3.career, filtered by skill tag, country and remote.",
+  "docs_url": "https://docs.bondex.app/api-reference/web3-career-jobs-api/api-overview",
+  "pricing_url": "https://web3.career/web3-jobs-api",
+  "base_url": "https://web3.career/api",
+  "auth": {
+    "credentials": {
+      "token": {
+        "env": [
+          "WEB3_CAREER_API_KEY"
+        ],
+        "description": "A free API token from web3.career/web3-jobs-api."
+      }
+    },
+    "inject": [
+      {
+        "in": "query",
+        "name": "token",
+        "value": "{token}"
+      }
+    ]
+  },
+  "notes": [
+    "Free access with a token. Terms: when showing jobs, link each with its apply_url, unchanged and as a follow link; breaking this gets the token suspended.",
+    "Rate limited: 429 when exceeded; back off and retry."
+  ],
+  "sites": [
+    "web3.career"
+  ],
+  "sources": [
+    "https://web3.career/web3-jobs-api",
+    "https://docs.bondex.app/api-reference/web3-career-jobs-api/api-overview",
+    "https://docs.bondex.app/api-reference/openapi-documentation/web3.career-jobs-api",
+    "https://docs.bondex.app/api-reference/web3-career-jobs-api/api-filtering-guide",
+    "https://docs.bondex.app/api-reference/web3-career-jobs-api/api-best-practices"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "web3-career.jobs.search",
+      "name": "Search Web3 job listings",
+      "summary": "The most recent blockchain and crypto job listings, filtered by one tag, a country and remote-only.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1",
+      "params": {
+        "tag": {
+          "in": "query",
+          "type": "string",
+          "description": "One lowercase tag slug: a role (marketing, product-manager, intern), a discipline (backend, smart-contract), a language (solidity, rust, golang) or an ecosystem (ethereum, solana, layer-2). One tag per call.",
+          "example": "solidity"
+        },
+        "country": {
+          "in": "query",
+          "type": "string",
+          "description": "Lowercase hyphenated country slug, not a name or ISO code.",
+          "example": "united-states"
+        },
+        "remote": {
+          "in": "query",
+          "type": "string",
+          "description": "Set to true for remote-only jobs; omit for all. There is no false.",
+          "enum": [
+            "true"
+          ]
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Listings to return, 1-100 (default about 20).",
+          "example": 10
+        },
+        "show_description": {
+          "in": "query",
+          "type": "string",
+          "description": "false drops the job descriptions (which carry raw HTML) to shrink the answer.",
+          "enum": [
+            "true",
+            "false"
+          ]
+        }
+      },
+      "notes": [
+        "The answer is a JSON array mixing strings with a nested array of jobs: the jobs are the first element that is itself an array.",
+        "An unknown tag or country slug returns an empty list, not an error.",
+        "There is no offset or cursor: each call returns the most recent listings up to limit."
+      ],
+      "job": "jobs.search",
+      "docs_url": "https://docs.bondex.app/api-reference/openapi-documentation/web3.career-jobs-api",
+      "verified": {
+        "docs": "https://docs.bondex.app/api-reference/openapi-documentation/web3.career-jobs-api"
+      }
+    }
+  ]
+}

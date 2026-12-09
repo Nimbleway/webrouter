@@ -1,0 +1,507 @@
+{
+  "vendor": "mercadolibre",
+  "name": "Mercado Libre",
+  "category": "commerce",
+  "summary": "Mercado Libre marketplace data across Latin America: listings, item descriptions and reviews, catalog products, best sellers, search trends, categories, seller profiles and currency conversion.",
+  "docs_url": "https://developers.mercadolibre.com.ar/en_us/api-docs",
+  "base_url": "https://api.mercadolibre.com",
+  "auth": {
+    "credentials": {
+      "token": {
+        "env": [
+          "MERCADOLIBRE_API_KEY"
+        ],
+        "description": "an OAuth access token (APP_USR-...) from your Mercado Libre app's authorization-code flow; it lasts 6 hours"
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Authorization",
+        "value": "Bearer {token}"
+      }
+    ]
+  },
+  "notes": [
+    "Mercado Libre issues tokens only through the authorization-code flow, so this entry takes a ready access token. It lasts 6 hours (the docs' sample shows expires_in 10800); renew it with your refresh token and set the new value. Refresh tokens are single-use, so this entry does not refresh them itself.",
+    "Every call sends the token except the category reads, which the docs show without one.",
+    "IDs carry the site prefix: MLA (Argentina), MLB (Brazil), MLM (Mexico)... Items, categories and products belong to one site.",
+    "Rate limits apply mostly per application and per endpoint; on 429, back off and honor Retry-After."
+  ],
+  "sites": [
+    "mercadolibre.com",
+    "mercadolibre.com.ar",
+    "mercadolibre.com.mx",
+    "mercadolivre.com.br"
+  ],
+  "sources": [
+    "https://developers.mercadolibre.com.ar/en_us/api-docs",
+    "https://developers.mercadolibre.com.ar/en_us/authentication-and-authorization",
+    "https://developers.mercadolibre.com.ar/en_us/rate-limit-429-error",
+    "https://developers.mercadolibre.com.ar/en_us/items-and-searches",
+    "https://developers.mercadolibre.com.ar/en_us/item-description-2",
+    "https://developers.mercadolibre.com.ar/en_us/products-reviews",
+    "https://developers.mercadolibre.com.ar/en_us/products-search",
+    "https://developers.mercadolibre.com.ar/en_us/best-sellers-in-mercado-libre",
+    "https://developers.mercadolibre.com.ar/en_us/trends",
+    "https://developers.mercadolibre.com.ar/en_us/categories-attributes",
+    "https://developers.mercadolibre.com.ar/en_us/usuarios-y-aplicaciones",
+    "https://developers.mercadolibre.com.ar/en_us/locations-and-currencies"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "mercadolibre.sites.search",
+      "name": "Search a site's listings",
+      "summary": "Active listings of one seller on a country site, by seller ID or nickname, optionally within a category.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/sites/{site_id}/search",
+      "params": {
+        "site_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Site ID: the country marketplace, e.g. MLA (Argentina), MLB (Brazil), MLM (Mexico).",
+          "example": "MLA"
+        },
+        "seller_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Seller user ID."
+        },
+        "nickname": {
+          "in": "query",
+          "type": "string",
+          "description": "Seller nickname, when the ID is not known."
+        },
+        "category": {
+          "in": "query",
+          "type": "string",
+          "description": "Category ID to search within, with seller_id.",
+          "example": "MLA1055"
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort ID from the response's available_sorts, e.g. price_asc; default relevance."
+        },
+        "shipping_cost": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter from available_filters, e.g. free for free shipping."
+        }
+      },
+      "notes": [
+        "The documented filters are by seller (seller_id or nickname); free-text search (q) is not in the current docs. The response lists available_filters and available_sorts to refine with.",
+        "available_quantity is a reference bucket (1, 50, 100, ...), not the real stock."
+      ],
+      "job": "products.search",
+      "docs_url": "https://developers.mercadolibre.com.ar/en_us/items-and-searches",
+      "verified": {
+        "docs": "https://developers.mercadolibre.com.ar/en_us/items-and-searches"
+      }
+    },
+    {
+      "id": "mercadolibre.items.get",
+      "name": "Get items",
+      "summary": "Up to 20 listings at once: title, price, currency, condition, seller, category, pictures, attributes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/items",
+      "params": {
+        "ids": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Item IDs, comma-separated, up to 20.",
+          "example": "MLA599260060,MLA594239600"
+        },
+        "attributes": {
+          "in": "query",
+          "type": "string",
+          "description": "Fields to return, comma-separated, e.g. id,price,category_id,title."
+        }
+      },
+      "notes": [
+        "The answer is one entry per ID, each with its own code (200, 404...) and body."
+      ],
+      "job": "products.get",
+      "docs_url": "https://developers.mercadolibre.com.ar/en_us/items-and-searches",
+      "verified": {
+        "docs": "https://developers.mercadolibre.com.ar/en_us/items-and-searches"
+      }
+    },
+    {
+      "id": "mercadolibre.items.description",
+      "name": "Get item description",
+      "summary": "The seller's plain-text description of a listing.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/items/{item_id}/description",
+      "params": {
+        "item_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Item ID.",
+          "example": "MLA935110000"
+        }
+      },
+      "job": "products.get",
+      "docs_url": "https://developers.mercadolibre.com.ar/en_us/item-description-2",
+      "verified": {
+        "docs": "https://developers.mercadolibre.com.ar/en_us/item-description-2"
+      }
+    },
+    {
+      "id": "mercadolibre.reviews.item",
+      "name": "Get item reviews",
+      "summary": "Buyer reviews of a listing: average rating, star distribution, review text, photos and evaluated attributes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/reviews/item/{item_id}",
+      "params": {
+        "item_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Item ID of an active listing.",
+          "example": "MLB4330911507"
+        },
+        "catalog_product_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Catalog product ID, for items attached to a catalog listing."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Starting position; default 0."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Reviews per page; default 5."
+        }
+      },
+      "notes": [
+        "Paused or removed items may return an empty list or 404."
+      ],
+      "job": "products.reviews",
+      "docs_url": "https://developers.mercadolibre.com.ar/en_us/products-reviews",
+      "verified": {
+        "docs": "https://developers.mercadolibre.com.ar/en_us/products-reviews"
+      }
+    },
+    {
+      "id": "mercadolibre.products.search",
+      "name": "Search catalog products",
+      "summary": "Mercado Libre catalog products (product pages) by keywords or by GTIN/EAN/UPC.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/products/search",
+      "params": {
+        "site_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Site ID, e.g. MLA.",
+          "example": "MLA"
+        },
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Keywords; required unless product_identifier is given.",
+          "example": "Samsung Galaxy S8 64 GB"
+        },
+        "product_identifier": {
+          "in": "query",
+          "type": "string",
+          "description": "Universal product code (GTIN, EAN, UPC, ISBN); returns one product."
+        },
+        "domain_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Domain to search within, e.g. MLA-TELEVISIONS."
+        },
+        "status": {
+          "in": "query",
+          "type": "string",
+          "description": "active or inactive; default both.",
+          "enum": [
+            "active",
+            "inactive"
+          ]
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Result offset."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results to return."
+        }
+      },
+      "job": "products.search",
+      "docs_url": "https://developers.mercadolibre.com.ar/en_us/products-search",
+      "verified": {
+        "docs": "https://developers.mercadolibre.com.ar/en_us/products-search"
+      }
+    },
+    {
+      "id": "mercadolibre.products.get",
+      "name": "Get a catalog product",
+      "summary": "A catalog product page: name, attributes, pictures, main features, parent and children.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/products/{product_id}",
+      "params": {
+        "product_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Catalog product ID.",
+          "example": "MLA14719808"
+        }
+      },
+      "notes": [
+        "Inactive products come back with pictures, main_features and similar fields null."
+      ],
+      "job": "products.get",
+      "docs_url": "https://developers.mercadolibre.com.ar/en_us/products-search",
+      "verified": {
+        "docs": "https://developers.mercadolibre.com.ar/en_us/products-search"
+      }
+    },
+    {
+      "id": "mercadolibre.highlights.category",
+      "name": "Get best sellers in a category",
+      "summary": "The top 20 best-selling items or products in a category, optionally for one brand.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/highlights/{site_id}/category/{category_id}",
+      "params": {
+        "site_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Site ID: the country marketplace, e.g. MLA (Argentina), MLB (Brazil), MLM (Mexico).",
+          "example": "MLA"
+        },
+        "category_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Category ID.",
+          "example": "MLA1055"
+        },
+        "attribute": {
+          "in": "query",
+          "type": "string",
+          "description": "Attribute to filter by, e.g. BRAND; give with attributeValue."
+        },
+        "attributeValue": {
+          "in": "query",
+          "type": "string",
+          "description": "ID of the attribute value, e.g. a brand ID; give with attribute."
+        }
+      },
+      "notes": [
+        "Entries are IDs with a position and a type (ITEM, PRODUCT, USER_PRODUCT); look them up with items.get or products.get."
+      ],
+      "job": "products.bestsellers",
+      "docs_url": "https://developers.mercadolibre.com.ar/en_us/best-sellers-in-mercado-libre",
+      "verified": {
+        "docs": "https://developers.mercadolibre.com.ar/en_us/best-sellers-in-mercado-libre"
+      }
+    },
+    {
+      "id": "mercadolibre.trends.site",
+      "name": "Get search trends",
+      "summary": "The 50 trending searches on a country site this week.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/trends/{site_id}",
+      "params": {
+        "site_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Site ID: the country marketplace, e.g. MLA (Argentina), MLB (Brazil), MLM (Mexico).",
+          "example": "MLA"
+        }
+      },
+      "notes": [
+        "First 10 are the fastest-growing searches, next 20 the most wanted, last 20 the most popular. Updated weekly; Argentina, Brazil, Chile, Mexico, Colombia, Uruguay and Peru only."
+      ],
+      "job": "products.trending",
+      "docs_url": "https://developers.mercadolibre.com.ar/en_us/trends",
+      "verified": {
+        "docs": "https://developers.mercadolibre.com.ar/en_us/trends"
+      }
+    },
+    {
+      "id": "mercadolibre.trends.category",
+      "name": "Get search trends in a category",
+      "summary": "Trending searches within one category of a country site.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/trends/{site_id}/{category_id}",
+      "params": {
+        "site_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Site ID: the country marketplace, e.g. MLA (Argentina), MLB (Brazil), MLM (Mexico).",
+          "example": "MLA"
+        },
+        "category_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Category ID.",
+          "example": "MLA1246"
+        }
+      },
+      "job": "products.trending",
+      "docs_url": "https://developers.mercadolibre.com.ar/en_us/trends",
+      "verified": {
+        "docs": "https://developers.mercadolibre.com.ar/en_us/trends"
+      }
+    },
+    {
+      "id": "mercadolibre.categories.site",
+      "name": "List a site's categories",
+      "summary": "The top-level categories of a country site.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/sites/{site_id}/categories",
+      "params": {
+        "site_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Site ID: the country marketplace, e.g. MLA (Argentina), MLB (Brazil), MLM (Mexico).",
+          "example": "MLA"
+        }
+      },
+      "job": "reference.categories",
+      "credentials": [],
+      "docs_url": "https://developers.mercadolibre.com.ar/en_us/categories-attributes",
+      "verified": {
+        "docs": "https://developers.mercadolibre.com.ar/en_us/categories-attributes"
+      }
+    },
+    {
+      "id": "mercadolibre.categories.get",
+      "name": "Get a category",
+      "summary": "A category with its path from root, children and listing settings.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/categories/{category_id}",
+      "params": {
+        "category_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Category ID.",
+          "example": "MLA1743"
+        }
+      },
+      "job": "reference.categories",
+      "credentials": [],
+      "docs_url": "https://developers.mercadolibre.com.ar/en_us/categories-attributes",
+      "verified": {
+        "docs": "https://developers.mercadolibre.com.ar/en_us/categories-attributes"
+      }
+    },
+    {
+      "id": "mercadolibre.categories.predict",
+      "name": "Predict a category",
+      "summary": "The most likely domain and category for a product title, best first.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/sites/{site_id}/domain_discovery/search",
+      "params": {
+        "site_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Site ID: the country marketplace, e.g. MLA (Argentina), MLB (Brazil), MLM (Mexico).",
+          "example": "MLA"
+        },
+        "q": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Product title, in the site's language.",
+          "example": "fiat uno"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Predictions, 1-8; default 4."
+        }
+      },
+      "job": "reference.categories",
+      "credentials": [],
+      "docs_url": "https://developers.mercadolibre.com.ar/en_us/categories-attributes",
+      "verified": {
+        "docs": "https://developers.mercadolibre.com.ar/en_us/categories-attributes"
+      }
+    },
+    {
+      "id": "mercadolibre.users.get",
+      "name": "Get a user",
+      "summary": "A user's profile: nickname, country, registration date, seller reputation.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/users/{user_id}",
+      "params": {
+        "user_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "User ID."
+        }
+      },
+      "job": "company.enrich",
+      "docs_url": "https://developers.mercadolibre.com.ar/en_us/usuarios-y-aplicaciones",
+      "verified": {
+        "docs": "https://developers.mercadolibre.com.ar/en_us/usuarios-y-aplicaciones"
+      }
+    },
+    {
+      "id": "mercadolibre.currencies.convert",
+      "name": "Get a currency conversion ratio",
+      "summary": "The conversion ratio Mercado Libre uses between two currencies.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/currency_conversions/search",
+      "params": {
+        "from": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Source currency ID.",
+          "example": "ARS"
+        },
+        "to": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Target currency ID.",
+          "example": "CLP"
+        }
+      },
+      "job": "market.fx",
+      "docs_url": "https://developers.mercadolibre.com.ar/en_us/locations-and-currencies",
+      "verified": {
+        "docs": "https://developers.mercadolibre.com.ar/en_us/locations-and-currencies"
+      }
+    }
+  ]
+}
