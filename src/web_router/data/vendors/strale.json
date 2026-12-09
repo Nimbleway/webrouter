@@ -5197,6 +5197,1855 @@
       "verified": {
         "docs": "https://api.strale.io/openapi.json"
       }
+    },
+    {
+      "id": "strale.academic_paper_search",
+      "name": "Search scholarly works",
+      "summary": "Scholarly works by keyword, year and open access: title, authors, citations, abstract and links.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "academic-paper-search",
+          "enum": [
+            "academic-paper-search"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: query; optional sort (relevance, cited or date), year_from, year_to, open_access_only and limit (1-25, default 10).",
+          "example": {
+            "query": "array programming numpy",
+            "limit": 3
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 3
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 3 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do.",
+        "Abstracts are often missing and are cut at 800 characters."
+      ],
+      "job": "scholar.search",
+      "docs_url": "https://strale.io/tools/academic-paper-search",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.paper_details",
+      "name": "Get a scholarly work by DOI",
+      "summary": "One scholarly work by DOI or OpenAlex id: authors, institutions, venue, open-access PDF, citations, topics and abstract.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "paper-details",
+          "enum": [
+            "paper-details"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: doi (a DOI, a doi.org URL or an OpenAlex work id).",
+          "example": {
+            "doi": "10.1038/s41586-020-2649-2"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 2
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 2 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do."
+      ],
+      "job": "scholar.paper",
+      "docs_url": "https://strale.io/tools/paper-details",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.doi_resolve",
+      "name": "Resolve a DOI",
+      "summary": "A DOI's publication details: title, authors, journal, publisher, date, volume, pages, ISSN, licence and citation count.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "doi-resolve",
+          "enum": [
+            "doi-resolve"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: doi (bare, doi:-prefixed or a doi.org URL).",
+          "example": {
+            "doi": "10.1038/nature12373"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 2
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 2 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do.",
+        "Crossref and DataCite DOIs only."
+      ],
+      "job": "scholar.paper",
+      "docs_url": "https://strale.io/tools/doi-resolve",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.arxiv_search",
+      "name": "Search arXiv preprints",
+      "summary": "arXiv preprints by keyword and category: title, abstract, authors, dates, DOI and PDF link.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "arxiv-search",
+          "enum": [
+            "arxiv-search"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: query; optional category (e.g. cs.CL), sort (relevance, date or updated) and limit (1-25, default 10).",
+          "example": {
+            "query": "attention is all you need",
+            "limit": 3
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 2
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 2 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do.",
+        "arXiv asks for about 3 seconds between requests; bursts are refused."
+      ],
+      "job": "scholar.search",
+      "docs_url": "https://strale.io/tools/arxiv-search",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.pubmed_search",
+      "name": "Search PubMed",
+      "summary": "Biomedical literature from PubMed: title, authors, journal, date, DOI, PMC id and link.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "pubmed-search",
+          "enum": [
+            "pubmed-search"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: query (PubMed field tags allowed); optional sort (relevance or date), min_date, max_date and limit (1-20, default 10).",
+          "example": {
+            "query": "crispr cas9 genome editing",
+            "limit": 3
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 3
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 3 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do.",
+        "Citation metadata only, no abstracts."
+      ],
+      "job": "scholar.search",
+      "docs_url": "https://strale.io/tools/pubmed-search",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.clinical_trials_search",
+      "name": "Search clinical trials",
+      "summary": "Trials registered on ClinicalTrials.gov: phase, recruitment status, conditions, interventions, enrolment, sponsor and dates.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "clinical-trials-search",
+          "enum": [
+            "clinical-trials-search"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: query; optional status (a recruitment status) and limit (1-20, default 10).",
+          "example": {
+            "query": "crispr cas9",
+            "limit": 3
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 3
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 3 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do.",
+        "ClinicalTrials.gov only."
+      ],
+      "job": "health.trials.search",
+      "docs_url": "https://strale.io/tools/clinical-trials-search",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.hacker_news_search",
+      "name": "Search Hacker News",
+      "summary": "Hacker News stories and comments: title, link, points, author, comment count, date and text.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "hacker-news-search",
+          "enum": [
+            "hacker-news-search"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: query; optional type (story, comment or all), sort (relevance or date), since_days and limit (1-30, default 10).",
+          "example": {
+            "query": "sqlite",
+            "limit": 3
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 2
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 2 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do.",
+        "Text is cut at 500 characters."
+      ],
+      "job": "social.search",
+      "docs_url": "https://strale.io/tools/hacker-news-search",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.job_board_search",
+      "name": "Search public job listings",
+      "summary": "Job listings from Sweden's public employment service, France Travail or USAJOBS: title, employer, location, salary and link.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "job-board-search",
+          "enum": [
+            "job-board-search"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: query; optional country_code (se, the default; fr; or us), location and remote_only.",
+          "example": {
+            "query": "data engineer"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 20
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 20 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do.",
+        "For fr, location is a department number or INSEE commune code; for us, a place name."
+      ],
+      "job": "jobs.search",
+      "docs_url": "https://strale.io/tools/job-board-search",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.food_safety_rating_uk",
+      "name": "Look up UK food hygiene ratings",
+      "summary": "Food Standards Agency hygiene ratings by business name and place: rating, scores and address.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "food-safety-rating-uk",
+          "enum": [
+            "food-safety-rating-uk"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: name; optional location and max_results.",
+          "example": {
+            "name": "Pret A Manger",
+            "location": "London"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 5
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 5 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do.",
+        "England, Wales and Northern Ireland; not Scotland."
+      ],
+      "job": "business.reviews.list",
+      "docs_url": "https://strale.io/tools/food-safety-rating-uk",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.us_product_recall_search",
+      "name": "Search US product recalls",
+      "summary": "US CPSC recalls by keyword or manufacturer: title, date, hazard, products and manufacturer.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "us-product-recall-search",
+          "enum": [
+            "us-product-recall-search"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: query or manufacturer; optional date_from and date_to (YYYY-MM-DD).",
+          "example": {
+            "query": "hoverboard"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 5
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 5 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do.",
+        "query is a substring match on the recall title."
+      ],
+      "job": "recalls.search",
+      "docs_url": "https://strale.io/tools/us-product-recall-search",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.npm_package_info",
+      "name": "Get an npm package's details",
+      "summary": "An npm package's version, dependencies, weekly downloads, repository and licence.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "npm-package-info",
+          "enum": [
+            "npm-package-info"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: package.",
+          "example": {
+            "package": "express"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 5
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 5 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do."
+      ],
+      "job": "packages.get",
+      "docs_url": "https://strale.io/tools/npm-package-info",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.pypi_package_info",
+      "name": "Get a PyPI package's details",
+      "summary": "A PyPI package's version, dependencies, supported Python versions, release history and licence.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "pypi-package-info",
+          "enum": [
+            "pypi-package-info"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: package.",
+          "example": {
+            "package": "requests"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 5
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 5 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do."
+      ],
+      "job": "packages.get",
+      "docs_url": "https://strale.io/tools/pypi-package-info",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.github_repo_compare",
+      "name": "Compare two GitHub repositories",
+      "summary": "Stars, forks, activity, language, topics and licence of two public GitHub repositories side by side.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "github-repo-compare",
+          "enum": [
+            "github-repo-compare"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: repo_a and repo_b (owner/repo).",
+          "example": {
+            "repo_a": "microsoft/vscode",
+            "repo_b": "neovim/neovim"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 5
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 5 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do."
+      ],
+      "job": "code.repos.get",
+      "docs_url": "https://strale.io/tools/github-repo-compare",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.dependency_audit",
+      "name": "Audit a dependency file",
+      "summary": "Latest version, deprecation and known vulnerabilities for each npm or Python dependency in a manifest.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "dependency-audit",
+          "enum": [
+            "dependency-audit"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: package_json or requirements_txt (the file contents as a string).",
+          "example": {
+            "requirements_txt": "requests==2.25.0\nflask==2.0.0"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 5
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 5 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do.",
+        "Direct dependencies only."
+      ],
+      "job": "security.vulns.search",
+      "docs_url": "https://strale.io/tools/dependency-audit",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.package_security_audit",
+      "name": "Audit a package for security risks",
+      "summary": "Known vulnerabilities and supply-chain risk signals for an npm or PyPI package.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "package-security-audit",
+          "enum": [
+            "package-security-audit"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: name; optional ecosystem (npm or pypi) and version.",
+          "example": {
+            "name": "lodash",
+            "ecosystem": "npm"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 5
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 5 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do."
+      ],
+      "job": "security.vulns.search",
+      "docs_url": "https://strale.io/tools/package-security-audit",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.llm_cost_calculate",
+      "name": "Estimate an LLM call's cost",
+      "summary": "Token estimates and cost of a prompt and completion at reference prices, with cheaper model options.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "llm-cost-calculate",
+          "enum": [
+            "llm-cost-calculate"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: model; and prompt_tokens/completion_tokens, or prompt_text/completion_text to estimate from.",
+          "example": {
+            "model": "gpt-4o",
+            "prompt_tokens": 1000,
+            "completion_tokens": 500
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 2
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 2 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do.",
+        "Prices come from a stored reference table; new models or recent price changes may be missing."
+      ],
+      "job": "cloud.pricing",
+      "docs_url": "https://strale.io/tools/llm-cost-calculate",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.social_profile_check",
+      "name": "Check a name on npm, PyPI and GitHub",
+      "summary": "Whether a name is taken as an npm package, a PyPI project or a GitHub organisation.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "social-profile-check",
+          "enum": [
+            "social-profile-check"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: username (a package, project or organisation name).",
+          "example": {
+            "username": "example-project"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 5
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 5 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do.",
+        "Developer registries only; no personal profiles."
+      ],
+      "job": "packages.search",
+      "docs_url": "https://strale.io/tools/social-profile-check",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.startup_domain_check",
+      "name": "Check a startup name's domains and handles",
+      "summary": "DNS records for a name on .com, .io, .ai, .co and .dev, and whether it is taken on GitHub, npm and PyPI.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "startup-domain-check",
+          "enum": [
+            "startup-domain-check"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: company_name (a name or keyword).",
+          "example": {
+            "company_name": "example-startup"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 5
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 5 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do.",
+        "No DNS records does not prove a domain is available to register."
+      ],
+      "job": "domain.lookup",
+      "docs_url": "https://strale.io/tools/startup-domain-check",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.domain_age_check",
+      "name": "Check a domain's registration age",
+      "summary": "A domain's creation date, age in days, registrar and expiry.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "domain-age-check",
+          "enum": [
+            "domain-age-check"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: domain.",
+          "example": {
+            "domain": "example.com"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 3
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 3 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do.",
+        "Some ccTLD registries never publish a creation date."
+      ],
+      "job": "domain.whois",
+      "docs_url": "https://strale.io/tools/domain-age-check",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.domain_reputation",
+      "name": "Score a domain's reputation",
+      "summary": "A 0-100 reputation score from a domain's DNS, HTTPS and security setup.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "domain-reputation",
+          "enum": [
+            "domain-reputation"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: domain.",
+          "example": {
+            "domain": "example.com"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 5
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 5 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do.",
+        "No blocklist or threat-intelligence lookup goes into the score."
+      ],
+      "job": "domain.overview",
+      "docs_url": "https://strale.io/tools/domain-reputation",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.breach_exposure_check",
+      "name": "List reported breaches of a domain",
+      "summary": "Reported breaches of the service on a domain: dates, affected-account counts and exposed data types.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "breach-exposure-check",
+          "enum": [
+            "breach-exposure-check"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: domain.",
+          "example": {
+            "domain": "adobe.com"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 5
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 5 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do.",
+        "Breaches of the domain's own service, not of its staff's accounts elsewhere."
+      ],
+      "job": "security.breaches.domain",
+      "docs_url": "https://strale.io/tools/breach-exposure-check",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.mx_lookup",
+      "name": "Look up a domain's mail and DNS records",
+      "summary": "MX, A, AAAA, NS, TXT and SOA records, the email provider, and SPF and DMARC.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "mx-lookup",
+          "enum": [
+            "mx-lookup"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: domain.",
+          "example": {
+            "domain": "example.com"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 2
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 2 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do."
+      ],
+      "job": "domain.dns",
+      "docs_url": "https://strale.io/tools/mx-lookup",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.ssl_certificate_chain",
+      "name": "Inspect a certificate chain",
+      "summary": "Every certificate in a host's TLS chain: expiry, issuer, TLS version, cipher and problems found.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "ssl-certificate-chain",
+          "enum": [
+            "ssl-certificate-chain"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: host; optional port.",
+          "example": {
+            "host": "example.com"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 5
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 5 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do.",
+        "A private certificate authority shows as untrusted."
+      ],
+      "job": "domain.certificates",
+      "docs_url": "https://strale.io/tools/ssl-certificate-chain",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.header_security_check",
+      "name": "Grade a site's security headers",
+      "summary": "A site's HTTP security headers (HSTS, CSP, X-Frame-Options and more) checked and graded A to F.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "header-security-check",
+          "enum": [
+            "header-security-check"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: url.",
+          "example": {
+            "url": "https://example.com"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 5
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 5 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do."
+      ],
+      "job": "security.url.report",
+      "docs_url": "https://strale.io/tools/header-security-check",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.uptime_check",
+      "name": "Check whether a URL is up",
+      "summary": "Status code, latency, redirects, TLS and server headers for one request to a URL.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "uptime-check",
+          "enum": [
+            "uptime-check"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: url; optional method and timeout_ms.",
+          "example": {
+            "url": "https://example.com"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 2
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 2 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do.",
+        "One check from one location, not an uptime history."
+      ],
+      "job": "web.performance.audit",
+      "docs_url": "https://strale.io/tools/uptime-check",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.url_health_check",
+      "name": "Check a URL's health",
+      "summary": "Status code, response time, redirects, SSL validity, content type and server for a URL.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "url-health-check",
+          "enum": [
+            "url-health-check"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: url; optional timeout and follow_redirects.",
+          "example": {
+            "url": "https://example.com"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 3
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 3 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do."
+      ],
+      "job": "web.performance.audit",
+      "docs_url": "https://strale.io/tools/url-health-check",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.page_exists",
+      "name": "Check whether a page exists",
+      "summary": "Whether a URL serves real content or a missing-page signal, with a confidence and the checks behind it.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "page-exists",
+          "enum": [
+            "page-exists"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: url; optional timeout_ms (1000-30000, default 10000).",
+          "example": {
+            "url": "https://example.com/some-page"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 2
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 2 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do.",
+        "Single-page apps that answer 200 for every URL can read as existing."
+      ],
+      "job": "web.performance.audit",
+      "docs_url": "https://strale.io/tools/page-exists",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.redirect_trace",
+      "name": "Trace a URL's redirects",
+      "summary": "Every redirect hop of a URL with status code, location, server and latency.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "redirect-trace",
+          "enum": [
+            "redirect-trace"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: url; optional max_redirects.",
+          "example": {
+            "url": "http://example.com"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 5
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 5 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do.",
+        "HTTP redirects only, not JavaScript or meta refresh."
+      ],
+      "job": "web.links",
+      "docs_url": "https://strale.io/tools/redirect-trace",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.page_speed_test",
+      "name": "Test a page with PageSpeed Insights",
+      "summary": "Google PageSpeed Insights performance score, Core Web Vitals and top fixes for a page.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "page-speed-test",
+          "enum": [
+            "page-speed-test"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: url; optional strategy (mobile, the default, or desktop).",
+          "example": {
+            "url": "https://example.com",
+            "strategy": "mobile"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 5
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 5 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do."
+      ],
+      "job": "web.performance.audit",
+      "docs_url": "https://strale.io/tools/page-speed-test",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.accessibility_audit",
+      "name": "Audit a page's accessibility",
+      "summary": "WCAG 2.1 checks on a page: contrast, alt text, form labels, ARIA roles, headings, link text and language.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "accessibility-audit",
+          "enum": [
+            "accessibility-audit"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: url.",
+          "example": {
+            "url": "https://example.com"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 30
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 30 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do.",
+        "Automated checks only; manual testing is still needed."
+      ],
+      "job": "web.performance.audit",
+      "docs_url": "https://strale.io/tools/accessibility-audit",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.gdpr_website_check",
+      "name": "Check a site for GDPR signals",
+      "summary": "Cookie consent, privacy policy, tracking scripts and security headers on a site, graded A to F.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "gdpr-website-check",
+          "enum": [
+            "gdpr-website-check"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: url.",
+          "example": {
+            "url": "https://example.com"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 10
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 10 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do.",
+        "Signals only, not a legal compliance audit."
+      ],
+      "job": "web.performance.audit",
+      "docs_url": "https://strale.io/tools/gdpr-website-check",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.website_carbon_estimate",
+      "name": "Estimate a page's carbon footprint",
+      "summary": "CO2 per page view by the Website Carbon method, with an A to F rating and a yearly figure.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "website-carbon-estimate",
+          "enum": [
+            "website-carbon-estimate"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: url.",
+          "example": {
+            "url": "https://example.com"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 5
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 5 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do."
+      ],
+      "job": "web.performance.audit",
+      "docs_url": "https://strale.io/tools/website-carbon-estimate",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.og_image_check",
+      "name": "Check a page's social preview images",
+      "summary": "A page's Open Graph and Twitter Card images: dimensions, file size, format and alt text.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "og-image-check",
+          "enum": [
+            "og-image-check"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: url.",
+          "example": {
+            "url": "https://example.com"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 5
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 5 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do.",
+        "Tags injected by JavaScript can be missed."
+      ],
+      "job": "web.performance.audit",
+      "docs_url": "https://strale.io/tools/og-image-check",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.tech_stack_detect",
+      "name": "Detect a site's technology",
+      "summary": "The CMS, frameworks, analytics, CDN, payments and marketing tools a site uses, from its headers and HTML.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "tech-stack-detect",
+          "enum": [
+            "tech-stack-detect"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: url or domain.",
+          "example": {
+            "domain": "example.com"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 3
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 3 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do.",
+        "Strale tags this capability AI-generated: an AI step takes part in producing the answer."
+      ],
+      "job": "company.technologies",
+      "docs_url": "https://strale.io/tools/tech-stack-detect",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.company_tech_stack",
+      "name": "Analyse a domain's technology in depth",
+      "summary": "A domain's frontend, analytics, CDN, hosting and CMS from its headers, HTML, scripts, DNS and meta tags.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "company-tech-stack",
+          "enum": [
+            "company-tech-stack"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: domain.",
+          "example": {
+            "domain": "example.com"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 30
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 30 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do.",
+        "Strale tags this capability AI-generated: an AI step takes part in producing the answer."
+      ],
+      "job": "company.technologies",
+      "docs_url": "https://strale.io/tools/company-tech-stack",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.keyword_rank_check",
+      "name": "Find a domain's Google rank for a keyword",
+      "summary": "A domain's position in the top Google results for a keyword.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "keyword-rank-check",
+          "enum": [
+            "keyword-rank-check"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: domain and keyword; optional depth (results scanned, default 10, max 100), country and language.",
+          "example": {
+            "domain": "wikipedia.org",
+            "keyword": "encyclopedia",
+            "country": "us",
+            "language": "en"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 15
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 15 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do.",
+        "One point-in-time results page; a domain below depth is reported as not found."
+      ],
+      "job": "domain.rank",
+      "docs_url": "https://strale.io/tools/keyword-rank-check",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.serp_analyze",
+      "name": "Analyse a Google results page",
+      "summary": "Organic results, featured snippet, People Also Ask and other features on Google for a keyword.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "serp-analyze",
+          "enum": [
+            "serp-analyze"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: keyword; optional country and language.",
+          "example": {
+            "keyword": "project management software",
+            "country": "US",
+            "language": "en"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 15
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 15 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do."
+      ],
+      "job": "serp.google",
+      "docs_url": "https://strale.io/tools/serp-analyze",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.backlink_check",
+      "name": "Find pages that link to a domain",
+      "summary": "Possible backlinks to a domain from one Google search, with the linking pages.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "backlink-check",
+          "enum": [
+            "backlink-check"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: domain.",
+          "example": {
+            "domain": "example.com"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 15
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 15 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do.",
+        "Up to 10 results from one search, not a link index."
+      ],
+      "job": "backlinks.list",
+      "docs_url": "https://strale.io/tools/backlink-check",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.paid_api_preflight",
+      "name": "Check an API's payment requirements",
+      "summary": "Whether an API answers HTTP 402 for L402, x402 or MPP, with payment details and a proceed, caution or avoid verdict.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "paid-api-preflight",
+          "enum": [
+            "paid-api-preflight"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: url.",
+          "example": {
+            "url": "https://api.example.com/v1/data"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 2
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 2 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do.",
+        "Only the L402, x402 and MPP protocols are recognised."
+      ],
+      "job": "apis.get",
+      "docs_url": "https://strale.io/tools/paid-api-preflight",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.c2pa_inspect",
+      "name": "Read an image's Content Credentials",
+      "summary": "C2PA Content Credentials in an image: signature validity, the tool that made it, signer, edits and AI-generation flags.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "c2pa-inspect",
+          "enum": [
+            "c2pa-inspect"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: url (an image URL).",
+          "example": {
+            "url": "https://example.com/photo.jpg"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 10
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 10 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do.",
+        "Images only; no video or audio."
+      ],
+      "job": "media.assets.get",
+      "docs_url": "https://strale.io/tools/c2pa-inspect",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.ens_resolve",
+      "name": "Resolve an ENS name",
+      "summary": "The Ethereum address, avatar and resolver behind an ENS name.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "ens-resolve",
+          "enum": [
+            "ens-resolve"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: name (an ENS name).",
+          "example": {
+            "name": "ens.eth"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 2
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 2 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do."
+      ],
+      "job": "crypto.account",
+      "docs_url": "https://strale.io/tools/ens-resolve",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
     }
   ]
 }
