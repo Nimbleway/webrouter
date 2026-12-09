@@ -2269,6 +2269,1155 @@
       "verified": {
         "docs": "https://api.everyinfra.com/api/v1/social/catalog?platform=bluesky"
       }
+    },
+    {
+      "id": "everyinfra.bluesky.search_people",
+      "name": "Search Bluesky accounts",
+      "summary": "Bluesky accounts matching a name or keyword (accounts, not posts).",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/social",
+      "params": {
+        "platform": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Always bluesky.",
+          "enum": [
+            "bluesky"
+          ],
+          "example": "bluesky"
+        },
+        "action": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Always search_people.",
+          "enum": [
+            "search_people"
+          ],
+          "example": "search_people"
+        },
+        "params": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "keyword (required); limit (default 20, max 200); page_token: next_page_token from the previous answer, for the next page (tokens last 24 h; each page is a call).",
+          "example": {
+            "keyword": "climate science"
+          }
+        },
+        "mode": {
+          "in": "body",
+          "type": "string",
+          "description": "sync (default) waits up to about 85 s; async answers 202 with a job_id to poll with everyinfra.jobs.get.",
+          "enum": [
+            "sync",
+            "async"
+          ]
+        }
+      },
+      "notes": [
+        "Starts a billed call: USD 0.001389 a unit of 20 rows; empty results and failures are not charged.",
+        "A read over POST: the same /api/v1/social call as everyinfra.social.run, with platform and action fixed."
+      ],
+      "job": "social.search",
+      "docs_url": "https://everyinfra.com/openapi.json",
+      "verified": {
+        "docs": "https://api.everyinfra.com/api/v1/social/catalog?platform=bluesky"
+      }
+    },
+    {
+      "id": "everyinfra.xiaohongshu.search",
+      "name": "Search Xiaohongshu notes",
+      "summary": "Xiaohongshu (RED) notes matching a keyword, with likes, comments, saves and author.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/social",
+      "params": {
+        "platform": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Always xiaohongshu.",
+          "enum": [
+            "xiaohongshu"
+          ],
+          "example": "xiaohongshu"
+        },
+        "action": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Always search.",
+          "enum": [
+            "search"
+          ],
+          "example": "search"
+        },
+        "params": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "keyword (required): note search text; sort: relevance, newest, most_liked, most_commented or most_collected; content_type: all, image or video; date_range: any_time, last_24_hours, last_7_days, last_30_days, last_6_months or last_1_year; page_token: next_page_token from the previous answer, for the next page (tokens last 24 h; each page is a call). About 20 a page; limit is ignored.",
+          "example": {
+            "keyword": "sunscreen",
+            "sort": "most_liked"
+          }
+        },
+        "mode": {
+          "in": "body",
+          "type": "string",
+          "description": "sync (default) waits up to about 85 s; async answers 202 with a job_id to poll with everyinfra.jobs.get.",
+          "enum": [
+            "sync",
+            "async"
+          ]
+        }
+      },
+      "notes": [
+        "Starts a billed call: USD 0.005556 a call; empty results and failures are not charged.",
+        "A read over POST: the same /api/v1/social call as everyinfra.social.run, with platform and action fixed."
+      ],
+      "job": "social.search",
+      "docs_url": "https://everyinfra.com/openapi.json",
+      "verified": {
+        "docs": "https://api.everyinfra.com/api/v1/social/catalog?platform=xiaohongshu"
+      }
+    },
+    {
+      "id": "everyinfra.xiaohongshu.profile",
+      "name": "Get a Xiaohongshu profile",
+      "summary": "One Xiaohongshu account's profile with follower and engagement counts.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/social",
+      "params": {
+        "platform": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Always xiaohongshu.",
+          "enum": [
+            "xiaohongshu"
+          ],
+          "example": "xiaohongshu"
+        },
+        "action": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Always profile.",
+          "enum": [
+            "profile"
+          ],
+          "example": "profile"
+        },
+        "params": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "user_id (required): the id after /user/profile/, the profile URL, or an author_id from other results; not a nickname.",
+          "example": {
+            "user_id": "5f0000000000000000000000"
+          }
+        },
+        "mode": {
+          "in": "body",
+          "type": "string",
+          "description": "sync (default) waits up to about 85 s; async answers 202 with a job_id to poll with everyinfra.jobs.get.",
+          "enum": [
+            "sync",
+            "async"
+          ]
+        }
+      },
+      "notes": [
+        "Starts a billed call: USD 0.005556 a call; empty results and failures are not charged.",
+        "A read over POST: the same /api/v1/social call as everyinfra.social.run, with platform and action fixed."
+      ],
+      "job": "social.profile",
+      "docs_url": "https://everyinfra.com/openapi.json",
+      "verified": {
+        "docs": "https://api.everyinfra.com/api/v1/social/catalog?platform=xiaohongshu"
+      }
+    },
+    {
+      "id": "everyinfra.xiaohongshu.user_posts",
+      "name": "List a Xiaohongshu account's notes",
+      "summary": "A Xiaohongshu account's notes with engagement counts.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/social",
+      "params": {
+        "platform": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Always xiaohongshu.",
+          "enum": [
+            "xiaohongshu"
+          ],
+          "example": "xiaohongshu"
+        },
+        "action": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Always user_posts.",
+          "enum": [
+            "user_posts"
+          ],
+          "example": "user_posts"
+        },
+        "params": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "user_id (required): the user id or profile URL; page_token: next_page_token from the previous answer, for the next page (tokens last 24 h; each page is a call). About 20 a page; limit is ignored.",
+          "example": {
+            "user_id": "5f0000000000000000000000"
+          }
+        },
+        "mode": {
+          "in": "body",
+          "type": "string",
+          "description": "sync (default) waits up to about 85 s; async answers 202 with a job_id to poll with everyinfra.jobs.get.",
+          "enum": [
+            "sync",
+            "async"
+          ]
+        }
+      },
+      "notes": [
+        "Starts a billed call: USD 0.005556 a call; empty results and failures are not charged.",
+        "A read over POST: the same /api/v1/social call as everyinfra.social.run, with platform and action fixed."
+      ],
+      "job": "social.posts",
+      "docs_url": "https://everyinfra.com/openapi.json",
+      "verified": {
+        "docs": "https://api.everyinfra.com/api/v1/social/catalog?platform=xiaohongshu"
+      }
+    },
+    {
+      "id": "everyinfra.xiaohongshu.comments",
+      "name": "List comments on a Xiaohongshu note",
+      "summary": "Comments on one Xiaohongshu note.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/social",
+      "params": {
+        "platform": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Always xiaohongshu.",
+          "enum": [
+            "xiaohongshu"
+          ],
+          "example": "xiaohongshu"
+        },
+        "action": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Always comments.",
+          "enum": [
+            "comments"
+          ],
+          "example": "comments"
+        },
+        "params": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "url (required): the full note URL (/explore/<id> or /discovery/item/<id>), keeping query parameters such as xsec_token; sort: default, newest or most_liked; page_token: next_page_token from the previous answer, for the next page (tokens last 24 h; each page is a call). About 15 a page; limit is ignored.",
+          "example": {
+            "url": "https://www.xiaohongshu.com/explore/650000000000000000000000"
+          }
+        },
+        "mode": {
+          "in": "body",
+          "type": "string",
+          "description": "sync (default) waits up to about 85 s; async answers 202 with a job_id to poll with everyinfra.jobs.get.",
+          "enum": [
+            "sync",
+            "async"
+          ]
+        }
+      },
+      "notes": [
+        "Starts a billed call: USD 0.005556 a call; empty results and failures are not charged.",
+        "A read over POST: the same /api/v1/social call as everyinfra.social.run, with platform and action fixed.",
+        "A note with no comments is charged as one call (empty_reason no_comments); other empty results are free."
+      ],
+      "job": "social.comments",
+      "docs_url": "https://everyinfra.com/openapi.json",
+      "verified": {
+        "docs": "https://api.everyinfra.com/api/v1/social/catalog?platform=xiaohongshu"
+      }
+    },
+    {
+      "id": "everyinfra.douyin.search",
+      "name": "Search Douyin videos",
+      "summary": "Douyin videos matching a keyword, with plays, likes, comments and author.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/social",
+      "params": {
+        "platform": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Always douyin.",
+          "enum": [
+            "douyin"
+          ],
+          "example": "douyin"
+        },
+        "action": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Always search.",
+          "enum": [
+            "search"
+          ],
+          "example": "search"
+        },
+        "params": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "keyword (required); sort: relevance (default), newest or most_liked; publish_time: unlimited (default), one_day, one_week or half_year; limit (default 10, max 50); page_token: send \"\" on the first page to page on, then next_page_token from the previous answer (tokens last 24 h; each page is a call).",
+          "example": {
+            "keyword": "latte art"
+          }
+        },
+        "mode": {
+          "in": "body",
+          "type": "string",
+          "description": "sync (default) waits up to about 85 s; async answers 202 with a job_id to poll with everyinfra.jobs.get.",
+          "enum": [
+            "sync",
+            "async"
+          ]
+        }
+      },
+      "notes": [
+        "Starts a billed call: USD 0.008333 a unit of 10 rows; empty results and failures are not charged.",
+        "A read over POST: the same /api/v1/social call as everyinfra.social.run, with platform and action fixed."
+      ],
+      "job": "social.search",
+      "docs_url": "https://everyinfra.com/openapi.json",
+      "verified": {
+        "docs": "https://api.everyinfra.com/api/v1/social/catalog?platform=douyin"
+      }
+    },
+    {
+      "id": "everyinfra.douyin.profile",
+      "name": "Get a Douyin profile",
+      "summary": "One Douyin account's profile with follower, like and video counts.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/social",
+      "params": {
+        "platform": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Always douyin.",
+          "enum": [
+            "douyin"
+          ],
+          "example": "douyin"
+        },
+        "action": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Always profile.",
+          "enum": [
+            "profile"
+          ],
+          "example": "profile"
+        },
+        "params": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "user_id (required): the account's secUid (usually starting MS4w), not the nickname or short Douyin id.",
+          "example": {
+            "user_id": "MS4wLjABAAAAexample"
+          }
+        },
+        "mode": {
+          "in": "body",
+          "type": "string",
+          "description": "sync (default) waits up to about 85 s; async answers 202 with a job_id to poll with everyinfra.jobs.get.",
+          "enum": [
+            "sync",
+            "async"
+          ]
+        }
+      },
+      "notes": [
+        "Starts a billed call: USD 0.000556 a call; empty results and failures are not charged.",
+        "A read over POST: the same /api/v1/social call as everyinfra.social.run, with platform and action fixed.",
+        "A deleted or banned account answers an empty result (empty_reason account_unavailable), free."
+      ],
+      "job": "social.profile",
+      "docs_url": "https://everyinfra.com/openapi.json",
+      "verified": {
+        "docs": "https://api.everyinfra.com/api/v1/social/catalog?platform=douyin"
+      }
+    },
+    {
+      "id": "everyinfra.douyin.user_posts",
+      "name": "List a Douyin account's videos",
+      "summary": "A Douyin account's videos, newest first, with engagement counts.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/social",
+      "params": {
+        "platform": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Always douyin.",
+          "enum": [
+            "douyin"
+          ],
+          "example": "douyin"
+        },
+        "action": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Always user_posts.",
+          "enum": [
+            "user_posts"
+          ],
+          "example": "user_posts"
+        },
+        "params": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "user_id (required): the secUid; since: posted on or after this date, YYYY-MM-DD (first page only); until: start from this date back, YYYY-MM-DD, Beijing time (not with since); limit (default 20, max 100); page_token: send \"\" on the first page to page on, then next_page_token from the previous answer (tokens last 24 h; each page is a call).",
+          "example": {
+            "user_id": "MS4wLjABAAAAexample"
+          }
+        },
+        "mode": {
+          "in": "body",
+          "type": "string",
+          "description": "sync (default) waits up to about 85 s; async answers 202 with a job_id to poll with everyinfra.jobs.get.",
+          "enum": [
+            "sync",
+            "async"
+          ]
+        }
+      },
+      "notes": [
+        "Starts a billed call: USD 0.000556 a unit of 20 rows; empty results and failures are not charged.",
+        "A read over POST: the same /api/v1/social call as everyinfra.social.run, with platform and action fixed."
+      ],
+      "job": "social.posts",
+      "docs_url": "https://everyinfra.com/openapi.json",
+      "verified": {
+        "docs": "https://api.everyinfra.com/api/v1/social/catalog?platform=douyin"
+      }
+    },
+    {
+      "id": "everyinfra.douyin.comments",
+      "name": "List comments on a Douyin video",
+      "summary": "Top-level comments on one Douyin video.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/social",
+      "params": {
+        "platform": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Always douyin.",
+          "enum": [
+            "douyin"
+          ],
+          "example": "douyin"
+        },
+        "action": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Always comments.",
+          "enum": [
+            "comments"
+          ],
+          "example": "comments"
+        },
+        "params": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "url (required): the video URL, https://www.douyin.com/video/<id>; limit (default 20, max 150); page_token: next_page_token from the previous answer, for the next page (tokens last 24 h; each page is a call).",
+          "example": {
+            "url": "https://www.douyin.com/video/7300000000000000000"
+          }
+        },
+        "mode": {
+          "in": "body",
+          "type": "string",
+          "description": "sync (default) waits up to about 85 s; async answers 202 with a job_id to poll with everyinfra.jobs.get.",
+          "enum": [
+            "sync",
+            "async"
+          ]
+        }
+      },
+      "notes": [
+        "Starts a billed call: USD 0.000556 a unit of 20 rows; empty results and failures are not charged.",
+        "A read over POST: the same /api/v1/social call as everyinfra.social.run, with platform and action fixed."
+      ],
+      "job": "social.comments",
+      "docs_url": "https://everyinfra.com/openapi.json",
+      "verified": {
+        "docs": "https://api.everyinfra.com/api/v1/social/catalog?platform=douyin"
+      }
+    },
+    {
+      "id": "everyinfra.weibo.search",
+      "name": "Search Weibo posts",
+      "summary": "Public Weibo posts matching a keyword, newest first.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/social",
+      "params": {
+        "platform": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Always weibo.",
+          "enum": [
+            "weibo"
+          ],
+          "example": "weibo"
+        },
+        "action": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Always search.",
+          "enum": [
+            "search"
+          ],
+          "example": "search"
+        },
+        "params": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "keyword (required); since and until: a date window, YYYY-MM-DD in Beijing time, within the last 365 days; limit (default 11, max 50); page_token: next_page_token from the previous answer, for the next page (tokens last 24 h; each page is a call).",
+          "example": {
+            "keyword": "electric vehicles"
+          }
+        },
+        "mode": {
+          "in": "body",
+          "type": "string",
+          "description": "sync (default) waits up to about 85 s; async answers 202 with a job_id to poll with everyinfra.jobs.get.",
+          "enum": [
+            "sync",
+            "async"
+          ]
+        }
+      },
+      "notes": [
+        "Starts a billed call: USD 0.000806 a unit of 11 rows; empty results and failures are not charged.",
+        "A read over POST: the same /api/v1/social call as everyinfra.social.run, with platform and action fixed."
+      ],
+      "job": "social.search",
+      "docs_url": "https://everyinfra.com/openapi.json",
+      "verified": {
+        "docs": "https://api.everyinfra.com/api/v1/social/catalog?platform=weibo"
+      }
+    },
+    {
+      "id": "everyinfra.weibo.profile",
+      "name": "Get a Weibo profile",
+      "summary": "One Weibo account's profile with follower, following and post counts.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/social",
+      "params": {
+        "platform": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Always weibo.",
+          "enum": [
+            "weibo"
+          ],
+          "example": "weibo"
+        },
+        "action": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Always profile.",
+          "enum": [
+            "profile"
+          ],
+          "example": "profile"
+        },
+        "params": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "user_id (required): the numeric UID or a profile URL containing /u/<UID>; not a nickname.",
+          "example": {
+            "user_id": "1000000000"
+          }
+        },
+        "mode": {
+          "in": "body",
+          "type": "string",
+          "description": "sync (default) waits up to about 85 s; async answers 202 with a job_id to poll with everyinfra.jobs.get.",
+          "enum": [
+            "sync",
+            "async"
+          ]
+        }
+      },
+      "notes": [
+        "Starts a billed call: USD 0.000556 a call; empty results and failures are not charged.",
+        "A read over POST: the same /api/v1/social call as everyinfra.social.run, with platform and action fixed."
+      ],
+      "job": "social.profile",
+      "docs_url": "https://everyinfra.com/openapi.json",
+      "verified": {
+        "docs": "https://api.everyinfra.com/api/v1/social/catalog?platform=weibo"
+      }
+    },
+    {
+      "id": "everyinfra.weibo.user_posts",
+      "name": "List a Weibo account's posts",
+      "summary": "A Weibo account's own posts, newest first.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/social",
+      "params": {
+        "platform": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Always weibo.",
+          "enum": [
+            "weibo"
+          ],
+          "example": "weibo"
+        },
+        "action": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Always user_posts.",
+          "enum": [
+            "user_posts"
+          ],
+          "example": "user_posts"
+        },
+        "params": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "user_id (required): the numeric UID or a /u/<UID> URL; post_type: all (default), original, video or image; page_token: next_page_token from the previous answer, for the next page (tokens last 24 h; each page is a call). Up to 20 a page; limit is ignored.",
+          "example": {
+            "user_id": "1000000000"
+          }
+        },
+        "mode": {
+          "in": "body",
+          "type": "string",
+          "description": "sync (default) waits up to about 85 s; async answers 202 with a job_id to poll with everyinfra.jobs.get.",
+          "enum": [
+            "sync",
+            "async"
+          ]
+        }
+      },
+      "notes": [
+        "Starts a billed call: USD 0.000806 a call; empty results and failures are not charged.",
+        "A read over POST: the same /api/v1/social call as everyinfra.social.run, with platform and action fixed."
+      ],
+      "job": "social.posts",
+      "docs_url": "https://everyinfra.com/openapi.json",
+      "verified": {
+        "docs": "https://api.everyinfra.com/api/v1/social/catalog?platform=weibo"
+      }
+    },
+    {
+      "id": "everyinfra.weibo.comments",
+      "name": "List comments on a Weibo post",
+      "summary": "Comments on one Weibo post, by popularity.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/social",
+      "params": {
+        "platform": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Always weibo.",
+          "enum": [
+            "weibo"
+          ],
+          "example": "weibo"
+        },
+        "action": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Always comments.",
+          "enum": [
+            "comments"
+          ],
+          "example": "comments"
+        },
+        "params": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "url (required): a /detail/<numeric id> URL or the numeric post id (short alphanumeric codes are not accepted); limit (default 15, max 50); page_token: next_page_token from the previous answer, for the next page (tokens last 24 h; each page is a call).",
+          "example": {
+            "url": "https://m.weibo.cn/detail/5000000000000000"
+          }
+        },
+        "mode": {
+          "in": "body",
+          "type": "string",
+          "description": "sync (default) waits up to about 85 s; async answers 202 with a job_id to poll with everyinfra.jobs.get.",
+          "enum": [
+            "sync",
+            "async"
+          ]
+        }
+      },
+      "notes": [
+        "Starts a billed call: USD 0.000556 a unit of 15 rows; empty results and failures are not charged.",
+        "A read over POST: the same /api/v1/social call as everyinfra.social.run, with platform and action fixed."
+      ],
+      "job": "social.comments",
+      "docs_url": "https://everyinfra.com/openapi.json",
+      "verified": {
+        "docs": "https://api.everyinfra.com/api/v1/social/catalog?platform=weibo"
+      }
+    },
+    {
+      "id": "everyinfra.telegram.channel_posts",
+      "name": "List a Telegram channel's posts",
+      "summary": "Recent posts of a public Telegram channel with views and reactions.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/social",
+      "params": {
+        "platform": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Always telegram.",
+          "enum": [
+            "telegram"
+          ],
+          "example": "telegram"
+        },
+        "action": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Always channel_posts.",
+          "enum": [
+            "channel_posts"
+          ],
+          "example": "channel_posts"
+        },
+        "params": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "username (required): name, @name, t.me/name or t.me/s/name of a public channel; limit (default 20, max 200).",
+          "example": {
+            "username": "example_channel"
+          }
+        },
+        "mode": {
+          "in": "body",
+          "type": "string",
+          "description": "sync (default) waits up to about 85 s; async answers 202 with a job_id to poll with everyinfra.jobs.get.",
+          "enum": [
+            "sync",
+            "async"
+          ]
+        }
+      },
+      "notes": [
+        "Starts a billed call: USD 0.000556 a unit of 20 rows; empty results and failures are not charged.",
+        "A read over POST: the same /api/v1/social call as everyinfra.social.run, with platform and action fixed."
+      ],
+      "job": "social.posts",
+      "docs_url": "https://everyinfra.com/openapi.json",
+      "verified": {
+        "docs": "https://api.everyinfra.com/api/v1/social/catalog?platform=telegram"
+      }
+    },
+    {
+      "id": "everyinfra.telegram.channel",
+      "name": "Get a Telegram channel",
+      "summary": "One public Telegram channel's profile: title, description and subscriber count.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/social",
+      "params": {
+        "platform": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Always telegram.",
+          "enum": [
+            "telegram"
+          ],
+          "example": "telegram"
+        },
+        "action": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Always profile.",
+          "enum": [
+            "profile"
+          ],
+          "example": "profile"
+        },
+        "params": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "username (required): name, @name or t.me/name of a public channel; private invite links are not supported.",
+          "example": {
+            "username": "example_channel"
+          }
+        },
+        "mode": {
+          "in": "body",
+          "type": "string",
+          "description": "sync (default) waits up to about 85 s; async answers 202 with a job_id to poll with everyinfra.jobs.get.",
+          "enum": [
+            "sync",
+            "async"
+          ]
+        }
+      },
+      "notes": [
+        "Starts a billed call: USD 0.000556 a call; empty results and failures are not charged.",
+        "A read over POST: the same /api/v1/social call as everyinfra.social.run, with platform and action fixed."
+      ],
+      "job": "social.profile",
+      "docs_url": "https://everyinfra.com/openapi.json",
+      "verified": {
+        "docs": "https://api.everyinfra.com/api/v1/social/catalog?platform=telegram"
+      }
+    },
+    {
+      "id": "everyinfra.trustpilot.reviews",
+      "name": "List a company's Trustpilot reviews",
+      "summary": "Trustpilot reviews of one company, with rating, text, date and verification.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/social",
+      "params": {
+        "platform": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Always trustpilot.",
+          "enum": [
+            "trustpilot"
+          ],
+          "example": "trustpilot"
+        },
+        "action": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Always reviews.",
+          "enum": [
+            "reviews"
+          ],
+          "example": "reviews"
+        },
+        "params": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "company (required): the company's website domain or its Trustpilot /review/ URL; stars: star ratings to keep, e.g. [1,2]; date: last7days, last30days, last3months, last6months or last12months; sort: newest (default; recency is the same) or relevance; language: one ISO 639-1 code (default English reviews); verified_only: true for verified reviews only; limit (default 20, max 200).",
+          "example": {
+            "company": "example.com",
+            "stars": [
+              1,
+              2
+            ]
+          }
+        },
+        "mode": {
+          "in": "body",
+          "type": "string",
+          "description": "sync (default) waits up to about 85 s; async answers 202 with a job_id to poll with everyinfra.jobs.get.",
+          "enum": [
+            "sync",
+            "async"
+          ]
+        }
+      },
+      "notes": [
+        "Starts a billed call: USD 0.001389 a unit of 20 rows; empty results and failures are not charged.",
+        "A read over POST: the same /api/v1/social call as everyinfra.social.run, with platform and action fixed."
+      ],
+      "job": "company.reviews",
+      "docs_url": "https://everyinfra.com/openapi.json",
+      "verified": {
+        "docs": "https://api.everyinfra.com/api/v1/social/catalog?platform=trustpilot"
+      }
+    },
+    {
+      "id": "everyinfra.google_maps.reviews",
+      "name": "List a place's Google Maps reviews",
+      "summary": "Google Maps reviews of one place, with rating, text, date and owner reply.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/social",
+      "params": {
+        "platform": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Always google_maps_reviews.",
+          "enum": [
+            "google_maps_reviews"
+          ],
+          "example": "google_maps_reviews"
+        },
+        "action": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Always reviews.",
+          "enum": [
+            "reviews"
+          ],
+          "example": "reviews"
+        },
+        "params": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "url (required): the place's Google Maps URL, best one keeping query_place_id; sort: newest (default) or relevance; since: reviews on or after this date, YYYY-MM-DD; lang: review language code such as en, zhcn or zhtw (wins over language); limit (default 20, max 100); page_token: next_page_token from the previous answer, for the next page (tokens last 24 h; each page is a call).",
+          "example": {
+            "url": "https://www.google.com/maps/place/?q=place_id:EXAMPLEPLACEID"
+          }
+        },
+        "mode": {
+          "in": "body",
+          "type": "string",
+          "description": "sync (default) waits up to about 85 s; async answers 202 with a job_id to poll with everyinfra.jobs.get.",
+          "enum": [
+            "sync",
+            "async"
+          ]
+        }
+      },
+      "notes": [
+        "Starts a billed call: USD 0.001389 a unit of 20 rows; empty results and failures are not charged.",
+        "A read over POST: the same /api/v1/social call as everyinfra.social.run, with platform and action fixed."
+      ],
+      "job": "places.reviews",
+      "docs_url": "https://everyinfra.com/openapi.json",
+      "verified": {
+        "docs": "https://api.everyinfra.com/api/v1/social/catalog?platform=google_maps_reviews"
+      }
+    },
+    {
+      "id": "everyinfra.app_store.reviews",
+      "name": "List an App Store app's reviews",
+      "summary": "Apple App Store reviews of one app in one storefront.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/social",
+      "params": {
+        "platform": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Always app_store.",
+          "enum": [
+            "app_store"
+          ],
+          "example": "app_store"
+        },
+        "action": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Always reviews.",
+          "enum": [
+            "reviews"
+          ],
+          "example": "reviews"
+        },
+        "params": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "app_id (required): the numeric Apple app id (or the App Store URL), not the bundle id; country: storefront code in lower case (default us); sort: newest (default) or most_helpful; limit (default 30, max 500); page_token: next_page_token from the previous answer, for the next page (tokens last 24 h; each page is a call). The App Store serves at most the latest 500 reviews.",
+          "example": {
+            "app_id": "1234567890",
+            "country": "us"
+          }
+        },
+        "mode": {
+          "in": "body",
+          "type": "string",
+          "description": "sync (default) waits up to about 85 s; async answers 202 with a job_id to poll with everyinfra.jobs.get.",
+          "enum": [
+            "sync",
+            "async"
+          ]
+        }
+      },
+      "notes": [
+        "Starts a billed call: USD 0.001389 a unit of 30 rows; empty results and failures are not charged.",
+        "A read over POST: the same /api/v1/social call as everyinfra.social.run, with platform and action fixed."
+      ],
+      "job": "apps.reviews",
+      "docs_url": "https://everyinfra.com/openapi.json",
+      "verified": {
+        "docs": "https://api.everyinfra.com/api/v1/social/catalog?platform=app_store"
+      }
+    },
+    {
+      "id": "everyinfra.google_play.reviews",
+      "name": "List a Google Play app's reviews",
+      "summary": "Google Play reviews of one app, with rating, text, date and developer reply.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/social",
+      "params": {
+        "platform": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Always google_play.",
+          "enum": [
+            "google_play"
+          ],
+          "example": "google_play"
+        },
+        "action": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Always reviews.",
+          "enum": [
+            "reviews"
+          ],
+          "example": "reviews"
+        },
+        "params": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "app_id (required): the package name, e.g. com.example.app, not a URL; language: review language (default en); country: storefront (default us; reviews vary by language, not country); sort: newest (default) or top_rated; limit (default 40, max 200); page_token: next_page_token from the previous answer, for the next page (tokens last 24 h; each page is a call).",
+          "example": {
+            "app_id": "com.example.app",
+            "language": "en"
+          }
+        },
+        "mode": {
+          "in": "body",
+          "type": "string",
+          "description": "sync (default) waits up to about 85 s; async answers 202 with a job_id to poll with everyinfra.jobs.get.",
+          "enum": [
+            "sync",
+            "async"
+          ]
+        }
+      },
+      "notes": [
+        "Starts a billed call: USD 0.001389 a unit of 40 rows; empty results and failures are not charged.",
+        "A read over POST: the same /api/v1/social call as everyinfra.social.run, with platform and action fixed."
+      ],
+      "job": "apps.reviews",
+      "docs_url": "https://everyinfra.com/openapi.json",
+      "verified": {
+        "docs": "https://api.everyinfra.com/api/v1/social/catalog?platform=google_play"
+      }
+    },
+    {
+      "id": "everyinfra.glassdoor.reviews",
+      "name": "List a company's Glassdoor reviews",
+      "summary": "Employee reviews of one company on Glassdoor, with ratings, pros, cons and date.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/social",
+      "params": {
+        "platform": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Always glassdoor.",
+          "enum": [
+            "glassdoor"
+          ],
+          "example": "glassdoor"
+        },
+        "action": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Always reviews.",
+          "enum": [
+            "reviews"
+          ],
+          "example": "reviews"
+        },
+        "params": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "url (required): the company's Glassdoor Overview or Reviews page URL; sort: newest, relevance or top_rated; since: reviews on or after this date, YYYY-MM-DD; limit (default 20, max 200); page_token: next_page_token from the previous answer, for the next page (tokens last 24 h; each page is a call).",
+          "example": {
+            "url": "https://www.glassdoor.com/Reviews/Example-Corp-Reviews-E000000.htm"
+          }
+        },
+        "mode": {
+          "in": "body",
+          "type": "string",
+          "description": "sync (default) waits up to about 85 s; async answers 202 with a job_id to poll with everyinfra.jobs.get.",
+          "enum": [
+            "sync",
+            "async"
+          ]
+        }
+      },
+      "notes": [
+        "Starts a billed call: USD 0.001389 a unit of 20 rows; empty results and failures are not charged.",
+        "A read over POST: the same /api/v1/social call as everyinfra.social.run, with platform and action fixed."
+      ],
+      "job": "company.reviews",
+      "docs_url": "https://everyinfra.com/openapi.json",
+      "verified": {
+        "docs": "https://api.everyinfra.com/api/v1/social/catalog?platform=glassdoor"
+      }
     }
   ]
 }

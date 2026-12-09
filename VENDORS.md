@@ -19,7 +19,7 @@ The tables below are generated from `src/web_router/data/vendors/` by
 `make vendors`; edit the JSON files, never the tables.
 
 <!-- vendors -->
-501 vendors, 4120 endpoints.
+501 vendors, 4177 endpoints.
 
 ### advertising
 
@@ -91,7 +91,7 @@ Social networks and communities: profiles, posts, creators.
 | [AnyAPI](https://getanyapi.com/docs) `anyapi` | One pay-per-call wallet in front of many data sources: social profiles, posts, comments and search across Facebook, Instagram, LinkedIn, TikTok, X and Google. | 31 read | key in header | `ANYAPI_API_KEY` | docs 2026-11-08 |
 | [DEV Community](https://developers.forem.com/api/v1) `dev-to` | Articles, comments, users, tags and organizations on DEV (dev.to), the developer blogging community, through the Forem API v1. | 9 read | key in header | `DEV_TO_API_KEY` | docs 2026-11-09 |
 | [Edges](https://docs.edges.run/v1/api/introduction) `edges` | LinkedIn and Sales Navigator data over REST: extract people, companies and posts, run searches, and find profile or company URLs. | 8 read | key in header | `EDGES_API_KEY` | docs 2026-11-09 |
-| [EveryInfra](https://everyinfra.com/docs) `everyinfra` | One prepaid key for 816 data actions on 114 social, review, e-commerce, jobs and travel platforms, plus 17 web search tools. | 42 read | key in header | `EVERYINFRA_API_KEY` | docs 2026-12-09 |
+| [EveryInfra](https://everyinfra.com/docs) `everyinfra` | One prepaid key for 816 data actions on 114 social, review, e-commerce, jobs and travel platforms, plus 17 web search tools. | 62 read | key in header | `EVERYINFRA_API_KEY` | docs 2026-12-09 |
 | [Facebook Pages (Graph API)](https://developers.facebook.com/docs/pages-api) `facebook` | Facebook Pages you manage through Meta's Graph API: Page details and the Page feed. | 3 read | key in query | `FACEBOOK_ACCESS_TOKEN` | docs 2026-11-08 |
 | [FastMoss](https://developer.fastmoss.com/api/docs/guide/quickStart.html) `fastmoss` | TikTok Shop data: products, shops, creators, videos and rankings, with sales and revenue estimates by region. | 8 read | key in header | `FASTMOSS_API_KEY` | docs 2026-11-09 |
 | [Fetchin](https://docs.fetchin.io/) `fetchinio` | Professional-network profiles, posts, comments, reactions and company pages as a credit-billed API. | 10 read | key in header | `FETCHIN_API_KEY` | docs 2026-11-08 |
@@ -327,7 +327,7 @@ Markets, crypto, filings and economic statistics.
 | [SEC EDGAR](https://www.sec.gov/search-filings/edgar-application-programming-interfaces) `sec-edgar` | US public company filing histories and XBRL financial data (company facts, single concepts, cross-company frames) from the SEC's free EDGAR APIs. | 5 read | none | none | docs 2026-11-09 |
 | [Statistics Canada Web Data Service](https://www.statcan.gc.ca/en/developers/wds/user-guide) `statcan` | Statistics Canada tables (cubes) and time series: table lists and metadata, the latest data points of a series, and data by release-date range, from the keyless Web Data Service. | 8 read | none | none | docs 2026-11-09 |
 | [Stripe](https://docs.stripe.com/api) `stripe` | Payments data from a Stripe account: charges, customers, payment intents, invoices, subscriptions and the balance. | 10 read | key in header | `STRIPE_SECRET_KEY` | docs 2026-11-09 |
-| [Surf](https://docs.asksurf.ai/data-api/overview) `surf` | Crypto market, exchange, on-chain, wallet, project, fund, news and prediction-market data from Surf (asksurf.ai): prices, candles, order books, funding, holders, transfers, DeFi metrics and fundraising. | 33 read | key in header | `SURF_API_KEY` | docs 2026-12-09 |
+| [Surf](https://docs.asksurf.ai/data-api/overview) `surf` | Crypto market, exchange, on-chain, wallet, project, fund, news, smart-money and prediction-market data from Surf (asksurf.ai), plus US equity prices and financials: candles, order books, funding, liquidations, holders, transfers, DeFi metrics, Hyperliquid accounts and on-chain SQL. | 70 read | key in header | `SURF_API_KEY` | docs 2026-12-09 |
 | [Tiingo](https://www.tiingo.com/documentation/general/overview) `tiingo` | End-of-day and intraday stock prices, crypto prices and financial news from Tiingo. | 7 read | key in header | `TIINGO_API_KEY` | docs 2026-11-08 |
 | [US Treasury Fiscal Data](https://fiscaldata.treasury.gov/api-documentation/) `treasury-fiscal-data` | US federal finance datasets from the Treasury's keyless Fiscal Data API: public debt, average interest rates on Treasury securities, Treasury reporting exchange rates, Daily and Monthly Treasury Statements. | 5 read | none | none | docs 2026-11-09 |
 | [Twelve Data](https://twelvedata.com/docs) `twelvedata` | Prices, quotes, time series, symbol search and fundamentals for stocks, forex, crypto and ETFs worldwide. | 9 read | key in header | `TWELVEDATA_API_KEY` | docs 2026-11-08 |

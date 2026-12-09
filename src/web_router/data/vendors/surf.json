@@ -2,7 +2,7 @@
   "vendor": "surf",
   "name": "Surf",
   "category": "finance",
-  "summary": "Crypto market, exchange, on-chain, wallet, project, fund, news and prediction-market data from Surf (asksurf.ai): prices, candles, order books, funding, holders, transfers, DeFi metrics and fundraising.",
+  "summary": "Crypto market, exchange, on-chain, wallet, project, fund, news, smart-money and prediction-market data from Surf (asksurf.ai), plus US equity prices and financials: candles, order books, funding, liquidations, holders, transfers, DeFi metrics, Hyperliquid accounts and on-chain SQL.",
   "docs_url": "https://docs.asksurf.ai/data-api/overview",
   "pricing_url": "https://docs.asksurf.ai/pricing",
   "base_url": "https://api.asksurf.ai/gateway",
@@ -15,8 +15,8 @@
     ]
   },
   "notes": [
-    "Billed per call in credits from one prepaid balance ($0.006 a credit at list price): 1 credit for exchange, news, fund and search calls, project detail, Fear & Greed, token unlocks and gas price; 2 for the other market calls, token holders and transfers, wallet, DeFi, stablecoin and transaction lookups; 4 for token DEX trades and prediction-market calls, prediction-market search included. Each answer reports meta.credits_used; surf.account.credits is free.",
-    "An identical request repeated within 10 seconds costs nothing, except wallet detail, history and net worth, which are always billed.",
+    "Billed per call in credits from one prepaid balance ($0.006 a credit at list price): 1 credit for exchange, news, fund, DEX and search calls (wallet and prediction-market search excepted), project detail and AI news, Fear & Greed, exchange-flow filters, token unlocks and gas price; 2 for the other market calls, equity candles, listings and profiles, token holders and transfers, wallet (except labels), DeFi, smart money, stablecoin, transaction and DEX-activity lookups; 4 for equity overview, metrics and ETF holdings, on-chain SQL, structured query and schema, bridge and yield rankings, token DEX trades, transfer stats and counterparties, Hyperliquid, signal and prediction-market calls; 6 for equity financial statements and segments. Each answer reports meta.credits_used; surf.account.credits is free.",
+    "An identical request repeated within 10 seconds costs nothing, except wallet detail, history, DeFi protocols and net worth, equity candles and ETF holdings, which are always billed.",
     "Rate limit: 100 requests a minute per account on pay-as-you-go; HTTP 429 with error.code RATE_LIMITED past it. Without a key an IP gets 30 free credits a day.",
     "Lists page with limit (default 20, usually max 100) and offset. Times take Unix seconds or YYYY-MM-DD. Chains are long names (ethereum, solana, bsc), never short aliases (eth, sol).",
     "Token calls take a contract address, not a ticker: resolve one with surf.search.token. Project and fund calls prefer a Surf UUID (from surf.search.project or an earlier answer) over a fuzzy q."
@@ -25,7 +25,19 @@
     "https://docs.asksurf.ai/llms.txt",
     "https://docs.asksurf.ai/data-api/overview",
     "https://docs.asksurf.ai/pricing",
-    "https://docs.asksurf.ai/openapi.json"
+    "https://docs.asksurf.ai/openapi.json",
+    "https://docs.asksurf.ai/data-api/equity/candles",
+    "https://docs.asksurf.ai/data-api/equity/etf-holdings",
+    "https://docs.asksurf.ai/data-api/equity/listings",
+    "https://docs.asksurf.ai/data-api/equity/overview",
+    "https://docs.asksurf.ai/data-api/equity/income-statement",
+    "https://docs.asksurf.ai/data-api/equity/balance-sheet",
+    "https://docs.asksurf.ai/data-api/equity/cash-flow",
+    "https://docs.asksurf.ai/data-api/equity/metrics",
+    "https://docs.asksurf.ai/data-api/equity/segments",
+    "https://docs.asksurf.ai/data-api/equity/profile",
+    "https://docs.asksurf.ai/data-api/dex/token-price",
+    "https://docs.asksurf.ai/data-api/equity/introduction"
   ],
   "curated": "2026-12-09",
   "endpoints": [
@@ -606,6 +618,694 @@
       "notes": ["Free, but counts toward the rate limit. Needs an API key."],
       "docs_url": "https://docs.asksurf.ai/data-api/account/credits",
       "verified": {"docs": "https://docs.asksurf.ai/data-api/account/credits"}
+    },
+    {
+      "id": "surf.exchange.markets",
+      "name": "List an exchange's trading pairs",
+      "summary": "Trading pairs on one exchange, or a combined spot catalogue across several, with active status and fees.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/exchange/markets",
+      "params": {
+        "exchange": {"in": "query", "type": "string", "description": "Exchange identifier. Defaults to binance. Use exchange or exchanges, never both.", "enum": ["binance", "okx", "bybit", "bitget", "coinbase", "kraken", "gate", "htx", "kucoin", "mexc", "upbit", "bitfinex", "bitstamp", "deribit", "bithumb", "hyperliquid", "hashkey", "coinone", "korbit", "bitflyer"]},
+        "exchanges": {"in": "query", "type": "string", "description": "Comma-separated spot market catalogs to page together. Supported: bithumb, upbit, hashkey (Global), coinone, korbit, bitflyer (Japan). Results are sorted by exchange and pair."},
+        "status": {"in": "query", "type": "string", "description": "Filter on the exchange-reported active flag. Markets with unknown status are excluded when filtering.", "enum": ["active", "inactive"]},
+        "offset": {"in": "query", "type": "integer", "description": "Number of matching markets to skip. Single-exchange upstream lookups can address the first 5000 matches. Default 0."},
+        "type": {"in": "query", "type": "string", "description": "Market type filter. Use perpetual or perp for perpetual contracts (alias for swap).", "enum": ["spot", "swap", "future", "option", "perpetual", "perp"]},
+        "base": {"in": "query", "type": "string", "description": "Filter by base currency."},
+        "quote": {"in": "query", "type": "string", "description": "Filter by quote currency."},
+        "search": {"in": "query", "type": "string", "description": "Fuzzy search in pair/base/quote."},
+        "limit": {"in": "query", "type": "integer", "description": "Max results. Default 100."}
+      },
+      "notes": ["Pass exchanges (comma-separated) for a combined spot list across the Korean and Japanese venues; limit and offset apply after filtering."],
+      "job": "market.symbols",
+      "docs_url": "https://docs.asksurf.ai/data-api/exchange/markets",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/exchange/markets"}
+    },
+    {
+      "id": "surf.exchange.long_short_ratio",
+      "name": "Get a perpetual's long/short ratio history",
+      "summary": "Historical long/short account ratio for one perpetual contract on one exchange.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/exchange/long-short-ratio",
+      "params": {
+        "pair": {"in": "query", "type": "string", "required": true, "description": "Trading pair (e.g. BTC/USDT)", "example": "BTC/USDT"},
+        "interval": {"in": "query", "type": "string", "description": "Bucket size for each point in the series: 1h, 4h, or 1d. This endpoint uses interval only; it does NOT accept time_range. Use from + limit to control the window. Default 1h.", "enum": ["1h", "4h", "1d"]},
+        "from": {"in": "query", "type": "string", "description": "Start of time range. Accepts Unix seconds or date string (YYYY-MM-DD, ISO8601). Binance only retains the last 30 days of data; other exchanges may have different limits."},
+        "limit": {"in": "query", "type": "integer", "description": "Max number of records. For longer history, paginate using the last returned timestamp as the next from value. Default 50."},
+        "exchange": {"in": "query", "type": "string", "description": "Exchange identifier. Default binance.", "enum": ["binance", "okx", "bybit", "bitget"]}
+      },
+      "notes": ["To page back, pass the last returned timestamp as the next from; some exchanges return only recent data."],
+      "job": "market.positioning",
+      "docs_url": "https://docs.asksurf.ai/data-api/exchange/long-short-ratio",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/exchange/long-short-ratio"}
+    },
+    {
+      "id": "surf.exchange.warnings",
+      "name": "List exchange asset warnings",
+      "summary": "Active spot-market warnings and investment-warning designations issued by Upbit or Bithumb, one row per exchange and asset.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/exchange/warnings",
+      "params": {
+        "exchange": {"in": "query", "type": "string", "description": "Exchange to query. Omit to query all supported exchanges.", "enum": ["bithumb", "upbit"]},
+        "symbol": {"in": "query", "type": "string", "description": "Comma-separated base asset symbols. Omit for all assets."},
+        "warning_type": {"in": "query", "type": "string", "description": "Comma-separated warning types: price_fluctuation, volume_surge, deposit_surge, global_price_gap, account_concentration, investment_warning. Matches any selected type. Each matching asset retains all its known active warning types."},
+        "limit": {"in": "query", "type": "integer", "description": "Maximum number of exchange and asset records across all exchanges combined. Default 20."},
+        "offset": {"in": "query", "type": "integer", "description": "Number of matching records to skip in the current list. Default 0."}
+      },
+      "notes": ["A live list that can change between pages; check meta.sources before concluding an exchange has no matches."],
+      "docs_url": "https://docs.asksurf.ai/openapi.json",
+      "verified": {"docs": "https://docs.asksurf.ai/openapi.json"}
+    },
+    {
+      "id": "surf.hyperliquid.account",
+      "name": "Get a Hyperliquid wallet's portfolio",
+      "summary": "A wallet's perps, spot, vault and staking holdings in one snapshot, with total equity.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/hyperliquid/account",
+      "params": {
+        "address": {"in": "query", "type": "string", "required": true, "description": "Wallet address: a 0x EVM address or an ENS name. Solana addresses are not supported."}
+      },
+      "notes": ["4 credits per call.", "A failed section is left out and named in errors[]; the call still answers 200 if any section succeeds."],
+      "job": "crypto.account",
+      "docs_url": "https://docs.asksurf.ai/data-api/hyperliquid/account",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/hyperliquid/account"}
+    },
+    {
+      "id": "surf.hyperliquid.candles",
+      "name": "Get Hyperliquid market candles",
+      "summary": "OHLCV candles for one Hyperliquid market, oldest first.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/hyperliquid/candles",
+      "params": {
+        "symbol": {"in": "query", "type": "string", "required": true, "description": "Hyperliquid market id (for example BTC, kPEPE, xyz:GOLD, the canonical PURR/USDC spot pair, or an @index spot market).", "example": "SOL"},
+        "interval": {"in": "query", "type": "string", "description": "Candle granularity. Default 4h.", "enum": ["1m", "3m", "5m", "15m", "30m", "1h", "2h", "4h", "8h", "12h", "1d", "3d", "1w", "1M"]},
+        "from": {"in": "query", "type": "string", "required": true, "description": "Window start (Unix seconds, an ISO datetime, or a bare UTC date).", "example": "2026-05-16"},
+        "to": {"in": "query", "type": "string", "required": true, "description": "Window end (Unix seconds, an ISO datetime, or a bare UTC date; a bare date means the end of that day).", "example": "2026-05-19"}
+      },
+      "notes": ["4 credits per call.", "symbol, from and to are required; a window holds at most 5,000 candles, so use a wider interval for long spans."],
+      "job": "crypto.ohlc",
+      "docs_url": "https://docs.asksurf.ai/data-api/hyperliquid/candles",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/hyperliquid/candles"}
+    },
+    {
+      "id": "surf.hyperliquid.fills",
+      "name": "List a Hyperliquid wallet's fills",
+      "summary": "A wallet's individual executions with realized PnL, fees and direction.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/hyperliquid/fills",
+      "params": {
+        "address": {"in": "query", "type": "string", "required": true, "description": "Wallet address: a 0x EVM address or an ENS name. Solana addresses are not supported."},
+        "from": {"in": "query", "type": "string", "description": "Window start (Unix seconds or a date). With the default order=desc, results cover the window forward from this point and are capped at ~2000 of the earliest fills in range (narrow the range to see the most-recent fills)."},
+        "to": {"in": "query", "type": "string", "description": "Window end (Unix seconds or a date), inclusive. Defaults to now. With order=desc, page back within the most-recent results by setting this to the oldest time you received (prefer to_ms for millisecond precision);."},
+        "to_ms": {"in": "query", "type": "integer", "description": "Window end in Unix milliseconds, for millisecond-precise desc paging: pass the time_ms of the oldest fill you received to fetch the next page."},
+        "to_fill_id": {"in": "query", "type": "string", "description": "Cursor tiebreak for to_ms: pass the fill_id of the oldest fill you received alongside its time_ms as to_ms."},
+        "order": {"in": "query", "type": "string", "description": "desc (default): newest first — the recent feed, or the earliest-anchored ~2000-fill slice when from is set.", "enum": ["desc", "asc"]},
+        "cursor": {"in": "query", "type": "string", "description": "Opaque continuation token from a previous response's meta.next_cursor."},
+        "symbol": {"in": "query", "type": "string", "description": "Filter to one market (exact match, e.g. xyz:GOLD). Applied client-side: with order=desc it filters after the recent cap (pair it with from/to so older fills are not missed);."},
+        "limit": {"in": "query", "type": "integer", "description": "Page size (1-100). Default 20. Max 100."}
+      },
+      "notes": ["4 credits per call.", "The default desc order is a capped recent window: page back by setting to to the oldest time received. For full history use order=asc with from and follow meta.next_cursor."],
+      "job": "crypto.account",
+      "docs_url": "https://docs.asksurf.ai/data-api/hyperliquid/fills",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/hyperliquid/fills"}
+    },
+    {
+      "id": "surf.hyperliquid.leaderboard",
+      "name": "Rank Hyperliquid traders",
+      "summary": "Hyperliquid traders ranked by PnL or another metric, with filters to drop bots and new accounts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/hyperliquid/leaderboard",
+      "params": {
+        "time_range": {"in": "query", "type": "string", "description": "Window to rank over. Default all (data starts 2025-08-01).", "enum": ["1d", "7d", "30d", "90d", "all"]},
+        "sort_by": {"in": "query", "type": "string", "description": "Rank by this metric. Always sorted descending. Default total_pnl.", "enum": ["total_pnl", "win_rate", "volume_traded"]},
+        "min_trades": {"in": "query", "type": "integer", "description": "Only traders with at least this many trades. Defaults to 5; pass 0 for the full population."},
+        "min_days_active": {"in": "query", "type": "integer", "description": "Only traders active at least this many days (0 = no filter). Default 0."},
+        "min_account_age_days": {"in": "query", "type": "integer", "description": "Only accounts at least this old, in days (0 = no filter). Default 0."},
+        "min_human_score": {"in": "query", "type": "integer", "description": "Only traders scoring at least this, 0-100 (0 = no filter). Default 0."},
+        "dex": {"in": "query", "type": "string", "description": "Market to rank within: main_dex (or omit) for the native market ONLY, or a builder market — one of: xyz, flx, vntl, hyna, km, abcd, cash, para, mkts.", "enum": ["main_dex", "xyz", "flx", "vntl", "hyna", "km", "abcd", "cash", "para", "mkts"]},
+        "limit": {"in": "query", "type": "integer", "description": "Results per page (1-100). Default 20. Max 100."},
+        "offset": {"in": "query", "type": "integer", "description": "Results to skip. Default 0."}
+      },
+      "notes": ["4 credits per call.", "Leaderboard PnL includes funding and does not match the funding-excluded figures of the performance and trades calls."],
+      "docs_url": "https://docs.asksurf.ai/data-api/hyperliquid/leaderboard",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/hyperliquid/leaderboard"}
+    },
+    {
+      "id": "surf.hyperliquid.orders",
+      "name": "List a Hyperliquid wallet's orders",
+      "summary": "A wallet's resting orders and its recent filled, cancelled or rejected ones.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/hyperliquid/orders",
+      "params": {
+        "address": {"in": "query", "type": "string", "required": true, "description": "Wallet address: a 0x EVM address or an ENS name. Solana addresses are not supported."},
+        "open_limit": {"in": "query", "type": "integer", "description": "Max open orders returned (market makers can hold 1500+; open_total reports the pre-truncation count). Default 500."},
+        "historical_limit": {"in": "query", "type": "integer", "description": "Max terminal orders returned, newest first (the upstream feed holds ~1000 post-collapse; historical_total reports the pre-truncation count). Default 200."}
+      },
+      "notes": ["4 credits per call.", "side is buy or sell, not long or short; both lists mix perp and spot orders (check market_type)."],
+      "job": "crypto.account",
+      "docs_url": "https://docs.asksurf.ai/data-api/hyperliquid/orders",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/hyperliquid/orders"}
+    },
+    {
+      "id": "surf.hyperliquid.performance",
+      "name": "Get a Hyperliquid wallet's trading performance",
+      "summary": "Lifetime realized performance for a wallet: win rate, profit factor, gross and net PnL, plus open positions and account value.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/hyperliquid/performance",
+      "params": {
+        "address": {"in": "query", "type": "string", "required": true, "description": "Wallet address: a 0x EVM address or an ENS name. Solana addresses are not supported."}
+      },
+      "notes": ["4 credits per call.", "Lifetime only: no from/to window. PnL excludes funding, and account_value is perp equity only (see surf.hyperliquid.account for the total)."],
+      "job": "crypto.account",
+      "docs_url": "https://docs.asksurf.ai/data-api/hyperliquid/performance",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/hyperliquid/performance"}
+    },
+    {
+      "id": "surf.hyperliquid.positions",
+      "name": "List a Hyperliquid wallet's open positions",
+      "summary": "A wallet's open perpetual positions with leverage, unrealized PnL and liquidation risk.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/hyperliquid/positions",
+      "params": {
+        "address": {"in": "query", "type": "string", "required": true, "description": "Wallet address: a 0x EVM address or an ENS name. Solana addresses are not supported."},
+        "dex": {"in": "query", "type": "string", "description": "Market scope: omit (or main_dex) for the native market, or a builder market — one of: xyz, flx, vntl, hyna, km, abcd, cash, para, mkts.", "enum": ["main_dex", "xyz", "flx", "vntl", "hyna", "km", "abcd", "cash", "para", "mkts"]}
+      },
+      "notes": ["4 credits per call.", "liquidation_price can be null on cross positions backed by spot collateral; use the account margin_ratio then."],
+      "job": "crypto.account",
+      "docs_url": "https://docs.asksurf.ai/data-api/hyperliquid/positions",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/hyperliquid/positions"}
+    },
+    {
+      "id": "surf.hyperliquid.trades",
+      "name": "List a Hyperliquid wallet's closed trades",
+      "summary": "A wallet's closed round-trip trades with per-trade PnL, fees, funding, entry, exit and hold time.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/hyperliquid/trades",
+      "params": {
+        "address": {"in": "query", "type": "string", "required": true, "description": "Wallet address: a 0x EVM address or an ENS name. Solana addresses are not supported."},
+        "from": {"in": "query", "type": "string", "description": "Window start: Unix seconds, an ISO datetime (2026-03-01T12:00:00Z), or a bare date (= midnight UTC). Omit for the full history."},
+        "to": {"in": "query", "type": "string", "description": "Window end, inclusive: Unix seconds, an ISO datetime, or a bare date — a bare date means the END of that UTC day, so from=X&to=X covers the whole day X. Defaults to now."},
+        "cursor": {"in": "query", "type": "string", "description": "Opaque continuation token from a previous response's meta.next_cursor. It encodes the window, position, and address, so pass it with only address + limit — and only with the address it was issued for."},
+        "limit": {"in": "query", "type": "integer", "description": "Page size (1-100). Default 20. Max 100."}
+      },
+      "notes": ["4 credits per call.", "Every closed trade in the window, with no symbol or direction filter: slice with surf.hyperliquid.trades_aggregate or surf.hyperliquid.fills."],
+      "job": "crypto.account",
+      "docs_url": "https://docs.asksurf.ai/data-api/hyperliquid/trades",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/hyperliquid/trades"}
+    },
+    {
+      "id": "surf.hyperliquid.trades_aggregate",
+      "name": "Summarize a Hyperliquid wallet's closed trades",
+      "summary": "A wallet's closed trades rolled up by day, symbol, direction, size tier or hold-time tier.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/hyperliquid/trades/aggregate",
+      "params": {
+        "address": {"in": "query", "type": "string", "required": true, "description": "Wallet address: a 0x EVM address or an ENS name. Solana addresses are not supported."},
+        "group_by": {"in": "query", "type": "string", "description": "Dimension to roll up by. day = UTC calendar day (the P&L calendar / equity-curve source); symbol = per market; direction = long vs short; size_bucket = notional-USD tiers; hold_bucket = holding-time tiers. Default day.", "enum": ["day", "symbol", "direction", "size_bucket", "hold_bucket"]},
+        "from": {"in": "query", "type": "string", "description": "Window start, bounds close_time: Unix seconds, an ISO datetime (2026-03-01T12:00:00Z), or a bare date (= midnight UTC). Omit for full history."},
+        "to": {"in": "query", "type": "string", "description": "Window end, inclusive, bounds close_time: Unix seconds, an ISO datetime, or a bare date — a bare date means the END of that UTC day, so from=X&to=X covers the whole day X. Defaults to now."},
+        "dex": {"in": "query", "type": "string", "description": "Market scope: main_dex for the native market only, omit to aggregate across ALL markets, or a builder market — one of: xyz, flx, vntl, hyna, km, abcd, cash, para, mkts.", "enum": ["main_dex", "xyz", "flx", "vntl", "hyna", "km", "abcd", "cash", "para", "mkts"]},
+        "fill_gaps": {"in": "query", "type": "boolean", "description": "group_by=day only: emit a zero row for every no-trade UTC day in the window so the calendar is dense. Requires from (a bounded window); ignored for other group_by values. Default false."}
+      },
+      "notes": ["4 credits per call.", "One grouping per call; empty tiers are left out."],
+      "job": "crypto.account",
+      "docs_url": "https://docs.asksurf.ai/data-api/hyperliquid/trades-aggregate",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/hyperliquid/trades-aggregate"}
+    },
+    {
+      "id": "surf.hyperliquid.trade_context",
+      "name": "Get funding and leverage for a closed trade",
+      "summary": "Funding and leverage detail for one closed trade, keyed by the fields surf.hyperliquid.trades returns.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/hyperliquid/trades/context",
+      "params": {
+        "address": {"in": "query", "type": "string", "required": true, "description": "Wallet address: a 0x EVM address or an ENS name. Solana addresses are not supported."},
+        "symbol": {"in": "query", "type": "string", "required": true, "description": "Hyperliquid perpetual market id, including a builder prefix for HIP-3 markets (for example xyz:GOLD)."},
+        "direction": {"in": "query", "type": "string", "required": true, "description": "Opening direction of the episode.", "enum": ["long", "short"]},
+        "open_time": {"in": "query", "type": "integer", "required": true, "description": "Episode open time, Unix seconds, copied from GET /hyperliquid/trades."},
+        "close_time": {"in": "query", "type": "integer", "required": true, "description": "Episode close time, Unix seconds, copied from GET /hyperliquid/trades."}
+      },
+      "notes": ["4 credits per call.", "Pass the address, symbol, direction, open_time and close_time of one row from surf.hyperliquid.trades."],
+      "job": "crypto.account",
+      "docs_url": "https://docs.asksurf.ai/data-api/hyperliquid/trade-context",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/hyperliquid/trade-context"}
+    },
+    {
+      "id": "surf.market.options",
+      "name": "Get crypto options market data",
+      "summary": "Options open interest, volume, put/call ratio and max pain for one underlying.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/market/options",
+      "params": {
+        "symbol": {"in": "query", "type": "string", "required": true, "description": "Token symbol. Can be BTC, ETH, SOL, XRP, BNB, DOGE, ADA, or AVAX.", "example": "BTC", "enum": ["BTC", "ETH", "SOL", "XRP", "BNB", "DOGE", "ADA", "AVAX"]},
+        "sort_by": {"in": "query", "type": "string", "description": "Field to sort results by. Default volume_24h.", "enum": ["open_interest", "volume_24h"]},
+        "order": {"in": "query", "type": "string", "description": "Sort order. Default desc.", "enum": ["asc", "desc"]}
+      },
+      "job": "market.statistics",
+      "docs_url": "https://docs.asksurf.ai/data-api/market/options",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/market/options"}
+    },
+    {
+      "id": "surf.market.price_indicator",
+      "name": "Get a technical indicator",
+      "summary": "A technical indicator (RSI, MACD, Bollinger bands and others) for a pair on one exchange, latest or as a series.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/market/price-indicator",
+      "params": {
+        "indicator": {"in": "query", "type": "string", "required": true, "description": "Technical indicator name. Can be rsi, macd, ema, sma, bbands, stoch, adx, atr, cci, obv, vwap, dmi, ichimoku, or supertrend.", "example": "rsi", "enum": ["rsi", "macd", "ema", "sma", "bbands", "stoch", "adx", "atr", "cci", "obv", "vwap", "dmi", "ichimoku", "supertrend"]},
+        "symbol": {"in": "query", "type": "string", "required": true, "description": "Trading pair as BTC/USDT or bare symbol like BTC.", "example": "BTC"},
+        "interval": {"in": "query", "type": "string", "description": "Candlestick interval — bucket size for each point in the indicator series: 1m, 5m, 15m, 30m, 1h, 2h, 4h, 12h, 1d, or 1w. This endpoint uses interval only; it does NOT accept time_range. Use from/to to bound the series. Default 1d.", "enum": ["1m", "5m", "15m", "30m", "1h", "2h", "4h", "12h", "1d", "1w"]},
+        "exchange": {"in": "query", "type": "string", "description": "Exchange for price data. Can be binance, bybit, coinbase, or kraken. Default binance.", "enum": ["binance", "bybit", "coinbase", "kraken"]},
+        "from": {"in": "query", "type": "string", "description": "Start of time range. When set, returns time-series instead of latest value. Accepts Unix seconds (1704067200) or date string (2024-01-01)"},
+        "to": {"in": "query", "type": "string", "description": "End of time range. Defaults to now when from is set. Accepts Unix seconds (1706745600) or date string (2024-02-01)"},
+        "options": {"in": "query", "type": "string", "description": "Indicator-specific options as comma-separated key:value pairs."}
+      },
+      "notes": ["Omit from and to for the latest value; set both for a series. Tune an indicator with options, e.g. period:7."],
+      "docs_url": "https://docs.asksurf.ai/data-api/market/price-indicator",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/market/price-indicator"}
+    },
+    {
+      "id": "surf.market.exchange_flow_exchanges",
+      "name": "List exchange-flow filters",
+      "summary": "The exchange labels accepted by the exchange-flow metrics of surf.market.onchain_indicator.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/market/exchange-flow/exchanges",
+      "params": {
+        "symbol": {"in": "query", "type": "string", "required": true, "description": "Token ticker symbol. Can be BTC or ETH.", "example": "BTC", "enum": ["BTC", "ETH"]},
+        "limit": {"in": "query", "type": "integer", "description": "Results per page. Default 100. Max 100."},
+        "offset": {"in": "query", "type": "integer", "description": "Pagination offset. Default 0."}
+      },
+      "notes": ["Pass a returned symbol as exchange on surf.market.onchain_indicator."],
+      "job": "reference.codes",
+      "docs_url": "https://docs.asksurf.ai/data-api/market/exchange-flow-exchanges",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/market/exchange-flow-exchanges"}
+    },
+    {
+      "id": "surf.market.liquidation_chart",
+      "name": "Get a liquidation chart",
+      "summary": "Liquidation volume over time for one token on one exchange, bucketed by interval.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/market/liquidation/chart",
+      "params": {
+        "symbol": {"in": "query", "type": "string", "required": true, "description": "Token ticker symbol like BTC or ETH.", "example": "BTC"},
+        "interval": {"in": "query", "type": "string", "description": "Candlestick interval — bucket size for each point in the liquidation chart series: 1m, 3m, 5m, 15m, 30m, 1h, 4h, 6h, 8h, 12h, 1d, or 1w. This endpoint uses interval only; it does NOT accept time_range. Default 1h.", "enum": ["1m", "3m", "5m", "15m", "30m", "1h", "4h", "6h", "8h", "12h", "1d", "1w"]},
+        "exchange": {"in": "query", "type": "string", "description": "Exchange name. Can be Binance, OKX, Bybit, Bitget, Hyperliquid, Gate, HTX, Bitfinex, CoinEx, Aster, or Lighter. Default Binance.", "enum": ["Binance", "OKX", "Bybit", "Bitget", "Hyperliquid", "Gate", "HTX", "Bitfinex", "CoinEx", "Aster", "Lighter"]},
+        "limit": {"in": "query", "type": "integer", "description": "Results per page. Default 500. Max 4500."},
+        "from": {"in": "query", "type": "string", "description": "Start of time range. Accepts Unix seconds (1704067200) or date string (2024-01-01)"},
+        "to": {"in": "query", "type": "string", "description": "End of time range. Accepts Unix seconds (1706745600) or date string (2024-02-01)"}
+      },
+      "notes": ["Takes interval with from/to, not time_range."],
+      "docs_url": "https://docs.asksurf.ai/data-api/market/liquidation-chart",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/market/liquidation-chart"}
+    },
+    {
+      "id": "surf.market.liquidation_by_exchange",
+      "name": "Get liquidations by exchange",
+      "summary": "Long, short and total liquidation volume per exchange for one token over a recent window.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/market/liquidation/exchange-list",
+      "params": {
+        "symbol": {"in": "query", "type": "string", "description": "Futures ticker such as BTC, or a pair such as BTC/USDT. Use the exact capitalization when multiple tickers differ only by case. Use all to aggregate across assets. Default BTC."},
+        "time_range": {"in": "query", "type": "string", "description": "Window to aggregate over for the snapshot: 1h, 4h, 12h, or 24h. Returns a single snapshot (not a time-series). This endpoint uses time_range only — it does NOT accept interval. Default 24h.", "enum": ["1h", "4h", "12h", "24h"]},
+        "sort_by": {"in": "query", "type": "string", "description": "Field to sort results by. Default liquidation_usd.", "enum": ["liquidation_usd", "long_liquidation_usd", "short_liquidation_usd"]},
+        "order": {"in": "query", "type": "string", "description": "Sort order. Default desc.", "enum": ["asc", "desc"]}
+      },
+      "notes": ["One snapshot of every exchange: no limit, offset or interval."],
+      "docs_url": "https://docs.asksurf.ai/data-api/market/liquidation-exchange-list",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/market/liquidation-exchange-list"}
+    },
+    {
+      "id": "surf.market.liquidation_orders",
+      "name": "List large liquidation orders",
+      "summary": "Individual liquidation orders above a USD threshold.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/market/liquidation/order",
+      "params": {
+        "exchange": {"in": "query", "type": "string", "description": "Exchange name. Can be Binance, OKX, Bybit, Bitget, Hyperliquid, Gate, HTX, Bitfinex, CoinEx, Aster, or Lighter. Default Binance.", "enum": ["Binance", "OKX", "Bybit", "Bitget", "Hyperliquid", "Gate", "HTX", "Bitfinex", "CoinEx", "Aster", "Lighter"]},
+        "symbol": {"in": "query", "type": "string", "description": "Token ticker symbol like BTC or ETH. Default BTC."},
+        "min_amount": {"in": "query", "type": "string", "description": "Minimum liquidation amount in USD. Default 10000."},
+        "side": {"in": "query", "type": "string", "description": "Filter by liquidation side. Omit to return both.", "enum": ["long", "short"]},
+        "sort_by": {"in": "query", "type": "string", "description": "Field to sort results by. Default timestamp.", "enum": ["usd_value", "timestamp", "price"]},
+        "order": {"in": "query", "type": "string", "description": "Sort order. Default desc.", "enum": ["asc", "desc"]},
+        "limit": {"in": "query", "type": "integer", "description": "Results per page. Default 20. Max 100."},
+        "offset": {"in": "query", "type": "integer", "description": "Pagination offset. Default 0."},
+        "from": {"in": "query", "type": "string", "description": "Start of time range (inclusive). Accepts Unix seconds (1704067200) or date string (2024-01-01)"},
+        "to": {"in": "query", "type": "string", "description": "End of time range, exclusive (returns rows strictly older than to). Accepts Unix seconds (1706745600) or date string (2024-02-01). To page backward, set this to the oldest returned timestamp + 1 and de-duplicate on order_id."}
+      },
+      "notes": ["Paging covers a recent window only; to go further back, set to to the oldest returned timestamp plus one and dedupe on order_id."],
+      "docs_url": "https://docs.asksurf.ai/data-api/market/liquidation-order",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/market/liquidation-order"}
+    },
+    {
+      "id": "surf.market.listings",
+      "name": "List exchange listing and delisting events",
+      "summary": "Historical token listing and delisting events across exchanges.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/market/listing",
+      "params": {
+        "from": {"in": "query", "type": "string", "required": true, "description": "Start date (YYYY-MM-DD or ISO 8601)", "example": "2024-01-01"},
+        "to": {"in": "query", "type": "string", "description": "End date (defaults to now)"},
+        "symbol": {"in": "query", "type": "string", "description": "Filter by token symbol."},
+        "exchange": {"in": "query", "type": "string", "description": "Filter by exchange name."},
+        "product": {"in": "query", "type": "string", "description": "Filter by product type. Default all.", "enum": ["spot", "margin", "perp", "pre_market_perp", "all"]},
+        "type": {"in": "query", "type": "string", "description": "Event type filter. Default listing.", "enum": ["listing", "delisting", "cancelled", "advanced", "postponed"]},
+        "limit": {"in": "query", "type": "integer", "description": "Results per page. Default 20. Max 100."},
+        "offset": {"in": "query", "type": "integer", "description": "Pagination offset. Default 0."}
+      },
+      "job": "events.list",
+      "docs_url": "https://docs.asksurf.ai/data-api/market/listing",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/market/listing"}
+    },
+    {
+      "id": "surf.market.open_interest_history",
+      "name": "Get futures open interest history",
+      "summary": "USD open interest per candle for one token across exchanges, or for one perpetual contract.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/market/open-interest-history",
+      "params": {
+        "symbol": {"in": "query", "type": "string", "description": "Base ticker for cross-exchange futures history. Supply symbol alone or exchange and pair together."},
+        "exchange": {"in": "query", "type": "string", "description": "Exchange for single perpetual contract history. Requires pair.", "enum": ["binance", "okx", "bybit", "bitget", "htx", "bitfinex", "hyperliquid"]},
+        "pair": {"in": "query", "type": "string", "description": "Linear perpetual BASE/USDT (BASE/USDC for Hyperliquid). An explicit matching :SETTLE suffix is accepted. Requires exchange."},
+        "interval": {"in": "query", "type": "string", "description": "UTC candle interval. Default 1d.", "enum": ["1h", "4h", "1d"]},
+        "from": {"in": "query", "type": "string", "description": "Inclusive window start (Unix seconds, YYYY-MM-DD or RFC3339), rounded up to the next candle boundary when unaligned. Omit for the latest candles."},
+        "limit": {"in": "query", "type": "integer", "description": "Number of candle intervals in the window. Advance from by this many intervals for the next page, including when a candle is missing. Default 100. Max 100."}
+      },
+      "notes": ["Give symbol for the cross-exchange total, or exchange with pair for one contract."],
+      "job": "market.history",
+      "docs_url": "https://docs.asksurf.ai/openapi.json",
+      "verified": {"docs": "https://docs.asksurf.ai/openapi.json"}
+    },
+    {
+      "id": "surf.market.public_sale",
+      "name": "Get a project's public token sales",
+      "summary": "IDO, ICO and IEO details for a project: sale type, status, price, amount raised and ROI.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/market/public-sale",
+      "params": {
+        "id": {"in": "query", "type": "string", "description": "Surf project UUID."},
+        "q": {"in": "query", "type": "string", "description": "Project name or symbol for entity resolution."}
+      },
+      "notes": ["Give id (Surf project UUID) or q."],
+      "job": "company.funding",
+      "docs_url": "https://docs.asksurf.ai/data-api/market/public-sale",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/market/public-sale"}
+    },
+    {
+      "id": "surf.market.tge",
+      "name": "Get a project's token generation status",
+      "summary": "A project's token generation event status, last event time and listing exchanges.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/market/tge",
+      "params": {
+        "id": {"in": "query", "type": "string", "description": "Surf project UUID."},
+        "q": {"in": "query", "type": "string", "description": "Project name or symbol for entity resolution."}
+      },
+      "notes": ["Give id (Surf project UUID) or q."],
+      "docs_url": "https://docs.asksurf.ai/data-api/market/tge",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/market/tge"}
+    },
+    {
+      "id": "surf.equity.candles",
+      "name": "Get a US stock's price candles",
+      "summary": "Historical OHLCV candles and the latest price for a US-listed stock or ETF.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/equity/candles",
+      "params": {
+        "symbol": {"in": "query", "type": "string", "required": true, "description": "US stock or ETF ticker.", "example": "AAPL"},
+        "interval": {"in": "query", "type": "string", "description": "Candle interval.", "enum": ["day", "week", "month", "year"]},
+        "interval_multiplier": {"in": "query", "type": "integer", "description": "How many intervals each candle spans."},
+        "start_date": {"in": "query", "type": "string", "description": "Inclusive start date (YYYY-MM-DD). Defaults to one year before end_date."},
+        "end_date": {"in": "query", "type": "string", "description": "Inclusive end date (YYYY-MM-DD). Defaults to today, US Eastern time."}
+      },
+      "notes": ["Always billed: no free repeat within 10 seconds."],
+      "job": "market.history",
+      "docs_url": "https://docs.asksurf.ai/data-api/equity/candles",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/equity/candles"}
+    },
+    {
+      "id": "surf.equity.etf_holdings",
+      "name": "Get an ETF's holdings",
+      "summary": "An ETF or index fund's latest holdings snapshot and the one before it.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/equity/etf/holdings",
+      "params": {
+        "symbol": {"in": "query", "type": "string", "required": true, "description": "US-listed ETF or index fund ticker.", "example": "SPY"},
+        "as_of": {"in": "query", "type": "string", "description": "Holdings in effect on or before this date (YYYY-MM-DD); the previous snapshot comes with it."},
+        "asset_class": {"in": "query", "type": "string", "description": "Only holdings of this instrument type.", "enum": ["equity", "bond"]},
+        "limit": {"in": "query", "type": "integer", "description": "Most holdings to return."},
+        "offset": {"in": "query", "type": "integer", "description": "Holdings to skip."}
+      },
+      "notes": ["4 credits per call.", "Always billed: no free repeat within 10 seconds."],
+      "job": "market.fundamentals",
+      "docs_url": "https://docs.asksurf.ai/data-api/equity/etf-holdings",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/equity/etf-holdings"}
+    },
+    {
+      "id": "surf.equity.listings",
+      "name": "List an issuer's stock listings",
+      "summary": "Every current verified stock listing of the issuer behind a ticker.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/equity/listings",
+      "params": {
+        "symbol": {"in": "query", "type": "string", "required": true, "description": "A ticker that identifies the issuer.", "example": "AAPL"},
+        "limit": {"in": "query", "type": "integer", "description": "Results per page."},
+        "offset": {"in": "query", "type": "integer", "description": "Pagination offset."}
+      },
+      "job": "market.symbols",
+      "docs_url": "https://docs.asksurf.ai/data-api/equity/listings",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/equity/listings"}
+    },
+    {
+      "id": "surf.equity.overview",
+      "name": "Get a US stock's financial overview",
+      "summary": "A paged financial overview for a US-listed company, period by period.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/equity/overview",
+      "params": {
+        "symbol": {"in": "query", "type": "string", "required": true, "description": "US stock ticker.", "example": "AAPL"},
+        "period": {"in": "query", "type": "string", "description": "Financial period.", "enum": ["quarterly", "ytd", "annual", "ttm"]},
+        "end_date": {"in": "query", "type": "string", "description": "Latest period end to include (YYYY-MM-DD)."},
+        "limit": {"in": "query", "type": "integer", "description": "Most periods to return."}
+      },
+      "notes": ["4 credits per call."],
+      "job": "company.financials",
+      "docs_url": "https://docs.asksurf.ai/data-api/equity/overview",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/equity/overview"}
+    },
+    {
+      "id": "surf.equity.income_statement",
+      "name": "Get a US stock's income statements",
+      "summary": "Standardized income statement periods for a US-listed company.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/equity/income-statement",
+      "params": {
+        "symbol": {"in": "query", "type": "string", "required": true, "description": "US stock ticker.", "example": "AAPL"},
+        "period": {"in": "query", "type": "string", "description": "Financial period.", "enum": ["quarterly", "ytd", "annual", "ttm"]},
+        "end_date": {"in": "query", "type": "string", "description": "Latest period end to include (YYYY-MM-DD)."},
+        "limit": {"in": "query", "type": "integer", "description": "Most periods to return."}
+      },
+      "notes": ["6 credits per call."],
+      "job": "company.financials",
+      "docs_url": "https://docs.asksurf.ai/data-api/equity/income-statement",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/equity/income-statement"}
+    },
+    {
+      "id": "surf.equity.balance_sheet",
+      "name": "Get a US stock's balance sheets",
+      "summary": "Standardized balance sheet periods for a US-listed company.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/equity/balance-sheet",
+      "params": {
+        "symbol": {"in": "query", "type": "string", "required": true, "description": "US stock ticker.", "example": "AAPL"},
+        "period": {"in": "query", "type": "string", "description": "Financial period.", "enum": ["quarterly", "annual"]},
+        "end_date": {"in": "query", "type": "string", "description": "Latest period end to include (YYYY-MM-DD)."},
+        "limit": {"in": "query", "type": "integer", "description": "Most periods to return."}
+      },
+      "notes": ["6 credits per call."],
+      "job": "company.financials",
+      "docs_url": "https://docs.asksurf.ai/data-api/equity/balance-sheet",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/equity/balance-sheet"}
+    },
+    {
+      "id": "surf.equity.cash_flow",
+      "name": "Get a US stock's cash flow statements",
+      "summary": "Standardized cash flow periods for a US-listed company.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/equity/cash-flow",
+      "params": {
+        "symbol": {"in": "query", "type": "string", "required": true, "description": "US stock ticker.", "example": "AAPL"},
+        "period": {"in": "query", "type": "string", "description": "Financial period.", "enum": ["quarterly", "ytd", "annual", "ttm"]},
+        "end_date": {"in": "query", "type": "string", "description": "Latest period end to include (YYYY-MM-DD)."},
+        "limit": {"in": "query", "type": "integer", "description": "Most periods to return."}
+      },
+      "notes": ["6 credits per call."],
+      "job": "company.financials",
+      "docs_url": "https://docs.asksurf.ai/data-api/equity/cash-flow",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/equity/cash-flow"}
+    },
+    {
+      "id": "surf.equity.metrics",
+      "name": "Get a US stock's financial ratios and valuation",
+      "summary": "Ratios, growth, per-share values and valuation metrics for a US-listed company, by period.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/equity/metrics",
+      "params": {
+        "symbol": {"in": "query", "type": "string", "required": true, "description": "US stock ticker.", "example": "AAPL"},
+        "period": {"in": "query", "type": "string", "description": "Financial period.", "enum": ["quarterly", "annual", "ttm"]},
+        "end_date": {"in": "query", "type": "string", "description": "Latest period end to include (YYYY-MM-DD)."},
+        "limit": {"in": "query", "type": "integer", "description": "Most periods to return."}
+      },
+      "notes": ["4 credits per call."],
+      "job": "market.fundamentals",
+      "docs_url": "https://docs.asksurf.ai/data-api/equity/metrics",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/equity/metrics"}
+    },
+    {
+      "id": "surf.equity.segments",
+      "name": "Get a US stock's segment financials",
+      "summary": "Product, operating and geographic segment figures a US-listed company reports.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/equity/segments",
+      "params": {
+        "symbol": {"in": "query", "type": "string", "required": true, "description": "US stock ticker.", "example": "AAPL"},
+        "period": {"in": "query", "type": "string", "description": "Financial period.", "enum": ["quarterly", "annual"]},
+        "statement_type": {"in": "query", "type": "string", "description": "Only this statement family.", "enum": ["income", "balance_sheet", "cash_flow"]},
+        "metric_code": {"in": "query", "type": "string", "description": "Only this normalized metric code."},
+        "dimension_type": {"in": "query", "type": "string", "description": "Only this provider dimension key."},
+        "label": {"in": "query", "type": "string", "description": "Only this provider segment label."},
+        "start_date": {"in": "query", "type": "string", "description": "Inclusive period start."},
+        "end_date": {"in": "query", "type": "string", "description": "Inclusive period end."},
+        "limit": {"in": "query", "type": "integer", "description": "Most facts to return."},
+        "offset": {"in": "query", "type": "integer", "description": "Facts to skip."}
+      },
+      "notes": ["6 credits per call."],
+      "job": "company.financials",
+      "docs_url": "https://docs.asksurf.ai/data-api/equity/segments",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/equity/segments"}
+    },
+    {
+      "id": "surf.equity.profile",
+      "name": "Get a US stock or ETF profile",
+      "summary": "A company or ETF profile with its business description.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/equity/profile",
+      "params": {
+        "symbol": {"in": "query", "type": "string", "required": true, "description": "US stock or ETF ticker.", "example": "AAPL"}
+      },
+      "job": "company.profile",
+      "docs_url": "https://docs.asksurf.ai/data-api/equity/profile",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/equity/profile"}
+    },
+    {
+      "id": "surf.token.transfer_stats",
+      "name": "Summarize a token's transfer activity",
+      "summary": "Total transfers, unique senders and receivers, amount and first/last activity for a token over a window.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/token/transfer-stats",
+      "params": {
+        "address": {"in": "query", "type": "string", "required": true, "description": "Token CONTRACT ADDRESS (0x-hex for EVM; Tron accepts base58 T... or 0x-hex). Not a ticker — resolve a symbol via GET /v1/search/token?q={symbol}&chain={chain} and use a returned address whose chain is supported by this endpoint.", "example": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48"},
+        "chain": {"in": "query", "type": "string", "required": true, "description": "Chain the token contract is deployed on.", "example": "ethereum", "enum": ["ethereum", "base", "bsc", "arbitrum", "tron"]},
+        "time_range": {"in": "query", "type": "string", "description": "Look-back window (hard 90d cap). Default 7d.", "enum": ["1d", "7d", "30d", "90d"]},
+        "include": {"in": "query", "type": "string", "description": "Comma-separated extras. series adds a daily trend breakdown (volume only)."}
+      },
+      "notes": ["4 credits per call.", "address is the token's contract address. Data refreshes about daily; USD values lag about three days."],
+      "job": "crypto.transfers",
+      "docs_url": "https://docs.asksurf.ai/data-api/token/transfer-stats",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/token/transfer-stats"}
+    },
+    {
+      "id": "surf.token.transfer_counterparties",
+      "name": "Rank a token's top senders or receivers",
+      "summary": "The addresses that sent or received a token most over a window, by count, amount or USD.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/token/transfer-counterparties",
+      "params": {
+        "address": {"in": "query", "type": "string", "required": true, "description": "Token CONTRACT ADDRESS (0x-hex for EVM; Tron accepts base58 T... or 0x-hex). Not a ticker — resolve a symbol via GET /v1/search/token?q={symbol}&chain={chain} and use a returned address whose chain is supported by this endpoint.", "example": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48"},
+        "chain": {"in": "query", "type": "string", "required": true, "description": "Chain the token contract is deployed on.", "example": "ethereum", "enum": ["ethereum", "base", "bsc", "arbitrum", "tron"]},
+        "direction": {"in": "query", "type": "string", "required": true, "description": "Ranking direction: to = top receivers, from = top senders.", "example": "to", "enum": ["to", "from"]},
+        "metric": {"in": "query", "type": "string", "description": "Ranking key: count = transfer frequency, amount = decimal-adjusted token sum, amount_usd = USD value sum (USD lags ~3 days; unreliable for recent windows). Default count.", "enum": ["count", "amount", "amount_usd"]},
+        "time_range": {"in": "query", "type": "string", "description": "Look-back window (hard 90d cap). Default 7d.", "enum": ["1d", "7d", "30d", "90d"]},
+        "limit": {"in": "query", "type": "integer", "description": "Results per page. Default 20. Max 100."},
+        "offset": {"in": "query", "type": "integer", "description": "Pagination offset. Default 0."}
+      },
+      "notes": ["4 credits per call.", "address is the token's contract address; direction to ranks receivers, from ranks senders."],
+      "job": "crypto.holders",
+      "docs_url": "https://docs.asksurf.ai/data-api/token/transfer-counterparties",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/token/transfer-counterparties"}
+    },
+    {
+      "id": "surf.dex.token_price",
+      "name": "Get a DEX token's price candles",
+      "summary": "DEX-pool-weighted OHLCV bars in USD for one token by chain and contract address.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/dex/token/price",
+      "params": {
+        "chain": {"in": "query", "type": "string", "required": true, "description": "Chain the token is on.", "example": "ethereum", "enum": ["ethereum", "base", "bsc", "arbitrum", "optimism", "polygon", "avalanche", "solana"]},
+        "address": {"in": "query", "type": "string", "required": true, "description": "Token CONTRACT ADDRESS: 0x hex for EVM chains, base58 for Solana. Not a ticker.", "example": "0x6982508145454ce325ddbe47a25d4ec3d2311933"},
+        "interval": {"in": "query", "type": "string", "description": "Candle size.", "enum": ["1m", "5m", "15m", "30m", "1h", "4h", "12h", "1d", "7d"]},
+        "time_range": {"in": "query", "type": "string", "description": "Window to return; max gives the widest 1,500-bar window for the interval. Ignored when from and to are both set. Default 24h.", "enum": ["1h", "6h", "12h", "24h", "7d", "30d", "90d", "180d", "365d", "max"]},
+        "from": {"in": "query", "type": "string", "description": "Start of a custom range (Unix seconds or YYYY-MM-DD); set with to."},
+        "to": {"in": "query", "type": "string", "description": "End of a custom range (Unix seconds or YYYY-MM-DD); set with from."}
+      },
+      "notes": ["For tokens surf.market.price does not cover. At most 1,500 bars a call (a larger interval-and-range mix answers 422)."],
+      "job": "crypto.ohlc",
+      "docs_url": "https://docs.asksurf.ai/data-api/dex/token-price",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/dex/token-price"}
+    },
+    {
+      "id": "surf.project.ai_news",
+      "name": "Get AI-written news for a project",
+      "summary": "AI-generated news items for a project (price analysis and funding), each with a summary and source links.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/project/ai-news",
+      "params": {
+        "id": {"in": "query", "type": "string", "description": "Surf project UUID. PREFERRED — always use this when available from a previous response (e.g. project_id from /fund/portfolio or id from /search/project). Takes priority over q."},
+        "q": {"in": "query", "type": "string", "description": "Fuzzy entity name search. Only use when 'id' is not available. May return unexpected results for ambiguous names."},
+        "limit": {"in": "query", "type": "integer", "description": "Results per page. Default 20. Max 50."},
+        "offset": {"in": "query", "type": "integer", "description": "Pagination offset. Default 0."},
+        "lang": {"in": "query", "type": "string", "description": "Language for AI-generated content. Default en.", "enum": ["en", "zh", "ja", "kr"]}
+      },
+      "notes": ["Give id (Surf project UUID) or q. Items are written by Surf's AI from the linked sources."],
+      "job": "news.search",
+      "docs_url": "https://docs.asksurf.ai/data-api/project/ai-news",
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/project/ai-news"}
     }
   ]
 }
