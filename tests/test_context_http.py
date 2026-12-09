@@ -271,7 +271,10 @@ def test_keyless_opt_in_never_retries_a_failed_key_anonymously(context_http: str
     assert caught.value.status_code == 401
 
 
-def test_custom_authorization_keeps_highlights(context_http: str, monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize("header", ["Authorization", b"Authorization", b"aUtHoRiZaTiOn"])
+def test_custom_authorization_keeps_highlights(
+    context_http: str, monkeypatch: pytest.MonkeyPatch, header: str | bytes
+) -> None:
     monkeypatch.delenv("CONTEXT_DEV_API_KEY", raising=False)
     with WebRouter(
         provider="context",
@@ -279,7 +282,7 @@ def test_custom_authorization_keeps_highlights(context_http: str, monkeypatch: p
             "context": {
                 "allow_keyless": True,
                 "base_url": context_http,
-                "headers": {"Authorization": f"Bearer {KEY}"},
+                "headers": {header: f"Bearer {KEY}"},
             }
         },
     ) as router:
@@ -318,3 +321,22 @@ def test_keyless_redirects_are_refused_with_custom_headers(context_http: str, mo
         pytest.raises(ConfigurationError),
     ):
         router.search("keyless")
+
+
+def test_invalid_header_values_do_not_expose_credentials(context_http: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("CONTEXT_DEV_API_KEY", raising=False)
+    with (
+        WebRouter(
+            provider="context",
+            provider_config={
+                "context": {
+                    "allow_keyless": True,
+                    "base_url": context_http,
+                    "headers": {"Authorization": KEY + "\u2603"},
+                }
+            },
+        ) as router,
+        pytest.raises((ConfigurationError, ProviderError)) as caught,
+    ):
+        router.search("keyless")
+    _assert_safe(caught.value)

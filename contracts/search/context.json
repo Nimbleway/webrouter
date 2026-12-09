@@ -37,7 +37,9 @@
   ],
   "source": [
     "https://docs.context.dev/api-reference/web-scraping/search",
-    "https://www.context.dev/pricing"
+    "https://www.context.dev/pricing",
+    "https://docs.context.dev/keyless.md",
+    "The wire example uses a credential and default provider options: Highlights are requested by default only for authenticated clients. With allow_keyless=True and no credential, the default Authorization and highlightsOptions are omitted; explicit provider_options still pass through. The keyless field describes automatic availability; default auto still requires a Context key."
   ],
   "verified": {
     "max_results": "live: tests/providers/test_context.py::test_live_context_search_returns_query_relevant_content"

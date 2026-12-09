@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from typing import Any, ClassVar
 
+import httpx
+
 from web_router.constants import ENV_CONTEXT_DEV_API_KEY, PROVIDER_CONTEXT
 from web_router.constants_context import (
     CONTEXT_API_KEY_PREFIX,
@@ -18,6 +20,7 @@ from web_router.constants_context import (
     CONTEXT_MAX_RESULTS,
     CONTEXT_SEARCH_PATH,
     MSG_CONTEXT_FAILED,
+    MSG_CONTEXT_HEADERS,
     MSG_CONTEXT_HTTP_FAILED,
     MSG_CONTEXT_REDIRECTS,
 )
@@ -54,6 +57,13 @@ class ContextProvider(HttpSearchProvider):
             raise ConfigurationError(MSG_CONTEXT_REDIRECTS)
         self._allow_keyless = allow_keyless
         super().__init__(**kwargs)
+        headers_error: ConfigurationError | None = None
+        try:
+            self._client_kwargs["headers"] = httpx.Headers(self._client_kwargs["headers"])
+        except Exception:
+            headers_error = ConfigurationError(MSG_CONTEXT_HEADERS)
+        if headers_error is not None:
+            raise headers_error
 
     @property
     def holds_credential(self) -> bool:
