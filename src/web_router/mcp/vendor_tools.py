@@ -37,6 +37,7 @@ from web_router.mcp.shaping_vendors import (
     shape_vendor_list,
     shape_vendor_response,
 )
+from web_router.vendors.limit import is_find_limit
 
 if TYPE_CHECKING:
     from web_router.mcp.tools import WebRouterTools
@@ -50,10 +51,7 @@ _ARG_KINDS: dict[str, tuple[str, Callable[[Any], bool]]] = {
     "vendor": ("a string", lambda value: isinstance(value, str)),
     "category": ("a string", lambda value: isinstance(value, str)),
     # Checked here as well as in the catalog: with no query the vendors are listed and the catalog never sees it.
-    "limit": (
-        "a whole number of 1 or more",
-        lambda value: isinstance(value, int) and not isinstance(value, bool) and value >= 1,
-    ),
+    "limit": ("a whole number of 1 or more", is_find_limit),
     "configured": ("true or false", lambda value: isinstance(value, bool)),
 }
 

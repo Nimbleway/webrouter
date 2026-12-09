@@ -24,16 +24,14 @@ from web_router.constants_vendors import (
     MSG_VENDOR_ENDPOINT_HINT,
     MSG_VENDOR_ENDPOINT_NO_VENDOR,
     MSG_VENDOR_ENDPOINT_UNKNOWN,
-    MSG_VENDOR_FIND_LIMIT,
-    MSG_VENDOR_FIND_LIMIT_KIND,
     MSG_VENDOR_UNKNOWN,
     VENDOR_CATALOG_DIR,
     VENDOR_ENV_CATALOG_DIR,
     VENDOR_FIND_STOP_WORDS,
 )
 from web_router.exceptions import ConfigurationError
-from web_router.exceptions_typed import InvalidParameterError
 from web_router.exceptions_vendors import VendorNotFoundError
+from web_router.vendors.limit import check_find_limit
 from web_router.vendors.schema import Vendor, VendorEndpoint
 from web_router.vendors.text import words
 
@@ -104,12 +102,9 @@ class VendorCatalog:
         A plain word-overlap score over the id, name, summary, job and the vendor's own
         name and category, filler words left out of the query, deterministic: enough
         to go from "google ads spend by campaign" to the GAQL endpoint without a model.
-
-        Raises:
-            InvalidParameterError: for a ``limit`` that is not a whole number of 1 or more.
+        A ``limit`` that is not a whole number of 1 or more raises :class:`~web_router.InvalidParameterError`.
         """
-        if limit is not None and (isinstance(limit, bool) or not isinstance(limit, int) or limit < 1):
-            raise InvalidParameterError("limit", MSG_VENDOR_FIND_LIMIT.format(got=_refused(limit)))
+        check_find_limit(limit)
         if vendor is not None:
             self.vendor(vendor)
         asked = words(query)
@@ -136,16 +131,6 @@ class VendorCatalog:
 
 def _score(query_words: frozenset[str], strong: frozenset[str], weak: frozenset[str]) -> int:
     return 3 * len(query_words & strong) + len(query_words & weak)
-
-
-def _refused(limit: object) -> str:
-    """A refused ``limit`` as the error names it: a number as written, anything else by its type alone.
-
-    The type is matched exactly, so a subclass with a ``repr`` of its own is named by type too.
-    """
-    if type(limit) in (int, float, bool):
-        return repr(limit)
-    return MSG_VENDOR_FIND_LIMIT_KIND.format(kind=type(limit).__name__)
 
 
 def load_vendor_file(path: Path | str, text: str | None = None) -> Vendor:
