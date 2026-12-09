@@ -1,5 +1,5 @@
 """The ``data-driven`` router's method rules and its measured tiers: the search-or-research model, the browse rule,
-the top-quality tier with no budget, the best that fits under one, and the release files behind them."""
+the best quality for its cost with no budget, the best that fits under one, and the release files behind them."""
 
 from __future__ import annotations
 
@@ -53,12 +53,27 @@ def test_the_browse_rule_needs_a_router_built_with_browse() -> None:
     assert held.tools and held.tools[0] == "extract" and "browse" not in held.tools
 
 
-def test_with_no_budget_research_runs_the_best_measured_quality() -> None:
+def test_with_no_budget_research_runs_the_best_quality_for_its_cost() -> None:
+    """The cheapest tier as good as the best within the measures' confidence intervals: not the top tier."""
     decision = DataDrivenRouter().route(_req(RESEARCH))
     assert decision.tools and decision.tools[0] == "research"
-    assert decision.providers == {"research": ["nimble", "parallel"]}  # each measured at effort="high"
-    assert decision.params == {"research": {"effort": "high"}}
-    assert "research backends best measured quality first" in (decision.reason or "")
+    assert (decision.providers, decision.params) == ({"research": ["parallel"]}, {"research": {"effort": "medium"}})
+    assert "the cheapest of the best first" in (decision.reason or "")
+
+
+def test_with_no_budget_research_does_not_land_on_the_top_quality_tier() -> None:
+    """Nimble at ``effort="high"`` measured best, at $0.50 a call; a tier within its confidence interval costs less."""
+    top = max(shipped_methods().of("research"), key=lambda row: row.point.quality)
+    assert (top.provider, top.effort) == ("nimble", "high")
+    decision = DataDrivenRouter().route(_req(RESEARCH))
+    assert decision.providers is not None and decision.params is not None
+    assert (decision.providers["research"][0], decision.params["research"]["effort"]) != ("nimble", "high")
+
+
+@pytest.mark.parametrize(("budget", "providers"), [(0.2, ["parallel"]), (1.0, ["nimble", "parallel"])])
+def test_a_budgeted_research_call_still_runs_the_best_quality_that_fits(budget: float, providers: list[str]) -> None:
+    decision = DataDrivenRouter().route(_req(RESEARCH, budget=budget))
+    assert (decision.providers, decision.params) == ({"research": providers}, {"research": {"effort": "high"}})
 
 
 def test_under_a_budget_research_runs_the_best_quality_that_fits() -> None:
@@ -71,6 +86,7 @@ def test_a_research_call_over_half_the_budget_left_runs_search() -> None:
     cheapest = min(row.cost for row in shipped_methods().of("research"))
     decision = DataDrivenRouter().route(_req(RESEARCH, budget=cheapest * 1.5))
     assert decision.tools and decision.tools[0] == "search"
+    assert "research" not in decision.tools
     assert "instead of research" in (decision.reason or "")
 
 
@@ -99,6 +115,7 @@ def test_a_browse_with_no_tier_the_call_can_run_runs_extract() -> None:
     no_browse = tuple(c for c in req.candidates if c.tool != "browse")  # none fits the budget, so none is shown
     decision = DataDrivenRouter(browse=True).route(replace(req, candidates=no_browse))
     assert decision.tools and decision.tools[0] == "extract"
+    assert "browse" not in decision.tools, "a rejected browse is not left as a fallback"
     assert "instead of browse" in (decision.reason or "")
 
 

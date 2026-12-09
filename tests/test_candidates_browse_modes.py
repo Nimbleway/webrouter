@@ -84,3 +84,11 @@ def test_the_auto_browse_chain_meters_each_task_it_starts() -> None:
     )
     AutoBrowseProvider()._took("browser-use", job)
     assert job.stamp is not None
+
+
+def test_a_finished_browse_in_an_unpriced_mode_states_its_cost_unknown() -> None:
+    moded = in_mode(get_browse_provider_class("browser-use")(), BROWSE["browse"], MODE)
+    answer = BrowseResponse(provider="browser-use", task="t")
+    with measured_costs({("browse", "browser-use", None): 0.1}):
+        priced = in_its_mode(_Finished(moded), answer)
+    assert priced.cost_usd is None and "cost_usd" in priced.model_fields_set, "not left for the default row's price"

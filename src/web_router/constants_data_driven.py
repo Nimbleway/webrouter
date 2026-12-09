@@ -75,9 +75,6 @@ DATA_DRIVEN_REASON_TIERS = "{reason}; {tool} backends {order}, by the {measured}
 DATA_DRIVEN_ORDER_BUDGET = "best measured quality that fits the budget left first"
 """How backends are ranked under a budget with no preference: what the reason says."""
 
-DATA_DRIVEN_ORDER_BEST = "best measured quality first"
-"""How a method table's backends are ranked with no budget and no preference: what the reason says."""
-
 DATA_DRIVEN_SEARCH_ID = "search:"
 """What every provider-table row's candidate id starts with: the table measures search alone."""
 

@@ -9,15 +9,16 @@ first. Two rules then refine the first method:
   a request to find something by using a site into browse.
 - When it is extract or browse and the call names no URL it may read, search or research runs instead.
 
-Under a cost budget, a research or browse call whose cheapest measured tier would take more than half the budget
-left runs search instead (extract, for a browse whose URL the call may read), so one call never spends most of it.
+Under a cost budget, a research or browse call whose cheapest measured tier the call can run costs more than half
+the budget left runs search instead (extract, for a browse whose URL the call may read). Otherwise its tier is the
+best measured quality that fits the budget left, which can be more than half of it.
 
 The method that runs then has its backends ranked from what a benchmark measured, the method table
 (:mod:`.methods`), with the tier as the call's ``effort`` or a vendor mode. A release with no search rows there
-ranks search from its provider table (:mod:`.providers`). :mod:`.lines` orders them, best measured quality first:
-under a budget, the best that fits the budget left. A caller who wants a cheaper tier passes a budget or
-``prefer``. Every other backend
-runs after, in ``auto``'s order. It is attached only when named, ``router="data-driven"``, and it declares
+ranks search from its provider table (:mod:`.providers`). :mod:`.lines` orders them: with no budget, the best
+quality for its cost (the cheapest tier as good as the best within the measures' confidence intervals); under a
+budget, the best quality that fits the budget left. ``prefer`` walks the cost or speed line instead. Every other
+backend runs after, in ``auto``'s order. It is attached only when named, ``router="data-driven"``, and it declares
 ``route_tools=()``, so only :meth:`~web_router.WebRouter.plan` and :meth:`~web_router.WebRouter.run` ask it.
 
 ``browse`` is ranked only by a router built with ``browse=True``: a browser agent is slow and billed, so a caller
@@ -33,7 +34,6 @@ from web_router.constants_data_driven import (
     DATA_DRIVEN_BIG_CALL_SHARE,
     DATA_DRIVEN_LAST_RESORT,
     DATA_DRIVEN_NO_URL,
-    DATA_DRIVEN_ORDER_BEST,
     DATA_DRIVEN_ORDER_BUDGET,
     DATA_DRIVEN_ORDERS,
     DATA_DRIVEN_REASON,
@@ -77,8 +77,8 @@ class DataDrivenRouter:
         Args:
             browse: Whether ``browse`` may be ranked; without it, the row's next method is.
             prefer: How measured backends are ordered: ``cheap``, ``fast`` or ``accurate``. Unset, a request's own
-                ``prefer`` is used; with neither, the best measured quality goes first, or under a budget the
-                best that fits it.
+                ``prefer`` is used; with neither, the best quality for its cost goes first, or under a budget the
+                best quality that fits it.
 
         Raises:
             ConfigurationError: for a ``browse`` that is not a bool, an unknown ``prefer``, or a shipped release
@@ -123,8 +123,6 @@ class DataDrivenRouter:
         rows = tier_rows(req, self.methods.of(runs), prefer) if runs in DATA_DRIVEN_TIERED else []
         if not rows:
             return plain
-        if prefer is None and not budgeted(req):
-            order = DATA_DRIVEN_ORDER_BEST
         reason = DATA_DRIVEN_REASON_TIERS.format(reason=reason, tool=runs, order=order, measured=self.methods.measured)
         return self._tiered(req, tools, rows, share, reason, prefer)
 
@@ -154,7 +152,8 @@ class DataDrivenRouter:
         cheapest = min((r.cost for r in measured), default=math.inf)  # none it can run: none fits either
         if cap is not None and rows and cheapest > cap * DATA_DRIVEN_BIG_CALL_SHARE:
             cheaper: ToolName = "extract" if tools[0] == "browse" and req.urls else "search"
-            was, tools = tools[0], _first(cheaper, tools)
+            was = tools[0]  # rejected: not left as a fallback, or a call with no usable `cheaper` would start it
+            tools = _first(cheaper, [tool for tool in tools if tool != was])
             reason = DATA_DRIVEN_REASON_BIG_CALL.format(reason=reason, tool=cheaper, was=was)
         return tools, reason
 

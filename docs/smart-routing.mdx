@@ -445,13 +445,15 @@ Read the numbers for what they are:
 Whatever the method, release `0.2.0` ranks its backends and tiers from the method table: each backend at each
 tier with its measured quality (0 to 1, judged), its mean cost per call and its median latency. Search's and
 browse's tiers are vendor modes (Browser Use's models for browse); research's are its `effort`; extract's
-backends have one tier each. The rows are ranked best measured quality first:
+backends have one tier each. The rows are ranked by measured quality and cost:
 
-- **No budget:** the top tier. Research runs Nimble at `effort="high"`, $0.50 a call.
-- **Under a budget:** the best quality whose measured cost fits the budget left. Pass a budget to keep a call
-  off the expensive tiers.
-- **`prefer`:** `cheap` and `fast` walk the cost and speed lines as for search; `accurate` is the same as
-  unset. No knee applies: that is only for search ranked from the provider table.
+- **No budget:** the best quality for its cost, as for search: the cheapest tier whose quality is within the
+  confidence intervals of the best one. Research runs Parallel at `effort="medium"` ($0.025 a call, quality
+  85.0), not Nimble at `effort="high"` ($0.50, 90.7).
+- **Under a budget:** the best quality whose measured cost fits the budget left. Pass a budget to spend more
+  of it on quality.
+- **`prefer`:** `cheap` and `fast` walk the cost and speed lines as for search. The rows carry no confidence
+  interval, so each is given the 3.3 points the provider table's search rows measured.
 
 Only rows whose backend the call was shown count: the keys you hold, at the row's mode. Research and extract
 name the first row's backend, with its `effort`, then the other rows measured at that same `effort`; search and

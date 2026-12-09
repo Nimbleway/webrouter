@@ -8,6 +8,7 @@ one the budget maps, as :mod:`web_router.routing.routed` maps it for
 
 from __future__ import annotations
 
+from contextlib import AbstractContextManager, nullcontext
 from functools import partial
 from time import monotonic
 from typing import Any, Protocol, TypeVar
@@ -53,7 +54,8 @@ def submitted(tool: ToolName, backend: _Submits[_JobT], request: NormalizedReque
     started = monotonic()
     request, record = unrouted(backend, request, limited(None, router))  # before the scope, which admits a named one
     runtime = getattr(router, "_runtime", None)
-    with lent(runtime), budget_scope(None, tool, backend, request, router) as scope, noting(runtime, backend):
+    priced, scoped = _priced(router, tool, backend), budget_scope(None, tool, backend, request, router)
+    with priced, lent(runtime), scoped as scope, noting(runtime, backend):
         job = backend.submit(request)
         job.decision = _charged(scope, record, job.provider)
     job.meter(partial(_answered, job=job, tool=tool, request=request, started=started, router=router))
@@ -65,11 +67,19 @@ async def asubmitted(tool: ToolName, backend: _ASubmits[_JobT], request: Normali
     started = monotonic()
     request, record = unrouted(backend, request, limited(None, router))
     runtime = getattr(router, "_runtime", None)
-    with lent(runtime), budget_scope(None, tool, backend, request, router) as scope, noting(runtime, backend):
+    priced, scoped = _priced(router, tool, backend), budget_scope(None, tool, backend, request, router)
+    with priced, lent(runtime), scoped as scope, noting(runtime, backend):
         job = await backend.asubmit(request)
         job.decision = _charged(scope, record, job.provider)
     job.meter(partial(_answered, job=job, tool=tool, request=request, started=started, router=router))
     return job
+
+
+def _priced(router: object, tool: ToolName, backend: object) -> AbstractContextManager[None]:
+    """``router``'s measured costs as its own method call would price the start: kept when it routes ``backend``,
+    cleared otherwise, so a job started inside another router's routing callback is not admitted at its estimate."""
+    priced = getattr(router, "_priced", None)
+    return nullcontext() if priced is None else priced(tool, backend)
 
 
 def _answered(

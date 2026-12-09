@@ -6,14 +6,12 @@ good and cheaper, or faster.
 
 - ``cheap`` walks the cost line from its cheapest point up.
 - ``fast`` walks the speed line from its fastest point up.
-- ``accurate``, or no preference, walks the cost line from its best point down. So a call with no budget gets the
-  top-quality tier: research runs Nimble at ``effort="high"``.
-- Under a budget, the cost line is walked from its best point that fits down: the call spends what it was given
-  on quality. Points over the budget left are never tried.
-
-Only search ranked from a provider table (a release whose method table has no search rows) uses the *knee*: with
-no budget and ``accurate`` or no preference, when cheaper points overlap the best one within their confidence
-intervals, the cheapest of them goes first.
+- ``accurate``, or no preference, walks the cost line from its best point down, after the *knee*: when cheaper
+  points overlap the best one within their confidence intervals, the cheapest of them goes first. So a call with
+  no budget gets the best quality for its cost, not the most expensive tier. This holds for every method's tiers
+  (:func:`tier_rows`) as for search's.
+- Under a budget with no preference, the cost line is walked from its best point that fits down, with no knee:
+  the call spends what it was given on quality. Points over the budget left are never tried.
 
 A failed attempt moves to the next point of the same line, never to the other line. After the line, every other
 backend runs at its default mode, in ``auto``'s order; one tried in a measured mode is not tried again at its default.
@@ -78,7 +76,8 @@ def budgeted(req: RouteRequest) -> bool:
 
 
 def tier_rows(req: RouteRequest, rows: Sequence[MethodRow], prefer: Prefer | None) -> list[MethodRow]:
-    """The measured rows of one method the call can run, in ``prefer``'s order; with none, best quality first.
+    """The measured rows of one method the call can run, in ``prefer``'s order: with none, from the knee down with
+    no budget (the best quality for its cost), or from the best that fits under one.
 
     A row runs only when the call was shown its backend, at the row's mode, as a measured candidate; it fits only
     when its measured cost is within the budget left and its median latency within the time limit.
@@ -93,4 +92,5 @@ def tier_rows(req: RouteRequest, rows: Sequence[MethodRow], prefer: Prefer | Non
         and (cap is None or row.cost <= cap)
         and (limit is None or row.point.p50_s <= limit)
     }
-    return [fits[point.id] for point in ranked([row.point for row in fits.values()], prefer, best_first=True)]
+    points = [row.point for row in fits.values()]
+    return [fits[point.id] for point in ranked(points, prefer, best_first=budgeted(req))]
