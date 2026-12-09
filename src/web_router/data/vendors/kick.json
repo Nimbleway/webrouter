@@ -1,0 +1,224 @@
+{
+  "vendor": "kick",
+  "name": "Kick",
+  "category": "social",
+  "summary": "Kick's public API: channels, users, categories and live streams on the Kick streaming platform.",
+  "docs_url": "https://docs.kick.com/",
+  "base_url": "https://api.kick.com",
+  "auth": {
+    "credentials": {
+      "client_id": {
+        "env": [
+          "KICK_CLIENT_ID"
+        ],
+        "description": "the client ID of your Kick app (kick.com > Settings > Developer)"
+      },
+      "client_secret": {
+        "env": [
+          "KICK_CLIENT_SECRET"
+        ],
+        "description": "that app's client secret"
+      }
+    },
+    "oauth2": {
+      "grant": "client_credentials",
+      "token_url": "https://id.kick.com/oauth/token",
+      "client_id": "{client_id}",
+      "client_secret": "{client_secret}"
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Authorization",
+        "value": "Bearer {access_token}"
+      }
+    ]
+  },
+  "notes": [
+    "Calls use an app access token from the client-credentials flow: public data only. The KICKs leaderboard, channel rewards, chat and moderation need a user token and are not listed.",
+    "Responses wrap results as {data, message}; paged lists add pagination.next_cursor, passed back as cursor.",
+    "Multi-value filters differ: categories take comma-separated values, channels, users and livestreams take the key repeated."
+  ],
+  "sites": [
+    "kick.com"
+  ],
+  "sources": [
+    "https://docs.kick.com/",
+    "https://docs.kick.com/getting-started/generating-tokens-oauth2-flow",
+    "https://docs.kick.com/getting-started/kick-apps-setup",
+    "https://docs.kick.com/apis/categories",
+    "https://docs.kick.com/apis/channels",
+    "https://docs.kick.com/apis/livestreams",
+    "https://docs.kick.com/apis/users"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "kick.categories.list",
+      "name": "List categories",
+      "summary": "Kick categories (games and topics) by name, tag or ID, with thumbnails and tags.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/public/v2/categories",
+      "params": {
+        "name": {
+          "in": "query",
+          "type": "string",
+          "description": "Category names, comma-separated (each 3-100 characters).",
+          "example": "Just Chatting"
+        },
+        "tag": {
+          "in": "query",
+          "type": "string",
+          "description": "Category tags, comma-separated."
+        },
+        "id": {
+          "in": "query",
+          "type": "string",
+          "description": "Category IDs, comma-separated."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page, 1-1000; default 25."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "Cursor from pagination.next_cursor, for the next page."
+        }
+      },
+      "notes": [
+        "Filter by names and tags, or by IDs. The v1 search (/public/v1/categories?q=) is deprecated."
+      ],
+      "job": "social.search",
+      "docs_url": "https://docs.kick.com/apis/categories",
+      "verified": {
+        "docs": "https://docs.kick.com/apis/categories"
+      }
+    },
+    {
+      "id": "kick.channels.get",
+      "name": "Get channels",
+      "summary": "Channel details (stream title, category, livestream state, banner) by broadcaster user ID or slug.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/public/v1/channels",
+      "params": {
+        "broadcaster_user_id": {
+          "in": "query",
+          "type": "array",
+          "description": "Broadcaster user ID; repeat the key for up to 50."
+        },
+        "slug": {
+          "in": "query",
+          "type": "array",
+          "description": "Channel slug (max 25 characters); repeat the key for up to 50."
+        }
+      },
+      "notes": [
+        "Give broadcaster_user_id or slug, never both. With neither, the call reads the token's own user, which an app token does not have."
+      ],
+      "job": "social.profile",
+      "docs_url": "https://docs.kick.com/apis/channels",
+      "verified": {
+        "docs": "https://docs.kick.com/apis/channels"
+      }
+    },
+    {
+      "id": "kick.livestreams.list",
+      "name": "List livestreams",
+      "summary": "Live streams now, filtered by category and language, cursor-paged.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/public/v2/livestreams",
+      "params": {
+        "category_id": {
+          "in": "query",
+          "type": "array",
+          "description": "Category ID; repeat the key for up to 25."
+        },
+        "language_code": {
+          "in": "query",
+          "type": "array",
+          "description": "BCP 47 language tag; repeat the key for up to 25."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page, 1-1000; default 100."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "Cursor from the previous response, for the next page."
+        }
+      },
+      "notes": [
+        "Sorted oldest stream first, not by viewers. The v1 list with sort=viewer_count is deprecated."
+      ],
+      "job": "social.posts",
+      "docs_url": "https://docs.kick.com/apis/livestreams",
+      "verified": {
+        "docs": "https://docs.kick.com/apis/livestreams"
+      }
+    },
+    {
+      "id": "kick.livestreams.by_user",
+      "name": "Get livestreams of users",
+      "summary": "The live streams, if any, of up to 100 broadcaster user IDs.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/public/v1/users/livestreams",
+      "params": {
+        "user_id": {
+          "in": "query",
+          "type": "array",
+          "required": true,
+          "description": "Broadcaster user ID; repeat the key for up to 100."
+        }
+      },
+      "job": "social.posts",
+      "docs_url": "https://docs.kick.com/apis/livestreams",
+      "verified": {
+        "docs": "https://docs.kick.com/apis/livestreams"
+      }
+    },
+    {
+      "id": "kick.livestreams.stats",
+      "name": "Get livestream stats",
+      "summary": "How many livestreams are live on Kick now (total_count).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/public/v1/livestreams/stats",
+      "params": {},
+      "docs_url": "https://docs.kick.com/apis/livestreams",
+      "verified": {
+        "docs": "https://docs.kick.com/apis/livestreams"
+      }
+    },
+    {
+      "id": "kick.users.get",
+      "name": "Get users",
+      "summary": "User records (name, profile picture) by user ID.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/public/v1/users",
+      "params": {
+        "id": {
+          "in": "query",
+          "type": "array",
+          "description": "User ID; repeat the key for several."
+        }
+      },
+      "notes": [
+        "Pass id: with none, the call reads the token's own user, which an app token does not have."
+      ],
+      "job": "social.profile",
+      "docs_url": "https://docs.kick.com/apis/users",
+      "verified": {
+        "docs": "https://docs.kick.com/apis/users"
+      }
+    }
+  ]
+}

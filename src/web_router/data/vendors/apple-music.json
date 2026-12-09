@@ -1,0 +1,475 @@
+{
+  "vendor": "apple-music",
+  "name": "Apple Music API",
+  "category": "media",
+  "summary": "Apple Music's catalog: search songs, albums, artists and playlists, look them up by ID, ISRC or UPC, and read top charts per country storefront.",
+  "docs_url": "https://developer.apple.com/documentation/applemusicapi",
+  "base_url": "https://api.music.apple.com",
+  "auth": {
+    "credentials": {
+      "developer_token": {
+        "env": [
+          "APPLE_MUSIC_API_KEY"
+        ],
+        "description": "a developer token: an ES256 JWT you sign with your MusicKit private key (kid = key ID, iss = Team ID)"
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Authorization",
+        "value": "Bearer {developer_token}"
+      }
+    ]
+  },
+  "notes": [
+    "The credential is the signed developer token itself, not the .p8 key: sign a JWT (alg ES256, kid, iss, iat, exp) yourself. Its exp may be at most 15777000 seconds (about six months) after issue; replace it before then or calls return 401.",
+    "Only /v1/catalog and /v1/storefronts reads are listed; /v1/me (library, ratings, history) needs a Music User Token this entry does not carry.",
+    "Every catalog path names a storefront (us, gb, jp...): IDs, availability and charts differ by storefront.",
+    "List-valued inputs are comma-separated (ids=123,234). Pages follow the response's next subpath, whose offset you pass back.",
+    "Exceeding the token's request rate gives temporary 429s."
+  ],
+  "sites": [
+    "music.apple.com"
+  ],
+  "sources": [
+    "https://developer.apple.com/documentation/applemusicapi",
+    "https://developer.apple.com/documentation/applemusicapi/generating-developer-tokens",
+    "https://developer.apple.com/documentation/applemusicapi/handling-requests-and-responses",
+    "https://developer.apple.com/documentation/applemusicapi/fetching-resources-by-page",
+    "https://developer.apple.com/documentation/applemusicapi/search",
+    "https://developer.apple.com/documentation/applemusicapi/songs-api",
+    "https://developer.apple.com/documentation/applemusicapi/albums-api",
+    "https://developer.apple.com/documentation/applemusicapi/artists-api",
+    "https://developer.apple.com/documentation/applemusicapi/playlists-api",
+    "https://developer.apple.com/documentation/applemusicapi/charts-api",
+    "https://developer.apple.com/documentation/applemusicapi/music-genres",
+    "https://developer.apple.com/documentation/applemusicapi/storefronts-and-localization"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "apple-music.search",
+      "name": "Search the catalog",
+      "summary": "Songs, albums, artists, playlists, music videos and more matching a term in one storefront.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/catalog/{storefront}/search",
+      "params": {
+        "storefront": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Storefront: an ISO 3166 alpha-2 country code, lower case (an id from the storefronts list).",
+          "example": "us"
+        },
+        "term": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Search text. The docs join words with '+' (james+br).",
+          "example": "taylor swift"
+        },
+        "types": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Resource types to return, comma-separated: activities, albums, apple-curators, artists, curators, music-videos, playlists, record-labels, songs, stations.",
+          "example": "songs,albums"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per type, max 25; default 5."
+        },
+        "offset": {
+          "in": "query",
+          "type": "string",
+          "description": "Offset of the next page, from the response's next link."
+        },
+        "with": {
+          "in": "query",
+          "type": "string",
+          "description": "Request modifier.",
+          "enum": [
+            "topResults"
+          ]
+        },
+        "l": {
+          "in": "query",
+          "type": "string",
+          "description": "Language tag for the response; default the storefront's defaultLanguageTag."
+        }
+      },
+      "notes": [
+        "Results come under results.<type>, each with its own next link for the following page."
+      ],
+      "job": "music.search",
+      "docs_url": "https://developer.apple.com/documentation/applemusicapi/search-for-catalog-resources-(by-type)",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/applemusicapi/search-for-catalog-resources-(by-type)"
+      }
+    },
+    {
+      "id": "apple-music.songs.get",
+      "name": "Get a song",
+      "summary": "One catalog song: title, artist, album, duration, ISRC, genres, preview URL, artwork.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/catalog/{storefront}/songs/{id}",
+      "params": {
+        "storefront": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Storefront: an ISO 3166 alpha-2 country code, lower case (an id from the storefronts list).",
+          "example": "us"
+        },
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Catalog song ID."
+        },
+        "l": {
+          "in": "query",
+          "type": "string",
+          "description": "Language tag for the response; default the storefront's defaultLanguageTag."
+        }
+      },
+      "job": "music.release.get",
+      "docs_url": "https://developer.apple.com/documentation/applemusicapi/get-a-catalog-song",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/applemusicapi/get-a-catalog-song"
+      }
+    },
+    {
+      "id": "apple-music.songs.list",
+      "name": "Get songs by ID or ISRC",
+      "summary": "Several catalog songs at once, by catalog IDs or by ISRC.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/catalog/{storefront}/songs",
+      "params": {
+        "storefront": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Storefront: an ISO 3166 alpha-2 country code, lower case (an id from the storefronts list).",
+          "example": "us"
+        },
+        "ids": {
+          "in": "query",
+          "type": "string",
+          "description": "Catalog song IDs, comma-separated, up to 300."
+        },
+        "isrc": {
+          "in": "query",
+          "type": "string",
+          "description": "ISRCs, comma-separated, up to 25; one ISRC may match several songs.",
+          "wire_name": "filter[isrc]"
+        },
+        "l": {
+          "in": "query",
+          "type": "string",
+          "description": "Language tag for the response; default the storefront's defaultLanguageTag."
+        }
+      },
+      "notes": [
+        "Give ids or filter[isrc] (or both, to filter); IDs that do not exist are dropped with a 200."
+      ],
+      "job": "music.release.list",
+      "docs_url": "https://developer.apple.com/documentation/applemusicapi/get-multiple-catalog-songs-by-id",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/applemusicapi/get-multiple-catalog-songs-by-id"
+      }
+    },
+    {
+      "id": "apple-music.albums.get",
+      "name": "Get an album",
+      "summary": "One catalog album with its tracks, label, release date, UPC and artwork.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/catalog/{storefront}/albums/{id}",
+      "params": {
+        "storefront": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Storefront: an ISO 3166 alpha-2 country code, lower case (an id from the storefronts list).",
+          "example": "us"
+        },
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Catalog album ID."
+        },
+        "l": {
+          "in": "query",
+          "type": "string",
+          "description": "Language tag for the response; default the storefront's defaultLanguageTag."
+        },
+        "views": {
+          "in": "query",
+          "type": "string",
+          "description": "Views to add, comma-separated: appears-on, other-versions, related-albums, related-videos."
+        }
+      },
+      "job": "music.release.get",
+      "docs_url": "https://developer.apple.com/documentation/applemusicapi/get-a-catalog-album",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/applemusicapi/get-a-catalog-album"
+      }
+    },
+    {
+      "id": "apple-music.albums.list",
+      "name": "Get albums by ID or UPC",
+      "summary": "Several catalog albums at once, by catalog IDs or by UPC.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/catalog/{storefront}/albums",
+      "params": {
+        "storefront": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Storefront: an ISO 3166 alpha-2 country code, lower case (an id from the storefronts list).",
+          "example": "us"
+        },
+        "ids": {
+          "in": "query",
+          "type": "string",
+          "description": "Catalog album IDs, comma-separated, up to 100."
+        },
+        "upc": {
+          "in": "query",
+          "type": "string",
+          "description": "UPCs, comma-separated.",
+          "wire_name": "filter[upc]"
+        },
+        "l": {
+          "in": "query",
+          "type": "string",
+          "description": "Language tag for the response; default the storefront's defaultLanguageTag."
+        }
+      },
+      "notes": [
+        "Give ids or filter[upc]."
+      ],
+      "job": "music.release.list",
+      "docs_url": "https://developer.apple.com/documentation/applemusicapi/get-multiple-catalog-albums",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/applemusicapi/get-multiple-catalog-albums"
+      }
+    },
+    {
+      "id": "apple-music.artists.get",
+      "name": "Get an artist",
+      "summary": "One catalog artist, with optional views such as top songs, latest release and similar artists.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/catalog/{storefront}/artists/{id}",
+      "params": {
+        "storefront": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Storefront: an ISO 3166 alpha-2 country code, lower case (an id from the storefronts list).",
+          "example": "us"
+        },
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Catalog artist ID."
+        },
+        "l": {
+          "in": "query",
+          "type": "string",
+          "description": "Language tag for the response; default the storefront's defaultLanguageTag."
+        },
+        "views": {
+          "in": "query",
+          "type": "string",
+          "description": "Views to add, comma-separated, e.g. top-songs, latest-release, full-albums, singles, similar-artists, featured-playlists."
+        }
+      },
+      "job": "music.artist.get",
+      "docs_url": "https://developer.apple.com/documentation/applemusicapi/get-a-catalog-artist",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/applemusicapi/get-a-catalog-artist"
+      }
+    },
+    {
+      "id": "apple-music.playlists.get",
+      "name": "Get a playlist",
+      "summary": "One catalog playlist (editorial or curator) with its tracks.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/catalog/{storefront}/playlists/{id}",
+      "params": {
+        "storefront": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Storefront: an ISO 3166 alpha-2 country code, lower case (an id from the storefronts list).",
+          "example": "us"
+        },
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Catalog playlist ID, e.g. pl.xxxx."
+        },
+        "l": {
+          "in": "query",
+          "type": "string",
+          "description": "Language tag for the response; default the storefront's defaultLanguageTag."
+        },
+        "views": {
+          "in": "query",
+          "type": "string",
+          "description": "Views to add, comma-separated: featured-artists, more-by-curator."
+        }
+      },
+      "job": "music.release.get",
+      "docs_url": "https://developer.apple.com/documentation/applemusicapi/get-a-catalog-playlist",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/applemusicapi/get-a-catalog-playlist"
+      }
+    },
+    {
+      "id": "apple-music.charts",
+      "name": "Get charts",
+      "summary": "Top charts of songs, albums, music videos or playlists in a storefront, optionally by genre.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/catalog/{storefront}/charts",
+      "params": {
+        "storefront": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Storefront: an ISO 3166 alpha-2 country code, lower case (an id from the storefronts list).",
+          "example": "us"
+        },
+        "types": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Chart types, comma-separated: albums, music-videos, playlists, songs.",
+          "example": "songs"
+        },
+        "chart": {
+          "in": "query",
+          "type": "string",
+          "description": "Which chart; omit to get every chart.",
+          "enum": [
+            "most-played"
+          ]
+        },
+        "genre": {
+          "in": "query",
+          "type": "string",
+          "description": "Genre ID to chart within (from the genres list)."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per chart, max 200; default 20."
+        },
+        "offset": {
+          "in": "query",
+          "type": "string",
+          "description": "Offset of the next page, from the chart's next link."
+        },
+        "with": {
+          "in": "query",
+          "type": "string",
+          "description": "Non-standard chart sets, comma-separated: cityCharts, dailyGlobalTopCharts."
+        },
+        "l": {
+          "in": "query",
+          "type": "string",
+          "description": "Language tag for the response; default the storefront's defaultLanguageTag."
+        }
+      },
+      "notes": [
+        "Results come under results.<type>, one Chart object per chart, its data ordered by popularity."
+      ],
+      "job": "products.bestsellers",
+      "docs_url": "https://developer.apple.com/documentation/applemusicapi/charts",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/applemusicapi/charts"
+      }
+    },
+    {
+      "id": "apple-music.genres.list",
+      "name": "List chart genres",
+      "summary": "The genres a storefront's top charts can be filtered by.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/catalog/{storefront}/genres",
+      "params": {
+        "storefront": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Storefront: an ISO 3166 alpha-2 country code, lower case (an id from the storefronts list).",
+          "example": "us"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page."
+        },
+        "offset": {
+          "in": "query",
+          "type": "string",
+          "description": "Offset of the next page."
+        },
+        "l": {
+          "in": "query",
+          "type": "string",
+          "description": "Language tag for the response; default the storefront's defaultLanguageTag."
+        }
+      },
+      "job": "reference.categories",
+      "docs_url": "https://developer.apple.com/documentation/applemusicapi/get-all-genres",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/applemusicapi/get-all-genres"
+      }
+    },
+    {
+      "id": "apple-music.storefronts.list",
+      "name": "List storefronts",
+      "summary": "Every Apple Music storefront (country) with its default and supported languages.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/storefronts",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page."
+        },
+        "offset": {
+          "in": "query",
+          "type": "string",
+          "description": "Offset of the next page, from the next link."
+        },
+        "l": {
+          "in": "query",
+          "type": "string",
+          "description": "Language tag for the response; default the storefront's defaultLanguageTag."
+        }
+      },
+      "job": "reference.geo",
+      "docs_url": "https://developer.apple.com/documentation/applemusicapi/get-all-storefronts",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/applemusicapi/get-all-storefronts"
+      }
+    }
+  ]
+}

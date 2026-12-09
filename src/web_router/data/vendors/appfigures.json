@@ -1,0 +1,551 @@
+{
+  "vendor": "appfigures",
+  "name": "Appfigures",
+  "category": "analytics",
+  "summary": "App store intelligence: app metadata and search, rank history and top charts, reviews and ratings, and your own apps' sales and usage reports.",
+  "docs_url": "https://docs.appfigures.com/",
+  "pricing_url": "https://docs.appfigures.com/guides/public-data-access/",
+  "base_url": "https://api.appfigures.com/v2",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "APPFIGURES_API_KEY"
+        ],
+        "description": "a Personal Access Token, created on an API client at appfigures.com/developers/keys; it inherits that client's scopes"
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Authorization",
+        "value": "Bearer {api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Data on apps your account does not own (search, ranks, reviews, ratings, top charts) needs the Public Data API add-on, billed in prepaid credits: at least two per request, and meta=true adds five.",
+    "Sales and usage reports cover only apps in your account and need the private:read scope; public data needs public:read. A token's scopes are fixed when its API client is created.",
+    "Daily request limit: 100 on free and trial plans, 1,000 otherwise, reset at 00:00 UTC; going over returns HTTP 420. Responses carry X-Request-Usage and X-Request-Limit.",
+    "Dates are yyyy-mm-dd or offsets from today (-30, -2w, -1m).",
+    "List separators differ by route: product IDs are comma-separated, but countries are semicolon-separated in ranks and sales and comma-separated in reviews, ratings and usage.",
+    "Apps outside the public data set may return empty on the first request while Appfigures fetches them; retry within the hour."
+  ],
+  "sources": [
+    "https://docs.appfigures.com/",
+    "https://docs.appfigures.com/basics/",
+    "https://docs.appfigures.com/rate-limits/",
+    "https://docs.appfigures.com/guides/authentication/personal-access-tokens/",
+    "https://docs.appfigures.com/guides/public-data-access/",
+    "https://docs.appfigures.com/reference/products/",
+    "https://docs.appfigures.com/reference/ranks/",
+    "https://docs.appfigures.com/reference/reviews/",
+    "https://docs.appfigures.com/reference/reports-ratings/",
+    "https://docs.appfigures.com/reference/sales/",
+    "https://docs.appfigures.com/reference/usage/",
+    "https://docs.appfigures.com/reference/data/",
+    "https://docs.appfigures.com/reference/api-usage/"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "appfigures.products.search",
+      "name": "Search apps",
+      "summary": "Apps and developers matching a name across the app stores.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/products/search/{term}",
+      "params": {
+        "term": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "App or developer name; prefix @name= or @developer= to search one field.",
+          "example": "fob finder"
+        },
+        "storefronts": {
+          "in": "query",
+          "type": "string",
+          "description": "Stores to search, semicolon-separated (apple, apple:mac, google_play, amazon_appstore...)."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page of results; default 1."
+        },
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page; default 25."
+        },
+        "meta": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true adds store metadata and categories, for five extra credits."
+        }
+      },
+      "notes": [
+        "Needs the Public Data API add-on and the public:read scope; costs prepaid credits."
+      ],
+      "job": "apps.search",
+      "docs_url": "https://docs.appfigures.com/reference/products",
+      "verified": {
+        "docs": "https://docs.appfigures.com/reference/products"
+      }
+    },
+    {
+      "id": "appfigures.products.by_store_id",
+      "name": "Get an app by store ID",
+      "summary": "An app's metadata by its ID in the store: Apple ID, Google Play package name or Amazon ASIN.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/products/{store}/{id_in_store}",
+      "params": {
+        "store": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Store, e.g. apple, google_play, amazon_appstore (full list at /data/stores).",
+          "example": "apple"
+        },
+        "id_in_store": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The app's ID in that store.",
+          "example": "335060889"
+        }
+      },
+      "notes": [
+        "An app Appfigures has not seen is looked up in the store live, waiting up to 90 seconds; past that you get a 202 with a URL to check later."
+      ],
+      "job": "apps.product",
+      "docs_url": "https://docs.appfigures.com/reference/products",
+      "verified": {
+        "docs": "https://docs.appfigures.com/reference/products"
+      }
+    },
+    {
+      "id": "appfigures.ranks.report",
+      "name": "Get app ranks",
+      "summary": "Rank history of apps in every category they chart in, hourly or daily, per country.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ranks/{product_ids}/{granularity}/{start_date}/{end_date}",
+      "params": {
+        "product_ids": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Appfigures product IDs, comma-separated."
+        },
+        "granularity": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Data granularity.",
+          "enum": [
+            "hourly",
+            "daily"
+          ]
+        },
+        "start_date": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "First day, yyyy-MM-dd."
+        },
+        "end_date": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Last day, yyyy-MM-dd."
+        },
+        "countries": {
+          "in": "query",
+          "type": "string",
+          "description": "Country ISO codes, semicolon-separated; default US."
+        },
+        "filter": {
+          "in": "query",
+          "type": "integer",
+          "description": "Only ranks better than this, 1-1000; default 400."
+        },
+        "tz": {
+          "in": "query",
+          "type": "string",
+          "description": "Time zone: user, utc or est; default est."
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Output format, json or csv; default json."
+        }
+      },
+      "notes": [
+        "Needs the Public Data API add-on for apps your account does not own (on a free account, for every app); add-on requests cost prepaid credits, at least two each.",
+        "Each series holds positions and deltas aligned with the top-level dates array; a delta is always from the prior hour."
+      ],
+      "job": "apps.stats",
+      "docs_url": "https://docs.appfigures.com/reference/ranks",
+      "verified": {
+        "docs": "https://docs.appfigures.com/reference/ranks"
+      }
+    },
+    {
+      "id": "appfigures.ranks.snapshot",
+      "name": "Get a top chart",
+      "summary": "The full top chart (free, paid or top grossing) of one category and country.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ranks/snapshots/{time}/{country}/{category}/{subcategory}",
+      "params": {
+        "time": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "'current', or an hour within the last 24 hours as yyyy-mm-ddTHH.",
+          "example": "current"
+        },
+        "country": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Country ISO code.",
+          "example": "us"
+        },
+        "category": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Category ID from /data/categories."
+        },
+        "subcategory": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Chart.",
+          "enum": [
+            "free",
+            "paid",
+            "topgrossing"
+          ]
+        },
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "Entries to return, 1-1000; default 400."
+        },
+        "start": {
+          "in": "query",
+          "type": "integer",
+          "description": "Index to start from, for paging with count."
+        }
+      },
+      "notes": [
+        "Needs the Public Data API add-on; costs prepaid credits.",
+        "Times older than 24 hours return 404."
+      ],
+      "job": "products.bestsellers",
+      "docs_url": "https://docs.appfigures.com/reference/ranks",
+      "verified": {
+        "docs": "https://docs.appfigures.com/reference/ranks"
+      }
+    },
+    {
+      "id": "appfigures.reviews.list",
+      "name": "Get reviews",
+      "summary": "App reviews from every supported store, filtered by app, country, version, stars, author or text, optionally translated.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/reviews",
+      "params": {
+        "products": {
+          "in": "query",
+          "type": "string",
+          "description": "Product IDs, comma-separated; default all products in the account."
+        },
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Only reviews containing this text."
+        },
+        "countries": {
+          "in": "query",
+          "type": "string",
+          "description": "Country ISO codes, comma-separated; default all."
+        },
+        "stars": {
+          "in": "query",
+          "type": "string",
+          "description": "Star counts, comma-separated (1,5)."
+        },
+        "versions": {
+          "in": "query",
+          "type": "string",
+          "description": "App versions, comma-separated."
+        },
+        "author": {
+          "in": "query",
+          "type": "string",
+          "description": "Author name."
+        },
+        "lang": {
+          "in": "query",
+          "type": "string",
+          "description": "Language to translate reviews into (from /data/languages); default none."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "country, stars or date; prefix - to reverse. Default -date."
+        },
+        "start": {
+          "in": "query",
+          "type": "string",
+          "description": "Only reviews on or after this date, yyyy-mm-dd."
+        },
+        "end": {
+          "in": "query",
+          "type": "string",
+          "description": "Only reviews on or before this date, yyyy-mm-dd."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page, max 500; default 1."
+        },
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "Reviews per page, 1-500; default 25."
+        }
+      },
+      "notes": [
+        "Needs the Public Data API add-on for apps your account does not own (on a free account, for every app); add-on requests cost prepaid credits, at least two each.",
+        "Google Play reviews carry no country: iso is ZZ."
+      ],
+      "job": "apps.reviews",
+      "docs_url": "https://docs.appfigures.com/reference/reviews",
+      "verified": {
+        "docs": "https://docs.appfigures.com/reference/reviews"
+      }
+    },
+    {
+      "id": "appfigures.reports.ratings",
+      "name": "Get ratings report",
+      "summary": "Star breakdown, averages and new ratings of apps over a period, optionally grouped by product, country and date.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/reports/ratings",
+      "params": {
+        "start_date": {
+          "in": "query",
+          "type": "string",
+          "description": "First day, yyyy-MM-dd or an offset such as -30; inclusive."
+        },
+        "end_date": {
+          "in": "query",
+          "type": "string",
+          "description": "Last day, yyyy-MM-dd or an offset; inclusive."
+        },
+        "group_by": {
+          "in": "query",
+          "type": "string",
+          "description": "Pivots, comma-separated: product, country, date."
+        },
+        "products": {
+          "in": "query",
+          "type": "string",
+          "description": "Product IDs, comma-separated; default all active products in the account."
+        },
+        "countries": {
+          "in": "query",
+          "type": "string",
+          "description": "Country ISO codes, comma-separated; default all."
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Output format, json or csv; default json."
+        }
+      },
+      "notes": [
+        "Needs the Public Data API add-on for apps your account does not own (on a free account, for every app); add-on requests cost prepaid credits, at least two each.",
+        "Google Play no longer shows star counts: breakdown and the star fields are null for its apps, and total is null when you filter by country.",
+        "Grouped by date with no dates given, the report covers the past 30 days."
+      ],
+      "job": "apps.stats",
+      "docs_url": "https://docs.appfigures.com/reference/reports-ratings",
+      "verified": {
+        "docs": "https://docs.appfigures.com/reference/reports-ratings"
+      }
+    },
+    {
+      "id": "appfigures.reports.sales",
+      "name": "Get sales report",
+      "summary": "Downloads, updates, revenue (net and gross, in your currency) and returns of your own apps, grouped by product, country, date, store or device.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/reports/sales",
+      "params": {
+        "start_date": {
+          "in": "query",
+          "type": "string",
+          "description": "First day, yyyy-MM-dd or an offset such as -30; inclusive."
+        },
+        "end_date": {
+          "in": "query",
+          "type": "string",
+          "description": "Last day, yyyy-MM-dd or an offset; inclusive."
+        },
+        "group_by": {
+          "in": "query",
+          "type": "string",
+          "description": "Pivots, comma-separated: products, countries, dates, stores, device (state with dataset=financial)."
+        },
+        "granularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Date grouping; default daily.",
+          "enum": [
+            "daily",
+            "weekly",
+            "monthly",
+            "yearly"
+          ]
+        },
+        "products": {
+          "in": "query",
+          "type": "string",
+          "description": "Product IDs, comma-separated; default all active products."
+        },
+        "countries": {
+          "in": "query",
+          "type": "string",
+          "description": "Country ISO codes, semicolon-separated; default all."
+        },
+        "dataset": {
+          "in": "query",
+          "type": "string",
+          "description": "financial for Apple and Google Play financial reports (needs granularity=monthly).",
+          "enum": [
+            "none",
+            "financial"
+          ]
+        },
+        "devices": {
+          "in": "query",
+          "type": "string",
+          "description": "Devices, comma-separated: handheld, tablet, desktop, tv."
+        },
+        "include_inapps": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true to add the in-app purchases of the products given."
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Output format, json or csv; default json."
+        }
+      },
+      "notes": [
+        "Your own apps only (private:read scope).",
+        "Daily requests cover at most 30 days and weekly at most 365."
+      ],
+      "job": "analytics.report",
+      "docs_url": "https://docs.appfigures.com/reference/sales",
+      "verified": {
+        "docs": "https://docs.appfigures.com/reference/sales"
+      }
+    },
+    {
+      "id": "appfigures.reports.usage",
+      "name": "Get usage report",
+      "summary": "App usage metrics (sessions, active users, crashes, store views...) from Apple, Flurry, Google Analytics and Firebase.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/reports/usage",
+      "params": {
+        "start_date": {
+          "in": "query",
+          "type": "string",
+          "description": "First day, yyyy-MM-dd or an offset such as -30; inclusive."
+        },
+        "end_date": {
+          "in": "query",
+          "type": "string",
+          "description": "Last day, yyyy-MM-dd or an offset; inclusive."
+        },
+        "group_by": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Pivots, comma-separated: network, product, country, date. Must include network.",
+          "example": "network"
+        },
+        "networks": {
+          "in": "query",
+          "type": "string",
+          "description": "Analytics networks to report, e.g. google_analytics."
+        },
+        "products": {
+          "in": "query",
+          "type": "string",
+          "description": "Product IDs, comma-separated; default all active products."
+        },
+        "countries": {
+          "in": "query",
+          "type": "string",
+          "description": "Country ISO codes, comma-separated; default all."
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Output format, json or csv; default json."
+        }
+      },
+      "notes": [
+        "Your own apps only (private:read scope).",
+        "Leaving network out of group_by returns 400. Each network reports a different set of metrics."
+      ],
+      "job": "analytics.report",
+      "docs_url": "https://docs.appfigures.com/reference/usage",
+      "verified": {
+        "docs": "https://docs.appfigures.com/reference/usage"
+      }
+    },
+    {
+      "id": "appfigures.data.categories",
+      "name": "List store categories",
+      "summary": "Every app store category with its ID, for rank snapshots and filters.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/categories",
+      "params": {},
+      "notes": [
+        "Needs no scope."
+      ],
+      "job": "reference.categories",
+      "docs_url": "https://docs.appfigures.com/reference/data",
+      "verified": {
+        "docs": "https://docs.appfigures.com/reference/data"
+      }
+    },
+    {
+      "id": "appfigures.usage",
+      "name": "Get API usage",
+      "summary": "API requests and partner credits used over the last 30 days, and what remains.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/usage",
+      "params": {},
+      "job": "account.usage",
+      "docs_url": "https://docs.appfigures.com/reference/api-usage",
+      "verified": {
+        "docs": "https://docs.appfigures.com/reference/api-usage"
+      }
+    }
+  ]
+}
