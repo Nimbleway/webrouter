@@ -1,0 +1,161 @@
+{
+  "vendor": "gloria",
+  "name": "Gloria",
+  "category": "finance",
+  "summary": "Curated real-time crypto, AI and macro news from Gloria (itsgloria.ai): headlines with sentiment, context, sources and mentioned tokens, plus narratives, category recaps and articles.",
+  "docs_url": "https://gloriaai.gitbook.io/gloria/docs/gloria-data-platform/api-integration",
+  "base_url": "https://{host}",
+  "settings": {
+    "host": {"env": ["GLORIA_HOST"], "default": "ai-hub.cryptobriefing.com", "choices": ["ai-hub.cryptobriefing.com", "ai.gloriaterminal.com"], "description": "The REST host: ai-hub.cryptobriefing.com per the API Integration guide, ai.gloriaterminal.com per Gloria's OpenAPI spec."}
+  },
+  "auth": {
+    "credentials": {
+      "api_key": {"env": ["GLORIA_API_KEY"], "description": "a Gloria API token (itsgloria.ai/api-keys-new), scoped to the feed categories chosen when it was made; sent as a Bearer token"}
+    },
+    "inject": [
+      {"in": "header", "name": "Authorization", "value": "Bearer {api_key}"}
+    ]
+  },
+  "notes": [
+    "A token reads only the feed categories picked when it was created: asking for another category returns 403. 404 means no data for the parameters.",
+    "This catalog uses an account API token; Gloria's pay-per-request x402 endpoints (402 Payment Required) and wallet sign-in are not used.",
+    "Lists page with page (from 1) and limit. News items are processed from posts on X (author, tweet_url) and enriched with context and source URLs; recaps, ticker summaries and articles are written by Gloria's AI."
+  ],
+  "sources": [
+    "https://gloriaai.gitbook.io/gloria/docs/gloria-data-platform/api-integration",
+    "https://gloriaai.gitbook.io/gloria/docs/gloria-data-platform/overview",
+    "https://gloriaai.gitbook.io/gloria/docs/gloria-data-platform/categories",
+    "https://itsgloria.ai/openapi.json"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "gloria.news.list",
+      "name": "List curated crypto news",
+      "summary": "News items with headline, sentiment, context, sources, mentioned tokens and narrative id, filtered by category, date and keyword.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/news",
+      "params": {
+        "feed_categories": {"in": "query", "type": "string", "description": "Comma-separated feed category codes; omit for all categories your token allows. token_listings returns exchange listings only.", "example": "crypto,ai_agents"},
+        "from_date": {"in": "query", "type": "string", "description": "Start date, YYYY-MM-DD.", "example": "2025-05-10"},
+        "to_date": {"in": "query", "type": "string", "description": "End date, YYYY-MM-DD.", "example": "2025-05-15"},
+        "keyword": {"in": "query", "type": "string", "description": "Text filter on headlines."},
+        "page": {"in": "query", "type": "integer", "description": "Page number, from 1. Default 1."},
+        "limit": {"in": "query", "type": "integer", "description": "Items per page. Default 20."}
+      },
+      "notes": ["timestamp is Unix seconds; sentiment is bullish, bearish or neutral with sentiment_value from 0 to 1."],
+      "job": "news.list",
+      "docs_url": "https://gloriaai.gitbook.io/gloria/docs/gloria-data-platform/api-integration",
+      "verified": {"docs": "https://gloriaai.gitbook.io/gloria/docs/gloria-data-platform/api-integration"}
+    },
+    {
+      "id": "gloria.news.get",
+      "name": "Get a news item",
+      "summary": "One news item by id, with the same fields as the list.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/news/{id}",
+      "params": {
+        "id": {"in": "path", "type": "string", "required": true, "description": "News item id, from gloria.news.list.", "example": "3eb6c79c-6295-48e5-95ab-710b7ed66812"}
+      },
+      "docs_url": "https://gloriaai.gitbook.io/gloria/docs/gloria-data-platform/api-integration",
+      "verified": {"docs": "https://gloriaai.gitbook.io/gloria/docs/gloria-data-platform/api-integration"}
+    },
+    {
+      "id": "gloria.news.ticker_summary",
+      "name": "Get a token's 24-hour news summary",
+      "summary": "A written summary of the last 24 hours of news about one token or project.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/news-ticker-summary",
+      "params": {
+        "ticker": {"in": "query", "type": "string", "description": "Token symbol or project name.", "required": true, "example": "SOL"}
+      },
+      "notes": ["The summary is written by Gloria's AI from its news items; it comes back as one summary string, without sources."],
+      "docs_url": "https://gloriaai.gitbook.io/gloria/docs/gloria-data-platform/api-integration",
+      "verified": {"docs": "https://gloriaai.gitbook.io/gloria/docs/gloria-data-platform/api-integration"}
+    },
+    {
+      "id": "gloria.recaps.get",
+      "name": "Get a category recap",
+      "summary": "A written recap of the most significant news in one feed category over a time window.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/recaps",
+      "params": {
+        "feed_category": {"in": "query", "type": "string", "description": "Feed category code, e.g. crypto or macro.", "required": true, "example": "crypto"},
+        "timeframe": {"in": "query", "type": "string", "description": "Window: 12h for ai, ai_agents, crypto, defi, machine_learning, macro, tech and virtuals; 24h for the other categories.", "required": true, "example": "12h", "enum": ["12h", "24h"]}
+      },
+      "notes": ["Each category has one timeframe (gloria.feed_categories.list gives it as recap_timeframe); token_listings has none."],
+      "docs_url": "https://gloriaai.gitbook.io/gloria/docs/gloria-data-platform/api-integration",
+      "verified": {"docs": "https://gloriaai.gitbook.io/gloria/docs/gloria-data-platform/api-integration"}
+    },
+    {
+      "id": "gloria.narratives.list",
+      "name": "List active narratives",
+      "summary": "Active story arcs, each with a headline tag, a summary and the news items it groups.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/narratives",
+      "params": {},
+      "docs_url": "https://gloriaai.gitbook.io/gloria/docs/gloria-data-platform/api-integration",
+      "verified": {"docs": "https://gloriaai.gitbook.io/gloria/docs/gloria-data-platform/api-integration"}
+    },
+    {
+      "id": "gloria.narratives.get",
+      "name": "Get a narrative",
+      "summary": "One story arc by id, with its news items.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/narratives/{id}",
+      "params": {
+        "id": {"in": "path", "type": "string", "required": true, "description": "Narrative id (narrative_id on a news item).", "example": "32a92ee7-0dc1-47b6-a095-d27e830bdd5d"}
+      },
+      "docs_url": "https://gloriaai.gitbook.io/gloria/docs/gloria-data-platform/api-integration",
+      "verified": {"docs": "https://gloriaai.gitbook.io/gloria/docs/gloria-data-platform/api-integration"}
+    },
+    {
+      "id": "gloria.articles.list",
+      "name": "List long-form articles",
+      "summary": "Gloria's AI-written long-form articles, filtered by category, type or text.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/articles",
+      "params": {
+        "limit": {"in": "query", "type": "integer", "description": "Results per page, 1-100. Default 20."},
+        "page": {"in": "query", "type": "integer", "description": "Page number. Default 1."},
+        "category": {"in": "query", "type": "string", "description": "Filter by category."},
+        "search": {"in": "query", "type": "string", "description": "Search in headline and content."},
+        "type": {"in": "query", "type": "string", "description": "Filter by article type."}
+      },
+      "docs_url": "https://gloriaai.gitbook.io/gloria/docs/gloria-data-platform/api-integration",
+      "verified": {"docs": "https://gloriaai.gitbook.io/gloria/docs/gloria-data-platform/api-integration"}
+    },
+    {
+      "id": "gloria.articles.get",
+      "name": "Get an article",
+      "summary": "One long-form article by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/articles/{article_id}",
+      "params": {
+        "article_id": {"in": "path", "type": "string", "required": true, "description": "Article id, from gloria.articles.list."}
+      },
+      "docs_url": "https://gloriaai.gitbook.io/gloria/docs/gloria-data-platform/api-integration",
+      "verified": {"docs": "https://gloriaai.gitbook.io/gloria/docs/gloria-data-platform/api-integration"}
+    },
+    {
+      "id": "gloria.feed_categories.list",
+      "name": "List feed categories",
+      "summary": "Every feed category code with its name and recap timeframe.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/available-feed-categories",
+      "params": {},
+      "notes": ["Needs no token."],
+      "docs_url": "https://gloriaai.gitbook.io/gloria/docs/gloria-data-platform/api-integration",
+      "verified": {"docs": "https://gloriaai.gitbook.io/gloria/docs/gloria-data-platform/api-integration"}
+    }
+  ]
+}
