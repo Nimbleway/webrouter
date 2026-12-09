@@ -49,4 +49,5 @@ def test_the_cursor_rule_has_a_description() -> None:
     text = CURSOR_RULE.read_text(encoding="utf-8")
     front = re.match(r"---\n(.*?)\n---\n", text, re.DOTALL)
     assert front, "rules/web-router.mdc must start with a --- frontmatter block"
-    assert re.search(r"^description: *\S", front.group(1), re.MULTILINE), "its frontmatter needs a description"
+    line = re.search(r"^description:(.*)$", front.group(1), re.MULTILINE)
+    assert line and line.group(1).strip().strip("\"'").strip(), "its frontmatter needs a non-empty description"
