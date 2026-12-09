@@ -45,6 +45,7 @@ def context_http() -> Iterator[str]:
                 assert payload.get("highlightsOptions") == ({"enabled": True} if query.endswith("rich") else None)
             else:
                 assert self.headers["Authorization"] == f"Bearer {KEY}"
+                assert payload.get("highlightsOptions") == {"enabled": True}
             status = int(query.removeprefix("status-")) if query.startswith("status-") else 200
             if query == "slow":
                 time.sleep(1)
@@ -268,3 +269,52 @@ def test_keyless_opt_in_never_retries_a_failed_key_anonymously(context_http: str
         router.search("status-401")
     _assert_safe(caught.value)
     assert caught.value.status_code == 401
+
+
+def test_custom_authorization_keeps_highlights(context_http: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("CONTEXT_DEV_API_KEY", raising=False)
+    with WebRouter(
+        provider="context",
+        provider_config={
+            "context": {
+                "allow_keyless": True,
+                "base_url": context_http,
+                "headers": {"Authorization": f"Bearer {KEY}"},
+            }
+        },
+    ) as router:
+        response = router.search("keyed")
+    assert response.results[0].content == "Relevant passage"
+    assert response.cost_source != "keyless"
+
+
+def test_cached_anonymous_cost_ignores_a_later_environment_key(
+    context_http: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("CONTEXT_DEV_API_KEY", raising=False)
+    with WebRouter(
+        provider="context", provider_config={"context": {"allow_keyless": True, "base_url": context_http}}
+    ) as router:
+        router.get_provider()
+        monkeypatch.setenv("CONTEXT_DEV_API_KEY", KEY)
+        response = router.search("keyless")
+    assert response.cost_usd == 0 and response.cost_source == "keyless"
+
+
+def test_keyless_redirects_are_refused_with_custom_headers(context_http: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("CONTEXT_DEV_API_KEY", raising=False)
+    with (
+        WebRouter(
+            provider="context",
+            provider_config={
+                "context": {
+                    "allow_keyless": True,
+                    "base_url": context_http,
+                    "headers": {"X-API-Key": KEY},
+                    "follow_redirects": True,
+                }
+            },
+        ) as router,
+        pytest.raises(ConfigurationError),
+    ):
+        router.search("keyless")
