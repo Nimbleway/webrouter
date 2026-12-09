@@ -46,7 +46,10 @@
     "https://developers.mercadolibre.com.ar/en_us/trends",
     "https://developers.mercadolibre.com.ar/en_us/categories-attributes",
     "https://developers.mercadolibre.com.ar/en_us/usuarios-y-aplicaciones",
-    "https://developers.mercadolibre.com.ar/en_us/locations-and-currencies"
+    "https://developers.mercadolibre.com.ar/en_us/locations-and-currencies",
+    "https://developers.mercadolibre.com.ar/en_us/categories-and-listings",
+    "https://developers.mercadolibre.com.ar/en_us/attributes",
+    "https://developers.mercadolibre.com.ar/en_us/manage-questions-and-answers"
   ],
   "curated": "2026-12-09",
   "endpoints": [
@@ -498,6 +501,672 @@
         }
       },
       "job": "market.fx",
+      "docs_url": "https://developers.mercadolibre.com.ar/en_us/locations-and-currencies",
+      "verified": {
+        "docs": "https://developers.mercadolibre.com.ar/en_us/locations-and-currencies"
+      }
+    },
+    {
+      "id": "mercadolibre.sites.list",
+      "name": "List sites",
+      "summary": "Every country site Mercado Libre runs, with its ID and default currency.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/sites",
+      "params": {},
+      "job": "reference.geo",
+      "docs_url": "https://developers.mercadolibre.com.ar/en_us/categories-and-listings",
+      "verified": {
+        "docs": "https://developers.mercadolibre.com.ar/en_us/categories-and-listings"
+      }
+    },
+    {
+      "id": "mercadolibre.listing_exposures",
+      "name": "List listing exposures",
+      "summary": "The exposure levels a site's listing types get: home page, category page, search priority.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/sites/{site_id}/listing_exposures",
+      "params": {
+        "site_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Site ID: the country marketplace, e.g. MLA (Argentina), MLB (Brazil), MLM (Mexico).",
+          "example": "MLA"
+        }
+      },
+      "job": "reference.codes",
+      "docs_url": "https://developers.mercadolibre.com.ar/en_us/categories-and-listings",
+      "verified": {
+        "docs": "https://developers.mercadolibre.com.ar/en_us/categories-and-listings"
+      }
+    },
+    {
+      "id": "mercadolibre.listing_prices",
+      "name": "Get listing fees",
+      "summary": "The listing and sale fees for each listing type on a site at a given price.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/sites/{site_id}/listing_prices",
+      "params": {
+        "site_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Site ID: the country marketplace, e.g. MLA (Argentina), MLB (Brazil), MLM (Mexico).",
+          "example": "MLA"
+        },
+        "price": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Item price to quote the fees for, in the site's currency.",
+          "example": 1000
+        }
+      },
+      "notes": [
+        "sale_fee_amount is the fee Mercado Libre charges on a sale at that price."
+      ],
+      "docs_url": "https://developers.mercadolibre.com.ar/en_us/categories-and-listings",
+      "verified": {
+        "docs": "https://developers.mercadolibre.com.ar/en_us/categories-and-listings"
+      }
+    },
+    {
+      "id": "mercadolibre.categories.attributes",
+      "name": "Get category attributes",
+      "summary": "The attributes listings in a category use (brand, model...), with value types, allowed values and required tags.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/categories/{category_id}/attributes",
+      "params": {
+        "category_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Category ID.",
+          "example": "MLA1744"
+        }
+      },
+      "notes": [
+        "Attributes tagged required must be set to list in the category."
+      ],
+      "job": "reference.categories",
+      "docs_url": "https://developers.mercadolibre.com.ar/en_us/categories-and-listings",
+      "verified": {
+        "docs": "https://developers.mercadolibre.com.ar/en_us/attributes"
+      }
+    },
+    {
+      "id": "mercadolibre.categories.technical_specs",
+      "name": "Get category technical specs",
+      "summary": "The technical-specs form for a category: which attributes are mandatory and how they are grouped.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/categories/{category_id}/technical_specs/input",
+      "params": {
+        "category_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Category ID.",
+          "example": "MLA1002"
+        }
+      },
+      "notes": [
+        "Mandatory attributes carry the tag required."
+      ],
+      "job": "reference.categories",
+      "docs_url": "https://developers.mercadolibre.com.ar/en_us/attributes",
+      "verified": {
+        "docs": "https://developers.mercadolibre.com.ar/en_us/attributes"
+      }
+    },
+    {
+      "id": "mercadolibre.domains.technical_specs",
+      "name": "Get domain technical specs",
+      "summary": "Detailed technical information about a product domain (e.g. MLA-JACKETS_AND_COATS): its attributes and how they are grouped.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/domains/{domain_id}/technical_specs",
+      "params": {
+        "domain_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Domain ID, site prefix included.",
+          "example": "MLA-JACKETS_AND_COATS"
+        }
+      },
+      "job": "reference.categories",
+      "docs_url": "https://developers.mercadolibre.com.ar/en_us/categories-and-listings",
+      "verified": {
+        "docs": "https://developers.mercadolibre.com.ar/en_us/categories-and-listings"
+      }
+    },
+    {
+      "id": "mercadolibre.domains.top_values",
+      "name": "Get most used attribute values",
+      "summary": "The values sellers use most for one attribute of a domain (e.g. top car brands, or top models of one brand) by new listings in the last 90 days.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/catalog_domains/{domain_id}/attributes/{attribute_id}/top_values",
+      "params": {
+        "domain_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Domain ID, site prefix included.",
+          "example": "MLA-CELLPHONES"
+        },
+        "attribute_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Attribute ID.",
+          "example": "BRAND"
+        },
+        "known_attributes": {
+          "in": "body",
+          "type": "array",
+          "description": "Attribute values already known, each {id, value_id}, to narrow the answer (e.g. BRAND set to get its MODEL values).",
+          "example": [
+            {
+              "id": "BRAND",
+              "value_id": "60249"
+            }
+          ]
+        }
+      },
+      "notes": [
+        "A read over POST: the body only filters, nothing is saved.",
+        "The docs list it for Argentina, Brazil, Mexico and Uruguay in the CARS_AND_VANS domain on one page and show MLA-CELLPHONES on another; other domains may answer empty."
+      ],
+      "job": "reference.categories",
+      "docs_url": "https://developers.mercadolibre.com.ar/en_us/attributes",
+      "verified": {
+        "docs": "https://developers.mercadolibre.com.ar/en_us/categories-attributes"
+      }
+    },
+    {
+      "id": "mercadolibre.highlights.item",
+      "name": "Get an item's best-seller position",
+      "summary": "Where a listing ranks among a category's best sellers.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/highlights/{site_id}/item/{item_id}",
+      "params": {
+        "site_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Site ID: the country marketplace, e.g. MLA (Argentina), MLB (Brazil), MLM (Mexico).",
+          "example": "MLA"
+        },
+        "item_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Item ID, from the same site.",
+          "example": "MLB6868664726"
+        }
+      },
+      "job": "products.bestsellers",
+      "docs_url": "https://developers.mercadolibre.com.ar/en_us/best-sellers-in-mercado-libre",
+      "verified": {
+        "docs": "https://developers.mercadolibre.com.ar/en_us/best-sellers-in-mercado-libre"
+      }
+    },
+    {
+      "id": "mercadolibre.highlights.product",
+      "name": "Get a product's best-seller position",
+      "summary": "Where a catalog product ranks among best sellers, by category or by category and brand.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/highlights/{site_id}/product/{product_id}",
+      "params": {
+        "site_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Site ID: the country marketplace, e.g. MLA (Argentina), MLB (Brazil), MLM (Mexico).",
+          "example": "MLA"
+        },
+        "product_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Catalog product ID, from the same site.",
+          "example": "MLA55323897"
+        }
+      },
+      "notes": [
+        "dimension is category or attributes; for attributes the id reads {CATEGORY_ID}-{ATTRIBUTE}-{VALUE_ID}."
+      ],
+      "job": "products.bestsellers",
+      "docs_url": "https://developers.mercadolibre.com.ar/en_us/best-sellers-in-mercado-libre",
+      "verified": {
+        "docs": "https://developers.mercadolibre.com.ar/en_us/best-sellers-in-mercado-libre"
+      }
+    },
+    {
+      "id": "mercadolibre.questions.search",
+      "name": "Search questions",
+      "summary": "Buyer questions and seller answers on a listing, or all questions a seller received.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/questions/search",
+      "params": {
+        "item": {
+          "in": "query",
+          "type": "string",
+          "description": "Item ID whose questions to get.",
+          "example": "MLB1623490410"
+        },
+        "seller_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Seller whose received questions to get."
+        },
+        "from": {
+          "in": "query",
+          "type": "string",
+          "description": "Only questions from this user, with item."
+        },
+        "sort_fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort fields, comma-separated: item_id, seller_id, from_id, date_created."
+        },
+        "sort_types": {
+          "in": "query",
+          "type": "string",
+          "description": "Order for sort_fields.",
+          "enum": [
+            "ASC",
+            "DESC"
+          ]
+        },
+        "search_type": {
+          "in": "query",
+          "type": "string",
+          "description": "scan to page past 1,000 results with scroll_id.",
+          "enum": [
+            "scan"
+          ]
+        },
+        "scroll_id": {
+          "in": "query",
+          "type": "string",
+          "description": "scroll_id from the previous scan answer; it expires after 5 minutes."
+        },
+        "api_version": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format version; the docs use 4.",
+          "example": "4",
+          "enum": [
+            "4"
+          ]
+        }
+      },
+      "notes": [
+        "Give item or seller_id.",
+        "Banned questions and answers come back with empty text."
+      ],
+      "job": "products.reviews",
+      "docs_url": "https://developers.mercadolibre.com.ar/en_us/manage-questions-and-answers",
+      "verified": {
+        "docs": "https://developers.mercadolibre.com.ar/en_us/manage-questions-and-answers"
+      }
+    },
+    {
+      "id": "mercadolibre.questions.get",
+      "name": "Get a question",
+      "summary": "One question with its answer, status and dates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/questions/{question_id}",
+      "params": {
+        "question_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Question ID."
+        },
+        "api_version": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format version; the docs use 4.",
+          "example": "4",
+          "enum": [
+            "4"
+          ]
+        }
+      },
+      "job": "products.reviews",
+      "docs_url": "https://developers.mercadolibre.com.ar/en_us/manage-questions-and-answers",
+      "verified": {
+        "docs": "https://developers.mercadolibre.com.ar/en_us/manage-questions-and-answers"
+      }
+    },
+    {
+      "id": "mercadolibre.users.response_time",
+      "name": "Get seller response time",
+      "summary": "A seller's average time to answer questions, overall, on weekends and in and out of working hours.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/users/{user_id}/questions/response_time",
+      "params": {
+        "user_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Seller user ID."
+        }
+      },
+      "notes": [
+        "Times are in minutes and refresh once a day; a seller with no questions answers 404."
+      ],
+      "job": "company.enrich",
+      "docs_url": "https://developers.mercadolibre.com.ar/en_us/manage-questions-and-answers",
+      "verified": {
+        "docs": "https://developers.mercadolibre.com.ar/en_us/manage-questions-and-answers"
+      }
+    },
+    {
+      "id": "mercadolibre.users.brands",
+      "name": "Get a seller's brands",
+      "summary": "The brands (official stores) attached to a user, each with its official_store_id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/users/{user_id}/brands",
+      "params": {
+        "user_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "User ID."
+        }
+      },
+      "job": "company.enrich",
+      "docs_url": "https://developers.mercadolibre.com.ar/en_us/usuarios-y-aplicaciones",
+      "verified": {
+        "docs": "https://developers.mercadolibre.com.ar/en_us/usuarios-y-aplicaciones"
+      }
+    },
+    {
+      "id": "mercadolibre.users.me",
+      "name": "Get the authenticated user",
+      "summary": "The account the access token belongs to.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/users/me",
+      "params": {},
+      "job": "account.validate",
+      "docs_url": "https://developers.mercadolibre.com.ar/en_us/usuarios-y-aplicaciones",
+      "verified": {
+        "docs": "https://developers.mercadolibre.com.ar/en_us/usuarios-y-aplicaciones"
+      }
+    },
+    {
+      "id": "mercadolibre.users.items",
+      "name": "List your seller items",
+      "summary": "The listings of the seller account the token belongs to, filtered by status, SKU or listing type.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/users/{user_id}/items/search",
+      "params": {
+        "user_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Your own seller user ID (from users.me)."
+        },
+        "status": {
+          "in": "query",
+          "type": "string",
+          "description": "Listing status, e.g. active."
+        },
+        "sku": {
+          "in": "query",
+          "type": "string",
+          "description": "SKU held in the item's seller_custom_field."
+        },
+        "seller_sku": {
+          "in": "query",
+          "type": "string",
+          "description": "SKU held in the item's SELLER_SKU attribute."
+        },
+        "missing_product_identifiers": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true for items without a product identifier (GTIN...), false for items with one."
+        },
+        "listing_type_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter from available_filters, e.g. gold_pro."
+        },
+        "orders": {
+          "in": "query",
+          "type": "string",
+          "description": "Order ID from available_orders, e.g. start_time_desc; default stop_time_asc."
+        },
+        "include_filters": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true to return the filters and available_filters blocks."
+        },
+        "search_type": {
+          "in": "query",
+          "type": "string",
+          "description": "scan to page past 1,000 results with scroll_id.",
+          "enum": [
+            "scan"
+          ]
+        },
+        "scroll_id": {
+          "in": "query",
+          "type": "string",
+          "description": "scroll_id from the previous scan answer; it expires after 5 minutes."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page; default 50, max 100."
+        }
+      },
+      "notes": [
+        "A private resource: it lists the token owner's own listings.",
+        "The answer is item IDs; read the items with items.get."
+      ],
+      "job": "products.search",
+      "docs_url": "https://developers.mercadolibre.com.ar/en_us/items-and-searches",
+      "verified": {
+        "docs": "https://developers.mercadolibre.com.ar/en_us/items-and-searches"
+      }
+    },
+    {
+      "id": "mercadolibre.locations.countries",
+      "name": "List countries",
+      "summary": "The countries Mercado Libre's classified locations cover.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/classified_locations/countries",
+      "params": {},
+      "job": "reference.geo",
+      "docs_url": "https://developers.mercadolibre.com.ar/en_us/locations-and-currencies",
+      "verified": {
+        "docs": "https://developers.mercadolibre.com.ar/en_us/locations-and-currencies"
+      }
+    },
+    {
+      "id": "mercadolibre.locations.country",
+      "name": "Get a country",
+      "summary": "One country with its states, currency and locale.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/classified_locations/countries/{country_id}",
+      "params": {
+        "country_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Country ID, two letters.",
+          "example": "UY"
+        }
+      },
+      "job": "reference.geo",
+      "docs_url": "https://developers.mercadolibre.com.ar/en_us/locations-and-currencies",
+      "verified": {
+        "docs": "https://developers.mercadolibre.com.ar/en_us/locations-and-currencies"
+      }
+    },
+    {
+      "id": "mercadolibre.locations.state",
+      "name": "Get a state",
+      "summary": "One state with its cities.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/classified_locations/states/{state_id}",
+      "params": {
+        "state_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "State ID.",
+          "example": "UY-RO"
+        }
+      },
+      "job": "reference.geo",
+      "docs_url": "https://developers.mercadolibre.com.ar/en_us/locations-and-currencies",
+      "verified": {
+        "docs": "https://developers.mercadolibre.com.ar/en_us/locations-and-currencies"
+      }
+    },
+    {
+      "id": "mercadolibre.locations.city",
+      "name": "Get a city",
+      "summary": "One city with its state and country.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/classified_locations/cities/{city_id}",
+      "params": {
+        "city_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "City ID.",
+          "example": "TUxVQ0NBQjY1MmQ1"
+        }
+      },
+      "job": "reference.geo",
+      "docs_url": "https://developers.mercadolibre.com.ar/en_us/locations-and-currencies",
+      "verified": {
+        "docs": "https://developers.mercadolibre.com.ar/en_us/locations-and-currencies"
+      }
+    },
+    {
+      "id": "mercadolibre.zip_codes.get",
+      "name": "Look up a zip code",
+      "summary": "The city, state and country of a zip code.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/countries/{country_id}/zip_codes/{zip_code}",
+      "params": {
+        "country_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Country ID, two letters.",
+          "example": "AR"
+        },
+        "zip_code": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Zip code.",
+          "example": "5000"
+        }
+      },
+      "job": "geo.geocode",
+      "docs_url": "https://developers.mercadolibre.com.ar/en_us/locations-and-currencies",
+      "verified": {
+        "docs": "https://developers.mercadolibre.com.ar/en_us/locations-and-currencies"
+      }
+    },
+    {
+      "id": "mercadolibre.zip_codes.between",
+      "name": "List zip codes in a range",
+      "summary": "Every zip code of a country between two values, with its location.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/country/{country_id}/zip_codes/search_between",
+      "params": {
+        "country_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Country ID, two letters.",
+          "example": "AR"
+        },
+        "zip_code_from": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "First zip code of the range.",
+          "example": "5000"
+        },
+        "zip_code_to": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Last zip code of the range.",
+          "example": "5100"
+        }
+      },
+      "notes": [
+        "The path starts with /country, singular, unlike the single zip code lookup."
+      ],
+      "job": "geo.geocode",
+      "docs_url": "https://developers.mercadolibre.com.ar/en_us/locations-and-currencies",
+      "verified": {
+        "docs": "https://developers.mercadolibre.com.ar/en_us/locations-and-currencies"
+      }
+    },
+    {
+      "id": "mercadolibre.currencies.list",
+      "name": "List currencies",
+      "summary": "Every currency Mercado Libre uses, with symbol and decimal places.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/currencies",
+      "params": {},
+      "job": "reference.codes",
+      "docs_url": "https://developers.mercadolibre.com.ar/en_us/locations-and-currencies",
+      "verified": {
+        "docs": "https://developers.mercadolibre.com.ar/en_us/locations-and-currencies"
+      }
+    },
+    {
+      "id": "mercadolibre.currencies.get",
+      "name": "Get a currency",
+      "summary": "One currency's description, symbol and decimal places.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/currencies/{currency_id}",
+      "params": {
+        "currency_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Currency ID.",
+          "example": "CLP"
+        }
+      },
+      "job": "reference.codes",
       "docs_url": "https://developers.mercadolibre.com.ar/en_us/locations-and-currencies",
       "verified": {
         "docs": "https://developers.mercadolibre.com.ar/en_us/locations-and-currencies"
