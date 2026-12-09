@@ -152,6 +152,11 @@ def measured_costs(costs: MeasuredCosts) -> Iterator[None]:
         _MEASURED.reset(token)
 
 
+def measured_costs_in_force() -> MeasuredCosts:
+    """The measured costs in force here: what :func:`measured_costs` set for the enclosing block, or none."""
+    return _MEASURED.get()
+
+
 def attempt_cost(attempt: Attempt) -> float | None:
     """The estimated list price of ``attempt`` in US dollars, or ``None`` when it cannot be known before the call.
 

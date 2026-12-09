@@ -2,15 +2,18 @@
 
 from __future__ import annotations
 
+from time import monotonic
 from typing import Any
 
 import pytest
 
 from web_router import AsyncWebRouter, Budget, BudgetExceededError, RouteDecision, RouteRequest, WebRouter
 from web_router.exceptions import ConfigurationError, RouterError
+from web_router.routing import submitted as module
 from web_router.routing.attempts import Attempt
-from web_router.routing.pricing import attempt_cost, measured_costs
-from web_router.types import BrowseRequest, SearchRequest
+from web_router.routing.pricing import attempt_cost, measured_costs, measured_costs_in_force
+from web_router.routing.submitted import answered_job
+from web_router.types import BrowseRequest, BrowseResponse, SearchRequest
 
 BROWSE = Attempt(tool="browse", provider="browser-use", request=BrowseRequest(task="t"))
 MEASURED = {("browse", "browser-use", None): 0.3}
@@ -151,3 +154,48 @@ async def test_an_async_job_is_never_priced_at_its_own_routers_measured_costs(pr
     with pytest.raises(BudgetExceededError, match="price unknown"):
         async with wr.budget(Budget(max_cost_usd=1.0)):
             await wr.submit_browse(TASK, provider=provider)
+
+
+def _answered_under_a_pollers_prices(costs: Any) -> float | None:
+    job = type("Job", (), {"decision": None})()
+    response = BrowseResponse(provider="browser-use", task=TASK)
+    with measured_costs(MEASURED):
+        answered = answered_job(
+            response,
+            job=job,
+            tool="browse",
+            request=BrowseRequest(task=TASK),
+            started=monotonic(),
+            router=None,
+            costs=costs,
+        )
+    return answered.cost_usd
+
+
+def test_a_jobs_answer_is_priced_as_at_its_start_not_where_it_is_polled() -> None:
+    assert _answered_under_a_pollers_prices({}) is None
+    assert _answered_under_a_pollers_prices(MEASURED) == 0.3
+
+
+@pytest.mark.parametrize("asynchronous", [False, True])
+async def test_a_jobs_effort_is_chosen_with_no_routers_measured_costs(
+    monkeypatch: pytest.MonkeyPatch, asynchronous: bool
+) -> None:
+    seen: list[Any] = []
+    original = module.unrouted
+
+    def spy(*args: Any) -> Any:
+        seen.append(dict(measured_costs_in_force()))
+        return original(*args)
+
+    monkeypatch.setattr(module, "unrouted", spy)
+    with measured_costs(MEASURED), pytest.raises(BudgetExceededError, match="price unknown"):
+        if asynchronous:
+            awr = AsyncWebRouter()
+            async with awr.budget(Budget(max_cost_usd=1.0)):
+                await awr.submit_browse(TASK, provider="browser-use")
+        else:
+            wr = WebRouter()
+            with wr.budget(Budget(max_cost_usd=1.0)):
+                wr.submit_browse(TASK, provider="browser-use")
+    assert seen == [{}]
