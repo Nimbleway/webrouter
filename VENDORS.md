@@ -19,7 +19,7 @@ The tables below are generated from `src/web_router/data/vendors/` by
 `make vendors`; edit the JSON files, never the tables.
 
 <!-- vendors -->
-501 vendors, 3805 endpoints.
+501 vendors, 3857 endpoints.
 
 ### advertising
 
@@ -111,7 +111,7 @@ Social networks and communities: profiles, posts, creators.
 | [Stack Exchange](https://api.stackexchange.com/docs) `stackexchange` | Questions, answers, users and tags across Stack Overflow and the other Stack Exchange sites, through the Stack Exchange API v2.3. | 9 read | key in header | `STACKEXCHANGE_API_KEY` | docs 2026-11-09 |
 | [TikHub](https://docs.tikhub.io/) `tikhub` | Public data from TikTok, Instagram, YouTube and X (and many other platforms) over one API: profiles, posts, comments and search. | 20 read | key in header | `TIKHUB_API_KEY` | docs 2026-11-08 |
 | [TikTok Display API](https://developers.tiktok.com/doc/display-api-overview/) `tiktok` | The TikTok Display API: profile and videos of the TikTok user who authorized your app. | 3 read | key in header | `TIKTOK_ACCESS_TOKEN` | docs 2026-11-08 |
-| [Twitch](https://dev.twitch.tv/docs/api/reference/) `twitch` | Twitch's Helix API: live streams, users, channels, top games and categories, clips, videos and stream schedules. | 10 read | OAuth client credentials | `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET` | docs 2026-12-09 |
+| [Twitch](https://dev.twitch.tv/docs/api/reference/) `twitch` | Twitch's Helix API: live streams, users, channels, top games and categories, clips, videos, stream schedules, teams, emotes, badges and extensions. | 25 read | OAuth client credentials | `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET` | docs 2026-12-09 |
 | [TwitterScore](https://twitterscore.gitbook.io/twitterscore/developers/api-documentation) `twitterscore` | Influence scores for X (Twitter) accounts, mostly crypto: score history, smart followers by category and tag, mentions and trending accounts. | 10 read | key in query | `TWITTERSCORE_API_KEY` | docs 2026-11-09 |
 | [X (Twitter) API](https://docs.x.com/x-api) `x` | X API v2: search recent posts, look up users and posts, and read timelines and followers. | 5 read | key in header | `X_BEARER_TOKEN` | docs 2026-11-08 |
 | [YouTube Data API](https://developers.google.com/youtube/v3/docs) `youtube` | Public YouTube data: videos, channels, playlists, comments and search, read with a Google API key. | 6 read | key in query | `YOUTUBE_API_KEY` | docs 2026-11-08 |
@@ -411,7 +411,7 @@ Stock images, video, music, films and texts.
 | Vendor | What it holds | Endpoints | Auth | Variables | Checked |
 |---|---|---|---|---|---|
 | [ambientCG](https://docs.ambientcg.com/api/v3/) `ambientcg` | CC0 PBR materials, HDRIs, decals and 3D models from ambientCG: search assets with their metadata and download links, and list categories and collections. | 3 read | key in header | `AMBIENTCG_API_KEY` | docs 2026-11-09 |
-| [Apple Music API](https://developer.apple.com/documentation/applemusicapi) `apple-music` | Apple Music's catalog: search songs, albums, artists and playlists, look them up by ID, ISRC or UPC, and read top charts per country storefront. | 10 read | key in header | `APPLE_MUSIC_API_KEY` | docs 2026-12-09 |
+| [Apple Music API](https://developer.apple.com/documentation/applemusicapi) `apple-music` | Apple Music's catalog API: songs, albums, artists, music videos, playlists, stations, curators, record labels, charts, genres and search, per storefront. | 14 read | key in header | `APPLE_MUSIC_API_KEY` | docs 2026-12-09 |
 | [bible-api.com](https://bible-api.com/) `bible-api` | Free, keyless Bible verses by reference, book and chapter listings, and random verses in public-domain translations. | 5 read | none | none | docs 2026-11-09 |
 | [ccMixter](https://ccmixter.org/query-api) `ccmixter` | Creative Commons music, samples and a cappellas from the ccMixter community, through its Query API: search uploads by tags, user, license, remixes and dates. | 1 read | none | none | docs 2026-11-09 |
 | [Discogs](https://www.discogs.com/developers) `discogs` | The Discogs music database (releases, masters, artists, labels, search) and marketplace prices and stats for a release. | 10 read | key in header | `DISCOGS_API_KEY` | docs 2026-11-09 |
@@ -514,7 +514,7 @@ Weather, climate, water and natural hazards.
 
 | Vendor | What it holds | Endpoints | Auth | Variables | Checked |
 |---|---|---|---|---|---|
-| [AccuWeather](https://developer.accuweather.com/core-weather) `accuweather` | Weather by AccuWeather location key: current and past-24-hour conditions, daily and hourly forecasts, lifestyle indices, government alerts and forecast alarms, tropical storms and radar imagery, plus location lookup by name, postal code, coordinates or IP. | 18 read | key in header | `ACCUWEATHER_API_KEY` | docs 2026-12-09 |
+| [AccuWeather](https://developer.accuweather.com/core-weather) `accuweather` | Weather by AccuWeather location key: current and past-24-hour conditions, daily and hourly forecasts, lifestyle indices, government alerts and forecast alarms, tropical storms and radar imagery, plus location lookup by name, postal code, coordinates or IP. | 51 read | key in header | `ACCUWEATHER_API_KEY` | docs 2026-12-09 |
 | [Environment and Climate Change Canada (GeoMet-OGC-API)](https://eccc-msc.github.io/open-data/msc-geomet/ogc_api_en/) `eccc-geomet` | Canadian weather, climate and water data from ECCC/MSC as OGC API Features: climate stations and daily/monthly observations, hydrometric levels and flows, weather alerts, AQHI and more. | 7 read | none | none | docs 2026-11-09 |
 | [Environment Agency (UK) flood monitoring](https://environment.data.gov.uk/flood-monitoring/doc/reference) `environmentagency` | Live flood warnings and alerts for England, flood areas, and river, sea, groundwater and rainfall readings from Environment Agency monitoring stations. | 7 read | none | none | docs 2026-11-09 |
 | [GDACS](https://www.gdacs.org/gdacsapi/swagger/index.html) `gdacs` | Global Disaster Alert and Coordination System (EC, UN OCHA): alerts and impact data for earthquakes, tropical cyclones, floods, volcanoes, droughts and wildfires worldwide. | 7 read | none | none | docs 2026-11-09 |

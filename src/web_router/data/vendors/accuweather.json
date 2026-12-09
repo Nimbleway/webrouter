@@ -778,6 +778,1228 @@
       "verified": {
         "docs": "https://developer.accuweather.com/core-weather/ip-address#cities-search-by-ip-address"
       }
+    },
+    {
+      "id": "accuweather.locations.poi_geoposition",
+      "name": "Find the point of interest at coordinates",
+      "summary": "The point of interest (with its location key) at a latitude and longitude.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/locations/v1/poi/geoposition/search",
+      "params": {
+        "q": {
+          "in": "query",
+          "required": true,
+          "description": "latitude,longitude in decimal degrees.",
+          "example": "40.779,-73.969"
+        },
+        "topLevel": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Return only the highest-ranked location."
+        },
+        "language": {
+          "in": "query",
+          "description": "Response language code, default en-us."
+        },
+        "details": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include extended fields (default false)."
+        }
+      },
+      "job": "weather.location",
+      "docs_url": "https://developer.accuweather.com/core-weather/geoposition-locations#point-of-interest-by-latitude-longitude",
+      "verified": {
+        "docs": "https://developer.accuweather.com/core-weather/geoposition-locations#point-of-interest-by-latitude-longitude"
+      }
+    },
+    {
+      "id": "accuweather.locations.top_cities",
+      "name": "List the world's top cities",
+      "summary": "The world's largest cities with their location keys.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/locations/v1/topcities/{count}",
+      "params": {
+        "count": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "How many cities.",
+          "example": 50,
+          "enum": [
+            50,
+            100,
+            150
+          ]
+        },
+        "language": {
+          "in": "query",
+          "description": "Response language code, default en-us."
+        },
+        "details": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include extended fields (default false)."
+        }
+      },
+      "job": "weather.location",
+      "docs_url": "https://developer.accuweather.com/core-weather/list#top-50-cities-list",
+      "verified": {
+        "docs": "https://developer.accuweather.com/core-weather/list#top-50-cities-list"
+      }
+    },
+    {
+      "id": "accuweather.locations.top_cities_region",
+      "name": "List a region's top cities",
+      "summary": "The top cities in one AccuWeather region, with their location keys.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/locations/v1/topcities/regions/{regionCode}",
+      "params": {
+        "regionCode": {
+          "in": "path",
+          "required": true,
+          "description": "AccuWeather region code, from locations.regions.",
+          "example": "NAM"
+        },
+        "languageID": {
+          "in": "query",
+          "type": "integer",
+          "description": "Numeric language id (default 1), from translations.languages."
+        },
+        "details": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include extended fields (default false)."
+        }
+      },
+      "job": "weather.location",
+      "docs_url": "https://developer.accuweather.com/core-weather/list#top-cities-list-by-region",
+      "verified": {
+        "docs": "https://developer.accuweather.com/core-weather/list#top-cities-list-by-region"
+      }
+    },
+    {
+      "id": "accuweather.locations.regions",
+      "name": "List regions",
+      "summary": "AccuWeather's world regions with their codes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/locations/v1/regions",
+      "params": {
+        "language": {
+          "in": "query",
+          "description": "Response language code, default en-us."
+        }
+      },
+      "job": "reference.geo",
+      "docs_url": "https://developer.accuweather.com/core-weather/list#region-list",
+      "verified": {
+        "docs": "https://developer.accuweather.com/core-weather/list#region-list"
+      }
+    },
+    {
+      "id": "accuweather.locations.countries",
+      "name": "List a region's countries",
+      "summary": "The countries in an AccuWeather region, with their codes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/locations/v1/countries/{regionCode}",
+      "params": {
+        "regionCode": {
+          "in": "path",
+          "required": true,
+          "description": "AccuWeather region code, from locations.regions.",
+          "example": "NAM"
+        },
+        "language": {
+          "in": "query",
+          "description": "Response language code, default en-us."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page of 25 results: 0 for the first, 1 for the second."
+        }
+      },
+      "job": "reference.geo",
+      "docs_url": "https://developer.accuweather.com/core-weather/list#countries-list-by-region-code",
+      "verified": {
+        "docs": "https://developer.accuweather.com/core-weather/list#countries-list-by-region-code"
+      }
+    },
+    {
+      "id": "accuweather.locations.admin_areas",
+      "name": "List a country's administrative areas",
+      "summary": "The states, provinces or other top-level administrative areas of a country, with their codes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/locations/v1/adminareas/{countryCode}",
+      "params": {
+        "countryCode": {
+          "in": "path",
+          "required": true,
+          "description": "ISO country code.",
+          "example": "US"
+        },
+        "language": {
+          "in": "query",
+          "description": "Response language code, default en-us."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page of 25 results: 0 for the first, 1 for the second."
+        }
+      },
+      "notes": [
+        "Results come 25 at a time; page with offset."
+      ],
+      "job": "reference.geo",
+      "docs_url": "https://developer.accuweather.com/core-weather/list#administrative-area-list-by-country-code",
+      "verified": {
+        "docs": "https://developer.accuweather.com/core-weather/list#administrative-area-list-by-country-code"
+      }
+    },
+    {
+      "id": "accuweather.locations.admin_area_search",
+      "name": "Search administrative areas",
+      "summary": "Administrative areas whose name matches the text, with their codes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/locations/v1/adminareas/search",
+      "params": {
+        "q": {
+          "in": "query",
+          "description": "Administrative area name.",
+          "example": "New York"
+        },
+        "countryCode": {
+          "in": "query",
+          "description": "ISO country code to narrow the match.",
+          "example": "US"
+        },
+        "language": {
+          "in": "query",
+          "description": "Response language code, default en-us."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page of 25 results: 0 for the first, 1 for the second."
+        }
+      },
+      "job": "reference.geo",
+      "docs_url": "https://developer.accuweather.com/core-weather/text-search#administrative-area-search-by-text-string",
+      "verified": {
+        "docs": "https://developer.accuweather.com/core-weather/text-search#administrative-area-search-by-text-string"
+      }
+    },
+    {
+      "id": "accuweather.locations.city_translate",
+      "name": "Translate a city name",
+      "summary": "Cities matching a name, with their names in the requested language and their location keys.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/locations/v1/cities/translate",
+      "params": {
+        "q": {
+          "in": "query",
+          "required": true,
+          "description": "City name.",
+          "example": "Munich"
+        },
+        "countryCode": {
+          "in": "query",
+          "description": "ISO country code to narrow the match.",
+          "example": "US"
+        },
+        "adminCode": {
+          "in": "query",
+          "description": "Administrative area code to narrow the match."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page of 25 results: 0 for the first, 1 for the second."
+        },
+        "alias": {
+          "in": "query",
+          "type": "integer",
+          "description": "Alias matching: 0 always, 1 never, 2 only without an official match (default).",
+          "enum": [
+            0,
+            1,
+            2
+          ]
+        },
+        "language": {
+          "in": "query",
+          "description": "Response language code, default en-us."
+        },
+        "details": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include extended fields (default false)."
+        }
+      },
+      "job": "weather.location",
+      "docs_url": "https://developer.accuweather.com/core-weather/city-translation#city-translation-by-city-name",
+      "verified": {
+        "docs": "https://developer.accuweather.com/core-weather/city-translation#city-translation-by-city-name"
+      }
+    },
+    {
+      "id": "accuweather.conditions.historical_24h",
+      "name": "Get the past 24 hours of conditions",
+      "summary": "Hourly observed conditions for a location over the past 24 hours.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/currentconditions/v1/{locationKey}/historical/24",
+      "params": {
+        "locationKey": {
+          "in": "path",
+          "required": true,
+          "description": "AccuWeather location key, from a locations.* search.",
+          "example": "349727"
+        },
+        "language": {
+          "in": "query",
+          "description": "Response language code, default en-us."
+        },
+        "details": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include extended fields (default false)."
+        },
+        "getPhotos": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include photos of the location and its weather."
+        }
+      },
+      "notes": [
+        "Not on Starter: needs Standard, Prime, Elite or the free trial."
+      ],
+      "job": "weather.history",
+      "docs_url": "https://developer.accuweather.com/core-weather/historical#historical-current-conditions-for-past-24-hours-by-location-key",
+      "verified": {
+        "docs": "https://developer.accuweather.com/core-weather/historical#historical-current-conditions-for-past-24-hours-by-location-key"
+      }
+    },
+    {
+      "id": "accuweather.conditions.historical_6h",
+      "name": "Get the past 6 hours of conditions",
+      "summary": "Hourly observed conditions for a location over the past 6 hours.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/currentconditions/v1/{locationKey}/historical",
+      "params": {
+        "locationKey": {
+          "in": "path",
+          "required": true,
+          "description": "AccuWeather location key, from a locations.* search.",
+          "example": "349727"
+        },
+        "language": {
+          "in": "query",
+          "description": "Response language code, default en-us."
+        },
+        "details": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include extended fields (default false)."
+        },
+        "getPhotos": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include photos of the location and its weather."
+        }
+      },
+      "notes": [
+        "Not on Starter: needs Standard, Prime, Elite or the free trial."
+      ],
+      "job": "weather.history",
+      "docs_url": "https://developer.accuweather.com/core-weather/historical#historical-current-conditions-for-past-6-hours-by-location-key",
+      "verified": {
+        "docs": "https://developer.accuweather.com/core-weather/historical#historical-current-conditions-for-past-6-hours-by-location-key"
+      }
+    },
+    {
+      "id": "accuweather.conditions.top_cities",
+      "name": "Get current conditions in the top cities",
+      "summary": "Current observed weather for the world's 50, 100 or 150 largest cities in one call.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/currentconditions/v1/topcities/{listLength}",
+      "params": {
+        "listLength": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "How many cities.",
+          "example": 50,
+          "enum": [
+            50,
+            100,
+            150
+          ]
+        },
+        "language": {
+          "in": "query",
+          "description": "Response language code, default en-us."
+        }
+      },
+      "job": "weather.current",
+      "docs_url": "https://developer.accuweather.com/core-weather/top-cities#current-conditions-for-top-cities",
+      "verified": {
+        "docs": "https://developer.accuweather.com/core-weather/top-cities#current-conditions-for-top-cities"
+      }
+    },
+    {
+      "id": "accuweather.indices.daily_group",
+      "name": "Get one group of daily indices for a location",
+      "summary": "The daily indices in one index group (by group id) for a location over the period.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/indices/v1/daily/{period}/{locationKey}/groups/{groupID}",
+      "params": {
+        "period": {
+          "in": "path",
+          "required": true,
+          "description": "Days of indices.",
+          "example": "1day",
+          "enum": [
+            "1day",
+            "5day",
+            "10day",
+            "15day"
+          ]
+        },
+        "locationKey": {
+          "in": "path",
+          "required": true,
+          "description": "AccuWeather location key, from a locations.* search.",
+          "example": "349727"
+        },
+        "groupID": {
+          "in": "path",
+          "required": true,
+          "description": "Index group id, from indices.groups.",
+          "example": "1"
+        },
+        "language": {
+          "in": "query",
+          "description": "Response language code, default en-us."
+        },
+        "details": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include extended fields (default false)."
+        }
+      },
+      "notes": [
+        "Same plan gating as indices.daily."
+      ],
+      "job": "weather.indices",
+      "docs_url": "https://developer.accuweather.com/core-weather/1-day#1-day-by-location-key-and-group-id",
+      "verified": {
+        "docs": "https://developer.accuweather.com/core-weather/1-day#1-day-by-location-key-and-group-id"
+      }
+    },
+    {
+      "id": "accuweather.indices.groups",
+      "name": "List daily index groups",
+      "summary": "Every group of related daily indices, with its id and name.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/indices/v1/daily/groups",
+      "params": {
+        "language": {
+          "in": "query",
+          "description": "Response language code, default en-us."
+        }
+      },
+      "notes": [
+        "Not on Starter."
+      ],
+      "job": "weather.indices",
+      "docs_url": "https://developer.accuweather.com/core-weather/metadata#index-groups",
+      "verified": {
+        "docs": "https://developer.accuweather.com/core-weather/metadata#index-groups"
+      }
+    },
+    {
+      "id": "accuweather.indices.group_metadata",
+      "name": "List the indices in a group",
+      "summary": "The daily indices defined in one group, with their ids and metadata.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/indices/v1/daily/groups/{groupID}",
+      "params": {
+        "groupID": {
+          "in": "path",
+          "required": true,
+          "description": "Index group id, from indices.groups.",
+          "example": "1"
+        },
+        "language": {
+          "in": "query",
+          "description": "Response language code, default en-us."
+        }
+      },
+      "notes": [
+        "Not on Starter."
+      ],
+      "job": "weather.indices",
+      "docs_url": "https://developer.accuweather.com/core-weather/metadata#index-metadata-by-group-id",
+      "verified": {
+        "docs": "https://developer.accuweather.com/core-weather/metadata#index-metadata-by-group-id"
+      }
+    },
+    {
+      "id": "accuweather.indices.metadata_one",
+      "name": "Describe one daily index",
+      "summary": "The metadata (name, group, ascending or descending scale) for one daily index.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/indices/v1/daily/{indexID}",
+      "params": {
+        "indexID": {
+          "in": "path",
+          "required": true,
+          "description": "Index id, from indices.metadata.",
+          "example": "29"
+        },
+        "language": {
+          "in": "query",
+          "description": "Response language code, default en-us."
+        }
+      },
+      "notes": [
+        "Not on Starter."
+      ],
+      "job": "weather.indices",
+      "docs_url": "https://developer.accuweather.com/core-weather/metadata#index-metadata-by-index-id",
+      "verified": {
+        "docs": "https://developer.accuweather.com/core-weather/metadata#index-metadata-by-index-id"
+      }
+    },
+    {
+      "id": "accuweather.indices.hourly",
+      "name": "Get hourly weather indices for a location",
+      "summary": "Hour-by-hour lifestyle and health index values for a location.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/indices/v1/hourly/{period}/{locationKey}",
+      "params": {
+        "period": {
+          "in": "path",
+          "required": true,
+          "description": "Hours of indices.",
+          "example": "12hour",
+          "enum": [
+            "1hour",
+            "12hour",
+            "24hour",
+            "72hour",
+            "120hour"
+          ]
+        },
+        "locationKey": {
+          "in": "path",
+          "required": true,
+          "description": "AccuWeather location key, from a locations.* search.",
+          "example": "349727"
+        },
+        "indexID": {
+          "in": "query",
+          "description": "Only this index (see indices.hourly_metadata)."
+        },
+        "groups": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Filter the results by index group (default false)."
+        },
+        "language": {
+          "in": "query",
+          "description": "Response language code, default en-us."
+        },
+        "details": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include extended fields (default false)."
+        }
+      },
+      "notes": [
+        "Plan-gated: 1hour and 12hour on every plan; 24hour, 72hour and 120hour need Prime or Elite (or the free trial)."
+      ],
+      "job": "weather.indices",
+      "docs_url": "https://developer.accuweather.com/core-weather/12-hours#12-hours-by-location-key-2",
+      "verified": {
+        "docs": "https://developer.accuweather.com/core-weather/12-hours#12-hours-by-location-key-2"
+      }
+    },
+    {
+      "id": "accuweather.indices.hourly_one",
+      "name": "Get one hourly index for a location",
+      "summary": "One hourly index (by index id) for a location over the period.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/indices/v1/hourly/{period}/{locationKey}/{indexID}",
+      "params": {
+        "period": {
+          "in": "path",
+          "required": true,
+          "description": "Hours of indices.",
+          "example": "12hour",
+          "enum": [
+            "1hour",
+            "12hour",
+            "24hour",
+            "72hour",
+            "120hour"
+          ]
+        },
+        "locationKey": {
+          "in": "path",
+          "required": true,
+          "description": "AccuWeather location key, from a locations.* search.",
+          "example": "349727"
+        },
+        "indexID": {
+          "in": "path",
+          "required": true,
+          "description": "Index id, from indices.hourly_metadata.",
+          "example": "29"
+        },
+        "groups": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Filter the results by index group (default false)."
+        },
+        "language": {
+          "in": "query",
+          "description": "Response language code, default en-us."
+        },
+        "details": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include extended fields (default false)."
+        }
+      },
+      "notes": [
+        "Same plan gating as indices.hourly."
+      ],
+      "job": "weather.indices",
+      "docs_url": "https://developer.accuweather.com/core-weather/12-hours#12-hours-by-location-key-and-index-id",
+      "verified": {
+        "docs": "https://developer.accuweather.com/core-weather/12-hours#12-hours-by-location-key-and-index-id"
+      }
+    },
+    {
+      "id": "accuweather.indices.hourly_metadata",
+      "name": "List hourly indices",
+      "summary": "Every hourly index with its id and metadata.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/indices/v1/hourly",
+      "params": {
+        "language": {
+          "in": "query",
+          "description": "Response language code, default en-us."
+        }
+      },
+      "job": "weather.indices",
+      "docs_url": "https://developer.accuweather.com/core-weather/metadata#hourly-index-metadata",
+      "verified": {
+        "docs": "https://developer.accuweather.com/core-weather/metadata#hourly-index-metadata"
+      }
+    },
+    {
+      "id": "accuweather.indices.hourly_metadata_one",
+      "name": "Describe one hourly index",
+      "summary": "The metadata for one hourly index.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/indices/v1/hourly/{indexID}",
+      "params": {
+        "indexID": {
+          "in": "path",
+          "required": true,
+          "description": "Index id, from indices.hourly_metadata.",
+          "example": "29"
+        },
+        "language": {
+          "in": "query",
+          "description": "Response language code, default en-us."
+        }
+      },
+      "job": "weather.indices",
+      "docs_url": "https://developer.accuweather.com/core-weather/metadata#hourly-index-metadata-by-index-id",
+      "verified": {
+        "docs": "https://developer.accuweather.com/core-weather/metadata#hourly-index-metadata-by-index-id"
+      }
+    },
+    {
+      "id": "accuweather.alarms.daily",
+      "name": "Get forecast weather alarms for a location",
+      "summary": "AccuWeather's own alarms for days whose forecast crosses a fixed threshold (rain, snow, ice, wind, gusts, thunderstorms, temperature extremes).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/alarms/v1/{period}/{locationKey}",
+      "params": {
+        "period": {
+          "in": "path",
+          "required": true,
+          "description": "Days of alarms.",
+          "example": "5day",
+          "enum": [
+            "1day",
+            "5day",
+            "10day",
+            "15day"
+          ]
+        },
+        "locationKey": {
+          "in": "path",
+          "required": true,
+          "description": "AccuWeather location key, from a locations.* search.",
+          "example": "349727"
+        },
+        "language": {
+          "in": "query",
+          "description": "Response language code, default en-us."
+        }
+      },
+      "notes": [
+        "Derived from AccuWeather's daily forecast, not government warnings (those are alerts.location). Takes no metric flag.",
+        "Not on Starter. 1day and 5day need Standard or above; 10day Prime or Elite; 15day Elite (the free trial covers all)."
+      ],
+      "job": "weather.alerts",
+      "docs_url": "https://developer.accuweather.com/core-weather/location-key-alarms",
+      "verified": {
+        "docs": "https://developer.accuweather.com/core-weather/location-key-alarms"
+      }
+    },
+    {
+      "id": "accuweather.tropical.active",
+      "name": "List active tropical storms",
+      "summary": "Every government-issued tropical cyclone active now, across all basins.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/tropical/v1/gov/storms/active",
+      "params": {},
+      "notes": [
+        "Needs Prime, Elite or the free trial."
+      ],
+      "job": "weather.storms",
+      "docs_url": "https://developer.accuweather.com/core-weather/active#active-government-issued-storms",
+      "verified": {
+        "docs": "https://developer.accuweather.com/core-weather/active#active-government-issued-storms"
+      }
+    },
+    {
+      "id": "accuweather.tropical.active_basin",
+      "name": "List active tropical storms in a basin",
+      "summary": "The government-issued tropical cyclones active now in one ocean basin.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/tropical/v1/gov/storms/active/{basin}",
+      "params": {
+        "basin": {
+          "in": "path",
+          "required": true,
+          "description": "Ocean basin: AL Atlantic, CP Central Pacific, EP Eastern Pacific, NI North Indian, NP Northwest Pacific, SI South Indian, SP Southwest Pacific.",
+          "example": "AL",
+          "enum": [
+            "AL",
+            "CP",
+            "EP",
+            "NI",
+            "NP",
+            "SI",
+            "SP"
+          ]
+        }
+      },
+      "notes": [
+        "Needs Prime, Elite or the free trial."
+      ],
+      "job": "weather.storms",
+      "docs_url": "https://developer.accuweather.com/core-weather/active#active-government-issued-storms-by-basin",
+      "verified": {
+        "docs": "https://developer.accuweather.com/core-weather/active#active-government-issued-storms-by-basin"
+      }
+    },
+    {
+      "id": "accuweather.tropical.storms_year",
+      "name": "List a season's tropical storms",
+      "summary": "Every government-issued tropical cyclone recorded in a year.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/tropical/v1/gov/storms/{year}",
+      "params": {
+        "year": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Four-digit storm season year.",
+          "example": 2024
+        },
+        "language": {
+          "in": "query",
+          "description": "Response language code, default en-us."
+        },
+        "details": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include extended fields (default false)."
+        }
+      },
+      "notes": [
+        "Needs Prime, Elite or the free trial."
+      ],
+      "job": "weather.storms",
+      "docs_url": "https://developer.accuweather.com/core-weather/search#government-issued-storms-by-year",
+      "verified": {
+        "docs": "https://developer.accuweather.com/core-weather/search#government-issued-storms-by-year"
+      }
+    },
+    {
+      "id": "accuweather.tropical.storms_year_basin",
+      "name": "List a season's tropical storms in a basin",
+      "summary": "The government-issued tropical cyclones recorded in a year in one ocean basin.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/tropical/v1/gov/storms/{year}/{basin}",
+      "params": {
+        "year": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Four-digit storm season year.",
+          "example": 2024
+        },
+        "basin": {
+          "in": "path",
+          "required": true,
+          "description": "Ocean basin: AL Atlantic, CP Central Pacific, EP Eastern Pacific, NI North Indian, NP Northwest Pacific, SI South Indian, SP Southwest Pacific.",
+          "example": "AL",
+          "enum": [
+            "AL",
+            "CP",
+            "EP",
+            "NI",
+            "NP",
+            "SI",
+            "SP"
+          ]
+        },
+        "language": {
+          "in": "query",
+          "description": "Response language code, default en-us."
+        },
+        "details": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include extended fields (default false)."
+        }
+      },
+      "notes": [
+        "Needs Prime, Elite or the free trial."
+      ],
+      "job": "weather.storms",
+      "docs_url": "https://developer.accuweather.com/core-weather/search#government-issued-storms-by-year-and-basin",
+      "verified": {
+        "docs": "https://developer.accuweather.com/core-weather/search#government-issued-storms-by-year-and-basin"
+      }
+    },
+    {
+      "id": "accuweather.tropical.storm",
+      "name": "Get a tropical storm",
+      "summary": "One government-issued tropical cyclone by year, basin and government id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/tropical/v1/gov/storms/{year}/{basin}/{govId}",
+      "params": {
+        "year": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Four-digit storm season year.",
+          "example": 2024
+        },
+        "basin": {
+          "in": "path",
+          "required": true,
+          "description": "Ocean basin: AL Atlantic, CP Central Pacific, EP Eastern Pacific, NI North Indian, NP Northwest Pacific, SI South Indian, SP Southwest Pacific.",
+          "example": "AL",
+          "enum": [
+            "AL",
+            "CP",
+            "EP",
+            "NI",
+            "NP",
+            "SI",
+            "SP"
+          ]
+        },
+        "govId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The storm's government-issued id (its depression number), from tropical.active or tropical.storms_year.",
+          "example": 2
+        },
+        "language": {
+          "in": "query",
+          "description": "Response language code, default en-us."
+        },
+        "details": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include extended fields (default false)."
+        }
+      },
+      "notes": [
+        "Needs Prime, Elite or the free trial."
+      ],
+      "job": "weather.storms",
+      "docs_url": "https://developer.accuweather.com/core-weather/search#government-issued-storms-by-year-basin-and-government-id",
+      "verified": {
+        "docs": "https://developer.accuweather.com/core-weather/search#government-issued-storms-by-year-basin-and-government-id"
+      }
+    },
+    {
+      "id": "accuweather.tropical.positions",
+      "name": "Get a tropical storm's track",
+      "summary": "Every recorded position of a storm: coordinates, wind speed, pressure and movement.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/tropical/v1/gov/storms/{year}/{basin}/{govId}/positions",
+      "params": {
+        "year": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Four-digit storm season year.",
+          "example": 2024
+        },
+        "basin": {
+          "in": "path",
+          "required": true,
+          "description": "Ocean basin: AL Atlantic, CP Central Pacific, EP Eastern Pacific, NI North Indian, NP Northwest Pacific, SI South Indian, SP Southwest Pacific.",
+          "example": "AL",
+          "enum": [
+            "AL",
+            "CP",
+            "EP",
+            "NI",
+            "NP",
+            "SI",
+            "SP"
+          ]
+        },
+        "govId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The storm's government-issued id (its depression number), from tropical.active or tropical.storms_year.",
+          "example": 2
+        },
+        "includeLandmarks": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include distances to nearby landmarks (default true)."
+        },
+        "radiiGeometry": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include wind radii summaries (default false)."
+        },
+        "language": {
+          "in": "query",
+          "description": "Response language code, default en-us."
+        },
+        "details": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include extended fields (default false)."
+        }
+      },
+      "notes": [
+        "Needs Prime, Elite or the free trial."
+      ],
+      "job": "weather.storms",
+      "docs_url": "https://developer.accuweather.com/core-weather/position#positions-of-government-issued-storm-by-year-basin-and-government-id",
+      "verified": {
+        "docs": "https://developer.accuweather.com/core-weather/position#positions-of-government-issued-storm-by-year-basin-and-government-id"
+      }
+    },
+    {
+      "id": "accuweather.tropical.position_current",
+      "name": "Get a tropical storm's current position",
+      "summary": "A storm's latest position, wind speed, pressure and movement.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/tropical/v1/gov/storms/{year}/{basin}/{govId}/positions/current",
+      "params": {
+        "year": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Four-digit storm season year.",
+          "example": 2024
+        },
+        "basin": {
+          "in": "path",
+          "required": true,
+          "description": "Ocean basin: AL Atlantic, CP Central Pacific, EP Eastern Pacific, NI North Indian, NP Northwest Pacific, SI South Indian, SP Southwest Pacific.",
+          "example": "AL",
+          "enum": [
+            "AL",
+            "CP",
+            "EP",
+            "NI",
+            "NP",
+            "SI",
+            "SP"
+          ]
+        },
+        "govId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The storm's government-issued id (its depression number), from tropical.active or tropical.storms_year.",
+          "example": 2
+        },
+        "includeLandmarks": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include distances to nearby landmarks (default true)."
+        },
+        "radiiGeometry": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include wind radii summaries (default false)."
+        },
+        "language": {
+          "in": "query",
+          "description": "Response language code, default en-us."
+        },
+        "details": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include extended fields (default false)."
+        }
+      },
+      "notes": [
+        "Needs Prime, Elite or the free trial."
+      ],
+      "job": "weather.storms",
+      "docs_url": "https://developer.accuweather.com/core-weather/position#current-position-of-government-issued-storm-by-year-basin-and-government-id",
+      "verified": {
+        "docs": "https://developer.accuweather.com/core-weather/position#current-position-of-government-issued-storm-by-year-basin-and-government-id"
+      }
+    },
+    {
+      "id": "accuweather.tropical.forecasts",
+      "name": "Get a tropical storm's forecast track",
+      "summary": "A storm's forecast positions, strength and movement.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/tropical/v1/gov/storms/{year}/{basin}/{govId}/forecasts",
+      "params": {
+        "year": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Four-digit storm season year.",
+          "example": 2024
+        },
+        "basin": {
+          "in": "path",
+          "required": true,
+          "description": "Ocean basin: AL Atlantic, CP Central Pacific, EP Eastern Pacific, NI North Indian, NP Northwest Pacific, SI South Indian, SP Southwest Pacific.",
+          "example": "AL",
+          "enum": [
+            "AL",
+            "CP",
+            "EP",
+            "NI",
+            "NP",
+            "SI",
+            "SP"
+          ]
+        },
+        "govId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The storm's government-issued id (its depression number), from tropical.active or tropical.storms_year.",
+          "example": 2
+        },
+        "windowGeometry": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include the forecast window geometry (default false)."
+        },
+        "radiiGeometry": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include wind radii summaries (default false)."
+        },
+        "language": {
+          "in": "query",
+          "description": "Response language code, default en-us."
+        },
+        "details": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include extended fields (default false)."
+        }
+      },
+      "notes": [
+        "Needs Prime, Elite or the free trial."
+      ],
+      "job": "weather.storms",
+      "docs_url": "https://developer.accuweather.com/core-weather/forecast-tropical#forecasts-of-government-issued-storm-by-year-basin-and-government-id",
+      "verified": {
+        "docs": "https://developer.accuweather.com/core-weather/forecast-tropical#forecasts-of-government-issued-storm-by-year-basin-and-government-id"
+      }
+    },
+    {
+      "id": "accuweather.tropical.statuses",
+      "name": "List tropical storm statuses",
+      "summary": "The storm status categories (depression, storm, hurricane and so on) with their wind speed definitions.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/tropical/v1/gov/storms/statuses",
+      "params": {
+        "details": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include extended fields (default false)."
+        }
+      },
+      "notes": [
+        "Needs Prime, Elite or the free trial."
+      ],
+      "job": "weather.storms",
+      "docs_url": "https://developer.accuweather.com/core-weather/search#statuses-for-government-issued-storms",
+      "verified": {
+        "docs": "https://developer.accuweather.com/core-weather/search#statuses-for-government-issued-storms"
+      }
+    },
+    {
+      "id": "accuweather.translations.languages",
+      "name": "List supported languages",
+      "summary": "Every language AccuWeather answers in, with its code and numeric id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/translations/v1/languages",
+      "params": {},
+      "notes": [
+        "Not on Starter."
+      ],
+      "job": "reference.codes",
+      "docs_url": "https://developer.accuweather.com/core-weather/languages-translations#supported-languages",
+      "verified": {
+        "docs": "https://developer.accuweather.com/core-weather/languages-translations#supported-languages"
+      }
+    },
+    {
+      "id": "accuweather.translations.groups",
+      "name": "List translation groups",
+      "summary": "The groups of translated weather phrases, with their ids.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/translations/v1/groups",
+      "params": {
+        "language": {
+          "in": "query",
+          "description": "Response language code, default en-us."
+        }
+      },
+      "notes": [
+        "Not on Starter."
+      ],
+      "job": "reference.text",
+      "docs_url": "https://developer.accuweather.com/core-weather/groups-translations#translation-groups",
+      "verified": {
+        "docs": "https://developer.accuweather.com/core-weather/groups-translations#translation-groups"
+      }
+    },
+    {
+      "id": "accuweather.translations.group",
+      "name": "Get a translation group's phrases",
+      "summary": "Every phrase in one translation group, in the requested language.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/translations/v1/groups/{groupID}",
+      "params": {
+        "groupID": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Translation group id, from translations.groups.",
+          "example": 1
+        },
+        "language": {
+          "in": "query",
+          "description": "Response language code, default en-us."
+        }
+      },
+      "notes": [
+        "Not on Starter."
+      ],
+      "job": "reference.text",
+      "docs_url": "https://developer.accuweather.com/core-weather/groups-translations#translations-by-group-id",
+      "verified": {
+        "docs": "https://developer.accuweather.com/core-weather/groups-translations#translations-by-group-id"
+      }
+    },
+    {
+      "id": "accuweather.imagery.radar_satellite",
+      "name": "Get radar and satellite map images",
+      "summary": "Links to radar and satellite map images centred on a location.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/imagery/v1/maps/radsat/{size}/{locationKey}",
+      "params": {
+        "size": {
+          "in": "path",
+          "required": true,
+          "description": "Image size in pixels.",
+          "example": "640x480",
+          "enum": [
+            "480x480",
+            "640x480",
+            "1024x1024"
+          ]
+        },
+        "locationKey": {
+          "in": "path",
+          "required": true,
+          "description": "AccuWeather location key, from a locations.* search.",
+          "example": "349727"
+        },
+        "language": {
+          "in": "query",
+          "description": "Response language code, default en-us."
+        }
+      },
+      "notes": [
+        "Needs Prime, Elite or the free trial. Where radar does not cover the location, only satellite images come back."
+      ],
+      "job": "imagery.get",
+      "docs_url": "https://developer.accuweather.com/core-weather/location-key-maps#640x480-radar-and-satellite-images-by-location-key",
+      "verified": {
+        "docs": "https://developer.accuweather.com/core-weather/location-key-maps#640x480-radar-and-satellite-images-by-location-key"
+      }
     }
   ]
 }

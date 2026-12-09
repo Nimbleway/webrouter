@@ -2,7 +2,7 @@
   "vendor": "twitch",
   "name": "Twitch",
   "category": "social",
-  "summary": "Twitch's Helix API: live streams, users, channels, top games and categories, clips, videos and stream schedules.",
+  "summary": "Twitch's Helix API: live streams, users, channels, top games and categories, clips, videos, stream schedules, teams, emotes, badges and extensions.",
   "docs_url": "https://dev.twitch.tv/docs/api/reference/",
   "base_url": "https://api.twitch.tv",
   "auth": {
@@ -61,7 +61,12 @@
     "https://dev.twitch.tv/docs/api/reference/clips",
     "https://dev.twitch.tv/docs/api/reference/videos",
     "https://dev.twitch.tv/docs/api/reference/search",
-    "https://dev.twitch.tv/docs/api/reference/schedule"
+    "https://dev.twitch.tv/docs/api/reference/schedule",
+    "https://dev.twitch.tv/docs/api/reference/chat",
+    "https://dev.twitch.tv/docs/api/reference/bits",
+    "https://dev.twitch.tv/docs/api/reference/ccls",
+    "https://dev.twitch.tv/docs/api/reference/teams",
+    "https://dev.twitch.tv/docs/api/reference/extensions"
   ],
   "curated": "2026-12-09",
   "endpoints": [
@@ -486,6 +491,381 @@
       "docs_url": "https://dev.twitch.tv/docs/api/reference/schedule#get-channel-stream-schedule",
       "verified": {
         "docs": "https://dev.twitch.tv/docs/api/reference/schedule#get-channel-stream-schedule"
+      }
+    },
+    {
+      "id": "twitch.chat.badges.channel",
+      "name": "Get channel chat badges",
+      "summary": "A broadcaster's custom chat badge sets (subscriber and Bits badges), with each version's images.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/helix/chat/badges",
+      "params": {
+        "broadcaster_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Broadcaster whose custom badges to get."
+        }
+      },
+      "notes": [
+        "The list is empty when the broadcaster has no custom badges; global badges come from the global call."
+      ],
+      "docs_url": "https://dev.twitch.tv/docs/api/reference/chat#get-channel-chat-badges",
+      "verified": {
+        "docs": "https://dev.twitch.tv/docs/api/reference/chat#get-channel-chat-badges"
+      }
+    },
+    {
+      "id": "twitch.chat.badges.global",
+      "name": "Get global chat badges",
+      "summary": "Twitch's own badge sets that any user can show in any channel, with images.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/helix/chat/badges/global",
+      "params": {},
+      "job": "reference.codes",
+      "docs_url": "https://dev.twitch.tv/docs/api/reference/chat#get-global-chat-badges",
+      "verified": {
+        "docs": "https://dev.twitch.tv/docs/api/reference/chat#get-global-chat-badges"
+      }
+    },
+    {
+      "id": "twitch.chat.emotes.channel",
+      "name": "Get channel emotes",
+      "summary": "A broadcaster's custom emotes (subscriber tiers, Bits, follower) with image formats, scales and themes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/helix/chat/emotes",
+      "params": {
+        "broadcaster_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Broadcaster whose emotes to get."
+        }
+      },
+      "notes": [
+        "Build image URLs from the response's template field, filling id, format, theme_mode and scale."
+      ],
+      "docs_url": "https://dev.twitch.tv/docs/api/reference/chat#get-channel-emotes",
+      "verified": {
+        "docs": "https://dev.twitch.tv/docs/api/reference/chat#get-channel-emotes"
+      }
+    },
+    {
+      "id": "twitch.chat.emotes.global",
+      "name": "Get global emotes",
+      "summary": "The emotes every Twitch user can use in any chat.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/helix/chat/emotes/global",
+      "params": {},
+      "notes": [
+        "Build image URLs from the response's template field, filling id, format, theme_mode and scale."
+      ],
+      "job": "reference.codes",
+      "docs_url": "https://dev.twitch.tv/docs/api/reference/chat#get-global-emotes",
+      "verified": {
+        "docs": "https://dev.twitch.tv/docs/api/reference/chat#get-global-emotes"
+      }
+    },
+    {
+      "id": "twitch.chat.emotes.sets",
+      "name": "Get emote sets",
+      "summary": "The emotes in one or more emote sets, with each emote's owner and type.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/helix/chat/emotes/set",
+      "params": {
+        "emote_set_id": {
+          "in": "query",
+          "type": "array",
+          "required": true,
+          "description": "Emote set ID; repeat the key for up to 25."
+        }
+      },
+      "notes": [
+        "Duplicates and set IDs that are not found are ignored."
+      ],
+      "docs_url": "https://dev.twitch.tv/docs/api/reference/chat#get-emote-sets",
+      "verified": {
+        "docs": "https://dev.twitch.tv/docs/api/reference/chat#get-emote-sets"
+      }
+    },
+    {
+      "id": "twitch.chat.color",
+      "name": "Get user chat color",
+      "summary": "The name color each user picked for chat, as a hex code.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/helix/chat/color",
+      "params": {
+        "user_id": {
+          "in": "query",
+          "type": "array",
+          "required": true,
+          "description": "User ID; repeat the key for up to 100."
+        }
+      },
+      "notes": [
+        "color is an empty string for a user who never set one; data is null when none of the users are found."
+      ],
+      "job": "social.profile",
+      "docs_url": "https://dev.twitch.tv/docs/api/reference/chat#get-user-chat-color",
+      "verified": {
+        "docs": "https://dev.twitch.tv/docs/api/reference/chat#get-user-chat-color"
+      }
+    },
+    {
+      "id": "twitch.chat.settings",
+      "name": "Get chat settings",
+      "summary": "A broadcaster's chat room modes: emote-only, follower-only and its duration, slow mode, subscriber-only, unique chat.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/helix/chat/settings",
+      "params": {
+        "broadcaster_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Broadcaster whose chat settings to get."
+        }
+      },
+      "notes": [
+        "With an app token the non-moderator chat delay settings are left out of the answer; they need the broadcaster's or a moderator's user token."
+      ],
+      "docs_url": "https://dev.twitch.tv/docs/api/reference/chat#get-chat-settings",
+      "verified": {
+        "docs": "https://dev.twitch.tv/docs/api/reference/chat#get-chat-settings"
+      }
+    },
+    {
+      "id": "twitch.cheermotes",
+      "name": "Get Cheermotes",
+      "summary": "The animated Cheermotes users can cheer Bits with: global ones, plus a broadcaster's custom set when one is given.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/helix/bits/cheermotes",
+      "params": {
+        "broadcaster_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Broadcaster whose custom Cheermotes to add; omit for global Cheermotes only."
+        }
+      },
+      "job": "reference.codes",
+      "docs_url": "https://dev.twitch.tv/docs/api/reference/bits#get-cheermotes",
+      "verified": {
+        "docs": "https://dev.twitch.tv/docs/api/reference/bits#get-cheermotes"
+      }
+    },
+    {
+      "id": "twitch.content_labels",
+      "name": "Get content classification labels",
+      "summary": "The content classification labels a channel can carry (gambling, mature-rated game...), with localized names and descriptions.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/helix/content_classification_labels",
+      "params": {
+        "locale": {
+          "in": "query",
+          "type": "string",
+          "description": "Locale for names and descriptions; default en-US. An unsupported locale falls back to the closest one, or en-US.",
+          "enum": [
+            "ar-SA",
+            "bg-BG",
+            "cs-CZ",
+            "da-DK",
+            "de-DE",
+            "el-GR",
+            "en-GB",
+            "en-US",
+            "es-ES",
+            "es-MX",
+            "fi-FI",
+            "fr-FR",
+            "hu-HU",
+            "it-IT",
+            "ja-JP",
+            "ko-KR",
+            "nl-NL",
+            "no-NO",
+            "pl-PL",
+            "pt-BR",
+            "pt-PT",
+            "ro-RO",
+            "ru-RU",
+            "sk-SK",
+            "sv-SE",
+            "th-TH",
+            "tr-TR",
+            "uk-UA",
+            "vi-VN",
+            "zh-CN",
+            "zh-TW"
+          ]
+        }
+      },
+      "job": "reference.codes",
+      "docs_url": "https://dev.twitch.tv/docs/api/reference/ccls#get-content-classification-labels",
+      "verified": {
+        "docs": "https://dev.twitch.tv/docs/api/reference/ccls#get-content-classification-labels"
+      }
+    },
+    {
+      "id": "twitch.teams.get",
+      "name": "Get a team",
+      "summary": "A Twitch team's profile (name, description, banner, logo, dates) and its member channels.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/helix/teams",
+      "params": {
+        "name": {
+          "in": "query",
+          "type": "string",
+          "description": "Team name."
+        },
+        "id": {
+          "in": "query",
+          "type": "string",
+          "description": "Team ID."
+        }
+      },
+      "notes": [
+        "Give name or id, never both."
+      ],
+      "job": "social.profile",
+      "docs_url": "https://dev.twitch.tv/docs/api/reference/teams#get-teams",
+      "verified": {
+        "docs": "https://dev.twitch.tv/docs/api/reference/teams#get-teams"
+      }
+    },
+    {
+      "id": "twitch.teams.channel",
+      "name": "Get channel teams",
+      "summary": "The teams a broadcaster belongs to, with each team's details.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/helix/teams/channel",
+      "params": {
+        "broadcaster_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Broadcaster whose teams to get."
+        }
+      },
+      "notes": [
+        "The list is empty when the broadcaster is on no team."
+      ],
+      "job": "social.profile",
+      "docs_url": "https://dev.twitch.tv/docs/api/reference/teams#get-channel-teams",
+      "verified": {
+        "docs": "https://dev.twitch.tv/docs/api/reference/teams#get-channel-teams"
+      }
+    },
+    {
+      "id": "twitch.schedule.icalendar",
+      "name": "Get channel iCalendar",
+      "summary": "A broadcaster's stream schedule as an iCalendar (RFC 5545) feed.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/helix/schedule/icalendar",
+      "params": {
+        "broadcaster_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Broadcaster that owns the schedule."
+        }
+      },
+      "notes": [
+        "The answer is plain text (BEGIN:VCALENDAR...), not JSON; the docs say the call needs no authorization."
+      ],
+      "job": "events.list",
+      "docs_url": "https://dev.twitch.tv/docs/api/reference/schedule#get-channel-icalendar",
+      "verified": {
+        "docs": "https://dev.twitch.tv/docs/api/reference/schedule#get-channel-icalendar"
+      }
+    },
+    {
+      "id": "twitch.extensions.live",
+      "name": "Get extension live channels",
+      "summary": "Broadcasters who are live now with a given extension installed or active, with stream title and game.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/helix/extensions/live",
+      "params": {
+        "extension_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Extension ID."
+        },
+        "first": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page, 1-100; default 20."
+        },
+        "after": {
+          "in": "query",
+          "type": "string",
+          "description": "Cursor from the previous response's pagination.cursor, for the next page."
+        }
+      },
+      "notes": [
+        "The pagination field here is a cursor string, not an object; it is empty when no pages remain."
+      ],
+      "job": "social.posts",
+      "docs_url": "https://dev.twitch.tv/docs/api/reference/extensions#get-extension-live-channels",
+      "verified": {
+        "docs": "https://dev.twitch.tv/docs/api/reference/extensions#get-extension-live-channels"
+      }
+    },
+    {
+      "id": "twitch.extensions.released",
+      "name": "Get released extension",
+      "summary": "A released extension's public details: author, name, version, views, Bits and subscription support.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/helix/extensions/released",
+      "params": {
+        "extension_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Extension ID."
+        },
+        "extension_version": {
+          "in": "query",
+          "type": "string",
+          "description": "Version to get; default the released version."
+        }
+      },
+      "docs_url": "https://dev.twitch.tv/docs/api/reference/extensions#get-released-extensions",
+      "verified": {
+        "docs": "https://dev.twitch.tv/docs/api/reference/extensions#get-released-extensions"
+      }
+    },
+    {
+      "id": "twitch.users.extensions_active",
+      "name": "Get user active extensions",
+      "summary": "The extensions a broadcaster has active in each slot (panel, overlay, component).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/helix/users/extensions",
+      "params": {
+        "user_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Broadcaster whose active extensions to get; required with an app token."
+        }
+      },
+      "docs_url": "https://dev.twitch.tv/docs/api/reference/users#get-user-active-extensions",
+      "verified": {
+        "docs": "https://dev.twitch.tv/docs/api/reference/users#get-user-active-extensions"
       }
     }
   ]
