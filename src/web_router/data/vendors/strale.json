@@ -1,0 +1,708 @@
+{
+  "vendor": "strale",
+  "name": "Strale",
+  "category": "company-data",
+  "summary": "Pay-per-call lookups through one key: company registries (GLEIF, Companies House, SIRENE, German registers, SEC EDGAR), VAT, IBAN and BIC checks, WHOIS, DNS, SSL and CVEs.",
+  "docs_url": "https://strale.io/docs",
+  "pricing_url": "https://strale.io/pricing",
+  "base_url": "https://api.strale.io",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "STRALE_API_KEY"
+        ],
+        "description": "A Strale API key (sk_live_...) from strale.io/signup; calls draw on a prepaid EUR wallet."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Authorization",
+        "value": "Bearer {api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Every capability runs through POST /v1/do with capability_slug, an inputs object and max_price_cents; each entry here fixes one slug. Prices are EUR cents; the answer's X-Cost-Cents header says what was charged.",
+    "A long-running call (over about 10 s) answers status pending with a transaction_id: poll transactions.get.",
+    "Rate limit: 10 /v1/do calls per second per key. New accounts get a 2.00 EUR trial credit.",
+    "Other capabilities (296 in all) are listed by capabilities.list with their input schemas; generative and text-transform ones are left out here."
+  ],
+  "sources": [
+    "https://strale.io/llms.txt",
+    "https://api.strale.io/llms.txt",
+    "https://strale.io/docs",
+    "https://api.strale.io/openapi.json",
+    "https://strale.io/tools",
+    "https://strale.io/tools/lei-lookup",
+    "https://strale.io/tools/uk-company-data",
+    "https://strale.io/tools/german-company-data",
+    "https://strale.io/tools/french-company-data",
+    "https://strale.io/tools/sec-edgar-filings",
+    "https://strale.io/tools/whois-lookup",
+    "https://strale.io/tools/dns-lookup",
+    "https://strale.io/tools/ssl-check",
+    "https://strale.io/tools/iban-validate",
+    "https://strale.io/tools/vat-validate",
+    "https://strale.io/tools/bank-bic-lookup",
+    "https://strale.io/tools/cve-details",
+    "https://strale.io/tools/cve-lookup"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "strale.capabilities.list",
+      "name": "List capabilities",
+      "summary": "Every active Strale capability with its price, input schema and output schema.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/capabilities",
+      "notes": [
+        "No key needed. Read a capability's input_schema here before calling it."
+      ],
+      "job": "datasets.list",
+      "credentials": [],
+      "docs_url": "https://api.strale.io/openapi.json",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.capabilities.get",
+      "name": "Get a capability",
+      "summary": "One capability's input and output schema, price and limitations.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/capabilities/{slug}",
+      "params": {
+        "slug": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The capability slug.",
+          "example": "iban-validate"
+        }
+      },
+      "job": "datasets.schema",
+      "credentials": [],
+      "docs_url": "https://api.strale.io/openapi.json",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.wallet.balance",
+      "name": "Get wallet balance",
+      "summary": "The prepaid wallet balance, in EUR cents.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/wallet/balance",
+      "job": "account.usage",
+      "docs_url": "https://api.strale.io/openapi.json",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.transactions.get",
+      "name": "Get a transaction",
+      "summary": "A capability call's status and output; poll it for calls that answered pending.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/transactions/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The transaction_id from a pending /v1/do answer."
+        }
+      },
+      "notes": [
+        "Poll until status is completed or failed; output holds the result."
+      ],
+      "job": "jobs.result",
+      "docs_url": "https://api.strale.io/openapi.json",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.lei_lookup",
+      "name": "Look up an LEI",
+      "summary": "A legal entity's GLEIF record by LEI or company name: name, jurisdiction, addresses, registration status.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "lei-lookup",
+          "enum": [
+            "lei-lookup"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: lei (20-character LEI) or company_name.",
+          "example": {
+            "lei": "549300MLUDYVRQOOXS22"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 5
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 5 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do."
+      ],
+      "job": "company.enrich",
+      "docs_url": "https://strale.io/tools/lei-lookup",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.uk_company_data",
+      "name": "Look up a UK company",
+      "summary": "A Companies House record by company number or name: status, incorporation date, SIC codes, registered address.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "uk-company-data",
+          "enum": [
+            "uk-company-data"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: company_number (8 characters, with any letter prefix) or company_name.",
+          "example": {
+            "company_number": "00445790"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 5
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 5 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do.",
+        "Strale tags this capability AI-generated: an AI step takes part in producing the answer."
+      ],
+      "job": "company.enrich",
+      "docs_url": "https://strale.io/tools/uk-company-data",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.german_company_data",
+      "name": "Look up a German company",
+      "summary": "German company registration: court, legal form, status, address and directors where available.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "german-company-data",
+          "enum": [
+            "german-company-data"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: company_name; or hrb_number with court (HRB numbers are per court); or company_id (OpenRegister id, e.g. DE-HRB-F1103-267645).",
+          "example": {
+            "company_name": "SAP SE"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 20
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 20 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do."
+      ],
+      "job": "company.enrich",
+      "docs_url": "https://strale.io/tools/german-company-data",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.french_company_data",
+      "name": "Look up a French company",
+      "summary": "A SIRENE record by SIREN, SIRET or name: address, activity code and directors.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "french-company-data",
+          "enum": [
+            "french-company-data"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: siren (9-digit SIREN or 14-digit SIRET) or company_name.",
+          "example": {
+            "siren": "542051180"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 5
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 5 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do.",
+        "Strale tags this capability AI-generated."
+      ],
+      "job": "company.enrich",
+      "docs_url": "https://strale.io/tools/french-company-data",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.sec_edgar_filings",
+      "name": "List a company's SEC filings",
+      "summary": "A US listed company's recent SEC filings by ticker or CIK: form type, dates, accession numbers and document links.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "sec-edgar-filings",
+          "enum": [
+            "sec-edgar-filings"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: ticker or cik (cik wins if both), optional form_type (e.g. 10-K) and limit (1-50, default 20).",
+          "example": {
+            "ticker": "AAPL",
+            "form_type": "10-K",
+            "limit": 1
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 3
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 3 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do."
+      ],
+      "job": "company.filings",
+      "docs_url": "https://strale.io/tools/sec-edgar-filings",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.whois_lookup",
+      "name": "Look up a domain's WHOIS record",
+      "summary": "Registrar, creation and expiry dates, name servers and the raw WHOIS record.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "whois-lookup",
+          "enum": [
+            "whois-lookup"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: domain.",
+          "example": {
+            "domain": "google.com"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 5
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 5 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do."
+      ],
+      "job": "domain.whois",
+      "docs_url": "https://strale.io/tools/whois-lookup",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.dns_lookup",
+      "name": "Look up a domain's DNS records",
+      "summary": "A domain's IP addresses, mail servers and name servers, and whether SPF and DMARC records exist.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "dns-lookup",
+          "enum": [
+            "dns-lookup"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: domain.",
+          "example": {
+            "domain": "strale.io"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 3
+        }
+      },
+      "notes": [
+        "Starts a billed call when sent with a key (the docs' example caps it at 3 EUR cents); Strale also offers it keyless within 300 free calls a month per IP.",
+        "A read over POST /v1/do."
+      ],
+      "job": "domain.dns",
+      "docs_url": "https://strale.io/tools/dns-lookup",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.ssl_check",
+      "name": "Check a domain's SSL certificate",
+      "summary": "Certificate issuer, validity dates, days to expiry, protocol, cipher and covered names.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "ssl-check",
+          "enum": [
+            "ssl-check"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: domain.",
+          "example": {
+            "domain": "strale.io"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 3
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 3 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do."
+      ],
+      "docs_url": "https://strale.io/tools/ssl-check",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.iban_validate",
+      "name": "Validate an IBAN",
+      "summary": "An IBAN's format, length and checksum, with country, bank code and branch code split out.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "iban-validate",
+          "enum": [
+            "iban-validate"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: iban.",
+          "example": {
+            "iban": "SE4550000000058398257466"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 5
+        }
+      },
+      "notes": [
+        "Starts a billed call when sent with a key (the docs' example caps it at 5 EUR cents); Strale also offers it keyless within 300 free calls a month per IP.",
+        "A read over POST /v1/do."
+      ],
+      "job": "account.validate",
+      "docs_url": "https://strale.io/tools/iban-validate",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.vat_validate",
+      "name": "Validate an EU VAT number",
+      "summary": "An EU VAT number checked against VIES, with the registered company details VIES returns.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "vat-validate",
+          "enum": [
+            "vat-validate"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: vat_number, with its country prefix.",
+          "example": {
+            "vat_number": "SE556703748501"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 2
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 2 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do.",
+        "The result can come from Strale's cache; read the cache fields when freshness matters."
+      ],
+      "job": "company.enrich",
+      "docs_url": "https://strale.io/tools/vat-validate",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.bank_bic_lookup",
+      "name": "Look up a BIC code",
+      "summary": "The bank behind a BIC/SWIFT code: name, country and branch.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "bank-bic-lookup",
+          "enum": [
+            "bank-bic-lookup"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: bic (8 or 11 characters).",
+          "example": {
+            "bic": "ESSESESS"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 5
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 5 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do."
+      ],
+      "docs_url": "https://strale.io/tools/bank-bic-lookup",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.cve_details",
+      "name": "Get CVE details",
+      "summary": "A CVE from NIST's vulnerability database: severity, affected products and references.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "cve-details",
+          "enum": [
+            "cve-details"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: cve_id.",
+          "example": {
+            "cve_id": "CVE-2021-44228"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 3
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 3 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do."
+      ],
+      "job": "security.vulns.get",
+      "docs_url": "https://strale.io/tools/cve-details",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.cve_lookup",
+      "name": "Find vulnerabilities in a package version",
+      "summary": "Known OSV vulnerabilities for a package version, with severity and affected or fixed versions.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "cve-lookup",
+          "enum": [
+            "cve-lookup"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: package_name and version, optional ecosystem (npm, pypi, maven, go, cargo, nuget).",
+          "example": {
+            "package_name": "lodash",
+            "version": "4.17.20"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 5
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 5 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do."
+      ],
+      "job": "security.vulns.search",
+      "docs_url": "https://strale.io/tools/cve-lookup",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    }
+  ]
+}

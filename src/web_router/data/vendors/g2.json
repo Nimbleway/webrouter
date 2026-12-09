@@ -1,0 +1,601 @@
+{
+  "vendor": "g2",
+  "name": "G2",
+  "category": "company-data",
+  "summary": "G2's B2B software catalog: products, categories, vendors, ratings, competitors, reviews, features, badges and Grid reports.",
+  "docs_url": "https://data.g2.com/api/v2/docs/index.html",
+  "base_url": "https://data.g2.com",
+  "auth": {
+    "credentials": {
+      "api_token": {
+        "env": [
+          "G2_API_KEY"
+        ],
+        "description": "A G2 access token from the Developer Portal (my.g2.com/developers > Access Tokens); each endpoint must be granted on the token."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Authorization",
+        "value": "Bearer {api_token}"
+      }
+    ]
+  },
+  "notes": [
+    "Every endpoint needs its own permission (scope) ticked when the token is created; an endpoint left out answers 403. Tokens expire a year after creation.",
+    "G2's docs do not say which products a token may read reviews, ratings or features for; expect 403 for products outside your account's access. Reports and the seller-chosen competitor list (/selected_competitors) are documented as limited to the account's own (claimed) products.",
+    "Products, categories and vendors take a UUID or a slug wherever an id is asked for.",
+    "JSON:API answers: records under data[].attributes, embedded records under included. Lists page by cursor: pass page[after] from the previous answer; page[size] goes up to 250.",
+    "Rate limit: 100 requests per second per source IP.",
+    "Reports: GET /api/v2/reports/{report_type}/{report_id}?include=report_products returns one report's product scores (needs reports.read)."
+  ],
+  "sites": [
+    "g2.com"
+  ],
+  "sources": [
+    "https://data.g2.com/api/v2/docs/index.html",
+    "https://data.g2.com/openapi/v2.yaml",
+    "https://documentation.g2.com/docs/developer-portal",
+    "https://documentation.g2.com/docs/g2-api"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "g2.products.list",
+      "name": "List and search products",
+      "summary": "G2 software products filtered by name, slug, category, vendor, website, rating or full text.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v2/products",
+      "params": {
+        "query": {
+          "in": "query",
+          "type": "string",
+          "description": "Full-text product search.",
+          "example": "crm",
+          "wire_name": "filter[query]"
+        },
+        "name_contains": {
+          "in": "query",
+          "type": "string",
+          "description": "Partial product-name match.",
+          "wire_name": "filter[product_name_cont]"
+        },
+        "slug": {
+          "in": "query",
+          "type": "array",
+          "description": "One or more exact product slugs.",
+          "example": [
+            "salesforce-sales-cloud"
+          ],
+          "wire_name": "filter[slug][]"
+        },
+        "category_id": {
+          "in": "query",
+          "type": "array",
+          "description": "One or more category ids.",
+          "wire_name": "filter[category_id][]"
+        },
+        "vendor_name": {
+          "in": "query",
+          "type": "string",
+          "description": "Vendor (seller) name.",
+          "wire_name": "filter[vendor_name]"
+        },
+        "website_contains": {
+          "in": "query",
+          "type": "array",
+          "description": "Partial website URL or domain match.",
+          "example": [
+            "hubspot.com"
+          ],
+          "wire_name": "filter[public_detail_url_cont][]"
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated product attributes to return, e.g. name,slug,star_rating,review_count,domain,g2_url,pricing_tiers,target_company_sizes.",
+          "wire_name": "fields[products]"
+        },
+        "include": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated relationships to embed: categories, discussions, screenshots, vendor.",
+          "example": "categories,vendor"
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records per page, 1-250 (default 25).",
+          "wire_name": "page[size]"
+        },
+        "page_after": {
+          "in": "query",
+          "type": "string",
+          "description": "Cursor for the next page, from the previous answer's links/meta.",
+          "wire_name": "page[after]"
+        }
+      },
+      "notes": [
+        "Needs the products.read permission on the token.",
+        "JSON:API answers: records under data[].attributes, embedded records under included, cursors in links."
+      ],
+      "job": "products.search",
+      "docs_url": "https://data.g2.com/api/v2/docs/index.html",
+      "verified": {
+        "docs": "https://data.g2.com/openapi/v2.yaml"
+      }
+    },
+    {
+      "id": "g2.products.get",
+      "name": "Get a product",
+      "summary": "One G2 product by UUID or slug.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v2/products/{product_id}",
+      "params": {
+        "product_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Product UUID or slug.",
+          "example": "salesforce-sales-cloud"
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated product attributes to return, e.g. name,slug,star_rating,review_count,domain,g2_url,pricing_tiers,target_company_sizes.",
+          "wire_name": "fields[products]"
+        },
+        "include": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated relationships to embed: categories, discussions, screenshots, vendor."
+        }
+      },
+      "notes": [
+        "Needs the products.read permission."
+      ],
+      "job": "products.get",
+      "docs_url": "https://data.g2.com/api/v2/docs/index.html",
+      "verified": {
+        "docs": "https://data.g2.com/openapi/v2.yaml"
+      }
+    },
+    {
+      "id": "g2.products.ratings",
+      "name": "Get a product's ratings",
+      "summary": "A product's rating breakdown: ease of use, quality of support, meets requirements, ease of setup and more.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v2/product_ratings/{product_id}",
+      "params": {
+        "product_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Product UUID or slug.",
+          "example": "salesforce-sales-cloud"
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated ratings to return: ease_of_use, quality_of_support, meets_requirements, ease_of_setup, ease_of_doing_business_with, direction, ease_of_admin.",
+          "wire_name": "fields[products]"
+        }
+      },
+      "notes": [
+        "Needs the products.ratings.read permission; a product outside the token's access answers 403."
+      ],
+      "docs_url": "https://data.g2.com/api/v2/docs/index.html",
+      "verified": {
+        "docs": "https://data.g2.com/openapi/v2.yaml"
+      }
+    },
+    {
+      "id": "g2.products.reviews",
+      "name": "List a product's reviews",
+      "summary": "Published G2 reviews of a product, filterable by company size, country, region, industry, role, NPS and category.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v2/products/{product_id}/reviews",
+      "params": {
+        "product_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Product UUID or slug.",
+          "example": "salesforce-sales-cloud"
+        },
+        "company_segment": {
+          "in": "query",
+          "type": "array",
+          "description": "Company size segment ids: 179 Small-Business (0-50 employees), 180 Mid-Market (51-1000), 181 Enterprise (1001+).",
+          "wire_name": "filter[company_segment][]"
+        },
+        "country": {
+          "in": "query",
+          "type": "array",
+          "description": "Reviewer country names.",
+          "wire_name": "filter[country][]"
+        },
+        "industry": {
+          "in": "query",
+          "type": "array",
+          "description": "Industry ids (listed in this call's meta aggregates).",
+          "wire_name": "filter[industry][]"
+        },
+        "role": {
+          "in": "query",
+          "type": "array",
+          "description": "User role ids (listed in this call's meta aggregates).",
+          "wire_name": "filter[role][]"
+        },
+        "nps": {
+          "in": "query",
+          "type": "array",
+          "description": "Raw NPS scores, 0-10.",
+          "wire_name": "filter[nps][]"
+        },
+        "star_rating": {
+          "in": "query",
+          "type": "array",
+          "description": "Derived star ratings, 1-5.",
+          "wire_name": "filter[nps_score][]"
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated review fields to return, e.g. answers,attribution,country_name,published_at,product_name.",
+          "wire_name": "fields[reviews]"
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records per page, 1-250 (default 25).",
+          "wire_name": "page[size]"
+        },
+        "page_after": {
+          "in": "query",
+          "type": "string",
+          "description": "Cursor for the next page, from the previous answer's links/meta.",
+          "wire_name": "page[after]"
+        }
+      },
+      "notes": [
+        "Needs the products.reviews.read permission; a product outside the token's access answers 403.",
+        "Integer ids for industry, role and segment filters come back in this call's meta aggregates: call once unfiltered, then filter."
+      ],
+      "job": "products.reviews",
+      "docs_url": "https://data.g2.com/api/v2/docs/index.html",
+      "verified": {
+        "docs": "https://data.g2.com/openapi/v2.yaml"
+      }
+    },
+    {
+      "id": "g2.products.competitors",
+      "name": "List a product's competitors",
+      "summary": "Products G2 lists as competitors of a product, optionally within one category.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v2/products/{product_id}/competitors",
+      "params": {
+        "product_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Product UUID or slug.",
+          "example": "salesforce-sales-cloud"
+        },
+        "category_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Only competitors in this category UUID.",
+          "wire_name": "filter[category_uuid_eq]"
+        },
+        "include": {
+          "in": "query",
+          "type": "string",
+          "description": "Set to categories to embed each competitor's categories."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records per page, 1-250 (default 25).",
+          "wire_name": "page[size]"
+        },
+        "page_after": {
+          "in": "query",
+          "type": "string",
+          "description": "Cursor for the next page, from the previous answer's links/meta.",
+          "wire_name": "page[after]"
+        }
+      },
+      "notes": [
+        "No permission scope is required beyond a valid token."
+      ],
+      "job": "products.related",
+      "docs_url": "https://data.g2.com/api/v2/docs/index.html",
+      "verified": {
+        "docs": "https://data.g2.com/openapi/v2.yaml"
+      }
+    },
+    {
+      "id": "g2.products.features",
+      "name": "List a product's features",
+      "summary": "A product's features with their rating, review count and category.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v2/products/{product_id}/features",
+      "params": {
+        "product_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Product UUID or slug.",
+          "example": "salesforce-sales-cloud"
+        },
+        "category_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Only features in this category UUID.",
+          "wire_name": "filter[category_uuid_eq]"
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated fields, e.g. section_title,feature,description,review_count,rating,available.",
+          "wire_name": "fields[product_features]"
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records per page, 1-250 (default 25).",
+          "wire_name": "page[size]"
+        },
+        "page_after": {
+          "in": "query",
+          "type": "string",
+          "description": "Cursor for the next page, from the previous answer's links/meta.",
+          "wire_name": "page[after]"
+        }
+      },
+      "notes": [
+        "Needs the product_features.read permission."
+      ],
+      "docs_url": "https://data.g2.com/api/v2/docs/index.html",
+      "verified": {
+        "docs": "https://data.g2.com/openapi/v2.yaml"
+      }
+    },
+    {
+      "id": "g2.categories.list",
+      "name": "List and search categories",
+      "summary": "G2 software categories by name or slug, with parents and children on request.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v2/categories",
+      "params": {
+        "name_contains": {
+          "in": "query",
+          "type": "string",
+          "description": "Partial category-name match.",
+          "example": "CRM",
+          "wire_name": "filter[name_cont]"
+        },
+        "slug": {
+          "in": "query",
+          "type": "string",
+          "description": "Exact category slug.",
+          "wire_name": "filter[slug_eq]"
+        },
+        "include": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated relationships to embed: products, children, ancestors, descendants, parent."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records per page, 1-250 (default 25).",
+          "wire_name": "page[size]"
+        },
+        "page_after": {
+          "in": "query",
+          "type": "string",
+          "description": "Cursor for the next page, from the previous answer's links/meta.",
+          "wire_name": "page[after]"
+        }
+      },
+      "notes": [
+        "No permission scope is required beyond a valid token."
+      ],
+      "job": "products.categories",
+      "docs_url": "https://data.g2.com/api/v2/docs/index.html",
+      "verified": {
+        "docs": "https://data.g2.com/openapi/v2.yaml"
+      }
+    },
+    {
+      "id": "g2.categories.get",
+      "name": "Get a category",
+      "summary": "One G2 category by UUID or slug.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v2/categories/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Category UUID or slug.",
+          "example": "crm"
+        },
+        "include": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated relationships to embed: products, children, ancestors, descendants, parent."
+        }
+      },
+      "notes": [
+        "No permission scope is required beyond a valid token."
+      ],
+      "docs_url": "https://data.g2.com/api/v2/docs/index.html",
+      "verified": {
+        "docs": "https://data.g2.com/openapi/v2.yaml"
+      }
+    },
+    {
+      "id": "g2.vendors.list",
+      "name": "List vendors",
+      "summary": "Software vendors (sellers) on G2, filterable by exact domain.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v2/vendors",
+      "params": {
+        "domain": {
+          "in": "query",
+          "type": "string",
+          "description": "Exact vendor domain.",
+          "example": "salesforce.com",
+          "wire_name": "filter[domain]"
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated fields, e.g. name,description,company_website,year_founded,hq_location,company_size,slug.",
+          "wire_name": "fields[vendors]"
+        },
+        "include": {
+          "in": "query",
+          "type": "string",
+          "description": "Set to products to embed the vendor's products."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records per page, 1-250 (default 25).",
+          "wire_name": "page[size]"
+        },
+        "page_after": {
+          "in": "query",
+          "type": "string",
+          "description": "Cursor for the next page, from the previous answer's links/meta.",
+          "wire_name": "page[after]"
+        }
+      },
+      "notes": [
+        "Needs the vendors.read permission."
+      ],
+      "job": "company.search",
+      "docs_url": "https://data.g2.com/api/v2/docs/index.html",
+      "verified": {
+        "docs": "https://data.g2.com/openapi/v2.yaml"
+      }
+    },
+    {
+      "id": "g2.vendors.get",
+      "name": "Get a vendor",
+      "summary": "One vendor by UUID or slug: website, founding year, HQ, size and products.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v2/vendors/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Vendor UUID or slug.",
+          "example": "salesforce"
+        },
+        "include": {
+          "in": "query",
+          "type": "string",
+          "description": "Set to products to embed the vendor's products."
+        }
+      },
+      "notes": [
+        "Needs the vendors.read permission."
+      ],
+      "job": "company.enrich",
+      "docs_url": "https://data.g2.com/api/v2/docs/index.html",
+      "verified": {
+        "docs": "https://data.g2.com/openapi/v2.yaml"
+      }
+    },
+    {
+      "id": "g2.reports.list",
+      "name": "List licensed reports",
+      "summary": "Released Grid, Momentum, Usability, Implementation, Relationship and Results reports the account can read.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v2/reports/{report_type}",
+      "params": {
+        "report_type": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Report family.",
+          "example": "grid"
+        },
+        "year": {
+          "in": "query",
+          "type": "integer",
+          "description": "Named report season year, e.g. 2025 for Winter 2025.",
+          "wire_name": "filter[year]"
+        },
+        "season": {
+          "in": "query",
+          "type": "string",
+          "description": "Report season; omit for all.",
+          "enum": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "wire_name": "filter[season]"
+        },
+        "company_segment": {
+          "in": "query",
+          "type": "string",
+          "description": "Market segment; omit for all, 'all' for overall-market reports only.",
+          "enum": [
+            "all",
+            "small-business",
+            "mid-market",
+            "enterprise"
+          ],
+          "wire_name": "filter[company_segment]"
+        },
+        "product_id": {
+          "in": "query",
+          "type": "string",
+          "description": "UUID of a claimed or owned product in the report.",
+          "wire_name": "filter[product_id]"
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records per page, 1-250 (default 25).",
+          "wire_name": "page[size]"
+        },
+        "page_after": {
+          "in": "query",
+          "type": "string",
+          "description": "Cursor for the next page, from the previous answer's links/meta.",
+          "wire_name": "page[after]"
+        }
+      },
+      "notes": [
+        "Scoped to the key holder: lists only reports reachable through the account's claimed or owned products, and needs reports.read plus an active report entitlement.",
+        "report_type is one of grid, momentum, usability, implementation, results, relationship."
+      ],
+      "docs_url": "https://data.g2.com/api/v2/docs/index.html",
+      "verified": {
+        "docs": "https://data.g2.com/openapi/v2.yaml"
+      }
+    }
+  ]
+}
