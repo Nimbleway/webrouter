@@ -17,7 +17,7 @@ import pytest
 
 from tests.conftest import billing_aware
 from web_router import WebRouter
-from web_router.constants import ENV_BY_PROVIDER, EXTRACT_ENV_BY_PROVIDER, PROVIDER_OBSCURA
+from web_router.constants import ENV_BY_PROVIDER, EXTRACT_ENV_BY_PROVIDER, PROVIDER_LITEPARSE, PROVIDER_OBSCURA
 from web_router.exceptions import UnsupportedParameterError
 from web_router.providers.obscura import obscura_installed
 from web_router.registry import (
@@ -173,7 +173,10 @@ def test_every_effort_level_is_served(provider: str, effort: str) -> None:
 
 
 def _extractors(body_format: str | None = None) -> list:
-    """General-page extract providers serving ``body_format``, marked to skip without their keys."""
+    """General-page extract providers serving ``body_format``, marked to skip without their keys.
+
+    LiteParse reads documents, not pages; its live test is in ``tests/providers/test_liteparse.py``.
+    """
     return [
         pytest.param(
             name,
@@ -186,7 +189,7 @@ def _extractors(body_format: str | None = None) -> list:
             id=name,
         )
         for name, env_vars in EXTRACT_ENV_BY_PROVIDER.items()
-        if name != "youtube-captions"
+        if name not in (PROVIDER_LITEPARSE, "youtube-captions")
         and (body_format is None or body_format in get_extract_provider_class(name).supported_formats)
     ]
 

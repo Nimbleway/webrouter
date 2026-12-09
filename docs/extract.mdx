@@ -129,21 +129,23 @@ backend for it. So is a 404 that a redirect reached, since it is the landing pag
 page can be matched to the URL it came from. A call where every URL failed raises. The challenge and login checks read
 the title, and the text only of a short page, so an article that mentions a login page stays a document.
 
-Three more kinds of page carry a warning in `document.warnings` instead:
+Four more kinds of page carry a warning in `document.warnings` instead:
 
 - **Almost no text.** Under 64 characters, often a shell its scripts fill in.
 - **A tracking pixel.** A short page that is a 1x1 image or a tracking pixel.
+- **A raw PDF.** The PDF file's bytes as they came (`%PDF-1.4 ...`), not
+  its text. Text parsed from a PDF, or a page that quotes the marker, is not one.
 - **Another site.** A redirect that landed on a different site from the one
   asked for, such as an ad server. A redirect from a link shortener
   (`bit.ly`, `t.co`, ...) does not count.
 
 A near-empty page stays a document under `auto` too, and `auto` does not try another backend for it: some real
-answers are that short (a plain-text endpoint, a one-line reply). Under `auto`, a tracking pixel or an off-site page is
-a failure of its URL, and `auto` tries the next backend for it. A tracking pixel stays a failure when no backend is
-left. An off-site page comes back with its warning when no later backend reads the URL, unless a later backend reports
-the page gone (404 or 410), since redirects can intentionally cross sites. A call to one named `provider` returns all
-three as documents with their warning. `document.warnings` also holds a backend's own warning about the page, such as Jina's "This page maybe not
-yet fully loaded".
+answers are that short (a plain-text endpoint, a one-line reply). Under `auto`, a tracking pixel, a raw PDF or an
+off-site page is a failure of its URL, and `auto` tries the next backend for it. A tracking pixel or a raw PDF stays a
+failure when no backend is left. An off-site page comes back with its warning when no later backend reads the URL,
+unless a later backend reports the page gone (404 or 410), since redirects can intentionally cross sites. A call to
+one named `provider` returns all four as documents with their warning. `document.warnings` also holds a backend's own
+warning about the page, such as Jina's "This page maybe not yet fully loaded".
 
 ### A batch under `auto`
 

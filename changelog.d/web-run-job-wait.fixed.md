@@ -1,0 +1,1 @@
+The MCP server's `web_run` now starts the research or browse run its router picks when the run fits the call's own `time_limit_s`, instead of refusing every measured backend with "Nothing fits the budget: ... p90 180.7s > 25.0s left" because it counted the tool's 25-second wait as the time left.

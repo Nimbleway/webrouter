@@ -19,6 +19,10 @@ for, and `search`/`extract` work with no key at all. Read the
 `web-router://capabilities` resource once to learn what is configured before
 planning around a paid method.
 
+Server not connected yet? It needs no clone and no key:
+`claude mcp add --scope user web-router -- uvx --python ">=3.11" --from "webrouter[mcp]" web-router-mcp`,
+then start a new session. Other clients, keys and HTTP: [the MCP server guide](https://docs.webrouter.net/mcp-server).
+
 Calling the Python library instead? The methods match, under these names:
 
 | MCP tool | Python |
@@ -115,7 +119,8 @@ Beside the ladder:
   run is still going: `research`/`browse` return a handle after ~25 seconds —
   poll `research_status`/`browse_status` (free; each poll waits up to ~25
   seconds, so call it again right away) instead of calling the method again,
-  which starts and bills a second run.
+  which starts and bills a second run. Once a poll says the time limit has run
+  out, it can no longer wait: stop polling and answer with what you have.
 - With `budget_start` and `budget_status` offered, start a budget before a
   task that may bill, and check it before a billed run. A call refused with
   `BudgetExceededError` did not run; do not retry it unchanged.
@@ -135,7 +140,9 @@ Beside the ladder:
   over cost, never by default.
 - When a method has nothing to run on, its tool description and the
   capabilities resource's `unlock` name the variable that would add a backend.
-  If the user wants to add one, they put it in their `.env` themselves; then
+  Its `keyless` lists what `auto` runs with no key; a backend there needs no
+  key, and `raise_limits` names the one that would lift its limits.
+  If the user wants to add a key, they put it in their `.env` themselves; then
   call `load_env` with the path they give. Never ask for a key in the
   conversation.
 

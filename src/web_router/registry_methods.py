@@ -78,6 +78,11 @@ def configured_by_method() -> dict[str, list[str]]:
     return {method: configured() for method, configured in CONFIGURED_BY_METHOD.items()}
 
 
+def keyless_by_method() -> dict[str, list[str]]:
+    """:data:`KEYLESS_BY_METHOD` as lists: what ``webrouter providers`` and the capabilities resource print."""
+    return {method: list(names) for method, names in KEYLESS_BY_METHOD.items()}
+
+
 def providers_report() -> dict[str, Any]:
     """:func:`configured_by_method`, plus what ``auto`` runs keyless and the variables a method with nothing needs.
 
@@ -92,6 +97,6 @@ def providers_report() -> dict[str, Any]:
     }
     return {
         **configured,
-        CLI_KEYLESS: {m: list(names) for m, names in KEYLESS_BY_METHOD.items()},
+        CLI_KEYLESS: keyless_by_method(),
         CLI_NEEDS_KEY: needs_key,
     }

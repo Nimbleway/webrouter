@@ -77,10 +77,11 @@ def json_value(text: str | None, what: str) -> Any:
     if text is None:
         return None
     if text.startswith(CLI_FILE_PREFIX):
-        path = Path(text[len(CLI_FILE_PREFIX) :]).expanduser()
+        path = Path(text[len(CLI_FILE_PREFIX) :])
         try:
+            path = path.expanduser()
             text = path.read_text(encoding="utf-8-sig")
-        except (OSError, UnicodeDecodeError) as exc:  # missing, unreadable, or not UTF-8 text: the caller's file
+        except (OSError, RuntimeError, UnicodeDecodeError) as exc:
             reason = exc.strerror if isinstance(exc, OSError) and exc.strerror else exc
             raise CliInputError(MSG_UNREADABLE.format(path=path, error=reason)) from None
     try:

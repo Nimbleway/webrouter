@@ -22,7 +22,7 @@ JOBS = ["research", "browse"]
 TIMEOUT_ERROR = {"research": ResearchTimeoutError, "browse": BrowseTimeoutError}
 
 
-def test_a_known_p90_that_does_not_fit_the_time_left_is_skipped(chain: Chain, priced: Table) -> None:
+def test_a_known_p90_that_does_not_fit_the_time_left_is_skipped(chain: Chain, priced: Table, clock: Any) -> None:
     priced.update(first=(None, 9.0), second=(None, 1.0))
     response = call(chain, Budget(time_limit_s=5.0))
     assert chain.called == ["second"]
@@ -46,7 +46,9 @@ def test_strict_without_a_time_cap_drops_nothing(chain: Chain, priced: Table) ->
     assert call(chain, Budget(strict=True)).provider == "first"
 
 
-def test_when_nothing_fits_the_time_left_the_call_raises_budget_exceeded(chain: Chain, priced: Table) -> None:
+def test_when_nothing_fits_the_time_left_the_call_raises_budget_exceeded(
+    chain: Chain, priced: Table, clock: Any
+) -> None:
     priced.update(first=(None, 9.0), second=(None, 8.0), third=(None, 7.0))
     with pytest.raises(BudgetExceededError, match=re.escape(_over(9.0, 5.0))):
         call(chain, Budget(time_limit_s=5.0))
@@ -103,7 +105,7 @@ def test_an_unknown_p90_job_starts_only_while_time_is_left(chain: Chain, priced:
 
 
 @pytest.mark.parametrize("tool", JOBS, indirect=True)
-def test_a_job_whose_known_p90_does_not_fit_never_starts(chain: Chain, priced: Table) -> None:
+def test_a_job_whose_known_p90_does_not_fit_never_starts(chain: Chain, priced: Table, clock: Any) -> None:
     priced.update(first=(0.01, 400.0), second=(0.01, 30.0))
     response = call(chain, Budget(time_limit_s=60))
     assert chain.called == ["second"]

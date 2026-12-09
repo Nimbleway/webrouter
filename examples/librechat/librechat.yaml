@@ -1,0 +1,13 @@
+mcpServers:
+  webrouter:
+    type: stdio
+    command: /usr/bin/env
+    args:
+      - '-i'
+      - HOME=/absolute/path/to/webrouter/empty-home
+      - PATH=/usr/bin:/bin
+      - WEB_ROUTER_MCP_TOOLS=search,extract
+      - WEB_ROUTER_MCP_LOAD_ENV=off
+      - WEB_ROUTER_MCP_CWD_ENV=off
+      - WEB_ROUTER_MCP_REMEMBERED_ENV=off
+      - /absolute/path/to/webrouter/venv/bin/web-router-mcp

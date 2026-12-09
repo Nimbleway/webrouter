@@ -187,6 +187,7 @@ def test_nimble_extract_payload_is_normalized(extractor: NimbleExtractProvider) 
         "status_code": 200.0,
         "data": {"markdown": "# Example", "html": None, "links": ["https://iana.org"]},
         "metadata": {"driver": "vx6"},
+        "warnings": ["render is ignored because driver is configured"],
     }
 
     response = extractor._to_response(ExtractRequest(urls=[URL], format="markdown"), [URL], payload)
@@ -202,6 +203,9 @@ def test_nimble_extract_payload_is_normalized(extractor: NimbleExtractProvider) 
     assert document.status_code == 200, "Nimble sends its status code as a float"
     assert document.extra["metadata"] == {"driver": "vx6"}
     assert document.extra["links"] == ["https://iana.org"]
+    assert document.warnings == ["render is ignored because driver is configured"], (
+        "Nimble's own warning on a fetched page stays on the document"
+    )
     assert response.raw == [payload]
 
 

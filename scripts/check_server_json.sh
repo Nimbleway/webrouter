@@ -6,7 +6,7 @@ version="${1#v}"
 jq -e --arg v "$version" '
   .version == $v
   and .packages[0].version == $v
-  and .packages[0].runtimeArguments[0].value == "webrouter[mcp]==\($v)"
+  and ([.packages[0].runtimeArguments[] | select(.name == "--with") | .value] == ["webrouter[mcp]==\($v)"])
 ' server.json >/dev/null || {
   echo "::error::server.json does not name $version in all three places"
   exit 1

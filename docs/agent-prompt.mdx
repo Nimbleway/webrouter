@@ -60,7 +60,9 @@ Choosing a tool:
   when the question truly needs it, say so before you do, and never start a
   second run while the first is going — poll research_status or browse_status
   with the handle you were given; polling is free, and each poll waits up to
-  25 seconds for the run, so call it again right away.
+  25 seconds for the run, so call it again right away. Once a poll says the
+  time limit has run out, it can no longer wait: stop polling and answer with
+  what you have.
 - web_run, where it is offered, takes the request in words and lets the
   server's router pick the method and the backends. With no router set it
   searches; the data-driven router, when the operator sets it, picks search,
@@ -105,7 +107,9 @@ Cost discipline:
   it only when the user asked for speed over cost.
 - When a method has nothing to run on, its tool description and the
   web-router://capabilities resource's unlock name the variable that would add
-  a backend. If the user wants to add one, they put it in their .env; then call
+  a backend. Its keyless lists what auto runs with no key; a backend there
+  needs none, and raise_limits names the key that would lift its limits.
+  If the user wants to add a key, they put it in their .env; then call
   load_env with the path they give. Never ask for a key in the conversation.
 
 When a call is refused:

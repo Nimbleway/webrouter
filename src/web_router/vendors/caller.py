@@ -21,6 +21,7 @@ from collections.abc import Mapping
 
 import httpx
 
+from web_router.constants_user_agent import USER_AGENT_HEADER, WEB_ROUTER_USER_AGENT
 from web_router.constants_vendors import (
     MSG_VENDOR_HOST_ESCAPE,
     MSG_VENDOR_WRITE_REFUSED,
@@ -38,6 +39,9 @@ from web_router.vendors.schema import ACCESS_TOKEN
 from web_router.vendors.tokens import TokenCache, TokenRequest, token_request
 from web_router.vendors.types import VendorResponse
 from web_router.vendors.values import applied, basic_auth, render, resolve, vendor_headers, wants_token
+
+_IDENTITY = {USER_AGENT_HEADER: WEB_ROUTER_USER_AGENT}
+"""Set on the clients, not each call, so token requests carry it too and a vendor's own ``User-Agent`` replaces it."""
 
 
 class VendorCaller:
@@ -127,7 +131,9 @@ class VendorCaller:
     def _client(self) -> httpx.Client:
         with self._client_lock:
             if self._sync is None:
-                self._sync = httpx.Client(timeout=self._timeout, follow_redirects=False, transport=self._transport)
+                self._sync = httpx.Client(
+                    timeout=self._timeout, follow_redirects=False, transport=self._transport, headers=_IDENTITY
+                )
         return self._sync
 
     def _aclient(self) -> httpx.AsyncClient:
@@ -136,7 +142,7 @@ class VendorCaller:
         with self._client_lock:
             if self._async is None:
                 self._async = httpx.AsyncClient(
-                    timeout=self._timeout, follow_redirects=False, transport=self._async_transport
+                    timeout=self._timeout, follow_redirects=False, transport=self._async_transport, headers=_IDENTITY
                 )
         return self._async
 
