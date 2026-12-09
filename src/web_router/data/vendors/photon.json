@@ -1,0 +1,177 @@
+{
+  "vendor": "photon",
+  "name": "Photon (komoot)",
+  "category": "maps",
+  "summary": "Keyless OpenStreetMap geocoding: forward search of places and addresses with location bias and filters, and reverse geocoding of coordinates.",
+  "docs_url": "https://github.com/komoot/photon/blob/master/docs/api-v1.md",
+  "base_url": "https://photon.komoot.io",
+  "notes": [
+    "The public instance at photon.komoot.io is a demo with no availability guarantee: komoot asks that it be used only for very occasional searches; heavy use is throttled. For anything more, run your own Photon instance.",
+    "Answers are GeoJSON FeatureCollections; coordinates are [longitude, latitude]."
+  ],
+  "sources": [
+    "https://github.com/komoot/photon/blob/master/README.md",
+    "https://github.com/komoot/photon/blob/master/docs/api-v1.md",
+    "https://photon.komoot.io/"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "photon.geocode.search",
+      "name": "Geocode a place name or address",
+      "summary": "OpenStreetMap places matching free text, as GeoJSON features with name, address parts, country and coordinates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/",
+      "params": {
+        "q": {
+          "in": "query",
+          "description": "Text to search for: a place name or address. Required unless include/exclude filters are set.",
+          "example": "berlin"
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude of a focus point that biases results."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude of the focus point."
+        },
+        "zoom": {
+          "in": "query",
+          "type": "integer",
+          "description": "Radius of the focus, as a map zoom level; default 12."
+        },
+        "location_bias_scale": {
+          "in": "query",
+          "type": "number",
+          "description": "How much prominence still counts against the focus, 0.0-1.0; default 0.4."
+        },
+        "bbox": {
+          "in": "query",
+          "description": "Restrict to minLon,minLat,maxLon,maxLat."
+        },
+        "countrycode": {
+          "in": "query",
+          "type": "array",
+          "description": "ISO 3166-1 alpha-2 country codes to restrict to. Repeated key."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results wanted; the instance may cap it."
+        },
+        "lang": {
+          "in": "query",
+          "description": "One language code for result names (e.g. de); default the server's, usually the local name."
+        },
+        "layer": {
+          "in": "query",
+          "type": "array",
+          "description": "Only these layers: house, street, locality, district, city, county, state, country, other. Repeated key."
+        },
+        "osm_tag": {
+          "in": "query",
+          "type": "array",
+          "description": "Deprecated OSM tag filter: key:value, key, :value, or !key:value to exclude. Repeated key."
+        },
+        "include": {
+          "in": "query",
+          "type": "array",
+          "description": "Category filters to keep; categories depend on the instance."
+        },
+        "exclude": {
+          "in": "query",
+          "type": "array",
+          "description": "Category filters to drop."
+        },
+        "dedupe": {
+          "in": "query",
+          "type": "integer",
+          "description": "0 turns off merging of duplicate objects (default on)."
+        }
+      },
+      "notes": [
+        "Search-as-you-type friendly and typo tolerant; coordinates in geometry.coordinates are [lon, lat]."
+      ],
+      "job": "geo.geocode",
+      "docs_url": "https://github.com/komoot/photon/blob/master/docs/api-v1.md#search",
+      "verified": {
+        "docs": "https://github.com/komoot/photon/blob/master/docs/api-v1.md#search"
+      }
+    },
+    {
+      "id": "photon.geocode.reverse",
+      "name": "Reverse geocode a coordinate",
+      "summary": "The OpenStreetMap places nearest a latitude and longitude, as GeoJSON features.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/reverse",
+      "params": {
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Latitude.",
+          "example": 52
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Longitude.",
+          "example": 10
+        },
+        "radius": {
+          "in": "query",
+          "type": "number",
+          "description": "Search radius in km, 0-5000."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results wanted; the instance may cap it."
+        },
+        "lang": {
+          "in": "query",
+          "description": "One language code for result names (e.g. de); default the server's, usually the local name."
+        },
+        "layer": {
+          "in": "query",
+          "type": "array",
+          "description": "Only these layers: house, street, locality, district, city, county, state, country, other. Repeated key."
+        },
+        "osm_tag": {
+          "in": "query",
+          "type": "array",
+          "description": "Deprecated OSM tag filter: key:value, key, :value, or !key:value to exclude. Repeated key."
+        },
+        "include": {
+          "in": "query",
+          "type": "array",
+          "description": "Category filters to keep; categories depend on the instance."
+        },
+        "exclude": {
+          "in": "query",
+          "type": "array",
+          "description": "Category filters to drop."
+        },
+        "dedupe": {
+          "in": "query",
+          "type": "integer",
+          "description": "0 turns off merging of duplicate objects (default on)."
+        }
+      },
+      "notes": [
+        "With osm_tag or include and a limit, it lists the nearest matching objects, e.g. the 5 nearest pharmacies (osm_tag=amenity:pharmacy)."
+      ],
+      "job": "geo.reverse",
+      "docs_url": "https://github.com/komoot/photon/blob/master/docs/api-v1.md#reverse",
+      "verified": {
+        "docs": "https://github.com/komoot/photon/blob/master/docs/api-v1.md#reverse"
+      }
+    }
+  ]
+}

@@ -1,0 +1,479 @@
+{
+  "vendor": "accuweather",
+  "name": "AccuWeather",
+  "category": "environment",
+  "summary": "Weather by AccuWeather location key: current conditions, daily and hourly forecasts, lifestyle indices and government weather alerts, plus city, postal code and coordinate lookup.",
+  "docs_url": "https://developer.accuweather.com/core-weather",
+  "pricing_url": "https://developer.accuweather.com/pricing",
+  "base_url": "https://dataservice.accuweather.com",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "ACCUWEATHER_API_KEY"
+        ],
+        "description": "An AccuWeather API key from developer.accuweather.com > Subscriptions, sent as Authorization: Bearer."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Authorization",
+        "value": "Bearer {api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Every weather call takes a location key: find it first with locations.city_search, locations.search or locations.geoposition (New York City is 349727).",
+    "Each request is one Core Weather call against the plan: the free trial is 14 days at 500 calls a day; paid plans have monthly allowances with per-thousand overage.",
+    "Longer forecasts, indices and alerts are plan-gated; a call outside the plan is refused."
+  ],
+  "sources": [
+    "https://developer.accuweather.com/llms.txt",
+    "https://developer.accuweather.com/llms-full.txt",
+    "https://developer.accuweather.com/documentation/authentication.md",
+    "https://developer.accuweather.com/documentation/overview.md",
+    "https://developer.accuweather.com/core-weather/text-search",
+    "https://developer.accuweather.com/core-weather/geoposition-locations",
+    "https://developer.accuweather.com/core-weather/location-key-currentconditions",
+    "https://developer.accuweather.com/core-weather/location-key-daily",
+    "https://developer.accuweather.com/core-weather/location-key-hourly",
+    "https://developer.accuweather.com/core-weather/1-day",
+    "https://developer.accuweather.com/core-weather/5-days",
+    "https://developer.accuweather.com/core-weather/10-days",
+    "https://developer.accuweather.com/core-weather/15-days",
+    "https://developer.accuweather.com/core-weather/metadata",
+    "https://developer.accuweather.com/core-weather/location-key-alerts"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "accuweather.locations.city_search",
+      "name": "Find a city's location key",
+      "summary": "Cities matching a name, with their location keys, country, admin area and coordinates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/locations/v1/cities/search",
+      "params": {
+        "q": {
+          "in": "query",
+          "required": true,
+          "description": "City name.",
+          "example": "New York"
+        },
+        "countryCode": {
+          "in": "query",
+          "description": "ISO country code to narrow the match.",
+          "example": "US"
+        },
+        "adminCode": {
+          "in": "query",
+          "description": "Administrative area code to narrow the match.",
+          "example": "NY"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page of 25 results: 0 for the first, 1 for the second."
+        },
+        "alias": {
+          "in": "query",
+          "type": "integer",
+          "description": "Alias matching: 0 always, 1 never, 2 only without an official match (default)."
+        },
+        "language": {
+          "in": "query",
+          "description": "Response language code, default en-us."
+        },
+        "details": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include extended fields (default false)."
+        }
+      },
+      "notes": [
+        "Results come 25 at a time; page with offset."
+      ],
+      "job": "weather.location",
+      "docs_url": "https://developer.accuweather.com/core-weather/text-search#city-search",
+      "verified": {
+        "docs": "https://developer.accuweather.com/core-weather/text-search#city-search"
+      }
+    },
+    {
+      "id": "accuweather.locations.search",
+      "name": "Find a location key by city, postal code or place",
+      "summary": "Locations matching a city name, postal code or point of interest, with their location keys.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/locations/v1/search",
+      "params": {
+        "q": {
+          "in": "query",
+          "required": true,
+          "description": "City name, postal code or point of interest.",
+          "example": "New York"
+        },
+        "countryCode": {
+          "in": "query",
+          "description": "ISO country code to narrow the match."
+        },
+        "adminCode": {
+          "in": "query",
+          "description": "Administrative area code to narrow the match."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page of 25 results: 0 for the first."
+        },
+        "alias": {
+          "in": "query",
+          "type": "integer",
+          "description": "Alias matching: 0 always, 1 never, 2 only without an official match (default)."
+        },
+        "language": {
+          "in": "query",
+          "description": "Response language code, default en-us."
+        },
+        "details": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include extended fields (default false)."
+        }
+      },
+      "job": "weather.location",
+      "docs_url": "https://developer.accuweather.com/core-weather/text-search#location-search",
+      "verified": {
+        "docs": "https://developer.accuweather.com/core-weather/text-search#location-search"
+      }
+    },
+    {
+      "id": "accuweather.locations.geoposition",
+      "name": "Find the location key for coordinates",
+      "summary": "The city location (key, name, admin area) at a latitude and longitude.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/locations/v1/cities/geoposition/search",
+      "params": {
+        "q": {
+          "in": "query",
+          "required": true,
+          "description": "latitude,longitude in decimal degrees.",
+          "example": "40.779,-73.969"
+        },
+        "topLevel": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Return only the highest-ranked location (the city rather than a neighbourhood)."
+        },
+        "language": {
+          "in": "query",
+          "description": "Response language code, default en-us."
+        },
+        "details": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include extended fields (default false)."
+        }
+      },
+      "job": "weather.location",
+      "docs_url": "https://developer.accuweather.com/core-weather/geoposition-locations#cities-search-by-geoposition",
+      "verified": {
+        "docs": "https://developer.accuweather.com/core-weather/geoposition-locations#cities-search-by-geoposition"
+      }
+    },
+    {
+      "id": "accuweather.conditions.current",
+      "name": "Get current conditions",
+      "summary": "Current observed weather for a location: temperature, RealFeel, wind, humidity, pressure, visibility, UV, cloud cover and a weather text.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/currentconditions/v1/{locationKey}",
+      "params": {
+        "locationKey": {
+          "in": "path",
+          "required": true,
+          "description": "AccuWeather location key, from a locations.* search.",
+          "example": "349727"
+        },
+        "language": {
+          "in": "query",
+          "description": "Response language code, default en-us."
+        },
+        "details": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include extended fields (default false)."
+        },
+        "getPhotos": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include photos of the location and its weather."
+        }
+      },
+      "notes": [
+        "Takes no metric flag: each value comes in both Metric and Imperial."
+      ],
+      "job": "weather.current",
+      "docs_url": "https://developer.accuweather.com/core-weather/location-key-currentconditions#current-conditions-by-location-key",
+      "verified": {
+        "docs": "https://developer.accuweather.com/core-weather/location-key-currentconditions#current-conditions-by-location-key"
+      }
+    },
+    {
+      "id": "accuweather.forecasts.daily",
+      "name": "Get a daily forecast",
+      "summary": "Daily forecasts for a location: highs and lows, day and night phrases, precipitation, sun and moon.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/forecasts/v1/daily/{period}/{locationKey}",
+      "params": {
+        "period": {
+          "in": "path",
+          "required": true,
+          "description": "Forecast length.",
+          "example": "5day",
+          "enum": [
+            "1day",
+            "5day",
+            "7day",
+            "10day",
+            "15day"
+          ]
+        },
+        "locationKey": {
+          "in": "path",
+          "required": true,
+          "description": "AccuWeather location key, from a locations.* search.",
+          "example": "349727"
+        },
+        "language": {
+          "in": "query",
+          "description": "Response language code, default en-us."
+        },
+        "details": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include extended fields (default false)."
+        },
+        "metric": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Metric units when true; imperial by default."
+        }
+      },
+      "notes": [
+        "Plan-gated: 1day and 5day on every plan; 7day and 10day need Prime or Elite (or the free trial); 15day needs Elite."
+      ],
+      "job": "weather.forecast",
+      "docs_url": "https://developer.accuweather.com/core-weather/location-key-daily",
+      "verified": {
+        "docs": "https://developer.accuweather.com/core-weather/location-key-daily"
+      }
+    },
+    {
+      "id": "accuweather.forecasts.hourly",
+      "name": "Get an hourly forecast",
+      "summary": "Hour-by-hour forecasts for a location: temperature, precipitation probability, wind and weather icon.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/forecasts/v1/hourly/{period}/{locationKey}",
+      "params": {
+        "period": {
+          "in": "path",
+          "required": true,
+          "description": "Forecast length.",
+          "example": "12hour",
+          "enum": [
+            "1hour",
+            "12hour",
+            "24hour",
+            "72hour",
+            "120hour"
+          ]
+        },
+        "locationKey": {
+          "in": "path",
+          "required": true,
+          "description": "AccuWeather location key, from a locations.* search.",
+          "example": "349727"
+        },
+        "language": {
+          "in": "query",
+          "description": "Response language code, default en-us."
+        },
+        "details": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include extended fields (default false)."
+        },
+        "metric": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Metric units when true; imperial by default."
+        }
+      },
+      "notes": [
+        "Plan-gated: 1hour and 12hour on every plan; 24hour and 72hour need Prime or Elite (or the free trial); 120hour needs Elite."
+      ],
+      "job": "weather.forecast",
+      "docs_url": "https://developer.accuweather.com/core-weather/location-key-hourly",
+      "verified": {
+        "docs": "https://developer.accuweather.com/core-weather/location-key-hourly"
+      }
+    },
+    {
+      "id": "accuweather.indices.daily",
+      "name": "Get daily weather indices for a location",
+      "summary": "Daily lifestyle and health indices (running, allergies, arthritis, air quality and more) with values and categories.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/indices/v1/daily/{period}/{locationKey}",
+      "params": {
+        "period": {
+          "in": "path",
+          "required": true,
+          "description": "Days of indices.",
+          "example": "1day",
+          "enum": [
+            "1day",
+            "5day",
+            "10day",
+            "15day"
+          ]
+        },
+        "locationKey": {
+          "in": "path",
+          "required": true,
+          "description": "AccuWeather location key, from a locations.* search.",
+          "example": "349727"
+        },
+        "groupID": {
+          "in": "query",
+          "description": "Only the indices in this group (see indices.metadata)."
+        },
+        "language": {
+          "in": "query",
+          "description": "Response language code, default en-us."
+        },
+        "details": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include extended fields (default false)."
+        }
+      },
+      "notes": [
+        "Not on Starter. 1day and 5day need Standard or above; 10day Prime or Elite; 15day Elite (the free trial covers all)."
+      ],
+      "job": "weather.indices",
+      "docs_url": "https://developer.accuweather.com/core-weather/1-day#1-day-by-location-key-2",
+      "verified": {
+        "docs": "https://developer.accuweather.com/core-weather/1-day#1-day-by-location-key-2"
+      }
+    },
+    {
+      "id": "accuweather.indices.daily_one",
+      "name": "Get one daily index for a location",
+      "summary": "One daily index (by index id) for a location over the period.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/indices/v1/daily/{period}/{locationKey}/{indexID}",
+      "params": {
+        "period": {
+          "in": "path",
+          "required": true,
+          "description": "Days of indices.",
+          "example": "1day",
+          "enum": [
+            "1day",
+            "5day",
+            "10day",
+            "15day"
+          ]
+        },
+        "locationKey": {
+          "in": "path",
+          "required": true,
+          "description": "AccuWeather location key, from a locations.* search.",
+          "example": "349727"
+        },
+        "indexID": {
+          "in": "path",
+          "required": true,
+          "description": "Index id, from indices.metadata.",
+          "example": "29"
+        },
+        "language": {
+          "in": "query",
+          "description": "Response language code, default en-us."
+        },
+        "details": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include extended fields (default false)."
+        }
+      },
+      "notes": [
+        "Same plan gating as indices.daily."
+      ],
+      "job": "weather.indices",
+      "docs_url": "https://developer.accuweather.com/core-weather/1-day#1-day-by-location-key-and-index-id",
+      "verified": {
+        "docs": "https://developer.accuweather.com/core-weather/1-day#1-day-by-location-key-and-index-id"
+      }
+    },
+    {
+      "id": "accuweather.indices.metadata",
+      "name": "List daily indices",
+      "summary": "Every daily index with its id, name and group.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/indices/v1/daily",
+      "params": {
+        "language": {
+          "in": "query",
+          "description": "Response language code, default en-us."
+        }
+      },
+      "job": "weather.indices",
+      "docs_url": "https://developer.accuweather.com/core-weather/metadata#index-metadata",
+      "verified": {
+        "docs": "https://developer.accuweather.com/core-weather/metadata#index-metadata"
+      }
+    },
+    {
+      "id": "accuweather.alerts.location",
+      "name": "Get weather alerts for a location",
+      "summary": "Active severe weather alerts from government meteorological agencies and other alert providers for a location.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/alerts/v1/{locationKey}",
+      "params": {
+        "locationKey": {
+          "in": "path",
+          "required": true,
+          "description": "AccuWeather location key, from a locations.* search.",
+          "example": "349727"
+        },
+        "language": {
+          "in": "query",
+          "description": "Response language code, default en-us."
+        },
+        "details": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include extended fields (default false)."
+        }
+      },
+      "notes": [
+        "Needs Prime, Elite or the free trial. An empty list means no active alert."
+      ],
+      "job": "weather.alerts",
+      "docs_url": "https://developer.accuweather.com/core-weather/location-key-alerts#goverment-issued-alerts-by-location-key",
+      "verified": {
+        "docs": "https://developer.accuweather.com/core-weather/location-key-alerts#goverment-issued-alerts-by-location-key"
+      }
+    }
+  ]
+}
