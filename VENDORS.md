@@ -19,7 +19,7 @@ The tables below are generated from `src/web_router/data/vendors/` by
 `make vendors`; edit the JSON files, never the tables.
 
 <!-- vendors -->
-501 vendors, 4088 endpoints.
+501 vendors, 4120 endpoints.
 
 ### advertising
 
@@ -91,7 +91,7 @@ Social networks and communities: profiles, posts, creators.
 | [AnyAPI](https://getanyapi.com/docs) `anyapi` | One pay-per-call wallet in front of many data sources: social profiles, posts, comments and search across Facebook, Instagram, LinkedIn, TikTok, X and Google. | 31 read | key in header | `ANYAPI_API_KEY` | docs 2026-11-08 |
 | [DEV Community](https://developers.forem.com/api/v1) `dev-to` | Articles, comments, users, tags and organizations on DEV (dev.to), the developer blogging community, through the Forem API v1. | 9 read | key in header | `DEV_TO_API_KEY` | docs 2026-11-09 |
 | [Edges](https://docs.edges.run/v1/api/introduction) `edges` | LinkedIn and Sales Navigator data over REST: extract people, companies and posts, run searches, and find profile or company URLs. | 8 read | key in header | `EDGES_API_KEY` | docs 2026-11-09 |
-| [EveryInfra](https://everyinfra.com/docs) `everyinfra` | One prepaid key for 816 data actions on 114 social, review, e-commerce, jobs and travel platforms, plus 17 web search tools. | 10 read | key in header | `EVERYINFRA_API_KEY` | docs 2026-12-09 |
+| [EveryInfra](https://everyinfra.com/docs) `everyinfra` | One prepaid key for 816 data actions on 114 social, review, e-commerce, jobs and travel platforms, plus 17 web search tools. | 42 read | key in header | `EVERYINFRA_API_KEY` | docs 2026-12-09 |
 | [Facebook Pages (Graph API)](https://developers.facebook.com/docs/pages-api) `facebook` | Facebook Pages you manage through Meta's Graph API: Page details and the Page feed. | 3 read | key in query | `FACEBOOK_ACCESS_TOKEN` | docs 2026-11-08 |
 | [FastMoss](https://developer.fastmoss.com/api/docs/guide/quickStart.html) `fastmoss` | TikTok Shop data: products, shops, creators, videos and rankings, with sales and revenue estimates by region. | 8 read | key in header | `FASTMOSS_API_KEY` | docs 2026-11-09 |
 | [Fetchin](https://docs.fetchin.io/) `fetchinio` | Professional-network profiles, posts, comments, reactions and company pages as a credit-billed API. | 10 read | key in header | `FETCHIN_API_KEY` | docs 2026-11-08 |
