@@ -101,6 +101,31 @@ async def test_a_search_result_holding_a_separator_still_reports_the_search_bill
     assert called[-1] == "tools/call", "the reply was read to its usage, so the check let the arm run"
 
 
+@pytest.mark.parametrize("line_end", ["\r\n", "\r"], ids=["CRLF", "CR"])
+async def test_the_billing_check_reads_a_reply_whichever_line_ending_the_stream_uses(
+    agent_run: ModuleType, monkeypatch: pytest.MonkeyPatch, line_end: str
+) -> None:
+    """An event stream ends a line at CRLF, LF or CR; the test above sends LF."""
+    monkeypatch.setenv("KEENABLE_API_KEY", "k")
+    reply = {"jsonrpc": "2.0", "id": 2, "result": {"content": [], "_meta": {"keenable/usage": {"credits": 1}}}}
+    called: list[str] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        method = json.loads(request.content)["method"]
+        called.append(method)
+        if method == "initialize":
+            return httpx.Response(200, json={"jsonrpc": "2.0", "id": 1, "result": {}})
+        if method == "tools/call":
+            event = f"event: message{line_end}data: {json.dumps(reply)}{line_end}{line_end}"
+            return httpx.Response(200, text=event, headers={"content-type": "text/event-stream"})
+        return httpx.Response(202)
+
+    arm = agent_run.build_arm("mcp:keenable", None, 5, agent_run.CLAUDE)
+    await agent_run.check_mcp_billing([arm], httpx.MockTransport(handle))
+
+    assert called[-1] == "tools/call", "the reply was read to its usage, so the check let the arm run"
+
+
 def test_extract_scans_combine_when_an_error_holds_a_separator(
     extract_scan: ModuleType, tmp_path: Path, separator: str
 ) -> None:
