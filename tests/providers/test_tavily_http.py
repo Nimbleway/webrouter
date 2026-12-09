@@ -7,15 +7,17 @@ import json
 import httpx
 import pytest
 
+from web_router.constants_tavily import TAVILY_SDK_ONLY_OPTIONS
 from web_router.constants_user_agent import WEB_ROUTER_USER_AGENT
 from web_router.exceptions import ConfigurationError
+from web_router.providers._deadline import call_deadline
 from web_router.providers.tavily import TavilyExtractProvider, TavilyProvider
 from web_router.types import ExtractRequest, SearchRequest
 
 URL = "https://example.com"
 
 
-@pytest.mark.parametrize("option", ["session", "client", "project_id"])
+@pytest.mark.parametrize("option", sorted(TAVILY_SDK_ONLY_OPTIONS))
 def test_an_option_only_the_sdk_took_is_refused_by_name(option: str) -> None:
     """A requests.Session, an SDK's own async client or a tracking id would otherwise fail inside httpx."""
     for cls in (TavilyProvider, TavilyExtractProvider):
@@ -45,11 +47,16 @@ async def test_both_paths_send_the_key_and_webrouter_as_the_user_agent() -> None
         assert "x-tavily-access-mode" not in request.headers
 
 
-def test_a_callers_own_user_agent_is_kept() -> None:
+def test_a_callers_headers_win_over_the_environments_and_the_keyless_one_in_any_case(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("TAVILY_PROJECT", "from-env")
+    monkeypatch.delenv("TAVILY_API_KEY", raising=False)
     seen: list[httpx.Request] = []
-    provider = TavilyProvider(api_key="test-key", transport=_recording(seen), headers={"User-Agent": "my-app/1"})
-    provider.search(SearchRequest(query="q"))
-    assert seen[0].headers["user-agent"] == "my-app/1"
+    headers = {"x-project-id": "mine", "x-tavily-access-mode": "custom"}
+    TavilyProvider(allow_keyless=True, transport=_recording(seen), headers=headers).search(SearchRequest(query="q"))
+    assert seen[0].headers.get_list("x-project-id") == ["mine"]
+    assert seen[0].headers.get_list("x-tavily-access-mode") == ["custom"]
 
 
 def test_a_keyless_call_says_so_and_sends_no_key(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -94,3 +101,12 @@ async def test_an_extract_sends_its_timeout_in_the_body_and_reads_an_answer_with
     assert json.loads(seen[0].content) == {"urls": [URL], "format": "markdown", "timeout": 30.0}
     assert seen[0].extensions["timeout"]["read"] == 30.0
     assert response.documents[0].content == "# Example" and response.raw[0]["failed_results"] == []
+
+
+async def test_a_long_deadline_leaves_each_calls_own_timeout() -> None:
+    """The deadline clamps the timeout each payload carries; it never swaps in the client's 60s for extract's 30s."""
+    seen: list[httpx.Request] = []
+    with call_deadline(100):
+        TavilyProvider(api_key="test-key", transport=_recording(seen)).search(SearchRequest(query="q"))
+        await TavilyExtractProvider(api_key="test-key", transport=_recording(seen)).aextract(ExtractRequest(urls=[URL]))
+    assert [request.extensions["timeout"]["read"] for request in seen] == [60.0, 30.0]

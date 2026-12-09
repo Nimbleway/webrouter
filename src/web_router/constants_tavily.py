@@ -1,8 +1,8 @@
-"""Tavily search: the options it maps, and the country names its ``country`` takes.
+"""Tavily: its REST API's address, timeouts and headers, the search options it maps, and its country names.
 
 Kept apart from :mod:`web_router.constants`, which every other provider's
 settings share, so that file stops growing. The env var, depth table and
-extract settings stay there.
+the other extract settings stay there.
 """
 
 from __future__ import annotations

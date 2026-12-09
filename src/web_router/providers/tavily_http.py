@@ -92,13 +92,19 @@ class TavilyHttp(_HttpProvider):
         if refused := sorted(TAVILY_SDK_ONLY_OPTIONS & kwargs.keys()):
             raise ConfigurationError(MSG_TAVILY_SDK_OPTION.format(options=", ".join(f"{name}=" for name in refused)))
         self._allow_keyless = allow_keyless
-        tracked = {header: value for env_var, header in TAVILY_ENV_HEADERS.items() if (value := env_value(env_var))}
-        headers = {**tracked, **dict(kwargs.pop("headers", None) or {})}
-        super().__init__(api_key=api_key, base_url=api_base_url, headers=headers, **kwargs)
+        given = httpx.Headers(kwargs.pop("headers", None))
+        tracked = {
+            header: value
+            for env_var, header in TAVILY_ENV_HEADERS.items()
+            if header not in given and (value := env_value(env_var))
+        }
+        super().__init__(
+            api_key=api_key, base_url=api_base_url, headers={**tracked, **dict(given.multi_items())}, **kwargs
+        )
         self._timeout = timeout
         if self.api_key is None:
-            for header, value in TAVILY_KEYLESS_HEADERS.items():
-                self._client_kwargs["headers"].setdefault(header, value)
+            sent = self._client_kwargs["headers"]
+            sent.update({name: value for name, value in TAVILY_KEYLESS_HEADERS.items() if name not in given})
 
     def _resolve_key(self, api_key: str | None) -> str | None:
         return tavily_key(api_key, allow_keyless=self._allow_keyless, provider=self.name)

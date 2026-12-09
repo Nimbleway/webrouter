@@ -75,10 +75,6 @@
     "include_usage": {
       "status": "passthrough",
       "note": "Boolean; usage stays in raw."
-    },
-    "timeout": {
-      "status": "passthrough",
-      "note": "Per request through provider_options={'timeout': ...}; the provider-wide default is provider_config={'tavily': {'timeout': ...}}."
     }
   }
 }

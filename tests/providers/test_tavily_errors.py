@@ -17,7 +17,7 @@ CASES = [
     (401, {"detail": {"error": "Unauthorized: missing or invalid API key."}}, "auth"),
     (429, {"detail": {"error": "Too many requests"}}, "rate_limit"),
     (432, {"detail": {"error": "This request exceeds your plan's set usage limit."}}, "rate_limit"),
-    (433, {"detail": {"error": "This request exceeds the pay-as-you-go limit."}}, "rate_limit"),
+    (433, {"detail": {"error": "Pay-As-You-Go Limit exceeded."}}, "rate_limit"),
     (403, {"detail": {"error": "This request exceeds your plan's set usage limit."}}, "rate_limit"),
     (403, {"detail": {"error": "Forbidden"}}, "auth"),
     (432, "not json", "auth"),
