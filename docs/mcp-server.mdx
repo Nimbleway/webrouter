@@ -442,7 +442,7 @@ that can pick research, they ask the agent for one thing per call -- a fact, a
 page, or a list or table compiled across sources -- since a coding agent handed
 a research task otherwise splits it into small lookups, each of which plans as
 a search; they say research and browse bill and take minutes, so set
-`max_cost_usd` (with no budget the router runs them at the top tier); and they
+`max_cost_usd` to cap what a call may spend; and they
 ask the agent to check a research report against the pages it cites. The
 instructions name `web_run` only when it is served. The result is the
 method's own tool output (`search`'s, `extract`'s, ...) with `tool`, the

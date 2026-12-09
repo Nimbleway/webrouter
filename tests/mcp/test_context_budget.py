@@ -29,7 +29,7 @@ from web_router.mcp.shaping import render, shape_research
 from web_router.mcp.tools import WebRouterTools
 from web_router.types import ResearchResponse
 
-TOOL_LIST_BUDGET = 27_496  # +80: the routed `web_run` wording also says research is billed and to set a budget
+TOOL_LIST_BUDGET = 27_484  # +80: the routed `web_run` wording also says research is billed and to set a budget
 """Bytes of compact JSON the whole tool list may take with every backend configured -- about 6.6k tokens.
 
 It was 31,051 (about 7.8k tokens) before descriptions were cut down and the
@@ -41,7 +41,7 @@ arguments take it from 26,666 to 26,767, and Apify's name in the ``search`` and 
 26,783. The document parsers ``liteparse`` and ``llamaparse`` in ``extract``'s ``provider`` list bring it to 26,790.
 ``web_run``'s description asking for one thing per call and to check a research report against its sources, and
 the status tools naming it as a starter, take it to 27,386; saying research and browse are billed and to set
-``max_cost_usd``, to 27,489. That wording is served only with a router that can pick research (measured here with
+``max_cost_usd``, to 27,477. That wording is served only with a router that can pick research (measured here with
 the data-driven router); without one the list keeps ``web_run``'s search wording, at 26,814.
 """
 

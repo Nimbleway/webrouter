@@ -127,8 +127,8 @@ MCP_DESC_WEB_RUN_ROUTED = (
     "web-router picks how to get it (a web search, reading a page, a multi-source research run, or browsing a "
     "site) and the backend, within the budget. A research run returns a draft report: check its key facts and "
     "that it is about the right entity against the pages it cites (a web_run with the URL) before you rely on "
-    "it. Research and browse are billed and take minutes, so set `max_cost_usd`: with no budget they run at "
-    "the top tier. A run still going comes back as a handle for `research_status` or `browse_status`. When "
+    "it. Research and browse are billed and take minutes, so set `max_cost_usd` to cap what a call may spend. "
+    "A run still going comes back as a handle for `research_status` or `browse_status`. When "
     "direct tools are also offered, call one only to set an option it has. "
     "`dry_run=true` returns the plan and bills nothing."
 )
