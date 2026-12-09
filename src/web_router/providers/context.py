@@ -20,7 +20,8 @@ from web_router.constants_context import (
     MSG_CONTEXT_FAILED,
     MSG_CONTEXT_HTTP_FAILED,
 )
-from web_router.exceptions import ProviderError
+from web_router.exceptions import ConfigurationError, ProviderError
+from web_router.providers._cost import keyless_cost
 from web_router.providers._http import HttpSearchProvider
 from web_router.providers._utils import build_payload
 from web_router.snippet import as_snippet
@@ -38,12 +39,33 @@ class ContextProvider(HttpSearchProvider):
     env_api_key: ClassVar[str] = ENV_CONTEXT_DEV_API_KEY
     api_key_prefix: ClassVar[str] = CONTEXT_API_KEY_PREFIX
 
+    def __init__(self, *, allow_keyless: bool = False, **kwargs: Any) -> None:
+        """Args:
+        allow_keyless: Try basic search without a credential for a personal
+            session. Rate-limited, with descriptions instead of Highlights.
+            Off by default; production traffic needs a key. An available key
+            always wins, and a failed authenticated call never downgrades.
+        **kwargs: Forwarded to the HTTP base class.
+        """
+        self._allow_keyless = allow_keyless
+        self._keyless = False
+        super().__init__(**kwargs)
+
+    def _resolve_key(self, api_key: str | None) -> str | None:
+        try:
+            return super()._resolve_key(api_key)
+        except ConfigurationError:
+            if not self._allow_keyless:
+                raise
+            self._keyless = True
+            return None
+
     def _build_payload(self, request: SearchRequest) -> dict[str, Any]:
         return build_payload(
             request,
             query=request.query,
             numResults=min(request.max_results, CONTEXT_MAX_RESULTS) if request.max_results else None,
-            highlightsOptions={"enabled": True},
+            highlightsOptions=None if self._keyless else {"enabled": True},
         )
 
     def _to_response(self, request: SearchRequest, payload: dict[str, Any]) -> SearchResponse:
@@ -56,6 +78,7 @@ class ContextProvider(HttpSearchProvider):
             results=[self._result(hit) for hit in hits],
             request_id=payload.get("request_id"),
             raw=payload,
+            **keyless_cost(self),
         )
 
     @staticmethod

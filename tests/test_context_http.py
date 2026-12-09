@@ -17,7 +17,7 @@ import pytest
 
 from web_router import AsyncWebRouter, WebRouter, cli
 from web_router.constants_cli import EXIT_FAILED
-from web_router.exceptions import DeadlineExceededError, ProviderError
+from web_router.exceptions import ConfigurationError, DeadlineExceededError, ProviderError
 from web_router.providers._deadline import Deadline
 
 KEY = "synthetic-context-quote'\\key"
@@ -37,9 +37,14 @@ def _hit(code: Any = "SUCCESS", passages: list[str] | None = None) -> dict[str, 
 def context_http() -> Iterator[str]:
     class Handler(BaseHTTPRequestHandler):
         def do_POST(self) -> None:
-            query = json.loads(self.rfile.read(int(self.headers["Content-Length"])))["query"]
+            payload = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            query = payload["query"]
             assert self.path == "/v1/web/search"
-            assert self.headers["Authorization"] == f"Bearer {KEY}"
+            if query.startswith("keyless"):
+                assert "Authorization" not in self.headers
+                assert payload.get("highlightsOptions") == ({"enabled": True} if query.endswith("rich") else None)
+            else:
+                assert self.headers["Authorization"] == f"Bearer {KEY}"
             status = int(query.removeprefix("status-")) if query.startswith("status-") else 200
             if query == "slow":
                 time.sleep(1)
@@ -50,6 +55,11 @@ def context_http() -> Iterator[str]:
                 body["results"] = [_hit("TIMEOUT", ["stale passage"])]
             elif query == "malformed-code":
                 body["results"] = [_hit({"private": KEY})]
+            if query.startswith("keyless"):
+                body = {
+                    "results": [{"url": "https://example.com/source", "title": "Source", "description": DESCRIPTION}]
+                }
+                status = {"keyless-rich": 401}.get(query, status)
             if status >= 400:
                 body = {"error": f"Rejected {KEY!r}"}
             encoded = json.dumps(body).encode()
@@ -187,3 +197,74 @@ async def test_async_read_timeout_is_the_call_deadline(context_http: str) -> Non
     assert caught.value.provider == "context" and caught.value.seconds == 0.3
     text = "".join(traceback.format_exception(caught.value))
     assert KEY not in text and repr(KEY)[1:-1] not in text
+
+
+def test_keyless_is_explicit_and_keeps_auto_capabilities_unchanged(monkeypatch: pytest.MonkeyPatch) -> None:
+    from web_router import configured_providers
+    from web_router.constants import AUTO_KEYLESS
+    from web_router.registry_methods import keyless_by_method
+
+    monkeypatch.delenv("CONTEXT_DEV_API_KEY", raising=False)
+    with pytest.raises(ConfigurationError), WebRouter(provider="context") as router:
+        router.search("keyless")
+    assert "context" not in configured_providers()
+    assert "context" not in dict(AUTO_KEYLESS)
+    assert "context" not in keyless_by_method()["search"]
+
+
+def test_public_keyless_uses_basic_search_and_ignores_environment_when_disabled(
+    context_http: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("CONTEXT_DEV_API_KEY", KEY)
+    with WebRouter(
+        provider="context",
+        use_environment=False,
+        provider_config={"context": {"base_url": context_http, "allow_keyless": True}},
+    ) as router:
+        response = router.search("keyless", max_results=3)
+    assert response.results[0].content == DESCRIPTION
+    assert response.results[0].score is None
+    assert response.cost_usd == 0 and response.cost_source == "keyless"
+
+
+async def test_public_async_keyless_search(context_http: str) -> None:
+    async with AsyncWebRouter(
+        provider="context",
+        use_environment=False,
+        provider_config={"context": {"base_url": context_http, "allow_keyless": True}},
+    ) as router:
+        response = await router.search("keyless")
+    assert response.results[0].content == DESCRIPTION
+    assert response.cost_usd == 0 and response.cost_source == "keyless"
+
+
+def test_keyless_opt_in_keeps_available_key_and_highlights(context_http: str) -> None:
+    config = _config(context_http)
+    config["context"]["allow_keyless"] = True
+    with WebRouter(provider="context", provider_config=config) as router:
+        response = router.search("keyed")
+    assert response.results[0].content == "Relevant passage"
+    assert response.cost_source != "keyless"
+
+
+def test_keyless_rich_option_is_not_silently_dropped(context_http: str) -> None:
+    with (
+        WebRouter(
+            provider="context",
+            use_environment=False,
+            provider_config={"context": {"base_url": context_http, "allow_keyless": True}},
+        ) as router,
+        pytest.raises(ProviderError) as caught,
+    ):
+        router.search("keyless-rich", provider_options={"highlightsOptions": {"enabled": True}})
+    _assert_safe(caught.value)
+    assert caught.value.status_code == 401
+
+
+def test_keyless_opt_in_never_retries_a_failed_key_anonymously(context_http: str) -> None:
+    config = _config(context_http)
+    config["context"]["allow_keyless"] = True
+    with WebRouter(provider="context", provider_config=config) as router, pytest.raises(ProviderError) as caught:
+        router.search("status-401")
+    _assert_safe(caught.value)
+    assert caught.value.status_code == 401
