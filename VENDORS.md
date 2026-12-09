@@ -19,7 +19,7 @@ The tables below are generated from `src/web_router/data/vendors/` by
 `make vendors`; edit the JSON files, never the tables.
 
 <!-- vendors -->
-501 vendors, 4257 endpoints.
+501 vendors, 4298 endpoints.
 
 ### advertising
 
@@ -255,7 +255,7 @@ Companies, funding, jobs, technographics and business registries.
 | [Signalbase](https://docs.trysignalbase.com) `signalbase` | Funding, acquisition, hiring and job-change signals, investors, companies and people. | 7 read | key in header | `SIGNALBASE_API_KEY` | docs 2026-11-09 |
 | [SmartRecruiters](https://developers.smartrecruiters.com/docs/posting-api) `smartrecruiters` | Public job postings and departments of companies hiring on SmartRecruiters (Posting API). | 3 read | key in header | `SMARTRECRUITERS_API_KEY` | docs 2026-11-09 |
 | [Societe.com API Pro](https://api.societe.com/apisite/documentations/v1/documentation-api.html) `societe-com` | French company data from SIRENE, INPI and BODACC by SIREN, SIRET or VAT number: legal details, directors and their mandates, beneficial owners, financial statements, establishments, insolvency proceedings, legal events, scores, trademarks and search. | 15 read | key in header | `SOCIETE_COM_API_KEY` | docs 2026-11-16 |
-| [Strale](https://strale.io/docs) `strale` | Pay-per-call lookups through one key: company registries across Europe, the UK, the US and Asia-Pacific, GLEIF ownership, insolvency and sanctions screening, VAT, IBAN, BIC, email and phone checks, WHOIS, DNS, SSL and site checks, CVEs, FX, holidays, research papers, packages and crypto wallets. | 32 read | key in header | `STRALE_API_KEY` | docs 2026-12-09 |
+| [Strale](https://strale.io/docs) `strale` | Pay-per-call lookups through one key: company registries across Europe, the UK, the US and Asia-Pacific, GLEIF ownership, insolvency and sanctions screening, VAT, IBAN, BIC, email and phone checks, WHOIS, DNS, SSL and site checks, CVEs, FX, holidays, research papers, packages and crypto wallets. | 73 read | key in header | `STRALE_API_KEY` | docs 2026-12-09 |
 | [Sumble](https://docs.sumble.com/api/api) `sumble` | Organization, people, job post and team data: what companies use, who works there and buying signals. | 10 read | key in header | `SUMBLE_API_KEY` | docs 2026-11-08 |
 | [The Companies API](https://www.thecompaniesapi.com/api) `thecompaniesapi` | Company enrichment from a domain, email or social URL, plus segmentation search over millions of companies. | 10 read | key in header | `THECOMPANIESAPI_API_TOKEN` | docs 2026-11-08 |
 | [TheirStack](https://theirstack.com/en/docs/what-is-theirstack) `theirstack` | Job postings and company technographics: search jobs and companies by hiring signals, technologies and firmographics. | 9 read | key in header | `THEIRSTACK_API_KEY` | docs 2026-11-08 |
