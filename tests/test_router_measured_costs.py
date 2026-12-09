@@ -9,11 +9,13 @@ import pytest
 
 from web_router import AsyncWebRouter, Budget, BudgetExceededError, RouteDecision, RouteRequest, WebRouter
 from web_router.exceptions import ConfigurationError, RouterError
+from web_router.registry import get_browse_provider_class
 from web_router.routing import submitted as module
 from web_router.routing.attempts import Attempt
 from web_router.routing.pricing import attempt_cost, measured_costs, measured_costs_in_force
 from web_router.routing.submitted import answered_job
 from web_router.types import BrowseRequest, BrowseResponse, SearchRequest
+from web_router.types_browse import BrowseProgress
 
 BROWSE = Attempt(tool="browse", provider="browser-use", request=BrowseRequest(task="t"))
 MEASURED = {("browse", "browser-use", None): 0.3}
@@ -199,3 +201,22 @@ async def test_a_jobs_effort_is_chosen_with_no_routers_measured_costs(
             with wr.budget(Budget(max_cost_usd=1.0)):
                 wr.submit_browse(TASK, provider="browser-use")
     assert seen == [{}]
+
+
+async def test_a_planned_job_starts_at_the_measured_price_its_plan_was_made_at(monkeypatch: pytest.MonkeyPatch) -> None:
+    """web_run's start: a Browser Use plan that fits the cap at the router's measured price starts, not refused."""
+    provider = get_browse_provider_class("browser-use")
+
+    async def started(self: Any, request: Any) -> BrowseProgress:
+        return BrowseProgress(job_id="j", state="running")
+
+    async def running(self: Any, request: Any, job_id: str) -> BrowseProgress:
+        return BrowseProgress(job_id=job_id, state="running")
+
+    monkeypatch.setattr(provider, "_abegin", started)
+    monkeypatch.setattr(provider, "_afetch", running)
+    wr, budget = AsyncWebRouter(router=Measuring(MEASURED)), Budget(max_cost_usd=1.0)
+    plan = await wr.plan(PROMPT, budget=budget, tool="browse")
+    assert plan.providers["browse"][0] == "browser-use"
+    job, response, _ = await wr.submit_planned(plan, budget, 0.0)
+    assert response is None and job.job_id.startswith("browser-use")

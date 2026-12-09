@@ -11,7 +11,7 @@ it would overwrite.
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from functools import cache
+from functools import cache, partial
 from typing import TYPE_CHECKING, Any, TypeVar, cast
 
 from web_router.constants_cost import COST_ESTIMATED
@@ -91,14 +91,25 @@ def costed(response: Any, owner: Any, request: NormalizedRequest) -> Any:
     return _priced_at(response, getattr(owner, "pinned_method", SEARCH), owner.name, request)
 
 
-def in_its_mode(job: Any, response: Any) -> Any:
+def priced_in_its_mode(job: Any) -> Callable[[Any], Any]:
+    """:func:`in_its_mode` for ``job``, at the measured costs in force now, as it starts, wherever it is polled."""
+    from web_router.routing.pricing import measured_costs_in_force  # the routing package imports the providers
+
+    return partial(in_its_mode, job, measured_costs_in_force())
+
+
+def in_its_mode(job: Any, costs: Mapping[Any, float], response: Any) -> Any:
     """A finished browse ``response`` that states no cost, priced at the mode ``job`` was submitted in (an agent's
     model a router picked), not at the backend's default, which is all the caller's own request names; as
-    :func:`costed` prices it, so an unpriced mode leaves the cost explicitly unknown."""
+    :func:`costed` prices it, so an unpriced mode leaves the cost explicitly unknown. It is priced at ``costs``,
+    the measured costs in force when the job started, not at those of whichever call first polls it."""
+    from web_router.routing.pricing import measured_costs  # the routing package imports the providers
+
     submitted = job._request
     if response.cost_usd is not None or not getattr(submitted, "mode", None):
         return response
-    return _priced_at(response, "browse", job.provider, submitted)
+    with measured_costs(costs):
+        return _priced_at(response, "browse", job.provider, submitted)
 
 
 def _priced_at(response: Any, method: ToolName, provider: str, request: NormalizedRequest) -> Any:
