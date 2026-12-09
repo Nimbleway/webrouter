@@ -75,6 +75,11 @@
           "in": "query",
           "type": "integer",
           "description": "Accept a stored answer up to this many seconds old; a cache hit is free. Omit to always fetch live."
+        },
+        "max_credits": {
+          "in": "query",
+          "type": "integer",
+          "description": "The most this call may be charged, in credits. One that would cost more stops before any work, free, with insufficient_credits (details.reason max_credits)."
         }
       },
       "job": "social.profile",
@@ -83,7 +88,9 @@
         "docs": "https://socialtap.dev/openapi.json",
         "live": "2026-12-09"
       },
-      "notes": []
+      "notes": [
+        "Billed in credits per successful call; failed calls are free."
+      ]
     },
     {
       "id": "socialtap.tiktok.posts",
@@ -109,6 +116,11 @@
           "in": "query",
           "type": "integer",
           "description": "Accept a stored answer up to this many seconds old; a cache hit is free. Omit to always fetch live."
+        },
+        "max_credits": {
+          "in": "query",
+          "type": "integer",
+          "description": "The most this call may be charged, in credits. One that would cost more stops before any work, free, with insufficient_credits (details.reason max_credits)."
         }
       },
       "job": "social.posts",
@@ -117,7 +129,9 @@
         "docs": "https://socialtap.dev/openapi.json",
         "live": "2026-12-09"
       },
-      "notes": []
+      "notes": [
+        "Billed in credits per successful page; failed calls are free."
+      ]
     },
     {
       "id": "socialtap.tiktok.post",
@@ -138,6 +152,11 @@
           "in": "query",
           "type": "integer",
           "description": "Accept a stored answer up to this many seconds old; a cache hit is free. Omit to always fetch live."
+        },
+        "max_credits": {
+          "in": "query",
+          "type": "integer",
+          "description": "The most this call may be charged, in credits. One that would cost more stops before any work, free, with insufficient_credits (details.reason max_credits)."
         }
       },
       "job": "social.posts",
@@ -146,7 +165,9 @@
         "docs": "https://socialtap.dev/openapi.json",
         "live": "2026-12-09"
       },
-      "notes": []
+      "notes": [
+        "Billed in credits per successful call; failed calls are free."
+      ]
     },
     {
       "id": "socialtap.tiktok.comments",
@@ -172,6 +193,11 @@
           "in": "query",
           "type": "integer",
           "description": "Accept a stored answer up to this many seconds old; a cache hit is free. Omit to always fetch live."
+        },
+        "max_credits": {
+          "in": "query",
+          "type": "integer",
+          "description": "The most this call may be charged, in credits. One that would cost more stops before any work, free, with insufficient_credits (details.reason max_credits)."
         }
       },
       "job": "social.comments",
@@ -180,7 +206,9 @@
         "docs": "https://socialtap.dev/openapi.json",
         "live": "2026-12-09"
       },
-      "notes": []
+      "notes": [
+        "Billed in credits per successful page; failed calls are free."
+      ]
     },
     {
       "id": "socialtap.tiktok.transcript",
@@ -215,6 +243,11 @@
           "in": "query",
           "type": "integer",
           "description": "Accept a stored answer up to this many seconds old; a cache hit is free. Omit to always fetch live."
+        },
+        "max_credits": {
+          "in": "query",
+          "type": "integer",
+          "description": "The most this call may be charged, in credits. One that would cost more stops before any work, free, with insufficient_credits (details.reason max_credits)."
         }
       },
       "job": "video.transcript",
@@ -224,6 +257,7 @@
         "live": "2026-12-09"
       },
       "notes": [
+        "Billed in credits per successful call; failed calls are free.",
         "Captions when the video has them, else speech-to-text, which is billed per started minute of media; transcribe_audio=false keeps it to captions."
       ]
     },
@@ -256,6 +290,11 @@
           "in": "query",
           "type": "integer",
           "description": "Accept a stored answer up to this many seconds old; a cache hit is free. Omit to always fetch live."
+        },
+        "max_credits": {
+          "in": "query",
+          "type": "integer",
+          "description": "The most this call may be charged, in credits. One that would cost more stops before any work, free, with insufficient_credits (details.reason max_credits)."
         }
       },
       "job": "social.search",
@@ -264,7 +303,9 @@
         "docs": "https://socialtap.dev/openapi.json",
         "live": "2026-12-09"
       },
-      "notes": []
+      "notes": [
+        "Billed in credits per successful page; failed calls are free."
+      ]
     },
     {
       "id": "socialtap.instagram.profile",
@@ -285,6 +326,11 @@
           "in": "query",
           "type": "integer",
           "description": "Accept a stored answer up to this many seconds old; a cache hit is free. Omit to always fetch live."
+        },
+        "max_credits": {
+          "in": "query",
+          "type": "integer",
+          "description": "The most this call may be charged, in credits. One that would cost more stops before any work, free, with insufficient_credits (details.reason max_credits)."
         }
       },
       "job": "social.profile",
@@ -293,7 +339,9 @@
         "docs": "https://socialtap.dev/openapi.json",
         "live": "2026-12-09"
       },
-      "notes": []
+      "notes": [
+        "Billed in credits per successful call; failed calls are free."
+      ]
     },
     {
       "id": "socialtap.instagram.posts",
@@ -319,6 +367,11 @@
           "in": "query",
           "type": "integer",
           "description": "Accept a stored answer up to this many seconds old; a cache hit is free. Omit to always fetch live."
+        },
+        "max_credits": {
+          "in": "query",
+          "type": "integer",
+          "description": "The most this call may be charged, in credits. One that would cost more stops before any work, free, with insufficient_credits (details.reason max_credits)."
         }
       },
       "job": "social.posts",
@@ -327,7 +380,9 @@
         "docs": "https://socialtap.dev/openapi.json",
         "live": "2026-12-09"
       },
-      "notes": []
+      "notes": [
+        "Billed in credits per successful page; failed calls are free."
+      ]
     },
     {
       "id": "socialtap.instagram.post",
@@ -348,6 +403,11 @@
           "in": "query",
           "type": "integer",
           "description": "Accept a stored answer up to this many seconds old; a cache hit is free. Omit to always fetch live."
+        },
+        "max_credits": {
+          "in": "query",
+          "type": "integer",
+          "description": "The most this call may be charged, in credits. One that would cost more stops before any work, free, with insufficient_credits (details.reason max_credits)."
         }
       },
       "job": "social.posts",
@@ -356,7 +416,9 @@
         "docs": "https://socialtap.dev/openapi.json",
         "live": "2026-12-09"
       },
-      "notes": []
+      "notes": [
+        "Billed in credits per successful call; failed calls are free."
+      ]
     },
     {
       "id": "socialtap.instagram.comments",
@@ -382,6 +444,11 @@
           "in": "query",
           "type": "integer",
           "description": "Accept a stored answer up to this many seconds old; a cache hit is free. Omit to always fetch live."
+        },
+        "max_credits": {
+          "in": "query",
+          "type": "integer",
+          "description": "The most this call may be charged, in credits. One that would cost more stops before any work, free, with insufficient_credits (details.reason max_credits)."
         }
       },
       "job": "social.comments",
@@ -390,7 +457,9 @@
         "docs": "https://socialtap.dev/openapi.json",
         "live": "2026-12-09"
       },
-      "notes": []
+      "notes": [
+        "Billed in credits per successful page; failed calls are free."
+      ]
     },
     {
       "id": "socialtap.instagram.transcript",
@@ -420,6 +489,11 @@
           "in": "query",
           "type": "integer",
           "description": "Accept a stored answer up to this many seconds old; a cache hit is free. Omit to always fetch live."
+        },
+        "max_credits": {
+          "in": "query",
+          "type": "integer",
+          "description": "The most this call may be charged, in credits. One that would cost more stops before any work, free, with insufficient_credits (details.reason max_credits)."
         }
       },
       "job": "video.transcript",
@@ -429,6 +503,7 @@
         "live": "2026-12-09"
       },
       "notes": [
+        "Billed in credits per successful call; failed calls are free.",
         "Instagram shows no captions to logged-out visitors, so the text comes from speech-to-text, billed per started minute of media."
       ]
     },
@@ -451,6 +526,11 @@
           "in": "query",
           "type": "integer",
           "description": "Accept a stored answer up to this many seconds old; a cache hit is free. Omit to always fetch live."
+        },
+        "max_credits": {
+          "in": "query",
+          "type": "integer",
+          "description": "The most this call may be charged, in credits. One that would cost more stops before any work, free, with insufficient_credits (details.reason max_credits)."
         }
       },
       "job": "social.profile",
@@ -459,7 +539,9 @@
         "docs": "https://socialtap.dev/openapi.json",
         "live": "2026-12-09"
       },
-      "notes": []
+      "notes": [
+        "Billed in credits per successful call; failed calls are free."
+      ]
     },
     {
       "id": "socialtap.youtube.posts",
@@ -505,6 +587,11 @@
           "in": "query",
           "type": "integer",
           "description": "Accept a stored answer up to this many seconds old; a cache hit is free. Omit to always fetch live."
+        },
+        "max_credits": {
+          "in": "query",
+          "type": "integer",
+          "description": "The most this call may be charged, in credits. One that would cost more stops before any work, free, with insufficient_credits (details.reason max_credits)."
         }
       },
       "job": "social.posts",
@@ -513,7 +600,9 @@
         "docs": "https://socialtap.dev/openapi.json",
         "live": "2026-12-09"
       },
-      "notes": []
+      "notes": [
+        "Billed in credits per successful page; failed calls are free."
+      ]
     },
     {
       "id": "socialtap.youtube.post",
@@ -534,6 +623,11 @@
           "in": "query",
           "type": "integer",
           "description": "Accept a stored answer up to this many seconds old; a cache hit is free. Omit to always fetch live."
+        },
+        "max_credits": {
+          "in": "query",
+          "type": "integer",
+          "description": "The most this call may be charged, in credits. One that would cost more stops before any work, free, with insufficient_credits (details.reason max_credits)."
         }
       },
       "job": "social.posts",
@@ -542,7 +636,9 @@
         "docs": "https://socialtap.dev/openapi.json",
         "live": "2026-12-09"
       },
-      "notes": []
+      "notes": [
+        "Billed in credits per successful call; failed calls are free."
+      ]
     },
     {
       "id": "socialtap.youtube.comments",
@@ -577,6 +673,11 @@
           "in": "query",
           "type": "integer",
           "description": "Accept a stored answer up to this many seconds old; a cache hit is free. Omit to always fetch live."
+        },
+        "max_credits": {
+          "in": "query",
+          "type": "integer",
+          "description": "The most this call may be charged, in credits. One that would cost more stops before any work, free, with insufficient_credits (details.reason max_credits)."
         }
       },
       "job": "social.comments",
@@ -585,7 +686,9 @@
         "docs": "https://socialtap.dev/openapi.json",
         "live": "2026-12-09"
       },
-      "notes": []
+      "notes": [
+        "Billed in credits per successful page; failed calls are free."
+      ]
     },
     {
       "id": "socialtap.youtube.transcript",
@@ -620,6 +723,11 @@
           "in": "query",
           "type": "integer",
           "description": "Accept a stored answer up to this many seconds old; a cache hit is free. Omit to always fetch live."
+        },
+        "max_credits": {
+          "in": "query",
+          "type": "integer",
+          "description": "The most this call may be charged, in credits. One that would cost more stops before any work, free, with insufficient_credits (details.reason max_credits)."
         }
       },
       "job": "video.transcript",
@@ -629,6 +737,7 @@
         "live": "2026-12-09"
       },
       "notes": [
+        "Billed in credits per successful call; failed calls are free.",
         "Captions when the video has them, else speech-to-text, which is billed per started minute of media; transcribe_audio=false keeps it to captions."
       ]
     },
@@ -686,6 +795,11 @@
           "in": "query",
           "type": "integer",
           "description": "Accept a stored answer up to this many seconds old; a cache hit is free. Omit to always fetch live."
+        },
+        "max_credits": {
+          "in": "query",
+          "type": "integer",
+          "description": "The most this call may be charged, in credits. One that would cost more stops before any work, free, with insufficient_credits (details.reason max_credits)."
         }
       },
       "job": "social.search",
@@ -694,7 +808,9 @@
         "docs": "https://socialtap.dev/openapi.json",
         "live": "2026-12-09"
       },
-      "notes": []
+      "notes": [
+        "Billed in credits per successful page; failed calls are free."
+      ]
     },
     {
       "id": "socialtap.x.profile",
@@ -715,6 +831,11 @@
           "in": "query",
           "type": "integer",
           "description": "Accept a stored answer up to this many seconds old; a cache hit is free. Omit to always fetch live."
+        },
+        "max_credits": {
+          "in": "query",
+          "type": "integer",
+          "description": "The most this call may be charged, in credits. One that would cost more stops before any work, free, with insufficient_credits (details.reason max_credits)."
         }
       },
       "job": "social.profile",
@@ -723,7 +844,9 @@
         "docs": "https://socialtap.dev/openapi.json",
         "live": "2026-12-09"
       },
-      "notes": []
+      "notes": [
+        "Billed in credits per successful call; failed calls are free."
+      ]
     },
     {
       "id": "socialtap.x.posts",
@@ -749,6 +872,11 @@
           "in": "query",
           "type": "integer",
           "description": "Accept a stored answer up to this many seconds old; a cache hit is free. Omit to always fetch live."
+        },
+        "max_credits": {
+          "in": "query",
+          "type": "integer",
+          "description": "The most this call may be charged, in credits. One that would cost more stops before any work, free, with insufficient_credits (details.reason max_credits)."
         }
       },
       "job": "social.posts",
@@ -758,6 +886,7 @@
         "live": "2026-12-09"
       },
       "notes": [
+        "Billed in credits per successful page; failed calls are free.",
         "Logged out, X lists each account one way: its timeline, newest first, or about a hundred of its most liked posts in one page."
       ]
     },
@@ -780,6 +909,11 @@
           "in": "query",
           "type": "integer",
           "description": "Accept a stored answer up to this many seconds old; a cache hit is free. Omit to always fetch live."
+        },
+        "max_credits": {
+          "in": "query",
+          "type": "integer",
+          "description": "The most this call may be charged, in credits. One that would cost more stops before any work, free, with insufficient_credits (details.reason max_credits)."
         }
       },
       "job": "social.posts",
@@ -788,7 +922,9 @@
         "docs": "https://socialtap.dev/openapi.json",
         "live": "2026-12-09"
       },
-      "notes": []
+      "notes": [
+        "Billed in credits per successful call; failed calls are free."
+      ]
     },
     {
       "id": "socialtap.linkedin.profile",
@@ -809,6 +945,11 @@
           "in": "query",
           "type": "integer",
           "description": "Accept a stored answer up to this many seconds old; a cache hit is free. Omit to always fetch live."
+        },
+        "max_credits": {
+          "in": "query",
+          "type": "integer",
+          "description": "The most this call may be charged, in credits. One that would cost more stops before any work, free, with insufficient_credits (details.reason max_credits)."
         }
       },
       "job": "social.profile",
@@ -818,6 +959,7 @@
         "live": "2026-12-09"
       },
       "notes": [
+        "Billed in credits per successful call; failed calls are free.",
         "A member LinkedIn hides from logged-out visitors is read through a data partner, at a higher price."
       ]
     },
@@ -855,6 +997,11 @@
           "in": "query",
           "type": "integer",
           "description": "Accept a stored answer up to this many seconds old; a cache hit is free. Omit to always fetch live."
+        },
+        "max_credits": {
+          "in": "query",
+          "type": "integer",
+          "description": "The most this call may be charged, in credits. One that would cost more stops before any work, free, with insufficient_credits (details.reason max_credits)."
         }
       },
       "job": "social.posts",
@@ -864,6 +1011,7 @@
         "live": "2026-12-09"
       },
       "notes": [
+        "Billed in credits per successful page; failed calls are free.",
         "A member's later pages, and members LinkedIn hides, come through a data partner, at a higher price."
       ]
     },
@@ -904,6 +1052,11 @@
           "in": "query",
           "type": "integer",
           "description": "Accept a stored answer up to this many seconds old; a cache hit is free. Omit to always fetch live."
+        },
+        "max_credits": {
+          "in": "query",
+          "type": "integer",
+          "description": "The most this call may be charged, in credits. One that would cost more stops before any work, free, with insufficient_credits (details.reason max_credits)."
         }
       },
       "job": "social.posts",
@@ -912,7 +1065,9 @@
         "docs": "https://socialtap.dev/openapi.json",
         "live": "2026-12-09"
       },
-      "notes": []
+      "notes": [
+        "Billed in credits per successful page; failed calls are free."
+      ]
     },
     {
       "id": "socialtap.reddit.comments",
@@ -960,6 +1115,11 @@
           "in": "query",
           "type": "integer",
           "description": "Accept a stored answer up to this many seconds old; a cache hit is free. Omit to always fetch live."
+        },
+        "max_credits": {
+          "in": "query",
+          "type": "integer",
+          "description": "The most this call may be charged, in credits. One that would cost more stops before any work, free, with insufficient_credits (details.reason max_credits)."
         }
       },
       "job": "social.comments",
@@ -968,7 +1128,9 @@
         "docs": "https://socialtap.dev/openapi.json",
         "live": "2026-12-09"
       },
-      "notes": []
+      "notes": [
+        "Billed in credits per successful page; failed calls are free."
+      ]
     },
     {
       "id": "socialtap.reddit.search_posts",
@@ -1015,6 +1177,11 @@
           "in": "query",
           "type": "integer",
           "description": "Accept a stored answer up to this many seconds old; a cache hit is free. Omit to always fetch live."
+        },
+        "max_credits": {
+          "in": "query",
+          "type": "integer",
+          "description": "The most this call may be charged, in credits. One that would cost more stops before any work, free, with insufficient_credits (details.reason max_credits)."
         }
       },
       "job": "social.search",
@@ -1023,7 +1190,9 @@
         "docs": "https://socialtap.dev/openapi.json",
         "live": "2026-12-09"
       },
-      "notes": []
+      "notes": [
+        "Billed in credits per successful page; failed calls are free."
+      ]
     },
     {
       "id": "socialtap.threads.posts",
@@ -1049,6 +1218,11 @@
           "in": "query",
           "type": "integer",
           "description": "Accept a stored answer up to this many seconds old; a cache hit is free. Omit to always fetch live."
+        },
+        "max_credits": {
+          "in": "query",
+          "type": "integer",
+          "description": "The most this call may be charged, in credits. One that would cost more stops before any work, free, with insufficient_credits (details.reason max_credits)."
         }
       },
       "job": "social.posts",
@@ -1057,7 +1231,9 @@
         "docs": "https://socialtap.dev/openapi.json",
         "live": "2026-12-09"
       },
-      "notes": []
+      "notes": [
+        "Billed in credits per successful page; failed calls are free."
+      ]
     },
     {
       "id": "socialtap.threads.search_posts",
@@ -1092,6 +1268,11 @@
           "in": "query",
           "type": "integer",
           "description": "Accept a stored answer up to this many seconds old; a cache hit is free. Omit to always fetch live."
+        },
+        "max_credits": {
+          "in": "query",
+          "type": "integer",
+          "description": "The most this call may be charged, in credits. One that would cost more stops before any work, free, with insufficient_credits (details.reason max_credits)."
         }
       },
       "job": "social.search",
@@ -1100,7 +1281,9 @@
         "docs": "https://socialtap.dev/openapi.json",
         "live": "2026-12-09"
       },
-      "notes": []
+      "notes": [
+        "Billed in credits per successful page; failed calls are free."
+      ]
     },
     {
       "id": "socialtap.facebook.search_ads",
@@ -1141,6 +1324,11 @@
           "in": "query",
           "type": "integer",
           "description": "Accept a stored answer up to this many seconds old; a cache hit is free. Omit to always fetch live."
+        },
+        "max_credits": {
+          "in": "query",
+          "type": "integer",
+          "description": "The most this call may be charged, in credits. One that would cost more stops before any work, free, with insufficient_credits (details.reason max_credits)."
         }
       },
       "job": "ads.library.search",
@@ -1149,7 +1337,9 @@
         "docs": "https://socialtap.dev/openapi.json",
         "live": "2026-12-09"
       },
-      "notes": []
+      "notes": [
+        "Billed in credits per successful page; failed calls are free."
+      ]
     },
     {
       "id": "socialtap.linkedin.search_ads",
@@ -1200,6 +1390,11 @@
           "in": "query",
           "type": "integer",
           "description": "Accept a stored answer up to this many seconds old; a cache hit is free. Omit to always fetch live."
+        },
+        "max_credits": {
+          "in": "query",
+          "type": "integer",
+          "description": "The most this call may be charged, in credits. One that would cost more stops before any work, free, with insufficient_credits (details.reason max_credits)."
         }
       },
       "job": "ads.library.search",
@@ -1208,7 +1403,9 @@
         "docs": "https://socialtap.dev/openapi.json",
         "live": "2026-12-09"
       },
-      "notes": []
+      "notes": [
+        "Billed in credits per successful page; failed calls are free."
+      ]
     },
     {
       "id": "socialtap.google.search_ads",
@@ -1249,6 +1446,11 @@
           "in": "query",
           "type": "integer",
           "description": "Accept a stored answer up to this many seconds old; a cache hit is free. Omit to always fetch live."
+        },
+        "max_credits": {
+          "in": "query",
+          "type": "integer",
+          "description": "The most this call may be charged, in credits. One that would cost more stops before any work, free, with insufficient_credits (details.reason max_credits)."
         }
       },
       "job": "ads.library.search",
@@ -1257,7 +1459,9 @@
         "docs": "https://socialtap.dev/openapi.json",
         "live": "2026-12-09"
       },
-      "notes": []
+      "notes": [
+        "Billed in credits per successful page; failed calls are free."
+      ]
     }
   ]
 }
