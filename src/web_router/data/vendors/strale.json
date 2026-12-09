@@ -7046,6 +7046,761 @@
       "verified": {
         "docs": "https://api.strale.io/openapi.json"
       }
+    },
+    {
+      "id": "strale.ens_reverse_lookup",
+      "name": "Find a wallet's ENS name",
+      "summary": "The primary ENS name for a wallet address, confirmed to point back to it.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "ens-reverse-lookup",
+          "enum": [
+            "ens-reverse-lookup"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: address (0x...).",
+          "example": {
+            "address": "0xde0B295669a9FD93d5F28D9Ec85E40f4cb697BAe"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 2
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 2 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do.",
+        "Returns nothing when no primary name is set."
+      ],
+      "job": "crypto.account",
+      "docs_url": "https://strale.io/tools/ens-reverse-lookup",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.wallet_age_check",
+      "name": "Check a wallet's age",
+      "summary": "When a wallet first became active and its age in days.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "wallet-age-check",
+          "enum": [
+            "wallet-age-check"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: address (0x...); optional chain_id (1, 8453, 42161, 10 or 137; default 1).",
+          "example": {
+            "address": "0xde0B295669a9FD93d5F28D9Ec85E40f4cb697BAe"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 2
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 2 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do."
+      ],
+      "job": "crypto.account",
+      "docs_url": "https://strale.io/tools/wallet-age-check",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.wallet_balance_lookup",
+      "name": "Get a wallet's balance",
+      "summary": "A wallet's native balance and the ERC-20 tokens it most recently sent or received.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "wallet-balance-lookup",
+          "enum": [
+            "wallet-balance-lookup"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: address (0x...); optional chain_id (1, 8453, 42161, 10 or 137; default 1).",
+          "example": {
+            "address": "0xde0B295669a9FD93d5F28D9Ec85E40f4cb697BAe"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 2
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 2 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do."
+      ],
+      "job": "crypto.account",
+      "docs_url": "https://strale.io/tools/wallet-balance-lookup",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.wallet_transactions_lookup",
+      "name": "List a wallet's recent transfers",
+      "summary": "Up to 50 recent native-token transfers of a wallet: hash, value, counterparty, time and direction.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "wallet-transactions-lookup",
+          "enum": [
+            "wallet-transactions-lookup"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: address (0x...); optional chain_id (1, 8453, 42161, 10 or 137; default 1) and limit (1-50, default 20).",
+          "example": {
+            "address": "0xde0B295669a9FD93d5F28D9Ec85E40f4cb697BAe",
+            "limit": 10
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 2
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 2 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do."
+      ],
+      "job": "crypto.transactions",
+      "docs_url": "https://strale.io/tools/wallet-transactions-lookup",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.gas_price_check",
+      "name": "Get current gas fees",
+      "summary": "Safe, standard and fast gas prices in Gwei and the base fee, from recent blocks.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "gas-price-check",
+          "enum": [
+            "gas-price-check"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: all optional: chain_id (1, 137 or 56; default 1).",
+          "example": {
+            "chain_id": "1"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 2
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 2 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do."
+      ],
+      "job": "crypto.fees",
+      "docs_url": "https://strale.io/tools/gas-price-check",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.fear_greed_index",
+      "name": "Get the Crypto Fear and Greed Index",
+      "summary": "The Crypto Fear and Greed Index (0-100) with its label, update time and up to 30 days of history.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "fear-greed-index",
+          "enum": [
+            "fear-greed-index"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: all optional: days (1-30, default 1).",
+          "example": {
+            "days": 7
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 2
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 2 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do."
+      ],
+      "job": "crypto.metrics",
+      "docs_url": "https://strale.io/tools/fear-greed-index",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.protocol_tvl_lookup",
+      "name": "Look up a DeFi protocol's TVL",
+      "summary": "A DeFi protocol's total value locked, chain breakdown, category, audits and recent changes.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "protocol-tvl-lookup",
+          "enum": [
+            "protocol-tvl-lookup"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: protocol (a name or DeFi Llama slug).",
+          "example": {
+            "protocol": "aave"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 2
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 2 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do."
+      ],
+      "job": "crypto.metrics",
+      "docs_url": "https://strale.io/tools/protocol-tvl-lookup",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.protocol_fees_lookup",
+      "name": "Look up a DeFi protocol's fees and revenue",
+      "summary": "A DeFi protocol's fees and revenue over 24 hours, 7 days, 30 days and all time.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "protocol-fees-lookup",
+          "enum": [
+            "protocol-fees-lookup"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: protocol (a name or DeFi Llama slug).",
+          "example": {
+            "protocol": "uniswap"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 2
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 2 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do.",
+        "Revenue is null where it is not tracked."
+      ],
+      "job": "crypto.metrics",
+      "docs_url": "https://strale.io/tools/protocol-fees-lookup",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.stablecoin_flow_check",
+      "name": "Look up stablecoin supply",
+      "summary": "Stablecoin circulation by chain or asset, with changes and breakdowns.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "stablecoin-flow-check",
+          "enum": [
+            "stablecoin-flow-check"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: chain and/or stablecoin (both optional).",
+          "example": {
+            "stablecoin": "USDC"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 2
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 2 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do."
+      ],
+      "job": "crypto.metrics",
+      "docs_url": "https://strale.io/tools/stablecoin-flow-check",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.vasp_verify",
+      "name": "Check a crypto firm's MiCA authorisation",
+      "summary": "Whether a crypto-asset service provider is authorised under MiCA in ESMA's register: status, services, home country and passporting.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "vasp-verify",
+          "enum": [
+            "vasp-verify"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: entity_name; optional lei and website.",
+          "example": {
+            "entity_name": "Coinbase"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 2
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 2 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do.",
+        "ESMA republishes the interim register weekly."
+      ],
+      "job": "company.verify",
+      "docs_url": "https://strale.io/tools/vasp-verify",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.vasp_non_compliant_check",
+      "name": "Check ESMA's non-compliant crypto list",
+      "summary": "Whether a crypto-asset service provider is on ESMA's MiCA list of non-compliant entities.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "vasp-non-compliant-check",
+          "enum": [
+            "vasp-non-compliant-check"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: entity_name; optional website.",
+          "example": {
+            "entity_name": "Example Crypto Ltd"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 2
+        }
+      },
+      "notes": [
+        "Starts a billed call: the docs' example caps it at 2 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
+        "A read over POST /v1/do.",
+        "ESMA republishes the list weekly."
+      ],
+      "job": "company.verify",
+      "docs_url": "https://strale.io/tools/vasp-non-compliant-check",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.bitcoin_address_validate",
+      "name": "Validate a Bitcoin address",
+      "summary": "A Bitcoin address's type, network and checksum, with no on-chain lookup.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "bitcoin-address-validate",
+          "enum": [
+            "bitcoin-address-validate"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: address.",
+          "example": {
+            "address": "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 5
+        }
+      },
+      "notes": [
+        "Starts a billed call when sent with a key (the docs' example caps it at 5 EUR cents); Strale also offers it keyless within 300 free calls a month per IP.",
+        "A read over POST /v1/do."
+      ],
+      "job": "account.validate",
+      "docs_url": "https://strale.io/tools/bitcoin-address-validate",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.eth_address_validate",
+      "name": "Validate an Ethereum address",
+      "summary": "An Ethereum address's format and EIP-55 checksum, with its checksummed form.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "eth-address-validate",
+          "enum": [
+            "eth-address-validate"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: address.",
+          "example": {
+            "address": "0xde0B295669a9FD93d5F28D9Ec85E40f4cb697BAe"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 5
+        }
+      },
+      "notes": [
+        "Starts a billed call when sent with a key (the docs' example caps it at 5 EUR cents); Strale also offers it keyless within 300 free calls a month per IP.",
+        "A read over POST /v1/do."
+      ],
+      "job": "account.validate",
+      "docs_url": "https://strale.io/tools/eth-address-validate",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.solana_address_validate",
+      "name": "Validate a Solana address",
+      "summary": "Whether a Solana address is valid base58 that decodes to 32 bytes; Solana has no checksum.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "solana-address-validate",
+          "enum": [
+            "solana-address-validate"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: address.",
+          "example": {
+            "address": "11111111111111111111111111111111"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 5
+        }
+      },
+      "notes": [
+        "Starts a billed call when sent with a key (the docs' example caps it at 5 EUR cents); Strale also offers it keyless within 300 free calls a month per IP.",
+        "A read over POST /v1/do.",
+        "Structure only: a one-character typo can still pass."
+      ],
+      "job": "account.validate",
+      "docs_url": "https://strale.io/tools/solana-address-validate",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.tron_address_validate",
+      "name": "Validate a Tron address",
+      "summary": "A Tron mainnet address's Base58Check encoding, T prefix and checksum.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "tron-address-validate",
+          "enum": [
+            "tron-address-validate"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: address.",
+          "example": {
+            "address": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 5
+        }
+      },
+      "notes": [
+        "Starts a billed call when sent with a key (the docs' example caps it at 5 EUR cents); Strale also offers it keyless within 300 free calls a month per IP.",
+        "A read over POST /v1/do."
+      ],
+      "job": "account.validate",
+      "docs_url": "https://strale.io/tools/tron-address-validate",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.dogecoin_address_validate",
+      "name": "Validate a Dogecoin address",
+      "summary": "A Dogecoin address's Base58Check encoding, version byte and checksum.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "dogecoin-address-validate",
+          "enum": [
+            "dogecoin-address-validate"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: address.",
+          "example": {
+            "address": "DH5yaieqoZN36fDVciNyRueRGvGLR3mr7L"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 5
+        }
+      },
+      "notes": [
+        "Starts a billed call when sent with a key (the docs' example caps it at 5 EUR cents); Strale also offers it keyless within 300 free calls a month per IP.",
+        "A read over POST /v1/do.",
+        "Legacy P2PKH and P2SH formats only."
+      ],
+      "job": "account.validate",
+      "docs_url": "https://strale.io/tools/dogecoin-address-validate",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
+    },
+    {
+      "id": "strale.xrp_address_validate",
+      "name": "Validate an XRP Ledger address",
+      "summary": "An XRP Ledger classic address or X-address checked against the XRPL alphabet and checksum.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/do",
+      "params": {
+        "capability_slug": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The capability to run; fixed for this endpoint.",
+          "example": "xrp-address-validate",
+          "enum": [
+            "xrp-address-validate"
+          ]
+        },
+        "inputs": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The capability's inputs, as an object: address (classic or X-address).",
+          "example": {
+            "address": "rPdvC6ccq8hCdPKSPJkPmyZ4Mi1oG2FFkT"
+          }
+        },
+        "max_price_cents": {
+          "in": "body",
+          "type": "integer",
+          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
+          "example": 5
+        }
+      },
+      "notes": [
+        "Starts a billed call when sent with a key (the docs' example caps it at 5 EUR cents); Strale also offers it keyless within 300 free calls a month per IP.",
+        "A read over POST /v1/do."
+      ],
+      "job": "account.validate",
+      "docs_url": "https://strale.io/tools/xrp-address-validate",
+      "verified": {
+        "docs": "https://api.strale.io/openapi.json"
+      }
     }
   ]
 }
