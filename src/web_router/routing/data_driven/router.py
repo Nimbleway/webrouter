@@ -111,7 +111,7 @@ class DataDrivenRouter:
         if runs == "search" and req.pinned_tool is None and tools[0] != runs:  # the first method has no backend
             reason = DATA_DRIVEN_REASON_NO_BACKEND.format(reason=reason, tool=tools[0])
         order = DATA_DRIVEN_ORDERS.get(prefer, DATA_DRIVEN_ORDERS[None])
-        if prefer is None and budgeted(req):
+        if prefer in (None, "accurate") and budgeted(req):  # no knee under a budget, as ranked() walks it
             order = DATA_DRIVEN_ORDER_BUDGET
         plain = RouteDecision(tools=tools, confidence=share, reason=reason)
         if runs == "search" and not self.methods.of("search"):
