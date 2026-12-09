@@ -2,7 +2,7 @@
   "vendor": "jinko",
   "name": "Jinko",
   "category": "commerce",
-  "summary": "Travel data: flight search demand by destination, market and audience; cached and live flight fares; hotel rates, details and reviews; car rental offers.",
+  "summary": "Travel data: flight search demand by destination, market and audience, with trends; cached and live flight fares, observed schedules and book-or-wait price advice; hotel rates, details and reviews; car rental offers.",
   "docs_url": "https://docs.gojinko.com/api-reference/introduction",
   "pricing_url": "https://docs.gojinko.com/concepts/rate-limits",
   "base_url": "https://{host}",
@@ -57,7 +57,16 @@
     "https://docs.gojinko.com/api/hotel-details.md",
     "https://docs.gojinko.com/api/hotel-reviews.md",
     "https://docs.gojinko.com/api/car-search.md",
-    "https://docs.gojinko.com/api/trip-status.md"
+    "https://docs.gojinko.com/api/trip-status.md",
+    "https://docs.gojinko.com/api/audience.md",
+    "https://docs.gojinko.com/api/destination/trend.md",
+    "https://docs.gojinko.com/api/market/trend.md",
+    "https://docs.gojinko.com/api/audience/trend.md",
+    "https://docs.gojinko.com/api/find-dates.md",
+    "https://docs.gojinko.com/api/lowest-fare.md",
+    "https://docs.gojinko.com/api/price-monitoring.md",
+    "https://docs.gojinko.com/api/flight-schedule.md",
+    "https://docs.gojinko.com/api/flight-price-advice.md"
   ],
   "curated": "2026-12-09",
   "endpoints": [
@@ -702,6 +711,790 @@
       "docs_url": "https://docs.gojinko.com/api/trip-status.md",
       "verified": {
         "docs": "https://docs.gojinko.com/api/trip-status.md"
+      }
+    },
+    {
+      "id": "jinko.demand.audiences",
+      "name": "Rank traveler audiences for a destination",
+      "summary": "Traveler types (solo, couple, group, family) ranked by their share of search demand for a destination.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/audience",
+      "params": {
+        "destination": {
+          "in": "query",
+          "required": true,
+          "description": "Destination selector <Level>:<Code>.",
+          "example": "City:PAR"
+        },
+        "origin": {
+          "in": "query",
+          "description": "Origin selector <Level>:<Code> (e.g. Country:US), or global for all origins."
+        },
+        "departure_date_from": {
+          "in": "query",
+          "description": "Start of the departure window, YYYY-MM-DD; send with departure_date_to, or omit both for all departure dates."
+        },
+        "departure_date_to": {
+          "in": "query",
+          "description": "End of the departure window, YYYY-MM-DD."
+        },
+        "trip_type": {
+          "in": "query",
+          "description": "oneway or roundtrip."
+        },
+        "trip_duration_min": {
+          "in": "query",
+          "type": "integer",
+          "description": "Shortest trip in nights (round trips only)."
+        },
+        "trip_duration_max": {
+          "in": "query",
+          "type": "integer",
+          "description": "Longest trip in nights, at least trip_duration_min."
+        },
+        "search_window_min": {
+          "in": "query",
+          "type": "integer",
+          "description": "Keep only searches made at least this many days before departure."
+        },
+        "search_window_max": {
+          "in": "query",
+          "type": "integer",
+          "description": "Keep only searches made at most this many days before departure."
+        },
+        "snapshot_window_days": {
+          "in": "query",
+          "type": "integer",
+          "description": "Most recent days of search activity aggregated, 2-90; default 7."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows, 1-200; default 20."
+        }
+      },
+      "notes": [
+        "A point-in-time snapshot of relative search demand, not bookings."
+      ],
+      "job": "travel.demand",
+      "docs_url": "https://docs.gojinko.com/api/audience.md",
+      "verified": {
+        "docs": "https://docs.gojinko.com/api/audience.md"
+      }
+    },
+    {
+      "id": "jinko.demand.destinations_trend",
+      "name": "Get demand series for the top destinations",
+      "summary": "Search-demand time series for the destinations from an origin that grew most within the window.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/destination/trend",
+      "params": {
+        "origin": {
+          "in": "query",
+          "required": true,
+          "description": "Origin selector <Level>:<Code> (e.g. Country:US), or global.",
+          "example": "Country:US"
+        },
+        "granularity": {
+          "in": "query",
+          "description": "Bucket size: week (default), day or month.",
+          "enum": [
+            "day",
+            "week",
+            "month"
+          ]
+        },
+        "trend_window": {
+          "in": "query",
+          "type": "integer",
+          "description": "Buckets, min 2; max 60 days, 52 weeks or 12 months; default 12. Spans the last complete buckets."
+        },
+        "departure_date_from": {
+          "in": "query",
+          "description": "Start of the departure window, YYYY-MM-DD; send with departure_date_to, or omit both for all departure dates."
+        },
+        "departure_date_to": {
+          "in": "query",
+          "description": "End of the departure window, YYYY-MM-DD."
+        },
+        "traveler_type": {
+          "in": "query",
+          "description": "Solo, Couple, Group or Family."
+        },
+        "trip_type": {
+          "in": "query",
+          "description": "oneway or roundtrip."
+        },
+        "trip_duration_min": {
+          "in": "query",
+          "type": "integer",
+          "description": "Shortest trip in nights (round trips only)."
+        },
+        "trip_duration_max": {
+          "in": "query",
+          "type": "integer",
+          "description": "Longest trip in nights, at least trip_duration_min."
+        },
+        "search_window_min": {
+          "in": "query",
+          "type": "integer",
+          "description": "Keep only searches made at least this many days before departure."
+        },
+        "search_window_max": {
+          "in": "query",
+          "type": "integer",
+          "description": "Keep only searches made at most this many days before departure."
+        },
+        "level": {
+          "in": "query",
+          "description": "Ranked granularity: country (default) or city."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Series (top-N keys), 1-50; default 10."
+        },
+        "destination_country": {
+          "in": "query",
+          "description": "Country:<code> to rank one country's cities; only with level=city."
+        }
+      },
+      "notes": [
+        "Values are relative search volume (demand), not bookings or prices. Keys are ranked by growth within the window."
+      ],
+      "job": "travel.demand",
+      "docs_url": "https://docs.gojinko.com/api/destination/trend.md",
+      "verified": {
+        "docs": "https://docs.gojinko.com/api/destination/trend.md"
+      }
+    },
+    {
+      "id": "jinko.demand.markets_trend",
+      "name": "Get demand series for a destination's top markets",
+      "summary": "Search-demand time series for the origin markets feeding a destination that grew most within the window.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/market/trend",
+      "params": {
+        "destination": {
+          "in": "query",
+          "required": true,
+          "description": "Destination selector <Level>:<Code>.",
+          "example": "City:PAR"
+        },
+        "granularity": {
+          "in": "query",
+          "description": "Bucket size: week (default), day or month.",
+          "enum": [
+            "day",
+            "week",
+            "month"
+          ]
+        },
+        "trend_window": {
+          "in": "query",
+          "type": "integer",
+          "description": "Buckets, min 2; max 60 days, 52 weeks or 12 months; default 12. Spans the last complete buckets."
+        },
+        "departure_date_from": {
+          "in": "query",
+          "description": "Start of the departure window, YYYY-MM-DD; send with departure_date_to, or omit both for all departure dates."
+        },
+        "departure_date_to": {
+          "in": "query",
+          "description": "End of the departure window, YYYY-MM-DD."
+        },
+        "traveler_type": {
+          "in": "query",
+          "description": "Solo, Couple, Group or Family."
+        },
+        "trip_type": {
+          "in": "query",
+          "description": "oneway or roundtrip."
+        },
+        "trip_duration_min": {
+          "in": "query",
+          "type": "integer",
+          "description": "Shortest trip in nights (round trips only)."
+        },
+        "trip_duration_max": {
+          "in": "query",
+          "type": "integer",
+          "description": "Longest trip in nights, at least trip_duration_min."
+        },
+        "search_window_min": {
+          "in": "query",
+          "type": "integer",
+          "description": "Keep only searches made at least this many days before departure."
+        },
+        "search_window_max": {
+          "in": "query",
+          "type": "integer",
+          "description": "Keep only searches made at most this many days before departure."
+        },
+        "level": {
+          "in": "query",
+          "description": "Ranked granularity: country (default) or city."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Series (top-N keys), 1-50; default 10."
+        },
+        "origin_country": {
+          "in": "query",
+          "description": "Country:<code> to rank one country's origin cities; only with level=city."
+        }
+      },
+      "notes": [
+        "Values are relative search volume (demand), not bookings or prices. Keys are ranked by growth within the window."
+      ],
+      "job": "travel.demand",
+      "docs_url": "https://docs.gojinko.com/api/market/trend.md",
+      "verified": {
+        "docs": "https://docs.gojinko.com/api/market/trend.md"
+      }
+    },
+    {
+      "id": "jinko.demand.audiences_trend",
+      "name": "Get demand series per traveler type",
+      "summary": "One search-demand time series per traveler type (solo, couple, group, family) for a destination.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/audience/trend",
+      "params": {
+        "destination": {
+          "in": "query",
+          "required": true,
+          "description": "Destination selector <Level>:<Code>.",
+          "example": "City:PAR"
+        },
+        "origin": {
+          "in": "query",
+          "description": "Origin selector <Level>:<Code> (e.g. Country:US), or global for all origins."
+        },
+        "granularity": {
+          "in": "query",
+          "description": "Bucket size: week (default), day or month.",
+          "enum": [
+            "day",
+            "week",
+            "month"
+          ]
+        },
+        "trend_window": {
+          "in": "query",
+          "type": "integer",
+          "description": "Buckets, min 2; max 60 days, 52 weeks or 12 months; default 12. Spans the last complete buckets."
+        },
+        "departure_date_from": {
+          "in": "query",
+          "description": "Start of the departure window, YYYY-MM-DD; send with departure_date_to, or omit both for all departure dates."
+        },
+        "departure_date_to": {
+          "in": "query",
+          "description": "End of the departure window, YYYY-MM-DD."
+        },
+        "trip_type": {
+          "in": "query",
+          "description": "oneway or roundtrip."
+        },
+        "trip_duration_min": {
+          "in": "query",
+          "type": "integer",
+          "description": "Shortest trip in nights (round trips only)."
+        },
+        "trip_duration_max": {
+          "in": "query",
+          "type": "integer",
+          "description": "Longest trip in nights, at least trip_duration_min."
+        },
+        "search_window_min": {
+          "in": "query",
+          "type": "integer",
+          "description": "Keep only searches made at least this many days before departure."
+        },
+        "search_window_max": {
+          "in": "query",
+          "type": "integer",
+          "description": "Keep only searches made at most this many days before departure."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Series (top-N keys), 1-50; default 10."
+        }
+      },
+      "notes": [
+        "Values are relative search volume (demand), not bookings or prices. Unknown traveler types are left out."
+      ],
+      "job": "travel.demand",
+      "docs_url": "https://docs.gojinko.com/api/audience/trend.md",
+      "verified": {
+        "docs": "https://docs.gojinko.com/api/audience/trend.md"
+      }
+    },
+    {
+      "id": "jinko.flights.dates",
+      "name": "Find the best dates for a route",
+      "summary": "The cheapest cached itinerary per departure and return date pair, spread across the requested window.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/find_dates",
+      "params": {
+        "origins": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "IATA city or airport codes (an untyped code naming a multi-airport city, like NYC or LAX, is searched as the city).",
+          "example": [
+            "JFK"
+          ]
+        },
+        "destinations": {
+          "in": "body",
+          "type": "array",
+          "description": "IATA city or airport codes.",
+          "example": [
+            "LON"
+          ]
+        },
+        "trip_type": {
+          "in": "body",
+          "required": true,
+          "description": "oneway or roundtrip.",
+          "example": "roundtrip"
+        },
+        "departure_dates": {
+          "in": "body",
+          "type": "array",
+          "description": "Departure dates, YYYY-MM-DD."
+        },
+        "departure_date_ranges": {
+          "in": "body",
+          "type": "array",
+          "description": "Inclusive {start, end} date ranges, YYYY-MM-DD."
+        },
+        "return_dates": {
+          "in": "body",
+          "type": "array",
+          "description": "Return dates, YYYY-MM-DD (round trips)."
+        },
+        "return_date_ranges": {
+          "in": "body",
+          "type": "array",
+          "description": "Inclusive {start, end} return date ranges, YYYY-MM-DD."
+        },
+        "stay_days": {
+          "in": "body",
+          "type": "integer",
+          "description": "Exact stay length in days (round trips)."
+        },
+        "cabin_class": {
+          "in": "body",
+          "description": "economy, premium_economy, business or first."
+        },
+        "max_stops": {
+          "in": "body",
+          "type": "integer",
+          "description": "Stops per leg: 0 non-stop, 1 or 2 (1 and 2 need a destination)."
+        },
+        "include_carriers": {
+          "in": "body",
+          "type": "array",
+          "description": "Only itineraries ticketed by these two-letter IATA carriers (the validating carrier)."
+        },
+        "exclude_carriers": {
+          "in": "body",
+          "type": "array",
+          "description": "Drop itineraries ticketed by these carriers."
+        },
+        "max_total": {
+          "in": "body",
+          "type": "number",
+          "description": "Cap on the one-adult cached fare total."
+        },
+        "accuracy": {
+          "in": "body",
+          "description": "Cache freshness bar: standard (default, fares at least 80% likely still available) or high (95%, fewer results).",
+          "enum": [
+            "standard",
+            "high"
+          ]
+        },
+        "currency": {
+          "in": "body",
+          "description": "ISO 4217 currency."
+        },
+        "offset": {
+          "in": "body",
+          "type": "integer",
+          "description": "Results to skip, for paging; default 0."
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Date pairs returned, 1-100; default 20."
+        }
+      },
+      "notes": [
+        "A read over POST. Cache-backed: fares are priced for one adult and can be 5-30 minutes stale; confirm the chosen one with jinko.flights.search.",
+        "One itinerary per date pair, spread across the window rather than the adjacent cheapest days: use it to compare dates, flights.calendar for the cheapest itineraries overall."
+      ],
+      "job": "travel.flights.search",
+      "docs_url": "https://docs.gojinko.com/api/find-dates.md",
+      "verified": {
+        "docs": "https://docs.gojinko.com/api/find-dates.md"
+      }
+    },
+    {
+      "id": "jinko.flights.lowest_fare",
+      "name": "Get the cheapest fares for a fixed route and date",
+      "summary": "Up to limit cached itineraries for one origin, destination and date, cheapest first.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/lowest_fare",
+      "params": {
+        "origins": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "IATA city or airport codes (an untyped code naming a multi-airport city, like NYC or LAX, is searched as the city).",
+          "example": [
+            "JFK"
+          ]
+        },
+        "destinations": {
+          "in": "body",
+          "type": "array",
+          "description": "IATA city or airport codes.",
+          "example": [
+            "LON"
+          ]
+        },
+        "trip_type": {
+          "in": "body",
+          "required": true,
+          "description": "oneway or roundtrip.",
+          "example": "roundtrip"
+        },
+        "departure_dates": {
+          "in": "body",
+          "type": "array",
+          "description": "Departure dates, YYYY-MM-DD."
+        },
+        "departure_date_ranges": {
+          "in": "body",
+          "type": "array",
+          "description": "Inclusive {start, end} date ranges, YYYY-MM-DD."
+        },
+        "return_dates": {
+          "in": "body",
+          "type": "array",
+          "description": "Return dates, YYYY-MM-DD (round trips)."
+        },
+        "return_date_ranges": {
+          "in": "body",
+          "type": "array",
+          "description": "Inclusive {start, end} return date ranges, YYYY-MM-DD."
+        },
+        "stay_days": {
+          "in": "body",
+          "type": "integer",
+          "description": "Exact stay length in days (round trips)."
+        },
+        "cabin_class": {
+          "in": "body",
+          "description": "economy, premium_economy, business or first."
+        },
+        "max_stops": {
+          "in": "body",
+          "type": "integer",
+          "description": "Stops per leg: 0 non-stop, 1 or 2 (1 and 2 need a destination)."
+        },
+        "include_carriers": {
+          "in": "body",
+          "type": "array",
+          "description": "Only itineraries ticketed by these two-letter IATA carriers (the validating carrier)."
+        },
+        "exclude_carriers": {
+          "in": "body",
+          "type": "array",
+          "description": "Drop itineraries ticketed by these carriers."
+        },
+        "max_total": {
+          "in": "body",
+          "type": "number",
+          "description": "Cap on the one-adult cached fare total."
+        },
+        "accuracy": {
+          "in": "body",
+          "description": "Cache freshness bar: standard (default, fares at least 80% likely still available) or high (95%, fewer results).",
+          "enum": [
+            "standard",
+            "high"
+          ]
+        },
+        "currency": {
+          "in": "body",
+          "description": "ISO 4217 currency."
+        },
+        "offset": {
+          "in": "body",
+          "type": "integer",
+          "description": "Results to skip, for paging; default 0."
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Itineraries, 1-100; default 10."
+        }
+      },
+      "notes": [
+        "A read over POST. Cache-backed: fares are priced for one adult and can be 5-30 minutes stale; confirm the chosen one with jinko.flights.search."
+      ],
+      "job": "travel.flights.search",
+      "docs_url": "https://docs.gojinko.com/api/lowest-fare.md",
+      "verified": {
+        "docs": "https://docs.gojinko.com/api/lowest-fare.md"
+      }
+    },
+    {
+      "id": "jinko.flights.price_snapshot",
+      "name": "Get a cached price snapshot for a route",
+      "summary": "The cheapest cached fare for one route and date pair, with an offer token for live pricing.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/price_monitoring",
+      "params": {
+        "origin": {
+          "in": "body",
+          "required": true,
+          "description": "IATA city or airport code.",
+          "example": "JFK"
+        },
+        "destination": {
+          "in": "body",
+          "required": true,
+          "description": "IATA city or airport code.",
+          "example": "LON"
+        },
+        "departure_date": {
+          "in": "body",
+          "required": true,
+          "description": "Departure date, YYYY-MM-DD.",
+          "example": "2026-10-20"
+        },
+        "return_date": {
+          "in": "body",
+          "description": "Return date, YYYY-MM-DD, for a round trip."
+        },
+        "cabin_class": {
+          "in": "body",
+          "description": "economy, premium_economy, business or first."
+        },
+        "max_stops": {
+          "in": "body",
+          "type": "integer",
+          "description": "Stops per leg: 0 non-stop, 1 or 2."
+        },
+        "include_carriers": {
+          "in": "body",
+          "type": "array",
+          "description": "Only itineraries from these two-letter IATA carriers."
+        },
+        "exclude_carriers": {
+          "in": "body",
+          "type": "array",
+          "description": "Drop itineraries from these carriers."
+        },
+        "max_total": {
+          "in": "body",
+          "type": "number",
+          "description": "Cap on the one-adult cached fare total."
+        },
+        "accuracy": {
+          "in": "body",
+          "description": "Cache freshness bar: standard (default, 80%) or high (95%).",
+          "enum": [
+            "standard",
+            "high"
+          ]
+        },
+        "currency": {
+          "in": "body",
+          "description": "ISO 4217 currency."
+        }
+      },
+      "notes": [
+        "A read over POST that only reads the cache; it sets up no monitor: to watch a fare, call it on your own schedule.",
+        "status ok carries flight.total_price and flight.offer_token (pass it to jinko.flights.search for a live price); status stale means no cached itinerary matched, not that no flight exists. Prices are in minor units: divide value by 10^decimal_places."
+      ],
+      "job": "travel.flights.search",
+      "docs_url": "https://docs.gojinko.com/api/price-monitoring.md",
+      "verified": {
+        "docs": "https://docs.gojinko.com/api/price-monitoring.md"
+      }
+    },
+    {
+      "id": "jinko.flights.schedule",
+      "name": "List flights observed on a route",
+      "summary": "Trips seen between two places on exact dates, without prices, paged.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/flight_schedule",
+      "params": {
+        "origin": {
+          "in": "body",
+          "required": true,
+          "description": "IATA city or airport code.",
+          "example": "PAR"
+        },
+        "destination": {
+          "in": "body",
+          "required": true,
+          "description": "IATA city or airport code.",
+          "example": "NYC"
+        },
+        "trip_type": {
+          "in": "body",
+          "required": true,
+          "description": "oneway (no return_date) or roundtrip (return_date required).",
+          "enum": [
+            "oneway",
+            "roundtrip"
+          ],
+          "example": "oneway"
+        },
+        "departure_date": {
+          "in": "body",
+          "required": true,
+          "description": "Local departure day of the outbound journey, YYYY-MM-DD.",
+          "example": "2026-10-20"
+        },
+        "return_date": {
+          "in": "body",
+          "description": "Local departure day of the return journey; round trips only."
+        },
+        "cabin_class": {
+          "in": "body",
+          "description": "Only trips in this cabin (economy, premium_economy, business or first); omit for all.",
+          "enum": [
+            "economy",
+            "premium_economy",
+            "business",
+            "first"
+          ]
+        },
+        "max_stops": {
+          "in": "body",
+          "type": "integer",
+          "description": "Most stops in each direction, 0-3; omit for no bound."
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Page size, 1-200; default 50."
+        },
+        "page_token": {
+          "in": "body",
+          "description": "pagination.next_page_token of the previous page, sent with the same request fields."
+        }
+      },
+      "notes": [
+        "A read over POST. No price: last_seen is when a fare search last saw the trip, not proof it is bookable.",
+        "A round trip is an outbound and return pairing actually seen together, never two one-ways combined."
+      ],
+      "job": "travel.flights.schedules",
+      "docs_url": "https://docs.gojinko.com/api/flight-schedule.md",
+      "verified": {
+        "docs": "https://docs.gojinko.com/api/flight-schedule.md"
+      }
+    },
+    {
+      "id": "jinko.flights.price_advice",
+      "name": "Get book-now-or-wait advice for a fare",
+      "summary": "How a flight's current fare compares with typical fares, with 1-day and 3-day price forecasts and odds of a rise, drop or no change.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/flight_price_advice",
+      "params": {
+        "origin": {
+          "in": "body",
+          "required": true,
+          "description": "Three-letter IATA code.",
+          "example": "NYC"
+        },
+        "destination": {
+          "in": "body",
+          "required": true,
+          "description": "Three-letter IATA code.",
+          "example": "LAX"
+        },
+        "departure_date": {
+          "in": "body",
+          "required": true,
+          "description": "Departure date, YYYY-MM-DD.",
+          "example": "2026-10-20"
+        },
+        "trip_type": {
+          "in": "body",
+          "required": true,
+          "description": "oneway or roundtrip.",
+          "enum": [
+            "oneway",
+            "roundtrip"
+          ],
+          "example": "oneway"
+        },
+        "return_date": {
+          "in": "body",
+          "description": "Return date, YYYY-MM-DD; required for roundtrip, not allowed for oneway."
+        },
+        "cabin_class": {
+          "in": "body",
+          "required": true,
+          "description": "Cabin of the fare.",
+          "enum": [
+            "economy",
+            "premium_economy",
+            "business",
+            "first"
+          ],
+          "example": "economy"
+        },
+        "stops": {
+          "in": "body",
+          "type": "integer",
+          "description": "Connections on the flight: 0, 1 or 2; omit if unknown. Round trips cover 0 only.",
+          "enum": [
+            0,
+            1,
+            2
+          ]
+        },
+        "current_price": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "One adult's total fare incl. tax: {value (minor units), currency, decimal_places}.",
+          "example": {
+            "value": 32000,
+            "currency": "USD",
+            "decimal_places": 2
+          }
+        }
+      },
+      "notes": [
+        "A read over POST; it does not search, quote or book. The docs say it needs a verified jnk_ key.",
+        "Numbers cover one adult, nonstop, USD fares for now; other valid inputs get an unavailable result with a reason."
+      ],
+      "job": "travel.flights.search",
+      "docs_url": "https://docs.gojinko.com/api/flight-price-advice.md",
+      "verified": {
+        "docs": "https://docs.gojinko.com/api/flight-price-advice.md"
       }
     }
   ]

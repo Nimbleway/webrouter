@@ -2,7 +2,7 @@
   "vendor": "accuweather",
   "name": "AccuWeather",
   "category": "environment",
-  "summary": "Weather by AccuWeather location key: current conditions, daily and hourly forecasts, lifestyle indices and government weather alerts, plus city, postal code and coordinate lookup.",
+  "summary": "Weather by AccuWeather location key: current and past-24-hour conditions, daily and hourly forecasts, lifestyle indices, government alerts and forecast alarms, tropical storms and radar imagery, plus location lookup by name, postal code, coordinates or IP.",
   "docs_url": "https://developer.accuweather.com/core-weather",
   "pricing_url": "https://developer.accuweather.com/pricing",
   "base_url": "https://dataservice.accuweather.com",
@@ -43,7 +43,23 @@
     "https://developer.accuweather.com/core-weather/10-days",
     "https://developer.accuweather.com/core-weather/15-days",
     "https://developer.accuweather.com/core-weather/metadata",
-    "https://developer.accuweather.com/core-weather/location-key-alerts"
+    "https://developer.accuweather.com/core-weather/location-key-alerts",
+    "https://developer.accuweather.com/core-weather/autocomplete",
+    "https://developer.accuweather.com/core-weather/ip-address",
+    "https://developer.accuweather.com/core-weather/location-key-locations",
+    "https://developer.accuweather.com/core-weather/list",
+    "https://developer.accuweather.com/core-weather/city-translation",
+    "https://developer.accuweather.com/core-weather/historical",
+    "https://developer.accuweather.com/core-weather/top-cities",
+    "https://developer.accuweather.com/core-weather/12-hours",
+    "https://developer.accuweather.com/core-weather/location-key-alarms",
+    "https://developer.accuweather.com/core-weather/active",
+    "https://developer.accuweather.com/core-weather/search",
+    "https://developer.accuweather.com/core-weather/position",
+    "https://developer.accuweather.com/core-weather/forecast-tropical",
+    "https://developer.accuweather.com/core-weather/groups-translations",
+    "https://developer.accuweather.com/core-weather/languages-translations",
+    "https://developer.accuweather.com/core-weather/location-key-maps"
   ],
   "curated": "2026-12-09",
   "endpoints": [
@@ -473,6 +489,294 @@
       "docs_url": "https://developer.accuweather.com/core-weather/location-key-alerts#goverment-issued-alerts-by-location-key",
       "verified": {
         "docs": "https://developer.accuweather.com/core-weather/location-key-alerts#goverment-issued-alerts-by-location-key"
+      }
+    },
+    {
+      "id": "accuweather.locations.get",
+      "name": "Look up a location by key",
+      "summary": "The full location record (name, admin area, country, coordinates, time zone) for a location key.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/locations/v1/{locationKey}",
+      "params": {
+        "locationKey": {
+          "in": "path",
+          "required": true,
+          "description": "AccuWeather location key, from a locations.* search.",
+          "example": "349727"
+        },
+        "language": {
+          "in": "query",
+          "description": "Response language code, default en-us."
+        },
+        "details": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include extended fields (default false)."
+        }
+      },
+      "job": "weather.location",
+      "docs_url": "https://developer.accuweather.com/core-weather/location-key-locations#location-search-by-location-key",
+      "verified": {
+        "docs": "https://developer.accuweather.com/core-weather/location-key-locations#location-search-by-location-key"
+      }
+    },
+    {
+      "id": "accuweather.locations.neighbors",
+      "name": "List neighbouring cities",
+      "summary": "The cities around a location key, with their own location keys.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/locations/v1/cities/neighbors/{locationKey}",
+      "params": {
+        "locationKey": {
+          "in": "path",
+          "required": true,
+          "description": "AccuWeather location key, from a locations.* search.",
+          "example": "349727"
+        },
+        "language": {
+          "in": "query",
+          "description": "Response language code, default en-us."
+        },
+        "details": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include extended fields (default false)."
+        }
+      },
+      "job": "weather.location",
+      "docs_url": "https://developer.accuweather.com/core-weather/location-key-locations#neighboring-location-data-by-location-key",
+      "verified": {
+        "docs": "https://developer.accuweather.com/core-weather/location-key-locations#neighboring-location-data-by-location-key"
+      }
+    },
+    {
+      "id": "accuweather.locations.postal_code_search",
+      "name": "Find a location key by postal code",
+      "summary": "Locations for a postal code, with their location keys.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/locations/v1/postalcodes/search",
+      "params": {
+        "q": {
+          "in": "query",
+          "required": true,
+          "description": "Postal code.",
+          "example": "10001"
+        },
+        "countryCode": {
+          "in": "query",
+          "description": "ISO country code to narrow the match.",
+          "example": "US"
+        },
+        "language": {
+          "in": "query",
+          "description": "Response language code, default en-us."
+        },
+        "details": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include extended fields (default false)."
+        }
+      },
+      "job": "weather.location",
+      "docs_url": "https://developer.accuweather.com/core-weather/text-search#postal-code-search",
+      "verified": {
+        "docs": "https://developer.accuweather.com/core-weather/text-search#postal-code-search"
+      }
+    },
+    {
+      "id": "accuweather.locations.poi_search",
+      "name": "Find a location key for a point of interest",
+      "summary": "Points of interest (airports, stadiums, parks and the like) matching a name, with their location keys.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/locations/v1/poi/search",
+      "params": {
+        "q": {
+          "in": "query",
+          "required": true,
+          "description": "Point of interest name.",
+          "example": "Central Park"
+        },
+        "countryCode": {
+          "in": "query",
+          "description": "ISO country code to narrow the match.",
+          "example": "US"
+        },
+        "adminCode": {
+          "in": "query",
+          "description": "Administrative area code to narrow the match.",
+          "example": "NY"
+        },
+        "type": {
+          "in": "query",
+          "description": "Only POIs of this type (see AccuWeather's point-of-interest types)."
+        },
+        "language": {
+          "in": "query",
+          "description": "Response language code, default en-us."
+        },
+        "details": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include extended fields (default false)."
+        },
+        "allLanguages": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Also match translated names (default false)."
+        }
+      },
+      "job": "weather.location",
+      "docs_url": "https://developer.accuweather.com/core-weather/text-search#point-of-interest-search",
+      "verified": {
+        "docs": "https://developer.accuweather.com/core-weather/text-search#point-of-interest-search"
+      }
+    },
+    {
+      "id": "accuweather.locations.autocomplete",
+      "name": "Autocomplete a city or point of interest",
+      "summary": "City and point-of-interest suggestions with location keys for a partial name.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/locations/v1/autocomplete",
+      "params": {
+        "q": {
+          "in": "query",
+          "required": true,
+          "description": "Partial city or point-of-interest name.",
+          "example": "New Yo"
+        },
+        "countryCode": {
+          "in": "query",
+          "description": "ISO country code to narrow the match.",
+          "example": "US"
+        },
+        "includeAliases": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include alias matches (default false)."
+        },
+        "language": {
+          "in": "query",
+          "description": "Response language code, default en-us."
+        }
+      },
+      "notes": [
+        "Returns at most the top 10 matches, with truncated location records: take the key to a full locations.* call."
+      ],
+      "job": "weather.location",
+      "docs_url": "https://developer.accuweather.com/core-weather/autocomplete#autocomplete-for-cities-and-points-of-interest",
+      "verified": {
+        "docs": "https://developer.accuweather.com/core-weather/autocomplete#autocomplete-for-cities-and-points-of-interest"
+      }
+    },
+    {
+      "id": "accuweather.locations.city_autocomplete",
+      "name": "Autocomplete a city name",
+      "summary": "City suggestions with location keys for a partial city name.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/locations/v1/cities/autocomplete",
+      "params": {
+        "q": {
+          "in": "query",
+          "required": true,
+          "description": "Partial city name.",
+          "example": "Lond"
+        },
+        "countryCode": {
+          "in": "query",
+          "description": "ISO country code to narrow the match.",
+          "example": "US"
+        },
+        "includeAliases": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include alias matches (default false)."
+        },
+        "language": {
+          "in": "query",
+          "description": "Response language code, default en-us."
+        }
+      },
+      "notes": [
+        "Returns at most the top 10 matches, with truncated location records: take the key to a full locations.* call."
+      ],
+      "job": "weather.location",
+      "docs_url": "https://developer.accuweather.com/core-weather/autocomplete#autocomplete-for-cities",
+      "verified": {
+        "docs": "https://developer.accuweather.com/core-weather/autocomplete#autocomplete-for-cities"
+      }
+    },
+    {
+      "id": "accuweather.locations.poi_autocomplete",
+      "name": "Autocomplete a point of interest",
+      "summary": "Point-of-interest suggestions with location keys for a partial name.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/locations/v1/poi/autocomplete",
+      "params": {
+        "q": {
+          "in": "query",
+          "required": true,
+          "description": "Partial point-of-interest name.",
+          "example": "Central Pa"
+        },
+        "countryCode": {
+          "in": "query",
+          "description": "ISO country code to narrow the match.",
+          "example": "US"
+        },
+        "includeAliases": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include alias matches (default false)."
+        },
+        "language": {
+          "in": "query",
+          "description": "Response language code, default en-us."
+        }
+      },
+      "notes": [
+        "Returns at most the top 10 matches, with truncated location records: take the key to a full locations.* call."
+      ],
+      "job": "weather.location",
+      "docs_url": "https://developer.accuweather.com/core-weather/autocomplete#autocomplete-for-points-of-interest",
+      "verified": {
+        "docs": "https://developer.accuweather.com/core-weather/autocomplete#autocomplete-for-points-of-interest"
+      }
+    },
+    {
+      "id": "accuweather.locations.ip_address",
+      "name": "Find the location key for an IP address",
+      "summary": "The city an IP address geolocates to, with its location key.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/locations/v1/cities/ipaddress",
+      "params": {
+        "q": {
+          "in": "query",
+          "required": true,
+          "description": "IPv4 address.",
+          "example": "203.0.113.10"
+        },
+        "language": {
+          "in": "query",
+          "description": "Response language code, default en-us."
+        },
+        "details": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include extended fields (default false)."
+        }
+      },
+      "job": "weather.location",
+      "docs_url": "https://developer.accuweather.com/core-weather/ip-address#cities-search-by-ip-address",
+      "verified": {
+        "docs": "https://developer.accuweather.com/core-weather/ip-address#cities-search-by-ip-address"
       }
     }
   ]
