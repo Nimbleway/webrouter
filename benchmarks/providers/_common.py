@@ -19,6 +19,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from _jsonl import read_jsonl
 from dotenv import load_dotenv
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -139,9 +140,7 @@ def combine_scans(
         repeated = [p for p in theirs["providers"] if p in setup["providers"]]
         if repeated:
             raise SystemExit(MSG_REPEATED_BACKEND.format(folder=folder, providers=", ".join(repeated)))
-        theirs_rows = [
-            json.loads(line) for line in (folder / "rows.jsonl").read_text(encoding="utf-8").split("\n") if line
-        ]
+        theirs_rows = read_jsonl(folder / "rows.jsonl")
         if rows and {identity(r) for r in theirs_rows} != {identity(r) for r in rows}:
             raise SystemExit(other_rows.format(folder=folder))
         setup["providers"] += theirs["providers"]

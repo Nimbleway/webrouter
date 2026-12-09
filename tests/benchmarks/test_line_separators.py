@@ -23,7 +23,7 @@ from tests.benchmarks.conftest import write_frozen_set as _write_set
 from web_router.evals import Dataset, Question
 
 AGENT_RUN = Path(__file__).resolve().parents[2] / "benchmarks" / "agent" / "run.py"
-AGENT_SIBLINGS = ("direct", "money", "page", "report", "routed", "sections")
+AGENT_SIBLINGS = ("direct", "jsonl", "money", "page", "report", "routed", "sections")
 """What the agent benchmark's ``run.py`` imports from its folder, under plain names."""
 
 
@@ -142,7 +142,7 @@ def test_a_resumed_run_reads_a_row_holding_a_separator(run_module: ModuleType, t
     rows = [{"question_id": "q0", "answer": f"one{separator}two"}, {"question_id": "q1", "answer": "three"}]
     folder = _write(tmp_path / "run", {}, rows)
 
-    assert run_module.read_jsonl(folder / run_module.ROWS_FILE) == rows
+    assert run_module.written(folder / run_module.ROWS_FILE) == rows
 
 
 def test_a_joined_question_holding_a_separator_keeps_its_text(
