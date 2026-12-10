@@ -1,0 +1,541 @@
+{
+  "vendor": "boe",
+  "name": "BOE (Spanish Official State Gazette)",
+  "category": "government",
+  "summary": "Spain's Official State Gazette open-data API: consolidated legislation (search, metadata, analysis, full text by block), daily BOE and BORME summaries and reference tables, keyless.",
+  "docs_url": "https://www.boe.es/datosabiertos/api/api.php",
+  "base_url": "https://www.boe.es/datosabiertos/api",
+  "notes": [
+    "Free and keyless.",
+    "Pick the format with the Accept header: application/json or application/xml. Some calls (a law's full record, ELI metadata, consolidated text and text blocks) answer in XML only.",
+    "Dates are YYYYMMDD. Law ids look like BOE-A-2015-10566.",
+    "Field names and values are in Spanish; the reference tables give the codes used in searches (materia, ambito, departamento, rango, estado_consolidacion)."
+  ],
+  "sources": [
+    "https://www.boe.es/datosabiertos/api/api.php",
+    "https://www.boe.es/datosabiertos/documentos/APIconsolidada.pdf",
+    "https://www.boe.es/datosabiertos/documentos/APIsumarioBOE.pdf",
+    "https://www.boe.es/datosabiertos/documentos/APIsumarioBORME.pdf"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "boe.laws.search",
+      "name": "Search consolidated legislation",
+      "summary": "Consolidated laws matching a search, or updated in a date range: id, title, rank, department, dates, consolidation status and links.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/legislacion-consolidada",
+      "params": {
+        "from_date": {
+          "in": "query",
+          "type": "string",
+          "description": "Earliest last-update date of the law, YYYYMMDD.",
+          "example": "20261101",
+          "wire_name": "from"
+        },
+        "to": {
+          "in": "query",
+          "type": "string",
+          "description": "Latest last-update date of the law, YYYYMMDD."
+        },
+        "query": {
+          "in": "query",
+          "type": "object",
+          "description": "Search as JSON: {\"query\":{\"query_string\":{\"query\":\"titulo:vivienda and materia@codigo:6658\"},\"range\":{\"fecha_publicacion\":{\"gte\":\"20200101\"}}},\"sort\":[{\"fecha_publicacion\":\"desc\"}]}. Fields: titulo, texto (full text), materia@codigo, ambito@codigo, departamento@codigo, rango@codigo, estado_consolidacion@codigo, fecha_disposicion, fecha_publicacion, numero_oficial, diario_numero, vigencia_agotada.",
+          "style": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "First result to return, from 0."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum results (default 50; -1 for all)."
+        },
+        "accept": {
+          "in": "header",
+          "type": "string",
+          "description": "Response format.",
+          "example": "application/json",
+          "enum": [
+            "application/json",
+            "application/xml"
+          ],
+          "wire_name": "Accept"
+        }
+      },
+      "job": "law.search",
+      "docs_url": "https://www.boe.es/datosabiertos/api/api.php",
+      "verified": {
+        "docs": "https://www.boe.es/datosabiertos/api/api.php"
+      }
+    },
+    {
+      "id": "boe.laws.get",
+      "name": "Get a consolidated law",
+      "summary": "A consolidated law's full record: metadata, analysis and consolidated text, in XML.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/legislacion-consolidada/id/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Law identifier, e.g. BOE-A-2015-10566.",
+          "example": "BOE-A-2015-10566"
+        },
+        "accept": {
+          "in": "header",
+          "type": "string",
+          "description": "Response format; XML only.",
+          "enum": [
+            "application/xml"
+          ],
+          "wire_name": "Accept"
+        }
+      },
+      "docs_url": "https://www.boe.es/datosabiertos/api/api.php",
+      "verified": {
+        "docs": "https://www.boe.es/datosabiertos/api/api.php"
+      }
+    },
+    {
+      "id": "boe.laws.metadata",
+      "name": "Get a law's metadata",
+      "summary": "Title, rank, department, dates, official number, validity and consolidation status of a law.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/legislacion-consolidada/id/{id}/metadatos",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Law identifier, e.g. BOE-A-2015-10566.",
+          "example": "BOE-A-2015-10566"
+        },
+        "accept": {
+          "in": "header",
+          "type": "string",
+          "description": "Response format.",
+          "example": "application/json",
+          "enum": [
+            "application/json",
+            "application/xml"
+          ],
+          "wire_name": "Accept"
+        }
+      },
+      "job": "law.get",
+      "docs_url": "https://www.boe.es/datosabiertos/api/api.php",
+      "verified": {
+        "docs": "https://www.boe.es/datosabiertos/api/api.php"
+      }
+    },
+    {
+      "id": "boe.laws.metadata_eli",
+      "name": "Get a law's ELI metadata",
+      "summary": "The law's European Legislation Identifier (ELI) metadata, in XML.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/legislacion-consolidada/id/{id}/metadata-eli",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Law identifier, e.g. BOE-A-2015-10566.",
+          "example": "BOE-A-2015-10566"
+        },
+        "accept": {
+          "in": "header",
+          "type": "string",
+          "description": "Response format; XML only.",
+          "enum": [
+            "application/xml"
+          ],
+          "wire_name": "Accept"
+        }
+      },
+      "docs_url": "https://www.boe.es/datosabiertos/api/api.php",
+      "verified": {
+        "docs": "https://www.boe.es/datosabiertos/api/api.php"
+      }
+    },
+    {
+      "id": "boe.laws.analysis",
+      "name": "Get a law's analysis",
+      "summary": "Subject matters, notes, and the earlier and later laws it amends or is amended by.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/legislacion-consolidada/id/{id}/analisis",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Law identifier, e.g. BOE-A-2015-10566.",
+          "example": "BOE-A-2015-10566"
+        },
+        "accept": {
+          "in": "header",
+          "type": "string",
+          "description": "Response format.",
+          "example": "application/json",
+          "enum": [
+            "application/json",
+            "application/xml"
+          ],
+          "wire_name": "Accept"
+        }
+      },
+      "docs_url": "https://www.boe.es/datosabiertos/api/api.php",
+      "verified": {
+        "docs": "https://www.boe.es/datosabiertos/api/api.php"
+      }
+    },
+    {
+      "id": "boe.laws.text",
+      "name": "Get a law's consolidated text",
+      "summary": "The whole consolidated text of a law, in XML.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/legislacion-consolidada/id/{id}/texto",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Law identifier, e.g. BOE-A-2015-10566.",
+          "example": "BOE-A-2015-10566"
+        },
+        "accept": {
+          "in": "header",
+          "type": "string",
+          "description": "Response format; XML only.",
+          "enum": [
+            "application/xml"
+          ],
+          "wire_name": "Accept"
+        }
+      },
+      "docs_url": "https://www.boe.es/datosabiertos/api/api.php",
+      "verified": {
+        "docs": "https://www.boe.es/datosabiertos/api/api.php"
+      }
+    },
+    {
+      "id": "boe.laws.text_index",
+      "name": "List a law's text blocks",
+      "summary": "The blocks (preamble, articles, provisions) a law's text is made of, with their ids and last update.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/legislacion-consolidada/id/{id}/texto/indice",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Law identifier, e.g. BOE-A-2015-10566.",
+          "example": "BOE-A-2015-10566"
+        },
+        "accept": {
+          "in": "header",
+          "type": "string",
+          "description": "Response format.",
+          "example": "application/json",
+          "enum": [
+            "application/json",
+            "application/xml"
+          ],
+          "wire_name": "Accept"
+        }
+      },
+      "docs_url": "https://www.boe.es/datosabiertos/api/api.php",
+      "verified": {
+        "docs": "https://www.boe.es/datosabiertos/api/api.php"
+      }
+    },
+    {
+      "id": "boe.laws.text_block",
+      "name": "Get one block of a law's text",
+      "summary": "One block of a consolidated law, with its versions, in XML.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/legislacion-consolidada/id/{id}/texto/bloque/{id_bloque}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Law identifier, e.g. BOE-A-2015-10566.",
+          "example": "BOE-A-2015-10566"
+        },
+        "id_bloque": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Block id, from the text index (e.g. a1 for article 1).",
+          "example": "a1"
+        },
+        "accept": {
+          "in": "header",
+          "type": "string",
+          "description": "Response format; XML only.",
+          "enum": [
+            "application/xml"
+          ],
+          "wire_name": "Accept"
+        }
+      },
+      "docs_url": "https://www.boe.es/datosabiertos/api/api.php",
+      "verified": {
+        "docs": "https://www.boe.es/datosabiertos/api/api.php"
+      }
+    },
+    {
+      "id": "boe.boe.summary",
+      "name": "Get the BOE summary for a day",
+      "summary": "Every item published in the Official State Gazette on a day, by section and department, with links to PDF, HTML and XML.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/boe/sumario/{fecha}",
+      "params": {
+        "fecha": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Date, YYYYMMDD.",
+          "example": "20261201"
+        },
+        "accept": {
+          "in": "header",
+          "type": "string",
+          "description": "Response format.",
+          "example": "application/json",
+          "enum": [
+            "application/json",
+            "application/xml"
+          ],
+          "wire_name": "Accept"
+        }
+      },
+      "job": "government.gazette.daily",
+      "docs_url": "https://www.boe.es/datosabiertos/api/api.php",
+      "verified": {
+        "docs": "https://www.boe.es/datosabiertos/api/api.php"
+      }
+    },
+    {
+      "id": "boe.borme.summary",
+      "name": "Get the BORME summary for a day",
+      "summary": "Every item published in the Official Gazette of the Commercial Registry (BORME) on a day, by section and province.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/borme/sumario/{fecha}",
+      "params": {
+        "fecha": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Date, YYYYMMDD.",
+          "example": "20261201"
+        },
+        "accept": {
+          "in": "header",
+          "type": "string",
+          "description": "Response format.",
+          "example": "application/json",
+          "enum": [
+            "application/json",
+            "application/xml"
+          ],
+          "wire_name": "Accept"
+        }
+      },
+      "docs_url": "https://www.boe.es/datosabiertos/api/api.php",
+      "verified": {
+        "docs": "https://www.boe.es/datosabiertos/api/api.php"
+      }
+    },
+    {
+      "id": "boe.tables.materias",
+      "name": "List subject matters",
+      "summary": "The controlled vocabulary of subject matters (materia codes) used to classify laws.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/datos-auxiliares/materias",
+      "params": {
+        "accept": {
+          "in": "header",
+          "type": "string",
+          "description": "Response format.",
+          "example": "application/json",
+          "enum": [
+            "application/json",
+            "application/xml"
+          ],
+          "wire_name": "Accept"
+        }
+      },
+      "docs_url": "https://www.boe.es/datosabiertos/api/api.php",
+      "verified": {
+        "docs": "https://www.boe.es/datosabiertos/api/api.php"
+      }
+    },
+    {
+      "id": "boe.tables.ambitos",
+      "name": "List scopes",
+      "summary": "Scope codes: state or regional (ambito codes).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/datos-auxiliares/ambitos",
+      "params": {
+        "accept": {
+          "in": "header",
+          "type": "string",
+          "description": "Response format.",
+          "example": "application/json",
+          "enum": [
+            "application/json",
+            "application/xml"
+          ],
+          "wire_name": "Accept"
+        }
+      },
+      "docs_url": "https://www.boe.es/datosabiertos/api/api.php",
+      "verified": {
+        "docs": "https://www.boe.es/datosabiertos/api/api.php"
+      }
+    },
+    {
+      "id": "boe.tables.estados_consolidacion",
+      "name": "List consolidation statuses",
+      "summary": "Consolidation status codes of legislation.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/datos-auxiliares/estados-consolidacion",
+      "params": {
+        "accept": {
+          "in": "header",
+          "type": "string",
+          "description": "Response format.",
+          "example": "application/json",
+          "enum": [
+            "application/json",
+            "application/xml"
+          ],
+          "wire_name": "Accept"
+        }
+      },
+      "docs_url": "https://www.boe.es/datosabiertos/api/api.php",
+      "verified": {
+        "docs": "https://www.boe.es/datosabiertos/api/api.php"
+      }
+    },
+    {
+      "id": "boe.tables.departamentos",
+      "name": "List departments",
+      "summary": "Issuing department codes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/datos-auxiliares/departamentos",
+      "params": {
+        "accept": {
+          "in": "header",
+          "type": "string",
+          "description": "Response format.",
+          "example": "application/json",
+          "enum": [
+            "application/json",
+            "application/xml"
+          ],
+          "wire_name": "Accept"
+        }
+      },
+      "docs_url": "https://www.boe.es/datosabiertos/api/api.php",
+      "verified": {
+        "docs": "https://www.boe.es/datosabiertos/api/api.php"
+      }
+    },
+    {
+      "id": "boe.tables.rangos",
+      "name": "List ranks",
+      "summary": "Legal rank codes (law, royal decree, order...).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/datos-auxiliares/rangos",
+      "params": {
+        "accept": {
+          "in": "header",
+          "type": "string",
+          "description": "Response format.",
+          "example": "application/json",
+          "enum": [
+            "application/json",
+            "application/xml"
+          ],
+          "wire_name": "Accept"
+        }
+      },
+      "docs_url": "https://www.boe.es/datosabiertos/api/api.php",
+      "verified": {
+        "docs": "https://www.boe.es/datosabiertos/api/api.php"
+      }
+    },
+    {
+      "id": "boe.tables.relaciones_anteriores",
+      "name": "List earlier-relation types",
+      "summary": "Types of relation a law has with earlier laws (amends, repeals...).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/datos-auxiliares/relaciones-anteriores",
+      "params": {
+        "accept": {
+          "in": "header",
+          "type": "string",
+          "description": "Response format.",
+          "example": "application/json",
+          "enum": [
+            "application/json",
+            "application/xml"
+          ],
+          "wire_name": "Accept"
+        }
+      },
+      "docs_url": "https://www.boe.es/datosabiertos/api/api.php",
+      "verified": {
+        "docs": "https://www.boe.es/datosabiertos/api/api.php"
+      }
+    },
+    {
+      "id": "boe.tables.relaciones_posteriores",
+      "name": "List later-relation types",
+      "summary": "Types of relation a law has with later laws.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/datos-auxiliares/relaciones-posteriores",
+      "params": {
+        "accept": {
+          "in": "header",
+          "type": "string",
+          "description": "Response format.",
+          "example": "application/json",
+          "enum": [
+            "application/json",
+            "application/xml"
+          ],
+          "wire_name": "Accept"
+        }
+      },
+      "docs_url": "https://www.boe.es/datosabiertos/api/api.php",
+      "verified": {
+        "docs": "https://www.boe.es/datosabiertos/api/api.php"
+      }
+    }
+  ]
+}

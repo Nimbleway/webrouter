@@ -1,0 +1,581 @@
+{
+  "vendor": "rappelconso",
+  "name": "RappelConso",
+  "category": "government",
+  "summary": "France's official consumer product recall notices (RappelConso): product, brand, GTIN barcodes, reason, risks and what to do, keyless.",
+  "docs_url": "https://data.economie.gouv.fr/explore/dataset/rappelconso-v2-gtin-espaces/api/",
+  "base_url": "https://data.economie.gouv.fr/api/explore/v2.1",
+  "notes": [
+    "Free and keyless; served by the French economy ministry's open-data portal (data.economie.gouv.fr), whose daily limit shows in the X-RateLimit-* response headers.",
+    "Queries use ODSQL: where takes conditions (field = 'x', date comparisons, search(\"text\")), select and group_by take expressions and aggregations.",
+    "Field names and values are in French."
+  ],
+  "sites": [
+    "rappel.conso.gouv.fr"
+  ],
+  "sources": [
+    "https://data.economie.gouv.fr/explore/dataset/rappelconso-v2-gtin-espaces/api/",
+    "https://data.economie.gouv.fr/api/explore/v2.1/swagger.json"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "rappelconso.datasets.get",
+      "name": "Get a dataset's metadata",
+      "summary": "One dataset's title, description, fields with types, record count and update dates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/catalog/datasets/{dataset_id}",
+      "params": {
+        "dataset_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "RappelConso dataset id: rappelconso-v2-gtin-espaces (one record per recall) or rappelconso-v2-gtin-trie (one record per product GTIN).",
+          "example": "rappelconso-v2-gtin-espaces"
+        },
+        "select": {
+          "in": "query",
+          "type": "string",
+          "description": "ODSQL select: fields or expressions to return, comma-separated (e.g. 'count(*) as n')."
+        },
+        "lang": {
+          "in": "query",
+          "type": "string",
+          "description": "Language for formatting, default fr.",
+          "enum": [
+            "en",
+            "fr",
+            "nl",
+            "pt",
+            "it",
+            "ar",
+            "de",
+            "es",
+            "ca",
+            "eu",
+            "sv"
+          ]
+        },
+        "timezone": {
+          "in": "query",
+          "type": "string",
+          "description": "Timezone for datetime fields, a CLDR id such as Europe/Paris (default UTC)."
+        },
+        "include_links": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Add HATEOAS links to the response."
+        },
+        "include_app_metas": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Add application metadata to the response."
+        }
+      },
+      "docs_url": "https://data.economie.gouv.fr/explore/dataset/rappelconso-v2-gtin-espaces/api/",
+      "verified": {
+        "docs": "https://data.economie.gouv.fr/explore/dataset/rappelconso-v2-gtin-espaces/api/"
+      }
+    },
+    {
+      "id": "rappelconso.records.search",
+      "name": "Search product recalls",
+      "summary": "Recall notices: product category, brand, models, identification (GTIN, lots), recall reason, risks, distributors, dates and links to images and the notice.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/catalog/datasets/{dataset_id}/records",
+      "params": {
+        "dataset_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "RappelConso dataset id: rappelconso-v2-gtin-espaces (one record per recall) or rappelconso-v2-gtin-trie (one record per product GTIN).",
+          "example": "rappelconso-v2-gtin-espaces"
+        },
+        "select": {
+          "in": "query",
+          "type": "string",
+          "description": "ODSQL select: fields or expressions to return, comma-separated (e.g. 'count(*) as n')."
+        },
+        "where": {
+          "in": "query",
+          "type": "string",
+          "description": "ODSQL filter: full text in quotes, or conditions such as field = 'value' AND datefield >= date'2026-01-01'.",
+          "example": "categorie_produit = \"alimentation\""
+        },
+        "group_by": {
+          "in": "query",
+          "type": "string",
+          "description": "ODSQL group-by expression for aggregations (e.g. 'year(datefield) as year')."
+        },
+        "order_by": {
+          "in": "query",
+          "type": "string",
+          "description": "Fields or aggregations to sort on, each followed by asc or desc, comma-separated.",
+          "example": "date_publication desc"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to return, at most 100 (default 10)."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Index of the first item, from 0; offset + limit must stay under 10,000."
+        },
+        "refine": {
+          "in": "query",
+          "type": "string",
+          "description": "Facet filter, FACET:VALUE ."
+        },
+        "exclude": {
+          "in": "query",
+          "type": "string",
+          "description": "Facet value to leave out, FACET:VALUE."
+        },
+        "lang": {
+          "in": "query",
+          "type": "string",
+          "description": "Language for formatting, default fr.",
+          "enum": [
+            "en",
+            "fr",
+            "nl",
+            "pt",
+            "it",
+            "ar",
+            "de",
+            "es",
+            "ca",
+            "eu",
+            "sv"
+          ]
+        },
+        "timezone": {
+          "in": "query",
+          "type": "string",
+          "description": "Timezone for datetime fields, a CLDR id such as Europe/Paris (default UTC)."
+        },
+        "include_links": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Add HATEOAS links to the response."
+        },
+        "include_app_metas": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Add application metadata to the response."
+        }
+      },
+      "notes": [
+        "At most 100 records per call and offset + limit under 10,000; use the export endpoint for more.",
+        "To look a barcode up, query rappelconso-v2-gtin-trie with where gtin = \"<13 digits>\"."
+      ],
+      "job": "product.recalls.search",
+      "docs_url": "https://data.economie.gouv.fr/explore/dataset/rappelconso-v2-gtin-espaces/api/",
+      "verified": {
+        "docs": "https://data.economie.gouv.fr/explore/dataset/rappelconso-v2-gtin-espaces/api/"
+      }
+    },
+    {
+      "id": "rappelconso.records.get",
+      "name": "Get one record",
+      "summary": "A single record of a dataset by its record id (the _id field of a records result).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/catalog/datasets/{dataset_id}/records/{record_id}",
+      "params": {
+        "dataset_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "RappelConso dataset id: rappelconso-v2-gtin-espaces (one record per recall) or rappelconso-v2-gtin-trie (one record per product GTIN).",
+          "example": "rappelconso-v2-gtin-espaces"
+        },
+        "record_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Record identifier, from a records result."
+        },
+        "select": {
+          "in": "query",
+          "type": "string",
+          "description": "ODSQL select: fields or expressions to return, comma-separated (e.g. 'count(*) as n')."
+        },
+        "lang": {
+          "in": "query",
+          "type": "string",
+          "description": "Language for formatting, default fr.",
+          "enum": [
+            "en",
+            "fr",
+            "nl",
+            "pt",
+            "it",
+            "ar",
+            "de",
+            "es",
+            "ca",
+            "eu",
+            "sv"
+          ]
+        },
+        "timezone": {
+          "in": "query",
+          "type": "string",
+          "description": "Timezone for datetime fields, a CLDR id such as Europe/Paris (default UTC)."
+        }
+      },
+      "docs_url": "https://data.economie.gouv.fr/explore/dataset/rappelconso-v2-gtin-espaces/api/",
+      "verified": {
+        "docs": "https://data.economie.gouv.fr/explore/dataset/rappelconso-v2-gtin-espaces/api/"
+      }
+    },
+    {
+      "id": "rappelconso.datasets.facets",
+      "name": "List a dataset's facet values",
+      "summary": "Values and counts for the dataset's facet fields, after any filter.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/catalog/datasets/{dataset_id}/facets",
+      "params": {
+        "dataset_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "RappelConso dataset id: rappelconso-v2-gtin-espaces (one record per recall) or rappelconso-v2-gtin-trie (one record per product GTIN).",
+          "example": "rappelconso-v2-gtin-espaces"
+        },
+        "where": {
+          "in": "query",
+          "type": "string",
+          "description": "ODSQL filter: full text in quotes, or conditions such as field = 'value' AND datefield >= date'2026-01-01'."
+        },
+        "refine": {
+          "in": "query",
+          "type": "string",
+          "description": "Facet filter, FACET:VALUE ."
+        },
+        "exclude": {
+          "in": "query",
+          "type": "string",
+          "description": "Facet value to leave out, FACET:VALUE."
+        },
+        "facet": {
+          "in": "query",
+          "type": "string",
+          "description": "Field to enumerate values for, or a facet(name=..., ...) function."
+        },
+        "lang": {
+          "in": "query",
+          "type": "string",
+          "description": "Language for formatting, default fr.",
+          "enum": [
+            "en",
+            "fr",
+            "nl",
+            "pt",
+            "it",
+            "ar",
+            "de",
+            "es",
+            "ca",
+            "eu",
+            "sv"
+          ]
+        },
+        "timezone": {
+          "in": "query",
+          "type": "string",
+          "description": "Timezone for datetime fields, a CLDR id such as Europe/Paris (default UTC)."
+        }
+      },
+      "docs_url": "https://data.economie.gouv.fr/explore/dataset/rappelconso-v2-gtin-espaces/api/",
+      "verified": {
+        "docs": "https://data.economie.gouv.fr/explore/dataset/rappelconso-v2-gtin-espaces/api/"
+      }
+    },
+    {
+      "id": "rappelconso.datasets.attachments",
+      "name": "List a dataset's attachments",
+      "summary": "Files attached to a dataset (documentation, schemas), with download links.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/catalog/datasets/{dataset_id}/attachments",
+      "params": {
+        "dataset_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "RappelConso dataset id: rappelconso-v2-gtin-espaces (one record per recall) or rappelconso-v2-gtin-trie (one record per product GTIN).",
+          "example": "rappelconso-v2-gtin-espaces"
+        }
+      },
+      "docs_url": "https://data.economie.gouv.fr/explore/dataset/rappelconso-v2-gtin-espaces/api/",
+      "verified": {
+        "docs": "https://data.economie.gouv.fr/explore/dataset/rappelconso-v2-gtin-espaces/api/"
+      }
+    },
+    {
+      "id": "rappelconso.datasets.export_formats",
+      "name": "List a dataset's export formats",
+      "summary": "The formats this dataset can be exported in.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/catalog/datasets/{dataset_id}/exports",
+      "params": {
+        "dataset_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "RappelConso dataset id: rappelconso-v2-gtin-espaces (one record per recall) or rappelconso-v2-gtin-trie (one record per product GTIN).",
+          "example": "rappelconso-v2-gtin-espaces"
+        }
+      },
+      "docs_url": "https://data.economie.gouv.fr/explore/dataset/rappelconso-v2-gtin-espaces/api/",
+      "verified": {
+        "docs": "https://data.economie.gouv.fr/explore/dataset/rappelconso-v2-gtin-espaces/api/"
+      }
+    },
+    {
+      "id": "rappelconso.datasets.export",
+      "name": "Export a dataset",
+      "summary": "Every matching record as one file (JSON, CSV, Parquet, GeoJSON...), with no 100-record cap.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/catalog/datasets/{dataset_id}/exports/{format}",
+      "params": {
+        "dataset_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "RappelConso dataset id: rappelconso-v2-gtin-espaces (one record per recall) or rappelconso-v2-gtin-trie (one record per product GTIN).",
+          "example": "rappelconso-v2-gtin-espaces"
+        },
+        "format": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Export format.",
+          "enum": [
+            "csv",
+            "fgb",
+            "geojson",
+            "gpx",
+            "json",
+            "jsonl",
+            "jsonld",
+            "kml",
+            "n3",
+            "ov2",
+            "parquet",
+            "rdfxml",
+            "shp",
+            "turtle",
+            "xlsx"
+          ],
+          "example": "json"
+        },
+        "select": {
+          "in": "query",
+          "type": "string",
+          "description": "ODSQL select: fields or expressions to return, comma-separated (e.g. 'count(*) as n')."
+        },
+        "where": {
+          "in": "query",
+          "type": "string",
+          "description": "ODSQL filter: full text in quotes, or conditions such as field = 'value' AND datefield >= date'2026-01-01'."
+        },
+        "order_by": {
+          "in": "query",
+          "type": "string",
+          "description": "Fields or aggregations to sort on, each followed by asc or desc, comma-separated."
+        },
+        "group_by": {
+          "in": "query",
+          "type": "string",
+          "description": "ODSQL group-by expression for aggregations (e.g. 'year(datefield) as year')."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records in the export; -1 (default) returns all."
+        },
+        "refine": {
+          "in": "query",
+          "type": "string",
+          "description": "Facet filter, FACET:VALUE ."
+        },
+        "exclude": {
+          "in": "query",
+          "type": "string",
+          "description": "Facet value to leave out, FACET:VALUE."
+        },
+        "lang": {
+          "in": "query",
+          "type": "string",
+          "description": "Language for formatting, default fr.",
+          "enum": [
+            "en",
+            "fr",
+            "nl",
+            "pt",
+            "it",
+            "ar",
+            "de",
+            "es",
+            "ca",
+            "eu",
+            "sv"
+          ]
+        },
+        "timezone": {
+          "in": "query",
+          "type": "string",
+          "description": "Timezone for datetime fields, a CLDR id such as Europe/Paris (default UTC)."
+        },
+        "use_labels": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Write field labels instead of field names in the export."
+        },
+        "compressed": {
+          "in": "query",
+          "type": "boolean",
+          "description": "GZIP the export file."
+        },
+        "epsg": {
+          "in": "query",
+          "type": "integer",
+          "description": "EPSG code to project shapes into (default 4326)."
+        }
+      },
+      "notes": [
+        "No record cap: without limit or a where filter it returns the whole dataset, which can be millions of rows."
+      ],
+      "docs_url": "https://data.economie.gouv.fr/explore/dataset/rappelconso-v2-gtin-espaces/api/",
+      "verified": {
+        "docs": "https://data.economie.gouv.fr/explore/dataset/rappelconso-v2-gtin-espaces/api/"
+      }
+    },
+    {
+      "id": "rappelconso.datasets.export_csv",
+      "name": "Export a dataset as CSV",
+      "summary": "The whole dataset as CSV, with CSV formatting options.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/catalog/datasets/{dataset_id}/exports/csv",
+      "params": {
+        "dataset_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "RappelConso dataset id: rappelconso-v2-gtin-espaces (one record per recall) or rappelconso-v2-gtin-trie (one record per product GTIN).",
+          "example": "rappelconso-v2-gtin-espaces"
+        },
+        "delimiter": {
+          "in": "query",
+          "type": "string",
+          "description": "Field delimiter (default ;).",
+          "enum": [
+            ";",
+            ",",
+            "\t",
+            "|"
+          ]
+        },
+        "list_separator": {
+          "in": "query",
+          "type": "string",
+          "description": "Separator for multivalued strings (default ,)."
+        },
+        "quote_all": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Quote every string."
+        },
+        "with_bom": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Start the file with a UTF-8 byte order mark (default true)."
+        }
+      },
+      "notes": [
+        "Returns the whole dataset; use the general export endpoint to filter with where."
+      ],
+      "docs_url": "https://data.economie.gouv.fr/explore/dataset/rappelconso-v2-gtin-espaces/api/",
+      "verified": {
+        "docs": "https://data.economie.gouv.fr/explore/dataset/rappelconso-v2-gtin-espaces/api/"
+      }
+    },
+    {
+      "id": "rappelconso.datasets.export_parquet",
+      "name": "Export a dataset as Parquet",
+      "summary": "The whole dataset as a Parquet file.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/catalog/datasets/{dataset_id}/exports/parquet",
+      "params": {
+        "dataset_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "RappelConso dataset id: rappelconso-v2-gtin-espaces (one record per recall) or rappelconso-v2-gtin-trie (one record per product GTIN).",
+          "example": "rappelconso-v2-gtin-espaces"
+        },
+        "parquet_compression": {
+          "in": "query",
+          "type": "string",
+          "description": "Parquet compression (default snappy).",
+          "enum": [
+            "snappy",
+            "zstd"
+          ]
+        }
+      },
+      "docs_url": "https://data.economie.gouv.fr/explore/dataset/rappelconso-v2-gtin-espaces/api/",
+      "verified": {
+        "docs": "https://data.economie.gouv.fr/explore/dataset/rappelconso-v2-gtin-espaces/api/"
+      }
+    },
+    {
+      "id": "rappelconso.datasets.export_gpx",
+      "name": "Export a dataset as GPX",
+      "summary": "A geographic dataset as GPX points.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/catalog/datasets/{dataset_id}/exports/gpx",
+      "params": {
+        "dataset_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "RappelConso dataset id: rappelconso-v2-gtin-espaces (one record per recall) or rappelconso-v2-gtin-trie (one record per product GTIN).",
+          "example": "rappelconso-v2-gtin-espaces"
+        },
+        "name_field": {
+          "in": "query",
+          "type": "string",
+          "description": "Field used as each point's name."
+        },
+        "description_field_list": {
+          "in": "query",
+          "type": "string",
+          "description": "Fields used in each point's description."
+        },
+        "use_extension": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Put attributes in <extension> (default true) rather than <desc>."
+        }
+      },
+      "docs_url": "https://data.economie.gouv.fr/explore/dataset/rappelconso-v2-gtin-espaces/api/",
+      "verified": {
+        "docs": "https://data.economie.gouv.fr/explore/dataset/rappelconso-v2-gtin-espaces/api/"
+      }
+    }
+  ]
+}

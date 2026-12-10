@@ -1,0 +1,282 @@
+{
+  "vendor": "data-gov-sg",
+  "name": "data.gov.sg",
+  "category": "government",
+  "summary": "Singapore's open-data portal: collections and datasets (including ACRA's register of corporate entities), row search, full downloads and real-time PM2.5 readings.",
+  "docs_url": "https://guide.data.gov.sg/developer-guide/api-overview",
+  "base_url": "https://api-production.data.gov.sg",
+  "hosts": {
+    "open": "https://api-open.data.gov.sg",
+    "portal": "https://data.gov.sg"
+  },
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "DATA_GOV_SG_API_KEY"
+        ],
+        "required": false,
+        "description": "Optional data.gov.sg API key from the dashboard; raises rate limits. Sent in the x-api-key header."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "x-api-key",
+        "value": "{api_key}",
+        "optional": true
+      }
+    ]
+  },
+  "notes": [
+    "Keyless calls work at low rate limits (counted per 10 seconds; 429 when exceeded); an API key raises them. Download initiation is limited to about 5 per minute without a key.",
+    "ACRA's corporate entity register is collection 2: 27 CSV datasets split by the first letter of the name; search them with datasets.search_rows.",
+    "Other real-time APIs (weather, traffic, carparks) are documented on their own dataset pages and are not in this entry."
+  ],
+  "sites": [
+    "data.gov.sg"
+  ],
+  "sources": [
+    "https://guide.data.gov.sg/developer-guide/api-overview",
+    "https://guide.data.gov.sg/developer-guide/api-overview/how-to-use-your-api-key",
+    "https://guide.data.gov.sg/developer-guide/api-overview/api-rate-limits",
+    "https://guide.data.gov.sg/developer-guide/collection-apis",
+    "https://guide.data.gov.sg/developer-guide/dataset-apis/list-all-datasets",
+    "https://guide.data.gov.sg/developer-guide/dataset-apis/get-dataset-metadata",
+    "https://guide.data.gov.sg/developer-guide/dataset-apis/list-rows-of-dataset",
+    "https://guide.data.gov.sg/developer-guide/dataset-apis/search-and-filter-within-dataset",
+    "https://guide.data.gov.sg/developer-guide/dataset-apis/download-dataset",
+    "https://guide.data.gov.sg/developer-guide/real-time-apis"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "data-gov-sg.collections.list",
+      "name": "List collections",
+      "summary": "All collections (groups of related datasets) on data.gov.sg, paged.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/public/api/collections",
+      "params": {
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        }
+      },
+      "job": "economy.datasets.list",
+      "docs_url": "https://guide.data.gov.sg/developer-guide/collection-apis",
+      "verified": {
+        "docs": "https://guide.data.gov.sg/developer-guide/collection-apis"
+      }
+    },
+    {
+      "id": "data-gov-sg.collections.metadata",
+      "name": "Get a collection's metadata",
+      "summary": "A collection's description, coverage, update dates and its datasets; optionally each dataset's metadata.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/public/api/collections/{collectionId}/metadata",
+      "params": {
+        "collectionId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Collection ID from the collection page URL; 2 is ACRA Information on Corporate Entities.",
+          "example": 2
+        },
+        "withDatasetMetadata": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include each dataset's metadata; default false."
+        }
+      },
+      "docs_url": "https://guide.data.gov.sg/developer-guide/collection-apis",
+      "verified": {
+        "docs": "https://guide.data.gov.sg/developer-guide/collection-apis"
+      }
+    },
+    {
+      "id": "data-gov-sg.datasets.list",
+      "name": "List datasets",
+      "summary": "All datasets on data.gov.sg, paged.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/public/api/datasets",
+      "params": {
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        }
+      },
+      "job": "economy.datasets.list",
+      "docs_url": "https://guide.data.gov.sg/developer-guide/dataset-apis/list-all-datasets",
+      "verified": {
+        "docs": "https://guide.data.gov.sg/developer-guide/dataset-apis/list-all-datasets"
+      }
+    },
+    {
+      "id": "data-gov-sg.datasets.metadata",
+      "name": "Get a dataset's metadata",
+      "summary": "A dataset's name, description, columns, format, agency and update dates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/public/api/datasets/{datasetId}/metadata",
+      "params": {
+        "datasetId": {
+          "in": "path",
+          "required": true,
+          "description": "Dataset ID (d_...), from the dataset page URL.",
+          "example": "d_af2042c77ffaf0db5d75561ce9ef5688"
+        }
+      },
+      "job": "economy.datasets.get",
+      "docs_url": "https://guide.data.gov.sg/developer-guide/dataset-apis/get-dataset-metadata",
+      "verified": {
+        "docs": "https://guide.data.gov.sg/developer-guide/dataset-apis/get-dataset-metadata"
+      }
+    },
+    {
+      "id": "data-gov-sg.datasets.list_rows",
+      "name": "List a dataset's rows",
+      "summary": "Rows of a tabular dataset.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/public/api/datasets/{datasetId}/list-rows",
+      "params": {
+        "datasetId": {
+          "in": "path",
+          "required": true,
+          "description": "Dataset ID (d_...), from the dataset page URL.",
+          "example": "d_af2042c77ffaf0db5d75561ce9ef5688"
+        }
+      },
+      "docs_url": "https://guide.data.gov.sg/developer-guide/dataset-apis/list-rows-of-dataset",
+      "verified": {
+        "docs": "https://guide.data.gov.sg/developer-guide/dataset-apis/list-rows-of-dataset"
+      }
+    },
+    {
+      "id": "data-gov-sg.datasets.search_rows",
+      "name": "Search rows in a dataset",
+      "summary": "Rows of a dataset matching full-text or field filters, with field selection, sorting and offset paging; e.g. look up a company by UEN or name in an ACRA dataset.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/action/datastore_search",
+      "params": {
+        "resource_id": {
+          "in": "query",
+          "required": true,
+          "description": "Dataset ID (d_...).",
+          "example": "d_af2042c77ffaf0db5d75561ce9ef5688"
+        },
+        "q": {
+          "in": "query",
+          "description": "Full-text query, or a JSON object of column to value, e.g. {\"entity_name\": \"BANK\"}."
+        },
+        "filters": {
+          "in": "query",
+          "description": "JSON object of exact matches, e.g. {\"key1\": \"a\"}."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return; default all."
+        },
+        "sort": {
+          "in": "query",
+          "description": "Comma-separated fields with optional desc, e.g. \"name, date desc\"."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to return; default 100."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to skip."
+        }
+      },
+      "host": "portal",
+      "job": "company.search",
+      "docs_url": "https://guide.data.gov.sg/developer-guide/dataset-apis/search-and-filter-within-dataset",
+      "verified": {
+        "docs": "https://guide.data.gov.sg/developer-guide/dataset-apis/search-and-filter-within-dataset"
+      }
+    },
+    {
+      "id": "data-gov-sg.downloads.initiate",
+      "name": "Start a dataset download",
+      "summary": "Starts preparing a full download file of a dataset.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/public/api/datasets/{datasetId}/initiate-download",
+      "params": {
+        "datasetId": {
+          "in": "path",
+          "required": true,
+          "description": "Dataset ID (d_...), from the dataset page URL.",
+          "example": "d_af2042c77ffaf0db5d75561ce9ef5688"
+        }
+      },
+      "host": "open",
+      "notes": [
+        "Starts a temporary download job; then call downloads.poll until it returns the file URL. Non-CSV datasets can go straight to downloads.poll.",
+        "Column and row filters go in a request body the catalog cannot send on GET, so this entry downloads the whole dataset."
+      ],
+      "docs_url": "https://guide.data.gov.sg/developer-guide/dataset-apis/download-dataset",
+      "verified": {
+        "docs": "https://guide.data.gov.sg/developer-guide/dataset-apis/download-dataset"
+      }
+    },
+    {
+      "id": "data-gov-sg.downloads.poll",
+      "name": "Poll a dataset download",
+      "summary": "The status of a started download and, once ready, the URL of the file.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/public/api/datasets/{datasetId}/poll-download",
+      "params": {
+        "datasetId": {
+          "in": "path",
+          "required": true,
+          "description": "Dataset ID (d_...), from the dataset page URL.",
+          "example": "d_af2042c77ffaf0db5d75561ce9ef5688"
+        }
+      },
+      "host": "open",
+      "job": "jobs.status",
+      "docs_url": "https://guide.data.gov.sg/developer-guide/dataset-apis/download-dataset",
+      "verified": {
+        "docs": "https://guide.data.gov.sg/developer-guide/dataset-apis/download-dataset"
+      }
+    },
+    {
+      "id": "data-gov-sg.realtime.pm25",
+      "name": "Get PM2.5 readings",
+      "summary": "Hourly PM2.5 readings (µg/m3) for each region of Singapore, latest or for a date or moment.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/real-time/api/pm25",
+      "params": {
+        "date": {
+          "in": "query",
+          "description": "SGT date YYYY-MM-DD for the whole day, or YYYY-MM-DDTHH:mm:ss for the readings at that moment; omit for the latest."
+        },
+        "paginationToken": {
+          "in": "query",
+          "description": "Token for the next page, present only on dated requests with more data."
+        }
+      },
+      "host": "open",
+      "notes": [
+        "region_metadata gives each region's latitude and longitude."
+      ],
+      "docs_url": "https://guide.data.gov.sg/developer-guide/real-time-apis",
+      "verified": {
+        "docs": "https://guide.data.gov.sg/developer-guide/real-time-apis"
+      }
+    }
+  ]
+}
