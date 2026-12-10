@@ -1,0 +1,2311 @@
+{
+  "vendor": "apple-ads",
+  "name": "Apple Ads",
+  "category": "advertising",
+  "summary": "Your Apple Ads (Search Ads) organizations: campaigns, ad groups, keywords, ads, creatives and budget orders, with campaign to search-term performance reports and impression share.",
+  "docs_url": "https://developer.apple.com/documentation/apple_ads",
+  "base_url": "https://api.searchads.apple.com/api/v5",
+  "settings": {
+    "org_id": {
+      "env": [
+        "APPLE_ADS_ORG_ID"
+      ],
+      "description": "The orgId (campaign group) calls act on, sent as X-AP-Context; acls.list lists yours. Every call but acls.list and me.get needs it."
+    }
+  },
+  "auth": {
+    "credentials": {
+      "client_id": {
+        "env": [
+          "APPLE_ADS_CLIENT_ID"
+        ],
+        "description": "the clientId (SEARCHADS.<uuid>) shown after uploading your public key in Apple Ads > Account Settings > API"
+      },
+      "client_secret": {
+        "env": [
+          "APPLE_ADS_CLIENT_SECRET"
+        ],
+        "description": "a client secret JWT you sign yourself with your EC P-256 private key (ES256; kid = keyId, iss = teamId, sub = clientId, aud = https://appleid.apple.com); it lives at most 180 days from iat, so re-sign and replace it before exp"
+      }
+    },
+    "oauth2": {
+      "grant": "client_credentials",
+      "token_url": "https://appleid.apple.com/auth/oauth2/token",
+      "client_id": "{client_id}",
+      "client_secret": "{client_secret}",
+      "scope": "searchadsorg"
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Authorization",
+        "value": "Bearer {access_token}"
+      },
+      {
+        "in": "header",
+        "name": "X-AP-Context",
+        "value": "orgId={org_id}",
+        "optional": true
+      }
+    ]
+  },
+  "notes": [
+    "Apple deprecated this Campaign Management API (v5) and sunsets it on 2027-01-26 in favour of the Apple Ads Platform API.",
+    "Own-account API: an account admin invites the API user with an API role; the user uploads a public key to get clientId, teamId and keyId.",
+    "The client secret is a JWT you sign; the catalog does not sign it. Access tokens last an hour and are re-minted from it.",
+    "GET lists page with limit and offset (default 20, max 1000); find and report calls page with selector.pagination. The answer's pagination gives totalResults.",
+    "Deleted records are left out of lists and finds unless a selector condition asks for them.",
+    "On 429, back off exponentially (2, 4, 8, 16 seconds).",
+    "Reads only; creating, updating or deleting campaigns, ad groups, keywords, ads and creatives is not included."
+  ],
+  "sites": [
+    "ads.apple.com"
+  ],
+  "sources": [
+    "https://developer.apple.com/documentation/apple_ads/implementing-oauth-for-the-apple-search-ads-api",
+    "https://developer.apple.com/documentation/apple_ads/calling-the-apple-search-ads-api",
+    "https://developer.apple.com/documentation/apple_ads/using-apple-search-ads-api-functionality",
+    "https://developer.apple.com/documentation/apple_ads/selector",
+    "https://developer.apple.com/documentation/apple_ads/reportingrequest",
+    "https://developer.apple.com/documentation/apple_ads/customreportrequest",
+    "https://developer.apple.com/documentation/apple_ads/georequest",
+    "https://developer.apple.com/documentation/apple_ads/search-for-ios-apps",
+    "https://developer.apple.com/documentation/apple_ads/get-app-details",
+    "https://developer.apple.com/documentation/apple_ads/get-localized-app-details",
+    "https://developer.apple.com/documentation/apple_ads/find-app-eligibility-records",
+    "https://developer.apple.com/documentation/apple_ads/find-app-assets",
+    "https://developer.apple.com/documentation/apple_ads/get-product-pages",
+    "https://developer.apple.com/documentation/apple_ads/get-product-pages-by-identifier",
+    "https://developer.apple.com/documentation/apple_ads/get-product-page-locales",
+    "https://developer.apple.com/documentation/apple_ads/get-supported-countries-or-regions",
+    "https://developer.apple.com/documentation/apple_ads/get-app-preview-device-sizes",
+    "https://developer.apple.com/documentation/apple_ads/get-all-campaigns",
+    "https://developer.apple.com/documentation/apple_ads/get-a-campaign",
+    "https://developer.apple.com/documentation/apple_ads/find-campaigns",
+    "https://developer.apple.com/documentation/apple_ads/get-all-budget-orders",
+    "https://developer.apple.com/documentation/apple_ads/get-a-budget-order",
+    "https://developer.apple.com/documentation/apple_ads/get-all-ad-groups",
+    "https://developer.apple.com/documentation/apple_ads/get-an-ad-group",
+    "https://developer.apple.com/documentation/apple_ads/find-ad-groups",
+    "https://developer.apple.com/documentation/apple_ads/find-ad-groups-(org-level)",
+    "https://developer.apple.com/documentation/apple_ads/get-all-targeting-keywords-in-an-ad-group",
+    "https://developer.apple.com/documentation/apple_ads/get-a-targeting-keyword-in-an-ad-group",
+    "https://developer.apple.com/documentation/apple_ads/find-targeting-keywords-in-a-campaign",
+    "https://developer.apple.com/documentation/apple_ads/get-all-campaign-negative-keywords",
+    "https://developer.apple.com/documentation/apple_ads/get-a-campaign-negative-keyword",
+    "https://developer.apple.com/documentation/apple_ads/find-campaign-negative-keywords",
+    "https://developer.apple.com/documentation/apple_ads/get-all-ad-group-negative-keywords",
+    "https://developer.apple.com/documentation/apple_ads/get-an-ad-group-negative-keyword",
+    "https://developer.apple.com/documentation/apple_ads/find-ad-group-negative-keywords",
+    "https://developer.apple.com/documentation/apple_ads/search-for-geolocations",
+    "https://developer.apple.com/documentation/apple_ads/get-a-list-of-geo-locations",
+    "https://developer.apple.com/documentation/apple_ads/get-all-ads",
+    "https://developer.apple.com/documentation/apple_ads/get-an-ad",
+    "https://developer.apple.com/documentation/apple_ads/find-ads",
+    "https://developer.apple.com/documentation/apple_ads/find-ads-(org-level)",
+    "https://developer.apple.com/documentation/apple_ads/find-ad-creative-rejection-reasons",
+    "https://developer.apple.com/documentation/apple_ads/gets-a-product-page-reason",
+    "https://developer.apple.com/documentation/apple_ads/get-all-creatives",
+    "https://developer.apple.com/documentation/apple_ads/get-a-creative",
+    "https://developer.apple.com/documentation/apple_ads/find-creatives",
+    "https://developer.apple.com/documentation/apple_ads/get-campaign-level-reports",
+    "https://developer.apple.com/documentation/apple_ads/get-ad-group-level-reports",
+    "https://developer.apple.com/documentation/apple_ads/get-keyword-level-reports",
+    "https://developer.apple.com/documentation/apple_ads/get-keyword-level-within-ad-group-reports",
+    "https://developer.apple.com/documentation/apple_ads/get-search-term-level-reports",
+    "https://developer.apple.com/documentation/apple_ads/get-search-term-level-within-ad-group-reports",
+    "https://developer.apple.com/documentation/apple_ads/get-ad-level-reports",
+    "https://developer.apple.com/documentation/apple_ads/impression-share-report",
+    "https://developer.apple.com/documentation/apple_ads/get-a-single-impression-share-report",
+    "https://developer.apple.com/documentation/apple_ads/get-all-impression-share-reports",
+    "https://developer.apple.com/documentation/apple_ads/get-user-acl",
+    "https://developer.apple.com/documentation/apple_ads/get-me-details"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "apple-ads.apps.search",
+      "name": "Search iOS apps",
+      "summary": "Find iOS apps by name prefix, to get the adamId a campaign promotes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/search/apps",
+      "params": {
+        "query": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Name prefix, at least 3 characters.",
+          "example": "weather"
+        },
+        "returnOwnedApps": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true returns only apps your organization owns."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page, default 20, max 1000."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records to skip, default 0."
+        }
+      },
+      "docs_url": "https://developer.apple.com/documentation/apple_ads/search-for-ios-apps",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/apple_ads/search-for-ios-apps"
+      }
+    },
+    {
+      "id": "apple-ads.apps.get",
+      "name": "Get app details",
+      "summary": "Metadata of one App Store app.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/apps/{adamId}",
+      "params": {
+        "adamId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "App Store app id (adamId).",
+          "example": 427916203
+        }
+      },
+      "docs_url": "https://developer.apple.com/documentation/apple_ads/get-app-details",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/apple_ads/get-app-details"
+      }
+    },
+    {
+      "id": "apple-ads.apps.locale_details",
+      "name": "Get localized app details",
+      "summary": "An app's default product page in each locale.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/apps/{adamId}/locale-details",
+      "params": {
+        "adamId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "App Store app id (adamId).",
+          "example": 427916203
+        },
+        "expand": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true adds per-device app asset details."
+        }
+      },
+      "docs_url": "https://developer.apple.com/documentation/apple_ads/get-localized-app-details",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/apple_ads/get-localized-app-details"
+      }
+    },
+    {
+      "id": "apple-ads.apps.eligibility",
+      "name": "Find app eligibility records",
+      "summary": "Whether an app can be promoted, by country or region, device class, age and supply source.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/apps/{adamId}/eligibilities/find",
+      "params": {
+        "adamId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "App Store app id (adamId).",
+          "example": 427916203
+        },
+        "conditions": {
+          "in": "body",
+          "type": "array",
+          "description": "Filters, each {field, operator, values}; operator is one of EQUALS, IN, LESS_THAN, GREATER_THAN, BETWEEN, LIKE, STARTSWITH, ENDSWITH, CONTAINS, CONTAINS_ALL, CONTAINS_ANY. No conditions returns everything; deleted records need a deleted condition."
+        },
+        "fields": {
+          "in": "body",
+          "type": "array",
+          "description": "Field names to return in each record."
+        },
+        "orderBy": {
+          "in": "body",
+          "type": "array",
+          "description": "Sort, each {field, sortOrder: ASCENDING|DESCENDING}."
+        },
+        "pagination": {
+          "in": "body",
+          "type": "object",
+          "description": "{offset, limit}; limit defaults to 20, max 1000."
+        }
+      },
+      "notes": [
+        "A read over POST: the body is a selector that filters, it changes nothing."
+      ],
+      "docs_url": "https://developer.apple.com/documentation/apple_ads/find-app-eligibility-records",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/apple_ads/find-app-eligibility-records"
+      }
+    },
+    {
+      "id": "apple-ads.apps.assets",
+      "name": "Find app assets",
+      "summary": "Screenshot and app preview metadata of an app, for default and custom product page ads.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/apps/{adamId}/assets/find",
+      "params": {
+        "adamId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "App Store app id (adamId).",
+          "example": 427916203
+        },
+        "conditions": {
+          "in": "body",
+          "type": "array",
+          "description": "Filters, each {field, operator, values}; operator is one of EQUALS, IN, LESS_THAN, GREATER_THAN, BETWEEN, LIKE, STARTSWITH, ENDSWITH, CONTAINS, CONTAINS_ALL, CONTAINS_ANY. No conditions returns everything; deleted records need a deleted condition."
+        },
+        "fields": {
+          "in": "body",
+          "type": "array",
+          "description": "Field names to return in each record."
+        },
+        "orderBy": {
+          "in": "body",
+          "type": "array",
+          "description": "Sort, each {field, sortOrder: ASCENDING|DESCENDING}."
+        },
+        "pagination": {
+          "in": "body",
+          "type": "object",
+          "description": "{offset, limit}; limit defaults to 20, max 1000."
+        }
+      },
+      "notes": [
+        "A read over POST: the body is a selector that filters, it changes nothing."
+      ],
+      "docs_url": "https://developer.apple.com/documentation/apple_ads/find-app-assets",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/apple_ads/find-app-assets"
+      }
+    },
+    {
+      "id": "apple-ads.product_pages.list",
+      "name": "List custom product pages",
+      "summary": "An app's custom product pages; the id is the productPageId.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/apps/{adamId}/product-pages",
+      "params": {
+        "adamId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "App Store app id (adamId).",
+          "example": 427916203
+        },
+        "name": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by product page name."
+        },
+        "states": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by visibility.",
+          "enum": [
+            "HIDDEN",
+            "VISIBLE"
+          ]
+        }
+      },
+      "docs_url": "https://developer.apple.com/documentation/apple_ads/get-product-pages",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/apple_ads/get-product-pages"
+      }
+    },
+    {
+      "id": "apple-ads.product_pages.get",
+      "name": "Get a custom product page",
+      "summary": "One product page's metadata.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/apps/{adamId}/product-pages/{productPageId}",
+      "params": {
+        "adamId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "App Store app id (adamId).",
+          "example": 427916203
+        },
+        "productPageId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Product page id (a UUID).",
+          "example": "45812c9b-c296-43d3-c6a0-c5a02f74bf6e"
+        }
+      },
+      "docs_url": "https://developer.apple.com/documentation/apple_ads/get-product-pages-by-identifier",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/apple_ads/get-product-pages-by-identifier"
+      }
+    },
+    {
+      "id": "apple-ads.product_pages.locales",
+      "name": "Get product page locales",
+      "summary": "A product page's localized metadata and assets.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/apps/{adamId}/product-pages/{productPageId}/locale-details",
+      "params": {
+        "adamId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "App Store app id (adamId).",
+          "example": 427916203
+        },
+        "productPageId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Product page id (a UUID).",
+          "example": "45812c9b-c296-43d3-c6a0-c5a02f74bf6e"
+        },
+        "languages": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by ISO alpha-2 country code, e.g. US."
+        },
+        "languageCodes": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by language-country code, comma-separated, e.g. en-US,fr-CA."
+        },
+        "deviceClasses": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by device.",
+          "enum": [
+            "IPAD",
+            "IPHONE"
+          ]
+        },
+        "expand": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true returns detailed asset info per device."
+        }
+      },
+      "docs_url": "https://developer.apple.com/documentation/apple_ads/get-product-page-locales",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/apple_ads/get-product-page-locales"
+      }
+    },
+    {
+      "id": "apple-ads.countries_or_regions.list",
+      "name": "List supported countries or regions",
+      "summary": "Product page languages supported in each country or region.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/countries-or-regions",
+      "params": {
+        "countriesOrRegions": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO alpha-2 codes, comma-separated, e.g. US,GB."
+        }
+      },
+      "docs_url": "https://developer.apple.com/documentation/apple_ads/get-supported-countries-or-regions",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/apple_ads/get-supported-countries-or-regions"
+      }
+    },
+    {
+      "id": "apple-ads.creatives.app_preview_devices",
+      "name": "Get app preview device sizes",
+      "summary": "The supported app preview device-size mappings.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/creativeappmappings/devices",
+      "docs_url": "https://developer.apple.com/documentation/apple_ads/get-app-preview-device-sizes",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/apple_ads/get-app-preview-device-sizes"
+      }
+    },
+    {
+      "id": "apple-ads.campaigns.list",
+      "name": "List campaigns",
+      "summary": "Every campaign of the organization in X-AP-Context.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/campaigns",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page, default 20, max 1000."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records to skip, default 0."
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Partial fetch: comma-separated fields to return, e.g. id,name."
+        }
+      },
+      "job": "ads.campaigns.list",
+      "docs_url": "https://developer.apple.com/documentation/apple_ads/get-all-campaigns",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/apple_ads/get-all-campaigns"
+      }
+    },
+    {
+      "id": "apple-ads.campaigns.get",
+      "name": "Get a campaign",
+      "summary": "One campaign by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/campaigns/{campaignId}",
+      "params": {
+        "campaignId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Campaign id, from campaigns.list.",
+          "example": 542317095
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Partial fetch: comma-separated fields to return, e.g. id,name."
+        }
+      },
+      "docs_url": "https://developer.apple.com/documentation/apple_ads/get-a-campaign",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/apple_ads/get-a-campaign"
+      }
+    },
+    {
+      "id": "apple-ads.campaigns.find",
+      "name": "Find campaigns",
+      "summary": "Campaigns matching selector conditions, e.g. by status or name.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/campaigns/find",
+      "params": {
+        "conditions": {
+          "in": "body",
+          "type": "array",
+          "description": "Filters, each {field, operator, values}; operator is one of EQUALS, IN, LESS_THAN, GREATER_THAN, BETWEEN, LIKE, STARTSWITH, ENDSWITH, CONTAINS, CONTAINS_ALL, CONTAINS_ANY. No conditions returns everything; deleted records need a deleted condition."
+        },
+        "fields": {
+          "in": "body",
+          "type": "array",
+          "description": "Field names to return in each record."
+        },
+        "orderBy": {
+          "in": "body",
+          "type": "array",
+          "description": "Sort, each {field, sortOrder: ASCENDING|DESCENDING}."
+        },
+        "pagination": {
+          "in": "body",
+          "type": "object",
+          "description": "{offset, limit}; limit defaults to 20, max 1000."
+        }
+      },
+      "notes": [
+        "A read over POST: the body is a selector that filters, it changes nothing."
+      ],
+      "job": "ads.campaigns.list",
+      "docs_url": "https://developer.apple.com/documentation/apple_ads/find-campaigns",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/apple_ads/find-campaigns"
+      }
+    },
+    {
+      "id": "apple-ads.budget_orders.list",
+      "name": "List budget orders",
+      "summary": "Every budget order of the organization, including completed and cancelled ones.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/budgetorders",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page, default 20, max 1000."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records to skip, default 0."
+        }
+      },
+      "docs_url": "https://developer.apple.com/documentation/apple_ads/get-all-budget-orders",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/apple_ads/get-all-budget-orders"
+      }
+    },
+    {
+      "id": "apple-ads.budget_orders.get",
+      "name": "Get a budget order",
+      "summary": "One budget order by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/budgetorders/{boId}",
+      "params": {
+        "boId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Budget order id, from budget_orders.list."
+        }
+      },
+      "docs_url": "https://developer.apple.com/documentation/apple_ads/get-a-budget-order",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/apple_ads/get-a-budget-order"
+      }
+    },
+    {
+      "id": "apple-ads.adgroups.list",
+      "name": "List a campaign's ad groups",
+      "summary": "Every ad group of one campaign.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/campaigns/{campaignId}/adgroups",
+      "params": {
+        "campaignId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Campaign id, from campaigns.list.",
+          "example": 542317095
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page, default 20, max 1000."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records to skip, default 0."
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Partial fetch: comma-separated fields to return, e.g. id,name."
+        }
+      },
+      "job": "ads.adgroups.list",
+      "docs_url": "https://developer.apple.com/documentation/apple_ads/get-all-ad-groups",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/apple_ads/get-all-ad-groups"
+      }
+    },
+    {
+      "id": "apple-ads.adgroups.get",
+      "name": "Get an ad group",
+      "summary": "One ad group by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/campaigns/{campaignId}/adgroups/{adgroupId}",
+      "params": {
+        "campaignId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Campaign id, from campaigns.list.",
+          "example": 542317095
+        },
+        "adgroupId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Ad group id, from adgroups.list."
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Partial fetch: comma-separated fields to return, e.g. id,name."
+        }
+      },
+      "docs_url": "https://developer.apple.com/documentation/apple_ads/get-an-ad-group",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/apple_ads/get-an-ad-group"
+      }
+    },
+    {
+      "id": "apple-ads.adgroups.find",
+      "name": "Find a campaign's ad groups",
+      "summary": "Ad groups of one campaign matching selector conditions.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/campaigns/{campaignId}/adgroups/find",
+      "params": {
+        "campaignId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Campaign id, from campaigns.list.",
+          "example": 542317095
+        },
+        "conditions": {
+          "in": "body",
+          "type": "array",
+          "description": "Filters, each {field, operator, values}; operator is one of EQUALS, IN, LESS_THAN, GREATER_THAN, BETWEEN, LIKE, STARTSWITH, ENDSWITH, CONTAINS, CONTAINS_ALL, CONTAINS_ANY. No conditions returns everything; deleted records need a deleted condition."
+        },
+        "fields": {
+          "in": "body",
+          "type": "array",
+          "description": "Field names to return in each record."
+        },
+        "orderBy": {
+          "in": "body",
+          "type": "array",
+          "description": "Sort, each {field, sortOrder: ASCENDING|DESCENDING}."
+        },
+        "pagination": {
+          "in": "body",
+          "type": "object",
+          "description": "{offset, limit}; limit defaults to 20, max 1000."
+        }
+      },
+      "notes": [
+        "A read over POST: the body is a selector that filters, it changes nothing."
+      ],
+      "job": "ads.adgroups.list",
+      "docs_url": "https://developer.apple.com/documentation/apple_ads/find-ad-groups",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/apple_ads/find-ad-groups"
+      }
+    },
+    {
+      "id": "apple-ads.adgroups.find_all",
+      "name": "Find ad groups across the organization",
+      "summary": "Ad groups of every campaign matching selector conditions.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/adgroups/find",
+      "params": {
+        "conditions": {
+          "in": "body",
+          "type": "array",
+          "description": "Filters, each {field, operator, values}; operator is one of EQUALS, IN, LESS_THAN, GREATER_THAN, BETWEEN, LIKE, STARTSWITH, ENDSWITH, CONTAINS, CONTAINS_ALL, CONTAINS_ANY. No conditions returns everything; deleted records need a deleted condition."
+        },
+        "fields": {
+          "in": "body",
+          "type": "array",
+          "description": "Field names to return in each record."
+        },
+        "orderBy": {
+          "in": "body",
+          "type": "array",
+          "description": "Sort, each {field, sortOrder: ASCENDING|DESCENDING}."
+        },
+        "pagination": {
+          "in": "body",
+          "type": "object",
+          "description": "{offset, limit}; limit defaults to 20, max 1000."
+        }
+      },
+      "notes": [
+        "A read over POST: the body is a selector that filters, it changes nothing."
+      ],
+      "job": "ads.adgroups.list",
+      "docs_url": "https://developer.apple.com/documentation/apple_ads/find-ad-groups-(org-level)",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/apple_ads/find-ad-groups-(org-level)"
+      }
+    },
+    {
+      "id": "apple-ads.keywords.list",
+      "name": "List an ad group's targeting keywords",
+      "summary": "Every targeting keyword of one ad group, with bid and match type.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/campaigns/{campaignId}/adgroups/{adgroupId}/targetingkeywords",
+      "params": {
+        "campaignId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Campaign id, from campaigns.list.",
+          "example": 542317095
+        },
+        "adgroupId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Ad group id, from adgroups.list."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page, default 20, max 1000."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records to skip, default 0."
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Partial fetch: comma-separated fields to return, e.g. id,name."
+        }
+      },
+      "docs_url": "https://developer.apple.com/documentation/apple_ads/get-all-targeting-keywords-in-an-ad-group",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/apple_ads/get-all-targeting-keywords-in-an-ad-group"
+      }
+    },
+    {
+      "id": "apple-ads.keywords.get",
+      "name": "Get a targeting keyword",
+      "summary": "One targeting keyword by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/campaigns/{campaignId}/adgroups/{adgroupId}/targetingkeywords/{keywordId}",
+      "params": {
+        "campaignId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Campaign id, from campaigns.list.",
+          "example": 542317095
+        },
+        "adgroupId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Ad group id, from adgroups.list."
+        },
+        "keywordId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Keyword id."
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Partial fetch: comma-separated fields to return, e.g. id,name."
+        }
+      },
+      "docs_url": "https://developer.apple.com/documentation/apple_ads/get-a-targeting-keyword-in-an-ad-group",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/apple_ads/get-a-targeting-keyword-in-an-ad-group"
+      }
+    },
+    {
+      "id": "apple-ads.keywords.find",
+      "name": "Find targeting keywords in a campaign",
+      "summary": "Targeting keywords across a campaign's ad groups matching selector conditions.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/campaigns/{campaignId}/adgroups/targetingkeywords/find",
+      "params": {
+        "campaignId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Campaign id, from campaigns.list.",
+          "example": 542317095
+        },
+        "conditions": {
+          "in": "body",
+          "type": "array",
+          "description": "Filters, each {field, operator, values}; operator is one of EQUALS, IN, LESS_THAN, GREATER_THAN, BETWEEN, LIKE, STARTSWITH, ENDSWITH, CONTAINS, CONTAINS_ALL, CONTAINS_ANY. No conditions returns everything; deleted records need a deleted condition."
+        },
+        "fields": {
+          "in": "body",
+          "type": "array",
+          "description": "Field names to return in each record."
+        },
+        "orderBy": {
+          "in": "body",
+          "type": "array",
+          "description": "Sort, each {field, sortOrder: ASCENDING|DESCENDING}."
+        },
+        "pagination": {
+          "in": "body",
+          "type": "object",
+          "description": "{offset, limit}; limit defaults to 20, max 1000."
+        }
+      },
+      "notes": [
+        "A read over POST: the body is a selector that filters, it changes nothing."
+      ],
+      "docs_url": "https://developer.apple.com/documentation/apple_ads/find-targeting-keywords-in-a-campaign",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/apple_ads/find-targeting-keywords-in-a-campaign"
+      }
+    },
+    {
+      "id": "apple-ads.negative_keywords.campaign_list",
+      "name": "List a campaign's negative keywords",
+      "summary": "Every campaign-level negative keyword.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/campaigns/{campaignId}/negativekeywords",
+      "params": {
+        "campaignId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Campaign id, from campaigns.list.",
+          "example": 542317095
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page, default 20, max 1000."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records to skip, default 0."
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Partial fetch: comma-separated fields to return, e.g. id,name."
+        }
+      },
+      "docs_url": "https://developer.apple.com/documentation/apple_ads/get-all-campaign-negative-keywords",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/apple_ads/get-all-campaign-negative-keywords"
+      }
+    },
+    {
+      "id": "apple-ads.negative_keywords.campaign_get",
+      "name": "Get a campaign negative keyword",
+      "summary": "One campaign-level negative keyword.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/campaigns/{campaignId}/negativekeywords/{keywordId}",
+      "params": {
+        "campaignId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Campaign id, from campaigns.list.",
+          "example": 542317095
+        },
+        "keywordId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Keyword id."
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Partial fetch: comma-separated fields to return, e.g. id,name."
+        }
+      },
+      "docs_url": "https://developer.apple.com/documentation/apple_ads/get-a-campaign-negative-keyword",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/apple_ads/get-a-campaign-negative-keyword"
+      }
+    },
+    {
+      "id": "apple-ads.negative_keywords.campaign_find",
+      "name": "Find campaign negative keywords",
+      "summary": "Campaign-level negative keywords matching selector conditions.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/campaigns/{campaignId}/negativekeywords/find",
+      "params": {
+        "campaignId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Campaign id, from campaigns.list.",
+          "example": 542317095
+        },
+        "conditions": {
+          "in": "body",
+          "type": "array",
+          "description": "Filters, each {field, operator, values}; operator is one of EQUALS, IN, LESS_THAN, GREATER_THAN, BETWEEN, LIKE, STARTSWITH, ENDSWITH, CONTAINS, CONTAINS_ALL, CONTAINS_ANY. No conditions returns everything; deleted records need a deleted condition."
+        },
+        "fields": {
+          "in": "body",
+          "type": "array",
+          "description": "Field names to return in each record."
+        },
+        "orderBy": {
+          "in": "body",
+          "type": "array",
+          "description": "Sort, each {field, sortOrder: ASCENDING|DESCENDING}."
+        },
+        "pagination": {
+          "in": "body",
+          "type": "object",
+          "description": "{offset, limit}; limit defaults to 20, max 1000."
+        }
+      },
+      "notes": [
+        "A read over POST: the body is a selector that filters, it changes nothing."
+      ],
+      "docs_url": "https://developer.apple.com/documentation/apple_ads/find-campaign-negative-keywords",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/apple_ads/find-campaign-negative-keywords"
+      }
+    },
+    {
+      "id": "apple-ads.negative_keywords.adgroup_list",
+      "name": "List an ad group's negative keywords",
+      "summary": "Every negative keyword of one ad group.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/campaigns/{campaignId}/adgroups/{adgroupId}/negativekeywords",
+      "params": {
+        "campaignId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Campaign id, from campaigns.list.",
+          "example": 542317095
+        },
+        "adgroupId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Ad group id, from adgroups.list."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page, default 20, max 1000."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records to skip, default 0."
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Partial fetch: comma-separated fields to return, e.g. id,name."
+        }
+      },
+      "docs_url": "https://developer.apple.com/documentation/apple_ads/get-all-ad-group-negative-keywords",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/apple_ads/get-all-ad-group-negative-keywords"
+      }
+    },
+    {
+      "id": "apple-ads.negative_keywords.adgroup_get",
+      "name": "Get an ad group negative keyword",
+      "summary": "One ad group negative keyword.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/campaigns/{campaignId}/adgroups/{adgroupId}/negativekeywords/{keywordId}",
+      "params": {
+        "campaignId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Campaign id, from campaigns.list.",
+          "example": 542317095
+        },
+        "adgroupId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Ad group id, from adgroups.list."
+        },
+        "keywordId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Keyword id."
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Partial fetch: comma-separated fields to return, e.g. id,name."
+        }
+      },
+      "docs_url": "https://developer.apple.com/documentation/apple_ads/get-an-ad-group-negative-keyword",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/apple_ads/get-an-ad-group-negative-keyword"
+      }
+    },
+    {
+      "id": "apple-ads.negative_keywords.adgroup_find",
+      "name": "Find ad group negative keywords in a campaign",
+      "summary": "Negative keywords across a campaign's ad groups matching selector conditions.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/campaigns/{campaignId}/adgroups/negativekeywords/find",
+      "params": {
+        "campaignId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Campaign id, from campaigns.list.",
+          "example": 542317095
+        },
+        "conditions": {
+          "in": "body",
+          "type": "array",
+          "description": "Filters, each {field, operator, values}; operator is one of EQUALS, IN, LESS_THAN, GREATER_THAN, BETWEEN, LIKE, STARTSWITH, ENDSWITH, CONTAINS, CONTAINS_ALL, CONTAINS_ANY. No conditions returns everything; deleted records need a deleted condition."
+        },
+        "fields": {
+          "in": "body",
+          "type": "array",
+          "description": "Field names to return in each record."
+        },
+        "orderBy": {
+          "in": "body",
+          "type": "array",
+          "description": "Sort, each {field, sortOrder: ASCENDING|DESCENDING}."
+        },
+        "pagination": {
+          "in": "body",
+          "type": "object",
+          "description": "{offset, limit}; limit defaults to 20, max 1000."
+        }
+      },
+      "notes": [
+        "A read over POST: the body is a selector that filters, it changes nothing."
+      ],
+      "docs_url": "https://developer.apple.com/documentation/apple_ads/find-ad-group-negative-keywords",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/apple_ads/find-ad-group-negative-keywords"
+      }
+    },
+    {
+      "id": "apple-ads.geo.search",
+      "name": "Search geolocations",
+      "summary": "Countries, states (AdminArea) and cities (Locality) available for targeting, by name prefix.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/search/geo",
+      "params": {
+        "query": {
+          "in": "query",
+          "type": "string",
+          "description": "Name prefix, at least 3 characters.",
+          "example": "San"
+        },
+        "entity": {
+          "in": "query",
+          "type": "string",
+          "description": "Kind of location.",
+          "enum": [
+            "Country",
+            "AdminArea",
+            "Locality"
+          ]
+        },
+        "countrycode": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO alpha-2 country to search in, default US."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page, default 20, max 1000."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records to skip, default 0."
+        }
+      },
+      "docs_url": "https://developer.apple.com/documentation/apple_ads/search-for-geolocations",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/apple_ads/search-for-geolocations"
+      }
+    },
+    {
+      "id": "apple-ads.geo.get",
+      "name": "Get a geolocation by id",
+      "summary": "The display name and details of one geo id, as used in targeting.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/search/geo",
+      "params": {
+        "id": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Geo id as geo.search returns it: a country code, or country|adminArea|locality.",
+          "example": "US"
+        },
+        "entity": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Kind of location.",
+          "example": "Country",
+          "enum": [
+            "Country",
+            "AdminArea",
+            "Locality"
+          ]
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page, default 20, max 1000."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records to skip, default 0."
+        }
+      },
+      "body_array": true,
+      "notes": [
+        "A read over POST. The vendor takes a list of lookups; this entry sends one."
+      ],
+      "docs_url": "https://developer.apple.com/documentation/apple_ads/get-a-list-of-geo-locations",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/apple_ads/get-a-list-of-geo-locations"
+      }
+    },
+    {
+      "id": "apple-ads.ads.list",
+      "name": "List an ad group's ads",
+      "summary": "Every ad in one ad group.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/campaigns/{campaignId}/adgroups/{adgroupId}/ads",
+      "params": {
+        "campaignId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Campaign id, from campaigns.list.",
+          "example": 542317095
+        },
+        "adgroupId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Ad group id, from adgroups.list."
+        }
+      },
+      "job": "ads.ads.list",
+      "docs_url": "https://developer.apple.com/documentation/apple_ads/get-all-ads",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/apple_ads/get-all-ads"
+      }
+    },
+    {
+      "id": "apple-ads.ads.get",
+      "name": "Get an ad",
+      "summary": "One ad by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/campaigns/{campaignId}/adgroups/{adgroupId}/ads/{adId}",
+      "params": {
+        "campaignId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Campaign id, from campaigns.list.",
+          "example": 542317095
+        },
+        "adgroupId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Ad group id, from adgroups.list."
+        },
+        "adId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Ad id."
+        }
+      },
+      "docs_url": "https://developer.apple.com/documentation/apple_ads/get-an-ad",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/apple_ads/get-an-ad"
+      }
+    },
+    {
+      "id": "apple-ads.ads.find",
+      "name": "Find a campaign's ads",
+      "summary": "Ads in one campaign matching selector conditions.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/campaigns/{campaignId}/ads/find",
+      "params": {
+        "campaignId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Campaign id, from campaigns.list.",
+          "example": 542317095
+        },
+        "conditions": {
+          "in": "body",
+          "type": "array",
+          "description": "Filters, each {field, operator, values}; operator is one of EQUALS, IN, LESS_THAN, GREATER_THAN, BETWEEN, LIKE, STARTSWITH, ENDSWITH, CONTAINS, CONTAINS_ALL, CONTAINS_ANY. No conditions returns everything; deleted records need a deleted condition."
+        },
+        "fields": {
+          "in": "body",
+          "type": "array",
+          "description": "Field names to return in each record."
+        },
+        "orderBy": {
+          "in": "body",
+          "type": "array",
+          "description": "Sort, each {field, sortOrder: ASCENDING|DESCENDING}."
+        },
+        "pagination": {
+          "in": "body",
+          "type": "object",
+          "description": "{offset, limit}; limit defaults to 20, max 1000."
+        }
+      },
+      "notes": [
+        "A read over POST: the body is a selector that filters, it changes nothing."
+      ],
+      "job": "ads.ads.list",
+      "docs_url": "https://developer.apple.com/documentation/apple_ads/find-ads",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/apple_ads/find-ads"
+      }
+    },
+    {
+      "id": "apple-ads.ads.find_all",
+      "name": "Find ads across the organization",
+      "summary": "Ads in every campaign matching selector conditions.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/ads/find",
+      "params": {
+        "conditions": {
+          "in": "body",
+          "type": "array",
+          "description": "Filters, each {field, operator, values}; operator is one of EQUALS, IN, LESS_THAN, GREATER_THAN, BETWEEN, LIKE, STARTSWITH, ENDSWITH, CONTAINS, CONTAINS_ALL, CONTAINS_ANY. No conditions returns everything; deleted records need a deleted condition."
+        },
+        "fields": {
+          "in": "body",
+          "type": "array",
+          "description": "Field names to return in each record."
+        },
+        "orderBy": {
+          "in": "body",
+          "type": "array",
+          "description": "Sort, each {field, sortOrder: ASCENDING|DESCENDING}."
+        },
+        "pagination": {
+          "in": "body",
+          "type": "object",
+          "description": "{offset, limit}; limit defaults to 20, max 1000."
+        }
+      },
+      "notes": [
+        "A read over POST: the body is a selector that filters, it changes nothing."
+      ],
+      "job": "ads.ads.list",
+      "docs_url": "https://developer.apple.com/documentation/apple_ads/find-ads-(org-level)",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/apple_ads/find-ads-(org-level)"
+      }
+    },
+    {
+      "id": "apple-ads.ad_rejections.find",
+      "name": "Find ad creative rejection reasons",
+      "summary": "Why ad creatives on default or custom product pages were rejected.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/product-page-reasons/find",
+      "params": {
+        "conditions": {
+          "in": "body",
+          "type": "array",
+          "description": "Filters, each {field, operator, values}; operator is one of EQUALS, IN, LESS_THAN, GREATER_THAN, BETWEEN, LIKE, STARTSWITH, ENDSWITH, CONTAINS, CONTAINS_ALL, CONTAINS_ANY. No conditions returns everything; deleted records need a deleted condition."
+        },
+        "fields": {
+          "in": "body",
+          "type": "array",
+          "description": "Field names to return in each record."
+        },
+        "orderBy": {
+          "in": "body",
+          "type": "array",
+          "description": "Sort, each {field, sortOrder: ASCENDING|DESCENDING}."
+        },
+        "pagination": {
+          "in": "body",
+          "type": "object",
+          "description": "{offset, limit}; limit defaults to 20, max 1000."
+        }
+      },
+      "notes": [
+        "A read over POST: the body is a selector that filters, it changes nothing."
+      ],
+      "docs_url": "https://developer.apple.com/documentation/apple_ads/find-ad-creative-rejection-reasons",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/apple_ads/find-ad-creative-rejection-reasons"
+      }
+    },
+    {
+      "id": "apple-ads.ad_rejections.get",
+      "name": "Get an ad creative rejection reason",
+      "summary": "One rejection reason by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/product-page-reasons/{productPageReasonId}",
+      "params": {
+        "productPageReasonId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The id ad_rejections.find returns."
+        }
+      },
+      "docs_url": "https://developer.apple.com/documentation/apple_ads/gets-a-product-page-reason",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/apple_ads/gets-a-product-page-reason"
+      }
+    },
+    {
+      "id": "apple-ads.creatives.list",
+      "name": "List creatives",
+      "summary": "Every creative of the organization.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/creatives",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page, default 20, max 1000."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records to skip, default 0."
+        }
+      },
+      "docs_url": "https://developer.apple.com/documentation/apple_ads/get-all-creatives",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/apple_ads/get-all-creatives"
+      }
+    },
+    {
+      "id": "apple-ads.creatives.get",
+      "name": "Get a creative",
+      "summary": "One creative by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/creatives/{creativeId}",
+      "params": {
+        "creativeId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Creative id."
+        },
+        "includeDeletedCreativeSetAssets": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true includes deleted assets."
+        }
+      },
+      "docs_url": "https://developer.apple.com/documentation/apple_ads/get-a-creative",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/apple_ads/get-a-creative"
+      }
+    },
+    {
+      "id": "apple-ads.creatives.find",
+      "name": "Find creatives",
+      "summary": "Creatives matching selector conditions; values are case-sensitive and orderBy takes id or name.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/creatives/find",
+      "params": {
+        "conditions": {
+          "in": "body",
+          "type": "array",
+          "description": "Filters, each {field, operator, values}; operator is one of EQUALS, IN, LESS_THAN, GREATER_THAN, BETWEEN, LIKE, STARTSWITH, ENDSWITH, CONTAINS, CONTAINS_ALL, CONTAINS_ANY. No conditions returns everything; deleted records need a deleted condition."
+        },
+        "fields": {
+          "in": "body",
+          "type": "array",
+          "description": "Field names to return in each record."
+        },
+        "orderBy": {
+          "in": "body",
+          "type": "array",
+          "description": "Sort, each {field, sortOrder: ASCENDING|DESCENDING}."
+        },
+        "pagination": {
+          "in": "body",
+          "type": "object",
+          "description": "{offset, limit}; limit defaults to 20, max 1000."
+        }
+      },
+      "notes": [
+        "A read over POST: the body is a selector that filters, it changes nothing."
+      ],
+      "docs_url": "https://developer.apple.com/documentation/apple_ads/find-creatives",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/apple_ads/find-creatives"
+      }
+    },
+    {
+      "id": "apple-ads.reports.campaigns",
+      "name": "Campaign report",
+      "summary": "Spend, impressions, taps, installs and more per campaign over a date range.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/reports/campaigns",
+      "params": {
+        "startTime": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "First day, YYYY-MM-DD.",
+          "example": "2026-11-01"
+        },
+        "endTime": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Last day, YYYY-MM-DD.",
+          "example": "2026-11-30"
+        },
+        "selector": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "{conditions, orderBy, pagination}: orderBy is needed for paging and required on ad-level reports.",
+          "example": {
+            "orderBy": [
+              {
+                "field": "localSpend",
+                "sortOrder": "DESCENDING"
+              }
+            ],
+            "pagination": {
+              "offset": 0,
+              "limit": 100
+            }
+          }
+        },
+        "granularity": {
+          "in": "body",
+          "type": "string",
+          "description": "Rows per period. With granularity set, returnGrandTotals must be false.",
+          "enum": [
+            "HOURLY",
+            "DAILY",
+            "WEEKLY",
+            "MONTHLY"
+          ]
+        },
+        "groupBy": {
+          "in": "body",
+          "type": "array",
+          "description": "Split rows by adminArea, ageRange, countryCode, countryOrRegion, deviceClass, gender or locality; with age, gender or geo, both totals flags must be false."
+        },
+        "timeZone": {
+          "in": "body",
+          "type": "string",
+          "description": "ORTZ (the org's time zone, default) or UTC.",
+          "enum": [
+            "ORTZ",
+            "UTC"
+          ]
+        },
+        "returnRowTotals": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Totals per row. Must be true when granularity is not set."
+        },
+        "returnGrandTotals": {
+          "in": "body",
+          "type": "boolean",
+          "description": "A grand total over all rows."
+        },
+        "returnRecordsWithNoMetrics": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Include records with no activity."
+        }
+      },
+      "notes": [
+        "A read over POST: the body describes the report, nothing is saved."
+      ],
+      "job": "ads.report.query",
+      "docs_url": "https://developer.apple.com/documentation/apple_ads/get-campaign-level-reports",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/apple_ads/get-campaign-level-reports"
+      }
+    },
+    {
+      "id": "apple-ads.reports.adgroups",
+      "name": "Ad group report",
+      "summary": "Performance per ad group of one campaign.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/reports/campaigns/{campaignId}/adgroups",
+      "params": {
+        "campaignId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Campaign id, from campaigns.list.",
+          "example": 542317095
+        },
+        "startTime": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "First day, YYYY-MM-DD.",
+          "example": "2026-11-01"
+        },
+        "endTime": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Last day, YYYY-MM-DD.",
+          "example": "2026-11-30"
+        },
+        "selector": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "{conditions, orderBy, pagination}: orderBy is needed for paging and required on ad-level reports.",
+          "example": {
+            "orderBy": [
+              {
+                "field": "localSpend",
+                "sortOrder": "DESCENDING"
+              }
+            ],
+            "pagination": {
+              "offset": 0,
+              "limit": 100
+            }
+          }
+        },
+        "granularity": {
+          "in": "body",
+          "type": "string",
+          "description": "Rows per period. With granularity set, returnGrandTotals must be false.",
+          "enum": [
+            "HOURLY",
+            "DAILY",
+            "WEEKLY",
+            "MONTHLY"
+          ]
+        },
+        "groupBy": {
+          "in": "body",
+          "type": "array",
+          "description": "Split rows by adminArea, ageRange, countryCode, countryOrRegion, deviceClass, gender or locality; with age, gender or geo, both totals flags must be false."
+        },
+        "timeZone": {
+          "in": "body",
+          "type": "string",
+          "description": "ORTZ (the org's time zone, default) or UTC.",
+          "enum": [
+            "ORTZ",
+            "UTC"
+          ]
+        },
+        "returnRowTotals": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Totals per row. Must be true when granularity is not set."
+        },
+        "returnGrandTotals": {
+          "in": "body",
+          "type": "boolean",
+          "description": "A grand total over all rows."
+        },
+        "returnRecordsWithNoMetrics": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Include records with no activity."
+        }
+      },
+      "notes": [
+        "A read over POST: the body describes the report, nothing is saved."
+      ],
+      "job": "ads.report.query",
+      "docs_url": "https://developer.apple.com/documentation/apple_ads/get-ad-group-level-reports",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/apple_ads/get-ad-group-level-reports"
+      }
+    },
+    {
+      "id": "apple-ads.reports.keywords",
+      "name": "Keyword report",
+      "summary": "Performance per targeting keyword of one campaign, with bid recommendations.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/reports/campaigns/{campaignId}/keywords",
+      "params": {
+        "campaignId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Campaign id, from campaigns.list.",
+          "example": 542317095
+        },
+        "startTime": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "First day, YYYY-MM-DD.",
+          "example": "2026-11-01"
+        },
+        "endTime": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Last day, YYYY-MM-DD.",
+          "example": "2026-11-30"
+        },
+        "selector": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "{conditions, orderBy, pagination}: orderBy is needed for paging and required on ad-level reports.",
+          "example": {
+            "orderBy": [
+              {
+                "field": "localSpend",
+                "sortOrder": "DESCENDING"
+              }
+            ],
+            "pagination": {
+              "offset": 0,
+              "limit": 100
+            }
+          }
+        },
+        "granularity": {
+          "in": "body",
+          "type": "string",
+          "description": "Rows per period. With granularity set, returnGrandTotals must be false.",
+          "enum": [
+            "HOURLY",
+            "DAILY",
+            "WEEKLY",
+            "MONTHLY"
+          ]
+        },
+        "groupBy": {
+          "in": "body",
+          "type": "array",
+          "description": "Split rows by adminArea, ageRange, countryCode, countryOrRegion, deviceClass, gender or locality; with age, gender or geo, both totals flags must be false."
+        },
+        "timeZone": {
+          "in": "body",
+          "type": "string",
+          "description": "ORTZ (the org's time zone, default) or UTC.",
+          "enum": [
+            "ORTZ",
+            "UTC"
+          ]
+        },
+        "returnRowTotals": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Totals per row. Must be true when granularity is not set."
+        },
+        "returnGrandTotals": {
+          "in": "body",
+          "type": "boolean",
+          "description": "A grand total over all rows."
+        },
+        "returnRecordsWithNoMetrics": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Include records with no activity."
+        }
+      },
+      "notes": [
+        "A read over POST: the body describes the report, nothing is saved."
+      ],
+      "job": "ads.report.query",
+      "docs_url": "https://developer.apple.com/documentation/apple_ads/get-keyword-level-reports",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/apple_ads/get-keyword-level-reports"
+      }
+    },
+    {
+      "id": "apple-ads.reports.adgroup_keywords",
+      "name": "Keyword report for one ad group",
+      "summary": "Performance per targeting keyword of one ad group.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/reports/campaigns/{campaignId}/adgroups/{adgroupId}/keywords",
+      "params": {
+        "campaignId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Campaign id, from campaigns.list.",
+          "example": 542317095
+        },
+        "adgroupId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Ad group id, from adgroups.list."
+        },
+        "startTime": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "First day, YYYY-MM-DD.",
+          "example": "2026-11-01"
+        },
+        "endTime": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Last day, YYYY-MM-DD.",
+          "example": "2026-11-30"
+        },
+        "selector": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "{conditions, orderBy, pagination}: orderBy is needed for paging and required on ad-level reports.",
+          "example": {
+            "orderBy": [
+              {
+                "field": "localSpend",
+                "sortOrder": "DESCENDING"
+              }
+            ],
+            "pagination": {
+              "offset": 0,
+              "limit": 100
+            }
+          }
+        },
+        "granularity": {
+          "in": "body",
+          "type": "string",
+          "description": "Rows per period. With granularity set, returnGrandTotals must be false.",
+          "enum": [
+            "HOURLY",
+            "DAILY",
+            "WEEKLY",
+            "MONTHLY"
+          ]
+        },
+        "groupBy": {
+          "in": "body",
+          "type": "array",
+          "description": "Split rows by adminArea, ageRange, countryCode, countryOrRegion, deviceClass, gender or locality; with age, gender or geo, both totals flags must be false."
+        },
+        "timeZone": {
+          "in": "body",
+          "type": "string",
+          "description": "ORTZ (the org's time zone, default) or UTC.",
+          "enum": [
+            "ORTZ",
+            "UTC"
+          ]
+        },
+        "returnRowTotals": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Totals per row. Must be true when granularity is not set."
+        },
+        "returnGrandTotals": {
+          "in": "body",
+          "type": "boolean",
+          "description": "A grand total over all rows."
+        },
+        "returnRecordsWithNoMetrics": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Include records with no activity."
+        }
+      },
+      "notes": [
+        "A read over POST: the body describes the report, nothing is saved."
+      ],
+      "job": "ads.report.query",
+      "docs_url": "https://developer.apple.com/documentation/apple_ads/get-keyword-level-within-ad-group-reports",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/apple_ads/get-keyword-level-within-ad-group-reports"
+      }
+    },
+    {
+      "id": "apple-ads.reports.searchterms",
+      "name": "Search term report",
+      "summary": "Performance per search term that matched one campaign's ads.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/reports/campaigns/{campaignId}/searchterms",
+      "params": {
+        "campaignId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Campaign id, from campaigns.list.",
+          "example": 542317095
+        },
+        "startTime": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "First day, YYYY-MM-DD.",
+          "example": "2026-11-01"
+        },
+        "endTime": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Last day, YYYY-MM-DD.",
+          "example": "2026-11-30"
+        },
+        "selector": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "{conditions, orderBy, pagination}: orderBy is needed for paging and required on ad-level reports.",
+          "example": {
+            "orderBy": [
+              {
+                "field": "localSpend",
+                "sortOrder": "DESCENDING"
+              }
+            ],
+            "pagination": {
+              "offset": 0,
+              "limit": 100
+            }
+          }
+        },
+        "granularity": {
+          "in": "body",
+          "type": "string",
+          "description": "Rows per period. With granularity set, returnGrandTotals must be false.",
+          "enum": [
+            "HOURLY",
+            "DAILY",
+            "WEEKLY",
+            "MONTHLY"
+          ]
+        },
+        "groupBy": {
+          "in": "body",
+          "type": "array",
+          "description": "Split rows by adminArea, ageRange, countryCode, countryOrRegion, deviceClass, gender or locality; with age, gender or geo, both totals flags must be false."
+        },
+        "timeZone": {
+          "in": "body",
+          "type": "string",
+          "description": "ORTZ (the org's time zone, default) or UTC.",
+          "enum": [
+            "ORTZ",
+            "UTC"
+          ]
+        },
+        "returnRowTotals": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Totals per row. Must be true when granularity is not set."
+        },
+        "returnGrandTotals": {
+          "in": "body",
+          "type": "boolean",
+          "description": "A grand total over all rows."
+        },
+        "returnRecordsWithNoMetrics": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Include records with no activity."
+        }
+      },
+      "notes": [
+        "A read over POST: the body describes the report, nothing is saved.",
+        "Search terms with fewer than 10 impressions are left out, and timeZone must be ORTZ."
+      ],
+      "job": "ads.report.query",
+      "docs_url": "https://developer.apple.com/documentation/apple_ads/get-search-term-level-reports",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/apple_ads/get-search-term-level-reports"
+      }
+    },
+    {
+      "id": "apple-ads.reports.adgroup_searchterms",
+      "name": "Search term report for one ad group",
+      "summary": "Performance per search term within one ad group.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/reports/campaigns/{campaignId}/adgroups/{adgroupId}/searchterms",
+      "params": {
+        "campaignId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Campaign id, from campaigns.list.",
+          "example": 542317095
+        },
+        "adgroupId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Ad group id, from adgroups.list."
+        },
+        "startTime": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "First day, YYYY-MM-DD.",
+          "example": "2026-11-01"
+        },
+        "endTime": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Last day, YYYY-MM-DD.",
+          "example": "2026-11-30"
+        },
+        "selector": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "{conditions, orderBy, pagination}: orderBy is needed for paging and required on ad-level reports.",
+          "example": {
+            "orderBy": [
+              {
+                "field": "localSpend",
+                "sortOrder": "DESCENDING"
+              }
+            ],
+            "pagination": {
+              "offset": 0,
+              "limit": 100
+            }
+          }
+        },
+        "granularity": {
+          "in": "body",
+          "type": "string",
+          "description": "Rows per period. With granularity set, returnGrandTotals must be false.",
+          "enum": [
+            "HOURLY",
+            "DAILY",
+            "WEEKLY",
+            "MONTHLY"
+          ]
+        },
+        "groupBy": {
+          "in": "body",
+          "type": "array",
+          "description": "Split rows by adminArea, ageRange, countryCode, countryOrRegion, deviceClass, gender or locality; with age, gender or geo, both totals flags must be false."
+        },
+        "timeZone": {
+          "in": "body",
+          "type": "string",
+          "description": "ORTZ (the org's time zone, default) or UTC.",
+          "enum": [
+            "ORTZ",
+            "UTC"
+          ]
+        },
+        "returnRowTotals": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Totals per row. Must be true when granularity is not set."
+        },
+        "returnGrandTotals": {
+          "in": "body",
+          "type": "boolean",
+          "description": "A grand total over all rows."
+        },
+        "returnRecordsWithNoMetrics": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Include records with no activity."
+        }
+      },
+      "notes": [
+        "A read over POST: the body describes the report, nothing is saved.",
+        "Search terms with fewer than 10 impressions are left out, and timeZone must be ORTZ."
+      ],
+      "job": "ads.report.query",
+      "docs_url": "https://developer.apple.com/documentation/apple_ads/get-search-term-level-within-ad-group-reports",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/apple_ads/get-search-term-level-within-ad-group-reports"
+      }
+    },
+    {
+      "id": "apple-ads.reports.ads",
+      "name": "Ad report",
+      "summary": "Performance per ad of one campaign.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/reports/campaigns/{campaignId}/ads",
+      "params": {
+        "campaignId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Campaign id, from campaigns.list.",
+          "example": 542317095
+        },
+        "startTime": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "First day, YYYY-MM-DD.",
+          "example": "2026-11-01"
+        },
+        "endTime": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Last day, YYYY-MM-DD.",
+          "example": "2026-11-30"
+        },
+        "selector": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "{conditions, orderBy, pagination}: orderBy is needed for paging and required on ad-level reports.",
+          "example": {
+            "orderBy": [
+              {
+                "field": "localSpend",
+                "sortOrder": "DESCENDING"
+              }
+            ],
+            "pagination": {
+              "offset": 0,
+              "limit": 100
+            }
+          }
+        },
+        "granularity": {
+          "in": "body",
+          "type": "string",
+          "description": "Rows per period. With granularity set, returnGrandTotals must be false.",
+          "enum": [
+            "HOURLY",
+            "DAILY",
+            "WEEKLY",
+            "MONTHLY"
+          ]
+        },
+        "groupBy": {
+          "in": "body",
+          "type": "array",
+          "description": "Split rows by adminArea, ageRange, countryCode, countryOrRegion, deviceClass, gender or locality; with age, gender or geo, both totals flags must be false."
+        },
+        "timeZone": {
+          "in": "body",
+          "type": "string",
+          "description": "ORTZ (the org's time zone, default) or UTC.",
+          "enum": [
+            "ORTZ",
+            "UTC"
+          ]
+        },
+        "returnRowTotals": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Totals per row. Must be true when granularity is not set."
+        },
+        "returnGrandTotals": {
+          "in": "body",
+          "type": "boolean",
+          "description": "A grand total over all rows."
+        },
+        "returnRecordsWithNoMetrics": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Include records with no activity."
+        }
+      },
+      "notes": [
+        "A read over POST: the body describes the report, nothing is saved.",
+        "selector.orderBy is required, and groupBy accepts only countryOrRegion."
+      ],
+      "job": "ads.report.query",
+      "docs_url": "https://developer.apple.com/documentation/apple_ads/get-ad-level-reports",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/apple_ads/get-ad-level-reports"
+      }
+    },
+    {
+      "id": "apple-ads.impression_share.create",
+      "name": "Request an impression share report",
+      "summary": "Starts an impression share report (share of voice by search term) and returns its reportId.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/custom-reports",
+      "params": {
+        "name": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "A label for the report, up to 50 characters.",
+          "example": "weekly share of voice"
+        },
+        "granularity": {
+          "in": "body",
+          "type": "string",
+          "description": "DAILY (default) or WEEKLY; WEEKLY takes dateRange, not startTime/endTime.",
+          "enum": [
+            "DAILY",
+            "WEEKLY"
+          ]
+        },
+        "startTime": {
+          "in": "body",
+          "type": "string",
+          "description": "First day, YYYY-MM-DD, after 2020-04-12; the range is at most 30 days."
+        },
+        "endTime": {
+          "in": "body",
+          "type": "string",
+          "description": "Last day, YYYY-MM-DD."
+        },
+        "dateRange": {
+          "in": "body",
+          "type": "string",
+          "description": "For WEEKLY reports.",
+          "enum": [
+            "LAST_WEEK",
+            "LAST_2_WEEKS",
+            "LAST_4_WEEKS"
+          ]
+        },
+        "selector": {
+          "in": "body",
+          "type": "object",
+          "description": "{conditions} on countryOrRegion (alpha-2) or adamId, operator IN."
+        }
+      },
+      "notes": [
+        "Starts a report job on Apple's side and returns its id; fetch the result with impression_share.get. Limited to 10 reports per 24 hours.",
+        "A report can't be edited or removed once created."
+      ],
+      "docs_url": "https://developer.apple.com/documentation/apple_ads/impression-share-report",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/apple_ads/impression-share-report"
+      }
+    },
+    {
+      "id": "apple-ads.impression_share.get",
+      "name": "Get an impression share report",
+      "summary": "One impression share report's status and, when complete, its download URL and metadata.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/custom-reports/{reportId}",
+      "params": {
+        "reportId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The id impression_share.create returned."
+        }
+      },
+      "docs_url": "https://developer.apple.com/documentation/apple_ads/get-a-single-impression-share-report",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/apple_ads/get-a-single-impression-share-report"
+      }
+    },
+    {
+      "id": "apple-ads.impression_share.list",
+      "name": "List impression share reports",
+      "summary": "Every impression share report of the organization.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/custom-reports",
+      "params": {
+        "field": {
+          "in": "query",
+          "type": "string",
+          "description": "Field to sort by, default creationTime."
+        },
+        "sortOrder": {
+          "in": "query",
+          "type": "string",
+          "description": "Default DESCENDING.",
+          "enum": [
+            "ASCENDING",
+            "DESCENDING"
+          ]
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page, default 20, max 50."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records to skip, default 0."
+        }
+      },
+      "notes": [
+        "Rate limited to 150 calls per 15 minutes."
+      ],
+      "docs_url": "https://developer.apple.com/documentation/apple_ads/get-all-impression-share-reports",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/apple_ads/get-all-impression-share-reports"
+      }
+    },
+    {
+      "id": "apple-ads.acls.list",
+      "name": "List your organizations and roles",
+      "summary": "Every organization (orgId) the API user can reach, with its role, currency and time zone.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/acls",
+      "notes": [
+        "Needs no X-AP-Context: call it first to find the orgId."
+      ],
+      "job": "ads.accounts.list",
+      "docs_url": "https://developer.apple.com/documentation/apple_ads/get-user-acl",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/apple_ads/get-user-acl"
+      }
+    },
+    {
+      "id": "apple-ads.me.get",
+      "name": "Get the API caller",
+      "summary": "The caller's userId and parentOrgId.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/me",
+      "notes": [
+        "Needs no X-AP-Context."
+      ],
+      "docs_url": "https://developer.apple.com/documentation/apple_ads/get-me-details",
+      "verified": {
+        "docs": "https://developer.apple.com/documentation/apple_ads/get-me-details"
+      }
+    }
+  ]
+}

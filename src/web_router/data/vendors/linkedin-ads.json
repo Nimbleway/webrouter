@@ -1,0 +1,3172 @@
+{
+  "vendor": "linkedin-ads",
+  "name": "LinkedIn Ads (Marketing API)",
+  "category": "advertising",
+  "summary": "Your LinkedIn ad accounts: campaign groups, campaigns, creatives, ad performance reports, targeting, audience counts and forecasts, conversions, lead gen forms and matched audiences.",
+  "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/",
+  "base_url": "https://api.linkedin.com",
+  "settings": {
+    "api_version": {
+      "env": [
+        "LINKEDIN_ADS_API_VERSION"
+      ],
+      "default": "202611",
+      "choices": [
+        "202611",
+        "202610",
+        "202609",
+        "202608",
+        "202607",
+        "202606",
+        "202605",
+        "202604",
+        "202603",
+        "202602",
+        "202601"
+      ],
+      "description": "The Linkedin-Version header, YYYYMM. Each monthly version is supported for at least a year (202601 sunsets 2027-01-15, 202611 on 2027-11-16); there is no default on LinkedIn's side."
+    }
+  },
+  "headers": {
+    "X-Restli-Protocol-Version": "2.0.0",
+    "Linkedin-Version": "{api_version}"
+  },
+  "auth": {
+    "credentials": {
+      "token": {
+        "env": [
+          "LINKEDIN_ADS_ACCESS_TOKEN"
+        ],
+        "description": "A 3-legged OAuth member access token from an app with the Advertising API product, with the r_ads and r_ads_reporting scopes (r_marketing_leadgen_automation for leads, rw_dmp_segments for matched audiences); LinkedIn Developer Portal > your app > Auth"
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Authorization",
+        "value": "Bearer {token}"
+      }
+    ]
+  },
+  "notes": [
+    "Reaches only the ad accounts where the token's member holds a role (VIEWER or above). Member access tokens expire; refresh them outside this catalog.",
+    "Query values use Rest.li 2.0 syntax: List(a,b) for lists, (field:value,...) for records, and URNs inside them URL-encoded (urn%3Ali%3AsponsoredAccount%3A123). A plain URN value (account=urn:li:sponsoredAccount:123) can be sent as is.",
+    "Ids in paths are bare numbers (adAccounts/518121035); in query values they are URNs (urn:li:sponsoredAccount:518121035, urn:li:sponsoredCampaign:..., urn:li:sponsoredCreative:...).",
+    "Search finders on accounts, campaign groups, campaigns and creatives page by cursor: pageSize and pageToken from metadata.nextPageToken. Other finders page with start and count.",
+    "Money is {amount, currencyCode} with amount a decimal string; times are epoch milliseconds.",
+    "This entry covers reads only; creating, updating or deleting campaigns, creatives, audiences or conversions is not included."
+  ],
+  "sources": [
+    "https://learn.microsoft.com/en-us/linkedin/marketing/versioning",
+    "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/migrations",
+    "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/cursor-based-pagination",
+    "https://learn.microsoft.com/en-us/linkedin/marketing/account-intel/account-intel-api",
+    "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads-reporting/ad-budget-pricing",
+    "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads-reporting/ads-reporting",
+    "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads-reporting/ads-reporting-schema",
+    "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads-reporting/conversion-tracking",
+    "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads-reporting/conversions-api",
+    "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/account-structure/ad-preview",
+    "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/account-structure/create-and-manage-account-users",
+    "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/account-structure/create-and-manage-accounts",
+    "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/account-structure/create-and-manage-campaign-groups",
+    "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/account-structure/create-and-manage-campaigns",
+    "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/account-structure/create-and-manage-creatives",
+    "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/advertising-targeting/ad-supply-forecasts",
+    "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/advertising-targeting/ads-targeting",
+    "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/advertising-targeting/audience-counts",
+    "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/advertising-targeting/audience-insights-api",
+    "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/advertising-targeting/engagement-retargeting",
+    "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/advertising-targeting/manage-audience-restrictions",
+    "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/advertising-targeting/saved-audience-templates",
+    "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/experimentation/ab-testing/ab-testing",
+    "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/experimentation/brand-lift-testing/ad-lift-test-results",
+    "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/experimentation/brand-lift-testing/ad-lift-test-surveys",
+    "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/experimentation/brand-lift-testing/ad-lift-tests",
+    "https://learn.microsoft.com/en-us/linkedin/marketing/lead-sync/leadsync",
+    "https://learn.microsoft.com/en-us/linkedin/marketing/matched-audiences/adsegments",
+    "https://learn.microsoft.com/en-us/linkedin/marketing/matched-audiences/create-and-manage-segment-destinations",
+    "https://learn.microsoft.com/en-us/linkedin/marketing/matched-audiences/create-and-manage-segments",
+    "https://learn.microsoft.com/en-us/linkedin/marketing/matched-audiences/predictive-audiences",
+    "https://learn.microsoft.com/en-us/linkedin/marketing/media-planning/media-plan",
+    "https://learn.microsoft.com/en-us/linkedin/marketing/media-planning/media-planning-api"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "linkedin-ads.accounts.search",
+      "name": "Search ad accounts",
+      "summary": "Ad accounts the token's member can reach, filtered by id, name, reference, type, status or test flag.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/adAccounts",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Always search.",
+          "example": "search",
+          "enum": [
+            "search"
+          ]
+        },
+        "search": {
+          "in": "query",
+          "type": "string",
+          "description": "Rest.li search record: (field:(values:List(v1,v2)),...) over id, name, reference, type (BUSINESS, ENTERPRISE), status (ACTIVE, DRAFT, CANCELED, PENDING_DELETION, REMOVED); test takes a bare boolean, test:false. Omit for every account.",
+          "example": "(status:(values:List(ACTIVE)))"
+        },
+        "sortOrder": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort by id; default ASCENDING.",
+          "enum": [
+            "ASCENDING",
+            "DESCENDING"
+          ]
+        },
+        "pageSize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page; default 100, max 1,000."
+        },
+        "pageToken": {
+          "in": "query",
+          "type": "string",
+          "description": "metadata.nextPageToken from the previous page."
+        }
+      },
+      "notes": [
+        "Cursor paging: pass metadata.nextPageToken back as pageToken."
+      ],
+      "job": "ads.accounts.list",
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/account-structure/create-and-manage-accounts",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/account-structure/create-and-manage-accounts"
+      }
+    },
+    {
+      "id": "linkedin-ads.accounts.get",
+      "name": "Get an ad account",
+      "summary": "Name, currency, status, type, reference organization and serving status of one ad account.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/adAccounts/{account_id}",
+      "params": {
+        "account_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Numeric ad account id (no URN prefix).",
+          "example": "518121035"
+        }
+      },
+      "job": "ads.accounts.get",
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/account-structure/create-and-manage-accounts",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/account-structure/create-and-manage-accounts"
+      }
+    },
+    {
+      "id": "linkedin-ads.account_users.mine",
+      "name": "List the signed-in member's ad account roles",
+      "summary": "Every ad account the token's member has a role on, with the role.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/adAccountUsers",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Always authenticatedUser.",
+          "example": "authenticatedUser",
+          "enum": [
+            "authenticatedUser"
+          ]
+        }
+      },
+      "job": "ads.accounts.list",
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/account-structure/create-and-manage-account-users",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/account-structure/create-and-manage-account-users"
+      }
+    },
+    {
+      "id": "linkedin-ads.account_users.by_account",
+      "name": "List users of an ad account",
+      "summary": "Members with a role on one ad account, and each role.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/adAccountUsers",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Always accounts.",
+          "example": "accounts",
+          "enum": [
+            "accounts"
+          ]
+        },
+        "accounts": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "One ad account URN; only the first is used if several are sent.",
+          "example": "urn:li:sponsoredAccount:516986977"
+        }
+      },
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/account-structure/create-and-manage-account-users",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/account-structure/create-and-manage-account-users"
+      }
+    },
+    {
+      "id": "linkedin-ads.account_users.get",
+      "name": "Get one ad account user",
+      "summary": "The role one member holds on one ad account.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/adAccountUsers/(account:{account},user:{user})",
+      "params": {
+        "account": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Ad account URN.",
+          "example": "urn:li:sponsoredAccount:516986977"
+        },
+        "user": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Member URN, urn:li:person:{id}.",
+          "example": "urn:li:person:_mVMF2Kp8p"
+        }
+      },
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/account-structure/create-and-manage-account-users",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/account-structure/create-and-manage-account-users"
+      }
+    },
+    {
+      "id": "linkedin-ads.campaign_groups.search",
+      "name": "Search campaign groups",
+      "summary": "Campaign groups of an ad account, filtered by id, name, status or test flag.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/adAccounts/{account_id}/adCampaignGroups",
+      "params": {
+        "account_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Numeric ad account id (no URN prefix).",
+          "example": "518121035"
+        },
+        "q": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Always search.",
+          "example": "search",
+          "enum": [
+            "search"
+          ]
+        },
+        "search": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Rest.li search record, e.g. (status:(values:List(ACTIVE,DRAFT))). Fields: id (sponsoredCampaignGroup URNs), name, status (ACTIVE, ARCHIVED, CANCELED, DRAFT, PAUSED, PENDING_DELETION, REMOVED), test:true|false.",
+          "example": "(status:(values:List(ACTIVE)))"
+        },
+        "sortOrder": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort by id; default ASCENDING.",
+          "enum": [
+            "ASCENDING",
+            "DESCENDING"
+          ]
+        },
+        "pageSize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page; default 100, max 1,000."
+        },
+        "pageToken": {
+          "in": "query",
+          "type": "string",
+          "description": "metadata.nextPageToken from the previous page."
+        }
+      },
+      "notes": [
+        "Cursor paging: pass metadata.nextPageToken back as pageToken."
+      ],
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/account-structure/create-and-manage-campaign-groups",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/account-structure/create-and-manage-campaign-groups"
+      }
+    },
+    {
+      "id": "linkedin-ads.campaign_groups.get",
+      "name": "Get a campaign group",
+      "summary": "One campaign group: budget, schedule, status, objective.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/adAccounts/{account_id}/adCampaignGroups/{campaign_group_id}",
+      "params": {
+        "account_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Numeric ad account id (no URN prefix).",
+          "example": "518121035"
+        },
+        "campaign_group_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Numeric campaign group id.",
+          "example": "604716224"
+        }
+      },
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/account-structure/create-and-manage-campaign-groups",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/account-structure/create-and-manage-campaign-groups"
+      }
+    },
+    {
+      "id": "linkedin-ads.campaign_groups.batch_get",
+      "name": "Get several campaign groups",
+      "summary": "Several campaign groups of one account by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/adAccounts/{account_id}/adCampaignGroups",
+      "params": {
+        "account_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Numeric ad account id (no URN prefix).",
+          "example": "518121035"
+        },
+        "ids": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Rest.li list of numeric ids, e.g. List(604716224,604716214).",
+          "example": "List(604716224,604716214)"
+        }
+      },
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/account-structure/create-and-manage-campaign-groups",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/account-structure/create-and-manage-campaign-groups"
+      }
+    },
+    {
+      "id": "linkedin-ads.campaigns.search",
+      "name": "Search campaigns",
+      "summary": "Campaigns of an ad account with targeting, bid, budget and status, filtered by group, type, status, name or id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/adAccounts/{account_id}/adCampaigns",
+      "params": {
+        "account_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Numeric ad account id (no URN prefix).",
+          "example": "518121035"
+        },
+        "q": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Always search.",
+          "example": "search",
+          "enum": [
+            "search"
+          ]
+        },
+        "search": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Rest.li search record, e.g. (type:(values:List(SPONSORED_UPDATES)),status:(values:List(ACTIVE))). Fields: campaignGroup and id (URNs), associatedEntity, name, status (ACTIVE, PAUSED, ARCHIVED, COMPLETED, CANCELED, DRAFT, PENDING_DELETION, REMOVED), type (TEXT_AD, SPONSORED_UPDATES, SPONSORED_INMAILS, DYNAMIC), test:true|false.",
+          "example": "(status:(values:List(ACTIVE)))"
+        },
+        "sortOrder": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort by id; default ASCENDING.",
+          "enum": [
+            "ASCENDING",
+            "DESCENDING"
+          ]
+        },
+        "pageSize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page; default 100, max 1,000."
+        },
+        "pageToken": {
+          "in": "query",
+          "type": "string",
+          "description": "metadata.nextPageToken from the previous page."
+        }
+      },
+      "notes": [
+        "More than 1,000 matches without pageSize answers 400 'Request would return too many entities'; page with pageSize and pageToken."
+      ],
+      "job": "ads.campaigns.list",
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/account-structure/create-and-manage-campaigns",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/account-structure/create-and-manage-campaigns"
+      }
+    },
+    {
+      "id": "linkedin-ads.campaigns.get",
+      "name": "Get a campaign",
+      "summary": "One campaign with its targeting criteria, bid, budget, schedule and status.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/adAccounts/{account_id}/adCampaigns/{campaign_id}",
+      "params": {
+        "account_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Numeric ad account id (no URN prefix).",
+          "example": "518121035"
+        },
+        "campaign_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Numeric campaign id.",
+          "example": "337643194"
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated fields to return, e.g. offsitePreferences,offsiteDeliveryEnabled,type."
+        }
+      },
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/account-structure/create-and-manage-campaigns",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/account-structure/create-and-manage-campaigns"
+      }
+    },
+    {
+      "id": "linkedin-ads.campaigns.batch_get",
+      "name": "Get several campaigns",
+      "summary": "Several campaigns of one account by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/adAccounts/{account_id}/adCampaigns",
+      "params": {
+        "account_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Numeric ad account id (no URN prefix).",
+          "example": "518121035"
+        },
+        "ids": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Rest.li list of numeric ids, e.g. List(337643194,141049524).",
+          "example": "List(337643194,141049524)"
+        }
+      },
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/account-structure/create-and-manage-campaigns",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/account-structure/create-and-manage-campaigns"
+      }
+    },
+    {
+      "id": "linkedin-ads.creatives.search",
+      "name": "Search creatives",
+      "summary": "Creatives (ads) of an ad account, filtered by campaign, creative, content reference, status or lead form.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/adAccounts/{account_id}/creatives",
+      "params": {
+        "account_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Numeric ad account id (no URN prefix).",
+          "example": "518121035"
+        },
+        "q": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Always criteria.",
+          "example": "criteria",
+          "enum": [
+            "criteria"
+          ]
+        },
+        "campaigns": {
+          "in": "query",
+          "type": "string",
+          "description": "Rest.li list of encoded campaign URNs, e.g. List(urn%3Ali%3AsponsoredCampaign%3A360035215)."
+        },
+        "creatives": {
+          "in": "query",
+          "type": "string",
+          "description": "Rest.li list of encoded creative URNs."
+        },
+        "contentReferences": {
+          "in": "query",
+          "type": "string",
+          "description": "Rest.li list of encoded share or ugcPost URNs."
+        },
+        "intendedStatuses": {
+          "in": "query",
+          "type": "string",
+          "description": "Rest.li list of statuses, e.g. List(ACTIVE,PAUSED)."
+        },
+        "isTestAccount": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true: only creatives under test accounts; false: only non-test."
+        },
+        "leadgenCreativeCallToActionDestinations": {
+          "in": "query",
+          "type": "string",
+          "description": "Rest.li list of lead form (adForm) URNs."
+        },
+        "sortOrder": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort by id; default ASCENDING.",
+          "enum": [
+            "ASCENDING",
+            "DESCENDING"
+          ]
+        },
+        "pageSize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page; max 100."
+        },
+        "pageToken": {
+          "in": "query",
+          "type": "string",
+          "description": "metadata.nextPageToken from the previous page."
+        },
+        "X-RestLi-Method": {
+          "in": "header",
+          "type": "string",
+          "required": true,
+          "description": "Send FINDER.",
+          "example": "FINDER",
+          "enum": [
+            "FINDER"
+          ],
+          "wire_name": "X-RestLi-Method"
+        }
+      },
+      "notes": [
+        "Values within one filter are ORed, filters are ANDed. Max pageSize is 100."
+      ],
+      "job": "ads.ads.list",
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/account-structure/create-and-manage-creatives",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/account-structure/create-and-manage-creatives"
+      }
+    },
+    {
+      "id": "linkedin-ads.creatives.get",
+      "name": "Get a creative",
+      "summary": "One creative: content reference, status, serving hold reasons, campaign.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/adAccounts/{account_id}/creatives/{creative_urn}",
+      "params": {
+        "account_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Numeric ad account id (no URN prefix).",
+          "example": "518121035"
+        },
+        "creative_urn": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Creative URN (encoded for you).",
+          "example": "urn:li:sponsoredCreative:120491345"
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated fields to return, e.g. id,intendedStatus,metadata."
+        }
+      },
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/account-structure/create-and-manage-creatives",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/account-structure/create-and-manage-creatives"
+      }
+    },
+    {
+      "id": "linkedin-ads.creatives.batch_get",
+      "name": "Get several creatives",
+      "summary": "Several creatives of one account by URN.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/adAccounts/{account_id}/creatives",
+      "params": {
+        "account_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Numeric ad account id (no URN prefix).",
+          "example": "518121035"
+        },
+        "ids": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Rest.li list of encoded creative URNs, e.g. List(urn%3Ali%3AsponsoredCreative%3A120560935).",
+          "example": "List(urn%3Ali%3AsponsoredCreative%3A120560935)"
+        }
+      },
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/account-structure/create-and-manage-creatives",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/account-structure/create-and-manage-creatives"
+      }
+    },
+    {
+      "id": "linkedin-ads.creatives.preview",
+      "name": "Get an ad preview",
+      "summary": "An iframe tag rendering a creative for desktop and mobile placements.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/adPreviews",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Always creative.",
+          "example": "creative",
+          "enum": [
+            "creative"
+          ]
+        },
+        "creative": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Creative URN.",
+          "example": "urn:li:sponsoredCreative:123456789"
+        },
+        "account": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Ad account URN, e.g. urn:li:sponsoredAccount:518121035.",
+          "example": "urn:li:sponsoredAccount:123456789"
+        }
+      },
+      "notes": [
+        "The returned iframe is valid for 3 hours."
+      ],
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/account-structure/ad-preview",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/account-structure/ad-preview"
+      }
+    },
+    {
+      "id": "linkedin-ads.analytics.analytics",
+      "name": "Ad performance by one pivot",
+      "summary": "Impressions, clicks, spend, conversions, leads, video and other metrics grouped by one pivot (account, campaign, creative, member demographic...).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/adAnalytics",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Always analytics.",
+          "example": "analytics",
+          "enum": [
+            "analytics"
+          ]
+        },
+        "pivot": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Grouping: ACCOUNT, CAMPAIGN_GROUP, CAMPAIGN, CREATIVE, SHARE, COMPANY, CONVERSION, CONVERSATION_NODE, CONVERSATION_NODE_OPTION_INDEX, SERVING_LOCATION, CARD_INDEX, PLACEMENT_NAME, IMPRESSION_DEVICE_TYPE, EVENT_STAGE, MEMBER_COMPANY_SIZE, MEMBER_INDUSTRY, MEMBER_SENIORITY, MEMBER_JOB_TITLE, MEMBER_JOB_FUNCTION, MEMBER_COUNTRY_V2, MEMBER_REGION_V2, MEMBER_COUNTY, MEMBER_COMPANY, MEMBER_DESIGNATED_MARKET_AREA.",
+          "example": "CAMPAIGN"
+        },
+        "dateRange": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Rest.li dateRange record; end is optional and inclusive, e.g. (start:(year:2026,month:1,day:1),end:(year:2026,month:3,day:31)).",
+          "example": "(start:(year:2026,month:1,day:1),end:(year:2026,month:3,day:31))"
+        },
+        "timeGranularity": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "ALL (one row for the range), DAILY, MONTHLY or YEARLY.",
+          "example": "ALL",
+          "enum": [
+            "ALL",
+            "DAILY",
+            "MONTHLY",
+            "YEARLY"
+          ]
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated metrics, up to 20, e.g. impressions,clicks,costInLocalCurrency,externalWebsiteConversions,dateRange,pivotValues. Without it only impressions and clicks come back.",
+          "example": "impressions,clicks,costInLocalCurrency,dateRange,pivotValues"
+        },
+        "accounts": {
+          "in": "query",
+          "type": "string",
+          "description": "Rest.li list of encoded account URNs, e.g. List(urn%3Ali%3AsponsoredAccount%3A502840441). At least one facet (accounts, campaignGroups, campaigns, shares, companies) is required."
+        },
+        "campaignGroups": {
+          "in": "query",
+          "type": "string",
+          "description": "Rest.li list of encoded campaign group URNs."
+        },
+        "campaigns": {
+          "in": "query",
+          "type": "string",
+          "description": "Rest.li list of encoded campaign URNs."
+        },
+        "shares": {
+          "in": "query",
+          "type": "string",
+          "description": "Rest.li list of encoded share URNs."
+        },
+        "companies": {
+          "in": "query",
+          "type": "string",
+          "description": "Rest.li list of encoded organization URNs (the advertiser's own company)."
+        },
+        "campaignType": {
+          "in": "query",
+          "type": "string",
+          "description": "Restrict to one campaign type; needs another facet.",
+          "enum": [
+            "TEXT_AD",
+            "SPONSORED_UPDATES",
+            "SPONSORED_INMAILS",
+            "DYNAMIC"
+          ]
+        },
+        "sortBy": {
+          "in": "query",
+          "type": "string",
+          "description": "Rest.li sort record (field:IMPRESSIONS,order:DESCENDING); field is one of COST_IN_LOCAL_CURRENCY, IMPRESSIONS, CLICKS, ONE_CLICK_LEADS, OPENS, SENDS, EXTERNAL_WEBSITE_CONVERSIONS."
+        }
+      },
+      "notes": [
+        "Needs the r_ads_reporting scope. No pagination; at most 15,000 rows, and an empty answer when there is no activity or no access.",
+        "Throttled at 45 million metric values (metrics x rows) per 5 minutes per app; ask only for the fields you need.",
+        "Demographic (MEMBER_*) pivots are approximate, top 100 values per creative per day, dropped below 3 events, delayed 24-48 h, kept 2 years; performance data is kept 10 years."
+      ],
+      "job": "ads.report.query",
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads-reporting/ads-reporting",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads-reporting/ads-reporting"
+      }
+    },
+    {
+      "id": "linkedin-ads.analytics.statistics",
+      "name": "Ad performance by up to three pivots",
+      "summary": "The same metrics as analytics, grouped by up to three pivots at once.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/adAnalytics",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Always statistics.",
+          "example": "statistics",
+          "enum": [
+            "statistics"
+          ]
+        },
+        "pivots": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Rest.li list of up to 3 pivots, e.g. List(CAMPAIGN,MEMBER_COUNTRY_V2). Values: ACCOUNT, CAMPAIGN_GROUP, CAMPAIGN, CREATIVE, SHARE, COMPANY, CONVERSION, CONVERSATION_NODE, CONVERSATION_NODE_OPTION_INDEX, SERVING_LOCATION, CARD_INDEX, PLACEMENT_NAME, IMPRESSION_DEVICE_TYPE, EVENT_STAGE, MEMBER_COMPANY_SIZE, MEMBER_INDUSTRY, MEMBER_SENIORITY, MEMBER_JOB_TITLE, MEMBER_JOB_FUNCTION, MEMBER_COUNTRY_V2, MEMBER_REGION_V2, MEMBER_COUNTY, MEMBER_COMPANY, MEMBER_DESIGNATED_MARKET_AREA.",
+          "example": "List(CAMPAIGN)"
+        },
+        "dateRange": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Rest.li dateRange record; end is optional and inclusive, e.g. (start:(year:2026,month:1,day:1),end:(year:2026,month:3,day:31)).",
+          "example": "(start:(year:2026,month:1,day:1),end:(year:2026,month:3,day:31))"
+        },
+        "timeGranularity": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "ALL (one row for the range), DAILY, MONTHLY or YEARLY.",
+          "example": "ALL",
+          "enum": [
+            "ALL",
+            "DAILY",
+            "MONTHLY",
+            "YEARLY"
+          ]
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated metrics, up to 20, e.g. impressions,clicks,costInLocalCurrency,externalWebsiteConversions,dateRange,pivotValues. Without it only impressions and clicks come back.",
+          "example": "impressions,clicks,costInLocalCurrency,dateRange,pivotValues"
+        },
+        "accounts": {
+          "in": "query",
+          "type": "string",
+          "description": "Rest.li list of encoded account URNs, e.g. List(urn%3Ali%3AsponsoredAccount%3A502840441). At least one facet (accounts, campaignGroups, campaigns, shares, companies) is required."
+        },
+        "campaignGroups": {
+          "in": "query",
+          "type": "string",
+          "description": "Rest.li list of encoded campaign group URNs."
+        },
+        "campaigns": {
+          "in": "query",
+          "type": "string",
+          "description": "Rest.li list of encoded campaign URNs."
+        },
+        "shares": {
+          "in": "query",
+          "type": "string",
+          "description": "Rest.li list of encoded share URNs."
+        },
+        "companies": {
+          "in": "query",
+          "type": "string",
+          "description": "Rest.li list of encoded organization URNs (the advertiser's own company)."
+        },
+        "campaignType": {
+          "in": "query",
+          "type": "string",
+          "description": "Restrict to one campaign type; needs another facet.",
+          "enum": [
+            "TEXT_AD",
+            "SPONSORED_UPDATES",
+            "SPONSORED_INMAILS",
+            "DYNAMIC"
+          ]
+        },
+        "sortBy": {
+          "in": "query",
+          "type": "string",
+          "description": "Rest.li sort record (field:IMPRESSIONS,order:DESCENDING); field is one of COST_IN_LOCAL_CURRENCY, IMPRESSIONS, CLICKS, ONE_CLICK_LEADS, OPENS, SENDS, EXTERNAL_WEBSITE_CONVERSIONS."
+        }
+      },
+      "notes": [
+        "Needs the r_ads_reporting scope. No pagination; at most 15,000 rows, and an empty answer when there is no activity or no access.",
+        "Throttled at 45 million metric values (metrics x rows) per 5 minutes per app; ask only for the fields you need.",
+        "Demographic (MEMBER_*) pivots are approximate, top 100 values per creative per day, dropped below 3 events, delayed 24-48 h, kept 2 years; performance data is kept 10 years."
+      ],
+      "job": "ads.report.query",
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads-reporting/ads-reporting",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads-reporting/ads-reporting"
+      }
+    },
+    {
+      "id": "linkedin-ads.analytics.attributed_revenue",
+      "name": "Revenue attributed to ads",
+      "summary": "CRM revenue won, ROAS, closed and open opportunities attributed to LinkedIn ads, by account, campaign group or campaign.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/adAnalytics",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Always attributedRevenueMetrics.",
+          "example": "attributedRevenueMetrics",
+          "enum": [
+            "attributedRevenueMetrics"
+          ]
+        },
+        "pivots": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Rest.li list of up to 3 of ACCOUNT, CAMPAIGN_GROUP, CAMPAIGN.",
+          "example": "List(CAMPAIGN)"
+        },
+        "dateRange": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Rest.li dateRange record spanning 30 to 366 days within the last year, e.g. (start:(year:2026,month:3,day:1),end:(year:2026,month:5,day:31)).",
+          "example": "(start:(year:2026,month:3,day:1),end:(year:2026,month:5,day:31))"
+        },
+        "account": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Ad account URN, e.g. urn:li:sponsoredAccount:518121035.",
+          "example": "urn:li:sponsoredAccount:518121035"
+        },
+        "campaigns": {
+          "in": "query",
+          "type": "string",
+          "description": "Rest.li list of encoded campaign URNs."
+        },
+        "campaignGroups": {
+          "in": "query",
+          "type": "string",
+          "description": "Rest.li list of encoded campaign group URNs."
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "revenueAttributionMetrics for all, or e.g. dateRange,pivotValues,revenueAttributionMetrics:(openOpportunities,revenueWonInUsd)."
+        }
+      },
+      "notes": [
+        "Only for accounts whose Business Manager has a CRM connected; data can take 72 h to appear. openOpportunities and opportunityAmountInUsd come back only when dateRange ends today (UTC)."
+      ],
+      "job": "ads.report.query",
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads-reporting/ads-reporting",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads-reporting/ads-reporting"
+      }
+    },
+    {
+      "id": "linkedin-ads.targeting.facets",
+      "name": "List targeting facets",
+      "summary": "Every targeting facet (industries, skills, locations, titles...) with its URN and the finders that list its values.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/adTargetingFacets",
+      "params": {},
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/advertising-targeting/ads-targeting",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/advertising-targeting/ads-targeting"
+      }
+    },
+    {
+      "id": "linkedin-ads.targeting.entities_by_facet",
+      "name": "List targeting values of a facet",
+      "summary": "Names and URNs of every value of one facet, e.g. all seniorities or industries.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/adTargetingEntities",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Always adTargetingFacet.",
+          "example": "adTargetingFacet",
+          "enum": [
+            "adTargetingFacet"
+          ]
+        },
+        "facet": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Facet URN.",
+          "example": "urn:li:adTargetingFacet:seniorities"
+        },
+        "queryVersion": {
+          "in": "query",
+          "type": "string",
+          "description": "QUERY_USES_URNS, as in the docs' samples.",
+          "example": "QUERY_USES_URNS"
+        },
+        "locale": {
+          "in": "query",
+          "type": "string",
+          "description": "Rest.li locale record, e.g. (language:en,country:US); defaults to en_US."
+        }
+      },
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/advertising-targeting/ads-targeting",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/advertising-targeting/ads-targeting"
+      }
+    },
+    {
+      "id": "linkedin-ads.targeting.typeahead",
+      "name": "Search targeting values",
+      "summary": "Targeting values of a facet matching a partial text, e.g. employers or titles by name.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/adTargetingEntities",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Always typeahead.",
+          "example": "typeahead",
+          "enum": [
+            "typeahead"
+          ]
+        },
+        "facet": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Facet URN.",
+          "example": "urn:li:adTargetingFacet:locations"
+        },
+        "query": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Partial text to match.",
+          "example": "afric"
+        },
+        "entityType": {
+          "in": "query",
+          "type": "string",
+          "description": "Restrict to one entity type.",
+          "enum": [
+            "AGE",
+            "COMPANY",
+            "COMPANY_SIZE",
+            "DEGREE",
+            "FIELD_OF_STUDY",
+            "FUNCTION",
+            "GENDER",
+            "GROUP",
+            "INDUSTRY",
+            "INTEREST",
+            "LOCALE",
+            "SCHOOL",
+            "SENIORITY",
+            "SKILL",
+            "TITLE",
+            "YEARS_OF_EXPERIENCE",
+            "MEMBER_BEHAVIOR"
+          ]
+        },
+        "queryVersion": {
+          "in": "query",
+          "type": "string",
+          "description": "QUERY_USES_URNS, as in the docs' samples.",
+          "example": "QUERY_USES_URNS"
+        },
+        "locale": {
+          "in": "query",
+          "type": "string",
+          "description": "Rest.li locale record, e.g. (language:en,country:US); defaults to en_US."
+        },
+        "useCase": {
+          "in": "query",
+          "type": "string",
+          "description": "CONNECTED_TELEVISION_ONLY_CAMPAIGN to keep only values usable there (versions 202503+).",
+          "enum": [
+            "CONNECTED_TELEVISION_ONLY_CAMPAIGN"
+          ]
+        }
+      },
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/advertising-targeting/ads-targeting",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/advertising-targeting/ads-targeting"
+      }
+    },
+    {
+      "id": "linkedin-ads.targeting.similar",
+      "name": "Find similar targeting values",
+      "summary": "Values similar to given ones within a facet, e.g. employers like a given company.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/adTargetingEntities",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Always similarEntities.",
+          "example": "similarEntities",
+          "enum": [
+            "similarEntities"
+          ]
+        },
+        "facet": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Facet URN.",
+          "example": "urn:li:adTargetingFacet:employers"
+        },
+        "entities": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Rest.li list of encoded entity URNs, e.g. List(urn%3Ali%3Aorganization%3A1003).",
+          "example": "List(urn%3Ali%3Aorganization%3A1003)"
+        },
+        "entityType": {
+          "in": "query",
+          "type": "string",
+          "description": "Restrict to one entity type.",
+          "enum": [
+            "AGE",
+            "COMPANY",
+            "COMPANY_SIZE",
+            "DEGREE",
+            "FIELD_OF_STUDY",
+            "FUNCTION",
+            "GENDER",
+            "GROUP",
+            "INDUSTRY",
+            "LOCALE",
+            "SCHOOL",
+            "SENIORITY",
+            "SKILL",
+            "TITLE",
+            "YEARS_OF_EXPERIENCE"
+          ]
+        },
+        "queryVersion": {
+          "in": "query",
+          "type": "string",
+          "description": "QUERY_USES_URNS, as in the docs' samples.",
+          "example": "QUERY_USES_URNS"
+        },
+        "locale": {
+          "in": "query",
+          "type": "string",
+          "description": "Rest.li locale record, e.g. (language:en,country:US); defaults to en_US."
+        }
+      },
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/advertising-targeting/ads-targeting",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/advertising-targeting/ads-targeting"
+      }
+    },
+    {
+      "id": "linkedin-ads.targeting.by_urns",
+      "name": "Resolve targeting URNs",
+      "summary": "Names and metadata for targeting URNs, e.g. the geo URNs in a report's pivotValues.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/adTargetingEntities",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Always urns.",
+          "example": "urns",
+          "enum": [
+            "urns"
+          ]
+        },
+        "urns": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Rest.li list of encoded URNs, e.g. List(urn%3Ali%3Ageo%3A103644278).",
+          "example": "List(urn%3Ali%3Ageo%3A103644278)"
+        },
+        "queryVersion": {
+          "in": "query",
+          "type": "string",
+          "description": "QUERY_USES_URNS, as in the docs' samples.",
+          "example": "QUERY_USES_URNS"
+        },
+        "locale": {
+          "in": "query",
+          "type": "string",
+          "description": "Rest.li locale record, e.g. (language:en,country:US); defaults to en_US."
+        },
+        "fetchType": {
+          "in": "query",
+          "type": "string",
+          "description": "SINGLE_NODE (default) or LAZY (descendants too; one URN only).",
+          "enum": [
+            "SINGLE_NODE",
+            "LAZY"
+          ]
+        }
+      },
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/advertising-targeting/ads-targeting",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/advertising-targeting/ads-targeting"
+      }
+    },
+    {
+      "id": "linkedin-ads.targeting.audience_count",
+      "name": "Count a targeted audience",
+      "summary": "Total and active members matching targeting criteria; total is 0 under 300 members.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/audienceCounts",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Always targetingCriteriaV2.",
+          "example": "targetingCriteriaV2",
+          "enum": [
+            "targetingCriteriaV2"
+          ]
+        },
+        "targetingCriteria": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Rest.li targetingCriteria record with URL-encoded URNs, e.g. (include:(and:List((or:(urn%3Ali%3AadTargetingFacet%3Alocations:List(urn%3Ali%3Ageo%3A102221843))),(or:(urn%3Ali%3AadTargetingFacet%3Askills:List(urn%3Ali%3Askill%3A17))))))",
+          "example": "(include:(and:List((or:(urn%3Ali%3AadTargetingFacet%3Alocations:List(urn%3Ali%3Ageo%3A102221843))),(or:(urn%3Ali%3AadTargetingFacet%3Askills:List(urn%3Ali%3Askill%3A17))))))"
+        }
+      },
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/advertising-targeting/audience-counts",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/advertising-targeting/audience-counts"
+      }
+    },
+    {
+      "id": "linkedin-ads.targeting.templates.by_account",
+      "name": "List saved audience templates",
+      "summary": "Saved audience templates an ad account can use.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/adTargetTemplates",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Always account.",
+          "example": "account",
+          "enum": [
+            "account"
+          ]
+        },
+        "account": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Ad account URN, e.g. urn:li:sponsoredAccount:518121035.",
+          "example": "urn:li:sponsoredAccount:518121035"
+        },
+        "sortField": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Sort key.",
+          "example": "ID",
+          "enum": [
+            "ID",
+            "NAME"
+          ]
+        },
+        "sortOrder": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort by id; default ASCENDING.",
+          "enum": [
+            "ASCENDING",
+            "DESCENDING"
+          ]
+        }
+      },
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/advertising-targeting/saved-audience-templates",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/advertising-targeting/saved-audience-templates"
+      }
+    },
+    {
+      "id": "linkedin-ads.targeting.templates.get",
+      "name": "Get a saved audience template",
+      "summary": "One saved audience template with its targeting criteria.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/adTargetTemplates/{template_id}",
+      "params": {
+        "template_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Template id.",
+          "example": "12345"
+        }
+      },
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/advertising-targeting/saved-audience-templates",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/advertising-targeting/saved-audience-templates"
+      }
+    },
+    {
+      "id": "linkedin-ads.forecasts.supply",
+      "name": "Forecast campaign delivery",
+      "summary": "Forecast impressions, clicks, spend, reach, leads and cost per result over a time range for targeting, budget and bid settings.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/adSupplyForecasts",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Always criteriaV2.",
+          "example": "criteriaV2",
+          "enum": [
+            "criteriaV2"
+          ]
+        },
+        "account": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Ad account URN, e.g. urn:li:sponsoredAccount:518121035.",
+          "example": "urn:li:sponsoredAccount:518121035"
+        },
+        "campaignType": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Campaign type.",
+          "example": "SPONSORED_UPDATES",
+          "enum": [
+            "SPONSORED_UPDATES",
+            "SPONSORED_INMAILS",
+            "DYNAMIC"
+          ]
+        },
+        "timeRange": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Rest.li record of epoch milliseconds, start in the future, end exclusive: (start:1798761600000,end:1801440000000).",
+          "example": "(start:1798761600000,end:1801440000000)"
+        },
+        "targetingCriteria": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Rest.li targetingCriteria record with URL-encoded URNs, e.g. (include:(and:List((or:(urn%3Ali%3AadTargetingFacet%3Alocations:List(urn%3Ali%3Ageo%3A102221843))),(or:(urn%3Ali%3AadTargetingFacet%3Askills:List(urn%3Ali%3Askill%3A17))))))",
+          "example": "(include:(and:List((or:(urn%3Ali%3AadTargetingFacet%3Alocations:List(urn%3Ali%3Ageo%3A102221843))),(or:(urn%3Ali%3AadTargetingFacet%3Askills:List(urn%3Ali%3Askill%3A17))))))"
+        },
+        "dailyBudget": {
+          "in": "query",
+          "type": "string",
+          "description": "Rest.li money record (amount:300,currencyCode:USD) in the account currency; dailyBudget or totalBudget is required.",
+          "example": "(amount:300,currencyCode:USD)"
+        },
+        "totalBudget": {
+          "in": "query",
+          "type": "string",
+          "description": "Rest.li money record (amount:1000,currencyCode:USD); dailyBudget or totalBudget is required."
+        },
+        "competingBid": {
+          "in": "query",
+          "type": "string",
+          "description": "Rest.li record (bidType:CPM,bidPrice:(currencyCode:USD,amount:10)); bidType CPM, CPC or CPV. Required for manual bidding (no optimizationTarget)."
+        },
+        "campaign": {
+          "in": "query",
+          "type": "string",
+          "description": "Campaign URN, for a better forecast."
+        },
+        "creativeType": {
+          "in": "query",
+          "type": "string",
+          "description": "Creative type, for a better forecast."
+        },
+        "objectiveType": {
+          "in": "query",
+          "type": "string",
+          "description": "Objective type, for a better forecast."
+        },
+        "optimizationTarget": {
+          "in": "query",
+          "type": "string",
+          "description": "Optimization target type for an auto-bid forecast; default NONE."
+        },
+        "enableAudienceNetwork": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include LinkedIn Audience Network inventory; default false (must be true for connected TV)."
+        },
+        "enableAudienceExpansion": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include audience expansion inventory; default false."
+        },
+        "targetCost": {
+          "in": "query",
+          "type": "string",
+          "description": "Target cost, for a target-cost optimization target."
+        },
+        "costCap": {
+          "in": "query",
+          "type": "string",
+          "description": "Cost cap, for cost-cap bidding."
+        },
+        "connectedTelevisionOnly": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Forecast a connected-TV campaign; default false."
+        }
+      },
+      "notes": [
+        "Estimates only. The daily spend forecast is capped at 1.2x the daily budget; with a total budget the series drops to 0 once it is forecast to run out."
+      ],
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/advertising-targeting/ad-supply-forecasts",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/advertising-targeting/ad-supply-forecasts"
+      }
+    },
+    {
+      "id": "linkedin-ads.forecasts.budget_pricing",
+      "name": "Get bid and budget guidance",
+      "summary": "Minimum, maximum and suggested bids and daily budget limits for an audience, bid type and campaign type.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/adBudgetPricing",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Always criteriaV2.",
+          "example": "criteriaV2",
+          "enum": [
+            "criteriaV2"
+          ]
+        },
+        "account": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Ad account URN, e.g. urn:li:sponsoredAccount:518121035.",
+          "example": "urn:li:sponsoredAccount:518121035"
+        },
+        "campaignType": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Campaign type.",
+          "example": "SPONSORED_UPDATES",
+          "enum": [
+            "TEXT_AD",
+            "SPONSORED_UPDATES",
+            "SPONSORED_INMAILS"
+          ]
+        },
+        "bidType": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "CPM, CPC or CPV.",
+          "example": "CPM",
+          "enum": [
+            "CPM",
+            "CPC",
+            "CPV"
+          ]
+        },
+        "matchType": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "EXACT or AUDIENCE_EXPANDED.",
+          "example": "EXACT",
+          "enum": [
+            "EXACT",
+            "AUDIENCE_EXPANDED"
+          ]
+        },
+        "currency": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO-4217 currency code; default USD.",
+          "example": "USD"
+        },
+        "targetingCriteria": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Rest.li targetingCriteria record with URL-encoded URNs, e.g. (include:(and:List((or:(urn%3Ali%3AadTargetingFacet%3Alocations:List(urn%3Ali%3Ageo%3A102221843))),(or:(urn%3Ali%3AadTargetingFacet%3Askills:List(urn%3Ali%3Askill%3A17))))))",
+          "example": "(include:(and:List((or:(urn%3Ali%3AadTargetingFacet%3Alocations:List(urn%3Ali%3Ageo%3A102221843))),(or:(urn%3Ali%3AadTargetingFacet%3Askills:List(urn%3Ali%3Askill%3A17))))))"
+        },
+        "countryCode": {
+          "in": "query",
+          "type": "string",
+          "description": "Two-letter lower-case country code."
+        },
+        "dailyBudget": {
+          "in": "query",
+          "type": "string",
+          "description": "Rest.li money record, e.g. (amount:300,currencyCode:USD); the suggested bid is based on it."
+        },
+        "objectiveType": {
+          "in": "query",
+          "type": "string",
+          "description": "Campaign objective, e.g. WEBSITE_VISIT, LEAD_GENERATION, BRAND_AWARENESS, VIDEO_VIEW, WEBSITE_CONVERSION, ENGAGEMENT, JOB_APPLICATION, TALENT_LEAD."
+        },
+        "optimizationTargetType": {
+          "in": "query",
+          "type": "string",
+          "description": "Optimization target, e.g. NONE, MAX_CLICK, MAX_CONVERSION, MAX_LEAD, MAX_VIDEO_VIEW, TARGET_COST_PER_CLICK, CAP_COST_AND_MAXIMIZE_CLICKS."
+        }
+      },
+      "notes": [
+        "Money values come back as {amount, currencyCode} with amount a decimal string."
+      ],
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads-reporting/ad-budget-pricing",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads-reporting/ad-budget-pricing"
+      }
+    },
+    {
+      "id": "linkedin-ads.restrictions.by_account",
+      "name": "List publisher restriction lists",
+      "summary": "Allowlist and blocklist files for LinkedIn Audience Network delivery, by ad account.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/adPublisherRestrictions",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Always entity.",
+          "example": "entity",
+          "enum": [
+            "entity"
+          ]
+        },
+        "entity": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Ad account URN, e.g. urn:li:sponsoredAccount:518121035.",
+          "example": "urn:li:sponsoredAccount:506106200"
+        }
+      },
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/advertising-targeting/manage-audience-restrictions",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/advertising-targeting/manage-audience-restrictions"
+      }
+    },
+    {
+      "id": "linkedin-ads.restrictions.get",
+      "name": "Get a publisher restriction list",
+      "summary": "One publisher list file: name, type, status and a signed download URL.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/adPublisherRestrictions/{restriction_id}",
+      "params": {
+        "restriction_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Publisher restriction file id.",
+          "example": "1603"
+        }
+      },
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/advertising-targeting/manage-audience-restrictions",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/advertising-targeting/manage-audience-restrictions"
+      }
+    },
+    {
+      "id": "linkedin-ads.restrictions.account_preferences",
+      "name": "Get account-level publisher restrictions",
+      "summary": "The include and exclude publisher lists applied to a whole ad account.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/adAccountTrustPreferences/{account_id}",
+      "params": {
+        "account_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Numeric ad account id (no URN prefix).",
+          "example": "518121035"
+        }
+      },
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/advertising-targeting/manage-audience-restrictions",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/advertising-targeting/manage-audience-restrictions"
+      }
+    },
+    {
+      "id": "linkedin-ads.conversions.by_account",
+      "name": "List conversion rules",
+      "summary": "Conversion rules of an ad account: type, method (Insight Tag or Conversions API), attribution windows, enabled flag.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/conversions",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Always account.",
+          "example": "account",
+          "enum": [
+            "account"
+          ]
+        },
+        "account": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Ad account URN, e.g. urn:li:sponsoredAccount:518121035.",
+          "example": "urn:li:sponsoredAccount:519072844"
+        },
+        "conversionOwnershipTypes": {
+          "in": "query",
+          "type": "string",
+          "description": "Rest.li list; List(OWNED,SHARED) also returns rules shared across the Business Manager (versions 202605+).",
+          "example": "List(OWNED,SHARED)"
+        }
+      },
+      "notes": [
+        "Active Conversions API rules have conversionMethod CONVERSIONS_API and enabled true."
+      ],
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads-reporting/conversions-api",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads-reporting/conversions-api"
+      }
+    },
+    {
+      "id": "linkedin-ads.conversions.get",
+      "name": "Get a conversion rule",
+      "summary": "One conversion rule of an ad account.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/conversions/{conversion_id}",
+      "params": {
+        "conversion_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Numeric conversion rule id.",
+          "example": "104012"
+        },
+        "account": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Ad account URN, e.g. urn:li:sponsoredAccount:518121035.",
+          "example": "urn:li:sponsoredAccount:519072844"
+        }
+      },
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads-reporting/conversion-tracking",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads-reporting/conversion-tracking"
+      }
+    },
+    {
+      "id": "linkedin-ads.conversions.batch_get",
+      "name": "Get several conversion rules",
+      "summary": "Several conversion rules of one ad account by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/conversions",
+      "params": {
+        "account": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Ad account URN, e.g. urn:li:sponsoredAccount:518121035.",
+          "example": "urn:li:sponsoredAccount:519072844"
+        },
+        "ids": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Rest.li list of numeric ids, e.g. List(104012,104004).",
+          "example": "List(104012,104004)"
+        }
+      },
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads-reporting/conversion-tracking",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads-reporting/conversion-tracking"
+      }
+    },
+    {
+      "id": "linkedin-ads.conversions.campaign_links",
+      "name": "List campaign-conversion links",
+      "summary": "Which conversion rules are associated with given campaigns.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/campaignConversions",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Always campaigns.",
+          "example": "campaigns",
+          "enum": [
+            "campaigns"
+          ]
+        },
+        "campaigns": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Rest.li list of encoded campaign URNs, e.g. List(urn%3Ali%3AsponsoredCampaign%3A345396555).",
+          "example": "List(urn%3Ali%3AsponsoredCampaign%3A345396555)"
+        }
+      },
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads-reporting/conversion-tracking",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads-reporting/conversion-tracking"
+      }
+    },
+    {
+      "id": "linkedin-ads.conversions.campaign_link.get",
+      "name": "Get one campaign-conversion link",
+      "summary": "The association between one campaign and one conversion rule.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/campaignConversions/(campaign:{campaign},conversion:{conversion})",
+      "params": {
+        "campaign": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Campaign URN.",
+          "example": "urn:li:sponsoredCampaign:337643194"
+        },
+        "conversion": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Conversion URN, urn:lla:llaPartnerConversion:{id}.",
+          "example": "urn:lla:llaPartnerConversion:70203"
+        }
+      },
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads-reporting/conversion-tracking",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads-reporting/conversion-tracking"
+      }
+    },
+    {
+      "id": "linkedin-ads.insight_tags.by_account",
+      "name": "Get an account's Insight Tag",
+      "summary": "The Insight Tag of an ad account (one per account), with its JavaScript snippet.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/insightTags",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Always account.",
+          "example": "account",
+          "enum": [
+            "account"
+          ]
+        },
+        "account": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Ad account URN, e.g. urn:li:sponsoredAccount:518121035.",
+          "example": "urn:li:sponsoredAccount:123456"
+        }
+      },
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads-reporting/conversion-tracking",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads-reporting/conversion-tracking"
+      }
+    },
+    {
+      "id": "linkedin-ads.insight_tags.get",
+      "name": "Get an Insight Tag",
+      "summary": "One Insight Tag by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/insightTags/{insight_tag_id}",
+      "params": {
+        "insight_tag_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Insight Tag id.",
+          "example": "123456"
+        }
+      },
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads-reporting/conversion-tracking",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads-reporting/conversion-tracking"
+      }
+    },
+    {
+      "id": "linkedin-ads.insight_tags.permissions",
+      "name": "Get Insight Tag access for an account",
+      "summary": "The access role an ad account holds on Insight Tags.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/insightTagsPermission",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Always account.",
+          "example": "account",
+          "enum": [
+            "account"
+          ]
+        },
+        "account": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Ad account URN, e.g. urn:li:sponsoredAccount:518121035.",
+          "example": "urn:li:sponsoredAccount:123456"
+        }
+      },
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads-reporting/conversion-tracking",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads-reporting/conversion-tracking"
+      }
+    },
+    {
+      "id": "linkedin-ads.insight_tags.domains",
+      "name": "List Insight Tag domains",
+      "summary": "Domains where an account's Insight Tag fires, newest first.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/insightTagDomains",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Always account.",
+          "example": "account",
+          "enum": [
+            "account"
+          ]
+        },
+        "account": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Ad account URN, e.g. urn:li:sponsoredAccount:518121035.",
+          "example": "urn:li:sponsoredAccount:123456"
+        },
+        "domainName": {
+          "in": "query",
+          "type": "string",
+          "description": "Only this domain, e.g. www.example.com."
+        }
+      },
+      "notes": [
+        "Returns at most 100 records when no count is given."
+      ],
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads-reporting/conversion-tracking",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads-reporting/conversion-tracking"
+      }
+    },
+    {
+      "id": "linkedin-ads.insight_tags.domain.get",
+      "name": "Get one Insight Tag domain",
+      "summary": "One domain record of an account's Insight Tag.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/insightTagDomains/(account:{account},domainName:{domain_name})",
+      "params": {
+        "account": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Ad account URN.",
+          "example": "urn:li:sponsoredAccount:123456"
+        },
+        "domain_name": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Domain, e.g. www.example.com.",
+          "example": "www.example.com"
+        }
+      },
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads-reporting/conversion-tracking",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads-reporting/conversion-tracking"
+      }
+    },
+    {
+      "id": "linkedin-ads.leads.forms.by_owner",
+      "name": "List lead forms",
+      "summary": "Lead gen forms owned by an ad account or company page.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/leadForms",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Always owner.",
+          "example": "owner",
+          "enum": [
+            "owner"
+          ]
+        },
+        "owner": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Rest.li union with an encoded URN: (sponsoredAccount:urn%3Ali%3AsponsoredAccount%3A{id}) or (organization:urn%3Ali%3Aorganization%3A{id}).",
+          "example": "(sponsoredAccount:urn%3Ali%3AsponsoredAccount%3A522529623)"
+        },
+        "start": {
+          "in": "query",
+          "type": "integer",
+          "description": "Index of the first result; default 0."
+        },
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page size."
+        }
+      },
+      "notes": [
+        "Lead forms need r_ads; lead form responses need r_marketing_leadgen_automation and an ad account role plus a role on the company page."
+      ],
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/lead-sync/leadsync",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/lead-sync/leadsync"
+      }
+    },
+    {
+      "id": "linkedin-ads.leads.forms.get",
+      "name": "Get a lead form",
+      "summary": "One lead gen form with its questions.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/leadForms/{form_id}",
+      "params": {
+        "form_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Lead form id.",
+          "example": "6755260984438374400"
+        }
+      },
+      "notes": [
+        "Lead forms need r_ads; lead form responses need r_marketing_leadgen_automation and an ad account role plus a role on the company page."
+      ],
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/lead-sync/leadsync",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/lead-sync/leadsync"
+      }
+    },
+    {
+      "id": "linkedin-ads.leads.forms.batch_get",
+      "name": "Get several lead forms",
+      "summary": "Several lead gen forms by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/leadForms",
+      "params": {
+        "ids": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Rest.li list of form ids, e.g. List(6083,4073).",
+          "example": "List(6083,4073)"
+        }
+      },
+      "notes": [
+        "Lead forms need r_ads; lead form responses need r_marketing_leadgen_automation and an ad account role plus a role on the company page."
+      ],
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/lead-sync/leadsync",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/lead-sync/leadsync"
+      }
+    },
+    {
+      "id": "linkedin-ads.leads.responses.by_owner",
+      "name": "List lead form responses",
+      "summary": "Leads submitted through an owner's lead gen forms, with answers, form and associated creative.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/leadFormResponses",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Always owner.",
+          "example": "owner",
+          "enum": [
+            "owner"
+          ]
+        },
+        "owner": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Rest.li union with an encoded URN: (sponsoredAccount:urn%3Ali%3AsponsoredAccount%3A{id}) or (organization:urn%3Ali%3Aorganization%3A{id}).",
+          "example": "(sponsoredAccount:urn%3Ali%3AsponsoredAccount%3A522529623)"
+        },
+        "leadType": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Rest.li record (leadType:SPONSORED); SPONSORED (ads), COMPANY, EVENT or ORGANIZATION_PRODUCT.",
+          "example": "(leadType:SPONSORED)"
+        },
+        "versionedLeadGenFormUrn": {
+          "in": "query",
+          "type": "string",
+          "description": "Only this form version: urn:li:versionedLeadGenForm:(urn:li:leadGenForm:{id},{version})."
+        },
+        "associatedEntity": {
+          "in": "query",
+          "type": "string",
+          "description": "Only leads tied to this entity URN, e.g. a sponsoredCreative or organization."
+        },
+        "submittedAtTimeRange": {
+          "in": "query",
+          "type": "string",
+          "description": "Rest.li time range in epoch milliseconds, e.g. (start:1798761600000,end:1801440000000)."
+        },
+        "limitedToTestLeads": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true: only test leads; default false (all)."
+        },
+        "start": {
+          "in": "query",
+          "type": "integer",
+          "description": "Index of the first result; default 0."
+        },
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page size."
+        }
+      },
+      "notes": [
+        "Lead forms need r_ads; lead form responses need r_marketing_leadgen_automation and an ad account role plus a role on the company page.",
+        "Responses hold the personal data members submitted; store and use them under LinkedIn's lead terms."
+      ],
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/lead-sync/leadsync",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/lead-sync/leadsync"
+      }
+    },
+    {
+      "id": "linkedin-ads.leads.responses.get",
+      "name": "Get a lead form response",
+      "summary": "One submitted lead by its id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/leadFormResponses/{lead_id}",
+      "params": {
+        "lead_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Lead response id.",
+          "example": "aaaabbbb-0000-cccc-1111-dddd2222eeee-5"
+        }
+      },
+      "notes": [
+        "Lead forms need r_ads; lead form responses need r_marketing_leadgen_automation and an ad account role plus a role on the company page."
+      ],
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/lead-sync/leadsync",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/lead-sync/leadsync"
+      }
+    },
+    {
+      "id": "linkedin-ads.leads.responses.batch_get",
+      "name": "Get several lead form responses",
+      "summary": "Up to 1,000 submitted leads by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/leadFormResponses",
+      "params": {
+        "ids": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Rest.li list of quoted lead ids, e.g. List(\"aaaabbbb-0000-cccc-1111-dddd2222eeee-5\").",
+          "example": "List(\"aaaabbbb-0000-cccc-1111-dddd2222eeee-5\")"
+        },
+        "owner": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Rest.li owner union, as in the owner finder.",
+          "example": "(sponsoredAccount:urn%3Ali%3AsponsoredAccount%3A522529623)"
+        },
+        "leadType": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Rest.li record (leadType:SPONSORED); SPONSORED (ads), COMPANY, EVENT or ORGANIZATION_PRODUCT.",
+          "example": "(leadType:SPONSORED)"
+        }
+      },
+      "notes": [
+        "Lead forms need r_ads; lead form responses need r_marketing_leadgen_automation and an ad account role plus a role on the company page."
+      ],
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/lead-sync/leadsync",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/lead-sync/leadsync"
+      }
+    },
+    {
+      "id": "linkedin-ads.leads.notifications.list",
+      "name": "List lead notification subscriptions",
+      "summary": "The webhook subscriptions that push new leads for an owner.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/leadNotifications",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Always criteria.",
+          "example": "criteria",
+          "enum": [
+            "criteria"
+          ]
+        },
+        "owner": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Rest.li record (value:(sponsoredAccount:urn%3Ali%3AsponsoredAccount%3A{id})) or (value:(organization:urn%3Ali%3Aorganization%3A{id})).",
+          "example": "(value:(sponsoredAccount:urn%3Ali%3AsponsoredAccount%3A511849581))"
+        },
+        "leadType": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Rest.li record (leadType:SPONSORED); SPONSORED (ads), COMPANY, EVENT or ORGANIZATION_PRODUCT.",
+          "example": "(leadType:SPONSORED)"
+        }
+      },
+      "notes": [
+        "Lead forms need r_ads; lead form responses need r_marketing_leadgen_automation and an ad account role plus a role on the company page."
+      ],
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/lead-sync/leadsync",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/lead-sync/leadsync"
+      }
+    },
+    {
+      "id": "linkedin-ads.leads.notifications.get",
+      "name": "Get a lead notification subscription",
+      "summary": "One lead webhook subscription by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/leadNotifications/{subscription_id}",
+      "params": {
+        "subscription_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Subscription id.",
+          "example": "107708"
+        }
+      },
+      "notes": [
+        "Lead forms need r_ads; lead form responses need r_marketing_leadgen_automation and an ad account role plus a role on the company page."
+      ],
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/lead-sync/leadsync",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/lead-sync/leadsync"
+      }
+    },
+    {
+      "id": "linkedin-ads.audiences.dmp_segments.by_account",
+      "name": "List DMP segments",
+      "summary": "Matched-audience (DMP) segments of an ad account: type, source, status, destinations and match counts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/dmpSegments",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Always account.",
+          "example": "account",
+          "enum": [
+            "account"
+          ]
+        },
+        "account": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Ad account URN, e.g. urn:li:sponsoredAccount:518121035.",
+          "example": "urn:li:sponsoredAccount:516848833"
+        },
+        "sourcePlatform": {
+          "in": "query",
+          "type": "string",
+          "description": "Only segments from this source platform, e.g. PARTNER_API or LIST_UPLOAD."
+        },
+        "sourceSegmentId": {
+          "in": "query",
+          "type": "string",
+          "description": "Only the segment with this source-side id."
+        }
+      },
+      "notes": [
+        "Needs rw_dmp_segments, a Matched Audiences (Audiences program) permission granted separately from the Advertising API."
+      ],
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/matched-audiences/create-and-manage-segments",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/matched-audiences/create-and-manage-segments"
+      }
+    },
+    {
+      "id": "linkedin-ads.audiences.dmp_segments.get",
+      "name": "Get a DMP segment",
+      "summary": "One DMP segment.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/dmpSegments/{segment_id}",
+      "params": {
+        "segment_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "DMP segment id.",
+          "example": "11204"
+        }
+      },
+      "notes": [
+        "Needs rw_dmp_segments, a Matched Audiences (Audiences program) permission granted separately from the Advertising API."
+      ],
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/matched-audiences/create-and-manage-segments",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/matched-audiences/create-and-manage-segments"
+      }
+    },
+    {
+      "id": "linkedin-ads.audiences.dmp_segments.batch_get",
+      "name": "Get several DMP segments",
+      "summary": "Several DMP segments by id; invalid ids are skipped.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/dmpSegments",
+      "params": {
+        "ids": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Rest.li list of ids, e.g. List(10804,10814).",
+          "example": "List(10804,10814)"
+        }
+      },
+      "notes": [
+        "Needs rw_dmp_segments, a Matched Audiences (Audiences program) permission granted separately from the Advertising API."
+      ],
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/matched-audiences/create-and-manage-segments",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/matched-audiences/create-and-manage-segments"
+      }
+    },
+    {
+      "id": "linkedin-ads.audiences.dmp_segments.destinations",
+      "name": "List a DMP segment's destinations",
+      "summary": "Where a segment is delivered, with input and match counts for the past seven days.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/dmpSegments/{segment_id}/destinations",
+      "params": {
+        "segment_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "DMP segment id.",
+          "example": "11134"
+        }
+      },
+      "notes": [
+        "Needs rw_dmp_segments, a Matched Audiences (Audiences program) permission granted separately from the Advertising API."
+      ],
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/matched-audiences/create-and-manage-segment-destinations",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/matched-audiences/create-and-manage-segment-destinations"
+      }
+    },
+    {
+      "id": "linkedin-ads.audiences.dmp_segments.destination",
+      "name": "Get one DMP segment destination",
+      "summary": "One destination of a segment, e.g. LINKEDIN, with its match counts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/dmpSegments/{segment_id}/destinations/{destination}",
+      "params": {
+        "segment_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "DMP segment id.",
+          "example": "11134"
+        },
+        "destination": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Destination name.",
+          "example": "LINKEDIN"
+        }
+      },
+      "notes": [
+        "Needs rw_dmp_segments, a Matched Audiences (Audiences program) permission granted separately from the Advertising API."
+      ],
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/matched-audiences/create-and-manage-segment-destinations",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/matched-audiences/create-and-manage-segment-destinations"
+      }
+    },
+    {
+      "id": "linkedin-ads.audiences.predictive.list",
+      "name": "List predictive audiences",
+      "summary": "Predictive (business-objective-based) audiences built from a DMP segment.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/dmpSegments/{segment_id}/businessObjectiveBasedAudiences",
+      "params": {
+        "segment_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Parent DMP segment id.",
+          "example": "12345"
+        },
+        "start": {
+          "in": "query",
+          "type": "integer",
+          "description": "Index of the first result; default 0."
+        },
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page size."
+        }
+      },
+      "notes": [
+        "Needs rw_dmp_segments, a Matched Audiences (Audiences program) permission granted separately from the Advertising API."
+      ],
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/matched-audiences/predictive-audiences",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/matched-audiences/predictive-audiences"
+      }
+    },
+    {
+      "id": "linkedin-ads.audiences.predictive.get",
+      "name": "Get a predictive audience",
+      "summary": "One predictive audience under a DMP segment.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/dmpSegments/{segment_id}/businessObjectiveBasedAudiences/{audience_id}",
+      "params": {
+        "segment_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Parent DMP segment id.",
+          "example": "12345"
+        },
+        "audience_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Predictive audience id.",
+          "example": "67890"
+        }
+      },
+      "notes": [
+        "Needs rw_dmp_segments, a Matched Audiences (Audiences program) permission granted separately from the Advertising API."
+      ],
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/matched-audiences/predictive-audiences",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/matched-audiences/predictive-audiences"
+      }
+    },
+    {
+      "id": "linkedin-ads.audiences.engagement_rules.list",
+      "name": "List a segment's engagement rules",
+      "summary": "Engagement retargeting rules (e.g. watched a video ad) under one DMP segment.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/dmpSegments/{segment_id}/engagementRules",
+      "params": {
+        "segment_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "DMP segment id.",
+          "example": "10000"
+        }
+      },
+      "notes": [
+        "Needs rw_dmp_segments, a Matched Audiences (Audiences program) permission granted separately from the Advertising API."
+      ],
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/advertising-targeting/engagement-retargeting",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/advertising-targeting/engagement-retargeting"
+      }
+    },
+    {
+      "id": "linkedin-ads.audiences.engagement_rules.get",
+      "name": "Get an engagement rule",
+      "summary": "One engagement retargeting rule.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/dmpSegments/{segment_id}/engagementRules/{rule_id}",
+      "params": {
+        "segment_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "DMP segment id.",
+          "example": "10000"
+        },
+        "rule_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Engagement rule id.",
+          "example": "10001"
+        }
+      },
+      "notes": [
+        "Needs rw_dmp_segments, a Matched Audiences (Audiences program) permission granted separately from the Advertising API."
+      ],
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/advertising-targeting/engagement-retargeting",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/advertising-targeting/engagement-retargeting"
+      }
+    },
+    {
+      "id": "linkedin-ads.audiences.engagement_sources.list",
+      "name": "List engagement source types",
+      "summary": "Sources usable for engagement retargeting (e.g. VIDEO_ADS) with status and look-back limits.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/dmpEngagementSourceTypes",
+      "params": {},
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/advertising-targeting/engagement-retargeting",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/advertising-targeting/engagement-retargeting"
+      }
+    },
+    {
+      "id": "linkedin-ads.audiences.engagement_sources.get",
+      "name": "Get an engagement source type",
+      "summary": "One engagement source type.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/dmpEngagementSourceTypes/{source_type}",
+      "params": {
+        "source_type": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Source type.",
+          "example": "VIDEO_ADS"
+        }
+      },
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/advertising-targeting/engagement-retargeting",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/advertising-targeting/engagement-retargeting"
+      }
+    },
+    {
+      "id": "linkedin-ads.audiences.engagement_triggers.list",
+      "name": "List engagement triggers of a source",
+      "summary": "Triggers (e.g. FIRST_QUARTILE of a video) available under one source type.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/dmpEngagementSourceTypes/{source_type}/dmpEngagementTriggers",
+      "params": {
+        "source_type": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Source type.",
+          "example": "VIDEO_ADS"
+        }
+      },
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/advertising-targeting/engagement-retargeting",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/advertising-targeting/engagement-retargeting"
+      }
+    },
+    {
+      "id": "linkedin-ads.audiences.engagement_triggers.get",
+      "name": "Get an engagement trigger",
+      "summary": "One engagement trigger of a source type.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/dmpEngagementSourceTypes/{source_type}/dmpEngagementTriggers/{trigger}",
+      "params": {
+        "source_type": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Source type.",
+          "example": "VIDEO_ADS"
+        },
+        "trigger": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Trigger.",
+          "example": "FIRST_QUARTILE"
+        }
+      },
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/advertising-targeting/engagement-retargeting",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/advertising-targeting/engagement-retargeting"
+      }
+    },
+    {
+      "id": "linkedin-ads.audiences.ad_segments.by_account",
+      "name": "List ad segments",
+      "summary": "Targetable audience segments of ad accounts with approximate member counts and status.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/adSegments",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Always accounts.",
+          "example": "accounts",
+          "enum": [
+            "accounts"
+          ]
+        },
+        "accounts": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Rest.li list of encoded account URNs, e.g. List(urn%3Ali%3AsponsoredAccount%3A509090297).",
+          "example": "List(urn%3Ali%3AsponsoredAccount%3A509090297)"
+        },
+        "types": {
+          "in": "query",
+          "type": "string",
+          "description": "Rest.li record (value:List(BULK)); types BULK, RETARGETING, MARKET_AUTOMATION, BUSINESS_OBJECTIVE_BASED_AUDIENCE."
+        },
+        "statuses": {
+          "in": "query",
+          "type": "string",
+          "description": "Rest.li record (value:List(READY)); statuses BUILDING, CREATION_PENDING, UPDATING, READY, FAILED, ARCHIVED, EXPIRED."
+        },
+        "start": {
+          "in": "query",
+          "type": "integer",
+          "description": "Index of the first result; default 0."
+        },
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page size."
+        }
+      },
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/matched-audiences/adsegments",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/matched-audiences/adsegments"
+      }
+    },
+    {
+      "id": "linkedin-ads.audiences.ad_segments.get",
+      "name": "Get an ad segment",
+      "summary": "One ad segment.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/adSegments/{segment_id}",
+      "params": {
+        "segment_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Ad segment id.",
+          "example": "12345"
+        }
+      },
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/matched-audiences/adsegments",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/matched-audiences/adsegments"
+      }
+    },
+    {
+      "id": "linkedin-ads.lift_tests.search",
+      "name": "Find brand lift tests",
+      "summary": "Brand lift tests of an ad account or campaign group, optionally by execution state.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/adLiftTests",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Always criteria.",
+          "example": "criteria",
+          "enum": [
+            "criteria"
+          ]
+        },
+        "account": {
+          "in": "query",
+          "type": "string",
+          "description": "Ad account URN, e.g. urn:li:sponsoredAccount:518121035.",
+          "example": "urn:li:sponsoredAccount:518121035"
+        },
+        "adLiftTestEntity": {
+          "in": "query",
+          "type": "string",
+          "description": "Rest.li union (account:urn%3Ali%3AsponsoredAccount%3A{id}) or (campaignGroup:urn%3Ali%3AsponsoredCampaignGroup%3A{id})."
+        },
+        "executionState": {
+          "in": "query",
+          "type": "string",
+          "description": "Only tests in this execution state, e.g. CREATED."
+        }
+      },
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/experimentation/brand-lift-testing/ad-lift-tests",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/experimentation/brand-lift-testing/ad-lift-tests"
+      }
+    },
+    {
+      "id": "linkedin-ads.lift_tests.get",
+      "name": "Get a brand lift test",
+      "summary": "One brand lift test: entity, schedule, key metrics, state.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/adLiftTests/{lift_test_id}",
+      "params": {
+        "lift_test_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Lift test id.",
+          "example": "1234"
+        }
+      },
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/experimentation/brand-lift-testing/ad-lift-tests",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/experimentation/brand-lift-testing/ad-lift-tests"
+      }
+    },
+    {
+      "id": "linkedin-ads.lift_tests.surveys",
+      "name": "List a lift test's survey questions",
+      "summary": "The survey questions of one brand lift test.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/adLiftTests/{lift_test_id}/adLiftTestSurveys",
+      "params": {
+        "lift_test_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Lift test id.",
+          "example": "1234"
+        }
+      },
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/experimentation/brand-lift-testing/ad-lift-test-surveys",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/experimentation/brand-lift-testing/ad-lift-test-surveys"
+      }
+    },
+    {
+      "id": "linkedin-ads.lift_tests.results",
+      "name": "Get brand lift results",
+      "summary": "Lift per key metric with confidence intervals for given lift tests.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/adLiftTestResults",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Always adLiftTests.",
+          "example": "adLiftTests",
+          "enum": [
+            "adLiftTests"
+          ]
+        },
+        "adLiftTests": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Rest.li list of encoded lift test URNs, e.g. List(urn%3Ali%3AadLiftTest%3A1234).",
+          "example": "List(urn%3Ali%3AadLiftTest%3A1234)"
+        }
+      },
+      "notes": [
+        "Tests the member cannot access are left out of the answer."
+      ],
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/experimentation/brand-lift-testing/ad-lift-test-results",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/experimentation/brand-lift-testing/ad-lift-test-results"
+      }
+    },
+    {
+      "id": "linkedin-ads.lift_tests.budget_requirements",
+      "name": "Get brand lift budget requirements",
+      "summary": "The budget an account has for a lift test window and the budget needed for 1 to 6 key metrics.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/rest/adLiftTests",
+      "params": {
+        "action": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Always requiredLiftTestBudgetForKeyMetrics.",
+          "example": "requiredLiftTestBudgetForKeyMetrics",
+          "enum": [
+            "requiredLiftTestBudgetForKeyMetrics"
+          ]
+        },
+        "account": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Ad account URN.",
+          "example": "urn:li:sponsoredAccount:518121035"
+        },
+        "schedule": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "{start, end} in UTC epoch milliseconds; start at 00:00 UTC, at most 90 days long.",
+          "example": {
+            "start": 1798761600000,
+            "end": 1800576000000
+          }
+        }
+      },
+      "notes": [
+        "A read over POST (a Rest.li action): it computes requirements and creates nothing."
+      ],
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/experimentation/brand-lift-testing/ad-lift-tests",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/experimentation/brand-lift-testing/ad-lift-tests"
+      }
+    },
+    {
+      "id": "linkedin-ads.experiments.search",
+      "name": "Find A/B tests",
+      "summary": "A/B experiments filtered by account, campaign, campaign group, key metric or state.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/adExperiments",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Always search.",
+          "example": "search",
+          "enum": [
+            "search"
+          ]
+        },
+        "search": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Rest.li search record, e.g. (accountCriteria:(values:List(urn%3Ali%3AsponsoredAccount%3A1234567))). Criteria: accountCriteria, campaignCriteria, campaignGroupCriteria, idCriteria, keyMetricCriteria (CPC, CPM, CPV, CPMS), executionStateCriteria (PENDING, RUNNING, ON_HOLD, STOPPED, ENDED), userIntendedStateCriteria (ACTIVE, CANCELED, DRAFT, PAUSED).",
+          "example": "(accountCriteria:(values:List(urn%3Ali%3AsponsoredAccount%3A1234567)))"
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Rest.li list of (field:NAME,order:DESCENDING); fields ID, NAME, SCHEDULED_START_AT, SCHEDULED_END_AT, ENDED_AT, USER_INTENDED_STATE, EXECUTION_STATE, CREATED."
+        }
+      },
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/experimentation/ab-testing/ab-testing",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/experimentation/ab-testing/ab-testing"
+      }
+    },
+    {
+      "id": "linkedin-ads.experiments.get",
+      "name": "Get an A/B test",
+      "summary": "One A/B experiment with its cells and schedule.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/adExperiments/{experiment_id}",
+      "params": {
+        "experiment_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Experiment id.",
+          "example": "12685"
+        }
+      },
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/experimentation/ab-testing/ab-testing",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/experimentation/ab-testing/ab-testing"
+      }
+    },
+    {
+      "id": "linkedin-ads.experiments.batch_get",
+      "name": "Get several A/B tests",
+      "summary": "Several A/B experiments by id, all from one account.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/adExperiments",
+      "params": {
+        "ids": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Rest.li list of ids, e.g. List(12685,11111).",
+          "example": "List(12685,11111)"
+        }
+      },
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/experimentation/ab-testing/ab-testing",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/experimentation/ab-testing/ab-testing"
+      }
+    },
+    {
+      "id": "linkedin-ads.experiments.results.get",
+      "name": "Get A/B test results",
+      "summary": "Winner and per-cell results of one A/B experiment.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/adExperimentResults/{experiment_id}",
+      "params": {
+        "experiment_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Experiment id.",
+          "example": "123"
+        }
+      },
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/experimentation/ab-testing/ab-testing",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/experimentation/ab-testing/ab-testing"
+      }
+    },
+    {
+      "id": "linkedin-ads.experiments.results.search",
+      "name": "Get results of several A/B tests",
+      "summary": "Results of A/B experiments by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/adExperimentResults",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Always searchByCriteria.",
+          "example": "searchByCriteria",
+          "enum": [
+            "searchByCriteria"
+          ]
+        },
+        "criteria": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Rest.li record (experimentIds:List(123,234)).",
+          "example": "(experimentIds:List(123,234))"
+        }
+      },
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/experimentation/ab-testing/ab-testing",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/experimentation/ab-testing/ab-testing"
+      }
+    },
+    {
+      "id": "linkedin-ads.insights.audience",
+      "name": "Get audience insights",
+      "summary": "Who a targeted audience is: its members segmented by job function, seniority, title, skill, industry, company size, employer or location.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/rest/targetingAudienceInsights",
+      "params": {
+        "action": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Always audienceInsights.",
+          "example": "audienceInsights",
+          "enum": [
+            "audienceInsights"
+          ]
+        },
+        "request": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "{requestMetaData: {sponsoredAccount: URN}, targetingCriteria: {include: {and: [{or: {facetUrn: [valueUrn]}}]}, exclude: ...}, groupBy: facet URN (jobFunctions, seniorities, titles, skills, industries, staffCountRanges, employers, bingCountry...), maxReturnCount}.",
+          "example": {
+            "requestMetaData": {
+              "sponsoredAccount": "urn:li:sponsoredAccount:123"
+            },
+            "targetingCriteria": {
+              "include": {
+                "and": [
+                  {
+                    "or": {
+                      "urn:li:adTargetingFacet:locations": [
+                        "urn:li:geo:105080838"
+                      ]
+                    }
+                  },
+                  {
+                    "or": {
+                      "urn:li:adTargetingFacet:skills": [
+                        "urn:li:skill:236"
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            "groupBy": "urn:li:adTargetingFacet:jobFunctions",
+            "maxReturnCount": 5
+          }
+        }
+      },
+      "notes": [
+        "Private API: the app must be approved for Audience Insights. A read over POST (a Rest.li action).",
+        "Criteria need a location and one more non-age/gender/language attribute; the audience must be 300 to 100M members, and segments under 30 are dropped."
+      ],
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/advertising-targeting/audience-insights-api",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/advertising-targeting/audience-insights-api"
+      }
+    },
+    {
+      "id": "linkedin-ads.insights.media_plan_forecast",
+      "name": "Forecast reach, impressions or leads for a budget",
+      "summary": "A media-planning curve: reach, impressions and frequency, or leads against budget for an audience and objective.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/rest/mediaPlanning",
+      "params": {
+        "action": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "forecastReaches (reach curve), forecastImpressions (impressions and frequency) or forecastLeads.",
+          "example": "forecastReaches",
+          "enum": [
+            "forecastReaches",
+            "forecastImpressions",
+            "forecastLeads"
+          ]
+        },
+        "request": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "{sponsoredAccountUrn, targetingCriteria, targetBudgetMicros, objectiveType (BRAND_AWARENESS, VIDEO_VIEW, LEAD_GENERATION), optimizationType (MAX_REACH, MAX_IMPRESSION, MAX_VIDEO_VIEW, MAX_LEAD), startDateOn and endDateOn {day, month, year}}.",
+          "example": {
+            "sponsoredAccountUrn": "urn:li:sponsoredAccount:123",
+            "targetingCriteria": {
+              "include": {
+                "and": [
+                  {
+                    "or": {
+                      "urn:li:adTargetingFacet:locations": [
+                        "urn:li:geo:105080838"
+                      ]
+                    }
+                  },
+                  {
+                    "or": {
+                      "urn:li:adTargetingFacet:skills": [
+                        "urn:li:skill:236"
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            "targetBudgetMicros": 300000000,
+            "objectiveType": "BRAND_AWARENESS"
+          }
+        }
+      },
+      "notes": [
+        "Private API: the app must be approved for Media Planning. A read over POST (a Rest.li action); estimates only.",
+        "Budgets are in micros of USD (USD only), minimum 100 USD; dates default to today through 90 days ahead."
+      ],
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/media-planning/media-planning-api",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/media-planning/media-planning-api"
+      }
+    },
+    {
+      "id": "linkedin-ads.media_plans.by_account",
+      "name": "List saved media plans",
+      "summary": "Media plans saved for an ad account.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/mediaPlans",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Always getAllMediaPlans.",
+          "example": "getAllMediaPlans",
+          "enum": [
+            "getAllMediaPlans"
+          ]
+        },
+        "accountUrn": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Ad account URN, e.g. urn:li:sponsoredAccount:518121035.",
+          "example": "urn:li:sponsoredAccount:1234567"
+        }
+      },
+      "notes": [
+        "Private API: needs the rw_media_plans permission of the Media Planning program."
+      ],
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/media-planning/media-plan",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/media-planning/media-plan"
+      }
+    },
+    {
+      "id": "linkedin-ads.media_plans.get",
+      "name": "Get a saved media plan",
+      "summary": "One saved media plan with its forecast curve.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/mediaPlans/{media_plan_urn}",
+      "params": {
+        "media_plan_urn": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Media plan URN (encoded for you).",
+          "example": "urn:li:mediaPlan:4f1dc5d9-3ed2-41d6-8c7c-2aa4c46756a6"
+        },
+        "accountUrn": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Ad account URN, e.g. urn:li:sponsoredAccount:518121035.",
+          "example": "urn:li:sponsoredAccount:1234567"
+        }
+      },
+      "notes": [
+        "Private API: needs the rw_media_plans permission of the Media Planning program."
+      ],
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/media-planning/media-plan",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/media-planning/media-plan"
+      }
+    },
+    {
+      "id": "linkedin-ads.company_intelligence.by_account",
+      "name": "Get engaged companies",
+      "summary": "Companies that engaged with an account's ads and page: engagement score, paid impressions and clicks, leads, conversions, organic engagement.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/accountIntelligence",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Always account.",
+          "example": "account",
+          "enum": [
+            "account"
+          ]
+        },
+        "account": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Ad account URN, e.g. urn:li:sponsoredAccount:518121035.",
+          "example": "urn:li:sponsoredAccount:123456789"
+        },
+        "filterCriteria": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Rest.li record, e.g. (lookbackWindow:LAST_90_DAYS); also adSegments:List(...), campaign, campaignGroup, objectiveType, seniority, jobFunction. Windows LAST_7_DAYS to LAST_365_DAYS; default 90 days.",
+          "example": "(lookbackWindow:LAST_90_DAYS)"
+        },
+        "skipCompanyDecoration": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Skip companyName; default false."
+        },
+        "start": {
+          "in": "query",
+          "type": "integer",
+          "description": "Index of the first result; default 0."
+        },
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page size; max 1,000 (500 or less recommended)."
+        }
+      },
+      "notes": [
+        "Private API, closed to new applications; needs r_ads_reporting and a VIEWER role or above. Sorted by paidImpressions, descending; metrics under privacy thresholds read 0.",
+        "Newer fields depend on the version: conversions 202603+, paidVideoViews 202605+, LAST_365_DAYS 202606+, campaignGroup/objectiveType/seniority 202609+, jobFunction 202610+."
+      ],
+      "docs_url": "https://learn.microsoft.com/en-us/linkedin/marketing/account-intel/account-intel-api",
+      "verified": {
+        "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/account-intel/account-intel-api"
+      }
+    }
+  ]
+}

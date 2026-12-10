@@ -1,0 +1,930 @@
+{
+  "vendor": "rtb-house",
+  "name": "RTB House",
+  "category": "advertising",
+  "summary": "Your RTB House retargeting campaigns: advertisers, campaigns, creatives, conversions, billing and performance stats.",
+  "docs_url": "https://panel.rtbhouse.com/api/docs",
+  "base_url": "https://api.panel.rtbhouse.com/v5",
+  "auth": {
+    "credentials": {
+      "username": {
+        "env": [
+          "RTB_HOUSE_USERNAME"
+        ],
+        "description": "Login of an RTB House panel user with API access (panel.rtbhouse.com)."
+      },
+      "password": {
+        "env": [
+          "RTB_HOUSE_PASSWORD"
+        ],
+        "description": "That user's password. Sent with HTTP Basic auth."
+      }
+    },
+    "basic": {
+      "username": "{username}",
+      "password": "{password}"
+    }
+  },
+  "notes": [
+    "Own-account API: reads the advertisers your panel user can see.",
+    "The API also takes a Bearer token; this entry uses HTTP Basic with the panel login.",
+    "Responses wrap the payload as {status: 'ok', data: ...}.",
+    "Advertisers and sub-campaigns are addressed by hash, not numeric id."
+  ],
+  "sources": [
+    "https://panel.rtbhouse.com/api/docs",
+    "https://panel.rtbhouse.com/api/docs/openapi.yaml"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "rtb-house.service.health",
+      "name": "Check API status",
+      "summary": "Returns SUCCESS when the API is up; needs no credentials.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/healthcheck",
+      "docs_url": "https://panel.rtbhouse.com/api/docs",
+      "verified": {
+        "docs": "https://panel.rtbhouse.com/api/docs"
+      }
+    },
+    {
+      "id": "rtb-house.user.info",
+      "name": "Get the signed-in user",
+      "summary": "Login, hash id, client/demo flags and permissions of the API user.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/user/info",
+      "job": "account.validate",
+      "docs_url": "https://panel.rtbhouse.com/api/docs",
+      "verified": {
+        "docs": "https://panel.rtbhouse.com/api/docs"
+      }
+    },
+    {
+      "id": "rtb-house.advertisers.list",
+      "name": "List advertisers",
+      "summary": "Advertisers the user can see, with hash, status, currency and features.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/advertisers",
+      "params": {
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Top-level fields to return, joined with ',': hash, name, status, currency, url, createdAt, features, properties.",
+          "example": "hash,name,status"
+        },
+        "isArchived": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only archived (true) or only not archived (false) advertisers."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Most advertisers to return (1 or more)."
+        }
+      },
+      "job": "ads.accounts.list",
+      "docs_url": "https://panel.rtbhouse.com/api/docs",
+      "verified": {
+        "docs": "https://panel.rtbhouse.com/api/docs"
+      }
+    },
+    {
+      "id": "rtb-house.advertisers.get",
+      "name": "Get an advertiser",
+      "summary": "Status, currency, CPC bounds, contact people, feed id, country and features of one advertiser.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/advertisers/{hash}",
+      "params": {
+        "hash": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Advertiser hash, from rtb-house.advertisers.list.",
+          "example": "a1b2c3d4e5f6"
+        }
+      },
+      "job": "ads.accounts.get",
+      "docs_url": "https://panel.rtbhouse.com/api/docs",
+      "verified": {
+        "docs": "https://panel.rtbhouse.com/api/docs"
+      }
+    },
+    {
+      "id": "rtb-house.advertisers.client",
+      "name": "Get an advertiser's invoicing details",
+      "summary": "Invoicing company, VAT number and address; an empty object when no client is set.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/advertisers/{hash}/client",
+      "params": {
+        "hash": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Advertiser hash, from rtb-house.advertisers.list.",
+          "example": "a1b2c3d4e5f6"
+        }
+      },
+      "docs_url": "https://panel.rtbhouse.com/api/docs",
+      "verified": {
+        "docs": "https://panel.rtbhouse.com/api/docs"
+      }
+    },
+    {
+      "id": "rtb-house.offers.categories",
+      "name": "List offer categories",
+      "summary": "Product-feed categories of an advertiser.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/advertisers/{hash}/offer-categories",
+      "params": {
+        "hash": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Advertiser hash, from rtb-house.advertisers.list.",
+          "example": "a1b2c3d4e5f6"
+        }
+      },
+      "docs_url": "https://panel.rtbhouse.com/api/docs",
+      "verified": {
+        "docs": "https://panel.rtbhouse.com/api/docs"
+      }
+    },
+    {
+      "id": "rtb-house.offers.list",
+      "name": "List offers",
+      "summary": "Product-feed offers of an advertiser, filtered by name, category or identifier.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/advertisers/{hash}/offers",
+      "params": {
+        "hash": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Advertiser hash, from rtb-house.advertisers.list.",
+          "example": "a1b2c3d4e5f6"
+        },
+        "name": {
+          "in": "query",
+          "type": "string",
+          "description": "Offer name filter."
+        },
+        "categoryIds": {
+          "in": "query",
+          "type": "string",
+          "description": "Category ids joined with ','."
+        },
+        "identifiers": {
+          "in": "query",
+          "type": "string",
+          "description": "Offer identifiers joined with ','."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Most rows to return; default 1000."
+        }
+      },
+      "docs_url": "https://panel.rtbhouse.com/api/docs",
+      "verified": {
+        "docs": "https://panel.rtbhouse.com/api/docs"
+      }
+    },
+    {
+      "id": "rtb-house.campaigns.list",
+      "name": "List campaigns",
+      "summary": "Sub-campaigns of an advertiser.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/advertisers/{hash}/campaigns",
+      "params": {
+        "hash": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Advertiser hash, from rtb-house.advertisers.list.",
+          "example": "a1b2c3d4e5f6"
+        },
+        "excludeArchived": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Leave out archived campaigns."
+        }
+      },
+      "job": "ads.campaigns.list",
+      "docs_url": "https://panel.rtbhouse.com/api/docs",
+      "verified": {
+        "docs": "https://panel.rtbhouse.com/api/docs"
+      }
+    },
+    {
+      "id": "rtb-house.billing.list",
+      "name": "List bills",
+      "summary": "Daily billing operations with credit, debit and running balance, plus the opening balance.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/advertisers/{hash}/billing",
+      "params": {
+        "hash": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Advertiser hash, from rtb-house.advertisers.list.",
+          "example": "a1b2c3d4e5f6"
+        },
+        "dayFrom": {
+          "in": "query",
+          "type": "string",
+          "description": "First day, YYYY-MM-DD.",
+          "example": "2026-11-01"
+        },
+        "dayTo": {
+          "in": "query",
+          "type": "string",
+          "description": "Last day, YYYY-MM-DD.",
+          "example": "2026-11-30"
+        }
+      },
+      "docs_url": "https://panel.rtbhouse.com/api/docs",
+      "verified": {
+        "docs": "https://panel.rtbhouse.com/api/docs"
+      }
+    },
+    {
+      "id": "rtb-house.creatives.list",
+      "name": "List RTB creatives",
+      "summary": "Creatives of an advertiser, optionally only those pinned to some or active sub-campaigns.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/advertisers/{hash}/rtb-creatives",
+      "params": {
+        "hash": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Advertiser hash, from rtb-house.advertisers.list.",
+          "example": "a1b2c3d4e5f6"
+        },
+        "subcampaigns": {
+          "in": "query",
+          "type": "string",
+          "description": "Default: all creatives. ANY: pinned to any sub-campaign; ACTIVE: pinned to an active one; or sub-campaign hashes joined with '-'."
+        },
+        "activeOnly": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only active creatives; default true."
+        }
+      },
+      "job": "ads.ads.list",
+      "docs_url": "https://panel.rtbhouse.com/api/docs",
+      "verified": {
+        "docs": "https://panel.rtbhouse.com/api/docs"
+      }
+    },
+    {
+      "id": "rtb-house.conversions.list",
+      "name": "List conversions",
+      "summary": "Conversions in a date range with value, commission and last click/impression times.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/advertisers/{hash}/conversions",
+      "params": {
+        "hash": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Advertiser hash, from rtb-house.advertisers.list.",
+          "example": "a1b2c3d4e5f6"
+        },
+        "dayFrom": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "First day, YYYY-MM-DD.",
+          "example": "2026-11-01"
+        },
+        "dayTo": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Last day, YYYY-MM-DD.",
+          "example": "2026-11-30"
+        },
+        "countConvention": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Conversion counting convention.",
+          "example": "ATTRIBUTED",
+          "enum": [
+            "ATTRIBUTED",
+            "POST_VIEW",
+            "ALL_POST_CLICK",
+            "ALL_CONVERSIONS"
+          ]
+        },
+        "subcampaigns": {
+          "in": "query",
+          "type": "string",
+          "description": "Sub-campaign hashes joined with '-'."
+        },
+        "conversionIdentifier": {
+          "in": "query",
+          "type": "string",
+          "description": "One conversion identifier."
+        },
+        "sortBy": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort field; default conversionTime.",
+          "enum": [
+            "conversionTime",
+            "conversionValue",
+            "commissionValue",
+            "lastClickTime",
+            "lastImpressionTime"
+          ]
+        },
+        "sortDirection": {
+          "in": "query",
+          "type": "string",
+          "description": "Default DESC.",
+          "enum": [
+            "DESC",
+            "ASC"
+          ]
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Most rows per page; default 1000."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "Cursor from the previous response; send it (and optionally limit) alone to get the next page."
+        }
+      },
+      "notes": [
+        "Cursor paging: the first call takes the filters and returns a cursor; later calls send only cursor and limit."
+      ],
+      "docs_url": "https://panel.rtbhouse.com/api/docs",
+      "verified": {
+        "docs": "https://panel.rtbhouse.com/api/docs"
+      }
+    },
+    {
+      "id": "rtb-house.stats.rtb",
+      "name": "Get RTB stats",
+      "summary": "Performance metrics of one advertiser grouped by time, campaign, creative, device, country and more.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/advertisers/{hash}/rtb-stats",
+      "params": {
+        "hash": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Advertiser hash, from rtb-house.advertisers.list.",
+          "example": "a1b2c3d4e5f6"
+        },
+        "dayFrom": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "First day, YYYY-MM-DD.",
+          "example": "2026-11-01"
+        },
+        "dayTo": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Last day, YYYY-MM-DD.",
+          "example": "2026-11-30"
+        },
+        "groupBy": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Groupings joined with '-': hour, day, week, month, quarter, year, advertiser, subcampaign, userSegment, deviceType, creative, creativeType, creativePack, creativeNamesPackBusiness, creativeNamesBusiness, creativeNamesFamily, category, country. Not every combination is allowed.",
+          "example": "day"
+        },
+        "metrics": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Metrics joined with '-': campaignCost, impsCount, ecpm, clicksCount, ecpc, ctr, conversionsCount, ecpa, cr, conversionsValue, roas, ecps, videoCompleteViews, ecpv, vcr, audioCompleteListens, ecpl, acr, viewabilityMeasurability, viewabilityViewability, evcpm, viewabilityCustomViewability, evccpm, sspViewability, userFrequency, userReach, visitsCount, cpvisit. Not every combination is allowed.",
+          "example": "campaignCost-impsCount-clicksCount"
+        },
+        "countConvention": {
+          "in": "query",
+          "type": "string",
+          "description": "Required when a conversion metric (conversionsCount, ecpa, cr, conversionsValue, roas, ecps) is asked for.",
+          "enum": [
+            "ATTRIBUTED",
+            "POST_VIEW",
+            "ALL_POST_CLICK",
+            "ALL_CONVERSIONS"
+          ]
+        },
+        "utcOffsetHours": {
+          "in": "query",
+          "type": "integer",
+          "description": "UTC offset in hours for date grouping; default 0. A non-zero value allows fewer groupings."
+        },
+        "subcampaigns": {
+          "in": "query",
+          "type": "string",
+          "description": "Sub-campaign hashes joined with '-'."
+        },
+        "userSegments": {
+          "in": "query",
+          "type": "string",
+          "description": "User segments joined with '-': VISITORS, SHOPPERS, BUYERS, NEW."
+        },
+        "deviceTypes": {
+          "in": "query",
+          "type": "string",
+          "description": "One device type.",
+          "enum": [
+            "PC",
+            "MOBILE",
+            "PHONE",
+            "TABLET",
+            "TV",
+            "GAME_CONSOLE",
+            "OTHER",
+            "UNKNOWN"
+          ]
+        },
+        "creativeNamesFamilies": {
+          "in": "query",
+          "type": "string",
+          "description": "Creative name families joined with '-'."
+        }
+      },
+      "notes": [
+        "Lists in groupBy, metrics, subcampaigns and userSegments are joined with '-', not ','.",
+        "Money metrics are in the advertiser's currency."
+      ],
+      "job": "ads.report.query",
+      "docs_url": "https://panel.rtbhouse.com/api/docs",
+      "verified": {
+        "docs": "https://panel.rtbhouse.com/api/docs"
+      }
+    },
+    {
+      "id": "rtb-house.stats.summary",
+      "name": "Get summary stats",
+      "summary": "Summary metrics of one advertiser grouped by time, sub-campaign or device type.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/advertisers/{hash}/summary-stats",
+      "params": {
+        "hash": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Advertiser hash, from rtb-house.advertisers.list.",
+          "example": "a1b2c3d4e5f6"
+        },
+        "dayFrom": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "First day, YYYY-MM-DD.",
+          "example": "2026-11-01"
+        },
+        "dayTo": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Last day, YYYY-MM-DD.",
+          "example": "2026-11-30"
+        },
+        "groupBy": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Groupings joined with '-': day, week, month, quarter, year, advertiser, subcampaign, deviceType.",
+          "example": "day"
+        },
+        "metrics": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Metrics joined with '-': campaignCost, impsCount, ecpm, clicksCount, ecpc, ctr, conversionsCount, ecpa, cr, conversionsValue, roas, ecps.",
+          "example": "campaignCost-impsCount-clicksCount"
+        },
+        "countConvention": {
+          "in": "query",
+          "type": "string",
+          "description": "Required when a conversion metric is asked for.",
+          "enum": [
+            "ATTRIBUTED",
+            "POST_VIEW",
+            "ALL_POST_CLICK",
+            "ALL_CONVERSIONS"
+          ]
+        },
+        "utcOffsetHours": {
+          "in": "query",
+          "type": "integer",
+          "description": "UTC offset in hours for date grouping; default 0. A non-zero value allows fewer groupings."
+        },
+        "subcampaigns": {
+          "in": "query",
+          "type": "string",
+          "description": "Sub-campaign hashes joined with '-'."
+        },
+        "deviceTypes": {
+          "in": "query",
+          "type": "string",
+          "description": "One device type.",
+          "enum": [
+            "PC",
+            "MOBILE",
+            "PHONE",
+            "TABLET",
+            "TV",
+            "GAME_CONSOLE",
+            "OTHER",
+            "UNKNOWN"
+          ]
+        }
+      },
+      "job": "ads.report.query",
+      "docs_url": "https://panel.rtbhouse.com/api/docs",
+      "verified": {
+        "docs": "https://panel.rtbhouse.com/api/docs"
+      }
+    },
+    {
+      "id": "rtb-house.stats.advertisers_summary",
+      "name": "Get summary stats for several advertisers",
+      "summary": "Metrics across advertisers of one campaign type, optionally converted to one currency.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/advertisers-summary-stats",
+      "params": {
+        "campaignType": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Advertisers of different types cannot be fetched together.",
+          "example": "PERFORMANCE",
+          "enum": [
+            "PERFORMANCE",
+            "BRANDING"
+          ]
+        },
+        "dayFrom": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "First day, YYYY-MM-DD.",
+          "example": "2026-11-01"
+        },
+        "dayTo": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Last day, YYYY-MM-DD.",
+          "example": "2026-11-30"
+        },
+        "groupBy": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Groupings joined with '-': hour, day, week, month, quarter, year, advertiser, subcampaign, userSegment, deviceType, creative, creativeType, creativePack, creativeNamesPackBusiness, creativeNamesBusiness, creativeNamesFamily, category, country.",
+          "example": "advertiser-day"
+        },
+        "metrics": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Metrics joined with '-': campaignCost, impsCount, ecpm, clicksCount, ecpc, ctr, conversionsCount, ecpa, cr, conversionsValue, roas, ecps, videoCompleteViews, ecpv, vcr, audioCompleteListens, ecpl, acr, viewabilityMeasurability, viewabilityViewability, evcpm, viewabilityCustomViewability, evccpm, sspViewability, userFrequency, userReach, visitsCount, cpvisit. Availability depends on campaign type.",
+          "example": "campaignCost-impsCount-clicksCount"
+        },
+        "advertisers": {
+          "in": "query",
+          "type": "string",
+          "description": "Advertiser hashes joined with ','; default all."
+        },
+        "countConvention": {
+          "in": "query",
+          "type": "string",
+          "description": "Required when a conversion metric is asked for.",
+          "enum": [
+            "ATTRIBUTED",
+            "POST_VIEW",
+            "ALL_POST_CLICK",
+            "ALL_CONVERSIONS"
+          ]
+        },
+        "utcOffsetHours": {
+          "in": "query",
+          "type": "integer",
+          "description": "UTC offset in hours for date grouping; default 0. A non-zero value allows fewer groupings."
+        },
+        "currency": {
+          "in": "query",
+          "type": "string",
+          "description": "Currency for money metrics; required when the advertisers have different native currencies."
+        },
+        "subcampaigns": {
+          "in": "query",
+          "type": "string",
+          "description": "Sub-campaign hashes joined with '-'."
+        },
+        "userSegments": {
+          "in": "query",
+          "type": "string",
+          "description": "User segments joined with '-': VISITORS, SHOPPERS, BUYERS, NEW."
+        },
+        "deviceTypes": {
+          "in": "query",
+          "type": "string",
+          "description": "One device type.",
+          "enum": [
+            "PC",
+            "MOBILE",
+            "PHONE",
+            "TABLET",
+            "TV",
+            "GAME_CONSOLE",
+            "OTHER",
+            "UNKNOWN"
+          ]
+        }
+      },
+      "job": "ads.report.query",
+      "docs_url": "https://panel.rtbhouse.com/api/docs",
+      "verified": {
+        "docs": "https://panel.rtbhouse.com/api/docs"
+      }
+    },
+    {
+      "id": "rtb-house.ratecards.list",
+      "name": "List rate cards",
+      "summary": "Rate cards of an advertiser.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/advertisers/{hash}/rate-cards",
+      "params": {
+        "hash": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Advertiser hash, from rtb-house.advertisers.list.",
+          "example": "a1b2c3d4e5f6"
+        }
+      },
+      "docs_url": "https://panel.rtbhouse.com/api/docs",
+      "verified": {
+        "docs": "https://panel.rtbhouse.com/api/docs"
+      }
+    },
+    {
+      "id": "rtb-house.stats.last_seen_tags",
+      "name": "Get last-seen tag stats",
+      "summary": "Impressions and clicks by the hour the tracking tag was last seen.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/advertisers/{hash}/last-seen-tags-stats",
+      "params": {
+        "hash": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Advertiser hash, from rtb-house.advertisers.list.",
+          "example": "a1b2c3d4e5f6"
+        },
+        "dayFrom": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "First day, YYYY-MM-DD.",
+          "example": "2026-11-01"
+        },
+        "dayTo": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Last day, YYYY-MM-DD.",
+          "example": "2026-11-30"
+        },
+        "subcampaigns": {
+          "in": "query",
+          "type": "string",
+          "description": "Sub-campaign hashes joined with '-'."
+        }
+      },
+      "docs_url": "https://panel.rtbhouse.com/api/docs",
+      "verified": {
+        "docs": "https://panel.rtbhouse.com/api/docs"
+      }
+    },
+    {
+      "id": "rtb-house.stats.win_rate",
+      "name": "Get win-rate stats",
+      "summary": "Auctions won and total per day.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/advertisers/{hash}/win-rate-stats",
+      "params": {
+        "hash": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Advertiser hash, from rtb-house.advertisers.list.",
+          "example": "a1b2c3d4e5f6"
+        },
+        "dayFrom": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "First day, YYYY-MM-DD.",
+          "example": "2026-11-01"
+        },
+        "dayTo": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Last day, YYYY-MM-DD.",
+          "example": "2026-11-30"
+        },
+        "subcampaigns": {
+          "in": "query",
+          "type": "string",
+          "description": "Sub-campaign hashes joined with '-'."
+        }
+      },
+      "docs_url": "https://panel.rtbhouse.com/api/docs",
+      "verified": {
+        "docs": "https://panel.rtbhouse.com/api/docs"
+      }
+    },
+    {
+      "id": "rtb-house.stats.top_hosts",
+      "name": "Get top hosts",
+      "summary": "Websites where the ads ran most, ranked by impressions or clicks.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/advertisers/{hash}/top-hosts-stats",
+      "params": {
+        "hash": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Advertiser hash, from rtb-house.advertisers.list.",
+          "example": "a1b2c3d4e5f6"
+        },
+        "dayFrom": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "First day, YYYY-MM-DD.",
+          "example": "2026-11-01"
+        },
+        "dayTo": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Last day, YYYY-MM-DD.",
+          "example": "2026-11-30"
+        },
+        "subcampaigns": {
+          "in": "query",
+          "type": "string",
+          "description": "Sub-campaign hashes joined with '-'."
+        },
+        "rankedBy": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "example": "IMPS",
+          "enum": [
+            "IMPS",
+            "CLICKS"
+          ]
+        }
+      },
+      "docs_url": "https://panel.rtbhouse.com/api/docs",
+      "verified": {
+        "docs": "https://panel.rtbhouse.com/api/docs"
+      }
+    },
+    {
+      "id": "rtb-house.stats.top_in_apps",
+      "name": "Get top in-app placements",
+      "summary": "Apps where the ads ran most, ranked by impressions or clicks.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/advertisers/{hash}/top-in-apps-stats",
+      "params": {
+        "hash": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Advertiser hash, from rtb-house.advertisers.list.",
+          "example": "a1b2c3d4e5f6"
+        },
+        "dayFrom": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "First day, YYYY-MM-DD.",
+          "example": "2026-11-01"
+        },
+        "dayTo": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Last day, YYYY-MM-DD.",
+          "example": "2026-11-30"
+        },
+        "subcampaigns": {
+          "in": "query",
+          "type": "string",
+          "description": "Sub-campaign hashes joined with '-'."
+        },
+        "rankedBy": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "example": "IMPS",
+          "enum": [
+            "IMPS",
+            "CLICKS"
+          ]
+        }
+      },
+      "docs_url": "https://panel.rtbhouse.com/api/docs",
+      "verified": {
+        "docs": "https://panel.rtbhouse.com/api/docs"
+      }
+    },
+    {
+      "id": "rtb-house.stats.deduplication",
+      "name": "Get RTB deduplication stats",
+      "summary": "Conversion deduplication stats of an advertiser.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/advertisers/{hash}/rtb-deduplication-stats",
+      "params": {
+        "hash": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Advertiser hash, from rtb-house.advertisers.list.",
+          "example": "a1b2c3d4e5f6"
+        },
+        "dayFrom": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "First day, YYYY-MM-DD.",
+          "example": "2026-11-01"
+        },
+        "dayTo": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Last day, YYYY-MM-DD.",
+          "example": "2026-11-30"
+        },
+        "groupBy": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Groupings joined with '-': day, week, month, quarter, year, subcampaign, userSegment.",
+          "example": "day"
+        },
+        "subcampaigns": {
+          "in": "query",
+          "type": "string",
+          "description": "Sub-campaign hashes joined with '-'."
+        },
+        "userSegments": {
+          "in": "query",
+          "type": "string",
+          "description": "User segments joined with '-': VISITORS, SHOPPERS, BUYERS, NEW. Availability depends on campaign type."
+        }
+      },
+      "docs_url": "https://panel.rtbhouse.com/api/docs",
+      "verified": {
+        "docs": "https://panel.rtbhouse.com/api/docs"
+      }
+    }
+  ]
+}
