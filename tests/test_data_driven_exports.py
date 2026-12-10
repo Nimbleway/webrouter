@@ -1,0 +1,150 @@
+"""What a model or table builder outside web-router imports to split text and name modes exactly as routing does."""
+
+from __future__ import annotations
+
+from typing import Any
+
+import pytest
+
+from scripts import data_driven_providers
+from web_router.constants_data_driven import DATA_DRIVEN_MANIFEST_FILE
+from web_router.providers._pinning import pinned_request
+from web_router.providers.base import SearchProvider
+from web_router.registry import available_providers, get_provider_class
+from web_router.routing.data_driven.modes import MEASURED, MEASURED_DEPTH, measured_body, measured_mode
+from web_router.routing.data_driven.stage2 import shipped_stage2, words_and_pairs
+from web_router.routing.data_driven.table import read_release
+from web_router.types import SearchRequest, SearchResponse
+
+P_RESEARCH_BEFORE_THE_SPLITTER_WAS_EXPORTED = {
+    "What is the capital of France?": 0.027309780290772752,
+    "Compare the pricing of the top 5 CRM tools for small teams in 2025, with sources": 0.993163032555083,
+    "latest news on OpenAI": 0.10363273962321606,
+    "Write a detailed report on lithium supply chains and the risks to EV makers": 0.9018446803183251,
+    "python requests timeout example": 0.1049400709087397,
+    "Who won the 2022 World Cup? who won": 0.015908509489727076,
+}
+
+MEASURED_MODE = {
+    # What the script named before the helper moved into the package, except Linkup: its tier at a depth sets a
+    # ``search_depth`` Linkup refuses, so the tier alone, which sends the same body, is the mode a router can run.
+    "brave.search@base": (True, None),
+    "exa.search@low": (True, "exa-lite+fast"),
+    "exa.search@high": (True, "exa-deep-lite+fast"),
+    "keenable.search@low": (True, "keenable-realtime+fast"),
+    "keenable.search@high": (True, "keenable-pro+fast"),
+    "nimble.search@base": (True, "fast"),
+    "parallel.search@low": (True, "parallel-turbo+fast"),
+    "parallel.search@high": (True, "parallel-advanced+fast"),
+    "tavily.search@base": (True, "fast"),
+    "you.search@base": (True, "fast"),
+    "linkup.search@low": (True, "linkup-flash"),
+    "linkup.search@high": (True, "linkup-standard"),
+    "perplexity.search@low": (True, "perplexity-fast+fast"),
+    "perplexity.search@high": (True, "fast"),
+    "firecrawl.search@base": (True, None),
+}
+
+
+def test_words_and_pairs_are_the_lowercased_words_then_each_adjacent_pair_in_order() -> None:
+    assert words_and_pairs("Who won the World Cup? Who won") == [
+        "who",
+        "won",
+        "the",
+        "world",
+        "cup",
+        "who",
+        "won",
+        "who won",
+        "won the",
+        "the world",
+        "world cup",
+        "cup who",
+        "who won",
+    ]
+
+
+def test_words_and_pairs_of_text_with_no_words_is_empty() -> None:
+    assert words_and_pairs(" ?! ") == []
+
+
+@pytest.mark.parametrize(("text", "before"), P_RESEARCH_BEFORE_THE_SPLITTER_WAS_EXPORTED.items())
+def test_the_search_or_research_score_is_unchanged_by_exporting_the_splitter(text: str, before: float) -> None:
+    model = shipped_stage2()
+    assert model is not None
+    assert model.p_research(text) == pytest.approx(before, abs=1e-12)
+
+
+def _shipped_search_rows() -> list[dict[str, Any]]:
+    named = read_release(DATA_DRIVEN_MANIFEST_FILE)["method_table"]
+    rows = read_release(named["file"], sha256=named["sha256"])["rows"]
+    return [row for row in rows if row["method"] == "search" and row["provider"] in available_providers()]
+
+
+def test_every_shipped_search_row_that_web_router_can_run_is_covered() -> None:
+    assert sorted(row["arm"] for row in _shipped_search_rows()) == sorted(MEASURED_MODE)
+
+
+@pytest.mark.parametrize("row", _shipped_search_rows(), ids=lambda row: row["arm"])
+def test_measured_mode_names_the_mode_each_shipped_row_was_measured_in(row: dict[str, Any]) -> None:
+    tier = row["arm"].rsplit("@", 1)[1]
+    effort = None if tier == data_driven_providers.SINGLE_TIER else tier
+    provider = get_provider_class(row["provider"])(api_key="unused")
+    assert measured_mode(provider, effort, MEASURED_DEPTH) == MEASURED_MODE[row["arm"]]
+
+
+def test_the_importer_derives_modes_with_the_packages_measured_mode() -> None:
+    assert data_driven_providers.measured_mode is measured_mode
+
+
+@pytest.mark.parametrize("row", _shipped_search_rows(), ids=lambda row: row["arm"])
+def test_the_mode_measured_mode_names_is_one_a_call_accepts(row: dict[str, Any]) -> None:
+    tier = row["arm"].rsplit("@", 1)[1]
+    provider = get_provider_class(row["provider"])(api_key="unused")
+    found, mode = measured_mode(provider, None if tier == data_driven_providers.SINGLE_TIER else tier)
+    assert found
+    if mode:
+        provider.validate(pinned_request(provider, SearchRequest(**MEASURED), mode))  # raises if a call would refuse it
+
+
+@pytest.mark.parametrize(("effort", "tier"), [("low", "linkup-flash"), ("high", "linkup-standard")])
+def test_linkup_measured_at_a_depth_it_ignores_ships_under_its_tier_alone(effort: str, tier: str) -> None:
+    linkup = get_provider_class("linkup")(api_key="unused")
+    assert measured_mode(linkup, effort, MEASURED_DEPTH) == (True, tier)
+    assert measured_mode(linkup, effort, None) == (True, tier)  # WeBench measures Linkup with no search_depth
+
+
+class _SdkOnlySearch(SearchProvider):
+    """A backend built the documented SDK way: ``_search`` and ``_asearch``, no payload builder."""
+
+    name = "sdk-only"
+    supported_parameters = frozenset({"max_results", "search_depth", "effort"})
+
+    def _search(self, request: SearchRequest) -> SearchResponse:
+        raise NotImplementedError
+
+    async def _asearch(self, request: SearchRequest) -> SearchResponse:
+        raise NotImplementedError
+
+
+def test_a_backend_with_no_payload_builder_has_no_measured_mode_rather_than_raising() -> None:
+    provider = _SdkOnlySearch(api_key="unused")
+    assert measured_body(provider, MEASURED_DEPTH, "low") is None
+    assert measured_mode(provider, "low") == (False, None)
+
+
+# What WeBench sent for Perplexity search: ``max_results=10, search_depth="fast", effort=<tier>`` through web-router
+# 0.14.0 (vendor_configs.toml in webench-internal-oss-v0), whose Perplexity backend wrote these bodies.
+PERPLEXITY_MEASURED_REQUEST = {
+    "low": {"query": "q", "max_results": 10, "max_tokens_per_page": 1024, "search_type": "fast"},
+    "high": {"query": "q", "max_results": 10, "max_tokens_per_page": 1024},
+}
+
+
+@pytest.mark.parametrize(("effort", "sent"), PERPLEXITY_MEASURED_REQUEST.items())
+def test_perplexitys_measured_mode_sends_the_request_webench_measured(effort: str, sent: dict[str, Any]) -> None:
+    perplexity = get_provider_class("perplexity")(api_key="unused")
+    found, mode = measured_mode(perplexity, effort, MEASURED_DEPTH)
+    assert found
+    request = SearchRequest(**MEASURED)
+    assert perplexity._build_payload(pinned_request(perplexity, request, mode) if mode else request) == sent

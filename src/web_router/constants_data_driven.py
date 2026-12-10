@@ -43,6 +43,38 @@ DATA_DRIVEN_ORDERS = {
 DATA_DRIVEN_REASON_NO_BACKEND = "{reason}; {tool} has no backend here, so search runs"
 """The reason's middle when the row's first method cannot run and the call searches instead."""
 
+DATA_DRIVEN_TIERED = ("search", "research", "extract", "browse")
+"""The methods the method table measures per backend and tier."""
+
+DATA_DRIVEN_NO_URL: dict[str, Literal["search", "research"]] = {"extract": "search", "browse": "research"}
+"""What runs instead of a method that needs a URL when the call names none it may read."""
+
+DATA_DRIVEN_REASON_NO_URL = "{reason}; {tool} instead of {was}, since the call names no URL it may read"
+"""The reason's tail when extract or browse had no URL to start from."""
+
+DATA_DRIVEN_CI95 = 3.3
+"""The half-width, in quality points, given a method-table row: the release delivers none for them, and the
+provider table's search rows measured 3.0 to 3.6. A method table's rows are ranked best first, so it only shapes
+``prefer``'s lines."""
+
+DATA_DRIVEN_BIG_CALL_SHARE = 0.5
+"""A research or browse call may cost at most this share of the budget left; a pricier one runs a cheaper method."""
+
+DATA_DRIVEN_REASON_STAGE2 = "{reason}; {tool} by the search-or-research model"
+"""The reason's tail when the search-or-research model changed the method the table ranked first."""
+
+DATA_DRIVEN_REASON_BROWSE_RULE = "{reason}; browse, since it asks to find something by using the site"
+"""The reason's tail when the browse rule turned the table's extract into browse."""
+
+DATA_DRIVEN_REASON_BIG_CALL = "{reason}; {tool} instead of {was}, which would take over half the budget left"
+"""The reason's tail when research or browse cost too much of the budget left."""
+
+DATA_DRIVEN_REASON_TIERS = "{reason}; {tool} backends {order}, by the {measured} measures"
+"""The reason's tail when the router ranks a measured method's backends and tiers from its method table."""
+
+DATA_DRIVEN_ORDER_BUDGET = "best measured quality that fits the budget left first"
+"""How backends are ranked under a budget with no preference: what the reason says."""
+
 DATA_DRIVEN_SEARCH_ID = "search:"
 """What every provider-table row's candidate id starts with: the table measures search alone."""
 
@@ -53,6 +85,16 @@ MSG_DATA_DRIVEN_POINT = (
 )
 MSG_DATA_DRIVEN_POINT_ID = "it names {ids} more than once"
 MSG_DATA_DRIVEN_PROVIDERS_READ = "it could not be read ({error})"
+
+MSG_DATA_DRIVEN_METHOD_TABLE = "the data-driven router's method table is not usable: {why}."
+MSG_DATA_DRIVEN_METHOD_ROW = (
+    "the row {row!r} needs an arm, a method it measures, a provider, an effort or null, a mode or null, and "
+    "quality, cost and latency, each a finite number of 0 or more"
+)
+MSG_DATA_DRIVEN_STAGE2 = "the data-driven router's search-or-research model is not usable: {why}."
+MSG_DATA_DRIVEN_STAGE2_SHAPE = (
+    "it needs features it can compute, an intercept, one-hot and term weights, and a threshold"
+)
 
 MSG_DATA_DRIVEN_BROWSE = "the data-driven router takes browse=True or browse=False; got {got!r}."
 

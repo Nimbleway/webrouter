@@ -17,17 +17,17 @@ from __future__ import annotations
 from typing import Any
 
 from web_router.exceptions import ProviderNotInstalledError, WebRouterError
-from web_router.providers._pinning import pinned_request, split_pin
+from web_router.providers._pinning import split_pin
 from web_router.registry import available_providers, get_provider_class
+from web_router.routing.data_driven.modes import (
+    MEASURED_DEPTH,
+    canonical_mode,
+    measured_body,
+    measured_mode,
+    mode_body,
+)
 from web_router.routing.data_driven.providers import MEASURES
 from web_router.routing.entry_names import candidate_id
-from web_router.types import SearchRequest
-
-MEASURED = {"query": "q", "max_results": 10}
-"""What every measured search shared, besides its depth and effort."""
-
-MEASURED_DEPTH = "fast"
-"""The depth a row was measured at unless its ``call`` names another."""
 
 SINGLE_TIER = "base"
 """The lookup table's effort for a backend measured at one tier: its call sets no effort."""
@@ -38,35 +38,6 @@ WHY_ID_DIFFERS = "the candidate {id} does not send the request the row was measu
 WHY_ID_NOT_SHOWN = "the id {id} is not one a router is shown: it is not the candidate's own spelling"
 
 
-def _wanted(provider: Any, depth: str, effort: str | None) -> Any:
-    return provider._build_payload(SearchRequest(**MEASURED, search_depth=depth, effort=effort))
-
-
-def _sent(provider: Any, mode: str | None) -> Any:
-    """What ``provider`` sends at ``mode``, its default for none; ``None`` when it refuses the mode."""
-    try:
-        request = SearchRequest(**MEASURED)
-        return provider._build_payload(pinned_request(provider, request, mode) if mode else request)
-    except WebRouterError:
-        return None
-
-
-def measured_mode(provider: Any, effort: str | None, depth: str = MEASURED_DEPTH) -> tuple[bool, str | None]:
-    """Whether a mode of ``provider`` sends what the measured call sent, and which: ``None`` for its default."""
-    want = _wanted(provider, depth, effort)
-    for mode in (None, depth, *(f"{tier}+{depth}" for tier in getattr(provider, "tiers", ()))):
-        if _sent(provider, mode) == want:  # the default first: a mode that sends it is never shown beside it
-            return True, mode if mode is None else str(pinned_request(provider, SearchRequest(**MEASURED), mode).mode)
-    return False, None
-
-
-def _canonical(provider: Any, mode: str) -> str | None:
-    """The mode a call is shown ``mode`` under: none when it sends what the backend's default sends."""
-    if not mode or _sent(provider, mode) == _sent(provider, None):
-        return None
-    return str(pinned_request(provider, SearchRequest(**MEASURED), mode).mode)
-
-
 def claimed_id(provider: Any, name: str, claimed: str, effort: str | None, depth: str) -> str | None:
     """Why the candidate the delivery names for a row cannot ship; ``None`` when it can.
 
@@ -74,9 +45,9 @@ def claimed_id(provider: Any, name: str, claimed: str, effort: str | None, depth
     attempt naming any other spelling is not a candidate, so the row would never be tried.
     """
     backend, mode = split_pin(claimed)
-    if backend != name or _sent(provider, mode or None) != _wanted(provider, depth, effort):
+    if backend != name or mode_body(provider, mode or None) != measured_body(provider, depth, effort):
         return WHY_ID_DIFFERS.format(id=claimed)
-    if claimed != candidate_id("search", name, _canonical(provider, mode)):
+    if claimed != candidate_id("search", name, canonical_mode(provider, mode)):
         return WHY_ID_NOT_SHOWN.format(id=claimed)
     return None
 
