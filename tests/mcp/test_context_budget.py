@@ -28,7 +28,7 @@ from web_router.mcp.shaping import render, shape_research
 from web_router.mcp.tools import WebRouterTools
 from web_router.types import ResearchResponse
 
-TOOL_LIST_BUDGET = 26_820  # +100: `fetch_raw`'s offset and max_chars, so a client that cuts long results can page
+TOOL_LIST_BUDGET = 27_010  # +190: `search`'s `index`, nine vertical indexes by name
 """Bytes of compact JSON the whole tool list may take with every backend configured -- about 6.6k tokens.
 
 It was 31,051 (about 7.8k tokens) before descriptions were cut down and the
@@ -39,10 +39,11 @@ SpecStream's name in the ``search`` and ``extract`` provider lists brings it to 
 arguments take it from 26,666 to 26,767, and Apify's name in the ``search`` and ``extract`` provider lists to
 26,783.
 The document parsers ``liteparse`` and ``llamaparse`` in ``extract``'s ``provider`` list bring it to 26,790.
+``search``'s ``index``, its nine names and a five-word description, brings it to 27,006.
 """
 
-TOOL_BUDGET = 2_680
-"""Bytes any one tool may take: ``search``, the largest, is 2,606 with its data API options.
+TOOL_BUDGET = 2_830
+"""Bytes any one tool may take: ``search``, the largest, is 2,606 with its data API options, and 2,824 with ``index``.
 
 Each search backend adds its name to ``search``'s ``provider`` list; Valyu, Seltz and
 Octen together bring it to about 2,620, SpecStream to 2,647, Firecrawl to 2,661, and Apify to 2,669.

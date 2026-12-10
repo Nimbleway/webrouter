@@ -22,6 +22,7 @@ except WebRouterError as exc:
 | `ProviderNotInstalledError` | The extra carrying the provider's SDK is not installed | `make setup` in the clone installs every extra; the message names the one missing |
 | `ProviderNotFoundError` | Unknown provider name, or one that does not serve the method you called | The message lists every name that method does serve |
 | `UnsupportedParameterError` | The provider does not map an option you set | Use `provider_options`, or add the mapping |
+| `UnsupportedIndexError` | The search provider you named has no [vertical index](/search#vertical-indexes) of the kind `index` asked for. An `UnsupportedParameterError`, with the providers that have it on `providers` | Name one of them, or leave `provider` unset |
 | `UnsupportedFormatError` | The extract or live data backend cannot return the `format` you asked for | Ask for one it can (the message lists them) or name another backend |
 | `LiveDataSourceNotFoundError` | A live data run or description named a source the provider does not have | List the provider's sources with `live_data_sources()` and use the provider's own source name |
 | `MissingParameterError` | The browse backend cannot start without an option you left unset: `start_url`, today | Set it, or name a backend that finds its own first page; nothing was billed |

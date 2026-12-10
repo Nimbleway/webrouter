@@ -10,6 +10,7 @@ handle failures uniformly regardless of which backend served the request:
     │   └── NoAnswerProviderError       answer() named no backend and none could be chosen
     ├── ProviderNotInstalledError   provider known, optional dependency missing
     ├── UnsupportedParameterError   provider does not map a requested parameter
+    │   └── UnsupportedIndexError       provider has no vertical index of the kind a search asked for
     ├── UnsupportedFormatError      provider cannot return a requested format
     ├── MissingParameterError       provider needs a parameter the request left unset
     ├── ResearchTimeoutError        a research run outlasted the time allowed for it
@@ -56,6 +57,7 @@ from web_router.constants import (
     MSG_UNSUPPORTED_VALUES,
 )
 from web_router.constants_errors import MSG_REUSED_LOOP
+from web_router.constants_index import INDEX_FIELD, MSG_NO_SUCH_INDEX
 from web_router.constants_invoke import MSG_ROUTER_FAILED
 from web_router.types import Provider
 from web_router.types_errors import ERROR_KIND_TIMEOUT, classify, is_retryable, reused_loop
@@ -143,6 +145,22 @@ class UnsupportedParameterError(WebRouterError):
         template = MSG_UNSUPPORTED_VALUES if self.values else MSG_UNSUPPORTED_PARAMETERS
         fact = template.format(provider=provider, names=names)
         super().__init__(f"{fact} {detail or MSG_UNSUPPORTED_PARAMETERS_ADVICE}")
+
+
+class UnsupportedIndexError(UnsupportedParameterError):
+    """A search asked a provider for a vertical index it does not have.
+
+    An :class:`UnsupportedParameterError`, so an ``except`` for that still catches it. :attr:`index` is the index
+    asked for and :attr:`providers` the backends that have it, which the message names: retry with one of them,
+    or with no provider, where ``auto`` uses one you hold a key for.
+    """
+
+    def __init__(self, provider: str, index: str, providers: Iterable[str]) -> None:
+        self.index = index
+        self.providers = list(providers)
+        named = ", ".join(repr(name) for name in self.providers)
+        detail = MSG_NO_SUCH_INDEX.format(index=index, providers=named)
+        super().__init__(provider, [INDEX_FIELD], detail=detail, values={INDEX_FIELD: index})
 
 
 class UnsupportedFormatError(WebRouterError):

@@ -44,6 +44,7 @@ from web_router.constants_mode_parts_extract import EXA_EXTRACT_FLAGS
 from web_router.providers._clock import recency_start
 from web_router.providers._cost import stated_cost
 from web_router.providers._http import HttpExtractProvider, HttpSearchProvider
+from web_router.providers._index import IndexedSearch
 from web_router.providers._search_text import lite_body
 from web_router.providers._utils import best_text, build_payload, mapped
 from web_router.providers.exa_answer import ExaAnswerProvider as ExaAnswerProvider
@@ -64,13 +65,15 @@ _MAPPED_RESULT_FIELDS = frozenset({"url", "title", "text", "summary", "highlight
 _MAPPED_DOCUMENT_FIELDS = frozenset({"url", "title", "text", "publishedDate"})
 
 
-class ExaProvider(HttpSearchProvider):
+class ExaProvider(IndexedSearch, HttpSearchProvider):
     """Routes searches to the Exa Search API."""
 
     name: ClassVar[str] = PROVIDER_EXA
     tiers = EXA_TIERS
     contents = EXA_CONTENT_PARTS
-    supported_parameters: ClassVar[frozenset[str]] = frozenset({*EXA_PARAM_NAMES, "recency", "search_depth", "effort"})
+    supported_parameters: ClassVar[frozenset[str]] = frozenset(
+        {*EXA_PARAM_NAMES, "recency", "search_depth", "effort", "index"}
+    )
 
     base_url: ClassVar[str] = EXA_BASE_URL
     search_path: ClassVar[str] = EXA_SEARCH_PATH
@@ -88,6 +91,7 @@ class ExaProvider(HttpSearchProvider):
             **{
                 EXA_RECENCY_FIELD: since.strftime(EXA_DATE_FORMAT) if since else None,
                 EXA_TYPE_FIELD: mapped(EXA_TYPE_BY_EFFORT, request.effort),
+                **self._index(request),
             },
         )
 

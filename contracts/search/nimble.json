@@ -67,6 +67,35 @@
       "year": {
         "body.time_range": "year"
       }
+    },
+    "index": {
+      "company": {
+        "body.focus": "company"
+      },
+      "people": {
+        "refused": "UnsupportedIndexError"
+      },
+      "news": {
+        "body.focus": "news"
+      },
+      "academic": {
+        "body.focus": "academic"
+      },
+      "finance": {
+        "refused": "UnsupportedIndexError"
+      },
+      "code": {
+        "body.focus": "coding"
+      },
+      "places": {
+        "body.focus": "location"
+      },
+      "shopping": {
+        "body.focus": "shopping"
+      },
+      "social": {
+        "body.focus": "social"
+      }
     }
   },
   "not_mapped": [
@@ -83,12 +112,13 @@
     "exclude_domains": "live: tests/test_integration_surface.py::test_excluded_domains_do_not_come_back",
     "country": "live: tests/test_integration_surface.py::test_country_is_accepted_as_an_iso_code",
     "locale": "live: tests/test_integration_surface.py::test_locale_is_accepted_as_a_language_code",
-    "recency": "docs: https://docs.nimbleway.com/api-reference/search/search (time_range day | week | month | year). Nimble applies the filter, and its results carry no date: live on 2026-11-09 day and year returned none dated, so web-router's results cannot show the window. Live on 2026-11-24 day left lite's results unchanged, so lite refuses recency"
+    "recency": "docs: https://docs.nimbleway.com/api-reference/search/search (time_range day | week | month | year). Nimble applies the filter, and its results carry no date: live on 2026-11-09 day and year returned none dated, so web-router's results cannot show the window. Live on 2026-11-24 day left lite's results unchanged, so lite refuses recency",
+    "index": "live: 2026-12-08 index check, keyless: company (3 of 3 results with entities), news, academic, code, places, shopping and social each answered; search_depth=standard beside a focus other than company answered 422, include_answer and a time window beside focus=company answered 422"
   },
   "vendor_options": {
-    "focus": {
+    "focus=<other>": {
       "status": "passthrough",
-      "note": "general | news | shopping | ..., or a list of subagent names."
+      "note": "A focus mode index does not name (general, financial), or a list of subagent names."
     },
     "content_type": {
       "status": "passthrough",

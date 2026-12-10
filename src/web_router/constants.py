@@ -351,7 +351,7 @@ HTTP_ERROR_BODY_LIMIT = 500
 
 # --- Nimble -----------------------------------------------------------------
 
-NIMBLE_PARAM_NAMES = {name: name for name in NORMALIZED_PARAMETERS - {"search_depth", "recency", "effort"}} | {
+NIMBLE_PARAM_NAMES = {name: name for name in NORMALIZED_PARAMETERS - {"search_depth", "recency", "effort", "index"}} | {
     "recency": "time_range"
 }
 """Normalized parameter -> Nimble field; ``search_depth`` maps to two fields, below. Names match but ``recency``'s,

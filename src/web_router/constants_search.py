@@ -11,7 +11,7 @@ from typing import Any, get_args
 from pydantic import BaseModel
 
 from web_router.types import SearchRequest
-from web_router.types_options import Recency, ResearchEffort, SearchDepth
+from web_router.types_options import Recency, ResearchEffort, SearchDepth, SearchIndex
 
 # Argument names are the library's own keyword names, so the MCP layer passes
 # what it is given straight through rather than translating anything.
@@ -50,6 +50,11 @@ MCP_SEARCH_PROPERTIES: dict[str, dict[str, Any]] = {
         "type": "string",
         "enum": list(get_args(ResearchEffort)),
         "description": "Higher costs more and takes longer: leave it unset unless needed.",
+    },
+    "index": {
+        "type": "string",
+        "enum": list(get_args(SearchIndex)),
+        "description": "A vertical index, not the general web.",
     },
     "data_apis": {
         "type": "boolean",

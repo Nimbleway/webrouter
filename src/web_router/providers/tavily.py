@@ -36,10 +36,10 @@ from web_router.constants_tavily import (
     TAVILY_TIME_RANGE,
 )
 from web_router.providers._cost import keyless_cost
+from web_router.providers._index import IndexedSearch, index_fields
 from web_router.providers._language import language_code
 from web_router.providers._search_text import lite_body
 from web_router.providers._utils import best_text, build_payload, mapped
-from web_router.providers.base import SearchProvider
 from web_router.providers.tavily_clients import TavilyClients, TavilyClientsMixin, sdk_errors
 from web_router.providers.tavily_extract import TavilyExtractProvider as TavilyExtractProvider
 from web_router.providers.tavily_extract import clamped_timeout, tavily_key
@@ -67,17 +67,18 @@ def search_fields(request: SearchRequest, *, timeout: float | None = None, modes
         language=language_code(request.locale) if request.locale else None,
         time_range=mapped(TAVILY_TIME_RANGE, request.recency),
         **(depth or {}),
+        **index_fields(PROVIDER_TAVILY, request),
         **(TAVILY_LANGUAGE_FILTER if request.locale else {}),
         **(TAVILY_RECENCY_FILTER if request.recency else {}),
     )
 
 
-class TavilyProvider(TavilyClientsMixin, SearchProvider):
+class TavilyProvider(TavilyClientsMixin, IndexedSearch):
     """Routes searches to the Tavily Search API."""
 
     name: ClassVar[str] = PROVIDER_TAVILY
     tiers = TAVILY_TIERS
-    supported_parameters: ClassVar[frozenset[str]] = TAVILY_SEARCH_PARAMETERS
+    supported_parameters: ClassVar[frozenset[str]] = TAVILY_SEARCH_PARAMETERS | {"index"}
     refusal_reasons: ClassVar[dict[str, str]] = {"country": MSG_TAVILY_COUNTRY}
 
     def __init__(

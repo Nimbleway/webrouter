@@ -14,13 +14,14 @@ from typing import TYPE_CHECKING, Any, cast
 
 from web_router.client_requests import build_search_request, with_timeout
 from web_router.data_api_discovery import load_catalog, matches_only, warm_catalog, with_matches
+from web_router.providers._index import refuse_unindexed
 from web_router.types import SearchResponse
 
 if TYPE_CHECKING:
     from web_router.client import AsyncWebRouter, WebRouter
     from web_router.providers.base import SearchProvider
     from web_router.routing import Budget
-    from web_router.types import Provider, Recency, ResearchEffort, SearchDepth, SearchRequest
+    from web_router.types import Provider, Recency, ResearchEffort, SearchDepth, SearchIndex, SearchRequest
     from web_router.vendors.catalog import VendorCatalog
 
 
@@ -52,7 +53,9 @@ class _SearchPlan:
         # The catalog is read before the backend is called, so a broken one is known before anything is billed.
         catalog = load_catalog(data_apis)
         request = build_search_request(query, max_results=max_results, **options)
-        return _WebSearch(router.get_provider(provider), request, catalog, configured_only)
+        chain = router.get_provider(provider)
+        refuse_unindexed(chain, request)
+        return _WebSearch(chain, request, catalog, configured_only)
 
     def _with_matches(self, response: SearchResponse, plan: _WebSearch) -> SearchResponse:
         source = cast("WebRouter", self).vendor_credential_source()
@@ -81,6 +84,7 @@ class SyncSearch(_SearchPlan):
         locale: str | None = None,
         recency: Recency | None = None,
         effort: ResearchEffort | None = None,
+        index: SearchIndex | None = None,
         provider_options: dict[str, Any] | None = None,
         timeout: float | None = None,
         budget: Budget | None = None,
@@ -98,11 +102,17 @@ class SyncSearch(_SearchPlan):
         them alone and calls no web backend, so it refuses every web option
         but ``max_results``, which then caps the matches.
 
+        ``index`` searches a vertical index -- companies, people, news -- instead of the
+        general web, by one name for every backend that has it. A named provider without it
+        raises :class:`~web_router.UnsupportedIndexError`, naming those that have it; ``auto``
+        tries the members that have it, then searches the general web. Either way
+        :attr:`~web_router.SearchResponse.index` is the index that served the call.
+
         ``timeout`` caps the seconds the call waits, as ``Budget(time_limit_s=...)``
         does; running out raises :class:`~web_router.DeadlineExceededError`.
         """
         budget = with_timeout(budget, timeout)
-        options = _options(search_depth, include_domains, exclude_domains, country, locale, recency, effort)
+        options = _options(search_depth, include_domains, exclude_domains, country, locale, recency, effort, index)
         plan = self._search_plan(
             query,
             provider,
@@ -133,6 +143,7 @@ class AsyncSearch(_SearchPlan):
         locale: str | None = None,
         recency: Recency | None = None,
         effort: ResearchEffort | None = None,
+        index: SearchIndex | None = None,
         provider_options: dict[str, Any] | None = None,
         timeout: float | None = None,
         budget: Budget | None = None,
@@ -147,7 +158,7 @@ class AsyncSearch(_SearchPlan):
         """
         budget = with_timeout(budget, timeout)
         await asyncio.to_thread(warm_catalog, data_apis or data_apis_only)  # the first read is file IO
-        options = _options(search_depth, include_domains, exclude_domains, country, locale, recency, effort)
+        options = _options(search_depth, include_domains, exclude_domains, country, locale, recency, effort, index)
         plan = self._search_plan(
             query,
             provider,
@@ -172,6 +183,7 @@ def _options(
     locale: str | None,
     recency: Recency | None,
     effort: ResearchEffort | None,
+    index: SearchIndex | None,
 ) -> dict[str, Any]:
     return {
         "search_depth": search_depth,
@@ -181,4 +193,5 @@ def _options(
         "locale": locale,
         "recency": recency,
         "effort": effort,
+        "index": index,
     }
