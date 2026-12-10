@@ -10,6 +10,7 @@ index walks once, as it always did.
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import replace
 
 from web_router.constants_index import INDEX_FIELD
 from web_router.exceptions import UnsupportedParameterError, WebRouterError
@@ -30,24 +31,41 @@ class IndexFirst:
     """Search's walk for :class:`~web_router.providers.auto.AutoProvider`: the index's members, then every member."""
 
     _walk: Callable[[SearchRequest], Walk]
+    _eligible: Callable[[SearchRequest], list[tuple[int, str]]]
 
     def _search(self, request: SearchRequest) -> SearchResponse:
         try:
-            return run(self._walk(request), request).response  # type: ignore[no-any-return]
+            return run(self._first(request), request).response  # type: ignore[no-any-return]
         except INDEX_UNSERVED as exc:
             if _ends_the_call(request, exc):
                 raise
             plain = _without_index(request)
-            return run(self._walk(plain), plain).response  # type: ignore[no-any-return]
+            return run(self._plain(plain), plain).response  # type: ignore[no-any-return]
 
     async def _asearch(self, request: SearchRequest) -> SearchResponse:
         try:
-            return (await arun(self._walk(request), request)).response  # type: ignore[no-any-return]
+            return (await arun(self._first(request), request)).response  # type: ignore[no-any-return]
         except INDEX_UNSERVED as exc:
             if _ends_the_call(request, exc):
                 raise
             plain = _without_index(request)
-            return (await arun(self._walk(plain), plain)).response  # type: ignore[no-any-return]
+            return (await arun(self._plain(plain), plain)).response  # type: ignore[no-any-return]
+
+    def _first(self, request: SearchRequest) -> Walk:
+        """The call's one walk, or with an index the walk of its members: one its index refuses beside the call's
+        options (a pinned ``nimble:fast``) is passed over, and none is the last, as the general web follows."""
+        walk = self._walk(request)
+        if request.index is None:
+            return walk
+        return replace(walk, followed=True, refusals=(*walk.refusals, UnsupportedParameterError))
+
+    def _plain(self, request: SearchRequest) -> Walk:
+        """The general web's walk: the call's order, then the members it leaves out, in chain order. A routed call's
+        order was chosen for the request with its index, and holds only the index's members."""
+        walk = self._walk(request)
+        routed = {position for position, _, _ in walk.order}
+        rest = [(position, name, None) for position, name in self._eligible(request) if position not in routed]
+        return replace(walk, order=[*walk.order, *rest])
 
 
 def _ends_the_call(request: SearchRequest, exc: WebRouterError) -> bool:
