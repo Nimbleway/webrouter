@@ -59,6 +59,7 @@ class _Sent:
     def __init__(self) -> None:
         self.calls: list[tuple[str, dict[str, Any]]] = []
         self.failing: set[str] = set()
+        self.failing_kind: str | None = None
 
     @property
     def names(self) -> list[str]:
@@ -67,7 +68,7 @@ class _Sent:
     def answer(self, provider: Any, request: SearchRequest) -> SearchResponse:
         self.calls.append((provider.name, provider._build_payload(request)))
         if provider.name in self.failing:
-            raise ProviderError(provider.name, "down")
+            raise ProviderError(provider.name, "down", kind=self.failing_kind)
         return SearchResponse(provider=provider.name, query=request.query, results=[SearchResult(url="https://a.com")])
 
 
@@ -306,3 +307,53 @@ def test_the_mcp_tool_and_the_cli_offer_every_index() -> None:
 
     assert MCP_SEARCH_PROPERTIES["index"]["enum"] == list(get_args(SearchIndex))
     assert build_parser().parse_args(["search", "q", "--index", "people"]).index == "people"
+
+
+def test_auto_stops_on_a_failure_that_ends_the_chain_without_a_second_walk(sent: _Sent) -> None:
+    from web_router.types_errors import CHAIN_STOPPING_KINDS
+
+    sent.failing = {"exa"}
+    sent.failing_kind = sorted(CHAIN_STOPPING_KINDS)[0]
+
+    with pytest.raises(ProviderError):
+        _search(chain=["exa", "nimble"], index="people")
+
+    assert sent.names == ["exa"]
+
+
+def test_auto_returns_an_empty_index_answer_without_searching_the_general_web(
+    sent: _Sent, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def empty(self: Any, request: SearchRequest) -> SearchResponse:
+        sent.calls.append((self.name, self._build_payload(request)))
+        return SearchResponse(provider=self.name, query=request.query)
+
+    monkeypatch.setattr(ExaProvider, "_search", empty)
+
+    response = _search(chain=["exa", "tavily"], index="company")
+
+    assert sent.names == ["exa"]
+    assert (response.provider, response.index, response.results) == ("exa", "company", [])
+
+
+@pytest.mark.parametrize("index", ["news", "academic", "code", "places", "shopping", "social"])
+def test_nimble_lite_indexes_refuse_a_time_window(sent: _Sent, index: str) -> None:
+    with pytest.raises(UnsupportedParameterError, match=f"'{index}' index"):
+        _search("nimble", index=index, recency="day")
+
+    assert sent.calls == []
+
+
+def test_the_cli_passes_the_index_to_the_search() -> None:
+    from web_router.cli.commands import _search_call
+    from web_router.cli.parser import build_parser
+
+    seen: dict[str, Any] = {}
+
+    class _Router:
+        def search(self, query: str, **options: Any) -> None:
+            seen.update(options)
+
+    _search_call(_Router(), build_parser().parse_args(["search", "q", "--index", "people"]))  # type: ignore[arg-type]
+
+    assert seen["index"] == "people"

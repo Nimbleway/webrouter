@@ -40,9 +40,10 @@ def _nimble_lite(focus: str) -> IndexCall:
     """A Nimble focus served at its lite depth alone.
 
     Live on 2026-12-08, ``search_depth='standard'`` beside one answered 422: "search_depth='standard' is only
-    supported with focus 'general', 'company', ...". Unset, Nimble's own default serves it.
+    supported with focus 'general', 'company', ...". Unset, Nimble's own default serves it. Lite ignores a time
+    window, so one beside the index is refused rather than sent and dropped.
     """
-    return IndexCall({"focus": focus}, depths=frozenset({"lite"}))
+    return IndexCall({"focus": focus}, depths=frozenset({"lite"}), refuses=frozenset({"recency"}))
 
 
 INDEX_CALLS: Mapping[SearchIndex, Mapping[str, IndexCall]] = {

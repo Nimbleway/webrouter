@@ -8,6 +8,7 @@ asked under weaker terms. :meth:`SearchProvider.search` names the index on the a
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from typing import Any
 
 from web_router.constants_index import (
@@ -74,17 +75,17 @@ def _refuse(provider: SearchProvider, request: SearchRequest, index: SearchIndex
     if call is None:
         raise UnsupportedIndexError(provider.name, index, providers_with(index))
     name = provider.name
-    if taken := _quoted(call.options.keys() & request.provider_options.keys()):
+    if taken := _listed(call.options.keys() & request.provider_options.keys()):
         raise InvalidParameterError(INDEX_FIELD, MSG_INDEX_OPTION.format(provider=name, index=index, keys=taken))
-    if unwanted := _quoted(key for key in call.refuses_options if request.provider_options.get(key)):
+    if unwanted := _listed(key for key in call.refuses_options if request.provider_options.get(key)):
         message = MSG_INDEX_VENDOR_OPTION.format(provider=name, index=index, keys=unwanted)
         raise InvalidParameterError("provider_options", message)
-    if request.mode and (written := _quoted(call.options.keys() & _written(provider, request.mode))):
+    if request.mode and (written := _listed(call.options.keys() & _written(provider, request.mode))):
         raise InvalidParameterError(MODE_FIELD, MSG_INDEX_MODE.format(mode=request.mode, index=index, keys=written))
     if refused := index_refusals(name, request):
         levels = ", ".join(repr(level) for level in sorted(call.depths or ()))
         details = {"search_depth": MSG_INDEX_DEPTH.format(index=index, levels=levels)}
-        others = _quoted(option for option in refused if option not in details)
+        others = _listed(option for option in refused if option not in details)
         reasons = [details[option] for option in refused if option in details]
         reasons += [MSG_INDEX_REFUSES.format(index=index, names=others)] if others else []
         raise UnsupportedParameterError(name, refused, values=refused, detail=" ".join(reasons))
@@ -96,7 +97,7 @@ def _written(provider: SearchProvider, mode: str) -> set[str]:
     return {*replaced, *laid}
 
 
-def _quoted(names: Any) -> str:
+def _listed(names: Iterable[str]) -> str:
     return ", ".join(sorted(names))
 
 

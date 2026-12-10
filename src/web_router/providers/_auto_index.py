@@ -17,6 +17,7 @@ from web_router.exceptions_typed import InvalidParameterError
 from web_router.providers._attempt_loop import Walk, arun, run
 from web_router.providers._chain import RECOVERABLE
 from web_router.types import SearchRequest, SearchResponse
+from web_router.types_errors import CHAIN_STOPPING_KINDS
 
 INDEX_UNSERVED: tuple[type[WebRouterError], ...] = (UnsupportedParameterError, InvalidParameterError, *RECOVERABLE)
 """How the index walk ends when no member served the index: none maps it, each refused the request, or each failed.
@@ -33,8 +34,8 @@ class IndexFirst:
     def _search(self, request: SearchRequest) -> SearchResponse:
         try:
             return run(self._walk(request), request).response  # type: ignore[no-any-return]
-        except INDEX_UNSERVED:
-            if request.index is None:
+        except INDEX_UNSERVED as exc:
+            if _ends_the_call(request, exc):
                 raise
             plain = _without_index(request)
             return run(self._walk(plain), plain).response  # type: ignore[no-any-return]
@@ -42,11 +43,16 @@ class IndexFirst:
     async def _asearch(self, request: SearchRequest) -> SearchResponse:
         try:
             return (await arun(self._walk(request), request)).response  # type: ignore[no-any-return]
-        except INDEX_UNSERVED:
-            if request.index is None:
+        except INDEX_UNSERVED as exc:
+            if _ends_the_call(request, exc):
                 raise
             plain = _without_index(request)
             return (await arun(self._walk(plain), plain)).response  # type: ignore[no-any-return]
+
+
+def _ends_the_call(request: SearchRequest, exc: WebRouterError) -> bool:
+    """Whether the failure stands: no index was named, or the error is one that stops ``auto``'s chain."""
+    return request.index is None or getattr(exc, "kind", None) in CHAIN_STOPPING_KINDS
 
 
 def _without_index(request: SearchRequest) -> SearchRequest:

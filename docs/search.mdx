@@ -186,8 +186,8 @@ A provider also refuses some options beside an index:
 
 | Provider | Index | Refused beside it |
 | --- | --- | --- |
-| Nimble | `news`, `academic`, `code`, `places`, `shopping`, `social` | A `search_depth` other than `lite` |
-| Nimble | `company` | `include_answer` in `provider_options` |
+| Nimble | `news`, `academic`, `code`, `places`, `shopping`, `social` | A `search_depth` other than `lite`, and `recency` |
+| Nimble | `company` | `recency`, and `include_answer` in `provider_options` |
 | Exa | `company`, `people` | `recency` |
 | Exa | `people` | `exclude_domains` |
 | Tavily | `news`, `finance` | `country` |
@@ -206,6 +206,8 @@ A shared option raises `UnsupportedParameterError`. These raise
 1. It tries the backends in its chain that have the index, in chain order.
 2. It passes over a backend that refuses an option you set beside the index.
 3. When no backend has the index, or each one fails, it searches the general web as a call without `index` does.
+
+An index that answers with no results counts as served: `auto` returns that empty answer and does not search the general web.
 
 In the third case `response.index` is `None`, and no error is raised for the index.
 
