@@ -1,0 +1,161 @@
+{
+  "vendor": "emailable",
+  "name": "Emailable",
+  "category": "verification",
+  "summary": "Verify email addresses one at a time or in batches of up to 50,000: deliverability, accept-all, disposable and role checks.",
+  "docs_url": "https://emailable.com/docs/api",
+  "pricing_url": "https://emailable.com/pricing",
+  "base_url": "https://api.emailable.com/v1",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "EMAILABLE_API_KEY"
+        ],
+        "description": "An Emailable secret API key (dashboard > API). Sent as a Bearer token; an api_key parameter also works."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Authorization",
+        "value": "Bearer {api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Rate limits (standard accounts): verify 25 per second, batch 5 per second, account 5 per second; over them returns 429 with ratelimit-* headers.",
+    "Public API keys work only on verify and are capped at 10 unique requests per day per user; use a secret key here."
+  ],
+  "sources": [
+    "https://emailable.com/docs/api",
+    "https://emailable.com/docs/api/authentication/",
+    "https://emailable.com/docs/api/emails/",
+    "https://emailable.com/docs/api/account/",
+    "https://emailable.com/docs/api/rate-limits/"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "emailable.emails.verify",
+      "name": "Verify an email",
+      "summary": "Deliverability state, reason, score, accept-all, disposable, role and free flags, and a likely name.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/verify",
+      "params": {
+        "email": {
+          "in": "query",
+          "type": "string",
+          "description": "The email to verify.",
+          "required": true,
+          "example": "john@example.com"
+        },
+        "smtp": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Run the SMTP step, default true; false is faster but much less accurate."
+        },
+        "accept_all": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Run an accept-all check, default false; slows the call."
+        },
+        "timeout": {
+          "in": "query",
+          "type": "integer",
+          "description": "Seconds to wait, 2-10, default 5."
+        }
+      },
+      "notes": [
+        "Billed: 1 credit per verification. A 249 status means it is still running: retrying the same email within 5 minutes is free, after that it counts again.",
+        "A test key (test_...) returns simulated results and uses no credits."
+      ],
+      "job": "email.verify",
+      "docs_url": "https://emailable.com/docs/api/emails/#verify-an-email",
+      "verified": {
+        "docs": "https://emailable.com/docs/api/emails/#verify-an-email"
+      }
+    },
+    {
+      "id": "emailable.batches.create",
+      "name": "Start a batch verification",
+      "summary": "Starts verifying up to 50,000 emails and returns a batch id.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/batch",
+      "params": {
+        "emails": {
+          "in": "body",
+          "type": "array",
+          "description": "Emails to verify, up to 50,000.",
+          "required": true,
+          "example": [
+            "john@example.com",
+            "tim@example.com"
+          ]
+        },
+        "response_fields": {
+          "in": "body",
+          "type": "string",
+          "description": "Comma-separated result fields to return; all when omitted."
+        },
+        "retries": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Retry on certain mail-server answers, default true; false is faster with more unknowns."
+        }
+      },
+      "notes": [
+        "Starts a billed job: 1 credit per email; a card charge may run if credits fall short. Poll batches.get with the id.",
+        "Send every input in the body, not the query string. The results callback URL input is not in this entry. A read over POST."
+      ],
+      "docs_url": "https://emailable.com/docs/api/emails/#verify-a-batch-of-emails",
+      "verified": {
+        "docs": "https://emailable.com/docs/api/emails/#verify-a-batch-of-emails"
+      }
+    },
+    {
+      "id": "emailable.batches.get",
+      "name": "Get a batch's status and results",
+      "summary": "Progress of a batch, and every email's result once it completes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/batch",
+      "params": {
+        "id": {
+          "in": "query",
+          "type": "string",
+          "description": "The batch id.",
+          "required": true,
+          "example": "5cf6dd30093f96d2ac34bb0a"
+        },
+        "partial": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include results so far while verifying; batches of up to 1,000 only. Default false."
+        }
+      },
+      "docs_url": "https://emailable.com/docs/api/emails/#get-the-status-of-a-batch",
+      "verified": {
+        "docs": "https://emailable.com/docs/api/emails/#get-the-status-of-a-batch"
+      }
+    },
+    {
+      "id": "emailable.account.get",
+      "name": "Get account info",
+      "summary": "Account owner email and available credits.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/account",
+      "notes": [
+        "Free."
+      ],
+      "job": "account.usage",
+      "docs_url": "https://emailable.com/docs/api/account/#get-account-info",
+      "verified": {
+        "docs": "https://emailable.com/docs/api/account/#get-account-info"
+      }
+    }
+  ]
+}

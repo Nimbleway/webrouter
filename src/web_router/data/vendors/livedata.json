@@ -1,0 +1,422 @@
+{
+  "vendor": "livedata",
+  "name": "Live Data Technologies",
+  "category": "enrichment",
+  "summary": "Job-change and work-history data on about 125M professionals: find and search people by jobs, titles and companies, verify current employers, and workforce reports.",
+  "docs_url": "https://docs.livedatatech.com/docs/people-api",
+  "pricing_url": "https://www.livedatatech.com/contact-sales",
+  "base_url": "https://gotlivedata.io/api/people/v1",
+  "hosts": {
+    "billing": "https://gotlivedata.io/api/billing/v1"
+  },
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "LIVEDATA_API_KEY"
+        ],
+        "description": "A long-lived Live Data API key (ldtkey_..., app > Team > API Keys), sent as a bearer token."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Authorization",
+        "value": "Bearer {api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Credits are counted per unique person returned per billing period; a person already returned this period costs nothing again. Preview calls are free.",
+    "Every path takes the org id. Rate limits: /search and /find 3,000 a minute, /search/preview 300, /find/preview 600.",
+    "API keys cover People data; ledger, invitation, service-account and other customer-data APIs need short-lived OAuth session tokens and are not in this entry."
+  ],
+  "sources": [
+    "https://docs.livedatatech.com/docs/auth",
+    "https://docs.livedatatech.com/docs/people-api",
+    "https://docs.livedatatech.com/docs/view-usage",
+    "https://docs.livedatatech.com/docs/rate-limits"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "livedata.people.find",
+      "name": "Find a person",
+      "summary": "Best-matching people for up to 100 inputs of name, title, LinkedIn, email, company or school, with match scores.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/{org_id}/find",
+      "params": {
+        "org_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Your Live Data org id (o_...), shown in the app."
+        },
+        "matches": {
+          "in": "body",
+          "type": "array",
+          "description": "Up to 100 match objects, each {fields: [{field_name, search_term}]}; field_name is name, title, linkedin, company.name, company.linkedin, email_address, company.ticker, company.domain or education.school.",
+          "example": [
+            {
+              "fields": [
+                {
+                  "field_name": "company.domain",
+                  "search_term": "microsoft.com"
+                },
+                {
+                  "field_name": "title",
+                  "search_term": "Chief Executive Officer"
+                }
+              ]
+            }
+          ]
+        },
+        "size": {
+          "in": "body",
+          "type": "integer",
+          "description": "Hits per match; default and maximum 5."
+        },
+        "return_fields": {
+          "in": "body",
+          "type": "array"
+        },
+        "confidence": {
+          "in": "body",
+          "type": "string",
+          "description": "Minimum match confidence."
+        }
+      },
+      "notes": [
+        "Read over POST. One credit per new person record returned this billing period."
+      ],
+      "job": "person.enrich",
+      "docs_url": "https://docs.livedatatech.com/reference/find",
+      "verified": {
+        "docs": "https://docs.livedatatech.com/reference/find"
+      }
+    },
+    {
+      "id": "livedata.people.find_preview",
+      "name": "Preview a person find",
+      "summary": "A free preview of a find, with the credit cost of the full call.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/{org_id}/find/preview",
+      "params": {
+        "org_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Your Live Data org id (o_...), shown in the app."
+        },
+        "matches": {
+          "in": "body",
+          "type": "array",
+          "description": "Up to 100 match objects, each {fields: [{field_name, search_term}]}; field_name is name, title, linkedin, company.name, company.linkedin, email_address, company.ticker, company.domain or education.school.",
+          "example": [
+            {
+              "fields": [
+                {
+                  "field_name": "company.domain",
+                  "search_term": "microsoft.com"
+                },
+                {
+                  "field_name": "title",
+                  "search_term": "Chief Executive Officer"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "notes": [
+        "Read over POST. Free; the X-LDT-Credits-Cost header gives the full call's cost."
+      ],
+      "docs_url": "https://docs.livedatatech.com/reference/find-preview",
+      "verified": {
+        "docs": "https://docs.livedatatech.com/reference/find-preview"
+      }
+    },
+    {
+      "id": "livedata.people.search",
+      "name": "Search people",
+      "summary": "People matching filters on jobs, titles, functions, levels, companies, locations and dates, with aggregations and workforce reports.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/{org_id}/search",
+      "params": {
+        "org_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Your Live Data org id (o_...), shown in the app."
+        },
+        "filters": {
+          "in": "body",
+          "type": "array",
+          "description": "Filter groups: {operator: and|or, filters: [{field, type: must|must_not, match_type: exact|fuzzy|exists|range, string_values}]}.",
+          "example": [
+            {
+              "operator": "and",
+              "filters": [
+                {
+                  "field": "jobs.function",
+                  "type": "must",
+                  "match_type": "exact",
+                  "string_values": [
+                    "Engineering"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "return_fields": {
+          "in": "body",
+          "type": "array",
+          "description": "List of field names to return. For nested JSON fields, use dot notation (i.e. jobs.company.name)"
+        },
+        "past_jobs": {
+          "in": "body",
+          "type": "integer",
+          "description": "How many previous jobs to include in the data"
+        },
+        "size": {
+          "in": "body",
+          "type": "integer",
+          "description": "The number of records to return in each page of the search. Defaults to 10."
+        },
+        "pagination_token": {
+          "in": "body",
+          "type": "string",
+          "description": "If provided, returns the next page of data based on the `pagination_token`."
+        },
+        "sort_by": {
+          "in": "body",
+          "type": "string",
+          "description": "Which field to sort on. Use the pattern +name to sort ascending and -name to sort descending."
+        },
+        "aggs": {
+          "in": "body",
+          "type": "array",
+          "description": "Aggregations to compute over the matches."
+        },
+        "report": {
+          "in": "body",
+          "type": "object",
+          "description": "A workforce report to compute: {name: arrivals_departures|demographics|tenure|tenure_distribution|stats, params}."
+        }
+      },
+      "notes": [
+        "Read over POST. One credit per new person record returned this billing period. Page with pagination_token."
+      ],
+      "job": "person.search",
+      "docs_url": "https://docs.livedatatech.com/reference/search-persons-data-1",
+      "verified": {
+        "docs": "https://docs.livedatatech.com/reference/search-persons-data-1"
+      }
+    },
+    {
+      "id": "livedata.people.search_preview",
+      "name": "Preview a people search",
+      "summary": "A free preview of a search, with the credit cost of the full call.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/{org_id}/search/preview",
+      "params": {
+        "org_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Your Live Data org id (o_...), shown in the app."
+        },
+        "filters": {
+          "in": "body",
+          "type": "array",
+          "description": "Filter groups: {operator: and|or, filters: [{field, type: must|must_not, match_type: exact|fuzzy|exists|range, string_values}]}.",
+          "example": [
+            {
+              "operator": "and",
+              "filters": [
+                {
+                  "field": "jobs.function",
+                  "type": "must",
+                  "match_type": "exact",
+                  "string_values": [
+                    "Engineering"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "sort_by": {
+          "in": "body",
+          "type": "string",
+          "description": "Which field to sort on. Use the pattern +name to sort ascending and -name to sort descending."
+        },
+        "aggs": {
+          "in": "body",
+          "type": "array",
+          "description": "Aggregations to compute over the matches."
+        }
+      },
+      "notes": [
+        "Read over POST. Free."
+      ],
+      "docs_url": "https://docs.livedatatech.com/reference/search-persons-data-preview",
+      "verified": {
+        "docs": "https://docs.livedatatech.com/reference/search-persons-data-preview"
+      }
+    },
+    {
+      "id": "livedata.people.get",
+      "name": "Get a person",
+      "summary": "One person record by Live Data id (LDP).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/{org_id}/person/{ldp}",
+      "params": {
+        "ldp": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The LDP id of the person to get"
+        },
+        "org_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Your Live Data org id (o_...), shown in the app."
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma separated fields to return. Use any field in the Person schema, using dot-notation for nested fields."
+        }
+      },
+      "notes": [
+        "One credit if the person is new this billing period."
+      ],
+      "docs_url": "https://docs.livedatatech.com/reference/get-person-by-ldp",
+      "verified": {
+        "docs": "https://docs.livedatatech.com/reference/get-person-by-ldp"
+      }
+    },
+    {
+      "id": "livedata.people.lookup",
+      "name": "Get people by ids",
+      "summary": "Person records for up to 50,000 Live Data ids.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/{org_id}/persons/lookup_by_ids",
+      "params": {
+        "org_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Your Live Data org id (o_...), shown in the app."
+        },
+        "ids": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "The list of LDP ids to get"
+        },
+        "fields": {
+          "in": "body",
+          "type": "array",
+          "description": "The list of person fields to return in the response. Nested dict fields are separated by dot notation, e.g. `position.company.name`."
+        }
+      },
+      "notes": [
+        "Read over POST. One credit per new person record."
+      ],
+      "docs_url": "https://docs.livedatatech.com/reference/lookup-persons-by-ids",
+      "verified": {
+        "docs": "https://docs.livedatatech.com/reference/lookup-persons-by-ids"
+      }
+    },
+    {
+      "id": "livedata.people.verify",
+      "name": "Verify current employer",
+      "summary": "Whether a person (LinkedIn URL) still works at a company.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/{org_id}/verify",
+      "params": {
+        "org_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Your Live Data org id."
+        },
+        "linkedin": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The person's LinkedIn URL or slug."
+        },
+        "company_name": {
+          "in": "body",
+          "type": "string",
+          "description": "Company to compare against; send this or company_linkedin.",
+          "example": "Microsoft"
+        },
+        "company_linkedin": {
+          "in": "body",
+          "type": "string",
+          "description": "Company LinkedIn URL or slug; send this or company_name."
+        }
+      },
+      "body_array": true,
+      "notes": [
+        "Read over POST. The API takes up to 500 checks a call; this entry sends one."
+      ],
+      "docs_url": "https://docs.livedatatech.com/reference/verify",
+      "verified": {
+        "docs": "https://docs.livedatatech.com/reference/verify"
+      }
+    },
+    {
+      "id": "livedata.billing.usage",
+      "name": "Get API usage",
+      "summary": "Credits used in the current billing period, by org or by key, optionally with past periods.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/{org_id}/usage",
+      "host": "billing",
+      "params": {
+        "org_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Your Live Data org id."
+        },
+        "scope": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "org",
+            "principal"
+          ],
+          "description": "org rolls usage up; principal splits it per API key, service account or user. Default org."
+        },
+        "include_historical": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Also return past billing periods. Default false."
+        }
+      },
+      "notes": [
+        "Needs the viewer role on the org."
+      ],
+      "job": "account.usage",
+      "docs_url": "https://docs.livedatatech.com/reference/get-org-api-usage",
+      "verified": {
+        "docs": "https://docs.livedatatech.com/reference/get-org-api-usage"
+      }
+    }
+  ]
+}

@@ -1,0 +1,728 @@
+{
+  "vendor": "theorg",
+  "name": "The Org",
+  "category": "company-data",
+  "summary": "Org charts and people data: company org charts, executives and reporting lines, people and job search with filters, and work email or LinkedIn lookups.",
+  "docs_url": "https://developers.theorg.com/api",
+  "pricing_url": "https://developers.theorg.com/api/key-concepts",
+  "base_url": "https://api.theorg.com",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "THEORG_API_KEY"
+        ],
+        "description": "A The Org API key (Manage subscription > Developers). Sent in the X-Api-Key header."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "X-Api-Key",
+        "value": "{api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Credits: 100 a month on every account; extra credits $0.02-$0.05 each by tier. Without credits a paid call returns 402.",
+    "15 requests a second per key; free calls also have per-minute buckets.",
+    "Searches take limit, offset and a filters object; run the matching credit_usage call first to see the cost for free.",
+    "List create, rename, delete and add, and contact lookup callbacks, are not in this entry."
+  ],
+  "sources": [
+    "https://developers.theorg.com/api/key-concepts",
+    "https://developers.theorg.com/api/endpoints/company-api",
+    "https://developers.theorg.com/api/endpoints/position-api",
+    "https://developers.theorg.com/api/endpoints/job-api",
+    "https://developers.theorg.com/api/endpoints/contacts-api",
+    "https://developers.theorg.com/api/endpoints/lists-api",
+    "https://developers.theorg.com/api/endpoints/usage-api"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "theorg.companies.find",
+      "name": "Find companies",
+      "summary": "Companies matching industry, location, size, funding and hiring filters, highest company score first.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1.1/companies",
+      "params": {
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Maximum results to return (max 1000).",
+          "required": true,
+          "example": 10
+        },
+        "offset": {
+          "in": "body",
+          "type": "integer",
+          "description": "Offset of the results (max 10,000).",
+          "required": true,
+          "example": 0
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Company filters: companyIds, companyDomains, keywords, companyName, industries, locations ([{country, state}]), regions (europe, north_america, other), employeeRanges, companyLegalStatuses, latestFundingStages, isHiring.",
+          "required": true,
+          "example": {
+            "isHiring": true,
+            "employeeRanges": [
+              "50-200"
+            ],
+            "locations": [
+              {
+                "country": "US"
+              }
+            ]
+          }
+        }
+      },
+      "notes": [
+        "A read over POST.",
+        "1 credit per returned row; a row returned again within 24 hours is free. Estimate first with theorg.companies.credit_usage."
+      ],
+      "job": "company.search",
+      "docs_url": "https://developers.theorg.com/api/endpoints/company-api",
+      "verified": {
+        "docs": "https://developers.theorg.com/api/endpoints/company-api"
+      }
+    },
+    {
+      "id": "theorg.companies.credit_usage",
+      "name": "Estimate a company search cost",
+      "summary": "The credit cost of a company search, without running it.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1.1/companies/credit-usage",
+      "params": {
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Maximum results to return (max 1000).",
+          "required": true,
+          "example": 10
+        },
+        "offset": {
+          "in": "body",
+          "type": "integer",
+          "description": "Offset of the results (max 10,000).",
+          "required": true,
+          "example": 0
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Company filters: companyIds, companyDomains, keywords, companyName, industries, locations ([{country, state}]), regions (europe, north_america, other), employeeRanges, companyLegalStatuses, latestFundingStages, isHiring.",
+          "required": true,
+          "example": {
+            "isHiring": true,
+            "employeeRanges": [
+              "50-200"
+            ],
+            "locations": [
+              {
+                "country": "US"
+              }
+            ]
+          }
+        }
+      },
+      "notes": [
+        "A read over POST.",
+        "Free."
+      ],
+      "docs_url": "https://developers.theorg.com/api/endpoints/company-api",
+      "verified": {
+        "docs": "https://developers.theorg.com/api/endpoints/company-api"
+      }
+    },
+    {
+      "id": "theorg.org_chart.get",
+      "name": "Get a company org chart",
+      "summary": "The full org chart of a company as a flat list of chart nodes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1.2/companies/org-chart",
+      "params": {
+        "linkedInUrl": {
+          "in": "query",
+          "type": "string",
+          "description": "LinkedIn company URL or slug."
+        },
+        "domain": {
+          "in": "query",
+          "type": "string",
+          "description": "Company website or email domain."
+        },
+        "section": {
+          "in": "query",
+          "type": "string",
+          "description": "orgChart (default) or board.",
+          "enum": [
+            "orgChart",
+            "board"
+          ]
+        }
+      },
+      "notes": [
+        "10 credits per successful request. Give domain or linkedInUrl. Nodes carry no email or LinkedIn URL; enrich them with theorg.positions.find."
+      ],
+      "job": "company.org_chart",
+      "docs_url": "https://developers.theorg.com/api/endpoints/company-api",
+      "verified": {
+        "docs": "https://developers.theorg.com/api/endpoints/company-api"
+      }
+    },
+    {
+      "id": "theorg.org_chart.executives",
+      "name": "Get a company executives",
+      "summary": "The top of the org chart: level-1 and level-2 nodes and the board.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1.2/companies/org-chart/executives",
+      "params": {
+        "companyId": {
+          "in": "query",
+          "type": "string",
+          "description": "Company UUID from a company search."
+        },
+        "linkedInUrl": {
+          "in": "query",
+          "type": "string",
+          "description": "LinkedIn company URL or slug."
+        },
+        "domain": {
+          "in": "query",
+          "type": "string",
+          "description": "Company website or email domain."
+        }
+      },
+      "notes": [
+        "1 credit per successful request, repeats included; an unknown company is not charged. Give one of companyId, linkedInUrl or domain."
+      ],
+      "docs_url": "https://developers.theorg.com/api/endpoints/company-api",
+      "verified": {
+        "docs": "https://developers.theorg.com/api/endpoints/company-api"
+      }
+    },
+    {
+      "id": "theorg.org_chart.reports",
+      "name": "Get direct reports",
+      "summary": "Direct reports of one chart node, up to 50 a page.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1.2/companies/org-chart/reports",
+      "params": {
+        "parentId": {
+          "in": "query",
+          "type": "string",
+          "description": "Chart node id of the manager (p-... or g-...).",
+          "required": true,
+          "example": "p-47185"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page size, at most 50."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of reports to skip."
+        }
+      },
+      "notes": [
+        "1 credit per page, repeats included; an unknown parent is not charged."
+      ],
+      "docs_url": "https://developers.theorg.com/api/endpoints/company-api",
+      "verified": {
+        "docs": "https://developers.theorg.com/api/endpoints/company-api"
+      }
+    },
+    {
+      "id": "theorg.org_chart.manager",
+      "name": "Find a manager",
+      "summary": "The manager of a person in the org chart, by chart node id, email or LinkedIn URL.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1.1/companies/org-chart/managers",
+      "params": {
+        "reportId": {
+          "in": "query",
+          "type": "string",
+          "description": "Chart node id of the person (p-... or g-...)."
+        },
+        "email": {
+          "in": "query",
+          "type": "string",
+          "description": "Email address of the person."
+        },
+        "linkedInUrl": {
+          "in": "query",
+          "type": "string",
+          "description": "LinkedIn profile URL."
+        }
+      },
+      "notes": [
+        "1 credit per successful find. Give one of reportId, email or linkedInUrl."
+      ],
+      "docs_url": "https://developers.theorg.com/api/endpoints/company-api",
+      "verified": {
+        "docs": "https://developers.theorg.com/api/endpoints/company-api"
+      }
+    },
+    {
+      "id": "theorg.positions.find",
+      "name": "Find people",
+      "summary": "People and positions matching filters, with contact data, managers and direct reports.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1.1/positions",
+      "params": {
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Maximum results to return (max 1000).",
+          "required": true,
+          "example": 10
+        },
+        "offset": {
+          "in": "body",
+          "type": "integer",
+          "description": "Offset of the results (max 10,000).",
+          "required": true,
+          "example": 0
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Position filters: personIds, linkedinUrls (max 25), companyDomains, companyLegalStatuses, industries, locations, employeeRanges, orgChartLevels, departments, latestFundingStages, jobTitles, previousCompanyDomains, personFullNames, managerFullNames, managerJobTitles, hiredWithinDays, verifiedWorkEmail.",
+          "required": true,
+          "example": {
+            "companyDomains": [
+              "apple.com"
+            ],
+            "departments": [
+              "marketing"
+            ]
+          }
+        }
+      },
+      "notes": [
+        "A read over POST.",
+        "1 credit per returned row; a row returned again within 24 hours is free."
+      ],
+      "job": "people.search",
+      "docs_url": "https://developers.theorg.com/api/endpoints/position-api",
+      "verified": {
+        "docs": "https://developers.theorg.com/api/endpoints/position-api"
+      }
+    },
+    {
+      "id": "theorg.positions.credit_usage",
+      "name": "Estimate a people search cost",
+      "summary": "The credit cost of a positions search, without running it.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1.1/positions/credit-usage",
+      "params": {
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Maximum results to return (max 1000).",
+          "required": true,
+          "example": 10
+        },
+        "offset": {
+          "in": "body",
+          "type": "integer",
+          "description": "Offset of the results (max 10,000).",
+          "required": true,
+          "example": 0
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Position filters: personIds, linkedinUrls (max 25), companyDomains, companyLegalStatuses, industries, locations, employeeRanges, orgChartLevels, departments, latestFundingStages, jobTitles, previousCompanyDomains, personFullNames, managerFullNames, managerJobTitles, hiredWithinDays, verifiedWorkEmail.",
+          "required": true,
+          "example": {
+            "companyDomains": [
+              "apple.com"
+            ],
+            "departments": [
+              "marketing"
+            ]
+          }
+        }
+      },
+      "notes": [
+        "A read over POST.",
+        "Free."
+      ],
+      "docs_url": "https://developers.theorg.com/api/endpoints/position-api",
+      "verified": {
+        "docs": "https://developers.theorg.com/api/endpoints/position-api"
+      }
+    },
+    {
+      "id": "theorg.jobs.find",
+      "name": "Find job postings",
+      "summary": "Open job postings matching company, location, title and hiring-company filters.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1.1/jobs",
+      "params": {
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Maximum results to return (max 1000).",
+          "required": true,
+          "example": 10
+        },
+        "offset": {
+          "in": "body",
+          "type": "integer",
+          "description": "Offset of the results (max 10,000).",
+          "required": true,
+          "example": 0
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Job filters: jobIds, companyIds, companyDomains, keywords, companyName, locations, companyLocations, companyRegions, employeeRanges, companyLegalStatuses, latestFundingStages, jobTitles, jobFunctions, jobTypes, orgChartLevels, managerFullNames, managerJobTitles, industries, allowsRemote.",
+          "required": true,
+          "example": {
+            "jobFunctions": [
+              "engineering"
+            ],
+            "allowsRemote": true,
+            "companyRegions": [
+              "north_america"
+            ]
+          }
+        }
+      },
+      "notes": [
+        "A read over POST.",
+        "1 credit per returned row; a row returned again within 24 hours is free."
+      ],
+      "job": "jobs.search",
+      "docs_url": "https://developers.theorg.com/api/endpoints/job-api",
+      "verified": {
+        "docs": "https://developers.theorg.com/api/endpoints/job-api"
+      }
+    },
+    {
+      "id": "theorg.jobs.credit_usage",
+      "name": "Estimate a job search cost",
+      "summary": "The credit cost of a job search, without running it.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1.1/jobs/credit-usage",
+      "params": {
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Maximum results to return (max 1000).",
+          "required": true,
+          "example": 10
+        },
+        "offset": {
+          "in": "body",
+          "type": "integer",
+          "description": "Offset of the results (max 10,000).",
+          "required": true,
+          "example": 0
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Job filters: jobIds, companyIds, companyDomains, keywords, companyName, locations, companyLocations, companyRegions, employeeRanges, companyLegalStatuses, latestFundingStages, jobTitles, jobFunctions, jobTypes, orgChartLevels, managerFullNames, managerJobTitles, industries, allowsRemote.",
+          "required": true,
+          "example": {
+            "jobFunctions": [
+              "engineering"
+            ],
+            "allowsRemote": true,
+            "companyRegions": [
+              "north_america"
+            ]
+          }
+        }
+      },
+      "notes": [
+        "A read over POST.",
+        "Free."
+      ],
+      "docs_url": "https://developers.theorg.com/api/endpoints/job-api",
+      "verified": {
+        "docs": "https://developers.theorg.com/api/endpoints/job-api"
+      }
+    },
+    {
+      "id": "theorg.contacts.resolve",
+      "name": "Start a contact lookup",
+      "summary": "Start a work email and/or LinkedIn URL lookup for one person; poll theorg.contacts.get_resolution with the returned id.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1.2/contacts/resolutions",
+      "params": {
+        "positionId": {
+          "in": "body",
+          "type": "integer",
+          "description": "Person id from theorg.positions.find."
+        },
+        "firstName": {
+          "in": "body",
+          "type": "string",
+          "description": "Used with lastName and a company field when positionId is omitted."
+        },
+        "lastName": {
+          "in": "body",
+          "type": "string",
+          "description": "Used with firstName and a company field when positionId is omitted."
+        },
+        "companyDomain": {
+          "in": "body",
+          "type": "string",
+          "description": "Company domain, for example stripe.com."
+        },
+        "companyName": {
+          "in": "body",
+          "type": "string",
+          "description": "Company name, used when companyDomain is omitted."
+        },
+        "linkedinUrl": {
+          "in": "body",
+          "type": "string",
+          "description": "Person LinkedIn profile URL, used when positionId is omitted."
+        },
+        "includeEmail": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Look up the work email."
+        },
+        "includeLinkedIn": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Reveal the LinkedIn URL stored on the person."
+        }
+      },
+      "notes": [
+        "A paid reveal that returns data: email 2 credits, LinkedIn 1, debited on start and refunded per channel when nothing is found; a channel already revealed is free.",
+        "Set includeEmail or includeLinkedIn, and identify the person by positionId, linkedinUrl, or first and last name with a company."
+      ],
+      "job": "people.contact",
+      "docs_url": "https://developers.theorg.com/api/endpoints/contacts-api",
+      "verified": {
+        "docs": "https://developers.theorg.com/api/endpoints/contacts-api"
+      }
+    },
+    {
+      "id": "theorg.contacts.get_resolution",
+      "name": "Get a contact lookup",
+      "summary": "The status and results of a contact lookup; 202 while in progress.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1.2/contacts/resolutions/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "description": "Resolution id from theorg.contacts.resolve.",
+          "required": true,
+          "example": "enr_0f5b1c2d3e4f5678901234abcdef5678"
+        }
+      },
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://developers.theorg.com/api/endpoints/contacts-api",
+      "verified": {
+        "docs": "https://developers.theorg.com/api/endpoints/contacts-api"
+      }
+    },
+    {
+      "id": "theorg.contacts.list",
+      "name": "List resolved contacts",
+      "summary": "Contacts this account has already resolved, filterable by name, role and company.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1.2/contacts",
+      "params": {
+        "name": {
+          "in": "query",
+          "type": "string",
+          "description": "Person name."
+        },
+        "role": {
+          "in": "query",
+          "type": "string",
+          "description": "Role or title."
+        },
+        "companyName": {
+          "in": "query",
+          "type": "string",
+          "description": "Company name."
+        },
+        "positionId": {
+          "in": "query",
+          "type": "integer",
+          "description": "Restrict to one person."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page size, 1-100 (default 25)."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "nextCursor from the previous page."
+        }
+      },
+      "notes": [
+        "Free; does not start a lookup."
+      ],
+      "docs_url": "https://developers.theorg.com/api/endpoints/contacts-api",
+      "verified": {
+        "docs": "https://developers.theorg.com/api/endpoints/contacts-api"
+      }
+    },
+    {
+      "id": "theorg.lists.list",
+      "name": "List people lists",
+      "summary": "People and lead lists owned by or shared with the account.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1.1/lists",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Lists to return, 1-100 (default 30)."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Pagination offset."
+        }
+      },
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://developers.theorg.com/api/endpoints/lists-api",
+      "verified": {
+        "docs": "https://developers.theorg.com/api/endpoints/lists-api"
+      }
+    },
+    {
+      "id": "theorg.lists.export",
+      "name": "Export a people list",
+      "summary": "One page of the people on a list, as position rows.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1.1/lists/export",
+      "params": {
+        "listId": {
+          "in": "query",
+          "type": "string",
+          "description": "List id; give listId or slug."
+        },
+        "slug": {
+          "in": "query",
+          "type": "string",
+          "description": "List slug."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page size, 1-100 (default 25)."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Pagination offset."
+        }
+      },
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://developers.theorg.com/api/endpoints/lists-api",
+      "verified": {
+        "docs": "https://developers.theorg.com/api/endpoints/lists-api"
+      }
+    },
+    {
+      "id": "theorg.usage.get",
+      "name": "Get credit usage",
+      "summary": "Credits used and left in the current billing period.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1.1/usage",
+      "notes": [
+        "Free."
+      ],
+      "job": "account.usage",
+      "docs_url": "https://developers.theorg.com/api/endpoints/usage-api",
+      "verified": {
+        "docs": "https://developers.theorg.com/api/endpoints/usage-api"
+      }
+    },
+    {
+      "id": "theorg.usage.history",
+      "name": "Get usage history",
+      "summary": "Daily or monthly credit spend for one API.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1.1/usage/history",
+      "params": {
+        "api": {
+          "in": "query",
+          "type": "string",
+          "description": "The API to report on.",
+          "required": true,
+          "example": "prospecting_api",
+          "enum": [
+            "prospecting_api",
+            "manager_api",
+            "org_chart_api"
+          ]
+        },
+        "from": {
+          "in": "query",
+          "type": "string",
+          "description": "Start date, YYYY-MM-DD.",
+          "required": true,
+          "example": "2026-11-01"
+        },
+        "to": {
+          "in": "query",
+          "type": "string",
+          "description": "End date, YYYY-MM-DD.",
+          "required": true,
+          "example": "2026-11-30"
+        },
+        "interval": {
+          "in": "query",
+          "type": "string",
+          "description": "daily (default) or monthly.",
+          "enum": [
+            "daily",
+            "monthly"
+          ]
+        }
+      },
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://developers.theorg.com/api/endpoints/usage-api",
+      "verified": {
+        "docs": "https://developers.theorg.com/api/endpoints/usage-api"
+      }
+    }
+  ]
+}

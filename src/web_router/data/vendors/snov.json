@@ -1,0 +1,1501 @@
+{
+  "vendor": "snov",
+  "name": "Snov.io",
+  "category": "enrichment",
+  "summary": "Email finder and verifier, domain and database prospect search, LinkedIn profile lookup, and the account's campaigns, prospects and lists.",
+  "docs_url": "https://snov.io/api",
+  "pricing_url": "https://snov.io/pricing",
+  "base_url": "https://api.snov.io",
+  "auth": {
+    "credentials": {
+      "client_id": {
+        "env": [
+          "SNOV_CLIENT_ID"
+        ],
+        "description": "Snov.io API user id (app.snov.io/account/api)."
+      },
+      "client_secret": {
+        "env": [
+          "SNOV_CLIENT_SECRET"
+        ],
+        "description": "The matching API secret."
+      }
+    },
+    "oauth2": {
+      "grant": "client_credentials",
+      "token_url": "https://api.snov.io/v1/oauth/access_token",
+      "client_id": "{client_id}",
+      "client_secret": "{client_secret}",
+      "client_auth": "body"
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Authorization",
+        "value": "Bearer {access_token}"
+      }
+    ]
+  },
+  "notes": [
+    "Finding, verifying and searching are two calls: a start call returns a task_hash, and the matching result call is polled until status is completed. The start call is what spends credits.",
+    "The API allows 60 requests a minute and needs a paid plan; free accounts can ask for test access.",
+    "Adding or moving prospects, lists, campaigns, sender accounts, warm-ups, do-not-email entries and webhooks are writes and are not in this entry; nor are webhook_url inputs."
+  ],
+  "sources": [
+    "https://snov.io/api"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "snov.domain.search",
+      "name": "Start a domain search",
+      "summary": "Company info for a domain plus counts of prospects, emails and generic contacts.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/domain-search/start",
+      "params": {
+        "domain": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Company domain.",
+          "example": "snov.io"
+        }
+      },
+      "notes": [
+        "Starts a billed job (1 credit per request with results); read it with snov.domain.search_result."
+      ],
+      "job": "company.enrich",
+      "docs_url": "https://snov.io/api",
+      "verified": {
+        "docs": "https://snov.io/api"
+      }
+    },
+    {
+      "id": "snov.domain.search_result",
+      "name": "Get a domain search",
+      "summary": "Company name, industry, size, HQ and result counts for a domain search.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/domain-search/result/{task_hash}",
+      "params": {
+        "task_hash": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Task hash from the matching start call."
+        }
+      },
+      "notes": [
+        "Poll until status is completed; results stay available by task_hash."
+      ],
+      "docs_url": "https://snov.io/api",
+      "verified": {
+        "docs": "https://snov.io/api"
+      }
+    },
+    {
+      "id": "snov.domain.prospects",
+      "name": "Start a domain prospect search",
+      "summary": "Prospect profiles at a domain, 20 a page, optionally filtered by position.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/domain-search/prospects/start",
+      "params": {
+        "domain": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Company domain.",
+          "example": "snov.io"
+        },
+        "positions": {
+          "in": "query",
+          "type": "array",
+          "description": "Job positions to filter by, up to 10.",
+          "wire_name": "positions[]"
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page, 20 profiles each; default 1."
+        }
+      },
+      "notes": [
+        "Starts a billed job (1 credit per unique request); read it with snov.domain.prospects_result."
+      ],
+      "job": "person.search",
+      "docs_url": "https://snov.io/api",
+      "verified": {
+        "docs": "https://snov.io/api"
+      }
+    },
+    {
+      "id": "snov.domain.prospects_result",
+      "name": "Get domain prospects",
+      "summary": "Names, positions and an email-search link per prospect, with paging.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/domain-search/prospects/result/{task_hash}",
+      "params": {
+        "task_hash": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Task hash from the matching start call."
+        }
+      },
+      "notes": [
+        "Poll until status is completed; results stay available by task_hash. Each prospect's search_emails_start holds the prospect hash for snov.domain.prospect_email."
+      ],
+      "docs_url": "https://snov.io/api",
+      "verified": {
+        "docs": "https://snov.io/api"
+      }
+    },
+    {
+      "id": "snov.domain.prospect_email",
+      "name": "Start a prospect email search",
+      "summary": "Find the email of one prospect from a domain search.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/domain-search/prospects/search-emails/start/{prospect_hash}",
+      "params": {
+        "prospect_hash": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Prospect hash from the search_emails_start URL of snov.domain.prospects_result."
+        }
+      },
+      "notes": [
+        "Starts a billed job: 1 credit per prospect with an email. Read it with snov.domain.prospect_email_result."
+      ],
+      "job": "person.email_find",
+      "docs_url": "https://snov.io/api",
+      "verified": {
+        "docs": "https://snov.io/api"
+      }
+    },
+    {
+      "id": "snov.domain.prospect_email_result",
+      "name": "Get a prospect email search",
+      "summary": "Emails found for a prospect.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/domain-search/prospects/search-emails/result/{task_hash}",
+      "params": {
+        "task_hash": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Task hash from the matching start call."
+        }
+      },
+      "notes": [
+        "Poll until status is completed; results stay available by task_hash."
+      ],
+      "docs_url": "https://snov.io/api",
+      "verified": {
+        "docs": "https://snov.io/api"
+      }
+    },
+    {
+      "id": "snov.domain.emails",
+      "name": "Start a domain email search",
+      "summary": "Email addresses found at a domain, 50 a page.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/domain-search/domain-emails/start",
+      "params": {
+        "domain": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Company domain.",
+          "example": "snov.io"
+        },
+        "next": {
+          "in": "query",
+          "type": "string",
+          "description": "The next id from the previous page's results, for the following page."
+        }
+      },
+      "notes": [
+        "Starts a billed job (1 credit per unique request); read it with snov.domain.emails_result. Emails are unverified."
+      ],
+      "job": "company.emails",
+      "docs_url": "https://snov.io/api",
+      "verified": {
+        "docs": "https://snov.io/api"
+      }
+    },
+    {
+      "id": "snov.domain.emails_result",
+      "name": "Get domain emails",
+      "summary": "Emails found at a domain, with the next page link.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/domain-search/domain-emails/result/{task_hash}",
+      "params": {
+        "task_hash": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Task hash from the matching start call."
+        }
+      },
+      "notes": [
+        "Poll until status is completed; results stay available by task_hash."
+      ],
+      "docs_url": "https://snov.io/api",
+      "verified": {
+        "docs": "https://snov.io/api"
+      }
+    },
+    {
+      "id": "snov.domain.generic",
+      "name": "Start a generic contacts search",
+      "summary": "Generic addresses (info@, sales@) at a domain.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/domain-search/generic-contacts/start",
+      "params": {
+        "domain": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Company domain.",
+          "example": "snov.io"
+        },
+        "next": {
+          "in": "query",
+          "type": "string",
+          "description": "The next id from the previous page's results, for the following page."
+        }
+      },
+      "notes": [
+        "Starts a billed job (1 credit per unique request); read it with snov.domain.generic_result."
+      ],
+      "docs_url": "https://snov.io/api",
+      "verified": {
+        "docs": "https://snov.io/api"
+      }
+    },
+    {
+      "id": "snov.domain.generic_result",
+      "name": "Get generic contacts",
+      "summary": "Generic emails found at a domain, with the next page link.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/domain-search/generic-contacts/result/{task_hash}",
+      "params": {
+        "task_hash": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Task hash from the matching start call."
+        }
+      },
+      "notes": [
+        "Poll until status is completed; results stay available by task_hash."
+      ],
+      "docs_url": "https://snov.io/api",
+      "verified": {
+        "docs": "https://snov.io/api"
+      }
+    },
+    {
+      "id": "snov.domain.emails_count",
+      "name": "Count emails at a domain",
+      "summary": "Number of email addresses Snov.io holds for a domain.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/get-domain-emails-count",
+      "params": {
+        "domain": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Company domain.",
+          "example": "octagon.com"
+        }
+      },
+      "body_type": "form",
+      "notes": [
+        "Free. Read over POST with a form body."
+      ],
+      "docs_url": "https://snov.io/api",
+      "verified": {
+        "docs": "https://snov.io/api"
+      }
+    },
+    {
+      "id": "snov.database.prospects",
+      "name": "Start a prospect database search",
+      "summary": "Prospects matching person and company filters.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/database-search/prospects/start",
+      "params": {
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "{prospect: {job_titles, management_levels, departments, locations, skills: {include, exclude}, first_name, last_name}, company: {name, locations, industries: {include, exclude}, size, revenue: {min, max}, specialities, founded: {from, till}}}. Locations take {locality, location_type}.",
+          "example": {
+            "company": {
+              "name": {
+                "include": [
+                  "Snov.io"
+                ]
+              }
+            }
+          }
+        },
+        "page": {
+          "in": "body",
+          "type": "integer",
+          "description": "Page; default 1."
+        }
+      },
+      "notes": [
+        "Starts a billed job (no credits on its own; counts against the plan's limits), but free accounts get only the first page. Read it with snov.database.prospects_result."
+      ],
+      "job": "person.search",
+      "docs_url": "https://snov.io/api",
+      "verified": {
+        "docs": "https://snov.io/api"
+      }
+    },
+    {
+      "id": "snov.database.prospects_result",
+      "name": "Get a prospect database search",
+      "summary": "Prospects with title, location, LinkedIn URL and company, and a reveal link for each.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/database-search/prospects/result/{task_hash}",
+      "params": {
+        "task_hash": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Task hash from the matching start call."
+        }
+      },
+      "notes": [
+        "Poll until status is completed; results stay available by task_hash."
+      ],
+      "docs_url": "https://snov.io/api",
+      "verified": {
+        "docs": "https://snov.io/api"
+      }
+    },
+    {
+      "id": "snov.database.prospect_email",
+      "name": "Start a prospect email reveal",
+      "summary": "Reveal the email and hidden details of a prospect from a database search.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/database-search/prospects/search-emails/start/{task_hash}",
+      "params": {
+        "task_hash": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Task hash from the prospect's email_and_hidden_info_reveal link."
+        }
+      },
+      "notes": [
+        "Starts a billed job: 1 credit per prospect with an email. Read it with snov.database.prospect_email_result."
+      ],
+      "docs_url": "https://snov.io/api",
+      "verified": {
+        "docs": "https://snov.io/api"
+      }
+    },
+    {
+      "id": "snov.database.prospect_email_result",
+      "name": "Get a prospect email reveal",
+      "summary": "Revealed email and details of a prospect.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/database-search/prospects/search-emails/result/{task_hash}",
+      "params": {
+        "task_hash": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Task hash from the matching start call."
+        }
+      },
+      "notes": [
+        "Poll until status is completed; results stay available by task_hash."
+      ],
+      "docs_url": "https://snov.io/api",
+      "verified": {
+        "docs": "https://snov.io/api"
+      }
+    },
+    {
+      "id": "snov.database.companies",
+      "name": "Start a company database search",
+      "summary": "Companies matching name, location, industry, size, revenue and founding filters.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/database-search/companies/start",
+      "params": {
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "{company: {name, industries: {include, exclude}, size, revenue: {min, max}, specialities, founded: {from, till}}, locations: {include, exclude: {locality, location_type}}}.",
+          "example": {
+            "company": {
+              "name": {
+                "include": [
+                  "Snov.io"
+                ]
+              }
+            }
+          }
+        },
+        "page": {
+          "in": "body",
+          "type": "integer",
+          "description": "Page; default 1."
+        }
+      },
+      "notes": [
+        "Starts a billed job: 1 credit per unique request with at least one result. Read it with snov.database.companies_result."
+      ],
+      "job": "company.search",
+      "docs_url": "https://snov.io/api",
+      "verified": {
+        "docs": "https://snov.io/api"
+      }
+    },
+    {
+      "id": "snov.database.companies_result",
+      "name": "Get a company database search",
+      "summary": "Companies with domain, location, industry, size, revenue and logo.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/database-search/companies/result/{task_hash}",
+      "params": {
+        "task_hash": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Task hash from the matching start call."
+        }
+      },
+      "notes": [
+        "Poll until status is completed; results stay available by task_hash."
+      ],
+      "docs_url": "https://snov.io/api",
+      "verified": {
+        "docs": "https://snov.io/api"
+      }
+    },
+    {
+      "id": "snov.emails.find",
+      "name": "Start an email search by name and domain",
+      "summary": "Find emails for up to 10 people from first name, last name and domain.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/emails-by-domain-by-name/start",
+      "params": {
+        "rows": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "Up to 10 objects {first_name, last_name, domain}.",
+          "example": [
+            {
+              "first_name": "John",
+              "last_name": "Doe",
+              "domain": "snov.io"
+            }
+          ]
+        }
+      },
+      "notes": [
+        "Starts a billed job: 1 credit per email found with a valid or unknown status. Read it with snov.emails.find_result."
+      ],
+      "job": "person.email_find",
+      "docs_url": "https://snov.io/api",
+      "verified": {
+        "docs": "https://snov.io/api"
+      }
+    },
+    {
+      "id": "snov.emails.find_result",
+      "name": "Get an email search by name",
+      "summary": "Emails found for each name and domain.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/emails-by-domain-by-name/result",
+      "params": {
+        "task_hash": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Task hash from the matching start call."
+        }
+      },
+      "notes": [
+        "Poll until status is completed; results stay available by task_hash."
+      ],
+      "docs_url": "https://snov.io/api",
+      "verified": {
+        "docs": "https://snov.io/api"
+      }
+    },
+    {
+      "id": "snov.companies.domain",
+      "name": "Start a domain search by company name",
+      "summary": "Find the domains of up to 10 company names.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/company-domain-by-name/start",
+      "params": {
+        "names": {
+          "in": "query",
+          "type": "array",
+          "required": true,
+          "description": "Company names, up to 10.",
+          "example": [
+            "Snov.io",
+            "Sendpulse"
+          ],
+          "wire_name": "names[]"
+        }
+      },
+      "notes": [
+        "Starts a billed job: 1 credit per domain found. Read it with snov.companies.domain_result."
+      ],
+      "job": "company.domain",
+      "docs_url": "https://snov.io/api",
+      "verified": {
+        "docs": "https://snov.io/api"
+      }
+    },
+    {
+      "id": "snov.companies.domain_result",
+      "name": "Get domains by company name",
+      "summary": "Domains found for each company name.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/company-domain-by-name/result",
+      "params": {
+        "task_hash": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Task hash from the matching start call."
+        }
+      },
+      "notes": [
+        "Poll until status is completed; results stay available by task_hash."
+      ],
+      "docs_url": "https://snov.io/api",
+      "verified": {
+        "docs": "https://snov.io/api"
+      }
+    },
+    {
+      "id": "snov.linkedin.profiles",
+      "name": "Start a LinkedIn profile lookup",
+      "summary": "Full profile info for up to 10 LinkedIn profile URLs.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/li-profiles-by-urls/start",
+      "params": {
+        "urls": {
+          "in": "query",
+          "type": "array",
+          "required": true,
+          "description": "LinkedIn profile URLs, up to 10.",
+          "wire_name": "urls[]"
+        }
+      },
+      "notes": [
+        "Starts a billed job: 1 credit per profile returned. Read it with snov.linkedin.profiles_result."
+      ],
+      "job": "person.enrich",
+      "docs_url": "https://snov.io/api",
+      "verified": {
+        "docs": "https://snov.io/api"
+      }
+    },
+    {
+      "id": "snov.linkedin.profiles_result",
+      "name": "Get LinkedIn profile info",
+      "summary": "Profile info for each LinkedIn URL.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/li-profiles-by-urls/result",
+      "params": {
+        "task_hash": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Task hash from the matching start call."
+        }
+      },
+      "notes": [
+        "Poll until status is completed; results stay available by task_hash."
+      ],
+      "docs_url": "https://snov.io/api",
+      "verified": {
+        "docs": "https://snov.io/api"
+      }
+    },
+    {
+      "id": "snov.emails.profile",
+      "name": "Enrich a person from an email",
+      "summary": "Name, job, company and social profiles of an email's owner.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/get-profile-by-email",
+      "params": {
+        "email": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Email address."
+        }
+      },
+      "body_type": "form",
+      "notes": [
+        "1 credit per request; no charge when nothing is found. Read over POST with a form body."
+      ],
+      "job": "person.reverse_email",
+      "docs_url": "https://snov.io/api",
+      "verified": {
+        "docs": "https://snov.io/api"
+      }
+    },
+    {
+      "id": "snov.emails.verify",
+      "name": "Start an email verification",
+      "summary": "Verify up to 10 email addresses.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/email-verification/start",
+      "params": {
+        "emails": {
+          "in": "query",
+          "type": "array",
+          "required": true,
+          "description": "Emails to verify, up to 10.",
+          "example": [
+            "help@snov.io"
+          ],
+          "wire_name": "emails[]"
+        }
+      },
+      "notes": [
+        "Starts a verification job; read it with snov.emails.verify_result."
+      ],
+      "job": "email.verify",
+      "docs_url": "https://snov.io/api",
+      "verified": {
+        "docs": "https://snov.io/api"
+      }
+    },
+    {
+      "id": "snov.emails.verify_result",
+      "name": "Get an email verification",
+      "summary": "Verification status of each email.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/email-verification/result",
+      "params": {
+        "task_hash": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Task hash from the matching start call."
+        }
+      },
+      "notes": [
+        "Poll until status is completed; results stay available by task_hash."
+      ],
+      "docs_url": "https://snov.io/api",
+      "verified": {
+        "docs": "https://snov.io/api"
+      }
+    },
+    {
+      "id": "snov.senders.status",
+      "name": "Check a sender account's status",
+      "summary": "SMTP and IMAP connection status of a connected sender account.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/sender-accounts/check-sender-status",
+      "params": {
+        "sender_account_id": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "Sender email account id."
+        }
+      },
+      "docs_url": "https://snov.io/api",
+      "verified": {
+        "docs": "https://snov.io/api"
+      }
+    },
+    {
+      "id": "snov.senders.list",
+      "name": "List sender email accounts",
+      "summary": "All connected sender email accounts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/sender-accounts/emails",
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://snov.io/api",
+      "verified": {
+        "docs": "https://snov.io/api"
+      }
+    },
+    {
+      "id": "snov.warmup.list",
+      "name": "List warm-up campaigns",
+      "summary": "Warm-up campaigns, paged, optionally by status.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/warm-up",
+      "params": {
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page; default 1."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "20, 50 or 100; default 20.",
+          "enum": [
+            20,
+            50,
+            100
+          ]
+        },
+        "status": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by status; omit for all.",
+          "enum": [
+            "active",
+            "paused",
+            "completed",
+            "error"
+          ]
+        }
+      },
+      "docs_url": "https://snov.io/api",
+      "verified": {
+        "docs": "https://snov.io/api"
+      }
+    },
+    {
+      "id": "snov.warmup.get",
+      "name": "Get a warm-up campaign",
+      "summary": "Settings, daily limits, deliverability stats and the account of one warm-up campaign.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/warm-up/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Warm-up campaign id."
+        }
+      },
+      "docs_url": "https://snov.io/api",
+      "verified": {
+        "docs": "https://snov.io/api"
+      }
+    },
+    {
+      "id": "snov.warmup.statistics",
+      "name": "Get warm-up statistics",
+      "summary": "Daily and per-provider deliverability stats for a warm-up campaign.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/warm-up/statistics/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Warm-up campaign id."
+        },
+        "period": {
+          "in": "query",
+          "type": "string",
+          "description": "Preset window; required without date_from and date_to.",
+          "enum": [
+            "two_weeks",
+            "month"
+          ]
+        },
+        "date_from": {
+          "in": "query",
+          "type": "string",
+          "description": "Start date, YYYY-MM-DD; required without period."
+        },
+        "date_to": {
+          "in": "query",
+          "type": "string",
+          "description": "End date, YYYY-MM-DD; required without period."
+        }
+      },
+      "docs_url": "https://snov.io/api",
+      "verified": {
+        "docs": "https://snov.io/api"
+      }
+    },
+    {
+      "id": "snov.warmup.inbox_tag",
+      "name": "Get the global inbox filter tag",
+      "summary": "The inbox filter tag shared by all warm-up campaigns.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/warm-up/inbox-filter-tag",
+      "docs_url": "https://snov.io/api",
+      "verified": {
+        "docs": "https://snov.io/api"
+      }
+    },
+    {
+      "id": "snov.campaigns.list",
+      "name": "List campaigns",
+      "summary": "All of the user's campaigns.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/get-user-campaigns",
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://snov.io/api",
+      "verified": {
+        "docs": "https://snov.io/api"
+      }
+    },
+    {
+      "id": "snov.campaigns.get",
+      "name": "Get a campaign",
+      "summary": "A campaign's senders, sending settings, recipient list and sequence steps.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/campaigns/{campaign_id}",
+      "params": {
+        "campaign_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Campaign id."
+        }
+      },
+      "docs_url": "https://snov.io/api",
+      "verified": {
+        "docs": "https://snov.io/api"
+      }
+    },
+    {
+      "id": "snov.campaigns.schedules",
+      "name": "List campaign schedules",
+      "summary": "All campaign sending schedules.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/campaigns/schedules",
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://snov.io/api",
+      "verified": {
+        "docs": "https://snov.io/api"
+      }
+    },
+    {
+      "id": "snov.campaigns.step_content",
+      "name": "Get email step content",
+      "summary": "A content block of an email sequence step.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/campaigns/{campaign_id}/steps/{step_id}/content/{content_id}",
+      "params": {
+        "campaign_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Campaign id."
+        },
+        "step_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Email sequence step id."
+        },
+        "content_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Content block id."
+        }
+      },
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://snov.io/api",
+      "verified": {
+        "docs": "https://snov.io/api"
+      }
+    },
+    {
+      "id": "snov.campaigns.recipient_status",
+      "name": "Check recipients in a campaign",
+      "summary": "Whether given emails are recipients of a campaign, and their status.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/campaigns/{campaign_id}/recipient",
+      "params": {
+        "campaign_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Campaign id."
+        },
+        "emails": {
+          "in": "query",
+          "type": "array",
+          "required": true,
+          "description": "Emails to check, 1 to 100.",
+          "wire_name": "emails[]"
+        }
+      },
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://snov.io/api",
+      "verified": {
+        "docs": "https://snov.io/api"
+      }
+    },
+    {
+      "id": "snov.campaigns.finished",
+      "name": "List finished prospects",
+      "summary": "Prospects for whom a campaign has completed.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/prospect-finished",
+      "params": {
+        "campaignId": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Campaign id."
+        }
+      },
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://snov.io/api",
+      "verified": {
+        "docs": "https://snov.io/api"
+      }
+    },
+    {
+      "id": "snov.campaigns.analytics",
+      "name": "Get campaign analytics",
+      "summary": "Campaign statistics for a date range, by campaign, sender or owner.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/statistics/campaign-analytics",
+      "params": {
+        "date_from": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Start date, yyyy-mm-dd.",
+          "example": "2026-11-01"
+        },
+        "date_to": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "End date, yyyy-mm-dd.",
+          "example": "2026-11-30"
+        },
+        "campaign_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Campaign ids, comma-separated; empty means all active campaigns."
+        },
+        "sender_email": {
+          "in": "query",
+          "type": "string",
+          "description": "Sender email account ids, comma-separated."
+        },
+        "sender_linkedin": {
+          "in": "query",
+          "type": "string",
+          "description": "LinkedIn sender account ids, comma-separated."
+        },
+        "campaign_owner": {
+          "in": "query",
+          "type": "string",
+          "description": "Team member emails, comma-separated; needs the View team records permission and a Pro plan."
+        }
+      },
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://snov.io/api",
+      "verified": {
+        "docs": "https://snov.io/api"
+      }
+    },
+    {
+      "id": "snov.campaigns.progress",
+      "name": "Get campaign progress",
+      "summary": "A campaign's progress and status.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/campaigns/{campaign_id}/progress",
+      "params": {
+        "campaign_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Campaign id."
+        }
+      },
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://snov.io/api",
+      "verified": {
+        "docs": "https://snov.io/api"
+      }
+    },
+    {
+      "id": "snov.campaigns.recipients_activity",
+      "name": "Get recipient activity",
+      "summary": "Sent, opened, clicked, replied, bounced and unsubscribed events per recipient.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/campaigns/{campaignId}/recipients-activity",
+      "params": {
+        "campaignId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Campaign id."
+        },
+        "dateFrom": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Start date, Y-m-d UTC."
+        },
+        "dateTo": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "End date, Y-m-d UTC; at most 31 days after dateFrom."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Offset; default 0."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records per page; default 100, max 1000."
+        }
+      },
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://snov.io/api",
+      "verified": {
+        "docs": "https://snov.io/api"
+      }
+    },
+    {
+      "id": "snov.campaigns.sent",
+      "name": "List sent emails",
+      "summary": "Emails a campaign sent, up to 10,000 per call.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/emails-sent",
+      "params": {
+        "campaignId": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Campaign id."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Emails to skip; without it the last 10,000 come back."
+        }
+      },
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://snov.io/api",
+      "verified": {
+        "docs": "https://snov.io/api"
+      }
+    },
+    {
+      "id": "snov.campaigns.opens",
+      "name": "List email opens",
+      "summary": "Opened emails of a campaign, up to 10,000 per call.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/get-emails-opened",
+      "params": {
+        "campaignId": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Campaign id."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Opens to skip."
+        }
+      },
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://snov.io/api",
+      "verified": {
+        "docs": "https://snov.io/api"
+      }
+    },
+    {
+      "id": "snov.campaigns.clicks",
+      "name": "List link clicks",
+      "summary": "Recipients who clicked a link in a campaign email, up to 10,000 per call.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/get-emails-clicked",
+      "params": {
+        "campaignId": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Campaign id."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Clicks to skip."
+        }
+      },
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://snov.io/api",
+      "verified": {
+        "docs": "https://snov.io/api"
+      }
+    },
+    {
+      "id": "snov.campaigns.all_replies",
+      "name": "List all campaign replies",
+      "summary": "Email and LinkedIn replies of a campaign, 100 per call, newest first.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/campaigns/{campaign_id}/all-replies",
+      "params": {
+        "campaign_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Campaign id."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records to skip; step by 100. Default 0."
+        }
+      },
+      "notes": [
+        "Free. An empty data array means no more records."
+      ],
+      "docs_url": "https://snov.io/api",
+      "verified": {
+        "docs": "https://snov.io/api"
+      }
+    },
+    {
+      "id": "snov.campaigns.replies",
+      "name": "List campaign email replies",
+      "summary": "Email replies of a campaign, 100 per call.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/get-emails-replies",
+      "params": {
+        "campaignId": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Campaign id."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Replies to skip; step by 100."
+        }
+      },
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://snov.io/api",
+      "verified": {
+        "docs": "https://snov.io/api"
+      }
+    },
+    {
+      "id": "snov.dne.lists",
+      "name": "List do-not-email lists",
+      "summary": "All do-not-email lists.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/blacklists",
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://snov.io/api",
+      "verified": {
+        "docs": "https://snov.io/api"
+      }
+    },
+    {
+      "id": "snov.dne.items",
+      "name": "List do-not-email list items",
+      "summary": "Emails, domains and LinkedIn profiles in a do-not-email list, in the order added.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/blacklists/{list_id}/items",
+      "params": {
+        "list_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Do-not-email list id."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page; default 1."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page; default and max 5000."
+        }
+      },
+      "notes": [
+        "Free. A page shorter than per_page is the last."
+      ],
+      "docs_url": "https://snov.io/api",
+      "verified": {
+        "docs": "https://snov.io/api"
+      }
+    },
+    {
+      "id": "snov.prospects.get",
+      "name": "Get a prospect by id",
+      "summary": "A prospect from your lists, with the lists and campaigns they are in.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/get-prospect-by-id",
+      "params": {
+        "id": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Prospect id."
+        }
+      },
+      "body_type": "form",
+      "notes": [
+        "Free. Read over POST with a form body."
+      ],
+      "docs_url": "https://snov.io/api",
+      "verified": {
+        "docs": "https://snov.io/api"
+      }
+    },
+    {
+      "id": "snov.prospects.by_email",
+      "name": "Find prospects by email",
+      "summary": "Prospects in your lists tied to an email address.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/get-prospects-by-email",
+      "params": {
+        "email": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Email address."
+        }
+      },
+      "body_type": "form",
+      "notes": [
+        "Free. Read over POST with a form body."
+      ],
+      "docs_url": "https://snov.io/api",
+      "verified": {
+        "docs": "https://snov.io/api"
+      }
+    },
+    {
+      "id": "snov.prospects.custom_fields",
+      "name": "List prospect custom fields",
+      "summary": "Custom fields with name, required flag and type.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/prospect-custom-fields",
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://snov.io/api",
+      "verified": {
+        "docs": "https://snov.io/api"
+      }
+    },
+    {
+      "id": "snov.lists.list",
+      "name": "List prospect lists",
+      "summary": "All prospect lists of the user.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/get-user-lists",
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://snov.io/api",
+      "verified": {
+        "docs": "https://snov.io/api"
+      }
+    },
+    {
+      "id": "snov.lists.prospects",
+      "name": "List prospects in a list",
+      "summary": "Prospects in a list with their emails and status.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/prospect-list",
+      "params": {
+        "listId": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "List id."
+        },
+        "page": {
+          "in": "body",
+          "type": "integer",
+          "description": "Page to start from."
+        },
+        "perPage": {
+          "in": "body",
+          "type": "integer",
+          "description": "Prospects per page, max 5,000."
+        }
+      },
+      "body_type": "form",
+      "notes": [
+        "Free. Read over POST with a form body."
+      ],
+      "docs_url": "https://snov.io/api",
+      "verified": {
+        "docs": "https://snov.io/api"
+      }
+    },
+    {
+      "id": "snov.pipelines.list",
+      "name": "List deal pipelines",
+      "summary": "CRM pipelines with deal counts and totals.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/pipelines",
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://snov.io/api",
+      "verified": {
+        "docs": "https://snov.io/api"
+      }
+    },
+    {
+      "id": "snov.pipelines.stages",
+      "name": "List pipeline stages",
+      "summary": "Stages of a CRM pipeline.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/pipelines/{pipeline_id}/stages",
+      "params": {
+        "pipeline_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Pipeline id."
+        }
+      },
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://snov.io/api",
+      "verified": {
+        "docs": "https://snov.io/api"
+      }
+    },
+    {
+      "id": "snov.account.balance",
+      "name": "Get credit balance",
+      "summary": "The account's credit balance.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/get-balance",
+      "notes": [
+        "Free."
+      ],
+      "job": "account.usage",
+      "docs_url": "https://snov.io/api",
+      "verified": {
+        "docs": "https://snov.io/api"
+      }
+    },
+    {
+      "id": "snov.webhooks.list",
+      "name": "List webhooks",
+      "summary": "Webhooks set up on the account.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/webhooks",
+      "docs_url": "https://snov.io/api",
+      "verified": {
+        "docs": "https://snov.io/api"
+      }
+    }
+  ]
+}
