@@ -1,0 +1,5380 @@
+{
+  "vendor": "congress",
+  "name": "Congress.gov",
+  "category": "government",
+  "summary": "The Library of Congress's Congress.gov API: bills, amendments, laws, members, House roll-call votes, committees, reports, hearings, nominations, treaties, communications, CRS reports and the Congressional Record.",
+  "docs_url": "https://api.congress.gov/",
+  "base_url": "https://api.congress.gov/v3",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "CONGRESS_API_KEY"
+        ],
+        "description": "A free api.data.gov key (sign up at https://api.congress.gov/sign-up/). Sent as the api_key query parameter."
+      }
+    },
+    "inject": [
+      {
+        "in": "query",
+        "name": "api_key",
+        "value": "{api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Responses are XML unless you pass format=json on every call.",
+    "Rate limit: 5,000 requests per hour per key.",
+    "Lists page with offset and limit (at most 250, default 20); each response's pagination.next is the next page's URL.",
+    "fromDateTime and toDateTime filter on update date, written YYYY-MM-DDT00:00:00Z.",
+    "Bill types: hr, s, hjres, sjres, hconres, sconres, hres, sres. Amendment types: hamdt, samdt, suamdt. Law types: pub, priv."
+  ],
+  "sources": [
+    "https://api.congress.gov/",
+    "https://github.com/LibraryOfCongress/api.congress.gov/"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "congress.bills.list",
+      "name": "List bills",
+      "summary": "Bills sorted by date of latest action.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/bill",
+      "params": {
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        },
+        "fromDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The starting timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        },
+        "toDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The ending timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.bills.list_by_congress",
+      "name": "List bills by congress",
+      "summary": "A list of bills filtered by the congress, sorted by date of latest action",
+      "kind": "read",
+      "method": "GET",
+      "path": "/bill/{congress}",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 118
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        },
+        "fromDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The starting timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        },
+        "toDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The ending timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.bills.list_by_type",
+      "name": "List bills by congress and bill type",
+      "summary": "A list of bills filtered by the congress and bill type, sorted by date of latest action.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/bill/{congress}/{billType}",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 118
+        },
+        "billType": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The type of bill. Value can be hr, s, hjres, sjres, hconres, sconres, hres, or sres.",
+          "example": "hr"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        },
+        "fromDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The starting timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        },
+        "toDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The ending timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.bills.get",
+      "name": "Get a bill",
+      "summary": "Detailed information for a bill.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/bill/{congress}/{billType}/{billNumber}",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 117
+        },
+        "billType": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The type of bill. Value can be hr, s, hjres, sjres, hconres, sconres, hres, or sres.",
+          "example": "hr"
+        },
+        "billNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The bill's assigned number. For example, the value can be 3076.",
+          "example": 3076
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        },
+        "fromDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The starting timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        },
+        "toDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The ending timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.bills.actions",
+      "name": "List actions on a bill",
+      "summary": "The list of actions on a bill.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/bill/{congress}/{billType}/{billNumber}/actions",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 117
+        },
+        "billType": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The type of bill. Value can be hr, s, hjres, sjres, hconres, sconres, hres, or sres.",
+          "example": "hr"
+        },
+        "billNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The bill's assigned number. For example, the value can be 3076.",
+          "example": 3076
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        },
+        "fromDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The starting timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        },
+        "toDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The ending timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.bills.amendments",
+      "name": "List amendments to a bill",
+      "summary": "The list of amendments to a bill.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/bill/{congress}/{billType}/{billNumber}/amendments",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 117
+        },
+        "billType": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The type of bill. Value can be hr, s, hjres, sjres, hconres, sconres, hres, or sres.",
+          "example": "hr"
+        },
+        "billNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The bill's assigned number. For example, the value can be 3076.",
+          "example": 3076
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        },
+        "fromDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The starting timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        },
+        "toDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The ending timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.bills.committees",
+      "name": "List committees associated with a bill",
+      "summary": "The list of committees associated with a bill.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/bill/{congress}/{billType}/{billNumber}/committees",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 117
+        },
+        "billType": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The type of bill. Value can be hr, s, hjres, sjres, hconres, sconres, hres, or sres.",
+          "example": "hr"
+        },
+        "billNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The bill's assigned number. For example, the value can be 3076.",
+          "example": 3076
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.bills.cosponsors",
+      "name": "List cosponsors on a bill",
+      "summary": "The list of cosponsors on a bill.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/bill/{congress}/{billType}/{billNumber}/cosponsors",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 117
+        },
+        "billType": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The type of bill. Value can be hr, s, hjres, sjres, hconres, sconres, hres, or sres.",
+          "example": "hr"
+        },
+        "billNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The bill's assigned number. For example, the value can be 3076.",
+          "example": 3076
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        },
+        "fromDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The starting timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        },
+        "toDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The ending timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort by update date in Congress.gov. Value can be updateDate+asc or updateDate+desc."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.bills.related",
+      "name": "List bills related to a bill",
+      "summary": "The list of related bills to a bill.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/bill/{congress}/{billType}/{billNumber}/relatedbills",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 117
+        },
+        "billType": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The type of bill. Value can be hr, s, hjres, sjres, hconres, sconres, hres, or sres.",
+          "example": "hr"
+        },
+        "billNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The bill's assigned number. For example, the value can be 3076.",
+          "example": 3076
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.bills.subjects",
+      "name": "List legislative subjects on a bill",
+      "summary": "The list of legislative subjects on a bill.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/bill/{congress}/{billType}/{billNumber}/subjects",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 117
+        },
+        "billType": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The type of bill. Value can be hr, s, hjres, sjres, hconres, sconres, hres, or sres.",
+          "example": "hr"
+        },
+        "billNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The bill's assigned number. For example, the value can be 3076.",
+          "example": 3076
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        },
+        "fromDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The starting timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        },
+        "toDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The ending timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.bills.summaries",
+      "name": "List summaries for a bill",
+      "summary": "The list of summaries for a bill.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/bill/{congress}/{billType}/{billNumber}/summaries",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 117
+        },
+        "billType": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The type of bill. Value can be hr, s, hjres, sjres, hconres, sconres, hres, or sres.",
+          "example": "hr"
+        },
+        "billNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The bill's assigned number. For example, the value can be 3076.",
+          "example": 3076
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.bills.text",
+      "name": "List text versions for a bill",
+      "summary": "The list of text versions for a bill.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/bill/{congress}/{billType}/{billNumber}/text",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 117
+        },
+        "billType": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The type of bill. Value can be hr, s, hjres, sjres, hconres, sconres, hres, or sres.",
+          "example": "hr"
+        },
+        "billNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The bill's assigned number. For example, the value can be 3076.",
+          "example": 3076
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.bills.titles",
+      "name": "List titles for a bill",
+      "summary": "The list of titles for a bill.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/bill/{congress}/{billType}/{billNumber}/titles",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 117
+        },
+        "billType": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The type of bill. Value can be hr, s, hjres, sjres, hconres, sconres, hres, or sres.",
+          "example": "hr"
+        },
+        "billNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The bill's assigned number. For example, the value can be 3076.",
+          "example": 3076
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        },
+        "fromDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The starting timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        },
+        "toDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The ending timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.laws.list_by_congress",
+      "name": "List laws by congress",
+      "summary": "A list of laws filtered by the congress.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/law/{congress}",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 117
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.laws.list_by_type",
+      "name": "List laws by type",
+      "summary": "Public or private laws of a congress.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/law/{congress}/{lawType}",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 117
+        },
+        "lawType": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The law type. Values are either 'pub’ or ‘priv.’",
+          "example": "pub"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.laws.get",
+      "name": "Get a law",
+      "summary": "One law by congress, type (pub or priv) and number.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/law/{congress}/{lawType}/{lawNumber}",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 117
+        },
+        "lawType": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The law type. Values are either 'pub’ or ‘priv.’",
+          "example": "pub"
+        },
+        "lawNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The law number",
+          "example": 108
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.amendments.list",
+      "name": "List amendments",
+      "summary": "A list of amendments sorted by date of latest action.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/amendment",
+      "params": {
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        },
+        "fromDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The starting timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        },
+        "toDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The ending timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.amendments.list_by_congress",
+      "name": "List amendments by congress",
+      "summary": "A list of amendments filtered by the congress, sorted by date of latest action.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/amendment/{congress}",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 118
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        },
+        "fromDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The starting timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        },
+        "toDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The ending timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.amendments.list_by_type",
+      "name": "List amendments by congress and amendment type",
+      "summary": "A list of amendments filtered by the congress and amendment type, sorted by date of latest action.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/amendment/{congress}/{amendmentType}",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 117
+        },
+        "amendmentType": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The type of amendment. Value can be hamdt, samdt, or suamdt.",
+          "example": "samdt"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        },
+        "fromDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The starting timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        },
+        "toDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The ending timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.amendments.get",
+      "name": "Get an amendment",
+      "summary": "Detailed information for a amendment.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/amendment/{congress}/{amendmentType}/{amendmentNumber}",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 117
+        },
+        "amendmentType": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The type of amendment. Value can be hamdt, samdt, or suamdt.",
+          "example": "samdt"
+        },
+        "amendmentNumber": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The amendment’s assigned number. For example, the value can be 2137.",
+          "example": "2137"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        },
+        "fromDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The starting timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        },
+        "toDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The ending timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.amendments.actions",
+      "name": "List actions on an amendment",
+      "summary": "The list of actions on a amendment.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/amendment/{congress}/{amendmentType}/{amendmentNumber}/actions",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 117
+        },
+        "amendmentType": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The type of amendment. Value can be hamdt, samdt, or suamdt.",
+          "example": "samdt"
+        },
+        "amendmentNumber": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The amendment’s assigned number. For example, the value can be 2137.",
+          "example": "2137"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.amendments.cosponsors",
+      "name": "List cosponsors on an amendment",
+      "summary": "The list of cosponsors on a amendment.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/amendment/{congress}/{amendmentType}/{amendmentNumber}/cosponsors",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 117
+        },
+        "amendmentType": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The type of amendment. Value can be hamdt, samdt, or suamdt.",
+          "example": "samdt"
+        },
+        "amendmentNumber": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The amendment’s assigned number. For example, the value can be 2137.",
+          "example": "2137"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.amendments.amendments",
+      "name": "List amendments to an amendment",
+      "summary": "The list of amendments to a amendment.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/amendment/{congress}/{amendmentType}/{amendmentNumber}/amendments",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 117
+        },
+        "amendmentType": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The type of amendment. Value can be hamdt, samdt, or suamdt.",
+          "example": "samdt"
+        },
+        "amendmentNumber": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The amendment’s assigned number. For example, the value can be 2137.",
+          "example": "2137"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.amendments.text",
+      "name": "List text versions of an amendment",
+      "summary": "Text versions of an amendment (117th Congress onwards).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/amendment/{congress}/{amendmentType}/{amendmentNumber}/text",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 117
+        },
+        "amendmentType": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The type of amendment. Value can be hamdt, samdt, or suamdt.",
+          "example": "samdt"
+        },
+        "amendmentNumber": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The amendment’s assigned number. For example, the value can be 2137.",
+          "example": "2137"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.summaries.list",
+      "name": "List bill summaries",
+      "summary": "A list of summaries sorted by date of last update.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/summaries",
+      "params": {
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        },
+        "fromDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The starting timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        },
+        "toDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The ending timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort by update date in Congress.gov. Value can be updateDate+asc or updateDate+desc."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.summaries.list_by_congress",
+      "name": "List bill summaries by congress",
+      "summary": "A list of summaries filtered by congress, sorted by date of last update.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/summaries/{congress}",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 118
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        },
+        "fromDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The starting timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        },
+        "toDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The ending timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort by update date in Congress.gov. Value can be updateDate+asc or updateDate+desc."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.summaries.list_by_type",
+      "name": "List bill summaries by congress and bill type",
+      "summary": "A list of summaries filtered by congress and by bill type, sorted by date of last update.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/summaries/{congress}/{billType}",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 118
+        },
+        "billType": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The type of bill. Value can be hr, s, hjres, sjres, hconres, sconres, hres, or sres.",
+          "example": "hr"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        },
+        "fromDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The starting timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        },
+        "toDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The ending timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort by update date in Congress.gov. Value can be updateDate+asc or updateDate+desc."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.congresses.list",
+      "name": "List congresses",
+      "summary": "Congresses and their sessions.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/congress",
+      "params": {
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.congresses.get",
+      "name": "Get a congress",
+      "summary": "One congress with its sessions and dates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/congress/{congress}",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 118
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.congresses.current",
+      "name": "Get the current congress",
+      "summary": "The current congress with its sessions.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/congress/current",
+      "params": {
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.members.list",
+      "name": "List congressional members",
+      "summary": "A list of congressional members.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/member",
+      "params": {
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        },
+        "fromDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The starting timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        },
+        "toDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The ending timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        },
+        "currentMember": {
+          "in": "query",
+          "type": "string",
+          "description": "The status of the member. Use true or false"
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.members.get",
+      "name": "Get a congressional member",
+      "summary": "Detailed information for a congressional member.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/member/{bioguideId}",
+      "params": {
+        "bioguideId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The bioguide identifier for the congressional member. For example, the value can be L000174.",
+          "example": "L000174"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.members.sponsored",
+      "name": "List legislation sponsored by a congressional member",
+      "summary": "The list of legislation sponsored by a congressional member.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/member/{bioguideId}/sponsored-legislation",
+      "params": {
+        "bioguideId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The bioguide identifier for the congressional member. For example, the value can be L000174.",
+          "example": "L000174"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.members.cosponsored",
+      "name": "List legislation cosponsored by a congressional member",
+      "summary": "The list of legislation cosponsored by a congressional member.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/member/{bioguideId}/cosponsored-legislation",
+      "params": {
+        "bioguideId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The bioguide identifier for the congressional member. For example, the value can be L000174.",
+          "example": "L000174"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.members.list_by_congress",
+      "name": "List members by Congress",
+      "summary": "The list of members by Congress.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/member/congress/{congress}",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 118
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        },
+        "currentMember": {
+          "in": "query",
+          "type": "string",
+          "description": "The status of the member. Use true or false"
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.members.list_by_state",
+      "name": "List members by state",
+      "summary": "A list of members filtered by state.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/member/{stateCode}",
+      "params": {
+        "stateCode": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The two letter identifier for the state the member represents. For example, the value can be MI for Michigan.",
+          "example": "MI"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        },
+        "currentMember": {
+          "in": "query",
+          "type": "string",
+          "description": "The status of the member. Use true or false"
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.members.list_by_district",
+      "name": "List members by state and district",
+      "summary": "A list of members filtered by state and district.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/member/{stateCode}/{district}",
+      "params": {
+        "stateCode": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The two letter identifier for the state the member represents. For example, the value can be MI for Michigan.",
+          "example": "MI"
+        },
+        "district": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The district number for the district the member represents. For example, the value can be 10.",
+          "example": 10
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "currentMember": {
+          "in": "query",
+          "type": "string",
+          "description": "The status of the member. Use true or false"
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.members.list_by_congress_district",
+      "name": "List members by congress, state and district",
+      "summary": "A list of members filtered by congress, state and district.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/member/congress/{congress}/{stateCode}/{district}",
+      "params": {
+        "stateCode": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The two letter identifier for the state the member represents. For example, the value can be MI for Michigan.",
+          "example": "MI"
+        },
+        "district": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The district number for the district the member represents. For example, the value can be 10.",
+          "example": 10
+        },
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 118
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "currentMember": {
+          "in": "query",
+          "type": "string",
+          "description": "The status of the member. Use true or false"
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.house_votes.list",
+      "name": "List House roll call votes",
+      "summary": "House of Representatives roll call votes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/house-vote",
+      "params": {
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.house_votes.list_by_congress",
+      "name": "List House roll call votes by Congress",
+      "summary": "House of Representatives roll call vote data filtered by the Congress.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/house-vote/{congress}",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 118
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.house_votes.list_by_session",
+      "name": "List House roll call votes by Congress and session",
+      "summary": "House of Representatives roll call vote data filtered by the Congress and session.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/house-vote/{congress}/{session}",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 118
+        },
+        "session": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The session number. The value can be 1 or 2.",
+          "example": 1,
+          "enum": [
+            1,
+            2
+          ]
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.house_votes.get",
+      "name": "Get a House roll call vote",
+      "summary": "One House roll call vote with its question, result and party totals (beta endpoint).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/house-vote/{congress}/{session}/{voteNumber}",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 119
+        },
+        "session": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The session number. The value can be 1 or 2.",
+          "example": 1,
+          "enum": [
+            1,
+            2
+          ]
+        },
+        "voteNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The assigned roll call vote number. For example, 17.",
+          "example": 17
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.house_votes.members",
+      "name": "Get how members voted on a House roll call vote",
+      "summary": "Each member's vote on one House roll call vote (beta endpoint).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/house-vote/{congress}/{session}/{voteNumber}/members",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 119
+        },
+        "session": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The session number. The value can be 1 or 2.",
+          "example": 1,
+          "enum": [
+            1,
+            2
+          ]
+        },
+        "voteNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The assigned roll call vote number. For example, 17.",
+          "example": 17
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.committees.list",
+      "name": "List congressional committees",
+      "summary": "A list of congressional committees.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/committee",
+      "params": {
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        },
+        "fromDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The starting timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        },
+        "toDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The ending timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.committees.list_by_chamber",
+      "name": "List congressional committees by chamber",
+      "summary": "A list of congressional committees filtered by the chamber.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/committee/{chamber}",
+      "params": {
+        "chamber": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The chamber name. Value can be house, senate, or joint.",
+          "example": "house",
+          "enum": [
+            "house",
+            "senate",
+            "joint"
+          ]
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        },
+        "fromDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The starting timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        },
+        "toDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The ending timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.committees.list_by_congress",
+      "name": "List congressional committees by congress",
+      "summary": "A list of congressional committees filtered by the congress.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/committee/{congress}",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 118
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        },
+        "fromDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The starting timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        },
+        "toDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The ending timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.committees.list_by_congress_chamber",
+      "name": "List congressional committees by congress and chamber",
+      "summary": "A list of congressional committees filtered by the congress and chamber.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/committee/{congress}/{chamber}",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 118
+        },
+        "chamber": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The chamber name. Value can be house, senate, or joint.",
+          "example": "house",
+          "enum": [
+            "house",
+            "senate",
+            "joint"
+          ]
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        },
+        "fromDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The starting timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        },
+        "toDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The ending timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.committees.get",
+      "name": "Get a congressional committee",
+      "summary": "Detailed information for a congressional committee.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/committee/{chamber}/{committeeCode}",
+      "params": {
+        "chamber": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The chamber name. Value can be house, senate, or joint.",
+          "example": "house",
+          "enum": [
+            "house",
+            "senate",
+            "joint"
+          ]
+        },
+        "committeeCode": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The committee code. For example, the value can be hspw00.",
+          "example": "hspw00"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.committees.get_in_congress",
+      "name": "Get a congressional committee in a congress",
+      "summary": "Detailed information for a congressional committee filtered by the Congress.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/committee/{congress}/{chamber}/{committeeCode}",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 117
+        },
+        "chamber": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The chamber name. Value can be house, senate, or joint.",
+          "example": "house",
+          "enum": [
+            "house",
+            "senate",
+            "joint"
+          ]
+        },
+        "committeeCode": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The committee code. For example, the value can be hspw00.",
+          "example": "hspw00"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.committees.bills",
+      "name": "List legislation associated with the congressional committee",
+      "summary": "The list of legislation associated with the congressional committee.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/committee/{chamber}/{committeeCode}/bills",
+      "params": {
+        "chamber": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The chamber name. Value can be house, senate, or joint.",
+          "example": "house",
+          "enum": [
+            "house",
+            "senate",
+            "joint"
+          ]
+        },
+        "committeeCode": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The committee code. For example, the value can be hspw00.",
+          "example": "hspw00"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        },
+        "fromDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The starting timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        },
+        "toDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The ending timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.committees.reports",
+      "name": "List committee reports associated with a congressional committee",
+      "summary": "The list of committee reports associated with a congressional committee.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/committee/{chamber}/{committeeCode}/reports",
+      "params": {
+        "chamber": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The chamber name. Value can be house, senate, or joint.",
+          "example": "house",
+          "enum": [
+            "house",
+            "senate",
+            "joint"
+          ]
+        },
+        "committeeCode": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The committee code. For example, the value can be hspw00.",
+          "example": "hspw00"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        },
+        "fromDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The starting timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        },
+        "toDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The ending timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.committees.nominations",
+      "name": "List nominations associated with a congressional committee",
+      "summary": "The list of nominations associated with a congressional committee.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/committee/{chamber}/{committeeCode}/nominations",
+      "params": {
+        "chamber": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The chamber name. Value can be house, senate, or joint.",
+          "example": "house",
+          "enum": [
+            "house",
+            "senate",
+            "joint"
+          ]
+        },
+        "committeeCode": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The committee code. For example, the value can be hspw00.",
+          "example": "hspw00"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.committees.house_communications",
+      "name": "List House communications associated with a congressional committee",
+      "summary": "The list of House communications associated with a congressional committee.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/committee/{chamber}/{committeeCode}/house-communication",
+      "params": {
+        "chamber": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The chamber name. Value can be house.",
+          "example": "house"
+        },
+        "committeeCode": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The committee code. For example, the value can be hspw00.",
+          "example": "hspw00"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.committees.senate_communications",
+      "name": "List Senate communications associated with a congressional committee",
+      "summary": "The list of Senate communications associated with a congressional committee.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/committee/{chamber}/{committeeCode}/senate-communication",
+      "params": {
+        "chamber": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The chamber name. Value can be senate.",
+          "example": "house"
+        },
+        "committeeCode": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The committee code. For example, the value can be hspw00.",
+          "example": "hspw00"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.committee_reports.list",
+      "name": "List committee reports",
+      "summary": "The list of committee reports.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/committee-report",
+      "params": {
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "conference": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Flag to indicate conference reports. Value can be true or false."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        },
+        "fromDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The starting timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        },
+        "toDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The ending timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.committee_reports.list_by_congress",
+      "name": "List committee reports by congress",
+      "summary": "The list of committee reports filtered by congress.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/committee-report/{congress}",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 118
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "conference": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Flag to indicate conference reports. Value can be true or false."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        },
+        "fromDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The starting timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        },
+        "toDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The ending timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.committee_reports.list_by_type",
+      "name": "List committee reports by congress and report type",
+      "summary": "The list of committee reports filtered by congress and report type.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/committee-report/{congress}/{reportType}",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 118
+        },
+        "reportType": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The type of committee report. Value can be hrpt, srpt, or erpt.",
+          "example": "hrpt",
+          "enum": [
+            "hrpt",
+            "srpt",
+            "erpt"
+          ]
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "conference": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Flag to indicate conference reports. Value can be true or false."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        },
+        "fromDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The starting timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        },
+        "toDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The ending timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.committee_reports.get",
+      "name": "Get a committee report",
+      "summary": "Detailed information for a committee report.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/committee-report/{congress}/{reportType}/{reportNumber}",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 116
+        },
+        "reportType": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The type of committee report. Value can be hrpt, srpt, or erpt.",
+          "example": "hrpt",
+          "enum": [
+            "hrpt",
+            "srpt",
+            "erpt"
+          ]
+        },
+        "reportNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The committee report’s assigned number. For example, the value can be 617.",
+          "example": 617
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.committee_reports.text",
+      "name": "List texts for a committee report",
+      "summary": "The list of texts for a committee report.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/committee-report/{congress}/{reportType}/{reportNumber}/text",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 116
+        },
+        "reportType": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The type of committee report. Value can be hrpt, srpt, or erpt.",
+          "example": "hrpt",
+          "enum": [
+            "hrpt",
+            "srpt",
+            "erpt"
+          ]
+        },
+        "reportNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The committee report’s assigned number. For example, the value can be 617.",
+          "example": 617
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.committee_prints.list",
+      "name": "List committee prints",
+      "summary": "A list of committee prints.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/committee-print",
+      "params": {
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        },
+        "fromDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The starting timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        },
+        "toDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The ending timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.committee_prints.list_by_congress",
+      "name": "List committee prints by congress",
+      "summary": "A list of committee prints filtered by the congress.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/committee-print/{congress}",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 118
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        },
+        "fromDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The starting timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        },
+        "toDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The ending timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.committee_prints.list_by_chamber",
+      "name": "List committee prints by congress and chamber",
+      "summary": "A list of committee prints filtered by the congress and chamber.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/committee-print/{congress}/{chamber}",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 118
+        },
+        "chamber": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The chamber name. Value can be house, senate, or joint.",
+          "example": "house",
+          "enum": [
+            "house",
+            "senate",
+            "joint"
+          ]
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        },
+        "fromDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The starting timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        },
+        "toDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The ending timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.committee_prints.get",
+      "name": "Get a committee print",
+      "summary": "Detailed information for a committee print.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/committee-print/{congress}/{chamber}/{jacketNumber}",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 117
+        },
+        "chamber": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The chamber name. Value can be house, senate, or joint.",
+          "example": "house",
+          "enum": [
+            "house",
+            "senate",
+            "joint"
+          ]
+        },
+        "jacketNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The jacket number for the print. For example, the value can be 48144.",
+          "example": 48144
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.committee_prints.text",
+      "name": "List texts for a committee print",
+      "summary": "The list of texts for a committee print.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/committee-print/{congress}/{chamber}/{jacketNumber}/text",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 117
+        },
+        "chamber": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The chamber name. Value can be house, senate, or joint.",
+          "example": "house",
+          "enum": [
+            "house",
+            "senate",
+            "joint"
+          ]
+        },
+        "jacketNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The jacket number for the print. For example, the value can be 48144.",
+          "example": 48144
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.committee_meetings.list",
+      "name": "List committee meetings",
+      "summary": "A list of committee meetings.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/committee-meeting",
+      "params": {
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        },
+        "fromDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The starting timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        },
+        "toDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The ending timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.committee_meetings.list_by_congress",
+      "name": "List committee meetings by congress",
+      "summary": "A list of committee meetings filtered by the congress.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/committee-meeting/{congress}",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 118
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        },
+        "fromDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The starting timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        },
+        "toDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The ending timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.committee_meetings.list_by_chamber",
+      "name": "List committee meetings by congress and chamber",
+      "summary": "A list of committee meetings filtered by the congress and chamber.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/committee-meeting/{congress}/{chamber}",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 118
+        },
+        "chamber": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The chamber name. Value can be house, senate, or joint.",
+          "example": "house",
+          "enum": [
+            "house",
+            "senate",
+            "joint"
+          ]
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        },
+        "fromDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The starting timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        },
+        "toDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The ending timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.committee_meetings.get",
+      "name": "Get a committee meeting",
+      "summary": "Detailed information for a committee meeting.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/committee-meeting/{congress}/{chamber}/{eventId}",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 118
+        },
+        "chamber": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The chamber name. Value can be house, senate, or joint.",
+          "example": "house",
+          "enum": [
+            "house",
+            "senate",
+            "joint"
+          ]
+        },
+        "eventId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The event identifier. For example, the value can be 115538.",
+          "example": 115538
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.hearings.list",
+      "name": "List hearings",
+      "summary": "A list of hearings.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/hearing",
+      "params": {
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.hearings.list_by_congress",
+      "name": "List hearings by congress",
+      "summary": "A list of hearings filtered by congress.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/hearing/{congress}",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 118
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.hearings.list_by_chamber",
+      "name": "List hearings by congress and chamber",
+      "summary": "A list of hearings filtered by congress and chamber.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/hearing/{congress}/{chamber}",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 118
+        },
+        "chamber": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The chamber name. Value can be house, senate, or joint.",
+          "example": "house",
+          "enum": [
+            "house",
+            "senate",
+            "joint"
+          ]
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.hearings.get",
+      "name": "Get a hearing",
+      "summary": "Detailed information for a hearing.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/hearing/{congress}/{chamber}/{jacketNumber}",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 116
+        },
+        "chamber": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The chamber name. Value can be house, senate, or joint.",
+          "example": "house",
+          "enum": [
+            "house",
+            "senate",
+            "joint"
+          ]
+        },
+        "jacketNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The jacket number for the print. For example, the value can be 48144.",
+          "example": 41365
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.congressional_record.issues",
+      "name": "List Congressional Record issues",
+      "summary": "Congressional Record issues, most recent first; y, m and d filter by publication date.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/congressional-record",
+      "params": {
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        },
+        "y": {
+          "in": "query",
+          "type": "integer",
+          "description": "The year the issue was published. For example, the value can be 2022."
+        },
+        "m": {
+          "in": "query",
+          "type": "integer",
+          "description": "The month the issue was published. For example, the value can be 6."
+        },
+        "d": {
+          "in": "query",
+          "type": "integer",
+          "description": "The day the issue was published. For example, the value can be 28."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.daily_record.list",
+      "name": "List daily Congressional Record issues",
+      "summary": "A list of daily congressional record issues sorted by most recent.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/daily-congressional-record",
+      "params": {
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.daily_record.list_by_volume",
+      "name": "List daily Congressional Record issues in a volume",
+      "summary": "A list of daily Congressional Records filtered by the volume number.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/daily-congressional-record/{volumeNumber}",
+      "params": {
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        },
+        "volumeNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The specified volume of the daily Congressional record, for example 166.",
+          "example": 166
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.daily_record.get",
+      "name": "Get a daily Congressional Record issue",
+      "summary": "One daily Congressional Record issue by volume and issue number.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/daily-congressional-record/{volumeNumber}/{issueNumber}",
+      "params": {
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        },
+        "volumeNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The specified volume of the daily Congressional record, for example 166.",
+          "example": 166
+        },
+        "issueNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The specified issue of the daily Congressional record, for example 153.",
+          "example": 153
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.daily_record.articles",
+      "name": "List articles in a daily Congressional Record issue",
+      "summary": "A list of daily Congressional Record articles filtered by the volume number and issue number.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/daily-congressional-record/{volumeNumber}/{issueNumber}/articles",
+      "params": {
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        },
+        "volumeNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The specified volume of the daily Congressional record, for example 166.",
+          "example": 166
+        },
+        "issueNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The specified issue of the daily Congressional record, for example 153.",
+          "example": 153
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.bound_record.list",
+      "name": "List bound Congressional Record issues",
+      "summary": "Bound Congressional Record issues, most recent first.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/bound-congressional-record",
+      "params": {
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.bound_record.list_by_year",
+      "name": "List bound Congressional Record issues in a year",
+      "summary": "A list of bound congressional record issues sorted by most recent.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/bound-congressional-record/{year}",
+      "params": {
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        },
+        "year": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The specified year of the bound Congressional record, for example 1990.",
+          "example": 1990
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.bound_record.list_by_month",
+      "name": "List bound Congressional Record issues in a month",
+      "summary": "A list of bound congressional record issues sorted by most recent.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/bound-congressional-record/{year}/{month}",
+      "params": {
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        },
+        "year": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The specified year of the bound Congressional record, for example 1990.",
+          "example": 1990
+        },
+        "month": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The specified month of the bound Congressional record, for example 4 for April.",
+          "example": 4
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.bound_record.get",
+      "name": "Get bound Congressional Record for a day",
+      "summary": "The bound Congressional Record for one date.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/bound-congressional-record/{year}/{month}/{day}",
+      "params": {
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        },
+        "year": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The specified year of the bound Congressional record, for example 1990.",
+          "example": 1990
+        },
+        "month": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The specified month of the bound Congressional record, for example 4 for April.",
+          "example": 4
+        },
+        "day": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The specified day of the bound Congressional record, for example 18.",
+          "example": 18
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.house_communications.list",
+      "name": "List House communications",
+      "summary": "A list of House communications.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/house-communication",
+      "params": {
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.house_communications.list_by_congress",
+      "name": "List House communications by congress",
+      "summary": "A list of House communications filtered by the congress.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/house-communication/{congress}",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 118
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.house_communications.list_by_type",
+      "name": "List House communications by congress and communication type",
+      "summary": "A list of House communications filtered by the congress and communication type.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/house-communication/{congress}/{communicationType}",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 118
+        },
+        "communicationType": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The type of communication. Value can be ec, ml, pm, or pt.",
+          "example": "ec",
+          "enum": [
+            "ec",
+            "ml",
+            "pm",
+            "pt"
+          ]
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.house_communications.get",
+      "name": "Get a House communication",
+      "summary": "One House communication by congress, type and number.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/house-communication/{congress}/{communicationType}/{communicationNumber}",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 117
+        },
+        "communicationType": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The type of communication. Value can be ec, ml, pm, or pt.",
+          "example": "ec",
+          "enum": [
+            "ec",
+            "ml",
+            "pm",
+            "pt"
+          ]
+        },
+        "communicationNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The communication’s assigned number. For example, the value can be 3324.",
+          "example": 3324
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.house_requirements.list",
+      "name": "List House requirements",
+      "summary": "A list of House requirements.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/house-requirement",
+      "params": {
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.house_requirements.get",
+      "name": "Get a House requirement",
+      "summary": "Detailed information for a House requirement.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/house-requirement/{requirementNumber}",
+      "params": {
+        "requirementNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The requirement’s assigned number. For example, the value can be 8070.",
+          "example": 8070
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.house_requirements.matching_communications",
+      "name": "List matching communications to a House requirement",
+      "summary": "A list of matching communications to a House requirement.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/house-requirement/{requirementNumber}/matching-communications",
+      "params": {
+        "requirementNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The requirement’s assigned number. For example, the value can be 8070.",
+          "example": 8070
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.senate_communications.list",
+      "name": "List Senate communications",
+      "summary": "A list of Senate communications.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/senate-communication",
+      "params": {
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.senate_communications.list_by_congress",
+      "name": "List Senate communications by congress",
+      "summary": "A list of Senate communications filtered by the congress.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/senate-communication/{congress}",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 118
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.senate_communications.list_by_type",
+      "name": "List Senate communications by congress and communication type",
+      "summary": "A list of Senate communications filtered by the congress and communication type.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/senate-communication/{congress}/{communicationType}",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 118
+        },
+        "communicationType": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The type of communication. Value can be ec, pm, or pom.",
+          "example": "ec",
+          "enum": [
+            "ec",
+            "pm",
+            "pom"
+          ]
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.senate_communications.get",
+      "name": "Get a Senate communication",
+      "summary": "One Senate communication by congress, type and number.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/senate-communication/{congress}/{communicationType}/{communicationNumber}",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 117
+        },
+        "communicationType": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The type of communication. Value can be ec, pm, or pom.",
+          "example": "ec",
+          "enum": [
+            "ec",
+            "pm",
+            "pom"
+          ]
+        },
+        "communicationNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The communication’s assigned number. For example, the value can be 3324.",
+          "example": 2561
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.nominations.list",
+      "name": "List nominations",
+      "summary": "Nominations, sorted by date received from the President.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/nomination",
+      "params": {
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        },
+        "fromDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The starting timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        },
+        "toDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The ending timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.nominations.list_by_congress",
+      "name": "List nominations by congress",
+      "summary": "A list of nominations filtered by the congress and sorted by date received from the President.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/nomination/{congress}",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 118
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        },
+        "fromDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The starting timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        },
+        "toDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The ending timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.nominations.get",
+      "name": "Get a nomination",
+      "summary": "Detailed information for a nomination.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/nomination/{congress}/{nominationNumber}",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 117
+        },
+        "nominationNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The nomination’s assigned number. For example, the value can be 389.",
+          "example": 389
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.nominations.nominees",
+      "name": "List nominees in a nomination position",
+      "summary": "The nominees for one position (ordinal) within a nomination.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/nomination/{congress}/{nominationNumber}/{ordinal}",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 117
+        },
+        "nominationNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The nomination’s assigned number. For example, the value can be 389.",
+          "example": 389
+        },
+        "ordinal": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The ordinal number. For example, the value can be 1",
+          "example": 1
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.nominations.actions",
+      "name": "List actions on a nomination",
+      "summary": "The list of actions on a nomination.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/nomination/{congress}/{nominationNumber}/actions",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 117
+        },
+        "nominationNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The nomination’s assigned number. For example, the value can be 389.",
+          "example": 389
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.nominations.committees",
+      "name": "List committees associated with a nomination",
+      "summary": "The list of committees associated with a nomination.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/nomination/{congress}/{nominationNumber}/committees",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 117
+        },
+        "nominationNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The nomination’s assigned number. For example, the value can be 389.",
+          "example": 389
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.nominations.hearings",
+      "name": "List hearings on a nomination",
+      "summary": "Printed hearings associated with a nomination.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/nomination/{congress}/{nominationNumber}/hearings",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 117
+        },
+        "nominationNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The nomination’s assigned number. For example, the value can be 389.",
+          "example": 389
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.crs_reports.list",
+      "name": "List CRS reports",
+      "summary": "Congressional Research Service reports.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/crsreport",
+      "params": {
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        },
+        "fromDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The starting timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        },
+        "toDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The ending timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.crs_reports.get",
+      "name": "Get a CRS report",
+      "summary": "One Congressional Research Service report by its number, e.g. R47175.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/crsreport/{reportNumber}",
+      "params": {
+        "reportNumber": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The number or ID of the report. For example, R47175.",
+          "example": "R47175"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.treaties.list",
+      "name": "List treaties",
+      "summary": "Treaties sorted by date of last update.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/treaty",
+      "params": {
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        },
+        "fromDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The starting timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        },
+        "toDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The ending timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.treaties.list_by_congress",
+      "name": "List treaties for the congress",
+      "summary": "A list of treaties for the congress, sorted by date of last update.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/treaty/{congress}",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 117
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        },
+        "fromDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The starting timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        },
+        "toDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The ending timestamp to filter by update date. Use format: YYYY-MM-DDT00:00:00Z."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.treaties.get",
+      "name": "Get a treaty",
+      "summary": "Detailed information for a treaty.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/treaty/{congress}/{treatyNumber}",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 117
+        },
+        "treatyNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The treaty’s assigned number. For example, the value can be 13.",
+          "example": 13
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.treaties.get_partitioned",
+      "name": "Get a partitioned treaty",
+      "summary": "Detailed information for a partitioned treaty.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/treaty/{congress}/{treatyNumber}/{treatySuffix}",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 114
+        },
+        "treatyNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The treaty’s assigned number. For example, the value can be 13.",
+          "example": 13
+        },
+        "treatySuffix": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The treaty’s partition letter value. For example, the value can be A.",
+          "example": "A"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.treaties.actions",
+      "name": "List actions on a treaty",
+      "summary": "The list of actions on a treaty.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/treaty/{congress}/{treatyNumber}/actions",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 117
+        },
+        "treatyNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The treaty’s assigned number. For example, the value can be 13.",
+          "example": 13
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.treaties.actions_partitioned",
+      "name": "List actions on a partitioned treaty",
+      "summary": "The list of actions on a partitioned treaty.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/treaty/{congress}/{treatyNumber}/{treatySuffix}/actions",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 114
+        },
+        "treatyNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The treaty’s assigned number. For example, the value can be 13.",
+          "example": 13
+        },
+        "treatySuffix": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The treaty’s partition letter value. For example, the value can be A.",
+          "example": "A"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    },
+    {
+      "id": "congress.treaties.committees",
+      "name": "List committees associated with a treaty",
+      "summary": "The list of committees associated with a treaty.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/treaty/{congress}/{treatyNumber}/committees",
+      "params": {
+        "congress": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The congress number. For example, can be 117.",
+          "example": 117
+        },
+        "treatyNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The treaty’s assigned number. For example, the value can be 13.",
+          "example": 13
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format: xml (the default) or json.",
+          "enum": [
+            "xml",
+            "json"
+          ],
+          "example": "json"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The starting record returned. 0 is the first record."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records returned. The maximum limit is 250."
+        }
+      },
+      "docs_url": "https://api.congress.gov/",
+      "verified": {
+        "docs": "https://api.congress.gov/"
+      }
+    }
+  ]
+}

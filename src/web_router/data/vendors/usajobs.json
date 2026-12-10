@@ -1,0 +1,448 @@
+{
+  "vendor": "usajobs",
+  "name": "USAJOBS",
+  "category": "company-data",
+  "summary": "The US federal government's job board: search open federal job announcements, past announcements and their text, and the code lists behind the filters.",
+  "docs_url": "https://developer.usajobs.gov/",
+  "base_url": "https://data.usajobs.gov",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "USAJOBS_API_KEY"
+        ],
+        "required": false,
+        "description": "A USAJOBS API key (free, from the API request form at developer.usajobs.gov). Sent in the Authorization-Key header; only jobs.search needs it."
+      },
+      "email": {
+        "env": [
+          "USAJOBS_EMAIL"
+        ],
+        "required": false,
+        "description": "The email address the API key was requested with, sent as the User-Agent header on jobs.search."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Authorization-Key",
+        "value": "{api_key}",
+        "optional": true
+      },
+      {
+        "in": "header",
+        "name": "User-Agent",
+        "value": "{email}",
+        "optional": true
+      }
+    ]
+  },
+  "notes": [
+    "Job search needs a key and the email it was issued to; past announcements and code lists are keyless.",
+    "Multi-value search filters are semicolon-separated in one parameter.",
+    "Sending text messages (the text messaging APIs) is not in this entry."
+  ],
+  "sites": [
+    "usajobs.gov"
+  ],
+  "sources": [
+    "https://developer.usajobs.gov/api-reference/job-apis",
+    "https://developer.usajobs.gov/api-reference/get-api-Search",
+    "https://developer.usajobs.gov/api-reference/get-api-historicjoa",
+    "https://developer.usajobs.gov/api-reference/get-api-AnnouncementText",
+    "https://developer.usajobs.gov/api-reference/code-lists",
+    "https://developer.usajobs.gov/guides/authentication",
+    "https://developer.usajobs.gov/guides/rate-limiting"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "usajobs.jobs.search",
+      "name": "Search current job announcements",
+      "summary": "Open federal job announcements filtered by keyword, title, location, series, grade, salary, schedule, hiring path and more.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/Search",
+      "params": {
+        "Keyword": {
+          "in": "query",
+          "type": "string",
+          "description": "Words (or synonyms) found anywhere in the announcement.",
+          "example": "software"
+        },
+        "PositionTitle": {
+          "in": "query",
+          "type": "string",
+          "description": "Text the job title contains."
+        },
+        "RemunerationMinimumAmount": {
+          "in": "query",
+          "type": "integer",
+          "description": "Minimum salary; jobs fall into salary buckets from $0-24,999 up to $200,000 or more."
+        },
+        "RemunerationMaximumAmount": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum salary, same buckets; combine with RemunerationMinimumAmount for a range."
+        },
+        "PayGradeHigh": {
+          "in": "query",
+          "type": "string",
+          "description": "Highest grade, 01 to 15 (GS; other pay plans are mapped by salary)."
+        },
+        "PayGradeLow": {
+          "in": "query",
+          "type": "string",
+          "description": "Lowest grade, 01 to 15."
+        },
+        "JobCategoryCode": {
+          "in": "query",
+          "type": "string",
+          "description": "Occupational series code, e.g. 2210 for IT management; semicolon-separate several."
+        },
+        "LocationName": {
+          "in": "query",
+          "type": "string",
+          "description": "City or military installation, e.g. 'Norfolk, Virginia'; semicolon-separate several."
+        },
+        "Radius": {
+          "in": "query",
+          "type": "integer",
+          "description": "Miles around LocationName to include."
+        },
+        "Organization": {
+          "in": "query",
+          "type": "string",
+          "description": "Agency subelement code; semicolon-separate several."
+        },
+        "PositionOfferingTypeCode": {
+          "in": "query",
+          "type": "string",
+          "description": "Job (work) type code; semicolon-separate several."
+        },
+        "TravelPercentage": {
+          "in": "query",
+          "type": "integer",
+          "description": "Travel: 0 not required, 1 occasional, 2 25% or less, 5 50% or less, 7 75% or less, 8 76% or more."
+        },
+        "PositionScheduleTypeCode": {
+          "in": "query",
+          "type": "string",
+          "description": "Schedule: 1 full-time, 2 part-time, 3 shift work, 4 intermittent, 5 job sharing, 6 multiple; semicolon-separate several."
+        },
+        "RelocationIndicator": {
+          "in": "query",
+          "type": "boolean",
+          "description": "True or False: relocation expenses paid."
+        },
+        "SecurityClearanceRequired": {
+          "in": "query",
+          "type": "string",
+          "description": "Clearance: 0 none, 1 confidential, 2 secret, 3 top secret, 4 SCI, 5 Q, 7 L, 8 other; semicolon-separate several."
+        },
+        "SupervisoryStatus": {
+          "in": "query",
+          "type": "string",
+          "description": "Supervisory status of the job."
+        },
+        "DatePosted": {
+          "in": "query",
+          "type": "integer",
+          "description": "Jobs posted within this many days, 0 to 60."
+        },
+        "JobGradeCode": {
+          "in": "query",
+          "type": "string",
+          "description": "Pay plan code, e.g. GS; semicolon-separate several."
+        },
+        "SortField": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort field: opendate, closedate, organizationname, jobtitle, positiontitle, openingdate, closingdate, honame, salarymin, location, department, title, agency or salary."
+        },
+        "SortDirection": {
+          "in": "query",
+          "type": "string",
+          "description": "Asc or Desc.",
+          "enum": [
+            "Asc",
+            "Desc"
+          ]
+        },
+        "Page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number."
+        },
+        "ResultsPerPage": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page, at most 500."
+        },
+        "WhoMayApply": {
+          "in": "query",
+          "type": "string",
+          "description": "All, Public or Status; All and Status need extra authorization.",
+          "enum": [
+            "All",
+            "Public",
+            "Status"
+          ]
+        },
+        "Fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Min for the job summary only, Full for every field.",
+          "enum": [
+            "Min",
+            "Full"
+          ]
+        },
+        "SalaryBucket": {
+          "in": "query",
+          "type": "string",
+          "description": "Salary bucket code, e.g. 25 for $25,000-49,000; semicolon-separate several."
+        },
+        "GradeBucket": {
+          "in": "query",
+          "type": "string",
+          "description": "Grade bucket code."
+        },
+        "HiringPath": {
+          "in": "query",
+          "type": "string",
+          "description": "Hiring path: public, vet, nguard, disability, native, mspouse, student, ses, peace, overseas, fed-internal-search, graduates, fed-excepted, fed-competitive, fed-transition, land, special-authorities; semicolon-separate several."
+        },
+        "MissionCriticalTags": {
+          "in": "query",
+          "type": "string",
+          "description": "Mission-critical tag; semicolon-separate several."
+        },
+        "RemoteIndicator": {
+          "in": "query",
+          "type": "boolean",
+          "description": "True for remote jobs only, False to exclude them; both are returned when left out."
+        }
+      },
+      "notes": [
+        "Needs USAJOBS_API_KEY and USAJOBS_EMAIL (the email the key was issued to, sent as User-Agent).",
+        "At most 500 results per page and 10,000 per query; results are Public jobs unless WhoMayApply says otherwise."
+      ],
+      "credentials": [
+        "api_key",
+        "email"
+      ],
+      "job": "jobs.search",
+      "docs_url": "https://developer.usajobs.gov/api-reference/get-api-Search",
+      "verified": {
+        "docs": "https://developer.usajobs.gov/api-reference/get-api-Search"
+      }
+    },
+    {
+      "id": "usajobs.historic.list",
+      "name": "List past job announcements",
+      "summary": "Historic job announcement records by agency, department, series, announcement or control number and open/close date range.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/HistoricJoa",
+      "params": {
+        "HiringAgencyCodes": {
+          "in": "query",
+          "type": "string",
+          "description": "Agency code(s) of the position, e.g. VALA.",
+          "example": "VALA"
+        },
+        "HiringDepartmentCodes": {
+          "in": "query",
+          "type": "string",
+          "description": "Department code(s) of the position."
+        },
+        "PositionSeries": {
+          "in": "query",
+          "type": "string",
+          "description": "Occupational series code(s), e.g. 2210."
+        },
+        "AnnouncementNumbers": {
+          "in": "query",
+          "type": "string",
+          "description": "Announcement number(s)."
+        },
+        "USAJOBSControlNumbers": {
+          "in": "query",
+          "type": "string",
+          "description": "USAJOBS control number(s)."
+        },
+        "StartPositionOpenDate": {
+          "in": "query",
+          "type": "string",
+          "description": "Earliest opening date, YYYY-MM-DD."
+        },
+        "EndPositionOpenDate": {
+          "in": "query",
+          "type": "string",
+          "description": "Latest opening date, YYYY-MM-DD."
+        },
+        "StartPositionCloseDate": {
+          "in": "query",
+          "type": "string",
+          "description": "Earliest closing date, YYYY-MM-DD."
+        },
+        "EndPositionCloseDate": {
+          "in": "query",
+          "type": "string",
+          "description": "Latest closing date, YYYY-MM-DD."
+        },
+        "continuationtoken": {
+          "in": "query",
+          "type": "string",
+          "description": "The continuationToken from the previous page's paging.metadata."
+        }
+      },
+      "notes": [
+        "Keyless. Pages of 1,000; pass back paging.metadata.continuationToken until none is returned."
+      ],
+      "credentials": [],
+      "docs_url": "https://developer.usajobs.gov/api-reference/get-api-historicjoa",
+      "verified": {
+        "docs": "https://developer.usajobs.gov/api-reference/get-api-historicjoa"
+      }
+    },
+    {
+      "id": "usajobs.historic.announcement_text",
+      "name": "Get past announcement text",
+      "summary": "The full text of historic job announcements, with the same filters as historic.list.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/HistoricJoa/AnnouncementText",
+      "params": {
+        "HiringAgencyCodes": {
+          "in": "query",
+          "type": "string",
+          "description": "Agency code(s) of the position, e.g. VALA.",
+          "example": "VALA"
+        },
+        "HiringDepartmentCodes": {
+          "in": "query",
+          "type": "string",
+          "description": "Department code(s) of the position."
+        },
+        "PositionSeries": {
+          "in": "query",
+          "type": "string",
+          "description": "Occupational series code(s), e.g. 2210."
+        },
+        "AnnouncementNumbers": {
+          "in": "query",
+          "type": "string",
+          "description": "Announcement number(s)."
+        },
+        "USAJOBSControlNumbers": {
+          "in": "query",
+          "type": "string",
+          "description": "USAJOBS control number(s)."
+        },
+        "StartPositionOpenDate": {
+          "in": "query",
+          "type": "string",
+          "description": "Earliest opening date, YYYY-MM-DD."
+        },
+        "EndPositionOpenDate": {
+          "in": "query",
+          "type": "string",
+          "description": "Latest opening date, YYYY-MM-DD."
+        },
+        "StartPositionCloseDate": {
+          "in": "query",
+          "type": "string",
+          "description": "Earliest closing date, YYYY-MM-DD."
+        },
+        "EndPositionCloseDate": {
+          "in": "query",
+          "type": "string",
+          "description": "Latest closing date, YYYY-MM-DD."
+        },
+        "continuationtoken": {
+          "in": "query",
+          "type": "string",
+          "description": "The continuationToken from the previous page's paging.metadata."
+        }
+      },
+      "notes": [
+        "Keyless. Pages with continuationtoken like historic.list."
+      ],
+      "credentials": [],
+      "docs_url": "https://developer.usajobs.gov/api-reference/get-api-AnnouncementText",
+      "verified": {
+        "docs": "https://developer.usajobs.gov/api-reference/get-api-AnnouncementText"
+      }
+    },
+    {
+      "id": "usajobs.codelists.get",
+      "name": "Get a code list",
+      "summary": "One of the reference code lists behind the search filters: occupational series, agencies, pay plans, hiring paths, countries and the rest.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/codelist/{list}",
+      "params": {
+        "list": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The code list's name.",
+          "example": "occupationalseries",
+          "enum": [
+            "academichonors",
+            "academiclevels",
+            "actioncodes",
+            "agencysubelements",
+            "announcementclosingtypes",
+            "applicantsuppliers",
+            "applicationstatuses",
+            "countries",
+            "countrysubdivisions",
+            "cyberworkgroupings",
+            "cyberworkroles",
+            "degreetypecodes",
+            "disabilities",
+            "documentformats",
+            "documentations",
+            "ethnicities",
+            "federalemploymentstatuses",
+            "geoloccodes",
+            "gsageoloccodes",
+            "hiringpaths",
+            "keystandardrequirements",
+            "languagecodes",
+            "languageproficiencies",
+            "locationexpansions",
+            "militarystatuscodes",
+            "missioncriticalcodes",
+            "occupationalseries",
+            "payplans",
+            "positionofferingtypes",
+            "positionopeningstatuses",
+            "positionscheduletypes",
+            "postalcodes",
+            "racecodes",
+            "refereetypecodes",
+            "remunerationrateintervalcodes",
+            "requiredstandarddocuments",
+            "securityclearances",
+            "servicetypes",
+            "specialhirings",
+            "travelpercentages",
+            "whomayapply"
+          ]
+        }
+      },
+      "notes": [
+        "Keyless."
+      ],
+      "credentials": [],
+      "docs_url": "https://developer.usajobs.gov/api-reference/code-lists",
+      "verified": {
+        "docs": "https://developer.usajobs.gov/api-reference/code-lists"
+      }
+    }
+  ]
+}

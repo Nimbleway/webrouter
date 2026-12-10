@@ -1,0 +1,1 @@
+Data APIs: 13 more vendors, all read endpoints, written from each vendor's own documentation: Congress.gov, Federal Register, Regulations.gov, Lobbying Disclosure Act filings, Open States, Ballotpedia, Google Civic Information, National Park Service, USDA NASS Quick Stats, NSF Awards, EPA Envirofacts, USITC Harmonized Tariff Schedule, USAJOBS.
