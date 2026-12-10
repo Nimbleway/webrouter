@@ -1,0 +1,1584 @@
+{
+  "vendor": "openaq",
+  "name": "OpenAQ",
+  "category": "environment",
+  "summary": "Open air quality data from government reference monitors and low-cost sensors worldwide: locations, sensors, latest values, raw and aggregated measurements, and their providers, owners and licenses.",
+  "docs_url": "https://docs.openaq.org/",
+  "pricing_url": "https://docs.openaq.org/using-the-api/rate-limits",
+  "base_url": "https://api.openaq.org",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "OPENAQ_API_KEY"
+        ],
+        "description": "A free OpenAQ API key (explore.openaq.org/register, then account settings). Sent in the X-API-Key header."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "X-API-Key",
+        "value": "{api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Free tier rate limits: 60 requests a minute and 2,000 an hour per key; a 429 means wait for the next period, and repeated overuse can get the key banned.",
+    "Paged: limit (default 100, max 1,000) and page; meta.found in the response is the total count.",
+    "A location holds several sensors, one per parameter; measurement history is read per sensor ID, so get the sensor IDs from a location first.",
+    "Data is from many upstream providers under their own licenses: attribution is required (see the licenses endpoints)."
+  ],
+  "sources": [
+    "https://docs.openaq.org/",
+    "https://docs.openaq.org/using-the-api/api-key",
+    "https://docs.openaq.org/using-the-api/rate-limits",
+    "https://docs.openaq.org/using-the-api/pagination",
+    "https://docs.openaq.org/api",
+    "https://api.openaq.org/openapi.json"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "openaq.instruments.get",
+      "name": "Get an instrument",
+      "summary": "One measuring instrument.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/instruments/{instruments_id}",
+      "params": {
+        "instruments_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Instrument ID.",
+          "example": 2
+        }
+      },
+      "docs_url": "https://docs.openaq.org/api/operations/instrument_get_v3_instruments__instruments_id__get",
+      "verified": {
+        "docs": "https://docs.openaq.org/api/operations/instrument_get_v3_instruments__instruments_id__get"
+      }
+    },
+    {
+      "id": "openaq.instruments.list",
+      "name": "List instruments",
+      "summary": "Measuring instruments with their manufacturer and whether they are reference monitors.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/instruments",
+      "params": {
+        "order_by": {
+          "in": "query",
+          "type": "string",
+          "description": "Field to order by; default id.",
+          "enum": [
+            "id"
+          ]
+        },
+        "sort_order": {
+          "in": "query",
+          "type": "string",
+          "description": "asc (default) or desc.",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page, default 100, max 1,000."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        }
+      },
+      "docs_url": "https://docs.openaq.org/api/operations/instruments_get_v3_instruments_get",
+      "verified": {
+        "docs": "https://docs.openaq.org/api/operations/instruments_get_v3_instruments_get"
+      }
+    },
+    {
+      "id": "openaq.manufacturers.instruments",
+      "name": "List a manufacturer's instruments",
+      "summary": "The instruments one manufacturer makes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/manufacturers/{manufacturers_id}/instruments",
+      "params": {
+        "manufacturers_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Manufacturer ID.",
+          "example": 4
+        }
+      },
+      "docs_url": "https://docs.openaq.org/api/operations/get_instruments_by_manufacturer_v3_manufacturers__manufacturers_id__instruments_get",
+      "verified": {
+        "docs": "https://docs.openaq.org/api/operations/get_instruments_by_manufacturer_v3_manufacturers__manufacturers_id__instruments_get"
+      }
+    },
+    {
+      "id": "openaq.locations.get",
+      "name": "Get a location",
+      "summary": "One monitoring site: coordinates, country, owner, provider, instruments, sensors and data coverage dates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/locations/{locations_id}",
+      "params": {
+        "locations_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "OpenAQ location ID.",
+          "example": 2178
+        }
+      },
+      "docs_url": "https://docs.openaq.org/api/operations/location_get_v3_locations__locations_id__get",
+      "verified": {
+        "docs": "https://docs.openaq.org/api/operations/location_get_v3_locations__locations_id__get"
+      }
+    },
+    {
+      "id": "openaq.locations.list",
+      "name": "List monitoring locations",
+      "summary": "Air quality monitoring sites, filtered by area, country, provider, parameter, owner or instrument, with their sensors and latest dates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/locations",
+      "params": {
+        "coordinates": {
+          "in": "query",
+          "type": "string",
+          "description": "Centre point as latitude,longitude (WGS 84, up to 4 decimals), used with radius."
+        },
+        "radius": {
+          "in": "query",
+          "type": "integer",
+          "description": "Search radius around coordinates in metres, max 25,000; default 1,000."
+        },
+        "providers_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Provider IDs, comma-separated."
+        },
+        "parameters_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Parameter IDs, comma-separated (e.g. 2 is PM2.5)."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page, default 100, max 1,000."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        },
+        "owner_contacts_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Owner IDs, comma-separated."
+        },
+        "manufacturers_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Manufacturer IDs, comma-separated."
+        },
+        "order_by": {
+          "in": "query",
+          "type": "string",
+          "description": "Field to order by; default id.",
+          "enum": [
+            "id"
+          ]
+        },
+        "sort_order": {
+          "in": "query",
+          "type": "string",
+          "description": "asc (default) or desc.",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        },
+        "licenses_id": {
+          "in": "query",
+          "type": "string",
+          "description": "License IDs, comma-separated."
+        },
+        "monitor": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true for reference-grade monitors only, false for others (e.g. low-cost sensors)."
+        },
+        "mobile": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true for mobile locations only."
+        },
+        "instruments_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Instrument IDs, comma-separated."
+        },
+        "iso": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 3166-1 alpha-2 country code."
+        },
+        "countries_id": {
+          "in": "query",
+          "type": "string",
+          "description": "OpenAQ country IDs, comma-separated."
+        },
+        "bbox": {
+          "in": "query",
+          "type": "string",
+          "description": "Bounding box min lon,min lat,max lon,max lat (WGS 84). Not combined with coordinates."
+        }
+      },
+      "notes": [
+        "ID lists are comma-separated in one value (providers_id=1,2,3)."
+      ],
+      "job": "environment.air_quality.stations",
+      "docs_url": "https://docs.openaq.org/api/operations/locations_get_v3_locations_get",
+      "verified": {
+        "docs": "https://docs.openaq.org/api/operations/locations_get_v3_locations_get"
+      }
+    },
+    {
+      "id": "openaq.licenses.get",
+      "name": "Get a data license",
+      "summary": "One data license and its terms.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/licenses/{licenses_id}",
+      "params": {
+        "licenses_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "License ID.",
+          "example": 41
+        }
+      },
+      "docs_url": "https://docs.openaq.org/api/operations/license_get_v3_licenses__licenses_id__get",
+      "verified": {
+        "docs": "https://docs.openaq.org/api/operations/license_get_v3_licenses__licenses_id__get"
+      }
+    },
+    {
+      "id": "openaq.licenses.list",
+      "name": "List data licenses",
+      "summary": "The licenses OpenAQ data is published under, with attribution and use terms.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/licenses",
+      "params": {
+        "order_by": {
+          "in": "query",
+          "type": "string",
+          "description": "Field to order by; default id.",
+          "enum": [
+            "id"
+          ]
+        },
+        "sort_order": {
+          "in": "query",
+          "type": "string",
+          "description": "asc (default) or desc.",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page, default 100, max 1,000."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        }
+      },
+      "docs_url": "https://docs.openaq.org/api/operations/instruments_get_v3_licenses_get",
+      "verified": {
+        "docs": "https://docs.openaq.org/api/operations/instruments_get_v3_licenses_get"
+      }
+    },
+    {
+      "id": "openaq.parameters.get",
+      "name": "Get a parameter",
+      "summary": "One parameter: name, units and description.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/parameters/{parameters_id}",
+      "params": {
+        "parameters_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Parameter ID (2 is PM2.5).",
+          "example": 2
+        }
+      },
+      "docs_url": "https://docs.openaq.org/api/operations/parameter_get_v3_parameters__parameters_id__get",
+      "verified": {
+        "docs": "https://docs.openaq.org/api/operations/parameter_get_v3_parameters__parameters_id__get"
+      }
+    },
+    {
+      "id": "openaq.parameters.list",
+      "name": "List parameters",
+      "summary": "Measured parameters (pollutants and meteorological values) with their units, optionally limited to an area or country.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/parameters",
+      "params": {
+        "order_by": {
+          "in": "query",
+          "type": "string",
+          "description": "Field to order by; default id.",
+          "enum": [
+            "id"
+          ]
+        },
+        "sort_order": {
+          "in": "query",
+          "type": "string",
+          "description": "asc (default) or desc.",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        },
+        "parameter_type": {
+          "in": "query",
+          "type": "string",
+          "description": "pollutant or meteorological.",
+          "enum": [
+            "pollutant",
+            "meteorological"
+          ]
+        },
+        "coordinates": {
+          "in": "query",
+          "type": "string",
+          "description": "Centre point as latitude,longitude (WGS 84, up to 4 decimals), used with radius."
+        },
+        "radius": {
+          "in": "query",
+          "type": "integer",
+          "description": "Search radius around coordinates in metres, max 25,000; default 1,000."
+        },
+        "bbox": {
+          "in": "query",
+          "type": "string",
+          "description": "Bounding box min lon,min lat,max lon,max lat (WGS 84). Not combined with coordinates."
+        },
+        "iso": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 3166-1 alpha-2 country code."
+        },
+        "countries_id": {
+          "in": "query",
+          "type": "string",
+          "description": "OpenAQ country IDs, comma-separated."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page, default 100, max 1,000."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        }
+      },
+      "notes": [
+        "ID lists are comma-separated in one value (providers_id=1,2,3)."
+      ],
+      "docs_url": "https://docs.openaq.org/api/operations/parameters_get_v3_parameters_get",
+      "verified": {
+        "docs": "https://docs.openaq.org/api/operations/parameters_get_v3_parameters_get"
+      }
+    },
+    {
+      "id": "openaq.countries.get",
+      "name": "Get a country",
+      "summary": "One country's OpenAQ ID, ISO code, parameters and coverage dates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/countries/{countries_id}",
+      "params": {
+        "countries_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "OpenAQ country ID (not an ISO code).",
+          "example": 42
+        }
+      },
+      "docs_url": "https://docs.openaq.org/api/operations/country_get_v3_countries__countries_id__get",
+      "verified": {
+        "docs": "https://docs.openaq.org/api/operations/country_get_v3_countries__countries_id__get"
+      }
+    },
+    {
+      "id": "openaq.countries.list",
+      "name": "List countries",
+      "summary": "Countries with OpenAQ data, with their IDs, parameters and coverage dates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/countries",
+      "params": {
+        "order_by": {
+          "in": "query",
+          "type": "string",
+          "description": "Field to order by; default id.",
+          "enum": [
+            "id"
+          ]
+        },
+        "sort_order": {
+          "in": "query",
+          "type": "string",
+          "description": "asc (default) or desc.",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        },
+        "providers_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Provider IDs, comma-separated."
+        },
+        "parameters_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Parameter IDs, comma-separated (e.g. 2 is PM2.5)."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page, default 100, max 1,000."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        }
+      },
+      "docs_url": "https://docs.openaq.org/api/operations/countries_get_v3_countries_get",
+      "verified": {
+        "docs": "https://docs.openaq.org/api/operations/countries_get_v3_countries_get"
+      }
+    },
+    {
+      "id": "openaq.manufacturers.get",
+      "name": "Get a manufacturer",
+      "summary": "One instrument manufacturer and its instruments.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/manufacturers/{manufacturers_id}",
+      "params": {
+        "manufacturers_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Manufacturer ID.",
+          "example": 4
+        }
+      },
+      "docs_url": "https://docs.openaq.org/api/operations/manufacturer_get_v3_manufacturers__manufacturers_id__get",
+      "verified": {
+        "docs": "https://docs.openaq.org/api/operations/manufacturer_get_v3_manufacturers__manufacturers_id__get"
+      }
+    },
+    {
+      "id": "openaq.manufacturers.list",
+      "name": "List manufacturers",
+      "summary": "Makers of the instruments behind the data.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/manufacturers",
+      "params": {
+        "order_by": {
+          "in": "query",
+          "type": "string",
+          "description": "Field to order by; default id.",
+          "enum": [
+            "id"
+          ]
+        },
+        "sort_order": {
+          "in": "query",
+          "type": "string",
+          "description": "asc (default) or desc.",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page, default 100, max 1,000."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        }
+      },
+      "docs_url": "https://docs.openaq.org/api/operations/manufacturers_get_v3_manufacturers_get",
+      "verified": {
+        "docs": "https://docs.openaq.org/api/operations/manufacturers_get_v3_manufacturers_get"
+      }
+    },
+    {
+      "id": "openaq.measurements.raw",
+      "name": "Get a sensor's measurements",
+      "summary": "A sensor's measurements as reported, at their original interval.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/sensors/{sensors_id}/measurements",
+      "params": {
+        "sensors_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "OpenAQ sensor ID.",
+          "example": 3917
+        },
+        "datetime_to": {
+          "in": "query",
+          "type": "string",
+          "description": "End, ISO 8601 date or datetime."
+        },
+        "datetime_from": {
+          "in": "query",
+          "type": "string",
+          "description": "Start, ISO 8601 date or datetime; inclusive."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page, default 100, max 1,000."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        }
+      },
+      "notes": [
+        "Values are in the parameter's units (see parameter.units). Keep the date range to a year or less: paging through a sensor's whole history is slow."
+      ],
+      "job": "environment.air_quality.history",
+      "docs_url": "https://docs.openaq.org/api/operations/sensor_measurements_get_v3_sensors__sensors_id__measurements_get",
+      "verified": {
+        "docs": "https://docs.openaq.org/api/operations/sensor_measurements_get_v3_sensors__sensors_id__measurements_get"
+      }
+    },
+    {
+      "id": "openaq.measurements.hourly",
+      "name": "Get a sensor's measurements by hour",
+      "summary": "A sensor's measurements averaged to hours, computed on request.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/sensors/{sensors_id}/measurements/hourly",
+      "params": {
+        "sensors_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "OpenAQ sensor ID.",
+          "example": 3917
+        },
+        "datetime_to": {
+          "in": "query",
+          "type": "string",
+          "description": "End, ISO 8601 date or datetime."
+        },
+        "datetime_from": {
+          "in": "query",
+          "type": "string",
+          "description": "Start, ISO 8601 date or datetime; inclusive."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page, default 100, max 1,000."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        }
+      },
+      "notes": [
+        "Values are in the parameter's units (see parameter.units). Keep the date range to a year or less: paging through a sensor's whole history is slow."
+      ],
+      "docs_url": "https://docs.openaq.org/api/operations/sensor_measurements_aggregated_get_hourly_v3_sensors__sensors_id__measurements_hourly_get",
+      "verified": {
+        "docs": "https://docs.openaq.org/api/operations/sensor_measurements_aggregated_get_hourly_v3_sensors__sensors_id__measurements_hourly_get"
+      }
+    },
+    {
+      "id": "openaq.measurements.daily",
+      "name": "Get a sensor's measurements by day",
+      "summary": "A sensor's measurements averaged to days, computed on request.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/sensors/{sensors_id}/measurements/daily",
+      "params": {
+        "sensors_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "OpenAQ sensor ID.",
+          "example": 3917
+        },
+        "datetime_to": {
+          "in": "query",
+          "type": "string",
+          "description": "End, ISO 8601 date or datetime."
+        },
+        "datetime_from": {
+          "in": "query",
+          "type": "string",
+          "description": "Start, ISO 8601 date or datetime; inclusive."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page, default 100, max 1,000."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        }
+      },
+      "notes": [
+        "Values are in the parameter's units (see parameter.units). Keep the date range to a year or less: paging through a sensor's whole history is slow."
+      ],
+      "docs_url": "https://docs.openaq.org/api/operations/sensor_measurements_aggregated_get_daily_v3_sensors__sensors_id__measurements_daily_get",
+      "verified": {
+        "docs": "https://docs.openaq.org/api/operations/sensor_measurements_aggregated_get_daily_v3_sensors__sensors_id__measurements_daily_get"
+      }
+    },
+    {
+      "id": "openaq.hours.list",
+      "name": "Get a sensor's hourly values",
+      "summary": "Precomputed hourly averages for a sensor.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/sensors/{sensors_id}/hours",
+      "params": {
+        "sensors_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "OpenAQ sensor ID.",
+          "example": 3917
+        },
+        "datetime_to": {
+          "in": "query",
+          "type": "string",
+          "description": "End, ISO 8601 date or datetime."
+        },
+        "datetime_from": {
+          "in": "query",
+          "type": "string",
+          "description": "Start, ISO 8601 date or datetime; inclusive."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page, default 100, max 1,000."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        }
+      },
+      "notes": [
+        "Values are in the parameter's units (see parameter.units). Keep the date range to a year or less: paging through a sensor's whole history is slow."
+      ],
+      "docs_url": "https://docs.openaq.org/api/operations/sensor_hourly_measurements_get_v3_sensors__sensors_id__hours_get",
+      "verified": {
+        "docs": "https://docs.openaq.org/api/operations/sensor_hourly_measurements_get_v3_sensors__sensors_id__hours_get"
+      }
+    },
+    {
+      "id": "openaq.hours.daily",
+      "name": "Get a sensor's hourly values rolled up to days",
+      "summary": "Daily statistics computed from a sensor's hourly values.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/sensors/{sensors_id}/hours/daily",
+      "params": {
+        "sensors_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "OpenAQ sensor ID.",
+          "example": 3917
+        },
+        "datetime_to": {
+          "in": "query",
+          "type": "string",
+          "description": "End, ISO 8601 date or datetime."
+        },
+        "datetime_from": {
+          "in": "query",
+          "type": "string",
+          "description": "Start, ISO 8601 date or datetime; inclusive."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page, default 100, max 1,000."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        }
+      },
+      "notes": [
+        "Values are in the parameter's units (see parameter.units). Keep the date range to a year or less: paging through a sensor's whole history is slow."
+      ],
+      "docs_url": "https://docs.openaq.org/api/operations/sensor_hourly_measurements_aggregate_to_day_get_v3_sensors__sensors_id__hours_daily_get",
+      "verified": {
+        "docs": "https://docs.openaq.org/api/operations/sensor_hourly_measurements_aggregate_to_day_get_v3_sensors__sensors_id__hours_daily_get"
+      }
+    },
+    {
+      "id": "openaq.hours.monthly",
+      "name": "Get a sensor's hourly values rolled up to months",
+      "summary": "Monthly statistics computed from a sensor's hourly values.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/sensors/{sensors_id}/hours/monthly",
+      "params": {
+        "sensors_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "OpenAQ sensor ID.",
+          "example": 3917
+        },
+        "datetime_to": {
+          "in": "query",
+          "type": "string",
+          "description": "End, ISO 8601 date or datetime."
+        },
+        "datetime_from": {
+          "in": "query",
+          "type": "string",
+          "description": "Start, ISO 8601 date or datetime; inclusive."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page, default 100, max 1,000."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        }
+      },
+      "notes": [
+        "Values are in the parameter's units (see parameter.units). Keep the date range to a year or less: paging through a sensor's whole history is slow."
+      ],
+      "docs_url": "https://docs.openaq.org/api/operations/sensor_hourly_measurements_aggregate_to_month_get_v3_sensors__sensors_id__hours_monthly_get",
+      "verified": {
+        "docs": "https://docs.openaq.org/api/operations/sensor_hourly_measurements_aggregate_to_month_get_v3_sensors__sensors_id__hours_monthly_get"
+      }
+    },
+    {
+      "id": "openaq.hours.yearly",
+      "name": "Get a sensor's hourly values rolled up to years",
+      "summary": "Yearly statistics computed from a sensor's hourly values.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/sensors/{sensors_id}/hours/yearly",
+      "params": {
+        "sensors_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "OpenAQ sensor ID.",
+          "example": 3917
+        },
+        "datetime_to": {
+          "in": "query",
+          "type": "string",
+          "description": "End, ISO 8601 date or datetime."
+        },
+        "datetime_from": {
+          "in": "query",
+          "type": "string",
+          "description": "Start, ISO 8601 date or datetime; inclusive."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page, default 100, max 1,000."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        }
+      },
+      "notes": [
+        "Values are in the parameter's units (see parameter.units). Keep the date range to a year or less: paging through a sensor's whole history is slow."
+      ],
+      "docs_url": "https://docs.openaq.org/api/operations/sensor_hourly_measurements_aggregate_to_year_get_v3_sensors__sensors_id__hours_yearly_get",
+      "verified": {
+        "docs": "https://docs.openaq.org/api/operations/sensor_hourly_measurements_aggregate_to_year_get_v3_sensors__sensors_id__hours_yearly_get"
+      }
+    },
+    {
+      "id": "openaq.hours.hour_of_day",
+      "name": "Get a sensor's average by hour of day",
+      "summary": "A sensor's hourly values averaged by hour of day (0-23), the daily cycle.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/sensors/{sensors_id}/hours/hourofday",
+      "params": {
+        "sensors_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "OpenAQ sensor ID.",
+          "example": 3917
+        },
+        "datetime_to": {
+          "in": "query",
+          "type": "string",
+          "description": "End, ISO 8601 date or datetime."
+        },
+        "datetime_from": {
+          "in": "query",
+          "type": "string",
+          "description": "Start, ISO 8601 date or datetime; inclusive."
+        }
+      },
+      "notes": [
+        "Values are in the parameter's units (see parameter.units). Keep the date range to a year or less: paging through a sensor's whole history is slow."
+      ],
+      "docs_url": "https://docs.openaq.org/api/operations/sensor_hourly_measurements_aggregate_to_hod_get_v3_sensors__sensors_id__hours_hourofday_get",
+      "verified": {
+        "docs": "https://docs.openaq.org/api/operations/sensor_hourly_measurements_aggregate_to_hod_get_v3_sensors__sensors_id__hours_hourofday_get"
+      }
+    },
+    {
+      "id": "openaq.hours.day_of_week",
+      "name": "Get a sensor's average by day of week (from hours)",
+      "summary": "A sensor's hourly values averaged by day of week.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/sensors/{sensors_id}/hours/dayofweek",
+      "params": {
+        "sensors_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "OpenAQ sensor ID.",
+          "example": 3917
+        },
+        "datetime_to": {
+          "in": "query",
+          "type": "string",
+          "description": "End, ISO 8601 date or datetime."
+        },
+        "datetime_from": {
+          "in": "query",
+          "type": "string",
+          "description": "Start, ISO 8601 date or datetime; inclusive."
+        }
+      },
+      "notes": [
+        "Values are in the parameter's units (see parameter.units). Keep the date range to a year or less: paging through a sensor's whole history is slow."
+      ],
+      "docs_url": "https://docs.openaq.org/api/operations/sensor_hourly_measurements_aggregate_to_dow_get_v3_sensors__sensors_id__hours_dayofweek_get",
+      "verified": {
+        "docs": "https://docs.openaq.org/api/operations/sensor_hourly_measurements_aggregate_to_dow_get_v3_sensors__sensors_id__hours_dayofweek_get"
+      }
+    },
+    {
+      "id": "openaq.hours.month_of_year",
+      "name": "Get a sensor's average by month of year (from hours)",
+      "summary": "A sensor's hourly values averaged by calendar month, the seasonal cycle.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/sensors/{sensors_id}/hours/monthofyear",
+      "params": {
+        "sensors_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "OpenAQ sensor ID.",
+          "example": 3917
+        },
+        "datetime_to": {
+          "in": "query",
+          "type": "string",
+          "description": "End, ISO 8601 date or datetime."
+        },
+        "datetime_from": {
+          "in": "query",
+          "type": "string",
+          "description": "Start, ISO 8601 date or datetime; inclusive."
+        }
+      },
+      "notes": [
+        "Values are in the parameter's units (see parameter.units). Keep the date range to a year or less: paging through a sensor's whole history is slow."
+      ],
+      "docs_url": "https://docs.openaq.org/api/operations/sensor_hourly_measurements_aggregate_to_moy_get_v3_sensors__sensors_id__hours_monthofyear_get",
+      "verified": {
+        "docs": "https://docs.openaq.org/api/operations/sensor_hourly_measurements_aggregate_to_moy_get_v3_sensors__sensors_id__hours_monthofyear_get"
+      }
+    },
+    {
+      "id": "openaq.days.day_of_week",
+      "name": "Get a sensor's average by day of week (from days)",
+      "summary": "A sensor's daily values averaged by day of week.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/sensors/{sensors_id}/days/dayofweek",
+      "params": {
+        "sensors_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "OpenAQ sensor ID.",
+          "example": 3917
+        },
+        "date_to": {
+          "in": "query",
+          "type": "string",
+          "description": "End, ISO 8601 date."
+        },
+        "date_from": {
+          "in": "query",
+          "type": "string",
+          "description": "Start, ISO 8601 date."
+        }
+      },
+      "notes": [
+        "Values are in the parameter's units (see parameter.units). Keep the date range to a year or less: paging through a sensor's whole history is slow."
+      ],
+      "docs_url": "https://docs.openaq.org/api/operations/sensor_daily_measurements_aggregate_to_dow_get_v3_sensors__sensors_id__days_dayofweek_get",
+      "verified": {
+        "docs": "https://docs.openaq.org/api/operations/sensor_daily_measurements_aggregate_to_dow_get_v3_sensors__sensors_id__days_dayofweek_get"
+      }
+    },
+    {
+      "id": "openaq.days.month_of_year",
+      "name": "Get a sensor's average by month of year (from days)",
+      "summary": "A sensor's daily values averaged by calendar month.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/sensors/{sensors_id}/days/monthofyear",
+      "params": {
+        "sensors_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "OpenAQ sensor ID.",
+          "example": 3917
+        },
+        "date_to": {
+          "in": "query",
+          "type": "string",
+          "description": "End, ISO 8601 date."
+        },
+        "date_from": {
+          "in": "query",
+          "type": "string",
+          "description": "Start, ISO 8601 date."
+        }
+      },
+      "notes": [
+        "Values are in the parameter's units (see parameter.units). Keep the date range to a year or less: paging through a sensor's whole history is slow."
+      ],
+      "docs_url": "https://docs.openaq.org/api/operations/sensor_daily_measurements_aggregate_to_moy_get_v3_sensors__sensors_id__days_monthofyear_get",
+      "verified": {
+        "docs": "https://docs.openaq.org/api/operations/sensor_daily_measurements_aggregate_to_moy_get_v3_sensors__sensors_id__days_monthofyear_get"
+      }
+    },
+    {
+      "id": "openaq.days.list",
+      "name": "Get a sensor's daily values",
+      "summary": "Precomputed daily averages for a sensor.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/sensors/{sensors_id}/days",
+      "params": {
+        "sensors_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "OpenAQ sensor ID.",
+          "example": 3917
+        },
+        "date_to": {
+          "in": "query",
+          "type": "string",
+          "description": "End, ISO 8601 date."
+        },
+        "date_from": {
+          "in": "query",
+          "type": "string",
+          "description": "Start, ISO 8601 date."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page, default 100, max 1,000."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        }
+      },
+      "notes": [
+        "Values are in the parameter's units (see parameter.units). Keep the date range to a year or less: paging through a sensor's whole history is slow."
+      ],
+      "docs_url": "https://docs.openaq.org/api/operations/sensor_daily_get_v3_sensors__sensors_id__days_get",
+      "verified": {
+        "docs": "https://docs.openaq.org/api/operations/sensor_daily_get_v3_sensors__sensors_id__days_get"
+      }
+    },
+    {
+      "id": "openaq.days.monthly",
+      "name": "Get a sensor's daily values rolled up to months",
+      "summary": "Monthly statistics computed from a sensor's daily values.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/sensors/{sensors_id}/days/monthly",
+      "params": {
+        "sensors_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "OpenAQ sensor ID.",
+          "example": 3917
+        },
+        "date_to": {
+          "in": "query",
+          "type": "string",
+          "description": "End, ISO 8601 date."
+        },
+        "date_from": {
+          "in": "query",
+          "type": "string",
+          "description": "Start, ISO 8601 date."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page, default 100, max 1,000."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        }
+      },
+      "notes": [
+        "Values are in the parameter's units (see parameter.units). Keep the date range to a year or less: paging through a sensor's whole history is slow."
+      ],
+      "docs_url": "https://docs.openaq.org/api/operations/sensor_daily_aggregate_to_month_get_v3_sensors__sensors_id__days_monthly_get",
+      "verified": {
+        "docs": "https://docs.openaq.org/api/operations/sensor_daily_aggregate_to_month_get_v3_sensors__sensors_id__days_monthly_get"
+      }
+    },
+    {
+      "id": "openaq.days.yearly",
+      "name": "Get a sensor's daily values rolled up to years",
+      "summary": "Yearly statistics computed from a sensor's daily values.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/sensors/{sensors_id}/days/yearly",
+      "params": {
+        "sensors_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "OpenAQ sensor ID.",
+          "example": 3917
+        },
+        "date_to": {
+          "in": "query",
+          "type": "string",
+          "description": "End, ISO 8601 date."
+        },
+        "date_from": {
+          "in": "query",
+          "type": "string",
+          "description": "Start, ISO 8601 date."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page, default 100, max 1,000."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        }
+      },
+      "notes": [
+        "Values are in the parameter's units (see parameter.units). Keep the date range to a year or less: paging through a sensor's whole history is slow."
+      ],
+      "docs_url": "https://docs.openaq.org/api/operations/sensor_daily_aggregate_to_year_get_v3_sensors__sensors_id__days_yearly_get",
+      "verified": {
+        "docs": "https://docs.openaq.org/api/operations/sensor_daily_aggregate_to_year_get_v3_sensors__sensors_id__days_yearly_get"
+      }
+    },
+    {
+      "id": "openaq.years.list",
+      "name": "Get a sensor's yearly values",
+      "summary": "Precomputed yearly averages for a sensor.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/sensors/{sensors_id}/years",
+      "params": {
+        "sensors_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "OpenAQ sensor ID.",
+          "example": 3917
+        },
+        "date_to": {
+          "in": "query",
+          "type": "string",
+          "description": "End, ISO 8601 date."
+        },
+        "date_from": {
+          "in": "query",
+          "type": "string",
+          "description": "Start, ISO 8601 date."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page, default 100, max 1,000."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        }
+      },
+      "notes": [
+        "Values are in the parameter's units (see parameter.units). Keep the date range to a year or less: paging through a sensor's whole history is slow."
+      ],
+      "docs_url": "https://docs.openaq.org/api/operations/sensor_yearly_get_v3_sensors__sensors_id__years_get",
+      "verified": {
+        "docs": "https://docs.openaq.org/api/operations/sensor_yearly_get_v3_sensors__sensors_id__years_get"
+      }
+    },
+    {
+      "id": "openaq.owners.get",
+      "name": "Get an owner",
+      "summary": "One location owner.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/owners/{owners_id}",
+      "params": {
+        "owners_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Owner ID.",
+          "example": 3549
+        }
+      },
+      "docs_url": "https://docs.openaq.org/api/operations/owner_get_v3_owners__owners_id__get",
+      "verified": {
+        "docs": "https://docs.openaq.org/api/operations/owner_get_v3_owners__owners_id__get"
+      }
+    },
+    {
+      "id": "openaq.owners.list",
+      "name": "List owners",
+      "summary": "Organizations that own monitoring locations.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/owners",
+      "params": {
+        "order_by": {
+          "in": "query",
+          "type": "string",
+          "description": "Field to order by; default id.",
+          "enum": [
+            "id"
+          ]
+        },
+        "sort_order": {
+          "in": "query",
+          "type": "string",
+          "description": "asc (default) or desc.",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page, default 100, max 1,000."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        }
+      },
+      "docs_url": "https://docs.openaq.org/api/operations/owners_get_v3_owners_get",
+      "verified": {
+        "docs": "https://docs.openaq.org/api/operations/owners_get_v3_owners_get"
+      }
+    },
+    {
+      "id": "openaq.providers.get",
+      "name": "Get a provider",
+      "summary": "One upstream data provider: its source, export prefix and coverage.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/providers/{providers_id}",
+      "params": {
+        "providers_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Provider ID.",
+          "example": 119
+        }
+      },
+      "docs_url": "https://docs.openaq.org/api/operations/provider_get_v3_providers__providers_id__get",
+      "verified": {
+        "docs": "https://docs.openaq.org/api/operations/provider_get_v3_providers__providers_id__get"
+      }
+    },
+    {
+      "id": "openaq.providers.list",
+      "name": "List providers",
+      "summary": "Upstream data sources OpenAQ ingests from, filterable by area, country and parameter.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/providers",
+      "params": {
+        "order_by": {
+          "in": "query",
+          "type": "string",
+          "description": "Field to order by; default id.",
+          "enum": [
+            "id"
+          ]
+        },
+        "sort_order": {
+          "in": "query",
+          "type": "string",
+          "description": "asc (default) or desc.",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        },
+        "parameters_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Parameter IDs, comma-separated (e.g. 2 is PM2.5)."
+        },
+        "monitor": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true for reference-grade monitors only, false for others (e.g. low-cost sensors)."
+        },
+        "iso": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 3166-1 alpha-2 country code."
+        },
+        "countries_id": {
+          "in": "query",
+          "type": "string",
+          "description": "OpenAQ country IDs, comma-separated."
+        },
+        "bbox": {
+          "in": "query",
+          "type": "string",
+          "description": "Bounding box min lon,min lat,max lon,max lat (WGS 84). Not combined with coordinates."
+        },
+        "coordinates": {
+          "in": "query",
+          "type": "string",
+          "description": "Centre point as latitude,longitude (WGS 84, up to 4 decimals), used with radius."
+        },
+        "radius": {
+          "in": "query",
+          "type": "integer",
+          "description": "Search radius around coordinates in metres, max 25,000; default 1,000."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page, default 100, max 1,000."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        }
+      },
+      "notes": [
+        "ID lists are comma-separated in one value (providers_id=1,2,3)."
+      ],
+      "docs_url": "https://docs.openaq.org/api/operations/providers_get_v3_providers_get",
+      "verified": {
+        "docs": "https://docs.openaq.org/api/operations/providers_get_v3_providers_get"
+      }
+    },
+    {
+      "id": "openaq.locations.sensors",
+      "name": "List a location's sensors",
+      "summary": "The sensors at one location, one per measured parameter, with their latest value and summary.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/locations/{locations_id}/sensors",
+      "params": {
+        "locations_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "OpenAQ location ID.",
+          "example": 2178
+        }
+      },
+      "docs_url": "https://docs.openaq.org/api/operations/sensors_get_v3_locations__locations_id__sensors_get",
+      "verified": {
+        "docs": "https://docs.openaq.org/api/operations/sensors_get_v3_locations__locations_id__sensors_get"
+      }
+    },
+    {
+      "id": "openaq.sensors.get",
+      "name": "Get a sensor",
+      "summary": "One sensor: its parameter, coverage, latest value and summary statistics.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/sensors/{sensors_id}",
+      "params": {
+        "sensors_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "OpenAQ sensor ID.",
+          "example": 3917
+        }
+      },
+      "docs_url": "https://docs.openaq.org/api/operations/sensor_get_v3_sensors__sensors_id__get",
+      "verified": {
+        "docs": "https://docs.openaq.org/api/operations/sensor_get_v3_sensors__sensors_id__get"
+      }
+    },
+    {
+      "id": "openaq.parameters.latest",
+      "name": "Get latest values of a parameter",
+      "summary": "The most recent value of one parameter at every location that measures it.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/parameters/{parameters_id}/latest",
+      "params": {
+        "parameters_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Parameter ID (2 is PM2.5).",
+          "example": 2
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page, default 100, max 1,000."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        },
+        "order_by": {
+          "in": "query",
+          "type": "string",
+          "description": "locationsId or sensorsId.",
+          "enum": [
+            "locationsId",
+            "sensorsId"
+          ]
+        },
+        "sort_order": {
+          "in": "query",
+          "type": "string",
+          "description": "asc (default) or desc.",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        },
+        "datetime_min": {
+          "in": "query",
+          "type": "string",
+          "description": "Only latest values at or after this ISO 8601 date or datetime."
+        }
+      },
+      "docs_url": "https://docs.openaq.org/api/operations/parameters_latest_get_v3_parameters__parameters_id__latest_get",
+      "verified": {
+        "docs": "https://docs.openaq.org/api/operations/parameters_latest_get_v3_parameters__parameters_id__latest_get"
+      }
+    },
+    {
+      "id": "openaq.locations.latest",
+      "name": "Get a location's latest measurements",
+      "summary": "The most recent value of every sensor at one location.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/locations/{locations_id}/latest",
+      "params": {
+        "locations_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "OpenAQ location ID.",
+          "example": 2178
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page, default 100, max 1,000."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        },
+        "datetime_min": {
+          "in": "query",
+          "type": "string",
+          "description": "Only latest values at or after this ISO 8601 date or datetime."
+        }
+      },
+      "job": "environment.air_quality.current",
+      "docs_url": "https://docs.openaq.org/api/operations/location_latest_get_v3_locations__locations_id__latest_get",
+      "verified": {
+        "docs": "https://docs.openaq.org/api/operations/location_latest_get_v3_locations__locations_id__latest_get"
+      }
+    },
+    {
+      "id": "openaq.locations.flags",
+      "name": "List a location's data flags",
+      "summary": "Quality flags raised on a location's data over a time range.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/locations/{locations_id}/flags",
+      "params": {
+        "locations_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "OpenAQ location ID.",
+          "example": 2178
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page, default 100, max 1,000."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        },
+        "datetime_from": {
+          "in": "query",
+          "type": "string",
+          "description": "Start, ISO 8601 date or datetime; inclusive."
+        },
+        "datetime_to": {
+          "in": "query",
+          "type": "string",
+          "description": "End, ISO 8601 date or datetime."
+        }
+      },
+      "docs_url": "https://docs.openaq.org/api/operations/location_flags_get_v3_locations__locations_id__flags_get",
+      "verified": {
+        "docs": "https://docs.openaq.org/api/operations/location_flags_get_v3_locations__locations_id__flags_get"
+      }
+    },
+    {
+      "id": "openaq.sensors.flags",
+      "name": "List a sensor's data flags",
+      "summary": "Quality flags raised on one sensor's data over a time range.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/sensors/{sensor_id}/flags",
+      "params": {
+        "sensor_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "OpenAQ sensor ID.",
+          "example": 3917
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page, default 100, max 1,000."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        },
+        "datetime_from": {
+          "in": "query",
+          "type": "string",
+          "description": "Start, ISO 8601 date or datetime; inclusive."
+        },
+        "datetime_to": {
+          "in": "query",
+          "type": "string",
+          "description": "End, ISO 8601 date or datetime."
+        }
+      },
+      "docs_url": "https://docs.openaq.org/api/operations/sensor_flags_get_v3_sensors__sensor_id__flags_get",
+      "verified": {
+        "docs": "https://docs.openaq.org/api/operations/sensor_flags_get_v3_sensors__sensor_id__flags_get"
+      }
+    }
+  ]
+}

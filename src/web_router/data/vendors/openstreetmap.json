@@ -1,0 +1,1218 @@
+{
+  "vendor": "openstreetmap",
+  "name": "OpenStreetMap",
+  "category": "maps",
+  "summary": "Keyless OpenStreetMap data: geocoding and reverse geocoding with Nominatim, tag and area queries with the Overpass API, and the OSM API's elements, histories, changesets, map notes, users and GPS traces.",
+  "docs_url": "https://wiki.openstreetmap.org/wiki/API",
+  "base_url": "https://api.openstreetmap.org",
+  "hosts": {
+    "nominatim": "https://nominatim.openstreetmap.org",
+    "overpass": "https://overpass-api.de/api"
+  },
+  "notes": [
+    "Every public instance asks for an identifying User-Agent or Referer (stock library ones are refused), modest volume and caching. Nominatim allows at most 1 request per second, bans autocomplete use, and asks bulk scripts to keep to 4 a minute.",
+    "Data is ODbL: show OpenStreetMap attribution wherever it is used.",
+    "OSM API endpoints answer OSM JSON through their .json paths; some (changeset download, traces, notes feed) are XML or GPX only. Coordinates in bbox strings are lon,lat order."
+  ],
+  "sources": [
+    "https://wiki.openstreetmap.org/wiki/API",
+    "https://wiki.openstreetmap.org/wiki/API_v0.6",
+    "https://nominatim.org/release-docs/latest/api/Overview/",
+    "https://nominatim.org/release-docs/latest/api/Search/",
+    "https://nominatim.org/release-docs/latest/api/Reverse/",
+    "https://nominatim.org/release-docs/latest/api/Lookup/",
+    "https://nominatim.org/release-docs/latest/api/Status/",
+    "https://operations.osmfoundation.org/policies/nominatim/",
+    "https://wiki.openstreetmap.org/wiki/Overpass_API",
+    "https://dev.overpass-api.de/overpass-doc/en/preface/commons.html"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "openstreetmap.nominatim.search",
+      "name": "Geocode a place or address (Nominatim)",
+      "summary": "OpenStreetMap places matching free text or structured address fields, with coordinates, bounding box, OSM ids and class/type.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/search",
+      "params": {
+        "q": {
+          "in": "query",
+          "description": "Free-form query; not combined with the structured fields.",
+          "example": "Brandenburger Tor, Berlin"
+        },
+        "amenity": {
+          "in": "query",
+          "description": "Structured: name or type of a POI."
+        },
+        "street": {
+          "in": "query",
+          "description": "Structured: house number and street."
+        },
+        "city": {
+          "in": "query",
+          "description": "Structured: city."
+        },
+        "county": {
+          "in": "query",
+          "description": "Structured: county."
+        },
+        "state": {
+          "in": "query",
+          "description": "Structured: state."
+        },
+        "country": {
+          "in": "query",
+          "description": "Structured: country."
+        },
+        "postalcode": {
+          "in": "query",
+          "description": "Structured: postal code."
+        },
+        "format": {
+          "in": "query",
+          "description": "xml, json, jsonv2, geojson or geocodejson; default jsonv2.",
+          "example": "jsonv2",
+          "enum": [
+            "xml",
+            "json",
+            "jsonv2",
+            "geojson",
+            "geocodejson"
+          ]
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results wanted; default 10, max 40."
+        },
+        "addressdetails": {
+          "in": "query",
+          "type": "integer",
+          "description": "1: include the address broken into parts.",
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "extratags": {
+          "in": "query",
+          "type": "integer",
+          "description": "1: include extra tags such as wikipedia, opening_hours.",
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "namedetails": {
+          "in": "query",
+          "type": "integer",
+          "description": "1: include every name (languages, old names, brand).",
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "entrances": {
+          "in": "query",
+          "type": "integer",
+          "description": "1: include tagged entrances.",
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "accept_language": {
+          "in": "query",
+          "description": "Preferred result languages, comma-separated codes.",
+          "wire_name": "accept-language"
+        },
+        "polygon_geojson": {
+          "in": "query",
+          "type": "integer",
+          "description": "1: add the full geometry as GeoJSON (only one polygon_* per call).",
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "polygon_kml": {
+          "in": "query",
+          "type": "integer",
+          "description": "1: add the geometry as KML.",
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "polygon_svg": {
+          "in": "query",
+          "type": "integer",
+          "description": "1: add the geometry as SVG.",
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "polygon_text": {
+          "in": "query",
+          "type": "integer",
+          "description": "1: add the geometry as WKT.",
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "polygon_threshold": {
+          "in": "query",
+          "type": "number",
+          "description": "Simplification tolerance for the geometry, in degrees; default 0.0."
+        },
+        "email": {
+          "in": "query",
+          "description": "A contact email, asked of high-volume users."
+        },
+        "countrycodes": {
+          "in": "query",
+          "description": "Only these ISO 3166-1 alpha-2 countries, comma-separated (e.g. gb,de)."
+        },
+        "layer": {
+          "in": "query",
+          "description": "Themes, comma-separated: address, poi, railway, natural, manmade."
+        },
+        "featureType": {
+          "in": "query",
+          "description": "Only one address level: country, state, city or settlement.",
+          "enum": [
+            "country",
+            "state",
+            "city",
+            "settlement"
+          ]
+        },
+        "exclude_place_ids": {
+          "in": "query",
+          "description": "Comma-separated place_ids or OSM refs (N123, W45, R6) to skip, for paging past seen results."
+        },
+        "viewbox": {
+          "in": "query",
+          "description": "x1,y1,x2,y2 (lon,lat) box that boosts results inside it."
+        },
+        "bounded": {
+          "in": "query",
+          "type": "integer",
+          "description": "1: make viewbox a hard filter.",
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "dedupe": {
+          "in": "query",
+          "type": "integer",
+          "description": "0: return duplicate OSM objects of one place; default 1.",
+          "enum": [
+            0,
+            1
+          ]
+        }
+      },
+      "notes": [
+        "Always pass format: the public server sends calls without it to its web page."
+      ],
+      "job": "geo.geocode",
+      "host": "nominatim",
+      "docs_url": "https://nominatim.org/release-docs/latest/api/Search/",
+      "verified": {
+        "docs": "https://nominatim.org/release-docs/latest/api/Search/"
+      }
+    },
+    {
+      "id": "openstreetmap.nominatim.reverse",
+      "name": "Reverse geocode a coordinate (Nominatim)",
+      "summary": "The OpenStreetMap object and address at a latitude and longitude, at a chosen level of detail.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/reverse",
+      "params": {
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Latitude (WGS84).",
+          "example": 52.5163
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Longitude (WGS84).",
+          "example": 13.3777
+        },
+        "format": {
+          "in": "query",
+          "description": "xml, json, jsonv2, geojson or geocodejson; default xml.",
+          "example": "jsonv2",
+          "enum": [
+            "xml",
+            "json",
+            "jsonv2",
+            "geojson",
+            "geocodejson"
+          ]
+        },
+        "zoom": {
+          "in": "query",
+          "type": "integer",
+          "description": "Address detail 0-18: 3 country, 5 state, 8 county, 10 city, 14 neighbourhood, 16 major streets, 18 building (default)."
+        },
+        "layer": {
+          "in": "query",
+          "description": "Themes, comma-separated: address, poi, railway, natural, manmade; default address,poi."
+        },
+        "addressdetails": {
+          "in": "query",
+          "type": "integer",
+          "description": "1: include the address broken into parts.",
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "extratags": {
+          "in": "query",
+          "type": "integer",
+          "description": "1: include extra tags such as wikipedia, opening_hours.",
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "namedetails": {
+          "in": "query",
+          "type": "integer",
+          "description": "1: include every name (languages, old names, brand).",
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "entrances": {
+          "in": "query",
+          "type": "integer",
+          "description": "1: include tagged entrances.",
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "accept_language": {
+          "in": "query",
+          "description": "Preferred result languages, comma-separated codes.",
+          "wire_name": "accept-language"
+        },
+        "polygon_geojson": {
+          "in": "query",
+          "type": "integer",
+          "description": "1: add the full geometry as GeoJSON (only one polygon_* per call).",
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "polygon_kml": {
+          "in": "query",
+          "type": "integer",
+          "description": "1: add the geometry as KML.",
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "polygon_svg": {
+          "in": "query",
+          "type": "integer",
+          "description": "1: add the geometry as SVG.",
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "polygon_text": {
+          "in": "query",
+          "type": "integer",
+          "description": "1: add the geometry as WKT.",
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "polygon_threshold": {
+          "in": "query",
+          "type": "number",
+          "description": "Simplification tolerance for the geometry, in degrees; default 0.0."
+        },
+        "email": {
+          "in": "query",
+          "description": "A contact email, asked of high-volume users."
+        }
+      },
+      "notes": [
+        "Default format is xml here: pass format=jsonv2 for JSON."
+      ],
+      "job": "geo.reverse",
+      "host": "nominatim",
+      "docs_url": "https://nominatim.org/release-docs/latest/api/Reverse/",
+      "verified": {
+        "docs": "https://nominatim.org/release-docs/latest/api/Reverse/"
+      }
+    },
+    {
+      "id": "openstreetmap.nominatim.lookup",
+      "name": "Look up addresses of OSM objects (Nominatim)",
+      "summary": "Address and place details for up to 50 OpenStreetMap objects given by type and id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/lookup",
+      "params": {
+        "osm_ids": {
+          "in": "query",
+          "required": true,
+          "description": "Comma-separated ids prefixed N, W or R, at most 50.",
+          "example": "R146656,W104393803,N240109189"
+        },
+        "format": {
+          "in": "query",
+          "description": "xml, json, jsonv2, geojson or geocodejson; default jsonv2.",
+          "example": "jsonv2",
+          "enum": [
+            "xml",
+            "json",
+            "jsonv2",
+            "geojson",
+            "geocodejson"
+          ]
+        },
+        "addressdetails": {
+          "in": "query",
+          "type": "integer",
+          "description": "1: include the address broken into parts.",
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "extratags": {
+          "in": "query",
+          "type": "integer",
+          "description": "1: include extra tags such as wikipedia, opening_hours.",
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "namedetails": {
+          "in": "query",
+          "type": "integer",
+          "description": "1: include every name (languages, old names, brand).",
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "entrances": {
+          "in": "query",
+          "type": "integer",
+          "description": "1: include tagged entrances.",
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "accept_language": {
+          "in": "query",
+          "description": "Preferred result languages, comma-separated codes.",
+          "wire_name": "accept-language"
+        },
+        "polygon_geojson": {
+          "in": "query",
+          "type": "integer",
+          "description": "1: add the full geometry as GeoJSON (only one polygon_* per call).",
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "polygon_kml": {
+          "in": "query",
+          "type": "integer",
+          "description": "1: add the geometry as KML.",
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "polygon_svg": {
+          "in": "query",
+          "type": "integer",
+          "description": "1: add the geometry as SVG.",
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "polygon_text": {
+          "in": "query",
+          "type": "integer",
+          "description": "1: add the geometry as WKT.",
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "polygon_threshold": {
+          "in": "query",
+          "type": "number",
+          "description": "Simplification tolerance for the geometry, in degrees; default 0.0."
+        },
+        "email": {
+          "in": "query",
+          "description": "A contact email, asked of high-volume users."
+        }
+      },
+      "job": "geo.place.details",
+      "host": "nominatim",
+      "docs_url": "https://nominatim.org/release-docs/latest/api/Lookup/",
+      "verified": {
+        "docs": "https://nominatim.org/release-docs/latest/api/Lookup/"
+      }
+    },
+    {
+      "id": "openstreetmap.nominatim.status",
+      "name": "Get Nominatim server status",
+      "summary": "Whether the server works, when its data was last updated and its software version.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/status",
+      "params": {
+        "format": {
+          "in": "query",
+          "description": "text (default) or json.",
+          "example": "json",
+          "enum": [
+            "text",
+            "json"
+          ]
+        }
+      },
+      "host": "nominatim",
+      "docs_url": "https://nominatim.org/release-docs/latest/api/Status/",
+      "verified": {
+        "docs": "https://nominatim.org/release-docs/latest/api/Status/"
+      }
+    },
+    {
+      "id": "openstreetmap.overpass.query",
+      "name": "Run an Overpass query",
+      "summary": "OpenStreetMap data matching an Overpass QL or XML query: elements by tag, area or around a point, with tags and geometry.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/interpreter",
+      "params": {
+        "data": {
+          "in": "body",
+          "required": true,
+          "description": "The Overpass QL query; put [out:json] at the start for JSON.",
+          "example": "[out:json][timeout:25];node[amenity=drinking_water](52.51,13.37,52.52,13.39);out;"
+        }
+      },
+      "body_type": "form",
+      "notes": [
+        "A read sent as POST form data. The main instance asks for under about 10,000 queries and 1 GB a day; a busy slot answers 429, an over-budget query 504. Default limits are 180 s and 512 MiB unless the query sets [timeout:] and [maxsize:].",
+        "Commercial use of the public instance is against its policy in almost all cases."
+      ],
+      "job": "geo.features",
+      "host": "overpass",
+      "docs_url": "https://wiki.openstreetmap.org/wiki/Overpass_API",
+      "verified": {
+        "docs": "https://wiki.openstreetmap.org/wiki/Overpass_API"
+      }
+    },
+    {
+      "id": "openstreetmap.overpass.status",
+      "name": "Get your Overpass rate-limit status",
+      "summary": "Plain text with your assigned user id, slot count and when busy slots free up.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/status",
+      "host": "overpass",
+      "docs_url": "https://dev.overpass-api.de/overpass-doc/en/preface/commons.html",
+      "verified": {
+        "docs": "https://dev.overpass-api.de/overpass-doc/en/preface/commons.html"
+      }
+    },
+    {
+      "id": "openstreetmap.api.versions",
+      "name": "List API versions",
+      "summary": "The API versions the server supports.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/versions.json",
+      "docs_url": "https://wiki.openstreetmap.org/wiki/API_v0.6#Available_API_versions:_GET_/api/versions",
+      "verified": {
+        "docs": "https://wiki.openstreetmap.org/wiki/API_v0.6#Available_API_versions:_GET_/api/versions"
+      }
+    },
+    {
+      "id": "openstreetmap.api.capabilities",
+      "name": "Get API limits",
+      "summary": "Server limits (max map area, nodes per way, changeset and note limits) and database and API status.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/0.6/capabilities.json",
+      "docs_url": "https://wiki.openstreetmap.org/wiki/API_v0.6#Capabilities:_GET_/api/capabilities",
+      "verified": {
+        "docs": "https://wiki.openstreetmap.org/wiki/API_v0.6#Capabilities:_GET_/api/capabilities"
+      }
+    },
+    {
+      "id": "openstreetmap.map.bbox",
+      "name": "Download map data in a box",
+      "summary": "Every node in a bounding box, the ways using them and the relations referencing those, as OSM JSON.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/0.6/map.json",
+      "params": {
+        "bbox": {
+          "in": "query",
+          "required": true,
+          "description": "left,bottom,right,top in degrees; at most 0.25 square degrees and 50,000 nodes.",
+          "example": "13.3760,52.5150,13.3790,52.5170"
+        }
+      },
+      "notes": [
+        "Meant for editors: for other downloads the wiki points to Overpass or planet extracts. Heavy downloaders get HTTP 509."
+      ],
+      "job": "geo.features",
+      "docs_url": "https://wiki.openstreetmap.org/wiki/API_v0.6#Retrieving_map_data_by_bounding_box:_GET_/api/0.6/map",
+      "verified": {
+        "docs": "https://wiki.openstreetmap.org/wiki/API_v0.6#Retrieving_map_data_by_bounding_box:_GET_/api/0.6/map"
+      }
+    },
+    {
+      "id": "openstreetmap.elements.get",
+      "name": "Get an element",
+      "summary": "The current version of a node, way or relation, with tags, members or coordinates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/0.6/{element_type}/{id}.json",
+      "params": {
+        "element_type": {
+          "in": "path",
+          "required": true,
+          "description": "Element type: node, way, relation.",
+          "example": "relation",
+          "enum": [
+            "node",
+            "way",
+            "relation"
+          ]
+        },
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Element id.",
+          "example": 62422
+        }
+      },
+      "notes": [
+        "410 if the element was deleted."
+      ],
+      "docs_url": "https://wiki.openstreetmap.org/wiki/API_v0.6#Read:_GET_/api/0.6/[node|way|relation]/#id",
+      "verified": {
+        "docs": "https://wiki.openstreetmap.org/wiki/API_v0.6#Read:_GET_/api/0.6/[node|way|relation]/#id"
+      }
+    },
+    {
+      "id": "openstreetmap.elements.history",
+      "name": "Get an element's history",
+      "summary": "Every version of a node, way or relation, oldest first.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/0.6/{element_type}/{id}/history.json",
+      "params": {
+        "element_type": {
+          "in": "path",
+          "required": true,
+          "description": "Element type: node, way, relation.",
+          "example": "relation",
+          "enum": [
+            "node",
+            "way",
+            "relation"
+          ]
+        },
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Element id.",
+          "example": 62422
+        }
+      },
+      "docs_url": "https://wiki.openstreetmap.org/wiki/API_v0.6#History:_GET_/api/0.6/[node|way|relation]/#id/history",
+      "verified": {
+        "docs": "https://wiki.openstreetmap.org/wiki/API_v0.6#History:_GET_/api/0.6/[node|way|relation]/#id/history"
+      }
+    },
+    {
+      "id": "openstreetmap.elements.version",
+      "name": "Get one version of an element",
+      "summary": "A given version of a node, way or relation.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/0.6/{element_type}/{id}/{version}.json",
+      "params": {
+        "element_type": {
+          "in": "path",
+          "required": true,
+          "description": "Element type: node, way, relation.",
+          "example": "relation",
+          "enum": [
+            "node",
+            "way",
+            "relation"
+          ]
+        },
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Element id.",
+          "example": 62422
+        },
+        "version": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Version number.",
+          "example": 1
+        }
+      },
+      "notes": [
+        "403 if the version was redacted."
+      ],
+      "docs_url": "https://wiki.openstreetmap.org/wiki/API_v0.6#Version:_GET_/api/0.6/[node|way|relation]/#id/#version",
+      "verified": {
+        "docs": "https://wiki.openstreetmap.org/wiki/API_v0.6#Version:_GET_/api/0.6/[node|way|relation]/#id/#version"
+      }
+    },
+    {
+      "id": "openstreetmap.elements.multi",
+      "name": "Get several elements",
+      "summary": "Several nodes, ways or relations by id in one call, deleted ones included with visible false.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/0.6/{element_types}.json",
+      "params": {
+        "element_types": {
+          "in": "path",
+          "required": true,
+          "description": "nodes, ways or relations.",
+          "example": "relations",
+          "enum": [
+            "nodes",
+            "ways",
+            "relations"
+          ]
+        },
+        "nodes": {
+          "in": "query",
+          "description": "With nodes: comma-separated ids; 123v2 pins a version."
+        },
+        "ways": {
+          "in": "query",
+          "description": "With ways: comma-separated ids; 123v2 pins a version."
+        },
+        "relations": {
+          "in": "query",
+          "description": "With relations: comma-separated ids; 123v2 pins a version.",
+          "example": "62422,51477"
+        }
+      },
+      "notes": [
+        "Pass the query key matching the path (nodes=... for nodes). 404 if any id is missing; 414 above roughly 725 ids."
+      ],
+      "docs_url": "https://wiki.openstreetmap.org/wiki/API_v0.6#Multi_fetch:_GET_/api/0.6/[nodes|ways|relations]?#parameters",
+      "verified": {
+        "docs": "https://wiki.openstreetmap.org/wiki/API_v0.6#Multi_fetch:_GET_/api/0.6/[nodes|ways|relations]?#parameters"
+      }
+    },
+    {
+      "id": "openstreetmap.elements.relations",
+      "name": "List relations containing an element",
+      "summary": "The relations a node, way or relation is a member of.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/0.6/{element_type}/{id}/relations.json",
+      "params": {
+        "element_type": {
+          "in": "path",
+          "required": true,
+          "description": "Element type: node, way, relation.",
+          "example": "way",
+          "enum": [
+            "node",
+            "way",
+            "relation"
+          ]
+        },
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Element id.",
+          "example": 1412830127
+        }
+      },
+      "docs_url": "https://wiki.openstreetmap.org/wiki/API_v0.6#Relations_for_element:_GET_/api/0.6/[node|way|relation]/#id/relations",
+      "verified": {
+        "docs": "https://wiki.openstreetmap.org/wiki/API_v0.6#Relations_for_element:_GET_/api/0.6/[node|way|relation]/#id/relations"
+      }
+    },
+    {
+      "id": "openstreetmap.elements.node_ways",
+      "name": "List ways using a node",
+      "summary": "The ways that use a node.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/0.6/node/{id}/ways.json",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Element id.",
+          "example": 12983554155
+        }
+      },
+      "docs_url": "https://wiki.openstreetmap.org/wiki/API_v0.6#Ways_for_node:_GET_/api/0.6/node/#id/ways",
+      "verified": {
+        "docs": "https://wiki.openstreetmap.org/wiki/API_v0.6#Ways_for_node:_GET_/api/0.6/node/#id/ways"
+      }
+    },
+    {
+      "id": "openstreetmap.elements.full",
+      "name": "Get a way or relation with its members",
+      "summary": "A way with all its nodes, or a relation with its members and their nodes (member relations not expanded).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/0.6/{element_type}/{id}/full.json",
+      "params": {
+        "element_type": {
+          "in": "path",
+          "required": true,
+          "description": "Element type: way, relation.",
+          "example": "way",
+          "enum": [
+            "way",
+            "relation"
+          ]
+        },
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Element id.",
+          "example": 1412830127
+        }
+      },
+      "docs_url": "https://wiki.openstreetmap.org/wiki/API_v0.6#Full:_GET_/api/0.6/[way|relation]/#id/full",
+      "verified": {
+        "docs": "https://wiki.openstreetmap.org/wiki/API_v0.6#Full:_GET_/api/0.6/[way|relation]/#id/full"
+      }
+    },
+    {
+      "id": "openstreetmap.changesets.get",
+      "name": "Get a changeset",
+      "summary": "One changeset's metadata, bounding box and tags, optionally with its discussion.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/0.6/changeset/{id}.json",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Changeset id.",
+          "example": 10
+        },
+        "include_discussion": {
+          "in": "query",
+          "description": "Any value: include the comment discussion."
+        }
+      },
+      "docs_url": "https://wiki.openstreetmap.org/wiki/API_v0.6#Read:_GET_/api/0.6/changeset/#id?include_discussion=true",
+      "verified": {
+        "docs": "https://wiki.openstreetmap.org/wiki/API_v0.6#Read:_GET_/api/0.6/changeset/#id?include_discussion=true"
+      }
+    },
+    {
+      "id": "openstreetmap.changesets.query",
+      "name": "Search changesets",
+      "summary": "Changesets filtered by area, user, time, open or closed state, or ids, newest first.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/0.6/changesets.json",
+      "params": {
+        "bbox": {
+          "in": "query",
+          "description": "min_lon,min_lat,max_lon,max_lat.",
+          "example": "13.37,52.51,13.39,52.52"
+        },
+        "user": {
+          "in": "query",
+          "type": "integer",
+          "description": "User id; not with display_name."
+        },
+        "display_name": {
+          "in": "query",
+          "description": "User display name; not with user."
+        },
+        "time": {
+          "in": "query",
+          "description": "T1 (closed after) or T1,T2 (closed after T1 and created before T2)."
+        },
+        "from": {
+          "in": "query",
+          "description": "Created at or after this time."
+        },
+        "to": {
+          "in": "query",
+          "description": "With from: created before this time."
+        },
+        "open": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true: only open changesets."
+        },
+        "closed": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true: only closed changesets."
+        },
+        "changesets": {
+          "in": "query",
+          "description": "Comma-separated changeset ids."
+        },
+        "order": {
+          "in": "query",
+          "description": "newest (default) or oldest; not with time.",
+          "enum": [
+            "newest",
+            "oldest"
+          ]
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "1-100; default 100."
+        }
+      },
+      "notes": [
+        "Only public users' changesets are returned."
+      ],
+      "docs_url": "https://wiki.openstreetmap.org/wiki/API_v0.6#Query:_GET_/api/0.6/changesets",
+      "verified": {
+        "docs": "https://wiki.openstreetmap.org/wiki/API_v0.6#Query:_GET_/api/0.6/changesets"
+      }
+    },
+    {
+      "id": "openstreetmap.changesets.download",
+      "name": "Download a changeset's edits",
+      "summary": "The changes a changeset made, as OsmChange XML.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/0.6/changeset/{id}/download",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Changeset id.",
+          "example": 10
+        }
+      },
+      "notes": [
+        "XML only. An open changeset's content can still change."
+      ],
+      "docs_url": "https://wiki.openstreetmap.org/wiki/API_v0.6#Download:_GET_/api/0.6/changeset/#id/download",
+      "verified": {
+        "docs": "https://wiki.openstreetmap.org/wiki/API_v0.6#Download:_GET_/api/0.6/changeset/#id/download"
+      }
+    },
+    {
+      "id": "openstreetmap.changesets.comments",
+      "name": "Search changeset comments",
+      "summary": "Changeset discussion comments, newest first, optionally by user and date.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/0.6/changeset_comments.json",
+      "params": {
+        "display_name": {
+          "in": "query",
+          "description": "User display name; wins over user."
+        },
+        "user": {
+          "in": "query",
+          "type": "integer",
+          "description": "User id."
+        },
+        "from": {
+          "in": "query",
+          "description": "Comments at or after this date (ISO 8601)."
+        },
+        "to": {
+          "in": "query",
+          "description": "With from: comments before this date."
+        }
+      },
+      "docs_url": "https://wiki.openstreetmap.org/wiki/API_v0.6#Changeset_comments",
+      "verified": {
+        "docs": "https://wiki.openstreetmap.org/wiki/API_v0.6#Changeset_comments"
+      }
+    },
+    {
+      "id": "openstreetmap.users.get",
+      "name": "Get a user",
+      "summary": "A user's public profile: display name, account date, edit counts, roles, blocks.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/0.6/user/{id}.json",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "User id.",
+          "example": 1
+        }
+      },
+      "docs_url": "https://wiki.openstreetmap.org/wiki/API_v0.6#Details_of_a_user:_GET_/api/0.6/user/#id",
+      "verified": {
+        "docs": "https://wiki.openstreetmap.org/wiki/API_v0.6#Details_of_a_user:_GET_/api/0.6/user/#id"
+      }
+    },
+    {
+      "id": "openstreetmap.users.multi",
+      "name": "Get several users",
+      "summary": "Public profiles of several users by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/0.6/users.json",
+      "params": {
+        "users": {
+          "in": "query",
+          "required": true,
+          "description": "Comma-separated user ids.",
+          "example": "1,2"
+        }
+      },
+      "docs_url": "https://wiki.openstreetmap.org/wiki/API_v0.6#Details_of_multiple_users:_GET_/api/0.6/users?users=#id1,#id2,...,#idn",
+      "verified": {
+        "docs": "https://wiki.openstreetmap.org/wiki/API_v0.6#Details_of_multiple_users:_GET_/api/0.6/users?users=#id1,#id2,...,#idn"
+      }
+    },
+    {
+      "id": "openstreetmap.users.block",
+      "name": "Get a user block",
+      "summary": "One user block: who, by whom, reason and period.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/0.6/user_blocks/{id}.json",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Block id.",
+          "example": 1
+        }
+      },
+      "docs_url": "https://wiki.openstreetmap.org/wiki/API_v0.6#User_Blocks",
+      "verified": {
+        "docs": "https://wiki.openstreetmap.org/wiki/API_v0.6#User_Blocks"
+      }
+    },
+    {
+      "id": "openstreetmap.notes.bbox",
+      "name": "List map notes in a box",
+      "summary": "Map notes (bug reports) inside a bounding box, with their comments.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/0.6/notes.json",
+      "params": {
+        "bbox": {
+          "in": "query",
+          "required": true,
+          "description": "left,bottom,right,top; at most 25 square degrees, not across the dateline.",
+          "example": "13.30,52.48,13.45,52.55"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "1-10000; default 100."
+        },
+        "closed": {
+          "in": "query",
+          "type": "integer",
+          "description": "Days a closed note stays listed: 0 open only, -1 all; default 7."
+        }
+      },
+      "docs_url": "https://wiki.openstreetmap.org/wiki/API_v0.6#Retrieving_notes_data_by_bounding_box:_GET_/api/0.6/notes",
+      "verified": {
+        "docs": "https://wiki.openstreetmap.org/wiki/API_v0.6#Retrieving_notes_data_by_bounding_box:_GET_/api/0.6/notes"
+      }
+    },
+    {
+      "id": "openstreetmap.notes.get",
+      "name": "Get a map note",
+      "summary": "One map note with its comments.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/0.6/notes/{id}.json",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Note id.",
+          "example": 5670290
+        }
+      },
+      "notes": [
+        "410 if a moderator hid it."
+      ],
+      "docs_url": "https://wiki.openstreetmap.org/wiki/API_v0.6#Read:_GET_/api/0.6/notes/#id",
+      "verified": {
+        "docs": "https://wiki.openstreetmap.org/wiki/API_v0.6#Read:_GET_/api/0.6/notes/#id"
+      }
+    },
+    {
+      "id": "openstreetmap.notes.search",
+      "name": "Search map notes",
+      "summary": "Map notes matching text, user, area or dates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/0.6/notes/search.json",
+      "params": {
+        "q": {
+          "in": "query",
+          "description": "Text in the note or its comments.",
+          "example": "bridge"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "1-10000; default 100."
+        },
+        "closed": {
+          "in": "query",
+          "type": "integer",
+          "description": "Days a closed note stays listed: 0 open only, -1 all; default 7."
+        },
+        "display_name": {
+          "in": "query",
+          "description": "Notes a user interacted with; wins over user."
+        },
+        "user": {
+          "in": "query",
+          "type": "integer",
+          "description": "User id."
+        },
+        "bbox": {
+          "in": "query",
+          "description": "left,bottom,right,top; at most 25 square degrees."
+        },
+        "from": {
+          "in": "query",
+          "description": "Start of the date range for sort."
+        },
+        "to": {
+          "in": "query",
+          "description": "With from: end of the date range."
+        },
+        "sort": {
+          "in": "query",
+          "description": "created_at (default) or updated_at.",
+          "enum": [
+            "created_at",
+            "updated_at"
+          ]
+        },
+        "order": {
+          "in": "query",
+          "description": "newest (default) or oldest.",
+          "enum": [
+            "newest",
+            "oldest"
+          ]
+        }
+      },
+      "docs_url": "https://wiki.openstreetmap.org/wiki/API_v0.6#Search_for_notes:_GET_/api/0.6/notes/search",
+      "verified": {
+        "docs": "https://wiki.openstreetmap.org/wiki/API_v0.6#Search_for_notes:_GET_/api/0.6/notes/search"
+      }
+    },
+    {
+      "id": "openstreetmap.notes.feed",
+      "name": "Get the notes RSS feed",
+      "summary": "An RSS feed of note activity, optionally inside a bounding box.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/0.6/notes/feed",
+      "params": {
+        "bbox": {
+          "in": "query",
+          "description": "left,bottom,right,top; at most 25 square degrees."
+        }
+      },
+      "notes": [
+        "RSS XML."
+      ],
+      "docs_url": "https://wiki.openstreetmap.org/wiki/API_v0.6#RSS_Feed:_GET_/api/0.6/notes/feed",
+      "verified": {
+        "docs": "https://wiki.openstreetmap.org/wiki/API_v0.6#RSS_Feed:_GET_/api/0.6/notes/feed"
+      }
+    },
+    {
+      "id": "openstreetmap.traces.trackpoints",
+      "name": "Get GPS points in a box",
+      "summary": "Public GPS track points inside a bounding box, 5,000 per page, as GPX.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/0.6/trackpoints",
+      "params": {
+        "bbox": {
+          "in": "query",
+          "required": true,
+          "description": "left,bottom,right,top; at most 0.25 degrees each way.",
+          "example": "13.37,52.51,13.39,52.52"
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page from 0: 0 is points 1-5000, 1 is 5001-10000."
+        }
+      },
+      "notes": [
+        "GPX 1.0."
+      ],
+      "docs_url": "https://wiki.openstreetmap.org/wiki/API_v0.6#Retrieving_GPS_points",
+      "verified": {
+        "docs": "https://wiki.openstreetmap.org/wiki/API_v0.6#Retrieving_GPS_points"
+      }
+    }
+  ]
+}

@@ -1,0 +1,1864 @@
+{
+  "vendor": "geonames",
+  "name": "GeoNames",
+  "category": "maps",
+  "summary": "The GeoNames gazetteer of place names worldwide: place search, feature details and hierarchy, reverse geocoding, postal codes, time zones, elevation, country info, geotagged Wikipedia articles, weather observations and street-level lookups.",
+  "docs_url": "https://www.geonames.org/export/web-services.html",
+  "pricing_url": "https://www.geonames.org/commercial-webservices.html",
+  "base_url": "https://secure.geonames.org",
+  "auth": {
+    "credentials": {
+      "username": {
+        "env": [
+          "GEONAMES_USERNAME"
+        ],
+        "description": "A GeoNames account username (free sign-up at geonames.org, then enable the free web services on the account page). Sent as the username query parameter."
+      }
+    },
+    "inject": [
+      {
+        "in": "query",
+        "name": "username",
+        "value": "{username}"
+      }
+    ]
+  },
+  "notes": [
+    "Free accounts get 10,000 credits a day and 1,000 an hour per username; most calls cost 1 credit, some more (noted per endpoint). Never use the shared demo account.",
+    "Errors come back with HTTP 200 and a status object (message, value) instead of results: check for it.",
+    "Coordinates are lat and lng in decimal degrees; radius is in km except for addresses.reverse (metres).",
+    "Calls go to secure.geonames.org, the HTTPS host of the free server; the docs' examples use http://api.geonames.org, whose HTTPS did not answer reliably."
+  ],
+  "sources": [
+    "https://www.geonames.org/export/web-services.html",
+    "https://www.geonames.org/export/geonames-search.html",
+    "https://www.geonames.org/export/place-hierarchy.html",
+    "https://www.geonames.org/export/wikipedia-webservice.html",
+    "https://www.geonames.org/export/JSON-webservices.html",
+    "https://www.geonames.org/maps/us-reverse-geocoder.html",
+    "https://www.geonames.org/maps/osm-reverse-geocoder.html",
+    "https://www.geonames.org/maps/addresses.html",
+    "https://www.geonames.org/export/credits.html",
+    "https://www.geonames.org/export/ws-overview.html"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "geonames.places.search",
+      "name": "Search place names",
+      "summary": "GeoNames features (cities, mountains, rivers, admin areas...) matching a name or free text, with coordinates, country, admin codes, feature class and population.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/searchJSON",
+      "params": {
+        "q": {
+          "in": "query",
+          "description": "Text matched against every attribute: place name, country, continent, admin codes. One of q, name or name_equals is required.",
+          "example": "zurich"
+        },
+        "name": {
+          "in": "query",
+          "description": "Text matched against place names only."
+        },
+        "name_equals": {
+          "in": "query",
+          "description": "Exact place name."
+        },
+        "name_startsWith": {
+          "in": "query",
+          "description": "Leading characters of the place name."
+        },
+        "maxRows": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows wanted; default 100, max 1000."
+        },
+        "startRow": {
+          "in": "query",
+          "type": "integer",
+          "description": "Offset for paging; max 5000 on free accounts."
+        },
+        "country": {
+          "in": "query",
+          "type": "array",
+          "description": "ISO 3166 country code; repeat the key for several."
+        },
+        "countryBias": {
+          "in": "query",
+          "description": "Two-letter country whose records come first."
+        },
+        "continentCode": {
+          "in": "query",
+          "description": "Continent: AF, AS, EU, NA, OC, SA or AN.",
+          "enum": [
+            "AF",
+            "AS",
+            "EU",
+            "NA",
+            "OC",
+            "SA",
+            "AN"
+          ]
+        },
+        "adminCode1": {
+          "in": "query",
+          "description": "Admin level 1 code."
+        },
+        "adminCode2": {
+          "in": "query",
+          "description": "Admin level 2 code."
+        },
+        "adminCode3": {
+          "in": "query",
+          "description": "Admin level 3 code."
+        },
+        "adminCode4": {
+          "in": "query",
+          "description": "Admin level 4 code."
+        },
+        "adminCode5": {
+          "in": "query",
+          "description": "Admin level 5 code."
+        },
+        "featureClass": {
+          "in": "query",
+          "type": "array",
+          "description": "Feature class A, H, L, P, R, S, T, U or V; repeat the key for several."
+        },
+        "featureCode": {
+          "in": "query",
+          "type": "array",
+          "description": "Feature code (e.g. PPLC); repeat the key for several."
+        },
+        "cities": {
+          "in": "query",
+          "description": "Only populated places above a size: cities1000, cities5000 or cities15000.",
+          "enum": [
+            "cities1000",
+            "cities5000",
+            "cities15000"
+          ]
+        },
+        "lang": {
+          "in": "query",
+          "description": "ISO 639-1 language for names; 'local' gives the local language."
+        },
+        "style": {
+          "in": "query",
+          "description": "Verbosity: SHORT, MEDIUM (default), LONG or FULL.",
+          "enum": [
+            "SHORT",
+            "MEDIUM",
+            "LONG",
+            "FULL"
+          ]
+        },
+        "isNameRequired": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true: the place name must contain at least one search term."
+        },
+        "tag": {
+          "in": "query",
+          "description": "Places carrying this user tag; tag@username limits it to one user's tags."
+        },
+        "operator": {
+          "in": "query",
+          "description": "AND (default): every term must match; OR: any.",
+          "enum": [
+            "AND",
+            "OR"
+          ]
+        },
+        "fuzzy": {
+          "in": "query",
+          "type": "number",
+          "description": "Tolerance for misspelt names, 0-1; default 1 (exact)."
+        },
+        "east": {
+          "in": "query",
+          "type": "number",
+          "description": "Bounding box east longitude."
+        },
+        "west": {
+          "in": "query",
+          "type": "number",
+          "description": "Bounding box west longitude."
+        },
+        "north": {
+          "in": "query",
+          "type": "number",
+          "description": "Bounding box north latitude."
+        },
+        "south": {
+          "in": "query",
+          "type": "number",
+          "description": "Bounding box south latitude."
+        },
+        "searchlang": {
+          "in": "query",
+          "description": "With name, match names in this language only (e.g. iata for airport codes)."
+        },
+        "orderby": {
+          "in": "query",
+          "description": "Sort by population, elevation or relevance.",
+          "enum": [
+            "population",
+            "elevation",
+            "relevance"
+          ]
+        },
+        "inclBbox": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true: include each feature's bounding box at any style."
+        }
+      },
+      "notes": [
+        "1 credit. Page with startRow and maxRows; totalResultsCount gives the total."
+      ],
+      "job": "geo.geocode",
+      "docs_url": "https://www.geonames.org/export/geonames-search.html",
+      "verified": {
+        "docs": "https://www.geonames.org/export/geonames-search.html"
+      }
+    },
+    {
+      "id": "geonames.places.get",
+      "name": "Get a GeoNames feature",
+      "summary": "All attributes of one GeoNames feature by its geonameId.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/getJSON",
+      "params": {
+        "geonameId": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "GeoNames feature id.",
+          "example": 2657896
+        },
+        "lang": {
+          "in": "query",
+          "description": "ISO 639-1 language for names; 'local' gives the local language."
+        },
+        "style": {
+          "in": "query",
+          "description": "Verbosity: SHORT, MEDIUM (default), LONG or FULL.",
+          "enum": [
+            "SHORT",
+            "MEDIUM",
+            "LONG",
+            "FULL"
+          ]
+        }
+      },
+      "job": "geo.place.details",
+      "docs_url": "https://www.geonames.org/export/web-services.html#get",
+      "verified": {
+        "docs": "https://www.geonames.org/export/web-services.html#get"
+      }
+    },
+    {
+      "id": "geonames.hierarchy.children",
+      "name": "List a place's children",
+      "summary": "The administrative subdivisions (or tourism, geography or dependency children) of a feature.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/childrenJSON",
+      "params": {
+        "geonameId": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "Parent geonameId.",
+          "example": 2658434
+        },
+        "maxRows": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows wanted; default 200."
+        },
+        "style": {
+          "in": "query",
+          "description": "Verbosity: SHORT, MEDIUM (default), LONG or FULL.",
+          "enum": [
+            "SHORT",
+            "MEDIUM",
+            "LONG",
+            "FULL"
+          ]
+        },
+        "hierarchy": {
+          "in": "query",
+          "description": "A non-administrative hierarchy: tourism, geography or dependency.",
+          "enum": [
+            "tourism",
+            "geography",
+            "dependency"
+          ]
+        }
+      },
+      "docs_url": "https://www.geonames.org/export/place-hierarchy.html#children",
+      "verified": {
+        "docs": "https://www.geonames.org/export/place-hierarchy.html#children"
+      }
+    },
+    {
+      "id": "geonames.hierarchy.get",
+      "name": "Get a place's hierarchy",
+      "summary": "Every ancestor of a feature, continent first, down to the feature itself.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/hierarchyJSON",
+      "params": {
+        "geonameId": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "geonameId of the feature.",
+          "example": 2657896
+        }
+      },
+      "docs_url": "https://www.geonames.org/export/place-hierarchy.html#hierarchy",
+      "verified": {
+        "docs": "https://www.geonames.org/export/place-hierarchy.html#hierarchy"
+      }
+    },
+    {
+      "id": "geonames.hierarchy.neighbours",
+      "name": "List neighbouring countries or divisions",
+      "summary": "The neighbours of a country or administrative division.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/neighboursJSON",
+      "params": {
+        "geonameId": {
+          "in": "query",
+          "type": "integer",
+          "description": "geonameId of a country or administrative division.",
+          "example": 2658434
+        },
+        "country": {
+          "in": "query",
+          "description": "Country code, instead of geonameId."
+        }
+      },
+      "notes": [
+        "Give geonameId or country."
+      ],
+      "docs_url": "https://www.geonames.org/export/place-hierarchy.html#neighbours",
+      "verified": {
+        "docs": "https://www.geonames.org/export/place-hierarchy.html#neighbours"
+      }
+    },
+    {
+      "id": "geonames.hierarchy.contains",
+      "name": "List features inside a feature",
+      "summary": "Features contained in the polygon of a feature, optionally filtered by feature class or code.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/containsJSON",
+      "params": {
+        "geonameId": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "geonameId of the enclosing feature.",
+          "example": 6295630
+        },
+        "featureClass": {
+          "in": "query",
+          "description": "Feature class filter."
+        },
+        "featureCode": {
+          "in": "query",
+          "description": "Feature code filter."
+        }
+      },
+      "docs_url": "https://www.geonames.org/export/place-hierarchy.html#contains",
+      "verified": {
+        "docs": "https://www.geonames.org/export/place-hierarchy.html#contains"
+      }
+    },
+    {
+      "id": "geonames.hierarchy.siblings",
+      "name": "List a place's siblings",
+      "summary": "Features at the same level under the same parent as the given feature.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/siblingsJSON",
+      "params": {
+        "geonameId": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "geonameId of the feature.",
+          "example": 2658434
+        }
+      },
+      "docs_url": "https://www.geonames.org/export/place-hierarchy.html#siblings",
+      "verified": {
+        "docs": "https://www.geonames.org/export/place-hierarchy.html#siblings"
+      }
+    },
+    {
+      "id": "geonames.geo.find_nearby",
+      "name": "Find the nearest toponym",
+      "summary": "The closest GeoNames features to a coordinate, optionally limited to feature classes or codes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/findNearbyJSON",
+      "params": {
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Latitude in decimal degrees.",
+          "example": 47.3
+        },
+        "lng": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Longitude in decimal degrees.",
+          "example": 9.0
+        },
+        "featureClass": {
+          "in": "query",
+          "type": "array",
+          "description": "Feature class; repeat the key; prefix != to exclude."
+        },
+        "featureCode": {
+          "in": "query",
+          "type": "array",
+          "description": "Feature code; repeat the key; prefix != to exclude."
+        },
+        "radius": {
+          "in": "query",
+          "type": "number",
+          "description": "Radius in km."
+        },
+        "maxRows": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows wanted; default 10."
+        },
+        "style": {
+          "in": "query",
+          "description": "Verbosity: SHORT, MEDIUM (default), LONG or FULL.",
+          "enum": [
+            "SHORT",
+            "MEDIUM",
+            "LONG",
+            "FULL"
+          ]
+        },
+        "localCountry": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true: only the coordinate's own country in border areas."
+        }
+      },
+      "notes": [
+        "4 credits per call."
+      ],
+      "job": "geo.reverse",
+      "docs_url": "https://www.geonames.org/export/web-services.html#findNearby",
+      "verified": {
+        "docs": "https://www.geonames.org/export/web-services.html#findNearby"
+      }
+    },
+    {
+      "id": "geonames.geo.nearby_place",
+      "name": "Find the nearest populated place",
+      "summary": "The closest populated places (feature class P) to a coordinate, with distance in km.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/findNearbyPlaceNameJSON",
+      "params": {
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Latitude in decimal degrees.",
+          "example": 47.3
+        },
+        "lng": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Longitude in decimal degrees.",
+          "example": 9.0
+        },
+        "lang": {
+          "in": "query",
+          "description": "ISO 639-1 language for names; 'local' gives the local language."
+        },
+        "radius": {
+          "in": "query",
+          "type": "number",
+          "description": "Radius in km."
+        },
+        "maxRows": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows wanted; default 10."
+        },
+        "style": {
+          "in": "query",
+          "description": "Verbosity: SHORT, MEDIUM (default), LONG or FULL.",
+          "enum": [
+            "SHORT",
+            "MEDIUM",
+            "LONG",
+            "FULL"
+          ]
+        },
+        "localCountry": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true: only the coordinate's own country in border areas."
+        },
+        "cities": {
+          "in": "query",
+          "description": "Only places above a size: cities1000, cities5000 or cities15000.",
+          "enum": [
+            "cities1000",
+            "cities5000",
+            "cities15000"
+          ]
+        }
+      },
+      "notes": [
+        "3 credits per call."
+      ],
+      "job": "geo.reverse",
+      "docs_url": "https://www.geonames.org/export/web-services.html#findNearbyPlaceName",
+      "verified": {
+        "docs": "https://www.geonames.org/export/web-services.html#findNearbyPlaceName"
+      }
+    },
+    {
+      "id": "geonames.geo.extended_nearby",
+      "name": "Find the most detailed place for a coordinate",
+      "summary": "The most detailed information for a coordinate: a US address, the place hierarchy elsewhere, or the ocean name over water.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/extendedFindNearby",
+      "params": {
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Latitude in decimal degrees.",
+          "example": 47.3
+        },
+        "lng": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Longitude in decimal degrees.",
+          "example": 9.0
+        }
+      },
+      "notes": [
+        "Answers in XML only. 4 credits per call."
+      ],
+      "job": "geo.reverse",
+      "docs_url": "https://www.geonames.org/export/web-services.html#extendedFindNearby",
+      "verified": {
+        "docs": "https://www.geonames.org/export/web-services.html#extendedFindNearby"
+      }
+    },
+    {
+      "id": "geonames.geo.country_code",
+      "name": "Get the country at a coordinate",
+      "summary": "The ISO country code at a coordinate, with its name when type=JSON.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/countryCodeJSON",
+      "params": {
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Latitude in decimal degrees.",
+          "example": 47.3
+        },
+        "lng": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Longitude in decimal degrees.",
+          "example": 9.0
+        },
+        "lang": {
+          "in": "query",
+          "description": "Language of the country name."
+        },
+        "radius": {
+          "in": "query",
+          "type": "number",
+          "description": "Buffer in km for coastal points: positive expands, negative shrinks."
+        }
+      },
+      "job": "geo.reverse",
+      "docs_url": "https://www.geonames.org/export/web-services.html#countrycode",
+      "verified": {
+        "docs": "https://www.geonames.org/export/web-services.html#countrycode"
+      }
+    },
+    {
+      "id": "geonames.geo.country_subdivision",
+      "name": "Get the subdivision at a coordinate",
+      "summary": "The country and administrative subdivision at a coordinate, or the nearest ones with radius and maxRows.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/countrySubdivisionJSON",
+      "params": {
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Latitude in decimal degrees.",
+          "example": 47.3
+        },
+        "lng": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Longitude in decimal degrees.",
+          "example": 9.0
+        },
+        "lang": {
+          "in": "query",
+          "description": "Language of names; default local."
+        },
+        "radius": {
+          "in": "query",
+          "type": "number",
+          "description": "Buffer in km for coastal points."
+        },
+        "level": {
+          "in": "query",
+          "type": "integer",
+          "description": "Admin level to return."
+        },
+        "maxRows": {
+          "in": "query",
+          "type": "integer",
+          "description": "With radius, the nearest subdivisions by distance."
+        }
+      },
+      "job": "geo.reverse",
+      "docs_url": "https://www.geonames.org/export/web-services.html#countrysubdiv",
+      "verified": {
+        "docs": "https://www.geonames.org/export/web-services.html#countrysubdiv"
+      }
+    },
+    {
+      "id": "geonames.geo.ocean",
+      "name": "Get the ocean at a coordinate",
+      "summary": "The ocean or sea a coordinate lies in.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/oceanJSON",
+      "params": {
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Latitude in decimal degrees.",
+          "example": 40.78
+        },
+        "lng": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Longitude in decimal degrees.",
+          "example": -43.96
+        },
+        "radius": {
+          "in": "query",
+          "type": "number",
+          "description": "Radius in km."
+        }
+      },
+      "docs_url": "https://www.geonames.org/export/web-services.html#ocean",
+      "verified": {
+        "docs": "https://www.geonames.org/export/web-services.html#ocean"
+      }
+    },
+    {
+      "id": "geonames.geo.neighbourhood",
+      "name": "Get the neighbourhood at a coordinate",
+      "summary": "The neighbourhood of a US city at a coordinate.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/neighbourhoodJSON",
+      "params": {
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Latitude in decimal degrees.",
+          "example": 40.78343
+        },
+        "lng": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Longitude in decimal degrees.",
+          "example": -73.96625
+        }
+      },
+      "notes": [
+        "US cities only; data under CC BY-SA."
+      ],
+      "docs_url": "https://www.geonames.org/export/web-services.html#neighbourhood",
+      "verified": {
+        "docs": "https://www.geonames.org/export/web-services.html#neighbourhood"
+      }
+    },
+    {
+      "id": "geonames.geo.timezone",
+      "name": "Get the time zone at a coordinate",
+      "summary": "Time zone id, UTC offsets, local time, sunrise and sunset for a coordinate.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/timezoneJSON",
+      "params": {
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Latitude in decimal degrees.",
+          "example": 47.3
+        },
+        "lng": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Longitude in decimal degrees.",
+          "example": 9.0
+        },
+        "radius": {
+          "in": "query",
+          "type": "number",
+          "description": "Buffer in km for coastal points."
+        },
+        "lang": {
+          "in": "query",
+          "description": "Language of the country name."
+        },
+        "date": {
+          "in": "query",
+          "description": "yyyy-MM-dd: sunrise and sunset for this date, in a dates array."
+        }
+      },
+      "notes": [
+        "rawOffset is standard-time hours from UTC; times are yyyy-MM-dd HH:mm local. Polar day or night returns no sunrise or sunset."
+      ],
+      "job": "geo.timezone",
+      "docs_url": "https://www.geonames.org/export/web-services.html#timezone",
+      "verified": {
+        "docs": "https://www.geonames.org/export/web-services.html#timezone"
+      }
+    },
+    {
+      "id": "geonames.elevation.srtm1",
+      "name": "Get SRTM1 elevation",
+      "summary": "Ground elevation in metres at a coordinate from SRTM1, about 30 m.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/srtm1JSON",
+      "params": {
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Latitude in decimal degrees.",
+          "example": 47.3
+        },
+        "lng": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Longitude in decimal degrees.",
+          "example": 9.0
+        }
+      },
+      "notes": [
+        "Metres; -32768 means ocean or no data. 0.3 credits per call."
+      ],
+      "job": "geo.elevation",
+      "docs_url": "https://www.geonames.org/export/web-services.html#srtm1",
+      "verified": {
+        "docs": "https://www.geonames.org/export/web-services.html#srtm1"
+      }
+    },
+    {
+      "id": "geonames.elevation.srtm3",
+      "name": "Get SRTM3 elevation",
+      "summary": "Ground elevation in metres at a coordinate from SRTM3, about 90 m, land between 60N and 56S.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/srtm3JSON",
+      "params": {
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Latitude in decimal degrees.",
+          "example": 47.3
+        },
+        "lng": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Longitude in decimal degrees.",
+          "example": 9.0
+        }
+      },
+      "notes": [
+        "Metres; -32768 means ocean or no data. 0.2 credits per call."
+      ],
+      "job": "geo.elevation",
+      "docs_url": "https://www.geonames.org/export/web-services.html#srtm3",
+      "verified": {
+        "docs": "https://www.geonames.org/export/web-services.html#srtm3"
+      }
+    },
+    {
+      "id": "geonames.elevation.astergdem",
+      "name": "Get ASTERGDEM elevation",
+      "summary": "Ground elevation in metres at a coordinate from ASTER GDEM, about 30 m.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/astergdemJSON",
+      "params": {
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Latitude in decimal degrees.",
+          "example": 47.3
+        },
+        "lng": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Longitude in decimal degrees.",
+          "example": 9.0
+        }
+      },
+      "notes": [
+        "Metres; -32768 means ocean or no data. 0.3 credits per call."
+      ],
+      "job": "geo.elevation",
+      "docs_url": "https://www.geonames.org/export/web-services.html#astergdem",
+      "verified": {
+        "docs": "https://www.geonames.org/export/web-services.html#astergdem"
+      }
+    },
+    {
+      "id": "geonames.elevation.gtopo30",
+      "name": "Get GTOPO30 elevation",
+      "summary": "Ground elevation in metres at a coordinate from GTOPO30, about 1 km.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/gtopo30JSON",
+      "params": {
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Latitude in decimal degrees.",
+          "example": 47.3
+        },
+        "lng": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Longitude in decimal degrees.",
+          "example": 9.0
+        }
+      },
+      "notes": [
+        "Metres; -9999 means ocean or no data. 0.1 credits per call."
+      ],
+      "job": "geo.elevation",
+      "docs_url": "https://www.geonames.org/export/web-services.html#gtopo30",
+      "verified": {
+        "docs": "https://www.geonames.org/export/web-services.html#gtopo30"
+      }
+    },
+    {
+      "id": "geonames.countries.info",
+      "name": "Get country info",
+      "summary": "Capital, population, area in km2, languages, currency and mainland bounding box for one country or all.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/countryInfoJSON",
+      "params": {
+        "country": {
+          "in": "query",
+          "description": "ISO country code; default every country.",
+          "example": "CH"
+        },
+        "lang": {
+          "in": "query",
+          "description": "Language of names (ISO 639-1); default English."
+        }
+      },
+      "docs_url": "https://www.geonames.org/export/web-services.html#countryInfo",
+      "verified": {
+        "docs": "https://www.geonames.org/export/web-services.html#countryInfo"
+      }
+    },
+    {
+      "id": "geonames.postal.search",
+      "name": "Search postal codes",
+      "summary": "Postal codes and their places matching a code or place name, with coordinates and admin names.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/postalCodeSearchJSON",
+      "params": {
+        "postalcode": {
+          "in": "query",
+          "description": "Postal code. postalcode or placename is required.",
+          "example": "8775"
+        },
+        "postalcode_startsWith": {
+          "in": "query",
+          "description": "Leading characters of the postal code."
+        },
+        "placename": {
+          "in": "query",
+          "description": "Matched against place name, postal code, country and admin names."
+        },
+        "placename_startsWith": {
+          "in": "query",
+          "description": "Leading characters of the place name."
+        },
+        "country": {
+          "in": "query",
+          "type": "array",
+          "description": "ISO country code; repeat the key for several; default all."
+        },
+        "countryBias": {
+          "in": "query",
+          "description": "Country whose records come first."
+        },
+        "maxRows": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows wanted; default 10."
+        },
+        "style": {
+          "in": "query",
+          "description": "Verbosity: SHORT, MEDIUM (default), LONG or FULL.",
+          "enum": [
+            "SHORT",
+            "MEDIUM",
+            "LONG",
+            "FULL"
+          ]
+        },
+        "operator": {
+          "in": "query",
+          "description": "AND (default) or OR across placename terms.",
+          "enum": [
+            "AND",
+            "OR"
+          ]
+        },
+        "isReduced": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true: only the UK outer code or the 4 NL digits."
+        },
+        "east": {
+          "in": "query",
+          "type": "number",
+          "description": "Bounding box east longitude."
+        },
+        "west": {
+          "in": "query",
+          "type": "number",
+          "description": "Bounding box west longitude."
+        },
+        "north": {
+          "in": "query",
+          "type": "number",
+          "description": "Bounding box north latitude."
+        },
+        "south": {
+          "in": "query",
+          "type": "number",
+          "description": "Bounding box south latitude."
+        }
+      },
+      "job": "geo.postal_code",
+      "docs_url": "https://www.geonames.org/export/web-services.html#postalCodeSearch",
+      "verified": {
+        "docs": "https://www.geonames.org/export/web-services.html#postalCodeSearch"
+      }
+    },
+    {
+      "id": "geonames.postal.lookup",
+      "name": "Look up places for a postal code",
+      "summary": "Places for a postal code, sorted by postal code then place name.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/postalCodeLookupJSON",
+      "params": {
+        "postalcode": {
+          "in": "query",
+          "required": true,
+          "description": "Postal code.",
+          "example": "6600"
+        },
+        "country": {
+          "in": "query",
+          "description": "ISO country code.",
+          "example": "AT"
+        },
+        "maxRows": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows wanted; default 20."
+        }
+      },
+      "job": "geo.postal_code",
+      "docs_url": "https://www.geonames.org/export/web-services.html#postalCodeLookupJSON",
+      "verified": {
+        "docs": "https://www.geonames.org/export/web-services.html#postalCodeLookupJSON"
+      }
+    },
+    {
+      "id": "geonames.postal.nearby",
+      "name": "Find nearby postal codes",
+      "summary": "Postal codes near a coordinate or near a postal code, sorted by distance.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/findNearbyPostalCodesJSON",
+      "params": {
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude in decimal degrees."
+        },
+        "lng": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude in decimal degrees."
+        },
+        "postalcode": {
+          "in": "query",
+          "description": "Postal code to search around, instead of lat/lng.",
+          "example": "8775"
+        },
+        "country": {
+          "in": "query",
+          "description": "ISO country code; default all.",
+          "example": "CH"
+        },
+        "radius": {
+          "in": "query",
+          "type": "number",
+          "description": "Radius in km; free accounts max 30."
+        },
+        "maxRows": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows wanted; default 5, free max 500."
+        },
+        "style": {
+          "in": "query",
+          "description": "Verbosity: SHORT, MEDIUM (default), LONG or FULL.",
+          "enum": [
+            "SHORT",
+            "MEDIUM",
+            "LONG",
+            "FULL"
+          ]
+        },
+        "localCountry": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true: only the coordinate's own country."
+        },
+        "isReduced": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true: only the first part of GB and NL codes."
+        }
+      },
+      "notes": [
+        "Give lat and lng, or postalcode and country. 2 credits, 3 above 500 rows. Canada returns the 3-character FSA."
+      ],
+      "job": "geo.postal_code",
+      "docs_url": "https://www.geonames.org/export/web-services.html#findNearbyPostalCodes",
+      "verified": {
+        "docs": "https://www.geonames.org/export/web-services.html#findNearbyPostalCodes"
+      }
+    },
+    {
+      "id": "geonames.postal.countries",
+      "name": "List countries with postal codes",
+      "summary": "Countries for which postal-code geocoding is available, with counts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/postalCodeCountryInfoJSON",
+      "docs_url": "https://www.geonames.org/export/web-services.html#postalCodeCountryInfo",
+      "verified": {
+        "docs": "https://www.geonames.org/export/web-services.html#postalCodeCountryInfo"
+      }
+    },
+    {
+      "id": "geonames.wikipedia.nearby",
+      "name": "Find Wikipedia articles near a place",
+      "summary": "Geotagged Wikipedia articles near a coordinate or a postal code, with summary, distance and link.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/findNearbyWikipediaJSON",
+      "params": {
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude in decimal degrees."
+        },
+        "lng": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude in decimal degrees."
+        },
+        "postalcode": {
+          "in": "query",
+          "description": "Postal code, with country, instead of lat/lng."
+        },
+        "country": {
+          "in": "query",
+          "description": "Country filter; default all."
+        },
+        "radius": {
+          "in": "query",
+          "type": "number",
+          "description": "Radius in km; free max 20."
+        },
+        "maxRows": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows wanted; default 5, free max 500."
+        },
+        "lang": {
+          "in": "query",
+          "description": "Wikipedia language; default en.",
+          "example": "en"
+        }
+      },
+      "notes": [
+        "2 credits per call."
+      ],
+      "docs_url": "https://www.geonames.org/export/wikipedia-webservice.html#findNearbyWikipedia",
+      "verified": {
+        "docs": "https://www.geonames.org/export/wikipedia-webservice.html#findNearbyWikipedia"
+      }
+    },
+    {
+      "id": "geonames.wikipedia.search",
+      "name": "Search geotagged Wikipedia articles",
+      "summary": "Full-text search of geotagged Wikipedia articles, with coordinates and summary.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/wikipediaSearchJSON",
+      "params": {
+        "q": {
+          "in": "query",
+          "required": true,
+          "description": "Place name to search for.",
+          "example": "London"
+        },
+        "title": {
+          "in": "query",
+          "description": "Any value: search titles only."
+        },
+        "lang": {
+          "in": "query",
+          "description": "de, en, es, fr, it, nl, pl, pt, ru or zh; default en."
+        },
+        "maxRows": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows wanted; default 10."
+        }
+      },
+      "docs_url": "https://www.geonames.org/export/wikipedia-webservice.html#wikipediaSearch",
+      "verified": {
+        "docs": "https://www.geonames.org/export/wikipedia-webservice.html#wikipediaSearch"
+      }
+    },
+    {
+      "id": "geonames.wikipedia.bounding_box",
+      "name": "List Wikipedia articles in a box",
+      "summary": "Geotagged Wikipedia articles inside a bounding box.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/wikipediaBoundingBoxJSON",
+      "params": {
+        "north": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "North latitude of the box.",
+          "example": 44.1
+        },
+        "south": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "South latitude.",
+          "example": -9.9
+        },
+        "east": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "East longitude.",
+          "example": -22.4
+        },
+        "west": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "West longitude.",
+          "example": 55.2
+        },
+        "lang": {
+          "in": "query",
+          "description": "de, en, es, fr, it, nl, pl, pt, ru or zh; default en."
+        },
+        "maxRows": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows wanted; default 10."
+        }
+      },
+      "docs_url": "https://www.geonames.org/export/wikipedia-webservice.html#wikipediaBoundingBox",
+      "verified": {
+        "docs": "https://www.geonames.org/export/wikipedia-webservice.html#wikipediaBoundingBox"
+      }
+    },
+    {
+      "id": "geonames.places.cities",
+      "name": "List cities in a box",
+      "summary": "Cities and place names inside a bounding box, largest first, with population and Wikipedia link.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/citiesJSON",
+      "params": {
+        "north": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "North latitude of the box.",
+          "example": 44.1
+        },
+        "south": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "South latitude.",
+          "example": -9.9
+        },
+        "east": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "East longitude.",
+          "example": -22.4
+        },
+        "west": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "West longitude.",
+          "example": 55.2
+        },
+        "lang": {
+          "in": "query",
+          "description": "Language of names and Wikipedia links; default en."
+        },
+        "maxRows": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows wanted; default 10."
+        }
+      },
+      "notes": [
+        "4 credits per call."
+      ],
+      "docs_url": "https://www.geonames.org/export/JSON-webservices.html#citiesJSON",
+      "verified": {
+        "docs": "https://www.geonames.org/export/JSON-webservices.html#citiesJSON"
+      }
+    },
+    {
+      "id": "geonames.hazards.earthquakes",
+      "name": "List earthquakes in a box",
+      "summary": "Earthquakes inside a bounding box, sorted by date and magnitude.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/earthquakesJSON",
+      "params": {
+        "north": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "North latitude of the box.",
+          "example": 44.1
+        },
+        "south": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "South latitude.",
+          "example": -9.9
+        },
+        "east": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "East longitude.",
+          "example": -22.4
+        },
+        "west": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "West longitude.",
+          "example": 55.2
+        },
+        "date": {
+          "in": "query",
+          "description": "yyyy-MM-dd: earthquakes on or before this date."
+        },
+        "minMagnitude": {
+          "in": "query",
+          "type": "number",
+          "description": "Minimum magnitude."
+        },
+        "maxRows": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows wanted; default 10."
+        }
+      },
+      "job": "environment.earthquakes",
+      "docs_url": "https://www.geonames.org/export/JSON-webservices.html#earthquakesJSON",
+      "verified": {
+        "docs": "https://www.geonames.org/export/JSON-webservices.html#earthquakesJSON"
+      }
+    },
+    {
+      "id": "geonames.weather.stations",
+      "name": "List weather observations in a box",
+      "summary": "Weather stations inside a bounding box with their latest METAR observation.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/weatherJSON",
+      "params": {
+        "north": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "North latitude of the box.",
+          "example": 44.1
+        },
+        "south": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "South latitude.",
+          "example": -9.9
+        },
+        "east": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "East longitude.",
+          "example": -22.4
+        },
+        "west": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "West longitude.",
+          "example": 55.2
+        },
+        "maxRows": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows wanted; default 10."
+        },
+        "lang": {
+          "in": "query",
+          "description": "Language for weather conditions; default English."
+        }
+      },
+      "job": "weather.current",
+      "docs_url": "https://www.geonames.org/export/JSON-webservices.html#weatherJSON",
+      "verified": {
+        "docs": "https://www.geonames.org/export/JSON-webservices.html#weatherJSON"
+      }
+    },
+    {
+      "id": "geonames.weather.icao",
+      "name": "Get the weather at an airport",
+      "summary": "The latest weather observation of the station with an ICAO code.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/weatherIcaoJSON",
+      "params": {
+        "ICAO": {
+          "in": "query",
+          "required": true,
+          "description": "ICAO station code.",
+          "example": "LSZH"
+        },
+        "lang": {
+          "in": "query",
+          "description": "Language for weather conditions; default English."
+        }
+      },
+      "job": "weather.current",
+      "docs_url": "https://www.geonames.org/export/JSON-webservices.html#weatherIcaoJSON",
+      "verified": {
+        "docs": "https://www.geonames.org/export/JSON-webservices.html#weatherIcaoJSON"
+      }
+    },
+    {
+      "id": "geonames.weather.nearby",
+      "name": "Get the weather near a coordinate",
+      "summary": "The latest observation of the weather station closest to a coordinate.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/findNearByWeatherJSON",
+      "params": {
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Latitude in decimal degrees.",
+          "example": 47.3
+        },
+        "lng": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Longitude in decimal degrees.",
+          "example": 9.0
+        },
+        "radius": {
+          "in": "query",
+          "type": "number",
+          "description": "Only stations within this radius; default about 100 km."
+        },
+        "lang": {
+          "in": "query",
+          "description": "Language for weather conditions; default English."
+        }
+      },
+      "notes": [
+        "2 credits per call."
+      ],
+      "job": "weather.current",
+      "docs_url": "https://www.geonames.org/export/JSON-webservices.html#findNearByWeatherJSON",
+      "verified": {
+        "docs": "https://www.geonames.org/export/JSON-webservices.html#findNearByWeatherJSON"
+      }
+    },
+    {
+      "id": "geonames.streets.nearest_address_us",
+      "name": "Find the nearest US address",
+      "summary": "The nearest US street address to a coordinate, with an interpolated house number, ZIP and county.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/findNearestAddressJSON",
+      "params": {
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Latitude in decimal degrees.",
+          "example": 37.451
+        },
+        "lng": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Longitude in decimal degrees.",
+          "example": -122.18
+        },
+        "radius": {
+          "in": "query",
+          "type": "number",
+          "description": "Radius in km; default 0.2."
+        },
+        "maxRows": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows wanted; default 1."
+        }
+      },
+      "notes": [
+        "US only; the house number is interpolated along the street segment."
+      ],
+      "job": "geo.reverse",
+      "docs_url": "https://www.geonames.org/maps/us-reverse-geocoder.html",
+      "verified": {
+        "docs": "https://www.geonames.org/maps/us-reverse-geocoder.html"
+      }
+    },
+    {
+      "id": "geonames.streets.nearest_intersection_us",
+      "name": "Find the nearest US intersection",
+      "summary": "The nearest US street intersection to a coordinate.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/findNearestIntersectionJSON",
+      "params": {
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Latitude in decimal degrees.",
+          "example": 37.451
+        },
+        "lng": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Longitude in decimal degrees.",
+          "example": -122.18
+        },
+        "radius": {
+          "in": "query",
+          "type": "number",
+          "description": "Radius in km."
+        },
+        "maxRows": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows wanted."
+        },
+        "filter": {
+          "in": "query",
+          "description": "Only streets whose MTFCC is equal to or higher than this."
+        }
+      },
+      "notes": [
+        "US only."
+      ],
+      "docs_url": "https://www.geonames.org/maps/us-reverse-geocoder.html",
+      "verified": {
+        "docs": "https://www.geonames.org/maps/us-reverse-geocoder.html"
+      }
+    },
+    {
+      "id": "geonames.streets.nearby_us",
+      "name": "Find nearby US streets",
+      "summary": "US street segments near a coordinate, with TIGER feature class and address ranges.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/findNearbyStreetsJSON",
+      "params": {
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Latitude in decimal degrees.",
+          "example": 37.451
+        },
+        "lng": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Longitude in decimal degrees.",
+          "example": -122.18
+        },
+        "radius": {
+          "in": "query",
+          "type": "number",
+          "description": "Radius in km."
+        },
+        "maxRows": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows wanted."
+        }
+      },
+      "notes": [
+        "US only, from Census TIGER/Line."
+      ],
+      "docs_url": "https://www.geonames.org/maps/us-reverse-geocoder.html",
+      "verified": {
+        "docs": "https://www.geonames.org/maps/us-reverse-geocoder.html"
+      }
+    },
+    {
+      "id": "geonames.streets.nearby_osm",
+      "name": "Find nearby streets (OpenStreetMap)",
+      "summary": "The nearest OpenStreetMap street segments to a coordinate, worldwide.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/findNearbyStreetsOSMJSON",
+      "params": {
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Latitude in decimal degrees.",
+          "example": 47.3
+        },
+        "lng": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Longitude in decimal degrees.",
+          "example": 9.0
+        },
+        "radius": {
+          "in": "query",
+          "type": "number",
+          "description": "Radius in km."
+        },
+        "maxRows": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows wanted; default 10."
+        }
+      },
+      "notes": [
+        "OpenStreetMap data under CC BY-SA, unlike the CC BY of other GeoNames services."
+      ],
+      "docs_url": "https://www.geonames.org/maps/osm-reverse-geocoder.html",
+      "verified": {
+        "docs": "https://www.geonames.org/maps/osm-reverse-geocoder.html"
+      }
+    },
+    {
+      "id": "geonames.streets.nearest_intersection_osm",
+      "name": "Find the nearest intersection (OpenStreetMap)",
+      "summary": "The nearest street and the next crossing street to a coordinate, from OpenStreetMap.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/findNearestIntersectionOSMJSON",
+      "params": {
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Latitude in decimal degrees.",
+          "example": 47.3
+        },
+        "lng": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Longitude in decimal degrees.",
+          "example": 9.0
+        },
+        "radius": {
+          "in": "query",
+          "type": "number",
+          "description": "Radius in km."
+        },
+        "maxRows": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows wanted."
+        },
+        "includeGeoName": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true: add the nearest GeoNames feature."
+        }
+      },
+      "notes": [
+        "OpenStreetMap data under CC BY-SA."
+      ],
+      "docs_url": "https://www.geonames.org/maps/osm-reverse-geocoder.html",
+      "verified": {
+        "docs": "https://www.geonames.org/maps/osm-reverse-geocoder.html"
+      }
+    },
+    {
+      "id": "geonames.streets.nearby_pois_osm",
+      "name": "Find nearby points of interest (OpenStreetMap)",
+      "summary": "The nearest OpenStreetMap points of interest to a coordinate.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/findNearbyPOIsOSMJSON",
+      "params": {
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Latitude in decimal degrees.",
+          "example": 47.3
+        },
+        "lng": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Longitude in decimal degrees.",
+          "example": 9.0
+        },
+        "radius": {
+          "in": "query",
+          "type": "number",
+          "description": "Radius in km."
+        },
+        "maxRows": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows wanted; default 10."
+        }
+      },
+      "notes": [
+        "OpenStreetMap data under CC BY-SA."
+      ],
+      "docs_url": "https://www.geonames.org/maps/osm-reverse-geocoder.html",
+      "verified": {
+        "docs": "https://www.geonames.org/maps/osm-reverse-geocoder.html"
+      }
+    },
+    {
+      "id": "geonames.addresses.reverse",
+      "name": "Get the address at a coordinate",
+      "summary": "The nearest street and address to a coordinate, from national address registers.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/addressJSON",
+      "params": {
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Latitude in decimal degrees.",
+          "example": 52.358
+        },
+        "lng": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Longitude in decimal degrees.",
+          "example": 4.881
+        },
+        "radius": {
+          "in": "query",
+          "type": "number",
+          "description": "Radius in metres (not km); default 100."
+        },
+        "maxRows": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows wanted; default 1."
+        }
+      },
+      "notes": [
+        "Only 32 countries/territories (AT, AU, CH, CZ, DK, ES, FI, FR, NL, NO, PL, PT, US and others listed on the page)."
+      ],
+      "job": "geo.reverse",
+      "docs_url": "https://www.geonames.org/maps/addresses.html#address",
+      "verified": {
+        "docs": "https://www.geonames.org/maps/addresses.html#address"
+      }
+    },
+    {
+      "id": "geonames.addresses.geocode",
+      "name": "Geocode an address",
+      "summary": "Coordinates for an address, from national address registers.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/geoCodeAddressJSON",
+      "params": {
+        "q": {
+          "in": "query",
+          "required": true,
+          "description": "The address.",
+          "example": "Museumstraat 1, Amsterdam"
+        },
+        "country": {
+          "in": "query",
+          "description": "ISO country code.",
+          "example": "NL"
+        },
+        "postalcode": {
+          "in": "query",
+          "description": "Postal code."
+        }
+      },
+      "notes": [
+        "Only the 32 countries/territories listed on the page."
+      ],
+      "job": "geo.geocode",
+      "docs_url": "https://www.geonames.org/maps/addresses.html#geoCodeAddress",
+      "verified": {
+        "docs": "https://www.geonames.org/maps/addresses.html#geoCodeAddress"
+      }
+    },
+    {
+      "id": "geonames.addresses.street_names",
+      "name": "Autocomplete street names",
+      "summary": "Streets whose name starts with a term, in the covered countries.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/streetNameLookupJSON",
+      "params": {
+        "q": {
+          "in": "query",
+          "required": true,
+          "description": "Leading characters of the street name.",
+          "example": "Museum"
+        },
+        "country": {
+          "in": "query",
+          "description": "ISO country code.",
+          "example": "NL"
+        },
+        "postalcode": {
+          "in": "query",
+          "description": "Postal code."
+        },
+        "adminCode1": {
+          "in": "query",
+          "description": "Admin level 1 code."
+        },
+        "adminCode2": {
+          "in": "query",
+          "description": "Admin level 2 code."
+        },
+        "adminCode3": {
+          "in": "query",
+          "description": "Admin level 3 code."
+        },
+        "isUniqueStreetName": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true: merge duplicate street names, leaving the place name empty."
+        }
+      },
+      "notes": [
+        "Only the 32 countries/territories listed on the page."
+      ],
+      "docs_url": "https://www.geonames.org/maps/addresses.html#streetNameLookup",
+      "verified": {
+        "docs": "https://www.geonames.org/maps/addresses.html#streetNameLookup"
+      }
+    }
+  ]
+}

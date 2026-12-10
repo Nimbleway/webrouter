@@ -1,0 +1,457 @@
+{
+  "vendor": "planet-basemaps",
+  "name": "Planet Basemaps API",
+  "category": "maps",
+  "summary": "Planet's satellite basemaps: list the mosaics and mosaic series your account can see, find the quads covering an area, and get quad download links, contributing scenes and TileJSON.",
+  "docs_url": "https://docs.planet.com/develop/apis/basemaps/",
+  "pricing_url": "https://www.planet.com/pricing/",
+  "base_url": "https://api.planet.com/basemaps/v1",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "PL_API_KEY"
+        ],
+        "description": "A Planet API key (Planet account page > My Settings). Sent as the HTTP Basic username with an empty password."
+      }
+    },
+    "basic": {
+      "username": "{api_key}",
+      "password": ""
+    }
+  },
+  "notes": [
+    "Only the mosaics your Planet plan grants are listed; a quad download needs quad_download true on the mosaic.",
+    "Paging: follow _links._next; _page and _page_size are also accepted.",
+    "Download links in answers are signed URLs to GeoTIFF quads, fetched separately."
+  ],
+  "sources": [
+    "https://docs.planet.com/develop/apis/basemaps/",
+    "https://docs.planet.com/develop/apis/basemaps/reference/",
+    "https://docs.planet.com/redocusaurus/basemaps-api-spec.yaml",
+    "https://docs.planet.com/develop/authentication/"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "planet-basemaps.mosaics.list",
+      "name": "List mosaics",
+      "summary": "Mosaics your account can access, with bands, bbox, acquisition range, interval, grid and item types.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/mosaics",
+      "params": {
+        "_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page of results, from the _next link."
+        },
+        "_page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page."
+        },
+        "name__is": {
+          "in": "query",
+          "description": "Return at most one mosaic with exactly this name.",
+          "example": "global_monthly_2024_01_mosaic"
+        },
+        "name__contains": {
+          "in": "query",
+          "description": "Only mosaics whose name contains this fragment, case-insensitive."
+        }
+      },
+      "job": "geo.imagery.catalog",
+      "docs_url": "https://docs.planet.com/develop/apis/basemaps/reference/",
+      "verified": {
+        "docs": "https://docs.planet.com/develop/apis/basemaps/reference/"
+      }
+    },
+    {
+      "id": "planet-basemaps.mosaics.get",
+      "name": "Get a mosaic",
+      "summary": "One mosaic's metadata by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/mosaics/{mosaic_id}",
+      "params": {
+        "mosaic_id": {
+          "in": "path",
+          "required": true,
+          "description": "Mosaic id (from mosaics.list or name__is).",
+          "example": "497f6eca-6276-4993-bfeb-53cbbbba6f08"
+        }
+      },
+      "docs_url": "https://docs.planet.com/develop/apis/basemaps/reference/",
+      "verified": {
+        "docs": "https://docs.planet.com/develop/apis/basemaps/reference/"
+      }
+    },
+    {
+      "id": "planet-basemaps.mosaics.grid",
+      "name": "Get a mosaic's grid",
+      "summary": "A mosaic's quad size and resolution.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/mosaics/{mosaic_id}/grid",
+      "params": {
+        "mosaic_id": {
+          "in": "path",
+          "required": true,
+          "description": "Mosaic id (from mosaics.list or name__is).",
+          "example": "497f6eca-6276-4993-bfeb-53cbbbba6f08"
+        }
+      },
+      "docs_url": "https://docs.planet.com/develop/apis/basemaps/reference/",
+      "verified": {
+        "docs": "https://docs.planet.com/develop/apis/basemaps/reference/"
+      }
+    },
+    {
+      "id": "planet-basemaps.mosaics.tiles",
+      "name": "Get a mosaic's TileJSON",
+      "summary": "TileJSON for viewing the mosaic as web map tiles.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/mosaics/{mosaic_id}/tiles",
+      "params": {
+        "mosaic_id": {
+          "in": "path",
+          "required": true,
+          "description": "Mosaic id (from mosaics.list or name__is).",
+          "example": "497f6eca-6276-4993-bfeb-53cbbbba6f08"
+        }
+      },
+      "docs_url": "https://docs.planet.com/develop/apis/basemaps/reference/",
+      "verified": {
+        "docs": "https://docs.planet.com/develop/apis/basemaps/reference/"
+      }
+    },
+    {
+      "id": "planet-basemaps.quads.list",
+      "name": "List quads in a bounding box",
+      "summary": "The mosaic's quads intersecting a bounding box, with bbox, percent covered and download link.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/mosaics/{mosaic_id}/quads",
+      "params": {
+        "mosaic_id": {
+          "in": "path",
+          "required": true,
+          "description": "Mosaic id (from mosaics.list or name__is).",
+          "example": "497f6eca-6276-4993-bfeb-53cbbbba6f08"
+        },
+        "bbox": {
+          "in": "query",
+          "required": true,
+          "description": "Bounding box in degrees as lx,ly,ux,uy (minLon,minLat,maxLon,maxLat).",
+          "example": "-122.43,37.82,-122.41,37.83"
+        },
+        "minimal": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true to return only the download links."
+        },
+        "_page": {
+          "in": "query",
+          "description": "Page of results, from the _next link."
+        },
+        "_page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page."
+        }
+      },
+      "job": "geo.imagery.search",
+      "docs_url": "https://docs.planet.com/develop/apis/basemaps/reference/",
+      "verified": {
+        "docs": "https://docs.planet.com/develop/apis/basemaps/reference/"
+      }
+    },
+    {
+      "id": "planet-basemaps.quads.search",
+      "name": "Search quads by polygon",
+      "summary": "Starts a quad search over a GeoJSON Polygon or MultiPolygon and returns its first page of quads.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/mosaics/{mosaic_id}/quads/search",
+      "params": {
+        "mosaic_id": {
+          "in": "path",
+          "required": true,
+          "description": "Mosaic id (from mosaics.list or name__is).",
+          "example": "497f6eca-6276-4993-bfeb-53cbbbba6f08"
+        },
+        "type": {
+          "in": "body",
+          "required": true,
+          "description": "GeoJSON geometry type.",
+          "example": "Polygon",
+          "enum": [
+            "Polygon",
+            "MultiPolygon"
+          ]
+        },
+        "coordinates": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "GeoJSON coordinates, [lon, lat] pairs; 1500 vertices at most.",
+          "example": [
+            [
+              [
+                -122.430755,
+                37.830635
+              ],
+              [
+                -122.430755,
+                37.822746
+              ],
+              [
+                -122.415158,
+                37.822746
+              ],
+              [
+                -122.415158,
+                37.830635
+              ],
+              [
+                -122.430755,
+                37.830635
+              ]
+            ]
+          ]
+        },
+        "minimal": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true to return only the download links."
+        },
+        "_page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page."
+        }
+      },
+      "notes": [
+        "A read over POST: the body is the GeoJSON geometry itself. It creates a temporary search; later pages come from quads.search_results with the search id in the _next link."
+      ],
+      "job": "geo.imagery.search",
+      "docs_url": "https://docs.planet.com/develop/apis/basemaps/reference/",
+      "verified": {
+        "docs": "https://docs.planet.com/develop/apis/basemaps/reference/"
+      }
+    },
+    {
+      "id": "planet-basemaps.quads.search_results",
+      "name": "Get quad search results",
+      "summary": "A page of quads from an earlier polygon search.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/mosaics/{mosaic_id}/quads/search/{search_id}",
+      "params": {
+        "mosaic_id": {
+          "in": "path",
+          "required": true,
+          "description": "Mosaic id (from mosaics.list or name__is).",
+          "example": "497f6eca-6276-4993-bfeb-53cbbbba6f08"
+        },
+        "search_id": {
+          "in": "path",
+          "required": true,
+          "description": "Search id, from the quads.search answer's links."
+        },
+        "minimal": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true to return only the download links."
+        },
+        "_page": {
+          "in": "query",
+          "description": "Page of results, from the _next link."
+        },
+        "_page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page."
+        }
+      },
+      "docs_url": "https://docs.planet.com/develop/apis/basemaps/reference/",
+      "verified": {
+        "docs": "https://docs.planet.com/develop/apis/basemaps/reference/"
+      }
+    },
+    {
+      "id": "planet-basemaps.quads.get",
+      "name": "Get a quad",
+      "summary": "One quad's bbox, coverage and links (download, thumbnail, items).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/mosaics/{mosaic_id}/quads/{quad_id}",
+      "params": {
+        "mosaic_id": {
+          "in": "path",
+          "required": true,
+          "description": "Mosaic id (from mosaics.list or name__is).",
+          "example": "497f6eca-6276-4993-bfeb-53cbbbba6f08"
+        },
+        "quad_id": {
+          "in": "path",
+          "required": true,
+          "description": "Quad id, as returned by the quad list (e.g. 'L15-0123E-1234N')."
+        }
+      },
+      "docs_url": "https://docs.planet.com/develop/apis/basemaps/reference/",
+      "verified": {
+        "docs": "https://docs.planet.com/develop/apis/basemaps/reference/"
+      }
+    },
+    {
+      "id": "planet-basemaps.quads.full",
+      "name": "Get a quad's download URL",
+      "summary": "The full-resolution download for one quad.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/mosaics/{mosaic_id}/quads/{quad_id}/full",
+      "params": {
+        "mosaic_id": {
+          "in": "path",
+          "required": true,
+          "description": "Mosaic id (from mosaics.list or name__is).",
+          "example": "497f6eca-6276-4993-bfeb-53cbbbba6f08"
+        },
+        "quad_id": {
+          "in": "path",
+          "required": true,
+          "description": "Quad id, as returned by the quad list (e.g. 'L15-0123E-1234N')."
+        }
+      },
+      "notes": [
+        "Answers with the quad GeoTIFF download (a redirect to it), not JSON."
+      ],
+      "docs_url": "https://docs.planet.com/develop/apis/basemaps/reference/",
+      "verified": {
+        "docs": "https://docs.planet.com/develop/apis/basemaps/reference/"
+      }
+    },
+    {
+      "id": "planet-basemaps.quads.items",
+      "name": "List a quad's source scenes",
+      "summary": "The Planet scenes that contributed to a quad.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/mosaics/{mosaic_id}/quads/{quad_id}/items",
+      "params": {
+        "mosaic_id": {
+          "in": "path",
+          "required": true,
+          "description": "Mosaic id (from mosaics.list or name__is).",
+          "example": "497f6eca-6276-4993-bfeb-53cbbbba6f08"
+        },
+        "quad_id": {
+          "in": "path",
+          "required": true,
+          "description": "Quad id, as returned by the quad list (e.g. 'L15-0123E-1234N')."
+        }
+      },
+      "docs_url": "https://docs.planet.com/develop/apis/basemaps/reference/",
+      "verified": {
+        "docs": "https://docs.planet.com/develop/apis/basemaps/reference/"
+      }
+    },
+    {
+      "id": "planet-basemaps.series.list",
+      "name": "List mosaic series",
+      "summary": "Mosaic series available to your account (e.g. a monthly global basemap), filterable by name and acquisition dates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/series",
+      "params": {
+        "_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page of results, from the _next link."
+        },
+        "_page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page."
+        },
+        "name__is": {
+          "in": "query",
+          "description": "Return at most one series with exactly this name."
+        },
+        "name__contains": {
+          "in": "query",
+          "description": "Only series whose name contains this fragment, case-insensitive."
+        },
+        "acquired__between": {
+          "in": "query",
+          "description": "Only mosaics acquired between two comma-separated dates or date-times."
+        },
+        "acquired__gt": {
+          "in": "query",
+          "description": "Only mosaics acquired after this date or date-time."
+        },
+        "acquired__lt": {
+          "in": "query",
+          "description": "Only mosaics acquired before this date or date-time."
+        }
+      },
+      "docs_url": "https://docs.planet.com/develop/apis/basemaps/reference/",
+      "verified": {
+        "docs": "https://docs.planet.com/develop/apis/basemaps/reference/"
+      }
+    },
+    {
+      "id": "planet-basemaps.series.get",
+      "name": "Get a mosaic series",
+      "summary": "One mosaic series by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/series/{series_id}",
+      "params": {
+        "series_id": {
+          "in": "path",
+          "required": true,
+          "description": "Series id."
+        }
+      },
+      "docs_url": "https://docs.planet.com/develop/apis/basemaps/reference/",
+      "verified": {
+        "docs": "https://docs.planet.com/develop/apis/basemaps/reference/"
+      }
+    },
+    {
+      "id": "planet-basemaps.series.mosaics",
+      "name": "List a series' mosaics",
+      "summary": "The mosaics in one series, filterable by acquisition dates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/series/{series_id}/mosaics",
+      "params": {
+        "series_id": {
+          "in": "path",
+          "required": true,
+          "description": "Series id."
+        },
+        "acquired__between": {
+          "in": "query",
+          "description": "Only mosaics acquired between two comma-separated dates or date-times."
+        },
+        "acquired__gt": {
+          "in": "query",
+          "description": "Only mosaics acquired after this date or date-time."
+        },
+        "acquired__lt": {
+          "in": "query",
+          "description": "Only mosaics acquired before this date or date-time."
+        }
+      },
+      "docs_url": "https://docs.planet.com/develop/apis/basemaps/reference/",
+      "verified": {
+        "docs": "https://docs.planet.com/develop/apis/basemaps/reference/"
+      }
+    }
+  ]
+}

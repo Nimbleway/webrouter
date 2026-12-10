@@ -1,0 +1,2246 @@
+{
+  "vendor": "openrouteservice",
+  "name": "openrouteservice (HeiGIT)",
+  "category": "maps",
+  "summary": "OpenStreetMap routing and geodata from HeiGIT: directions, isochrones, travel-time matrices, geocoding, points of interest, elevation, road snapping and vehicle route optimization.",
+  "docs_url": "https://openrouteservice.org/dev/#/api-docs",
+  "pricing_url": "https://openrouteservice.org/plans/",
+  "base_url": "https://api.heigit.org",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "OPENROUTESERVICE_API_KEY"
+        ],
+        "description": "An openrouteservice API key from a HeiGIT account (account.heigit.org > dashboard). Sent as the raw value of the Authorization header; GET calls also take an api_key query parameter."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Authorization",
+        "value": "{api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Every service has its own daily and per-minute quota on the key; the dashboard shows what is left.",
+    "Coordinates are [longitude, latitude] everywhere (WGS 84). Routing distances default to metres and durations are seconds.",
+    "Profiles: driving-car, driving-hgv, cycling-regular, cycling-road, cycling-mountain, cycling-electric, foot-walking, foot-hiking, wheelchair, public-transport; not every service serves every profile."
+  ],
+  "sources": [
+    "https://openrouteservice.org/dev/#/api-docs",
+    "https://docs.openrouteservice.org/all/docs",
+    "https://playground.heigit.org/#/api-docs"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "openrouteservice.directions.get",
+      "name": "Route between two points (GET)",
+      "summary": "A basic route from start to end for a travel profile, as GeoJSON with distance, duration and turn instructions.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/openrouteservice/v2/directions/{profile}",
+      "params": {
+        "profile": {
+          "in": "path",
+          "required": true,
+          "enum": [
+            "driving-car",
+            "driving-hgv",
+            "cycling-regular",
+            "cycling-road",
+            "cycling-mountain",
+            "cycling-electric",
+            "foot-walking",
+            "foot-hiking",
+            "wheelchair",
+            "public-transport"
+          ],
+          "description": "Travel profile.",
+          "example": "driving-car"
+        },
+        "start": {
+          "in": "query",
+          "required": true,
+          "description": "Start coordinate of the route in longitude,latitude format.",
+          "example": "8.681495,49.41461"
+        },
+        "end": {
+          "in": "query",
+          "required": true,
+          "description": "Destination coordinate of the route in longitude,latitude format.",
+          "example": "8.687872,49.420318"
+        }
+      },
+      "notes": [
+        "Coordinates are longitude,latitude. Distances are in metres and durations in seconds."
+      ],
+      "job": "geo.route",
+      "docs_url": "https://playground.heigit.org/#/api-docs/openrouteservice/v2/directions/%7Bprofile%7D/get",
+      "verified": {
+        "docs": "https://playground.heigit.org/#/api-docs/openrouteservice/v2/directions/%7Bprofile%7D/get"
+      }
+    },
+    {
+      "id": "openrouteservice.directions.route",
+      "name": "Route through waypoints",
+      "summary": "A route through two or more waypoints for a travel profile, with the full set of routing options, as JSON with an encoded polyline.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/openrouteservice/v2/directions/{profile}",
+      "params": {
+        "profile": {
+          "in": "path",
+          "required": true,
+          "enum": [
+            "driving-car",
+            "driving-hgv",
+            "cycling-regular",
+            "cycling-road",
+            "cycling-mountain",
+            "cycling-electric",
+            "foot-walking",
+            "foot-hiking",
+            "wheelchair",
+            "public-transport"
+          ],
+          "description": "Travel profile.",
+          "example": "driving-car"
+        },
+        "coordinates": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "The waypoints to use for the route as an array of longitude/latitude pairs in WGS 84 (EPSG:4326)",
+          "example": [
+            [
+              8.681495,
+              49.41461
+            ],
+            [
+              8.686507,
+              49.41943
+            ],
+            [
+              8.687872,
+              49.420318
+            ]
+          ]
+        },
+        "id": {
+          "in": "body",
+          "description": "Arbitrary identification string of the request reflected in the meta information."
+        },
+        "preference": {
+          "in": "body",
+          "enum": [
+            "fastest",
+            "shortest",
+            "recommended",
+            "custom"
+          ],
+          "description": "Specifies the route preference"
+        },
+        "units": {
+          "in": "body",
+          "enum": [
+            "m",
+            "km",
+            "mi"
+          ],
+          "description": "Specifies the distance unit."
+        },
+        "language": {
+          "in": "body",
+          "description": "Language of the instructions, e.g. en, de, fr, es (default en)."
+        },
+        "geometry": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Whether to return the route geometry."
+        },
+        "instructions": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Specifies whether to return instructions."
+        },
+        "instructions_format": {
+          "in": "body",
+          "enum": [
+            "html",
+            "text"
+          ],
+          "description": "Select html for more verbose instructions."
+        },
+        "roundabout_exits": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Provides bearings of the entrance and all passed roundabout exits."
+        },
+        "attributes": {
+          "in": "body",
+          "type": "array",
+          "description": "Route attributes to add: avgspeed, detourfactor, percentage."
+        },
+        "maneuvers": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Specifies whether the maneuver object is included into the step object or not."
+        },
+        "radiuses": {
+          "in": "body",
+          "type": "array",
+          "description": "A list of maximum distances (measured in metres) that limit the search of nearby road segments to every given waypoint."
+        },
+        "bearings": {
+          "in": "body",
+          "type": "array",
+          "description": "Specifies a list of pairs (bearings and deviations) to filter the segments of the road network a waypoint can snap to."
+        },
+        "continue_straight": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Forces the route to keep going straight at waypoints restricting uturns there even if it would be faster."
+        },
+        "elevation": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Specifies whether to return elevation values for points."
+        },
+        "extra_info": {
+          "in": "body",
+          "type": "array",
+          "description": "The extra info items to include in the response"
+        },
+        "options": {
+          "in": "body",
+          "type": "object",
+          "description": "Advanced routing options (avoid_features, avoid_borders, avoid_countries, avoid_polygons, vehicle_type, profile_params...), as an object."
+        },
+        "suppress_warnings": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Suppress warning messages in the response"
+        },
+        "geometry_simplify": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Specifies whether to simplify the geometry."
+        },
+        "skip_segments": {
+          "in": "body",
+          "type": "array",
+          "description": "Specifies the segments that should be skipped in the route calculation."
+        },
+        "alternative_routes": {
+          "in": "body",
+          "type": "object",
+          "description": "Alternative routes wanted: target_count, weight_factor, share_factor."
+        },
+        "maximum_speed": {
+          "in": "body",
+          "type": "number",
+          "description": "The maximum speed specified by user."
+        },
+        "schedule": {
+          "in": "body",
+          "type": "boolean",
+          "description": "If true, return a public transport schedule starting at for the next minutes."
+        },
+        "schedule_duration": {
+          "in": "body",
+          "description": "The time window when requesting a public transport schedule."
+        },
+        "schedule_rows": {
+          "in": "body",
+          "type": "integer",
+          "description": "The maximum amount of entries that should be returned when requesting a schedule."
+        },
+        "walking_time": {
+          "in": "body",
+          "description": "Maximum duration for walking access and egress of public transport."
+        },
+        "ignore_transfers": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Specifies if transfers as criterion should be ignored."
+        },
+        "custom_model": {
+          "in": "body",
+          "type": "object",
+          "description": "A custom weighting model (speed, priority, distance_influence rules); needs preference custom."
+        }
+      },
+      "notes": [
+        "A read over POST. Coordinates are [longitude, latitude] pairs; durations are seconds."
+      ],
+      "job": "geo.route",
+      "docs_url": "https://playground.heigit.org/#/api-docs/openrouteservice/v2/directions/%7Bprofile%7D/post",
+      "verified": {
+        "docs": "https://playground.heigit.org/#/api-docs/openrouteservice/v2/directions/%7Bprofile%7D/post"
+      }
+    },
+    {
+      "id": "openrouteservice.directions.route_json",
+      "name": "Route through waypoints (JSON)",
+      "summary": "The same route as directions.route, answered as JSON.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/openrouteservice/v2/directions/{profile}/json",
+      "params": {
+        "profile": {
+          "in": "path",
+          "required": true,
+          "enum": [
+            "driving-car",
+            "driving-hgv",
+            "cycling-regular",
+            "cycling-road",
+            "cycling-mountain",
+            "cycling-electric",
+            "foot-walking",
+            "foot-hiking",
+            "wheelchair",
+            "public-transport"
+          ],
+          "description": "Travel profile.",
+          "example": "driving-car"
+        },
+        "coordinates": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "The waypoints to use for the route as an array of longitude/latitude pairs in WGS 84 (EPSG:4326)",
+          "example": [
+            [
+              8.681495,
+              49.41461
+            ],
+            [
+              8.686507,
+              49.41943
+            ],
+            [
+              8.687872,
+              49.420318
+            ]
+          ]
+        },
+        "id": {
+          "in": "body",
+          "description": "Arbitrary identification string of the request reflected in the meta information."
+        },
+        "preference": {
+          "in": "body",
+          "enum": [
+            "fastest",
+            "shortest",
+            "recommended",
+            "custom"
+          ],
+          "description": "Specifies the route preference"
+        },
+        "units": {
+          "in": "body",
+          "enum": [
+            "m",
+            "km",
+            "mi"
+          ],
+          "description": "Specifies the distance unit."
+        },
+        "language": {
+          "in": "body",
+          "description": "Language of the instructions, e.g. en, de, fr, es (default en)."
+        },
+        "geometry": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Whether to return the route geometry."
+        },
+        "instructions": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Specifies whether to return instructions."
+        },
+        "instructions_format": {
+          "in": "body",
+          "enum": [
+            "html",
+            "text"
+          ],
+          "description": "Select html for more verbose instructions."
+        },
+        "roundabout_exits": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Provides bearings of the entrance and all passed roundabout exits."
+        },
+        "attributes": {
+          "in": "body",
+          "type": "array",
+          "description": "Route attributes to add: avgspeed, detourfactor, percentage."
+        },
+        "maneuvers": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Specifies whether the maneuver object is included into the step object or not."
+        },
+        "radiuses": {
+          "in": "body",
+          "type": "array",
+          "description": "A list of maximum distances (measured in metres) that limit the search of nearby road segments to every given waypoint."
+        },
+        "bearings": {
+          "in": "body",
+          "type": "array",
+          "description": "Specifies a list of pairs (bearings and deviations) to filter the segments of the road network a waypoint can snap to."
+        },
+        "continue_straight": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Forces the route to keep going straight at waypoints restricting uturns there even if it would be faster."
+        },
+        "elevation": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Specifies whether to return elevation values for points."
+        },
+        "extra_info": {
+          "in": "body",
+          "type": "array",
+          "description": "The extra info items to include in the response"
+        },
+        "options": {
+          "in": "body",
+          "type": "object",
+          "description": "Advanced routing options (avoid_features, avoid_borders, avoid_countries, avoid_polygons, vehicle_type, profile_params...), as an object."
+        },
+        "suppress_warnings": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Suppress warning messages in the response"
+        },
+        "geometry_simplify": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Specifies whether to simplify the geometry."
+        },
+        "skip_segments": {
+          "in": "body",
+          "type": "array",
+          "description": "Specifies the segments that should be skipped in the route calculation."
+        },
+        "alternative_routes": {
+          "in": "body",
+          "type": "object",
+          "description": "Alternative routes wanted: target_count, weight_factor, share_factor."
+        },
+        "maximum_speed": {
+          "in": "body",
+          "type": "number",
+          "description": "The maximum speed specified by user."
+        },
+        "schedule": {
+          "in": "body",
+          "type": "boolean",
+          "description": "If true, return a public transport schedule starting at for the next minutes."
+        },
+        "schedule_duration": {
+          "in": "body",
+          "description": "The time window when requesting a public transport schedule."
+        },
+        "schedule_rows": {
+          "in": "body",
+          "type": "integer",
+          "description": "The maximum amount of entries that should be returned when requesting a schedule."
+        },
+        "walking_time": {
+          "in": "body",
+          "description": "Maximum duration for walking access and egress of public transport."
+        },
+        "ignore_transfers": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Specifies if transfers as criterion should be ignored."
+        },
+        "custom_model": {
+          "in": "body",
+          "type": "object",
+          "description": "A custom weighting model (speed, priority, distance_influence rules); needs preference custom."
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "job": "geo.route",
+      "docs_url": "https://playground.heigit.org/#/api-docs/openrouteservice/v2/directions/%7Bprofile%7D/json/post",
+      "verified": {
+        "docs": "https://playground.heigit.org/#/api-docs/openrouteservice/v2/directions/%7Bprofile%7D/json/post"
+      }
+    },
+    {
+      "id": "openrouteservice.directions.route_geojson",
+      "name": "Route through waypoints (GeoJSON)",
+      "summary": "The same route as directions.route, answered as a GeoJSON FeatureCollection.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/openrouteservice/v2/directions/{profile}/geojson",
+      "params": {
+        "profile": {
+          "in": "path",
+          "required": true,
+          "enum": [
+            "driving-car",
+            "driving-hgv",
+            "cycling-regular",
+            "cycling-road",
+            "cycling-mountain",
+            "cycling-electric",
+            "foot-walking",
+            "foot-hiking",
+            "wheelchair",
+            "public-transport"
+          ],
+          "description": "Travel profile.",
+          "example": "driving-car"
+        },
+        "coordinates": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "The waypoints to use for the route as an array of longitude/latitude pairs in WGS 84 (EPSG:4326)",
+          "example": [
+            [
+              8.681495,
+              49.41461
+            ],
+            [
+              8.686507,
+              49.41943
+            ],
+            [
+              8.687872,
+              49.420318
+            ]
+          ]
+        },
+        "id": {
+          "in": "body",
+          "description": "Arbitrary identification string of the request reflected in the meta information."
+        },
+        "preference": {
+          "in": "body",
+          "enum": [
+            "fastest",
+            "shortest",
+            "recommended",
+            "custom"
+          ],
+          "description": "Specifies the route preference"
+        },
+        "units": {
+          "in": "body",
+          "enum": [
+            "m",
+            "km",
+            "mi"
+          ],
+          "description": "Specifies the distance unit."
+        },
+        "language": {
+          "in": "body",
+          "description": "Language of the instructions, e.g. en, de, fr, es (default en)."
+        },
+        "geometry": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Whether to return the route geometry."
+        },
+        "instructions": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Specifies whether to return instructions."
+        },
+        "instructions_format": {
+          "in": "body",
+          "enum": [
+            "html",
+            "text"
+          ],
+          "description": "Select html for more verbose instructions."
+        },
+        "roundabout_exits": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Provides bearings of the entrance and all passed roundabout exits."
+        },
+        "attributes": {
+          "in": "body",
+          "type": "array",
+          "description": "Route attributes to add: avgspeed, detourfactor, percentage."
+        },
+        "maneuvers": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Specifies whether the maneuver object is included into the step object or not."
+        },
+        "radiuses": {
+          "in": "body",
+          "type": "array",
+          "description": "A list of maximum distances (measured in metres) that limit the search of nearby road segments to every given waypoint."
+        },
+        "bearings": {
+          "in": "body",
+          "type": "array",
+          "description": "Specifies a list of pairs (bearings and deviations) to filter the segments of the road network a waypoint can snap to."
+        },
+        "continue_straight": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Forces the route to keep going straight at waypoints restricting uturns there even if it would be faster."
+        },
+        "elevation": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Specifies whether to return elevation values for points."
+        },
+        "extra_info": {
+          "in": "body",
+          "type": "array",
+          "description": "The extra info items to include in the response"
+        },
+        "options": {
+          "in": "body",
+          "type": "object",
+          "description": "Advanced routing options (avoid_features, avoid_borders, avoid_countries, avoid_polygons, vehicle_type, profile_params...), as an object."
+        },
+        "suppress_warnings": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Suppress warning messages in the response"
+        },
+        "geometry_simplify": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Specifies whether to simplify the geometry."
+        },
+        "skip_segments": {
+          "in": "body",
+          "type": "array",
+          "description": "Specifies the segments that should be skipped in the route calculation."
+        },
+        "alternative_routes": {
+          "in": "body",
+          "type": "object",
+          "description": "Alternative routes wanted: target_count, weight_factor, share_factor."
+        },
+        "maximum_speed": {
+          "in": "body",
+          "type": "number",
+          "description": "The maximum speed specified by user."
+        },
+        "schedule": {
+          "in": "body",
+          "type": "boolean",
+          "description": "If true, return a public transport schedule starting at for the next minutes."
+        },
+        "schedule_duration": {
+          "in": "body",
+          "description": "The time window when requesting a public transport schedule."
+        },
+        "schedule_rows": {
+          "in": "body",
+          "type": "integer",
+          "description": "The maximum amount of entries that should be returned when requesting a schedule."
+        },
+        "walking_time": {
+          "in": "body",
+          "description": "Maximum duration for walking access and egress of public transport."
+        },
+        "ignore_transfers": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Specifies if transfers as criterion should be ignored."
+        },
+        "custom_model": {
+          "in": "body",
+          "type": "object",
+          "description": "A custom weighting model (speed, priority, distance_influence rules); needs preference custom."
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "job": "geo.route",
+      "docs_url": "https://playground.heigit.org/#/api-docs/openrouteservice/v2/directions/%7Bprofile%7D/geojson/post",
+      "verified": {
+        "docs": "https://playground.heigit.org/#/api-docs/openrouteservice/v2/directions/%7Bprofile%7D/geojson/post"
+      }
+    },
+    {
+      "id": "openrouteservice.directions.route_gpx",
+      "name": "Route through waypoints (GPX)",
+      "summary": "The same route as directions.route, answered as GPX XML.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/openrouteservice/v2/directions/{profile}/gpx",
+      "params": {
+        "profile": {
+          "in": "path",
+          "required": true,
+          "enum": [
+            "driving-car",
+            "driving-hgv",
+            "cycling-regular",
+            "cycling-road",
+            "cycling-mountain",
+            "cycling-electric",
+            "foot-walking",
+            "foot-hiking",
+            "wheelchair",
+            "public-transport"
+          ],
+          "description": "Travel profile.",
+          "example": "driving-car"
+        },
+        "coordinates": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "The waypoints to use for the route as an array of longitude/latitude pairs in WGS 84 (EPSG:4326)",
+          "example": [
+            [
+              8.681495,
+              49.41461
+            ],
+            [
+              8.686507,
+              49.41943
+            ],
+            [
+              8.687872,
+              49.420318
+            ]
+          ]
+        },
+        "id": {
+          "in": "body",
+          "description": "Arbitrary identification string of the request reflected in the meta information."
+        },
+        "preference": {
+          "in": "body",
+          "enum": [
+            "fastest",
+            "shortest",
+            "recommended",
+            "custom"
+          ],
+          "description": "Specifies the route preference"
+        },
+        "units": {
+          "in": "body",
+          "enum": [
+            "m",
+            "km",
+            "mi"
+          ],
+          "description": "Specifies the distance unit."
+        },
+        "language": {
+          "in": "body",
+          "description": "Language of the instructions, e.g. en, de, fr, es (default en)."
+        },
+        "geometry": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Whether to return the route geometry."
+        },
+        "instructions": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Specifies whether to return instructions."
+        },
+        "instructions_format": {
+          "in": "body",
+          "enum": [
+            "html",
+            "text"
+          ],
+          "description": "Select html for more verbose instructions."
+        },
+        "roundabout_exits": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Provides bearings of the entrance and all passed roundabout exits."
+        },
+        "attributes": {
+          "in": "body",
+          "type": "array",
+          "description": "Route attributes to add: avgspeed, detourfactor, percentage."
+        },
+        "maneuvers": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Specifies whether the maneuver object is included into the step object or not."
+        },
+        "radiuses": {
+          "in": "body",
+          "type": "array",
+          "description": "A list of maximum distances (measured in metres) that limit the search of nearby road segments to every given waypoint."
+        },
+        "bearings": {
+          "in": "body",
+          "type": "array",
+          "description": "Specifies a list of pairs (bearings and deviations) to filter the segments of the road network a waypoint can snap to."
+        },
+        "continue_straight": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Forces the route to keep going straight at waypoints restricting uturns there even if it would be faster."
+        },
+        "elevation": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Specifies whether to return elevation values for points."
+        },
+        "extra_info": {
+          "in": "body",
+          "type": "array",
+          "description": "The extra info items to include in the response"
+        },
+        "options": {
+          "in": "body",
+          "type": "object",
+          "description": "Advanced routing options (avoid_features, avoid_borders, avoid_countries, avoid_polygons, vehicle_type, profile_params...), as an object."
+        },
+        "suppress_warnings": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Suppress warning messages in the response"
+        },
+        "geometry_simplify": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Specifies whether to simplify the geometry."
+        },
+        "skip_segments": {
+          "in": "body",
+          "type": "array",
+          "description": "Specifies the segments that should be skipped in the route calculation."
+        },
+        "alternative_routes": {
+          "in": "body",
+          "type": "object",
+          "description": "Alternative routes wanted: target_count, weight_factor, share_factor."
+        },
+        "maximum_speed": {
+          "in": "body",
+          "type": "number",
+          "description": "The maximum speed specified by user."
+        },
+        "schedule": {
+          "in": "body",
+          "type": "boolean",
+          "description": "If true, return a public transport schedule starting at for the next minutes."
+        },
+        "schedule_duration": {
+          "in": "body",
+          "description": "The time window when requesting a public transport schedule."
+        },
+        "schedule_rows": {
+          "in": "body",
+          "type": "integer",
+          "description": "The maximum amount of entries that should be returned when requesting a schedule."
+        },
+        "walking_time": {
+          "in": "body",
+          "description": "Maximum duration for walking access and egress of public transport."
+        },
+        "ignore_transfers": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Specifies if transfers as criterion should be ignored."
+        },
+        "custom_model": {
+          "in": "body",
+          "type": "object",
+          "description": "A custom weighting model (speed, priority, distance_influence rules); needs preference custom."
+        }
+      },
+      "notes": [
+        "A read over POST; the answer is XML, not JSON."
+      ],
+      "job": "geo.route",
+      "docs_url": "https://playground.heigit.org/#/api-docs/openrouteservice/v2/directions/%7Bprofile%7D/gpx/post",
+      "verified": {
+        "docs": "https://playground.heigit.org/#/api-docs/openrouteservice/v2/directions/%7Bprofile%7D/gpx/post"
+      }
+    },
+    {
+      "id": "openrouteservice.isochrones.get",
+      "name": "Reachability areas (isochrones)",
+      "summary": "Polygons of the area reachable from (or to) each location within given times or distances, as GeoJSON.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/openrouteservice/v2/isochrones/{profile}",
+      "params": {
+        "profile": {
+          "in": "path",
+          "required": true,
+          "enum": [
+            "driving-car",
+            "driving-hgv",
+            "cycling-regular",
+            "cycling-road",
+            "cycling-mountain",
+            "cycling-electric",
+            "foot-walking",
+            "foot-hiking",
+            "wheelchair",
+            "public-transport"
+          ],
+          "description": "Travel profile.",
+          "example": "driving-car"
+        },
+        "id": {
+          "in": "body",
+          "description": "Arbitrary identification string of the request reflected in the meta information."
+        },
+        "locations": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "The locations to use for the route as an array of longitude/latitude pairs in WGS 84 (EPSG:4326)",
+          "example": [
+            [
+              8.681495,
+              49.41461
+            ],
+            [
+              8.686507,
+              49.41943
+            ]
+          ]
+        },
+        "location_type": {
+          "in": "body",
+          "enum": [
+            "start",
+            "destination"
+          ],
+          "description": "start treats the location(s) as starting point, destination as goal."
+        },
+        "range": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "Maximum range value of the analysis in seconds when range_type is set to time, or in the given units when it is set to distance.Alternatively, a comma-separated list of specific range values.",
+          "example": [
+            300,
+            200
+          ]
+        },
+        "range_type": {
+          "in": "body",
+          "enum": [
+            "time",
+            "distance"
+          ],
+          "description": "Specifies the isochrones reachability type."
+        },
+        "units": {
+          "in": "body",
+          "enum": [
+            "m",
+            "km",
+            "mi"
+          ],
+          "description": "Specifies the distance units only if range_type is set to distance."
+        },
+        "options": {
+          "in": "body",
+          "type": "object",
+          "description": "Advanced routing options (avoid_features, avoid_borders, avoid_countries, avoid_polygons, vehicle_type, profile_params...), as an object."
+        },
+        "area_units": {
+          "in": "body",
+          "enum": [
+            "m",
+            "km",
+            "mi"
+          ],
+          "description": "Specifies the area unit."
+        },
+        "intersections": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Specifies whether to return intersecting polygons."
+        },
+        "attributes": {
+          "in": "body",
+          "type": "array",
+          "description": "Isochrone attributes to add: area, reachfactor, total_pop."
+        },
+        "interval": {
+          "in": "body",
+          "type": "number",
+          "description": "Interval of isochrones or equidistants."
+        },
+        "smoothing": {
+          "in": "body",
+          "type": "number",
+          "description": "Applies a level of generalisation to the isochrone polygons generated as a smoothing_factor between 0 and 100.0."
+        }
+      },
+      "notes": [
+        "A read over POST. range is in seconds when range_type is time, in units when distance."
+      ],
+      "job": "geo.isochrone",
+      "docs_url": "https://playground.heigit.org/#/api-docs/openrouteservice/v2/isochrones/%7Bprofile%7D/post",
+      "verified": {
+        "docs": "https://playground.heigit.org/#/api-docs/openrouteservice/v2/isochrones/%7Bprofile%7D/post"
+      }
+    },
+    {
+      "id": "openrouteservice.matrix.get",
+      "name": "Travel time and distance matrix",
+      "summary": "Durations and/or distances between every source and destination location for a travel profile.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/openrouteservice/v2/matrix/{profile}",
+      "params": {
+        "profile": {
+          "in": "path",
+          "required": true,
+          "enum": [
+            "driving-car",
+            "driving-hgv",
+            "cycling-regular",
+            "cycling-road",
+            "cycling-mountain",
+            "cycling-electric",
+            "foot-walking",
+            "foot-hiking",
+            "wheelchair",
+            "public-transport"
+          ],
+          "description": "Travel profile.",
+          "example": "driving-car"
+        },
+        "locations": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "List of comma separated lists of longitude,latitude coordinates in WGS 84 (EPSG:4326)",
+          "example": [
+            [
+              9.70093,
+              48.477473
+            ],
+            [
+              9.207916,
+              49.153868
+            ],
+            [
+              37.573242,
+              55.801281
+            ],
+            [
+              115.663757,
+              38.106467
+            ]
+          ]
+        },
+        "id": {
+          "in": "body",
+          "description": "Arbitrary identification string of the request reflected in the meta information."
+        },
+        "sources": {
+          "in": "body",
+          "description": "Sources to search: openstreetmap (osm), openaddresses (oa), whosonfirst (wof), geonames (gn); comma-separated."
+        },
+        "destinations": {
+          "in": "body",
+          "type": "array",
+          "description": "A list of indices that refers to the list of locations (starting with 0)."
+        },
+        "metrics": {
+          "in": "body",
+          "type": "array",
+          "description": "Matrices to return: distance and/or duration (seconds); default duration."
+        },
+        "resolve_locations": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Specifies whether given locations are resolved or not."
+        },
+        "units": {
+          "in": "body",
+          "enum": [
+            "m",
+            "km",
+            "mi"
+          ],
+          "description": "Specifies the distance unit."
+        }
+      },
+      "notes": [
+        "A read over POST. Durations are seconds; distances use units (default metres). null where no route was found."
+      ],
+      "job": "geo.matrix",
+      "docs_url": "https://playground.heigit.org/#/api-docs/openrouteservice/v2/matrix/%7Bprofile%7D/post",
+      "verified": {
+        "docs": "https://playground.heigit.org/#/api-docs/openrouteservice/v2/matrix/%7Bprofile%7D/post"
+      }
+    },
+    {
+      "id": "openrouteservice.snap.points",
+      "name": "Snap points to the road network",
+      "summary": "Each location moved to the nearest edge of the routing graph within a radius, or null.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/openrouteservice/v2/snap/{profile}",
+      "params": {
+        "profile": {
+          "in": "path",
+          "required": true,
+          "enum": [
+            "driving-car",
+            "driving-hgv",
+            "cycling-regular",
+            "cycling-road",
+            "cycling-mountain",
+            "cycling-electric",
+            "foot-walking",
+            "foot-hiking",
+            "wheelchair",
+            "public-transport"
+          ],
+          "description": "Travel profile.",
+          "example": "driving-car"
+        },
+        "locations": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "The locations to be snapped as array of longitude/latitude pairs.",
+          "example": [
+            [
+              8.669629,
+              49.413025
+            ],
+            [
+              8.675841,
+              49.418532
+            ],
+            [
+              8.665144,
+              49.415594
+            ]
+          ]
+        },
+        "id": {
+          "in": "body",
+          "description": "Arbitrary identification string of the request reflected in the meta information."
+        },
+        "radius": {
+          "in": "body",
+          "type": "number",
+          "required": true,
+          "description": "Maximum radius in meters around given coordinates to search for graph edges.",
+          "example": 350
+        }
+      },
+      "notes": [
+        "A read over POST; radius is in metres."
+      ],
+      "job": "geo.snap",
+      "docs_url": "https://playground.heigit.org/#/api-docs/openrouteservice/v2/snap/%7Bprofile%7D/post",
+      "verified": {
+        "docs": "https://playground.heigit.org/#/api-docs/openrouteservice/v2/snap/%7Bprofile%7D/post"
+      }
+    },
+    {
+      "id": "openrouteservice.snap.points_json",
+      "name": "Snap points to the road network (JSON)",
+      "summary": "The same snapping as snap.points, answered as JSON.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/openrouteservice/v2/snap/{profile}/json",
+      "params": {
+        "profile": {
+          "in": "path",
+          "required": true,
+          "enum": [
+            "driving-car",
+            "driving-hgv",
+            "cycling-regular",
+            "cycling-road",
+            "cycling-mountain",
+            "cycling-electric",
+            "foot-walking",
+            "foot-hiking",
+            "wheelchair",
+            "public-transport"
+          ],
+          "description": "Travel profile.",
+          "example": "driving-car"
+        },
+        "locations": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "The locations to be snapped as array of longitude/latitude pairs.",
+          "example": [
+            [
+              8.669629,
+              49.413025
+            ],
+            [
+              8.675841,
+              49.418532
+            ],
+            [
+              8.665144,
+              49.415594
+            ]
+          ]
+        },
+        "id": {
+          "in": "body",
+          "description": "Arbitrary identification string of the request reflected in the meta information."
+        },
+        "radius": {
+          "in": "body",
+          "type": "number",
+          "required": true,
+          "description": "Maximum radius in meters around given coordinates to search for graph edges.",
+          "example": 350
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "job": "geo.snap",
+      "docs_url": "https://playground.heigit.org/#/api-docs/openrouteservice/v2/snap/%7Bprofile%7D/json/post",
+      "verified": {
+        "docs": "https://playground.heigit.org/#/api-docs/openrouteservice/v2/snap/%7Bprofile%7D/json/post"
+      }
+    },
+    {
+      "id": "openrouteservice.snap.points_geojson",
+      "name": "Snap points to the road network (GeoJSON)",
+      "summary": "The same snapping as snap.points, as a GeoJSON FeatureCollection; points with no snap are left out.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/openrouteservice/v2/snap/{profile}/geojson",
+      "params": {
+        "profile": {
+          "in": "path",
+          "required": true,
+          "enum": [
+            "driving-car",
+            "driving-hgv",
+            "cycling-regular",
+            "cycling-road",
+            "cycling-mountain",
+            "cycling-electric",
+            "foot-walking",
+            "foot-hiking",
+            "wheelchair",
+            "public-transport"
+          ],
+          "description": "Travel profile.",
+          "example": "driving-car"
+        },
+        "locations": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "The locations to be snapped as array of longitude/latitude pairs.",
+          "example": [
+            [
+              8.669629,
+              49.413025
+            ],
+            [
+              8.675841,
+              49.418532
+            ],
+            [
+              8.665144,
+              49.415594
+            ]
+          ]
+        },
+        "id": {
+          "in": "body",
+          "description": "Arbitrary identification string of the request reflected in the meta information."
+        },
+        "radius": {
+          "in": "body",
+          "type": "number",
+          "required": true,
+          "description": "Maximum radius in meters around given coordinates to search for graph edges.",
+          "example": 350
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "job": "geo.snap",
+      "docs_url": "https://playground.heigit.org/#/api-docs/openrouteservice/v2/snap/%7Bprofile%7D/geojson/post",
+      "verified": {
+        "docs": "https://playground.heigit.org/#/api-docs/openrouteservice/v2/snap/%7Bprofile%7D/geojson/post"
+      }
+    },
+    {
+      "id": "openrouteservice.match.info",
+      "name": "Matching graph information",
+      "summary": "Information about the routing graph used for matching geometries to edges, for a profile.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/openrouteservice/v2/match/{profile}",
+      "params": {
+        "profile": {
+          "in": "path",
+          "required": true,
+          "enum": [
+            "driving-car",
+            "driving-hgv",
+            "cycling-regular",
+            "cycling-road",
+            "cycling-mountain",
+            "cycling-electric",
+            "foot-walking",
+            "foot-hiking",
+            "wheelchair",
+            "public-transport"
+          ],
+          "description": "Travel profile.",
+          "example": "driving-car"
+        }
+      },
+      "docs_url": "https://playground.heigit.org/#/api-docs/openrouteservice/v2/match/%7Bprofile%7D/get",
+      "verified": {
+        "docs": "https://playground.heigit.org/#/api-docs/openrouteservice/v2/match/%7Bprofile%7D/get"
+      }
+    },
+    {
+      "id": "openrouteservice.match.geometries",
+      "name": "Match geometries to graph edges",
+      "summary": "Edge ids of the routing graph that point, line and polygon features fall on.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/openrouteservice/v2/match/{profile}",
+      "params": {
+        "profile": {
+          "in": "path",
+          "required": true,
+          "enum": [
+            "driving-car",
+            "driving-hgv",
+            "cycling-regular",
+            "cycling-road",
+            "cycling-mountain",
+            "cycling-electric",
+            "foot-walking",
+            "foot-hiking",
+            "wheelchair",
+            "public-transport"
+          ],
+          "description": "Travel profile.",
+          "example": "driving-car"
+        },
+        "key": {
+          "in": "body",
+          "description": "Name of the feature property used as the key in the answer."
+        },
+        "features": {
+          "in": "body",
+          "type": "object",
+          "description": "The geometries to match, as a GeoJSON FeatureCollection.",
+          "example": {
+            "type": "FeatureCollection",
+            "features": [
+              {
+                "type": "Feature",
+                "properties": {},
+                "geometry": {
+                  "type": "Point",
+                  "coordinates": [
+                    8.681495,
+                    49.41461
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "id": {
+          "in": "body",
+          "description": "Arbitrary identification string of the request reflected in the meta information."
+        }
+      },
+      "notes": [
+        "A read over POST. Edge ids change when the graph is rebuilt, so matches do not stay valid."
+      ],
+      "docs_url": "https://playground.heigit.org/#/api-docs/openrouteservice/v2/match/%7Bprofile%7D/post",
+      "verified": {
+        "docs": "https://playground.heigit.org/#/api-docs/openrouteservice/v2/match/%7Bprofile%7D/post"
+      }
+    },
+    {
+      "id": "openrouteservice.export.graph",
+      "name": "Export the routing graph in a box",
+      "summary": "Points, edges and weights of the routing graph inside a bounding box, as JSON.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/openrouteservice/v2/export/{profile}",
+      "params": {
+        "profile": {
+          "in": "path",
+          "required": true,
+          "enum": [
+            "driving-car",
+            "driving-hgv",
+            "cycling-regular",
+            "cycling-road",
+            "cycling-mountain",
+            "cycling-electric",
+            "foot-walking",
+            "foot-hiking",
+            "wheelchair",
+            "public-transport"
+          ],
+          "description": "Travel profile.",
+          "example": "driving-car"
+        },
+        "bbox": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "The bounding box to use for the request as an array of longitude/latitude pairs",
+          "example": [
+            [
+              8.681495,
+              49.41461
+            ],
+            [
+              8.686507,
+              49.41943
+            ]
+          ]
+        },
+        "id": {
+          "in": "body",
+          "description": "Arbitrary identification string of the request reflected in the meta information."
+        },
+        "geometry": {
+          "in": "body",
+          "type": "boolean",
+          "description": "True for the exact graph geometry, false for straight lines between nodes."
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://playground.heigit.org/#/api-docs/openrouteservice/v2/export/%7Bprofile%7D/post",
+      "verified": {
+        "docs": "https://playground.heigit.org/#/api-docs/openrouteservice/v2/export/%7Bprofile%7D/post"
+      }
+    },
+    {
+      "id": "openrouteservice.export.graph_json",
+      "name": "Export the routing graph in a box (JSON)",
+      "summary": "The same export as export.graph, answered as JSON.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/openrouteservice/v2/export/{profile}/json",
+      "params": {
+        "profile": {
+          "in": "path",
+          "required": true,
+          "enum": [
+            "driving-car",
+            "driving-hgv",
+            "cycling-regular",
+            "cycling-road",
+            "cycling-mountain",
+            "cycling-electric",
+            "foot-walking",
+            "foot-hiking",
+            "wheelchair",
+            "public-transport"
+          ],
+          "description": "Travel profile.",
+          "example": "driving-car"
+        },
+        "bbox": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "The bounding box to use for the request as an array of longitude/latitude pairs",
+          "example": [
+            [
+              8.681495,
+              49.41461
+            ],
+            [
+              8.686507,
+              49.41943
+            ]
+          ]
+        },
+        "id": {
+          "in": "body",
+          "description": "Arbitrary identification string of the request reflected in the meta information."
+        },
+        "geometry": {
+          "in": "body",
+          "type": "boolean",
+          "description": "True for the exact graph geometry, false for straight lines between nodes."
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://playground.heigit.org/#/api-docs/openrouteservice/v2/export/%7Bprofile%7D/json/post",
+      "verified": {
+        "docs": "https://playground.heigit.org/#/api-docs/openrouteservice/v2/export/%7Bprofile%7D/json/post"
+      }
+    },
+    {
+      "id": "openrouteservice.export.graph_topojson",
+      "name": "Export the routing graph in a box (TopoJSON)",
+      "summary": "Edges, edge properties and topology of the routing graph inside a bounding box, as TopoJSON.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/openrouteservice/v2/export/{profile}/topojson",
+      "params": {
+        "profile": {
+          "in": "path",
+          "required": true,
+          "enum": [
+            "driving-car",
+            "driving-hgv",
+            "cycling-regular",
+            "cycling-road",
+            "cycling-mountain",
+            "cycling-electric",
+            "foot-walking",
+            "foot-hiking",
+            "wheelchair",
+            "public-transport"
+          ],
+          "description": "Travel profile.",
+          "example": "driving-car"
+        },
+        "bbox": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "The bounding box to use for the request as an array of longitude/latitude pairs",
+          "example": [
+            [
+              8.681495,
+              49.41461
+            ],
+            [
+              8.686507,
+              49.41943
+            ]
+          ]
+        },
+        "id": {
+          "in": "body",
+          "description": "Arbitrary identification string of the request reflected in the meta information."
+        },
+        "geometry": {
+          "in": "body",
+          "type": "boolean",
+          "description": "True for the exact graph geometry, false for straight lines between nodes."
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://playground.heigit.org/#/api-docs/openrouteservice/v2/export/%7Bprofile%7D/topojson/post",
+      "verified": {
+        "docs": "https://playground.heigit.org/#/api-docs/openrouteservice/v2/export/%7Bprofile%7D/topojson/post"
+      }
+    },
+    {
+      "id": "openrouteservice.service.status",
+      "name": "Routing service status",
+      "summary": "The routing engine version, loaded profiles and their limits.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/openrouteservice/v2/status",
+      "docs_url": "https://playground.heigit.org/#/api-docs/openrouteservice/v2/status/get",
+      "verified": {
+        "docs": "https://playground.heigit.org/#/api-docs/openrouteservice/v2/status/get"
+      }
+    },
+    {
+      "id": "openrouteservice.service.health",
+      "name": "Routing service health",
+      "summary": "Whether the routing service is ready.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/openrouteservice/v2/health",
+      "docs_url": "https://playground.heigit.org/#/api-docs/openrouteservice/v2/health/get",
+      "verified": {
+        "docs": "https://playground.heigit.org/#/api-docs/openrouteservice/v2/health/get"
+      }
+    },
+    {
+      "id": "openrouteservice.geocode.search",
+      "name": "Geocode a place name or address",
+      "summary": "Places, addresses and postal codes matching free text, as GeoJSON features with labels, layers and coordinates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pelias/v1/search",
+      "params": {
+        "text": {
+          "in": "query",
+          "required": true,
+          "description": "Name of location, street address or postal code.",
+          "example": "Heidelberg Castle"
+        },
+        "focus_point_lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude of the focus.point.",
+          "wire_name": "focus.point.lon"
+        },
+        "focus_point_lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude of the focus.point.",
+          "wire_name": "focus.point.lat"
+        },
+        "boundary_rect_min_lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Left border of rectangular boundary to narrow results.",
+          "wire_name": "boundary.rect.min_lon"
+        },
+        "boundary_rect_min_lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Bottom border of rectangular boundary to narrow results.",
+          "wire_name": "boundary.rect.min_lat"
+        },
+        "boundary_rect_max_lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Right border of rectangular boundary to narrow results.",
+          "wire_name": "boundary.rect.max_lon"
+        },
+        "boundary_rect_max_lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Top border of rectangular boundary to narrow results.",
+          "wire_name": "boundary.rect.max_lat"
+        },
+        "boundary_circle_lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Center Longitude of circular boundary to narrow results.",
+          "wire_name": "boundary.circle.lon"
+        },
+        "boundary_circle_lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Center Latitude of circular boundary to narrow results.",
+          "wire_name": "boundary.circle.lat"
+        },
+        "boundary_circle_radius": {
+          "in": "query",
+          "type": "number",
+          "description": "Radius of circular boundary around the center coordinate in kilometers.",
+          "wire_name": "boundary.circle.radius"
+        },
+        "boundary_gid": {
+          "in": "query",
+          "description": "Restrict results to administrative boundary using a Pelias global id gid.",
+          "wire_name": "boundary.gid"
+        },
+        "boundary_country": {
+          "in": "query",
+          "description": "Restrict results to single country.",
+          "wire_name": "boundary.country"
+        },
+        "sources": {
+          "in": "query",
+          "description": "Sources to search: openstreetmap (osm), openaddresses (oa), whosonfirst (wof), geonames (gn); comma-separated."
+        },
+        "layers": {
+          "in": "query",
+          "description": "Layers (place types) to search, comma-separated: venue, address, street, neighbourhood, locality, county, region, country..."
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Set the number of returned results."
+        }
+      },
+      "notes": [
+        "Coordinates in geometry.coordinates are [lon, lat]."
+      ],
+      "job": "geo.geocode",
+      "docs_url": "https://playground.heigit.org/#/api-docs/pelias/v1/search/get",
+      "verified": {
+        "docs": "https://playground.heigit.org/#/api-docs/pelias/v1/search/get"
+      }
+    },
+    {
+      "id": "openrouteservice.geocode.structured",
+      "name": "Geocode an address from its parts",
+      "summary": "Places matching an address given as separate fields (address, locality, region, postalcode, country...), as GeoJSON. Beta.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pelias/v1/search/structured",
+      "params": {
+        "address": {
+          "in": "query",
+          "description": "Search for full address with house number or only a street name."
+        },
+        "neighbourhood": {
+          "in": "query",
+          "description": "Search for neighbourhoods."
+        },
+        "country": {
+          "in": "query",
+          "description": "Search for full country name, alpha 2 or alpha 3 codes."
+        },
+        "postalcode": {
+          "in": "query",
+          "description": "Search for postal codes."
+        },
+        "region": {
+          "in": "query",
+          "description": "Search for regions."
+        },
+        "county": {
+          "in": "query",
+          "description": "Search for counties."
+        },
+        "locality": {
+          "in": "query",
+          "description": "Search for localities.",
+          "example": "Tokyo"
+        },
+        "borough": {
+          "in": "query",
+          "description": "Search for boroughs."
+        },
+        "focus_point_lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude of the focus.point.",
+          "wire_name": "focus.point.lon"
+        },
+        "focus_point_lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude of the focus.point.",
+          "wire_name": "focus.point.lat"
+        },
+        "boundary_rect_min_lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Left border of rectangular boundary to narrow results.",
+          "wire_name": "boundary.rect.min_lon"
+        },
+        "boundary_rect_min_lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Bottom border of rectangular boundary to narrow results.",
+          "wire_name": "boundary.rect.min_lat"
+        },
+        "boundary_rect_max_lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Right border of rectangular boundary to narrow results.",
+          "wire_name": "boundary.rect.max_lon"
+        },
+        "boundary_rect_max_lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Top border of rectangular boundary to narrow results.",
+          "wire_name": "boundary.rect.max_lat"
+        },
+        "boundary_circle_lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Center Longitude of circular boundary to narrow results.",
+          "wire_name": "boundary.circle.lon"
+        },
+        "boundary_circle_lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Center Latitude of circular boundary to narrow results.",
+          "wire_name": "boundary.circle.lat"
+        },
+        "boundary_circle_radius": {
+          "in": "query",
+          "type": "number",
+          "description": "Radius of circular boundary around the center coordinate in kilometers.",
+          "wire_name": "boundary.circle.radius"
+        },
+        "boundary_country": {
+          "in": "query",
+          "description": "Restrict results to single country.",
+          "wire_name": "boundary.country"
+        },
+        "layers": {
+          "in": "query",
+          "description": "Layers (place types) to search, comma-separated: venue, address, street, neighbourhood, locality, county, region, country..."
+        },
+        "sources": {
+          "in": "query",
+          "description": "Sources to search: openstreetmap (osm), openaddresses (oa), whosonfirst (wof), geonames (gn); comma-separated."
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Set the number of returned results."
+        }
+      },
+      "notes": [
+        "At least one address field is needed."
+      ],
+      "job": "geo.geocode",
+      "docs_url": "https://playground.heigit.org/#/api-docs/pelias/v1/search/structured/get",
+      "verified": {
+        "docs": "https://playground.heigit.org/#/api-docs/pelias/v1/search/structured/get"
+      }
+    },
+    {
+      "id": "openrouteservice.geocode.autocomplete",
+      "name": "Autocomplete a place search",
+      "summary": "Place suggestions for partial text as someone types, as GeoJSON features.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pelias/v1/autocomplete",
+      "params": {
+        "text": {
+          "in": "query",
+          "required": true,
+          "description": "Name of location, street address or postal code.",
+          "example": "Toky"
+        },
+        "focus_point_lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude of the focus.point.",
+          "wire_name": "focus.point.lon"
+        },
+        "focus_point_lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude of the focus.point.",
+          "wire_name": "focus.point.lat"
+        },
+        "boundary_rect_min_lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Left border of rectangular boundary to narrow results.",
+          "wire_name": "boundary.rect.min_lon"
+        },
+        "boundary_rect_min_lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Bottom border of rectangular boundary to narrow results.",
+          "wire_name": "boundary.rect.min_lat"
+        },
+        "boundary_rect_max_lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Right border of rectangular boundary to narrow results.",
+          "wire_name": "boundary.rect.max_lon"
+        },
+        "boundary_rect_max_lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Top border of rectangular boundary to narrow results.",
+          "wire_name": "boundary.rect.max_lat"
+        },
+        "boundary_country": {
+          "in": "query",
+          "description": "Restrict results to single country.",
+          "wire_name": "boundary.country"
+        },
+        "sources": {
+          "in": "query",
+          "description": "Sources to search: openstreetmap (osm), openaddresses (oa), whosonfirst (wof), geonames (gn); comma-separated."
+        },
+        "layers": {
+          "in": "query",
+          "description": "Layers (place types) to search, comma-separated: venue, address, street, neighbourhood, locality, county, region, country..."
+        }
+      },
+      "notes": [
+        "The docs ask that calls to this endpoint be throttled (e.g. debounced keystrokes)."
+      ],
+      "job": "geo.autocomplete",
+      "docs_url": "https://playground.heigit.org/#/api-docs/pelias/v1/autocomplete/get",
+      "verified": {
+        "docs": "https://playground.heigit.org/#/api-docs/pelias/v1/autocomplete/get"
+      }
+    },
+    {
+      "id": "openrouteservice.geocode.reverse",
+      "name": "Reverse geocode a coordinate",
+      "summary": "The places and addresses nearest a longitude and latitude, as GeoJSON features.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pelias/v1/reverse",
+      "params": {
+        "point_lon": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Longitude of the coordinate to query.",
+          "example": 2.294471,
+          "wire_name": "point.lon"
+        },
+        "point_lat": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Latitude of the coordinate to query.",
+          "wire_name": "point.lat",
+          "example": 48.858268
+        },
+        "boundary_circle_radius": {
+          "in": "query",
+          "type": "number",
+          "description": "Restrict search to circular region around point.lat/point.lon.",
+          "wire_name": "boundary.circle.radius"
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Set the number of returned results."
+        },
+        "layers": {
+          "in": "query",
+          "description": "Layers (place types) to search, comma-separated: venue, address, street, neighbourhood, locality, county, region, country..."
+        },
+        "sources": {
+          "in": "query",
+          "description": "Sources to search: openstreetmap (osm), openaddresses (oa), whosonfirst (wof), geonames (gn); comma-separated."
+        },
+        "boundary_country": {
+          "in": "query",
+          "description": "Restrict search to country by alpha 2 or alpha 3 codes.",
+          "wire_name": "boundary.country"
+        }
+      },
+      "job": "geo.reverse",
+      "docs_url": "https://playground.heigit.org/#/api-docs/pelias/v1/reverse/get",
+      "verified": {
+        "docs": "https://playground.heigit.org/#/api-docs/pelias/v1/reverse/get"
+      }
+    },
+    {
+      "id": "openrouteservice.pois.search",
+      "name": "Points of interest in an area",
+      "summary": "OpenStreetMap points of interest inside a bounding box, polygon or buffered point or line, or their counts per category, or the category list.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/openpoiservice/v0/pois",
+      "params": {
+        "request": {
+          "in": "body",
+          "required": true,
+          "enum": [
+            "pois",
+            "stats",
+            "list"
+          ],
+          "description": "pois for the places, stats for counts per category, list for the category list.",
+          "example": "pois"
+        },
+        "geometry": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The area: {\"bbox\": [[lon, lat], [lon, lat]]} and/or {\"geojson\": {...}}, plus an optional \"buffer\" in metres.",
+          "example": {
+            "bbox": [
+              [
+                8.8034,
+                53.0756
+              ],
+              [
+                8.7834,
+                53.0456
+              ]
+            ],
+            "geojson": {
+              "type": "Point",
+              "coordinates": [
+                8.8034,
+                53.0756
+              ]
+            },
+            "buffer": 250
+          }
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Filters on OSM tags or category ids/group ids, e.g. {\"category_ids\": [180]}."
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "The limit of objects to be returned in the response."
+        },
+        "sortby": {
+          "in": "body",
+          "enum": [
+            "category",
+            "distance"
+          ],
+          "description": "Either you can sort by category or the distance to the geometry object provided in the request."
+        }
+      },
+      "notes": [
+        "A read over POST. geometry holds bbox, geojson and/or buffer (metres)."
+      ],
+      "job": "geo.places",
+      "docs_url": "https://playground.heigit.org/#/api-docs/openpoiservice/v0/pois/post",
+      "verified": {
+        "docs": "https://playground.heigit.org/#/api-docs/openpoiservice/v0/pois/post"
+      }
+    },
+    {
+      "id": "openrouteservice.elevation.point",
+      "name": "Elevation of a point",
+      "summary": "The elevation in metres of one longitude,latitude point, from the SRTM dataset.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/openelevationservice/v0/point",
+      "params": {
+        "geometry": {
+          "in": "query",
+          "required": true,
+          "description": "The point as lon,lat, e.g. 13.349762,38.11295.",
+          "example": "13.349762,38.11295"
+        },
+        "format_out": {
+          "in": "query",
+          "enum": [
+            "geojson",
+            "point"
+          ],
+          "description": "The output format to be returned."
+        },
+        "dataset": {
+          "in": "query",
+          "enum": [
+            "srtm"
+          ],
+          "description": "The elevation dataset to be used."
+        }
+      },
+      "job": "geo.elevation",
+      "docs_url": "https://playground.heigit.org/#/api-docs/openelevationservice/v0/point/get",
+      "verified": {
+        "docs": "https://playground.heigit.org/#/api-docs/openelevationservice/v0/point/get"
+      }
+    },
+    {
+      "id": "openrouteservice.elevation.point_post",
+      "name": "Elevation of a point (POST)",
+      "summary": "The elevation of one point given as GeoJSON or a coordinate pair, in the format asked.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/openelevationservice/v0/point",
+      "params": {
+        "format_in": {
+          "in": "body",
+          "required": true,
+          "enum": [
+            "geojson",
+            "point"
+          ],
+          "description": "The input format the API has to expect.",
+          "example": "point"
+        },
+        "format_out": {
+          "in": "body",
+          "enum": [
+            "geojson",
+            "point"
+          ],
+          "description": "The output format to be returned."
+        },
+        "dataset": {
+          "in": "body",
+          "enum": [
+            "srtm"
+          ],
+          "description": "The elevation dataset to be used."
+        },
+        "geometry": {
+          "in": "body",
+          "required": true,
+          "description": "The point or line, in the shape format_in names.",
+          "example": [
+            13.331273,
+            38.10849
+          ]
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "job": "geo.elevation",
+      "docs_url": "https://playground.heigit.org/#/api-docs/openelevationservice/v0/point/post",
+      "verified": {
+        "docs": "https://playground.heigit.org/#/api-docs/openelevationservice/v0/point/post"
+      }
+    },
+    {
+      "id": "openrouteservice.elevation.line",
+      "name": "Elevation along a line",
+      "summary": "A 2D line (GeoJSON, coordinate list or encoded polyline) returned with an elevation on every vertex.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/openelevationservice/v0/line",
+      "params": {
+        "format_in": {
+          "in": "body",
+          "required": true,
+          "enum": [
+            "geojson",
+            "polyline",
+            "encodedpolyline5",
+            "encodedpolyline6"
+          ],
+          "description": "The input format the API has to expect.",
+          "example": "polyline"
+        },
+        "format_out": {
+          "in": "body",
+          "enum": [
+            "geojson",
+            "polyline",
+            "encodedpolyline5",
+            "encodedpolyline6"
+          ],
+          "description": "The output format to be returned."
+        },
+        "dataset": {
+          "in": "body",
+          "enum": [
+            "srtm"
+          ],
+          "description": "The elevation dataset to be used."
+        },
+        "geometry": {
+          "in": "body",
+          "required": true,
+          "description": "The point or line, in the shape format_in names.",
+          "example": [
+            [
+              13.349762,
+              38.112952
+            ],
+            [
+              12.638397,
+              37.645772
+            ]
+          ]
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "job": "geo.elevation",
+      "docs_url": "https://playground.heigit.org/#/api-docs/openelevationservice/v0/line/post",
+      "verified": {
+        "docs": "https://playground.heigit.org/#/api-docs/openelevationservice/v0/line/post"
+      }
+    },
+    {
+      "id": "openrouteservice.optimization.solve",
+      "name": "Optimize vehicle routes (VRP)",
+      "summary": "Assigns jobs and shipments to vehicles and orders their stops, honouring time windows, capacities and skills, and returns the routes.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/vroom/v0",
+      "params": {
+        "jobs": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "Places to visit: objects with id, location [lon, lat], service seconds, delivery/pickup amounts, skills, time_windows.",
+          "example": [
+            {
+              "id": 1,
+              "location": [
+                8.681495,
+                49.41461
+              ]
+            },
+            {
+              "id": 2,
+              "location": [
+                8.687872,
+                49.420318
+              ]
+            }
+          ]
+        },
+        "vehicles": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "Vehicles: objects with id, profile, start/end [lon, lat], capacity, skills, time_window.",
+          "example": [
+            {
+              "id": 1,
+              "profile": "driving-car",
+              "start": [
+                8.686507,
+                49.41943
+              ],
+              "end": [
+                8.686507,
+                49.41943
+              ]
+            }
+          ]
+        },
+        "matrices": {
+          "in": "body",
+          "type": "object",
+          "description": "The matrices object allows to input (non-empty) custom matrices for each vehicle profile."
+        },
+        "options": {
+          "in": "body",
+          "type": "object",
+          "description": "Advanced routing options (avoid_features, avoid_borders, avoid_countries, avoid_polygons, vehicle_type, profile_params...), as an object."
+        }
+      },
+      "notes": [
+        "A read over POST. Each vehicle needs a profile; locations are [lon, lat]; times are seconds."
+      ],
+      "job": "geo.optimize",
+      "docs_url": "https://playground.heigit.org/#/api-docs/vroom/v0/post",
+      "verified": {
+        "docs": "https://playground.heigit.org/#/api-docs/vroom/v0/post"
+      }
+    }
+  ]
+}

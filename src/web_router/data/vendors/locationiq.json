@@ -1,0 +1,1259 @@
+{
+  "vendor": "locationiq",
+  "name": "LocationIQ",
+  "category": "maps",
+  "summary": "Geocoding, reverse geocoding, autocomplete, nearby places, routing (directions, matrix, trip optimization, map matching), time zones and static maps, largely on OpenStreetMap data.",
+  "docs_url": "https://docs.locationiq.com/",
+  "pricing_url": "https://locationiq.com/pricing",
+  "base_url": "https://{region}.locationiq.com/v1",
+  "hosts": {
+    "autocomplete": "https://api.locationiq.com/v1",
+    "maps": "https://maps.locationiq.com/v3"
+  },
+  "settings": {
+    "region": {
+      "env": [
+        "LOCATIONIQ_REGION"
+      ],
+      "default": "us1",
+      "choices": [
+        "us1",
+        "eu1"
+      ],
+      "description": "LocationIQ API region: us1 (US) or eu1 (EU)."
+    }
+  },
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "LOCATIONIQ_API_KEY"
+        ],
+        "description": "A LocationIQ access token (my.locationiq.com > Access Tokens). Sent as the key query parameter."
+      }
+    },
+    "inject": [
+      {
+        "in": "query",
+        "name": "key",
+        "value": "{api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Plans give a daily request-credit allowance plus per-second and per-minute rate limits; account.balance shows what is left today.",
+    "Geocoding answers follow the Nominatim format; lat and lon come back as strings."
+  ],
+  "sources": [
+    "https://docs.locationiq.com/",
+    "https://docs.locationiq.com/openapi.yaml",
+    "https://docs.locationiq.com/docs/authentication",
+    "https://docs.locationiq.com/docs/static-maps"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "locationiq.geocode.search",
+      "name": "Geocode a free-form address or place",
+      "summary": "Places matching a free-text address or name, with coordinates, bounding box, class/type and optional address parts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/search",
+      "params": {
+        "q": {
+          "in": "query",
+          "required": true,
+          "description": "Free-form query string to search for.",
+          "example": "Empire State Building"
+        },
+        "format": {
+          "in": "query",
+          "enum": [
+            "xml",
+            "json",
+            "xmlv1.1"
+          ],
+          "description": "Output format: json, xml or xmlv1.1. Defaults to xml, so pass json."
+        },
+        "addressdetails": {
+          "in": "query",
+          "type": "integer",
+          "description": "Include a breakdown of the address of this result into elements."
+        },
+        "statecode": {
+          "in": "query",
+          "type": "integer",
+          "description": "Adds state or province code when available to the state_code key inside the address object when available."
+        },
+        "viewbox": {
+          "in": "query",
+          "description": "Preferred area as two corners min_lon,min_lat,max_lon,max_lat (any order); with bounded=1 results are restricted to it."
+        },
+        "bounded": {
+          "in": "query",
+          "type": "integer",
+          "description": "Restrict result to items contained within the bounds specified in the viewbox parameter."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results wanted, 1-50; default 10."
+        },
+        "accept_language": {
+          "in": "query",
+          "description": "Preferred language order for showing search results, overrides the value specified in the Accept-Language HTTP header.",
+          "wire_name": "accept-language"
+        },
+        "countrycodes": {
+          "in": "query",
+          "description": "Limit search results to a specific country or a comma-separated list of countries."
+        },
+        "normalizeaddress": {
+          "in": "query",
+          "type": "integer",
+          "description": "Makes parsing of the address object easier by returning a predictable and defined list of elements."
+        },
+        "normalizecity": {
+          "in": "query",
+          "type": "integer",
+          "description": "For responses with no city value in the address section, the next available element in this order - city_district, locality, town, borough, municipality, village, hamlet, quarter, neighbourhood - from the address section will be..."
+        },
+        "postaladdress": {
+          "in": "query",
+          "type": "integer",
+          "description": "Returns address inside the postaladdress key, that is specifically formatted for each country."
+        },
+        "matchquality": {
+          "in": "query",
+          "type": "integer",
+          "description": "Returns additional information about quality of the result in a matchquality object."
+        },
+        "source": {
+          "in": "query",
+          "description": "v1n restricts results to OpenStreetMap data only; default uses several public and proprietary datasets."
+        },
+        "normalizeimportance": {
+          "in": "query",
+          "type": "integer",
+          "description": "When this parameter is absent or set to 1, the importance value(s) in the API response is limited to the range of 0 to 1."
+        },
+        "dedupe": {
+          "in": "query",
+          "type": "integer",
+          "description": "1 merges duplicate objects for the same place; limit applies before merging, so fewer results may come back."
+        },
+        "namedetails": {
+          "in": "query",
+          "type": "integer",
+          "description": "Include a list of alternative names in the results."
+        },
+        "extratags": {
+          "in": "query",
+          "type": "integer",
+          "description": "1 adds extra information when available, e.g. wikipedia link, opening hours."
+        },
+        "polygon_geojson": {
+          "in": "query",
+          "type": "integer",
+          "description": "Output geometry of results in geojson format."
+        },
+        "polygon_kml": {
+          "in": "query",
+          "type": "integer",
+          "description": "Output geometry of results in kml format."
+        },
+        "polygon_svg": {
+          "in": "query",
+          "type": "integer",
+          "description": "Output geometry of results in svg format."
+        },
+        "polygon_text": {
+          "in": "query",
+          "type": "integer",
+          "description": "Output geometry of results as a WKT."
+        },
+        "polygon_threshold": {
+          "in": "query",
+          "type": "number",
+          "description": "When one of the polygon_* outputs is chosen, return a simplified version of the output geometry."
+        }
+      },
+      "notes": [
+        "format defaults to xml: pass format=json for JSON."
+      ],
+      "job": "geo.geocode",
+      "docs_url": "https://docs.locationiq.com/reference/search",
+      "verified": {
+        "docs": "https://docs.locationiq.com/reference/search"
+      }
+    },
+    {
+      "id": "locationiq.geocode.structured",
+      "name": "Geocode an address from its parts",
+      "summary": "Places matching an address given as street, city, county, state, country and postal code.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/search/structured",
+      "params": {
+        "street": {
+          "in": "query",
+          "description": "Pass this parameter to specify the street address (building number, name and road).",
+          "example": "350 5th Ave"
+        },
+        "city": {
+          "in": "query",
+          "description": "Include this parameter to provide the city information for geocoding.",
+          "example": "New York"
+        },
+        "county": {
+          "in": "query",
+          "description": "Use this to indicate the county or administrative region of the address."
+        },
+        "state": {
+          "in": "query",
+          "description": "Pass this to specify the state or province of the address, helping to identify the region within the country."
+        },
+        "country": {
+          "in": "query",
+          "description": "Include this to provide country of the address, crucial for precise geocoding on a global scale."
+        },
+        "postalcode": {
+          "in": "query",
+          "description": "Use this to indicate the postal or ZIP code, aiding in pinpointing the exact area within a city or locality."
+        },
+        "format": {
+          "in": "query",
+          "enum": [
+            "xml",
+            "json",
+            "xmlv1.1"
+          ],
+          "description": "Output format: json, xml or xmlv1.1. Defaults to xml, so pass json."
+        },
+        "addressdetails": {
+          "in": "query",
+          "type": "integer",
+          "description": "Include a breakdown of the address of this result into elements."
+        },
+        "statecode": {
+          "in": "query",
+          "type": "integer",
+          "description": "Adds state or province code when available to the state_code key inside the address object when available."
+        },
+        "viewbox": {
+          "in": "query",
+          "description": "Preferred area as two corners min_lon,min_lat,max_lon,max_lat (any order); with bounded=1 results are restricted to it."
+        },
+        "bounded": {
+          "in": "query",
+          "type": "integer",
+          "description": "Restrict result to items contained within the bounds specified in the viewbox parameter."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results wanted, 1-50; default 10."
+        },
+        "accept_language": {
+          "in": "query",
+          "description": "Preferred language order for showing search results, overrides the value specified in the Accept-Language HTTP header.",
+          "wire_name": "accept-language"
+        },
+        "countrycodes": {
+          "in": "query",
+          "description": "Limit search results to a specific country or a comma-separated list of countries."
+        },
+        "normalizeaddress": {
+          "in": "query",
+          "type": "integer",
+          "description": "Makes parsing of the address object easier by returning a predictable and defined list of elements."
+        },
+        "normalizecity": {
+          "in": "query",
+          "type": "integer",
+          "description": "For responses with no city value in the address section, the next available element in this order - city_district, locality, town, borough, municipality, village, hamlet, quarter, neighbourhood - from the address section will be..."
+        },
+        "postaladdress": {
+          "in": "query",
+          "type": "integer",
+          "description": "Returns address inside the postaladdress key, that is specifically formatted for each country."
+        },
+        "matchquality": {
+          "in": "query",
+          "type": "integer",
+          "description": "Returns additional information about quality of the result in a matchquality object."
+        },
+        "source": {
+          "in": "query",
+          "description": "v1n restricts results to OpenStreetMap data only; default uses several public and proprietary datasets."
+        },
+        "normalizeimportance": {
+          "in": "query",
+          "type": "integer",
+          "description": "When this parameter is absent or set to 1, the importance value(s) in the API response is limited to the range of 0 to 1."
+        },
+        "dedupe": {
+          "in": "query",
+          "type": "integer",
+          "description": "1 merges duplicate objects for the same place; limit applies before merging, so fewer results may come back."
+        },
+        "namedetails": {
+          "in": "query",
+          "type": "integer",
+          "description": "Include a list of alternative names in the results."
+        },
+        "extratags": {
+          "in": "query",
+          "type": "integer",
+          "description": "1 adds extra information when available, e.g. wikipedia link, opening hours."
+        },
+        "polygon_geojson": {
+          "in": "query",
+          "type": "integer",
+          "description": "Output geometry of results in geojson format."
+        },
+        "polygon_kml": {
+          "in": "query",
+          "type": "integer",
+          "description": "Output geometry of results in kml format."
+        },
+        "polygon_svg": {
+          "in": "query",
+          "type": "integer",
+          "description": "Output geometry of results in svg format."
+        },
+        "polygon_text": {
+          "in": "query",
+          "type": "integer",
+          "description": "Output geometry of results as a WKT."
+        }
+      },
+      "notes": [
+        "format defaults to xml: pass format=json for JSON. Do not combine with a free-form q."
+      ],
+      "job": "geo.geocode",
+      "docs_url": "https://docs.locationiq.com/reference/search-structured",
+      "verified": {
+        "docs": "https://docs.locationiq.com/reference/search-structured"
+      }
+    },
+    {
+      "id": "locationiq.geocode.postalcode",
+      "name": "Look up a postal code",
+      "summary": "The place and coordinates for a postal code, optionally within given countries.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/search/postalcode",
+      "params": {
+        "postalcode": {
+          "in": "query",
+          "required": true,
+          "description": "Use this to indicate the postal or ZIP code, aiding in pinpointing the exact area within a city or locality.",
+          "example": "10001"
+        },
+        "countrycodes": {
+          "in": "query",
+          "description": "Limit search results to a specific country or a comma-separated list of countries."
+        },
+        "format": {
+          "in": "query",
+          "enum": [
+            "xml",
+            "json",
+            "xmlv1.1"
+          ],
+          "description": "Output format: json, xml or xmlv1.1. Defaults to xml, so pass json."
+        },
+        "addressdetails": {
+          "in": "query",
+          "type": "integer",
+          "description": "Include a breakdown of the address of this result into elements."
+        },
+        "statecode": {
+          "in": "query",
+          "type": "integer",
+          "description": "Adds state or province code when available to the state_code key inside the address object when available."
+        },
+        "viewbox": {
+          "in": "query",
+          "description": "Preferred area as two corners min_lon,min_lat,max_lon,max_lat (any order); with bounded=1 results are restricted to it."
+        },
+        "bounded": {
+          "in": "query",
+          "type": "integer",
+          "description": "Restrict result to items contained within the bounds specified in the viewbox parameter."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results wanted, 1-50; default 10."
+        },
+        "accept_language": {
+          "in": "query",
+          "description": "Preferred language order for showing search results, overrides the value specified in the Accept-Language HTTP header.",
+          "wire_name": "accept-language"
+        },
+        "normalizeaddress": {
+          "in": "query",
+          "type": "integer",
+          "description": "Makes parsing of the address object easier by returning a predictable and defined list of elements."
+        },
+        "normalizecity": {
+          "in": "query",
+          "type": "integer",
+          "description": "For responses with no city value in the address section, the next available element in this order - city_district, locality, town, borough, municipality, village, hamlet, quarter, neighbourhood - from the address section will be..."
+        },
+        "postaladdress": {
+          "in": "query",
+          "type": "integer",
+          "description": "Returns address inside the postaladdress key, that is specifically formatted for each country."
+        },
+        "matchquality": {
+          "in": "query",
+          "type": "integer",
+          "description": "Returns additional information about quality of the result in a matchquality object."
+        },
+        "source": {
+          "in": "query",
+          "description": "v1n restricts results to OpenStreetMap data only; default uses several public and proprietary datasets."
+        },
+        "normalizeimportance": {
+          "in": "query",
+          "type": "integer",
+          "description": "When this parameter is absent or set to 1, the importance value(s) in the API response is limited to the range of 0 to 1."
+        },
+        "dedupe": {
+          "in": "query",
+          "type": "integer",
+          "description": "1 merges duplicate objects for the same place; limit applies before merging, so fewer results may come back."
+        },
+        "namedetails": {
+          "in": "query",
+          "type": "integer",
+          "description": "Include a list of alternative names in the results."
+        },
+        "extratags": {
+          "in": "query",
+          "type": "integer",
+          "description": "1 adds extra information when available, e.g. wikipedia link, opening hours."
+        },
+        "polygon_geojson": {
+          "in": "query",
+          "type": "integer",
+          "description": "Output geometry of results in geojson format."
+        },
+        "polygon_kml": {
+          "in": "query",
+          "type": "integer",
+          "description": "Output geometry of results in kml format."
+        },
+        "polygon_svg": {
+          "in": "query",
+          "type": "integer",
+          "description": "Output geometry of results in svg format."
+        },
+        "polygon_text": {
+          "in": "query",
+          "type": "integer",
+          "description": "Output geometry of results as a WKT."
+        }
+      },
+      "notes": [
+        "format defaults to xml: pass format=json for JSON."
+      ],
+      "job": "geo.geocode",
+      "docs_url": "https://docs.locationiq.com/reference/search-postalcode",
+      "verified": {
+        "docs": "https://docs.locationiq.com/reference/search-postalcode"
+      }
+    },
+    {
+      "id": "locationiq.geocode.reverse",
+      "name": "Reverse geocode a coordinate",
+      "summary": "The address or place name at a latitude and longitude, with its address parts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/reverse",
+      "params": {
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Latitude of the location to generate an address for.",
+          "example": 40.74844
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Longitude of the location to generate an address for.",
+          "example": -73.985664
+        },
+        "format": {
+          "in": "query",
+          "enum": [
+            "xml",
+            "json",
+            "xmlv1.1"
+          ],
+          "description": "Output format: json, xml or xmlv1.1. Defaults to xml, so pass json."
+        },
+        "zoom": {
+          "in": "query",
+          "type": "integer",
+          "description": "Level of detail, 0 (country) to 18 (house/building); default 18."
+        },
+        "accept_language": {
+          "in": "query",
+          "description": "Preferred language order for showing search results, overrides the value specified in the Accept-Language HTTP header.",
+          "wire_name": "accept-language"
+        },
+        "addressdetails": {
+          "in": "query",
+          "type": "integer",
+          "description": "Include a breakdown of the address of this result into elements."
+        },
+        "normalizeaddress": {
+          "in": "query",
+          "type": "integer",
+          "description": "Makes parsing of the address object easier by returning a predictable and defined list of elements."
+        },
+        "normalizecity": {
+          "in": "query",
+          "type": "integer",
+          "description": "For responses with no city value in the address section, the next available element in this order - city_district, locality, town, borough, municipality, village, hamlet, quarter, neighbourhood - from the address section will be..."
+        },
+        "postaladdress": {
+          "in": "query",
+          "type": "integer",
+          "description": "Returns address inside the postaladdress key, that is specifically formatted for each country."
+        },
+        "oceans": {
+          "in": "query",
+          "type": "integer",
+          "description": "Allows you to specify whether or not the API should return the name of an ocean or sea if the coordinates provided fall within a body of water."
+        },
+        "showdistance": {
+          "in": "query",
+          "type": "integer",
+          "description": "Returns the straight line distance (meters) between the input location and the result's location."
+        },
+        "statecode": {
+          "in": "query",
+          "type": "integer",
+          "description": "Adds state or province code when available to the state_code key inside the address object when available."
+        },
+        "source": {
+          "in": "query",
+          "description": "v1n restricts results to OpenStreetMap data only; default uses several public and proprietary datasets."
+        },
+        "namedetails": {
+          "in": "query",
+          "type": "integer",
+          "description": "Include a list of alternative names in the results."
+        },
+        "extratags": {
+          "in": "query",
+          "type": "integer",
+          "description": "1 adds extra information when available, e.g. wikipedia link, opening hours."
+        },
+        "polygon_geojson": {
+          "in": "query",
+          "type": "integer",
+          "description": "Output geometry of results in geojson format."
+        },
+        "polygon_kml": {
+          "in": "query",
+          "type": "integer",
+          "description": "Output geometry of results in kml format."
+        },
+        "polygon_svg": {
+          "in": "query",
+          "type": "integer",
+          "description": "Output geometry of results in svg format."
+        },
+        "polygon_text": {
+          "in": "query",
+          "type": "integer",
+          "description": "Output geometry of results as a WKT."
+        },
+        "polygon_threshold": {
+          "in": "query",
+          "type": "number",
+          "description": "When one of the polygon_* outputs is chosen, return a simplified version of the output geometry."
+        }
+      },
+      "notes": [
+        "format defaults to xml: pass format=json for JSON."
+      ],
+      "job": "geo.reverse",
+      "docs_url": "https://docs.locationiq.com/reference/reverse-api",
+      "verified": {
+        "docs": "https://docs.locationiq.com/reference/reverse-api"
+      }
+    },
+    {
+      "id": "locationiq.geocode.autocomplete",
+      "name": "Autocomplete a place search",
+      "summary": "Place predictions for partial text as someone types, optionally within bounds or countries.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/autocomplete",
+      "params": {
+        "q": {
+          "in": "query",
+          "required": true,
+          "description": "Free-form query string to search for.",
+          "example": "Empire State Building"
+        },
+        "countrycodes": {
+          "in": "query",
+          "description": "Limit search results to a specific country or a comma-separated list of countries."
+        },
+        "tag": {
+          "in": "query",
+          "description": "Restrict to place types: a single word (e.g. school, restaurant) or OSM key:value pairs (e.g. amenity:school); ! excludes."
+        },
+        "layers": {
+          "in": "query",
+          "description": "Comma-separated layers to restrict to (e.g. state,country)."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results wanted, 1-20; default 10."
+        },
+        "viewbox": {
+          "in": "query",
+          "description": "Preferred area as two corners min_lon,min_lat,max_lon,max_lat (any order); with bounded=1 results are restricted to it."
+        },
+        "bounded": {
+          "in": "query",
+          "type": "integer",
+          "description": "Restrict result to items contained within the bounds specified in the viewbox parameter."
+        },
+        "normalizecity": {
+          "in": "query",
+          "type": "integer",
+          "description": "For responses with no city value in the address section, the next available element in this order - city_district, locality, town, borough, municipality, village, hamlet, quarter, neighbourhood - from the address section will be..."
+        },
+        "accept_language": {
+          "in": "query",
+          "description": "Preferred language order for showing search results, overrides the value specified in the Accept-Language HTTP header.",
+          "wire_name": "accept-language"
+        },
+        "statecode": {
+          "in": "query",
+          "type": "integer",
+          "description": "Adds state or province code when available to the state_code key inside the address object when available."
+        },
+        "importancesort": {
+          "in": "query",
+          "type": "integer",
+          "description": "Determines whether results are sorted by their individual importance values."
+        },
+        "dedupe": {
+          "in": "query",
+          "type": "integer",
+          "description": "1 merges duplicate objects for the same place; limit applies before merging, so fewer results may come back."
+        }
+      },
+      "notes": [
+        "Served from api.locationiq.com, not the regional hosts."
+      ],
+      "host": "autocomplete",
+      "job": "geo.autocomplete",
+      "docs_url": "https://docs.locationiq.com/reference/autocomplete-",
+      "verified": {
+        "docs": "https://docs.locationiq.com/reference/autocomplete-"
+      }
+    },
+    {
+      "id": "locationiq.geocode.lookup",
+      "name": "Look up OSM objects by id",
+      "summary": "Address and details of up to 3 OpenStreetMap nodes, ways or relations.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/lookup",
+      "params": {
+        "osm_ids": {
+          "in": "query",
+          "required": true,
+          "description": "This must contain a comma-separated list of OSM ids each prefixed with its type, one of node(N), way(W) or relation(R).",
+          "example": "R146656,W104393803,N240109189"
+        },
+        "addressdetails": {
+          "in": "query",
+          "type": "integer",
+          "description": "Include a breakdown of the address of this result into elements."
+        },
+        "extratags": {
+          "in": "query",
+          "type": "integer",
+          "description": "1 adds extra information when available, e.g. wikipedia link, opening hours."
+        },
+        "namedetails": {
+          "in": "query",
+          "type": "integer",
+          "description": "Include a list of alternative names in the results."
+        },
+        "accept_language": {
+          "in": "query",
+          "description": "Preferred language order for showing search results, overrides the value specified in the Accept-Language HTTP header.",
+          "wire_name": "accept-language"
+        },
+        "polygon_geojson": {
+          "in": "query",
+          "type": "integer",
+          "description": "Output geometry of results in geojson format."
+        },
+        "polygon_kml": {
+          "in": "query",
+          "type": "integer",
+          "description": "Output geometry of results in kml format."
+        },
+        "polygon_svg": {
+          "in": "query",
+          "type": "integer",
+          "description": "Output geometry of results in svg format."
+        },
+        "polygon_text": {
+          "in": "query",
+          "type": "integer",
+          "description": "Output geometry of results as a WKT."
+        },
+        "polygon_threshold": {
+          "in": "query",
+          "type": "number",
+          "description": "When one of the polygon_* outputs is chosen, return a simplified version of the output geometry."
+        },
+        "normalizeaddress": {
+          "in": "query",
+          "type": "integer",
+          "description": "Makes parsing of the address object easier by returning a predictable and defined list of elements."
+        },
+        "normalizecity": {
+          "in": "query",
+          "type": "integer",
+          "description": "For responses with no city value in the address section, the next available element in this order - city_district, locality, town, borough, municipality, village, hamlet, quarter, neighbourhood - from the address section will be..."
+        },
+        "postaladdress": {
+          "in": "query",
+          "type": "integer",
+          "description": "Returns address inside the postaladdress key, that is specifically formatted for each country."
+        },
+        "statecode": {
+          "in": "query",
+          "type": "integer",
+          "description": "Adds state or province code when available to the state_code key inside the address object when available."
+        },
+        "format": {
+          "in": "query",
+          "description": "Output format; only json is supported."
+        }
+      },
+      "job": "geo.lookup",
+      "docs_url": "https://docs.locationiq.com/reference/lookup-",
+      "verified": {
+        "docs": "https://docs.locationiq.com/reference/lookup-"
+      }
+    },
+    {
+      "id": "locationiq.routing.directions",
+      "name": "Route between coordinates",
+      "summary": "The fastest route through the coordinates in the order given, with distance, duration, geometry and optional steps.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/directions/{profile}/{coordinates}",
+      "params": {
+        "profile": {
+          "in": "path",
+          "required": true,
+          "enum": [
+            "driving",
+            "walking"
+          ],
+          "description": "Mode of transportation.",
+          "example": "driving"
+        },
+        "coordinates": {
+          "in": "path",
+          "required": true,
+          "description": "Semicolon-separated {lon},{lat} pairs (or polyline(...)/polyline6(...)); up to 25 pairs.",
+          "example": "-73.98565,40.74844;-73.97770,40.75272"
+        },
+        "bearings": {
+          "in": "query",
+          "description": "Limits the search to segments with given bearing in degrees towards true north in clockwise direction."
+        },
+        "radiuses": {
+          "in": "query",
+          "description": "Limits the search to given radius in meters Radiuses array length should be same as coordinates array, each value separated by semi-colon."
+        },
+        "hints": {
+          "in": "query",
+          "description": "Hint from previous request to derive position in street network."
+        },
+        "alternatives": {
+          "in": "query",
+          "type": "number",
+          "description": "Search for alternative routes."
+        },
+        "steps": {
+          "in": "query",
+          "description": "Returned route steps for each route leg."
+        },
+        "annotations": {
+          "in": "query",
+          "description": "Returns additional metadata for each coordinate along the route geometry."
+        },
+        "geometries": {
+          "in": "query",
+          "description": "Returned route geometry format (influences overview and per step)."
+        },
+        "overview": {
+          "in": "query",
+          "description": "Add overview geometry either full, simplified according to highest zoom level it could be display on, or not at all."
+        },
+        "continue_straight": {
+          "in": "query",
+          "description": "Forces the route to keep going straight at waypoints constraining uturns there even if it would be faster."
+        },
+        "waypoints": {
+          "in": "query",
+          "description": "Treats input coordinates indicated by given indices as waypoints in returned Match object."
+        }
+      },
+      "notes": [
+        "Coordinates are lon,lat. Distances are metres, durations seconds."
+      ],
+      "job": "geo.route",
+      "docs_url": "https://docs.locationiq.com/reference/directions",
+      "verified": {
+        "docs": "https://docs.locationiq.com/reference/directions"
+      }
+    },
+    {
+      "id": "locationiq.routing.optimize",
+      "name": "Optimize a trip through points",
+      "summary": "The shortest round trip or path visiting every coordinate (travelling salesman), with the visiting order.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/optimize/{profile}/{coordinates}",
+      "params": {
+        "profile": {
+          "in": "path",
+          "required": true,
+          "enum": [
+            "driving",
+            "walking"
+          ],
+          "description": "Mode of transportation.",
+          "example": "driving"
+        },
+        "coordinates": {
+          "in": "path",
+          "required": true,
+          "description": "Semicolon-separated {lon},{lat} pairs (or polyline(...)/polyline6(...)); up to 25 pairs.",
+          "example": "-73.98565,40.74844;-73.97770,40.75272;-73.96568,40.78264"
+        },
+        "bearings": {
+          "in": "query",
+          "description": "Limits the search to segments with given bearing in degrees towards true north in clockwise direction."
+        },
+        "radiuses": {
+          "in": "query",
+          "description": "Limits the search to given radius in meters Radiuses array length should be same as coordinates array, each value separated by semi-colon."
+        },
+        "hints": {
+          "in": "query",
+          "description": "Hint from previous request to derive position in street network."
+        },
+        "roundtrip": {
+          "in": "query",
+          "description": "Returned route is a roundtrip (route returns to first location) ."
+        },
+        "source": {
+          "in": "query",
+          "description": "v1n restricts results to OpenStreetMap data only; default uses several public and proprietary datasets."
+        },
+        "destination": {
+          "in": "query",
+          "description": "Returned route ends at any or last coordinate."
+        },
+        "steps": {
+          "in": "query",
+          "description": "Returned route steps for each route leg."
+        },
+        "annotations": {
+          "in": "query",
+          "description": "Returns additional metadata for each coordinate along the route geometry."
+        },
+        "geometries": {
+          "in": "query",
+          "description": "Returned route geometry format (influences overview and per step)."
+        },
+        "overview": {
+          "in": "query",
+          "description": "Add overview geometry either full, simplified according to highest zoom level it could be display on, or not at all."
+        }
+      },
+      "job": "geo.optimize",
+      "docs_url": "https://docs.locationiq.com/reference/optimize",
+      "verified": {
+        "docs": "https://docs.locationiq.com/reference/optimize"
+      }
+    },
+    {
+      "id": "locationiq.routing.matching",
+      "name": "Match a GPS trace to roads",
+      "summary": "GPS points snapped to the road network in the most plausible way, as one or more matched sub-traces.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/matching/{profile}/{coordinates}",
+      "params": {
+        "profile": {
+          "in": "path",
+          "required": true,
+          "enum": [
+            "driving",
+            "walking"
+          ],
+          "description": "Mode of transportation.",
+          "example": "driving"
+        },
+        "coordinates": {
+          "in": "path",
+          "required": true,
+          "description": "Semicolon-separated {lon},{lat} pairs (or polyline(...)/polyline6(...)); up to 25 pairs.",
+          "example": "-73.98565,40.74844;-73.98468,40.74985;-73.98365,40.75127"
+        },
+        "bearings": {
+          "in": "query",
+          "description": "Limits the search to segments with given bearing in degrees towards true north in clockwise direction."
+        },
+        "radiuses": {
+          "in": "query",
+          "description": "Limits the search to given radius in meters Radiuses array length should be same as coordinates array, each value separated by semi-colon."
+        },
+        "hints": {
+          "in": "query",
+          "description": "Hint from previous request to derive position in street network."
+        },
+        "steps": {
+          "in": "query",
+          "description": "Returned route steps for each route leg."
+        },
+        "geometries": {
+          "in": "query",
+          "description": "Returned route geometry format (influences overview and per step)."
+        },
+        "annotations": {
+          "in": "query",
+          "description": "Returns additional metadata for each coordinate along the route geometry."
+        },
+        "overview": {
+          "in": "query",
+          "description": "Add overview geometry either full, simplified according to highest zoom level it could be display on, or not at all."
+        },
+        "timestamps": {
+          "in": "query",
+          "description": "'Timestamps for the input locations in seconds since UNIX epoch."
+        },
+        "gaps": {
+          "in": "query",
+          "description": "Allows the input track splitting based on huge timestamp gaps between points."
+        },
+        "tidy": {
+          "in": "query",
+          "description": "Allows the input track modification to obtain better matching quality for noisy tracks."
+        },
+        "waypoints": {
+          "in": "query",
+          "description": "Treats input coordinates indicated by given indices as waypoints in returned Match object."
+        }
+      },
+      "job": "geo.snap",
+      "docs_url": "https://docs.locationiq.com/reference/matching",
+      "verified": {
+        "docs": "https://docs.locationiq.com/reference/matching"
+      }
+    },
+    {
+      "id": "locationiq.routing.matrix",
+      "name": "Travel time and distance matrix",
+      "summary": "Durations and/or distances of the fastest routes between all pairs of coordinates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/matrix/{profile}/{coordinates}",
+      "params": {
+        "profile": {
+          "in": "path",
+          "required": true,
+          "enum": [
+            "driving",
+            "walking"
+          ],
+          "description": "Mode of transportation.",
+          "example": "driving"
+        },
+        "coordinates": {
+          "in": "path",
+          "required": true,
+          "description": "Semicolon-separated {lon},{lat} pairs (or polyline(...)/polyline6(...)); up to 25 pairs.",
+          "example": "-73.98565,40.74844;-73.97770,40.75272;-73.96568,40.78264"
+        },
+        "bearings": {
+          "in": "query",
+          "description": "Limits the search to segments with given bearing in degrees towards true north in clockwise direction."
+        },
+        "radiuses": {
+          "in": "query",
+          "description": "Limits the search to given radius in meters Radiuses array length should be same as coordinates array, each value separated by semi-colon."
+        },
+        "hints": {
+          "in": "query",
+          "description": "Hint from previous request to derive position in street network."
+        },
+        "sources": {
+          "in": "query",
+          "type": "integer",
+          "description": "Use location with given index as source."
+        },
+        "destinations": {
+          "in": "query",
+          "type": "integer",
+          "description": "Use location with given index as destination."
+        },
+        "annotations": {
+          "in": "query",
+          "description": "Returns additional metadata for each coordinate along the route geometry."
+        },
+        "fallback_speed": {
+          "in": "query",
+          "type": "number",
+          "description": "If no route found between a source/destination pair, calculate the as-the-crow-flies distance, then use this speed to estimate duration."
+        },
+        "fallback_coordinate": {
+          "in": "query",
+          "description": "When using a fallback_speed, use the user-supplied coordinate (input), or the snapped location (snapped) for calculating distances."
+        }
+      },
+      "notes": [
+        "Distances are not the shortest possible: they belong to the fastest routes."
+      ],
+      "job": "geo.matrix",
+      "docs_url": "https://docs.locationiq.com/reference/matrix",
+      "verified": {
+        "docs": "https://docs.locationiq.com/reference/matrix"
+      }
+    },
+    {
+      "id": "locationiq.routing.nearest",
+      "name": "Snap a point to the street network",
+      "summary": "The nearest street-network points to one coordinate, up to number matches.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/nearest/{profile}/{coordinates}",
+      "params": {
+        "profile": {
+          "in": "path",
+          "required": true,
+          "enum": [
+            "driving",
+            "walking"
+          ],
+          "description": "Mode of transportation.",
+          "example": "driving"
+        },
+        "coordinates": {
+          "in": "path",
+          "required": true,
+          "description": "Semicolon-separated {lon},{lat} pairs (or polyline(...)/polyline6(...)); up to 25 pairs.",
+          "example": "-73.98565,40.74844"
+        },
+        "bearings": {
+          "in": "query",
+          "description": "Limits the search to segments with given bearing in degrees towards true north in clockwise direction."
+        },
+        "radiuses": {
+          "in": "query",
+          "description": "Limits the search to given radius in meters Radiuses array length should be same as coordinates array, each value separated by semi-colon."
+        },
+        "hints": {
+          "in": "query",
+          "description": "Hint from previous request to derive position in street network."
+        },
+        "number": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of nearest segments that should be returned."
+        }
+      },
+      "job": "geo.snap",
+      "docs_url": "https://docs.locationiq.com/reference/nearest",
+      "verified": {
+        "docs": "https://docs.locationiq.com/reference/nearest"
+      }
+    },
+    {
+      "id": "locationiq.places.nearby",
+      "name": "Places near a point",
+      "summary": "Points of interest and places near a latitude and longitude, optionally filtered by tag. Public beta.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/nearby",
+      "params": {
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Latitude of the location to generate an address for.",
+          "example": 40.74844
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Longitude of the location to generate an address for.",
+          "example": -73.985664
+        },
+        "tag": {
+          "in": "query",
+          "description": "Restrict to place types: a single word (e.g. school, restaurant) or OSM key:value pairs (e.g. amenity:school); ! excludes."
+        },
+        "radius": {
+          "in": "query",
+          "type": "integer",
+          "description": "Search radius in metres, 1-500000; default 100."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results wanted, 1-50; default 10."
+        },
+        "dedupe": {
+          "in": "query",
+          "type": "integer",
+          "description": "1 merges duplicate objects for the same place; limit applies before merging, so fewer results may come back."
+        }
+      },
+      "job": "geo.places",
+      "docs_url": "https://docs.locationiq.com/reference/nearby-poi-api",
+      "verified": {
+        "docs": "https://docs.locationiq.com/reference/nearby-poi-api"
+      }
+    },
+    {
+      "id": "locationiq.timezone.get",
+      "name": "Time zone of a point",
+      "summary": "The time zone name, abbreviation and UTC offset (with DST) at a latitude and longitude.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/timezone",
+      "params": {
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Latitude of the location to generate an address for.",
+          "example": 40.74844
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Longitude of the location to generate an address for.",
+          "example": -73.985664
+        },
+        "timestamp": {
+          "in": "query",
+          "type": "number",
+          "description": "Unix epoch time in seconds (number of seconds since January 1, 1970, 00:00:00 UTC)."
+        }
+      },
+      "job": "geo.timezone",
+      "docs_url": "https://docs.locationiq.com/reference/timezone-api",
+      "verified": {
+        "docs": "https://docs.locationiq.com/reference/timezone-api"
+      }
+    },
+    {
+      "id": "locationiq.account.balance",
+      "name": "Get the day's credit balance",
+      "summary": "Request credits left for the day; the balance resets at 00:00 UTC.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/balance",
+      "notes": [
+        "Free."
+      ],
+      "job": "account.usage",
+      "docs_url": "https://docs.locationiq.com/reference/balance-api-ref",
+      "verified": {
+        "docs": "https://docs.locationiq.com/reference/balance-api-ref"
+      }
+    },
+    {
+      "id": "locationiq.maps.static",
+      "name": "Render a static map image",
+      "summary": "A PNG or JPEG map image centred on a point, with optional markers and paths.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/staticmap",
+      "host": "maps",
+      "params": {
+        "center": {
+          "in": "query",
+          "description": "Map centre as latitude,longitude.",
+          "example": "40.74844,-73.985664"
+        },
+        "zoom": {
+          "in": "query",
+          "type": "integer",
+          "description": "Zoom level.",
+          "example": 16
+        },
+        "size": {
+          "in": "query",
+          "description": "Image size in pixels as <width>x<height>.",
+          "example": "600x400"
+        },
+        "format": {
+          "in": "query",
+          "enum": [
+            "png",
+            "jpg",
+            "jpeg"
+          ],
+          "description": "Image format; default png."
+        },
+        "maptype": {
+          "in": "query",
+          "enum": [
+            "streets",
+            "dark",
+            "light"
+          ],
+          "description": "Map style."
+        },
+        "markers": {
+          "in": "query",
+          "description": "A marker as icon:<icon>|<lat>,<lon> (e.g. icon:large-red-cutout|40.74844,-73.985664). Repeatable."
+        },
+        "path": {
+          "in": "query",
+          "description": "A path overlay: weight, color, fillcolor and lat,lon points or enc:<encoded polyline>, joined by |."
+        }
+      },
+      "notes": [
+        "The answer is an image, not JSON. Coordinates here are latitude,longitude."
+      ],
+      "job": "geo.static_map",
+      "docs_url": "https://docs.locationiq.com/docs/static-maps",
+      "verified": {
+        "docs": "https://docs.locationiq.com/docs/static-maps"
+      }
+    }
+  ]
+}
