@@ -1,0 +1,492 @@
+{
+  "vendor": "twitch",
+  "name": "Twitch",
+  "category": "social",
+  "summary": "Twitch's Helix API: live streams, users, channels, top games and categories, clips, videos and stream schedules.",
+  "docs_url": "https://dev.twitch.tv/docs/api/reference/",
+  "base_url": "https://api.twitch.tv",
+  "auth": {
+    "credentials": {
+      "client_id": {
+        "env": [
+          "TWITCH_CLIENT_ID"
+        ],
+        "description": "the client ID of your app (dev.twitch.tv/console/apps)"
+      },
+      "client_secret": {
+        "env": [
+          "TWITCH_CLIENT_SECRET"
+        ],
+        "description": "that app's client secret"
+      }
+    },
+    "oauth2": {
+      "grant": "client_credentials",
+      "token_url": "https://id.twitch.tv/oauth2/token",
+      "client_id": "{client_id}",
+      "client_secret": "{client_secret}"
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Client-Id",
+        "value": "{client_id}"
+      },
+      {
+        "in": "header",
+        "name": "Authorization",
+        "value": "Bearer {access_token}"
+      }
+    ]
+  },
+  "notes": [
+    "Calls use an app access token minted from the client ID and secret; endpoints that need a user token (followed channels, subscriptions, moderation) are not listed.",
+    "Every call carries both the Client-Id header and the Bearer token; the entry sends both.",
+    "To pass several values, repeat the key (user_login=a&user_login=b), not a comma list; videos' language is the exception.",
+    "Lists page by cursor: pass pagination.cursor as after (or before). first is the page size, usually at most 100.",
+    "Rate limit is a token bucket per app (Ratelimit-Limit, -Remaining and -Reset headers); a 429 means wait until Ratelimit-Reset."
+  ],
+  "sites": [
+    "twitch.tv"
+  ],
+  "sources": [
+    "https://dev.twitch.tv/docs/api/reference/",
+    "https://dev.twitch.tv/docs/api/guide/",
+    "https://dev.twitch.tv/docs/authentication/",
+    "https://dev.twitch.tv/docs/authentication/getting-tokens-oauth/",
+    "https://dev.twitch.tv/docs/api/reference/streams",
+    "https://dev.twitch.tv/docs/api/reference/users",
+    "https://dev.twitch.tv/docs/api/reference/channels",
+    "https://dev.twitch.tv/docs/api/reference/games",
+    "https://dev.twitch.tv/docs/api/reference/clips",
+    "https://dev.twitch.tv/docs/api/reference/videos",
+    "https://dev.twitch.tv/docs/api/reference/search",
+    "https://dev.twitch.tv/docs/api/reference/schedule"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "twitch.streams.list",
+      "name": "List live streams",
+      "summary": "Live streams, most viewers first, filtered by user, game or language.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/helix/streams",
+      "params": {
+        "user_id": {
+          "in": "query",
+          "type": "array",
+          "description": "Broadcaster user ID; repeat the key for up to 100."
+        },
+        "user_login": {
+          "in": "query",
+          "type": "array",
+          "description": "Broadcaster login name; repeat the key for up to 100.",
+          "example": [
+            "twitchdev"
+          ]
+        },
+        "game_id": {
+          "in": "query",
+          "type": "array",
+          "description": "Game (category) ID; repeat the key for up to 100."
+        },
+        "type": {
+          "in": "query",
+          "type": "string",
+          "description": "Stream type; both values return only live streams. Default all.",
+          "enum": [
+            "all",
+            "live"
+          ]
+        },
+        "language": {
+          "in": "query",
+          "type": "array",
+          "description": "ISO 639-1 two-letter language code, or 'other'; repeat the key for up to 100."
+        },
+        "first": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page, 1-100; default 20."
+        },
+        "after": {
+          "in": "query",
+          "type": "string",
+          "description": "Cursor from the previous response's pagination.cursor, for the next page."
+        }
+      },
+      "notes": [
+        "With user_id or user_login, every matching stream comes back regardless of first.",
+        "Streams Twitch restricts from discovery are left out, so a page can hold fewer than first items while more pages remain."
+      ],
+      "job": "social.posts",
+      "docs_url": "https://dev.twitch.tv/docs/api/reference/streams#get-streams",
+      "verified": {
+        "docs": "https://dev.twitch.tv/docs/api/reference/streams#get-streams"
+      }
+    },
+    {
+      "id": "twitch.users.get",
+      "name": "Get users",
+      "summary": "Profiles (display name, description, type, created date, images) by user ID or login.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/helix/users",
+      "params": {
+        "id": {
+          "in": "query",
+          "type": "array",
+          "description": "User ID; repeat the key for up to 100."
+        },
+        "login": {
+          "in": "query",
+          "type": "array",
+          "description": "Login name; repeat the key for up to 100.",
+          "example": [
+            "twitchdev"
+          ]
+        }
+      },
+      "notes": [
+        "The email field needs a user token with user:read:email, which this entry does not mint, so it never comes back here."
+      ],
+      "job": "social.profile",
+      "docs_url": "https://dev.twitch.tv/docs/api/reference/users#get-users",
+      "verified": {
+        "docs": "https://dev.twitch.tv/docs/api/reference/users#get-users"
+      }
+    },
+    {
+      "id": "twitch.channels.get",
+      "name": "Get channel information",
+      "summary": "Channel title, current game, language, tags and content labels by broadcaster ID.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/helix/channels",
+      "params": {
+        "broadcaster_id": {
+          "in": "query",
+          "type": "array",
+          "required": true,
+          "description": "Broadcaster ID; repeat the key for up to 100."
+        }
+      },
+      "job": "social.profile",
+      "docs_url": "https://dev.twitch.tv/docs/api/reference/channels#get-channel-information",
+      "verified": {
+        "docs": "https://dev.twitch.tv/docs/api/reference/channels#get-channel-information"
+      }
+    },
+    {
+      "id": "twitch.games.top",
+      "name": "Get top games",
+      "summary": "Categories and games sorted by current viewer count.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/helix/games/top",
+      "params": {
+        "first": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page, 1-100; default 20."
+        },
+        "after": {
+          "in": "query",
+          "type": "string",
+          "description": "Cursor from the previous response's pagination.cursor, for the next page."
+        }
+      },
+      "job": "social.search",
+      "docs_url": "https://dev.twitch.tv/docs/api/reference/games#get-top-games",
+      "verified": {
+        "docs": "https://dev.twitch.tv/docs/api/reference/games#get-top-games"
+      }
+    },
+    {
+      "id": "twitch.games.get",
+      "name": "Get games",
+      "summary": "Category or game details by ID, exact name or IGDB ID.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/helix/games",
+      "params": {
+        "id": {
+          "in": "query",
+          "type": "array",
+          "description": "Category or game ID; repeat the key for up to 100."
+        },
+        "name": {
+          "in": "query",
+          "type": "array",
+          "description": "Exact category or game title; repeat the key for up to 100."
+        },
+        "igdb_id": {
+          "in": "query",
+          "type": "array",
+          "description": "IGDB game ID; repeat the key for up to 100."
+        }
+      },
+      "notes": [
+        "Give at least one of id, name or igdb_id; duplicates and IDs that are not found are ignored."
+      ],
+      "job": "social.search",
+      "docs_url": "https://dev.twitch.tv/docs/api/reference/games#get-games",
+      "verified": {
+        "docs": "https://dev.twitch.tv/docs/api/reference/games#get-games"
+      }
+    },
+    {
+      "id": "twitch.clips.list",
+      "name": "Get clips",
+      "summary": "Video clips of a broadcaster or game, within a date window, or by clip ID.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/helix/clips",
+      "params": {
+        "broadcaster_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Broadcaster whose clips to get."
+        },
+        "game_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Game whose clips to get."
+        },
+        "id": {
+          "in": "query",
+          "type": "array",
+          "description": "Clip ID; repeat the key for up to 100."
+        },
+        "started_at": {
+          "in": "query",
+          "type": "string",
+          "description": "Window start, RFC3339; truncated to the minute."
+        },
+        "ended_at": {
+          "in": "query",
+          "type": "string",
+          "description": "Window end, RFC3339; defaults to started_at plus one week and is ignored without started_at."
+        },
+        "first": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page, 1-100; default 20."
+        },
+        "after": {
+          "in": "query",
+          "type": "string",
+          "description": "Cursor from the previous response's pagination.cursor, for the next page."
+        },
+        "is_featured": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true for featured clips only, false for non-featured; omit for all."
+        }
+      },
+      "notes": [
+        "Give exactly one of broadcaster_id, game_id or id. With id, the date window, is_featured, first and after are ignored and no cursor comes back."
+      ],
+      "job": "social.posts",
+      "docs_url": "https://dev.twitch.tv/docs/api/reference/clips#get-clips",
+      "verified": {
+        "docs": "https://dev.twitch.tv/docs/api/reference/clips#get-clips"
+      }
+    },
+    {
+      "id": "twitch.videos.list",
+      "name": "Get videos",
+      "summary": "VODs, highlights and uploads by video ID, user or game.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/helix/videos",
+      "params": {
+        "id": {
+          "in": "query",
+          "type": "array",
+          "description": "Video ID; repeat the key for up to 100."
+        },
+        "user_id": {
+          "in": "query",
+          "type": "string",
+          "description": "User whose videos to get."
+        },
+        "game_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Category or game ID; at most 500 videos come back."
+        },
+        "language": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 639-1 code, or 'other'; comma-separate several (de,en). Only with game_id or user_id."
+        },
+        "period": {
+          "in": "query",
+          "type": "string",
+          "description": "Created within this period; default all.",
+          "enum": [
+            "all",
+            "day",
+            "month",
+            "week"
+          ]
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Order; default time.",
+          "enum": [
+            "time",
+            "trending",
+            "views"
+          ]
+        },
+        "type": {
+          "in": "query",
+          "type": "string",
+          "description": "Video type; default all.",
+          "enum": [
+            "all",
+            "archive",
+            "highlight",
+            "upload"
+          ]
+        },
+        "first": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page, 1-100; default 20."
+        },
+        "after": {
+          "in": "query",
+          "type": "string",
+          "description": "Cursor from the previous response's pagination.cursor, for the next page."
+        }
+      },
+      "notes": [
+        "Give exactly one of id, user_id or game_id; the request fails with none or more than one.",
+        "Filters, first, after and before apply only with user_id or game_id."
+      ],
+      "job": "social.posts",
+      "docs_url": "https://dev.twitch.tv/docs/api/reference/videos#get-videos",
+      "verified": {
+        "docs": "https://dev.twitch.tv/docs/api/reference/videos#get-videos"
+      }
+    },
+    {
+      "id": "twitch.search.channels",
+      "name": "Search channels",
+      "summary": "Channels whose name matches a query, live or offline.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/helix/search/channels",
+      "params": {
+        "query": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Search text.",
+          "example": "twitchdev"
+        },
+        "live_only": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true for live channels only; default false."
+        },
+        "first": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page, 1-100; default 20."
+        },
+        "after": {
+          "in": "query",
+          "type": "string",
+          "description": "Cursor from the previous response's pagination.cursor, for the next page."
+        }
+      },
+      "job": "social.search",
+      "docs_url": "https://dev.twitch.tv/docs/api/reference/search#search-channels",
+      "verified": {
+        "docs": "https://dev.twitch.tv/docs/api/reference/search#search-channels"
+      }
+    },
+    {
+      "id": "twitch.search.categories",
+      "name": "Search categories",
+      "summary": "Games and categories whose name matches a query.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/helix/search/categories",
+      "params": {
+        "query": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Search text.",
+          "example": "fortnite"
+        },
+        "first": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page, 1-100; default 20."
+        },
+        "after": {
+          "in": "query",
+          "type": "string",
+          "description": "Cursor from the previous response's pagination.cursor, for the next page."
+        }
+      },
+      "job": "social.search",
+      "docs_url": "https://dev.twitch.tv/docs/api/reference/search#search-categories",
+      "verified": {
+        "docs": "https://dev.twitch.tv/docs/api/reference/search#search-categories"
+      }
+    },
+    {
+      "id": "twitch.schedule.get",
+      "name": "Get stream schedule",
+      "summary": "A broadcaster's scheduled stream segments.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/helix/schedule",
+      "params": {
+        "broadcaster_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Broadcaster that owns the schedule."
+        },
+        "id": {
+          "in": "query",
+          "type": "array",
+          "description": "Segment ID; repeat the key for up to 100."
+        },
+        "start_time": {
+          "in": "query",
+          "type": "string",
+          "description": "RFC3339 UTC time to start from; default now. Segments ending after it come back."
+        },
+        "first": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page, 1-25; default 20."
+        },
+        "after": {
+          "in": "query",
+          "type": "string",
+          "description": "Cursor from the previous response's pagination.cursor, for the next page."
+        }
+      },
+      "notes": [
+        "With id, first and after are ignored and no cursor comes back."
+      ],
+      "job": "events.list",
+      "docs_url": "https://dev.twitch.tv/docs/api/reference/schedule#get-channel-stream-schedule",
+      "verified": {
+        "docs": "https://dev.twitch.tv/docs/api/reference/schedule#get-channel-stream-schedule"
+      }
+    }
+  ]
+}
