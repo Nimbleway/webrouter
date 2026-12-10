@@ -1,0 +1,2279 @@
+{
+  "vendor": "reddit-ads",
+  "name": "Reddit Ads",
+  "category": "advertising",
+  "summary": "Your Reddit Ads businesses and ad accounts: campaigns, ad groups, ads, audiences, Pixels, catalogs and billing, with performance reports, targeting lookups and delivery forecasts.",
+  "docs_url": "https://ads-api.reddit.com/docs/v3/api/reddit-advertising-api",
+  "base_url": "https://ads-api.reddit.com/api/v3",
+  "auth": {
+    "credentials": {
+      "client_id": {
+        "env": [
+          "REDDIT_ADS_CLIENT_ID"
+        ],
+        "description": "the app ID of your Reddit developer application (your business's developer applications in Reddit Ads)"
+      },
+      "client_secret": {
+        "env": [
+          "REDDIT_ADS_CLIENT_SECRET"
+        ],
+        "description": "that developer application's secret"
+      },
+      "refresh_token": {
+        "env": [
+          "REDDIT_ADS_REFRESH_TOKEN"
+        ],
+        "description": "a refresh token from authorizing the app with duration=permanent and at least the adsread scope"
+      }
+    },
+    "oauth2": {
+      "grant": "refresh_token",
+      "token_url": "https://www.reddit.com/api/v1/access_token",
+      "client_id": "{client_id}",
+      "client_secret": "{client_secret}",
+      "refresh_token": "{refresh_token}",
+      "client_auth": "basic"
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Authorization",
+        "value": "Bearer {access_token}"
+      }
+    ]
+  },
+  "notes": [
+    "Own-account API: open to any developer, no approval needed. Get the refresh token once through the authorization-code flow (duration=permanent); access tokens last one hour or one day and are re-minted from it.",
+    "Ad account ids look like t2_xxx (or a2_xxx). Find yours with businesses.list_mine, then ad_accounts.list.",
+    "Lists page with page.size (max 1000) and page.token: follow pagination.next_url in the answer.",
+    "Money (goal_value, bids, report SPEND) is in micro-currency: 1,000,000 = 1 unit of the account currency.",
+    "Rate limits are per endpoint group and per authorized user (campaign reads 400/minute, reports 60/minute, forecasting 30/minute); RateLimit headers report what is left, and a 429 needs exponential backoff.",
+    "Reads only; creating, updating or deleting campaigns, ads, audiences, posts and catalogs, conversion events and creative generation are not included."
+  ],
+  "sites": [
+    "ads.reddit.com"
+  ],
+  "sources": [
+    "https://ads-api.reddit.com/docs/v3/api/reddit-advertising-api",
+    "https://ads-api.reddit.com/docs/v3/guides/quick-start/authenticate",
+    "https://ads-api.reddit.com/docs/v3/guides/quick-start/rate-limiting",
+    "https://ads-api.reddit.com/docs/v3/guides/programs/business/system-users",
+    "https://ads-api.reddit.com/docs/v3/api/get-me",
+    "https://ads-api.reddit.com/docs/v3/api/list-my-businesses",
+    "https://ads-api.reddit.com/docs/v3/api/get-business",
+    "https://ads-api.reddit.com/docs/v3/api/list-ad-accounts-by-business",
+    "https://ads-api.reddit.com/docs/v3/api/query-ad-accounts",
+    "https://ads-api.reddit.com/docs/v3/api/get-ad-account",
+    "https://ads-api.reddit.com/docs/v3/api/get-ad-account-history",
+    "https://ads-api.reddit.com/docs/v3/api/list-campaigns",
+    "https://ads-api.reddit.com/docs/v3/api/get-campaign",
+    "https://ads-api.reddit.com/docs/v3/api/list-ad-groups",
+    "https://ads-api.reddit.com/docs/v3/api/get-ad-group",
+    "https://ads-api.reddit.com/docs/v3/api/list-ads",
+    "https://ads-api.reddit.com/docs/v3/api/get-ad",
+    "https://ads-api.reddit.com/docs/v3/api/get-a-report",
+    "https://ads-api.reddit.com/docs/v3/api/list-apps-by-ad-account",
+    "https://ads-api.reddit.com/docs/v3/api/get-app-last-fired-at",
+    "https://ads-api.reddit.com/docs/v3/api/get-sk-ad-network-availability",
+    "https://ads-api.reddit.com/docs/v3/api/list-user-custom-audiences",
+    "https://ads-api.reddit.com/docs/v3/api/get-custom-audience",
+    "https://ads-api.reddit.com/docs/v3/api/list-saved-audiences",
+    "https://ads-api.reddit.com/docs/v3/api/get-saved-audience",
+    "https://ads-api.reddit.com/docs/v3/api/list-funding-instruments",
+    "https://ads-api.reddit.com/docs/v3/api/query-funding-instruments-by-business",
+    "https://ads-api.reddit.com/docs/v3/api/get-child-funding-instruments",
+    "https://ads-api.reddit.com/docs/v3/api/list-lead-generation-forms",
+    "https://ads-api.reddit.com/docs/v3/api/get-lead-generation-form",
+    "https://ads-api.reddit.com/docs/v3/api/list-pixels-by-ad-account",
+    "https://ads-api.reddit.com/docs/v3/api/list-pixels-by-business",
+    "https://ads-api.reddit.com/docs/v3/api/get-last-fired-at",
+    "https://ads-api.reddit.com/docs/v3/api/list-profiles-by-ad-account",
+    "https://ads-api.reddit.com/docs/v3/api/list-profiles-by-business",
+    "https://ads-api.reddit.com/docs/v3/api/get-profile",
+    "https://ads-api.reddit.com/docs/v3/api/list-posts",
+    "https://ads-api.reddit.com/docs/v3/api/get-post",
+    "https://ads-api.reddit.com/docs/v3/api/list-post-creative-assets",
+    "https://ads-api.reddit.com/docs/v3/api/list-structured-posts",
+    "https://ads-api.reddit.com/docs/v3/api/get-structured-post",
+    "https://ads-api.reddit.com/docs/v3/api/get-structured-post-creation-job",
+    "https://ads-api.reddit.com/docs/v3/api/list-creative-assets",
+    "https://ads-api.reddit.com/docs/v3/api/get-creative-asset",
+    "https://ads-api.reddit.com/docs/v3/api/list-creative-asset-uploads",
+    "https://ads-api.reddit.com/docs/v3/api/get-creative-asset-upload",
+    "https://ads-api.reddit.com/docs/v3/api/list-product-catalogs",
+    "https://ads-api.reddit.com/docs/v3/api/get-product-catalog",
+    "https://ads-api.reddit.com/docs/v3/api/list-products-in-product-catalog",
+    "https://ads-api.reddit.com/docs/v3/api/list-catalog-imports",
+    "https://ads-api.reddit.com/docs/v3/api/list-catalog-import-issues",
+    "https://ads-api.reddit.com/docs/v3/api/get-catalog-import-report",
+    "https://ads-api.reddit.com/docs/v3/api/list-product-feeds",
+    "https://ads-api.reddit.com/docs/v3/api/get-product-feed",
+    "https://ads-api.reddit.com/docs/v3/api/list-product-sets",
+    "https://ads-api.reddit.com/docs/v3/api/get-product-set",
+    "https://ads-api.reddit.com/docs/v3/api/list-products-in-product-set",
+    "https://ads-api.reddit.com/docs/v3/api/list-industries",
+    "https://ads-api.reddit.com/docs/v3/api/list-time-zones",
+    "https://ads-api.reddit.com/docs/v3/api/get-third-party-trackers",
+    "https://ads-api.reddit.com/docs/v3/api/list-carriers",
+    "https://ads-api.reddit.com/docs/v3/api/list-communities",
+    "https://ads-api.reddit.com/docs/v3/api/search-communities",
+    "https://ads-api.reddit.com/docs/v3/api/list-communities-suggestions",
+    "https://ads-api.reddit.com/docs/v3/api/list-devices",
+    "https://ads-api.reddit.com/docs/v3/api/list-geolocations",
+    "https://ads-api.reddit.com/docs/v3/api/list-interests",
+    "https://ads-api.reddit.com/docs/v3/api/list-languages",
+    "https://ads-api.reddit.com/docs/v3/api/list-third-party-audiences",
+    "https://ads-api.reddit.com/docs/v3/api/list-keyword-suggestions",
+    "https://ads-api.reddit.com/docs/v3/api/do-keyword-validations",
+    "https://ads-api.reddit.com/docs/v3/api/do-geolocation-validations",
+    "https://ads-api.reddit.com/docs/v3/api/get-channel-planning-reach",
+    "https://ads-api.reddit.com/docs/v3/api/generate-bid-suggestion",
+    "https://ads-api.reddit.com/docs/v3/api/estimate-audience-and-delivery",
+    "https://ads-api.reddit.com/docs/v3/api/plan-forecasts",
+    "https://ads-api.reddit.com/docs/v3/api/get-data-deletion-job-status"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "reddit-ads.me.get",
+      "name": "Get the authenticated actor",
+      "summary": "The user or system user the token belongs to (actor type MEMBER or SYSTEM_USER).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/me",
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/get-me",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/get-me"
+      }
+    },
+    {
+      "id": "reddit-ads.businesses.list_mine",
+      "name": "List your businesses",
+      "summary": "Every business the authenticated user belongs to, optionally filtered by ad account or role.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/me/businesses",
+      "params": {
+        "ad_account_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by the ID of the ad account the user has access to."
+        },
+        "role": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "BUSINESS_ADMIN",
+            "CATALOG_ADMIN"
+          ],
+          "description": "Filter by the business role the user has."
+        },
+        "page_token": {
+          "in": "query",
+          "type": "string",
+          "description": "pagination.next_url's page.token from the previous answer.",
+          "wire_name": "page.token"
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page, max 700.",
+          "wire_name": "page.size"
+        }
+      },
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/list-my-businesses",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/list-my-businesses"
+      }
+    },
+    {
+      "id": "reddit-ads.businesses.get",
+      "name": "Get a business",
+      "summary": "One business by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/businesses/{business_id}",
+      "params": {
+        "business_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The business ID."
+        }
+      },
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/get-business",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/get-business"
+      }
+    },
+    {
+      "id": "reddit-ads.ad_accounts.list",
+      "name": "List a business's ad accounts",
+      "summary": "Ad accounts owned by one business; accounts shared with it are not listed.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/businesses/{business_id}/ad_accounts",
+      "params": {
+        "business_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The business ID."
+        },
+        "ids": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by ad account IDs."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page, max 1000.",
+          "wire_name": "page.size"
+        },
+        "page_token": {
+          "in": "query",
+          "type": "string",
+          "description": "pagination.next_url's page.token from the previous answer.",
+          "wire_name": "page.token"
+        }
+      },
+      "job": "ads.accounts.list",
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/list-ad-accounts-by-business",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/list-ad-accounts-by-business"
+      }
+    },
+    {
+      "id": "reddit-ads.ad_accounts.query",
+      "name": "Find ad accounts in a business",
+      "summary": "Ad accounts of a business filtered by name or id, member, role or asset access.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/businesses/{business_id}/ad_accounts/query",
+      "params": {
+        "business_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The business ID."
+        },
+        "page_token": {
+          "in": "query",
+          "type": "string",
+          "description": "pagination.next_url's page.token from the previous answer.",
+          "wire_name": "page.token"
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page, max 1000.",
+          "wire_name": "page.size"
+        },
+        "data": {
+          "in": "body",
+          "type": "object",
+          "description": "{filter, actors, roles, assets}: filter takes name and id conditions joined by commas, with == (exact) or =@ (contains); roles are ADMIN, ANALYST, CREATOR, BUSINESS_ADMIN and the like. Send {} for all.",
+          "required": true,
+          "example": {}
+        }
+      },
+      "notes": [
+        "A read over POST: the body's fields go inside a top-level data object; nothing is saved."
+      ],
+      "job": "ads.accounts.list",
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/query-ad-accounts",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/query-ad-accounts"
+      }
+    },
+    {
+      "id": "reddit-ads.ad_accounts.get",
+      "name": "Get an ad account",
+      "summary": "One ad account by id: name, currency, time zone, status.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ad_accounts/{ad_account_id}",
+      "params": {
+        "ad_account_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ad account ID.",
+          "example": "t2_123456"
+        }
+      },
+      "job": "ads.accounts.get",
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/get-ad-account",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/get-ad-account"
+      }
+    },
+    {
+      "id": "reddit-ads.ad_accounts.history",
+      "name": "Get an ad account's change history",
+      "summary": "Changes made to the ad account's campaigns, ad groups, ads, budgets, bids and targeting, with who made them.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/ad_accounts/{ad_account_id}/history",
+      "params": {
+        "ad_account_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ad account ID.",
+          "example": "t2_123456"
+        },
+        "page_token": {
+          "in": "query",
+          "type": "string",
+          "description": "pagination.next_url's page.token from the previous answer.",
+          "wire_name": "page.token"
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page, max 1000.",
+          "wire_name": "page.size"
+        },
+        "data": {
+          "in": "body",
+          "type": "object",
+          "description": "{start_time, end_time, member_ids, change_types, entity_id_filters, entity_name_filters}; change_types from AD_ACCOUNT, AD, AD_GROUP, AUDIENCE, BID, BUDGET, CAMPAIGN, STATUS, TARGETING. Send {} for every change.",
+          "example": {}
+        }
+      },
+      "notes": [
+        "A read over POST: the filters go inside a top-level data object; nothing is saved.",
+        "Changes made through a system user may show Reddit as the performer."
+      ],
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/get-ad-account-history",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/get-ad-account-history"
+      }
+    },
+    {
+      "id": "reddit-ads.campaigns.list",
+      "name": "List an ad account's campaigns",
+      "summary": "Campaigns of one ad account, optionally by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ad_accounts/{ad_account_id}/campaigns",
+      "params": {
+        "ad_account_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ad account ID.",
+          "example": "t2_123456"
+        },
+        "id": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by campaign IDs. Comma-separated, up to 200."
+        },
+        "page_token": {
+          "in": "query",
+          "type": "string",
+          "description": "pagination.next_url's page.token from the previous answer.",
+          "wire_name": "page.token"
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page, max 1000.",
+          "wire_name": "page.size"
+        }
+      },
+      "job": "ads.campaigns.list",
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/list-campaigns",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/list-campaigns"
+      }
+    },
+    {
+      "id": "reddit-ads.campaigns.get",
+      "name": "Get a campaign",
+      "summary": "One campaign by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/campaigns/{campaign_id}",
+      "params": {
+        "campaign_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The campaign ID."
+        }
+      },
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/get-campaign",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/get-campaign"
+      }
+    },
+    {
+      "id": "reddit-ads.ad_groups.list",
+      "name": "List an ad account's ad groups",
+      "summary": "Ad groups of one ad account, optionally for one campaign or by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ad_accounts/{ad_account_id}/ad_groups",
+      "params": {
+        "ad_account_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ad account ID.",
+          "example": "t2_123456"
+        },
+        "campaign_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by campaign ID."
+        },
+        "id": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by ad group IDs. Comma-separated, up to 200."
+        },
+        "page_token": {
+          "in": "query",
+          "type": "string",
+          "description": "pagination.next_url's page.token from the previous answer.",
+          "wire_name": "page.token"
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page, max 1000.",
+          "wire_name": "page.size"
+        }
+      },
+      "job": "ads.adgroups.list",
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/list-ad-groups",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/list-ad-groups"
+      }
+    },
+    {
+      "id": "reddit-ads.ad_groups.get",
+      "name": "Get an ad group",
+      "summary": "One ad group by id, with its targeting and bid.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ad_groups/{ad_group_id}",
+      "params": {
+        "ad_group_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ad group ID."
+        }
+      },
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/get-ad-group",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/get-ad-group"
+      }
+    },
+    {
+      "id": "reddit-ads.ads.list",
+      "name": "List an ad account's ads",
+      "summary": "Ads of one ad account, filtered by id, ad group, campaign or status.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ad_accounts/{ad_account_id}/ads",
+      "params": {
+        "ad_account_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ad account ID.",
+          "example": "t2_123456"
+        },
+        "id": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by ad IDs. Comma-separated, up to 200."
+        },
+        "ad_group_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by ad group IDs. Pass multiple values as a comma-separated list (for example, ?ad_group_id=2179967543,2172797281). A maximum of 200 IDs may be supplied per request. Comma-separated, up to 200."
+        },
+        "campaign_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by campaign IDs. Pass multiple values as a comma-separated list (for example, ?campaign_id=2179967543,2172797281). A maximum of 200 IDs may be supplied per request. Comma-separated, up to 200."
+        },
+        "configured_status": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by the ad status set by the ad account. Pass up to 4 values as a comma-separated list (for example, ?configured_status=ACTIVE,PAUSED). Comma-separated, up to 4. Values: ACTIVE, ARCHIVED, DELETED, PAUSED."
+        },
+        "effective_status": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by the calculated ad status. Pass up to 14 values as a comma-separated list (for example, ?effective_status=ACTIVE,PAUSED). Comma-separated, up to 14. Values: ACTIVE, AD_GROUP_PAUSED, ARCHIVED, CAMPAIGN_PAUSED, COMPLETED, DELETED, MISSING_PERMISSIONS, PAUSED, PENDING_APPROVAL, PENDING_BILLING_INFO, PENDING_ID_VERIFICATION, PROCESSING, REJECTED."
+        },
+        "page_token": {
+          "in": "query",
+          "type": "string",
+          "description": "pagination.next_url's page.token from the previous answer.",
+          "wire_name": "page.token"
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page, max 1000.",
+          "wire_name": "page.size"
+        }
+      },
+      "job": "ads.ads.list",
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/list-ads",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/list-ads"
+      }
+    },
+    {
+      "id": "reddit-ads.ads.get",
+      "name": "Get an ad",
+      "summary": "One ad by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ads/{ad_id}",
+      "params": {
+        "ad_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ad ID."
+        }
+      },
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/get-ad",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/get-ad"
+      }
+    },
+    {
+      "id": "reddit-ads.reports.get",
+      "name": "Get a performance report",
+      "summary": "Metrics (spend, impressions, clicks, conversions...) for an ad account over a time range, split by up to 3 breakdowns (4 with COUNTRY and REGION).",
+      "kind": "read",
+      "method": "POST",
+      "path": "/ad_accounts/{ad_account_id}/reports",
+      "params": {
+        "ad_account_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ID of the ad account to get the ads report under.",
+          "example": "t2_123456"
+        },
+        "page_token": {
+          "in": "query",
+          "type": "string",
+          "description": "pagination.next_url's page.token from the previous answer.",
+          "wire_name": "page.token"
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page, max 1000.",
+          "wire_name": "page.size"
+        },
+        "data": {
+          "in": "body",
+          "type": "object",
+          "description": "{starts_at, ends_at, fields, breakdowns, filter, time_zone_id, custom_column_ids, conversion_metrics, conversion_custom_events}: starts_at and ends_at are whole hours (YYYY-MM-DDTHH:00:00Z); fields are metric names such as SPEND, IMPRESSIONS, CLICKS; breakdowns such as DATE, CAMPAIGN_ID, AD_ID, COUNTRY.",
+          "required": true,
+          "example": {
+            "starts_at": "2026-11-01T00:00:00Z",
+            "ends_at": "2026-12-01T00:00:00Z",
+            "fields": [
+              "SPEND",
+              "IMPRESSIONS",
+              "CLICKS"
+            ],
+            "breakdowns": [
+              "DATE",
+              "CAMPAIGN_ID"
+            ]
+          }
+        }
+      },
+      "notes": [
+        "A read over POST: the report spec goes inside a top-level data object; nothing is saved.",
+        "SPEND, CPC, CPV, ECPM and *ECPA metrics are in micro-currency (divide by 1,000,000); CONVERSION*TOTAL_VALUE is divided by 100.",
+        "Metrics are UTC unless time_zone_id is set, settle within about 6 hours, and go back 24 months. From 2026-12-08 an HOUR breakdown is limited to 7-day ranges.",
+        "Rate limited to 60 calls a minute."
+      ],
+      "job": "ads.report.query",
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/get-a-report",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/get-a-report"
+      }
+    },
+    {
+      "id": "reddit-ads.apps.list",
+      "name": "List an ad account's apps",
+      "summary": "App Store and Google Play ids used in the ad account's app install campaigns.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ad_accounts/{ad_account_id}/apps",
+      "params": {
+        "ad_account_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ad account ID.",
+          "example": "t2_123456"
+        },
+        "page_token": {
+          "in": "query",
+          "type": "string",
+          "description": "pagination.next_url's page.token from the previous answer.",
+          "wire_name": "page.token"
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page, max 1000.",
+          "wire_name": "page.size"
+        }
+      },
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/list-apps-by-ad-account",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/list-apps-by-ad-account"
+      }
+    },
+    {
+      "id": "reddit-ads.apps.last_fired_at",
+      "name": "Get when an app's install events last fired",
+      "summary": "The last time app install events fired for one app id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/apps/{app_id}/last_fired_at_report",
+      "params": {
+        "app_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The app ID."
+        }
+      },
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/get-app-last-fired-at",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/get-app-last-fired-at"
+      }
+    },
+    {
+      "id": "reddit-ads.apps.skan_availability",
+      "name": "Get an app's SKAdNetwork availability",
+      "summary": "SKAdNetwork id quota left for an iOS app, and for one campaign or ad group when given.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/apps/{app_id}/skan_availability",
+      "params": {
+        "app_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The app's iOS App Store ID. Providing only this value will only return the SKAN campaign_quota."
+        },
+        "ad_group_id": {
+          "in": "query",
+          "type": "string",
+          "description": "The ad group ID. Required to retrieve ad_quota."
+        },
+        "campaign_id": {
+          "in": "query",
+          "type": "string",
+          "description": "The campaign ID. Required to retrieve ad_group_quota."
+        }
+      },
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/get-sk-ad-network-availability",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/get-sk-ad-network-availability"
+      }
+    },
+    {
+      "id": "reddit-ads.custom_audiences.list",
+      "name": "List custom audiences",
+      "summary": "Custom audiences of one ad account, optionally by name.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ad_accounts/{ad_account_id}/custom_audiences",
+      "params": {
+        "ad_account_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ad account ID.",
+          "example": "t2_123456"
+        },
+        "name": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by custom audience name."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page, max 2000.",
+          "wire_name": "page.size"
+        },
+        "page_token": {
+          "in": "query",
+          "type": "string",
+          "description": "pagination.next_url's page.token from the previous answer.",
+          "wire_name": "page.token"
+        }
+      },
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/list-user-custom-audiences",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/list-user-custom-audiences"
+      }
+    },
+    {
+      "id": "reddit-ads.custom_audiences.get",
+      "name": "Get a custom audience",
+      "summary": "One custom audience by id, with its status and size.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/custom_audiences/{audience_id}",
+      "params": {
+        "audience_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The custom audience ID."
+        }
+      },
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/get-custom-audience",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/get-custom-audience"
+      }
+    },
+    {
+      "id": "reddit-ads.saved_audiences.list",
+      "name": "List saved audiences",
+      "summary": "Saved targeting audiences of one ad account.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ad_accounts/{ad_account_id}/saved_audiences",
+      "params": {
+        "ad_account_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ad account ID.",
+          "example": "t2_123456"
+        },
+        "page_token": {
+          "in": "query",
+          "type": "string",
+          "description": "pagination.next_url's page.token from the previous answer.",
+          "wire_name": "page.token"
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page, max 1000.",
+          "wire_name": "page.size"
+        }
+      },
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/list-saved-audiences",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/list-saved-audiences"
+      }
+    },
+    {
+      "id": "reddit-ads.saved_audiences.get",
+      "name": "Get a saved audience",
+      "summary": "One saved audience by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/saved_audiences/{saved_audience_id}",
+      "params": {
+        "saved_audience_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The saved audience ID."
+        }
+      },
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/get-saved-audience",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/get-saved-audience"
+      }
+    },
+    {
+      "id": "reddit-ads.funding_instruments.list",
+      "name": "List an ad account's funding instruments",
+      "summary": "Funding instruments (credit lines, cards) used by an ad account, by id, type, time window or status.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ad_accounts/{ad_account_id}/funding_instruments",
+      "params": {
+        "ad_account_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ad account ID.",
+          "example": "t2_123456"
+        },
+        "funding_instrument_ids": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by funding instrument IDs. Comma-separated."
+        },
+        "types": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by funding instrument types. Comma-separated."
+        },
+        "start_time": {
+          "in": "query",
+          "type": "string",
+          "description": "Start of the time window for filtering funding instruments (ISO 8601)."
+        },
+        "end_time": {
+          "in": "query",
+          "type": "string",
+          "description": "End of the time window for filtering funding instruments (ISO 8601)."
+        },
+        "search": {
+          "in": "query",
+          "type": "string",
+          "description": "Search text."
+        },
+        "mode": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "ACTIVE",
+            "INACTIVE",
+            "UPCOMING",
+            "SELECTABLE",
+            "ALL"
+          ],
+          "description": "Filter by status."
+        },
+        "is_selectable": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Deprecated. Use mode=SELECTABLE or mode=ALL instead."
+        },
+        "page_token": {
+          "in": "query",
+          "type": "string",
+          "description": "pagination.next_url's page.token from the previous answer.",
+          "wire_name": "page.token"
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page, max 1000.",
+          "wire_name": "page.size"
+        }
+      },
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/list-funding-instruments",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/list-funding-instruments"
+      }
+    },
+    {
+      "id": "reddit-ads.funding_instruments.query",
+      "name": "Find a business's funding instruments",
+      "summary": "Funding instruments of a business, by id, partner business or mode.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/businesses/{business_id}/funding_instruments/query",
+      "params": {
+        "business_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The business ID."
+        },
+        "search": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter funding instruments by a value that matches any field in the response, including name, id, or type."
+        },
+        "page_token": {
+          "in": "query",
+          "type": "string",
+          "description": "pagination.next_url's page.token from the previous answer.",
+          "wire_name": "page.token"
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page, max 1000.",
+          "wire_name": "page.size"
+        },
+        "data": {
+          "in": "body",
+          "type": "object",
+          "description": "{funding_instrument_ids, partner_business_id, mode}; mode is ACTIVE (default) or ALL. Send {} for all active ones.",
+          "required": true,
+          "example": {}
+        }
+      },
+      "notes": [
+        "A read over POST: the body's fields go inside a top-level data object; nothing is saved."
+      ],
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/query-funding-instruments-by-business",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/query-funding-instruments-by-business"
+      }
+    },
+    {
+      "id": "reddit-ads.funding_instruments.allocations",
+      "name": "List a funding instrument's allocations",
+      "summary": "The child allocations of one funding instrument.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/funding_instruments/{funding_instrument_id}/allocations",
+      "params": {
+        "funding_instrument_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The funding instrument ID."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page, max 1000.",
+          "wire_name": "page.size"
+        },
+        "page_token": {
+          "in": "query",
+          "type": "string",
+          "description": "pagination.next_url's page.token from the previous answer.",
+          "wire_name": "page.token"
+        }
+      },
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/get-child-funding-instruments",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/get-child-funding-instruments"
+      }
+    },
+    {
+      "id": "reddit-ads.pixels.list",
+      "name": "List an ad account's Pixels",
+      "summary": "Conversion Pixels associated with an ad account.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ad_accounts/{ad_account_id}/pixels",
+      "params": {
+        "ad_account_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ad account ID.",
+          "example": "t2_123456"
+        },
+        "page_token": {
+          "in": "query",
+          "type": "string",
+          "description": "pagination.next_url's page.token from the previous answer.",
+          "wire_name": "page.token"
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page, max 1000.",
+          "wire_name": "page.size"
+        }
+      },
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/list-pixels-by-ad-account",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/list-pixels-by-ad-account"
+      }
+    },
+    {
+      "id": "reddit-ads.pixels.list_by_business",
+      "name": "List a business's Pixels",
+      "summary": "Conversion Pixels associated with a business.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/businesses/{business_id}/pixels",
+      "params": {
+        "business_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The business ID."
+        },
+        "page_token": {
+          "in": "query",
+          "type": "string",
+          "description": "pagination.next_url's page.token from the previous answer.",
+          "wire_name": "page.token"
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page, max 1000.",
+          "wire_name": "page.size"
+        }
+      },
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/list-pixels-by-business",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/list-pixels-by-business"
+      }
+    },
+    {
+      "id": "reddit-ads.pixels.last_fired_at",
+      "name": "Get when a Pixel last fired",
+      "summary": "The last time one Pixel fired a conversion event.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pixels/{pixel_id}/last_fired_at",
+      "params": {
+        "pixel_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The Pixel ID."
+        }
+      },
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/get-last-fired-at",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/get-last-fired-at"
+      }
+    },
+    {
+      "id": "reddit-ads.profiles.list",
+      "name": "List an ad account's profiles",
+      "summary": "Reddit profiles associated with an ad account.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ad_accounts/{ad_account_id}/profiles",
+      "params": {
+        "ad_account_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ad account ID.",
+          "example": "t2_123456"
+        },
+        "page_token": {
+          "in": "query",
+          "type": "string",
+          "description": "pagination.next_url's page.token from the previous answer.",
+          "wire_name": "page.token"
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page, max 100.",
+          "wire_name": "page.size"
+        }
+      },
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/list-profiles-by-ad-account",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/list-profiles-by-ad-account"
+      }
+    },
+    {
+      "id": "reddit-ads.profiles.list_by_business",
+      "name": "List a business's profiles",
+      "summary": "Reddit profiles associated with a business.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/businesses/{business_id}/profiles",
+      "params": {
+        "business_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The business ID."
+        },
+        "page_token": {
+          "in": "query",
+          "type": "string",
+          "description": "pagination.next_url's page.token from the previous answer.",
+          "wire_name": "page.token"
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page, max 1000.",
+          "wire_name": "page.size"
+        }
+      },
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/list-profiles-by-business",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/list-profiles-by-business"
+      }
+    },
+    {
+      "id": "reddit-ads.profiles.get",
+      "name": "Get a profile",
+      "summary": "One profile by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/profiles/{profile_id}",
+      "params": {
+        "profile_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The profile ID."
+        }
+      },
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/get-profile",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/get-profile"
+      }
+    },
+    {
+      "id": "reddit-ads.posts.creative_assets",
+      "name": "List a post's creative assets",
+      "summary": "Creative assets used in one post, with ids for asset-level reporting.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/posts/{post_id}/creative_assets",
+      "params": {
+        "post_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The post ID."
+        },
+        "page_token": {
+          "in": "query",
+          "type": "string",
+          "description": "pagination.next_url's page.token from the previous answer.",
+          "wire_name": "page.token"
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page, max 1000.",
+          "wire_name": "page.size"
+        }
+      },
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/list-post-creative-assets",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/list-post-creative-assets"
+      }
+    },
+    {
+      "id": "reddit-ads.structured_posts.list",
+      "name": "List a profile's structured posts",
+      "summary": "Structured posts of a profile, by id, type or source.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/profiles/{profile_id}/structured_posts",
+      "params": {
+        "profile_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The profile ID."
+        },
+        "id": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by post IDs. Comma-separated, up to 10."
+        },
+        "type": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "CAROUSEL",
+            "IMAGE",
+            "TEXT",
+            "VIDEO"
+          ],
+          "description": "Filter by post type."
+        },
+        "page_token": {
+          "in": "query",
+          "type": "string",
+          "description": "pagination.next_url's page.token from the previous answer.",
+          "wire_name": "page.token"
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page, max 100.",
+          "wire_name": "page.size"
+        },
+        "source": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "ORGANIC",
+            "PROMOTED"
+          ],
+          "description": "Filter by post source."
+        }
+      },
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/list-structured-posts",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/list-structured-posts"
+      }
+    },
+    {
+      "id": "reddit-ads.structured_posts.get",
+      "name": "Get a structured post",
+      "summary": "One structured post by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/structured_posts/{post_id}",
+      "params": {
+        "post_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The post ID."
+        }
+      },
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/get-structured-post",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/get-structured-post"
+      }
+    },
+    {
+      "id": "reddit-ads.structured_posts.creation_job",
+      "name": "Get a structured post creation job",
+      "summary": "The status of one structured post creation job.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/structured_posts/jobs/{post_creation_job_id}",
+      "params": {
+        "post_creation_job_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The structured post creation job ID."
+        }
+      },
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/get-structured-post-creation-job",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/get-structured-post-creation-job"
+      }
+    },
+    {
+      "id": "reddit-ads.creative_assets.list",
+      "name": "List a profile's creative assets",
+      "summary": "Images and videos in a profile's asset library, by type, MIME type, aspect ratio or name.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/profiles/{profile_id}/creative_assets",
+      "params": {
+        "profile_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The profile ID."
+        },
+        "page_token": {
+          "in": "query",
+          "type": "string",
+          "description": "pagination.next_url's page.token from the previous answer.",
+          "wire_name": "page.token"
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page, max 1000.",
+          "wire_name": "page.size"
+        },
+        "mime_type": {
+          "in": "query",
+          "type": "array",
+          "description": "Filter by mime types. Values: image/jpeg, image/png, image/gif, image/webp, video/mp4, video/quicktime."
+        },
+        "creative_asset_ids": {
+          "in": "query",
+          "type": "array",
+          "description": "Filter by a list of asset IDs."
+        },
+        "aspect_ratios": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by aspect ratios. Comma-separated. Values: 1:1, 3:4, 4:3, 4:5, 9:16, 16:9, 1.91:1, CUSTOM."
+        },
+        "types": {
+          "in": "query",
+          "type": "array",
+          "description": "Filter by asset types. Values: IMAGE, VIDEO."
+        },
+        "name": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by asset name."
+        }
+      },
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/list-creative-assets",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/list-creative-assets"
+      }
+    },
+    {
+      "id": "reddit-ads.creative_assets.get",
+      "name": "Get a creative asset",
+      "summary": "One creative asset's metadata.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/creative_assets/{creative_asset_id}",
+      "params": {
+        "creative_asset_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The creative asset ID."
+        }
+      },
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/get-creative-asset",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/get-creative-asset"
+      }
+    },
+    {
+      "id": "reddit-ads.creative_assets.uploads",
+      "name": "Poll creative asset uploads",
+      "summary": "Processing status of one or more creative asset uploads.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/profiles/{profile_id}/creative_assets/uploads",
+      "params": {
+        "profile_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The profile ID."
+        },
+        "id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Upload IDs to poll for processing status. Comma-separated, up to 100."
+        }
+      },
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/list-creative-asset-uploads",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/list-creative-asset-uploads"
+      }
+    },
+    {
+      "id": "reddit-ads.creative_assets.upload",
+      "name": "Get a creative asset upload",
+      "summary": "Processing status of one upload, and the asset once done.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/creative_assets/uploads/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The creative asset upload ID."
+        }
+      },
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/get-creative-asset-upload",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/get-creative-asset-upload"
+      }
+    },
+    {
+      "id": "reddit-ads.product_catalogs.list",
+      "name": "List a business's product catalogs",
+      "summary": "Every product catalog of a business.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/businesses/{business_id}/product_catalogs",
+      "params": {
+        "business_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The business ID."
+        }
+      },
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/list-product-catalogs",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/list-product-catalogs"
+      }
+    },
+    {
+      "id": "reddit-ads.product_catalogs.get",
+      "name": "Get a product catalog",
+      "summary": "One product catalog by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/product_catalogs/{catalog_id}",
+      "params": {
+        "catalog_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The product catalog ID."
+        }
+      },
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/get-product-catalog",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/get-product-catalog"
+      }
+    },
+    {
+      "id": "reddit-ads.product_catalogs.products",
+      "name": "List a catalog's products",
+      "summary": "Products in a catalog, by id, approval decision or search term.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/product_catalogs/{catalog_id}/products",
+      "params": {
+        "catalog_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The product catalog ID."
+        },
+        "ids": {
+          "in": "query",
+          "type": "array",
+          "description": "Filter by product IDs."
+        },
+        "approval_decision": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "PENDING",
+            "APPROVED",
+            "REJECTED"
+          ],
+          "description": "Filter by an approval decision."
+        },
+        "search": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by a term."
+        },
+        "page_token": {
+          "in": "query",
+          "type": "string",
+          "description": "pagination.next_url's page.token from the previous answer.",
+          "wire_name": "page.token"
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page, max 1000.",
+          "wire_name": "page.size"
+        }
+      },
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/list-products-in-product-catalog",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/list-products-in-product-catalog"
+      }
+    },
+    {
+      "id": "reddit-ads.product_catalogs.imports",
+      "name": "List a catalog's imports",
+      "summary": "Feed imports of a catalog, by feed or status.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/product_catalogs/{catalog_id}/catalog_imports",
+      "params": {
+        "catalog_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The product catalog ID."
+        },
+        "feed_ids": {
+          "in": "query",
+          "type": "array",
+          "description": "Filter by product feed IDs."
+        },
+        "statuses": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by catalog import statuses. Comma-separated. Values: PENDING, PROCESSING, COMPLETED, FAILED, SKIPPED."
+        },
+        "page_token": {
+          "in": "query",
+          "type": "string",
+          "description": "pagination.next_url's page.token from the previous answer.",
+          "wire_name": "page.token"
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page, max 1000.",
+          "wire_name": "page.size"
+        }
+      },
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/list-catalog-imports",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/list-catalog-imports"
+      }
+    },
+    {
+      "id": "reddit-ads.catalog_imports.issues",
+      "name": "List a catalog import's issues",
+      "summary": "Problems found in one catalog import, optionally by issue code.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/catalog_imports/{import_id}/issues",
+      "params": {
+        "import_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The catalog import ID."
+        },
+        "code": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by a catalog import issue code."
+        },
+        "page_token": {
+          "in": "query",
+          "type": "string",
+          "description": "pagination.next_url's page.token from the previous answer.",
+          "wire_name": "page.token"
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page, max 1000.",
+          "wire_name": "page.size"
+        }
+      },
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/list-catalog-import-issues",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/list-catalog-import-issues"
+      }
+    },
+    {
+      "id": "reddit-ads.catalog_imports.report",
+      "name": "Get a catalog import report",
+      "summary": "One import's metadata and a URL to download per-product processing details.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/catalog_imports/{import_id}/report",
+      "params": {
+        "import_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The catalog import ID."
+        }
+      },
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/get-catalog-import-report",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/get-catalog-import-report"
+      }
+    },
+    {
+      "id": "reddit-ads.product_feeds.list",
+      "name": "List a catalog's product feeds",
+      "summary": "Feeds of one catalog.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/product_catalogs/{catalog_id}/product_feeds",
+      "params": {
+        "catalog_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The product catalog ID."
+        }
+      },
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/list-product-feeds",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/list-product-feeds"
+      }
+    },
+    {
+      "id": "reddit-ads.product_feeds.get",
+      "name": "Get a product feed",
+      "summary": "One product feed's metadata.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/product_feeds/{feed_id}",
+      "params": {
+        "feed_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The product feed ID."
+        }
+      },
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/get-product-feed",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/get-product-feed"
+      }
+    },
+    {
+      "id": "reddit-ads.product_sets.list",
+      "name": "List a catalog's product sets",
+      "summary": "Product sets of one catalog.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/product_catalogs/{catalog_id}/product_sets",
+      "params": {
+        "catalog_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The product catalog ID."
+        },
+        "page_token": {
+          "in": "query",
+          "type": "string",
+          "description": "pagination.next_url's page.token from the previous answer.",
+          "wire_name": "page.token"
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page, max 1000.",
+          "wire_name": "page.size"
+        }
+      },
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/list-product-sets",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/list-product-sets"
+      }
+    },
+    {
+      "id": "reddit-ads.product_sets.get",
+      "name": "Get a product set",
+      "summary": "One product set's metadata.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/product_sets/{product_set_id}",
+      "params": {
+        "product_set_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The product set ID."
+        }
+      },
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/get-product-set",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/get-product-set"
+      }
+    },
+    {
+      "id": "reddit-ads.product_sets.products",
+      "name": "List a product set's products",
+      "summary": "Products in a product set, by id, approval decision, search term or issue code.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/product_sets/{product_set_id}/products",
+      "params": {
+        "product_set_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The product set ID."
+        },
+        "ids": {
+          "in": "query",
+          "type": "array",
+          "description": "Filter by product IDs."
+        },
+        "approval_decision": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "PENDING",
+            "APPROVED",
+            "REJECTED"
+          ],
+          "description": "Filter by an approval decision."
+        },
+        "search": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by a term."
+        },
+        "issue_code": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by an issue code."
+        },
+        "page_token": {
+          "in": "query",
+          "type": "string",
+          "description": "pagination.next_url's page.token from the previous answer.",
+          "wire_name": "page.token"
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page, max 1000.",
+          "wire_name": "page.size"
+        }
+      },
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/list-products-in-product-set",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/list-products-in-product-set"
+      }
+    },
+    {
+      "id": "reddit-ads.industries.list",
+      "name": "List industries",
+      "summary": "Industries Reddit supports for ad accounts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/industries",
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/list-industries",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/list-industries"
+      }
+    },
+    {
+      "id": "reddit-ads.time_zones.list",
+      "name": "List time zones",
+      "summary": "Supported time zones.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/time_zones",
+      "params": {
+        "page_token": {
+          "in": "query",
+          "type": "string",
+          "description": "pagination.next_url's page.token from the previous answer.",
+          "wire_name": "page.token"
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page, max 1000.",
+          "wire_name": "page.size"
+        }
+      },
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/list-time-zones",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/list-time-zones"
+      }
+    },
+    {
+      "id": "reddit-ads.third_party_trackers.list",
+      "name": "List third-party tracker domains",
+      "summary": "Domains recognized for click and impression tracking URLs.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/third_party_trackers",
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/get-third-party-trackers",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/get-third-party-trackers"
+      }
+    },
+    {
+      "id": "reddit-ads.targeting.carriers",
+      "name": "List targetable carriers",
+      "summary": "Mobile carriers ads can target.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/targeting/carriers",
+      "params": {
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page, max 1000.",
+          "wire_name": "page.size"
+        },
+        "page_token": {
+          "in": "query",
+          "type": "string",
+          "description": "pagination.next_url's page.token from the previous answer.",
+          "wire_name": "page.token"
+        }
+      },
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/list-carriers",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/list-carriers"
+      }
+    },
+    {
+      "id": "reddit-ads.targeting.communities",
+      "name": "List targetable communities",
+      "summary": "Subreddits ads can target, by exact name.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/targeting/communities",
+      "params": {
+        "names": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by exact names. Separate each community with a comma."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page, max 1000.",
+          "wire_name": "page.size"
+        },
+        "page_token": {
+          "in": "query",
+          "type": "string",
+          "description": "pagination.next_url's page.token from the previous answer.",
+          "wire_name": "page.token"
+        }
+      },
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/list-communities",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/list-communities"
+      }
+    },
+    {
+      "id": "reddit-ads.targeting.communities_search",
+      "name": "Search targetable communities",
+      "summary": "Subreddits ads can target, by name or topic.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/targeting/communities/search",
+      "params": {
+        "query": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by name and topic. If left empty or excluded, it will return all subreddits."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page, max 1000.",
+          "wire_name": "page.size"
+        },
+        "page_token": {
+          "in": "query",
+          "type": "string",
+          "description": "pagination.next_url's page.token from the previous answer.",
+          "wire_name": "page.token"
+        }
+      },
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/search-communities",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/search-communities"
+      }
+    },
+    {
+      "id": "reddit-ads.targeting.communities_suggestions",
+      "name": "Suggest communities",
+      "summary": "Subreddits suggested from topic terms or a website.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/targeting/communities/suggestions",
+      "params": {
+        "names": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter communities by topics. Terms should be separated by a comma."
+        },
+        "website_url": {
+          "in": "query",
+          "type": "string",
+          "description": "The website suggestions should relate to."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page, max 1000.",
+          "wire_name": "page.size"
+        },
+        "page_token": {
+          "in": "query",
+          "type": "string",
+          "description": "pagination.next_url's page.token from the previous answer.",
+          "wire_name": "page.token"
+        }
+      },
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/list-communities-suggestions",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/list-communities-suggestions"
+      }
+    },
+    {
+      "id": "reddit-ads.targeting.devices",
+      "name": "List targetable devices",
+      "summary": "Devices ads can target.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/targeting/devices",
+      "params": {
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page, max 1000.",
+          "wire_name": "page.size"
+        },
+        "page_token": {
+          "in": "query",
+          "type": "string",
+          "description": "pagination.next_url's page.token from the previous answer.",
+          "wire_name": "page.token"
+        }
+      },
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/list-devices",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/list-devices"
+      }
+    },
+    {
+      "id": "reddit-ads.targeting.geolocations",
+      "name": "List targetable geolocations",
+      "summary": "Countries, regions, cities and postal codes ads can target, by country, city name or postal code.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/targeting/geolocations",
+      "params": {
+        "postal_code": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by postal code geolocations (substring match)."
+        },
+        "cities_search": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by city name (substring match)."
+        },
+        "country": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by country (ISO 3166-1 alpha-2)."
+        }
+      },
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/list-geolocations",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/list-geolocations"
+      }
+    },
+    {
+      "id": "reddit-ads.targeting.interests",
+      "name": "List targetable interests",
+      "summary": "Interest categories ads can target.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/targeting/interests",
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/list-interests",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/list-interests"
+      }
+    },
+    {
+      "id": "reddit-ads.targeting.languages",
+      "name": "List targetable languages",
+      "summary": "Languages ads can target.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/targeting/languages",
+      "params": {
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page, max 1000.",
+          "wire_name": "page.size"
+        },
+        "page_token": {
+          "in": "query",
+          "type": "string",
+          "description": "pagination.next_url's page.token from the previous answer.",
+          "wire_name": "page.token"
+        }
+      },
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/list-languages",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/list-languages"
+      }
+    },
+    {
+      "id": "reddit-ads.targeting.third_party_audiences",
+      "name": "List third-party audiences",
+      "summary": "Supported third-party audiences.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/targeting/third_party_audiences",
+      "params": {
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page, max 1000.",
+          "wire_name": "page.size"
+        },
+        "page_token": {
+          "in": "query",
+          "type": "string",
+          "description": "pagination.next_url's page.token from the previous answer.",
+          "wire_name": "page.token"
+        }
+      },
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/list-third-party-audiences",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/list-third-party-audiences"
+      }
+    },
+    {
+      "id": "reddit-ads.targeting.keyword_suggestions",
+      "name": "Suggest keywords",
+      "summary": "Targeting keywords suggested from seed terms, each with its monthly views.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/targeting/keyword_suggestions",
+      "params": {
+        "data": {
+          "in": "body",
+          "type": "object",
+          "description": "{seed_keywords}: an array of terms to base suggestions on.",
+          "required": true,
+          "example": {
+            "seed_keywords": [
+              "running shoes"
+            ]
+          }
+        }
+      },
+      "notes": [
+        "A read over POST: the body's fields go inside a top-level data object; nothing is saved."
+      ],
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/list-keyword-suggestions",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/list-keyword-suggestions"
+      }
+    },
+    {
+      "id": "reddit-ads.targeting.keyword_validations",
+      "name": "Check keywords are targetable",
+      "summary": "Whether each keyword can be targeted.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/targeting/keyword_validations",
+      "params": {
+        "data": {
+          "in": "body",
+          "type": "object",
+          "description": "{keywords}: an array of keywords to check.",
+          "required": true,
+          "example": {
+            "keywords": [
+              "running shoes"
+            ]
+          }
+        }
+      },
+      "notes": [
+        "A read over POST: the body's fields go inside a top-level data object; nothing is saved."
+      ],
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/do-keyword-validations",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/do-keyword-validations"
+      }
+    },
+    {
+      "id": "reddit-ads.targeting.geolocation_validations",
+      "name": "Check geolocations are targetable",
+      "summary": "Whether geolocation ids or city names can be targeted; invalid ones return an error.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/targeting/geolocations_validations",
+      "params": {
+        "data": {
+          "in": "body",
+          "type": "object",
+          "description": "Either {geolocation_ids} (up to 20,000 ids such as US, US-CA, GB:2641599) or {cities} (up to 2,000, such as 'Toronto, Ontario, CA').",
+          "required": true,
+          "example": {
+            "geolocation_ids": [
+              "US",
+              "US-CA"
+            ]
+          }
+        }
+      },
+      "notes": [
+        "A read over POST: the body's fields go inside a top-level data object; nothing is saved."
+      ],
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/do-geolocation-validations",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/do-geolocation-validations"
+      }
+    },
+    {
+      "id": "reddit-ads.forecasting.reach",
+      "name": "Get a reach curve",
+      "summary": "A 10-point reach curve at different impression levels for a country, age range and gender.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/channel_planning/reach",
+      "params": {
+        "page_token": {
+          "in": "query",
+          "type": "string",
+          "description": "pagination.next_url's page.token from the previous answer.",
+          "wire_name": "page.token"
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page, max 10.",
+          "wire_name": "page.size"
+        },
+        "duration_days": {
+          "in": "query",
+          "type": "integer",
+          "enum": [
+            7,
+            28
+          ],
+          "required": true,
+          "description": "The number of days in the reach prediction window."
+        },
+        "geolocation": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "US",
+            "CA",
+            "GB"
+          ],
+          "required": true,
+          "description": "The targeted country."
+        },
+        "min_age": {
+          "in": "query",
+          "type": "integer",
+          "description": "The minimum targeted age. Must be less than max_age. Defaults to 18."
+        },
+        "max_age": {
+          "in": "query",
+          "type": "integer",
+          "description": "The maximum targeted age. Must be greater than min_age. Defaults to 99, representing ages 99 and older."
+        },
+        "gender": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "MALE",
+            "FEMALE",
+            "ALL"
+          ],
+          "description": "The targeted gender. Defaults to ALL."
+        }
+      },
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/get-channel-planning-reach",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/get-channel-planning-reach"
+      }
+    },
+    {
+      "id": "reddit-ads.forecasting.bid_suggestions",
+      "name": "Suggest bids",
+      "summary": "A competitive bid range from recent auctions, for given targeting, budget, objective and bid strategy.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/forecasting/bid_suggestions",
+      "params": {
+        "data": {
+          "in": "body",
+          "type": "object",
+          "description": "{bid_type, targeting, goal_type, goal_value (micro-currency), duration {start_time, end_time}, currency, ad_account_id, campaign_objective, bid_strategy, optimization_goal, ...}; duration is required.",
+          "required": true
+        }
+      },
+      "notes": [
+        "A read over POST: the body's fields go inside a top-level data object; nothing is saved."
+      ],
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/generate-bid-suggestion",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/generate-bid-suggestion"
+      }
+    },
+    {
+      "id": "reddit-ads.forecasting.audience_delivery",
+      "name": "Estimate audience and delivery",
+      "summary": "Target audience size and weekly delivery outcomes for a campaign and ad group configuration.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/ad_accounts/{ad_account_id}/forecasting/audience_and_delivery_estimates",
+      "params": {
+        "ad_account_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ad account ID.",
+          "example": "t2_123456"
+        },
+        "data": {
+          "in": "body",
+          "type": "object",
+          "description": "{goal_value (micro-currency), objective, ad_group_configs: [one ad group config with targeting, start_time, end_time, bid...]}.",
+          "required": true
+        }
+      },
+      "notes": [
+        "A read over POST: the configuration goes inside a top-level data object; nothing is saved.",
+        "Rate limited to 10 calls a minute. Audience size always uses a fixed 30-day period."
+      ],
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/estimate-audience-and-delivery",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/estimate-audience-and-delivery"
+      }
+    },
+    {
+      "id": "reddit-ads.forecasting.plan",
+      "name": "Forecast a campaign plan",
+      "summary": "Audience and delivery forecasts for a campaign plan configuration.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/ad_accounts/{ad_account_id}/campaign_planning/forecasts",
+      "params": {
+        "ad_account_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ad account ID.",
+          "example": "t2_123456"
+        },
+        "data": {
+          "in": "body",
+          "type": "object",
+          "description": "{goal_value, campaign_objective, plus ad group fields: targeting, start_time, end_time, bid...}; goal_value and campaign_objective are required.",
+          "required": true
+        }
+      },
+      "notes": [
+        "A read over POST: the body's fields go inside a top-level data object; nothing is saved."
+      ],
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/plan-forecasts",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/plan-forecasts"
+      }
+    },
+    {
+      "id": "reddit-ads.data_deletion_jobs.get",
+      "name": "Get a data deletion job's status",
+      "summary": "The status of one data deletion job; deletions run daily.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data_deletion_jobs/{job_id}",
+      "params": {
+        "job_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The unique ID for the data deletion job."
+        }
+      },
+      "notes": [
+        "Needs a token with the adsdatadeletion scope, not only adsread."
+      ],
+      "docs_url": "https://ads-api.reddit.com/docs/v3/api/get-data-deletion-job-status",
+      "verified": {
+        "docs": "https://ads-api.reddit.com/docs/v3/api/get-data-deletion-job-status"
+      }
+    }
+  ]
+}
