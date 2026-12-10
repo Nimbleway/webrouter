@@ -1,0 +1,1 @@
+The browser tools' navigation guard now judges a non-ASCII URL's host as the browser reads it after IDNA mapping, so a full-width- or ideographic-spelled alias of a private, metadata or debugging endpoint can no longer slip past it.
