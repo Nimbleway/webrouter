@@ -116,7 +116,10 @@ class SyncPlan(_Planner, SyncRouted):
         """
         with self._priced():
             parts = self._plan_request(prompt, budget, tool, self._screen(prompt))
-            outcome = self._router.call(parts[0]) if self._router is not None and self._asks(parts[0]) else None
+            outcome = None
+            if self._router is not None and self._asks(parts[0]):
+                check_query(self._bay, tool or "search", {"prompt": prompt})
+                outcome = self._router.call(parts[0])
             return self._planned(parts, outcome)
 
     def run(self, plan: Plan | str, *, budget: Budget | None = None, tool: ToolName | None = None) -> RunResponse:
@@ -143,7 +146,10 @@ class AsyncPlan(_Planner, AsyncPlanJobs):
         """As :meth:`SyncPlan.plan`, asking the router without blocking the event loop."""
         with self._priced():
             parts = self._plan_request(prompt, budget, tool, await asyncio.to_thread(self._screen, prompt))
-            outcome = await self._router.acall(parts[0]) if self._router is not None and self._asks(parts[0]) else None
+            outcome = None
+            if self._router is not None and self._asks(parts[0]):
+                await acheck_query(self._bay, tool or "search", {"prompt": prompt})
+                outcome = await self._router.acall(parts[0])
             return self._planned(parts, outcome)
 
     async def run(self, plan: Plan | str, *, budget: Budget | None = None, tool: ToolName | None = None) -> RunResponse:

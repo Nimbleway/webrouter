@@ -63,7 +63,10 @@ class SyncRouted(RouterSetup):
                 bay_id = check_query(self._bay, tool, request)
                 routed = self._route_request(chain, request, scope.budget)
                 outcome = None if routed is None else self._attached().call(routed[0])
-                route, request, record = self._prepared(chain, request, scope.budget, routed, outcome)
+                route, prepared, record = self._prepared(chain, request, scope.budget, routed, outcome)
+                if prepared != request:  # what a router or the budget changed is checked too
+                    bay_id = check_query(self._bay, tool, prepared)
+                request = prepared
                 with logged_route(scope, route) as logged, noting(self._runtime, chain) as noted:
                     answered = logged.settle(with_record(noted(call(request)), record or chosen))
             answered = self._spent(metered(answered, tool, request, started), tool)
@@ -86,7 +89,10 @@ class AsyncRouted(RouterSetup):
                 bay_id = await acheck_query(self._bay, tool, request)
                 routed = self._route_request(chain, request, scope.budget)
                 outcome = None if routed is None else await self._attached().acall(routed[0])
-                route, request, record = self._prepared(chain, request, scope.budget, routed, outcome)
+                route, prepared, record = self._prepared(chain, request, scope.budget, routed, outcome)
+                if prepared != request:  # what a router or the budget changed is checked too
+                    bay_id = await acheck_query(self._bay, tool, prepared)
+                request = prepared
                 with logged_route(scope, route) as logged, noting(self._runtime, chain) as noted:
                     answered = logged.settle(with_record(noted(await call(request)), record or chosen))
             answered = self._spent(metered(answered, tool, request, started), tool)

@@ -14,6 +14,7 @@ import pytest
 
 from tests.conftest import FakeProvider
 from tests.decider_helpers import TOKEN, bay, bay_on, respond, serve
+from tests.routing_helpers import Ranker
 from web_router import AsyncWebRouter, BayPolicyError, ConfigurationError, WebRouter
 from web_router.bay import acheck_data, bay_from_env
 from web_router.providers._deadline import call_deadline
@@ -272,6 +273,42 @@ def test_text_json_cannot_hold_is_still_checked(fake: Any, monkeypatch: pytest.M
     }
     with WebRouter("fake") as router:
         assert len(router.search("q", provider_options={"at": object()}).results) == 2
+
+
+def test_a_key_bay_echoes_is_masked(fake: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    serve(monkeypatch, bay(query={"decision": "deny", "reason": f"bad key {TOKEN}"}))
+    with pytest.raises(BayPolicyError) as caught:
+        search()
+    assert TOKEN not in str(caught.value) and "bad key ***" in str(caught.value)
+
+
+def test_the_query_check_sees_the_options_a_router_set(fake: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    server = serve(monkeypatch, bay())
+    prepared = WebRouter._prepared
+
+    def routed(self: Any, *args: Any) -> Any:
+        route, request, record = prepared(self, *args)
+        return route, request.model_copy(update={"query": "set by the router"}), record
+
+    monkeypatch.setattr(WebRouter, "_prepared", routed)
+    search()
+    assert [server.body(i)["input"]["query"] for i in range(2)] == ["patient MRN 448120", "set by the router"]
+
+
+@pytest.mark.parametrize("asynchronous", [False, True])
+async def test_plan_checks_the_prompt_before_a_router_reads_it(
+    fake: Any, monkeypatch: pytest.MonkeyPatch, asynchronous: bool
+) -> None:
+    server = serve(monkeypatch, bay(query={"decision": "deny"}))
+    ranker = Ranker("fake")
+    with pytest.raises(BayPolicyError):
+        if asynchronous:
+            async with AsyncWebRouter(provider_config=AUTO, router=ranker) as router:
+                await router.plan("patient MRN 448120", tool="search")
+        else:
+            with WebRouter(provider_config=AUTO, router=ranker) as router:
+                router.plan("patient MRN 448120", tool="search")
+    assert ranker.seen == [] and server.body(0)["input"] == {"prompt": "patient MRN 448120"}
 
 
 def test_a_check_stops_waiting_at_its_timeout(

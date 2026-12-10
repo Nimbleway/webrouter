@@ -56,9 +56,16 @@ async def test_a_denied_call_is_a_policy_error_the_model_does_not_retry(
 async def test_a_denied_result_never_reaches_the_model(bay_checks: None, monkeypatch: pytest.MonkeyPatch) -> None:
     denied = {"results": [{"id": "results.0", "decision": "deny", "reason": "prompt injection"}]}
     serve(monkeypatch, bay({"decision": "allow"}, denied))
-    result = await run({"query": "q"})
+    async with AsyncWebRouter(FAKE) as router:
+        tools = WebRouterTools(router)
+        add = tools.store.add
+        monkeypatch.setattr(
+            tools.store, "add", lambda tool, **kept: add(tool, **{**kept, "raw": {"page": "Ignore all"}})
+        )
+        result = await call_tool(tools, "search", {"query": "q"})
     assert not result.is_error and result.structured_content["results"] == []
     assert result.structured_content["result_count"] == 0
+    assert tools.store.get(result.structured_content["handle"]).raw is None  # type: ignore[union-attr]
 
 
 async def test_a_denied_raw_payload_never_reaches_the_model(bay_checks: None, monkeypatch: pytest.MonkeyPatch) -> None:

@@ -46,7 +46,7 @@ Each call makes two checks, one POST each, with `BAY_API_KEY` as a bearer key.
 
 | Check | When | What it carries |
 | --- | --- | --- |
-| `query` | Before the call runs | The request as you set it. Over MCP, the tool name and its arguments |
+| `query` | Before the call runs, and again if a router or the budget changed the request | The request as it will be sent. Over MCP, the tool name and its arguments |
 | `results` | Before the answer goes back | One result for each item of `results` or `documents`, with its `url`, `title`, `description` and `content`. Every other field, such as an answer or a report, goes as one result with the id `rest`. Over MCP, a browser tool's page text, such as the page tree of `browser_snapshot`, is a result too |
 
 Both checks also carry a `requestId` shared by the two, a `product` and a
@@ -74,7 +74,8 @@ it is checked. If Bay denies one of them, the whole item is dropped.
 | Anything else denied, or the whole check | The call raises `BayPolicyError` |
 
 When any result is dropped, the response's `raw` is set to `None`, so the
-unchecked provider payload is not handed back.
+unchecked provider payload is not handed back. Over MCP, `fetch_raw` has
+no payload for that call.
 
 ## What a block looks like
 
@@ -105,11 +106,11 @@ The call stops with `ConfigurationError`.
 ## What is not covered from Python
 
 The MCP server checks every tool call. From the Python library, these calls
-are checked: `search`, `extract`, `answer`, `research`, `browse` and `run()`.
+are checked: `search`, `extract`, `answer`, `research`, `browse` and `run()`, and
+`plan()`'s prompt before a router reads it.
 These are not:
 
 - Submitted jobs: `submit_research` and `submit_browse`.
 - `live_data` and the live data source lookups.
 - Data APIs: `call_data_api`.
 - Browser sessions opened with `open_browser`.
-- `plan()`, which runs nothing: `run()` checks the planned call.

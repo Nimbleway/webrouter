@@ -14,7 +14,7 @@ from collections.abc import Coroutine, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from contextvars import ContextVar
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, TypeVar
 from uuid import uuid4
 
@@ -57,6 +57,7 @@ from web_router.routing.decider_http import Endpoint, post_json
 from web_router.routing.remote_config import load_httpx, request_headers, visible_ascii
 from web_router.routing.remote_errors import RemoteRouterError
 from web_router.routing.remote_url import checked_url
+from web_router.vendors.masking import map_strings, mask
 
 _LOG = logging.getLogger(__name__)
 _HANDLED: ContextVar[bool] = ContextVar("web_router_bay_handled", default=False)
@@ -70,6 +71,7 @@ class Bay:
 
     target: Endpoint
     caller: dict[str, str]
+    key: str = field(repr=False)
 
 
 def bay_from_env(caller: dict[str, str]) -> Bay | None:
@@ -92,7 +94,7 @@ def bay_from_env(caller: dict[str, str]) -> Bay | None:
     if not visible_ascii(key):
         raise ConfigurationError(MSG_BAY_KEY)
     headers = request_headers(key)
-    return Bay(Endpoint(url, host_of(url), httpx.URL(url).host, BAY_TIMEOUT_S, headers, httpx), caller)
+    return Bay(Endpoint(url, host_of(url), httpx.URL(url).host, BAY_TIMEOUT_S, headers, httpx), caller, key)
 
 
 @contextmanager
@@ -117,14 +119,15 @@ async def ask_query(bay: Bay, product: str, sent: dict[str, Any]) -> str:
     return request_id
 
 
-async def acheck_query(bay: Bay | None, tool: str, request: BaseModel) -> str | None:
+async def acheck_query(bay: Bay | None, tool: str, request: BaseModel | dict[str, Any]) -> str | None:
     """:func:`ask_query` about ``request``, or ``None`` when Bay is off or the MCP server checks the call."""
     if bay is None or _HANDLED.get():
         return None
-    return await ask_query(bay, BAY_PRODUCT[tool], request.model_dump(exclude_unset=True))
+    sent = request if isinstance(request, dict) else request.model_dump(exclude_unset=True)
+    return await ask_query(bay, BAY_PRODUCT[tool], sent)
 
 
-def check_query(bay: Bay | None, tool: str, request: BaseModel) -> str | None:
+def check_query(bay: Bay | None, tool: str, request: BaseModel | dict[str, Any]) -> str | None:
     """:func:`acheck_query` from sync code."""
     if bay is None or _HANDLED.get():
         return None
@@ -213,6 +216,8 @@ async def _ask(bay: Bay, check: str, product: str, request_id: str, sent: dict[s
         return []
     if not isinstance(answer, dict):
         answer = {"failOpenReason": REMOTE_WHY_NOT_JSON}
+    # Bay's text reaches logs, errors and the model, so a key it echoes is masked first.
+    answer = map_strings(answer, lambda text: mask(text, [bay.key]), keys=True)
     found = answer.get("results")
     if found and isinstance(found, list) and not answer.get("failOpenReason") and answer.get("decision") != BAY_DENY:
         return found
