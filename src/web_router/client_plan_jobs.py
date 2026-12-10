@@ -71,7 +71,17 @@ class AsyncPlanJobs(PlanRun, AsyncRouted):
             chain, request, scope = self._run_scope(stack, plan, budget)
             job: ResearchJob | BrowseJob = await chain.asubmit(request)
             job.decision = charged(scope, self._record(plan), job.provider)
-            job.meter(partial(answered_job, job=job, tool=plan.tool, request=request, started=started, router=self))
+            job.meter(
+                partial(
+                    answered_job,
+                    ledger=scope.ledger,
+                    job=job,
+                    tool=plan.tool,
+                    request=request,
+                    started=started,
+                    router=self,
+                )
+            )
             deadline = current_deadline()
             waited = wait if deadline is None else min(wait, max(0.0, deadline.left()))
             try:

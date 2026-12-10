@@ -108,16 +108,14 @@ def budget_scope(
     if budget is None:
         yield BudgetedCall(backend)
         return
-    ledger = Ledger(budget, _with_enclosing(pool, held), stamp=stamp(prompt_of(tool, request)[0]))
+    ledger = Ledger(budget, _with_enclosing(pool, held), stamp=stamp(prompt_of(tool, request)[0]), enclosing=held)
     token = LEDGERS.set((*held, ledger))
     try:
         with _held(ledger, held, tool, backend, request) as call:
             yield call
     finally:
         LEDGERS.reset(token)
-        reserved = ledger.close()
-        if ledger.pool is not None:
-            ledger.pool.settle(reserved)
+        ledger.close()
 
 
 def _with_enclosing(chain: PoolChain | None, held: tuple[Ledger, ...]) -> PoolChain | None:
@@ -163,7 +161,7 @@ def recorded(scope: BudgetedCall[_BackendT]) -> Iterator[BudgetedCall[_BackendT]
     if scope.ledger is not None:
         yield scope
         return
-    ledger = Ledger(Budget())
+    ledger = Ledger(Budget(), enclosing=LEDGERS.get())
     with call_route(_hooked(ledger)):
         yield replace(scope, ledger=ledger)
 

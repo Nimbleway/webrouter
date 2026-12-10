@@ -20,8 +20,10 @@ from web_router.providers.base import Job
 from web_router.routing.budget import BudgetedCall, budget_scope
 from web_router.routing.contract import ToolName
 from web_router.routing.effort_call import unrouted
+from web_router.routing.ledger import Ledger
 from web_router.routing.metered import metered
 from web_router.routing.pool import limited
+from web_router.routing.settlement import settle_reported
 from web_router.spend_record import log_spent
 from web_router.types import NormalizedRequest
 from web_router.types_decision import DecisionRecord
@@ -56,7 +58,9 @@ def submitted(tool: ToolName, backend: _Submits[_JobT], request: NormalizedReque
     with lent(runtime), budget_scope(None, tool, backend, request, router) as scope, noting(runtime, backend):
         job = backend.submit(request)
         job.decision = charged(scope, record, job.provider)
-    job.meter(partial(answered_job, job=job, tool=tool, request=request, started=started, router=router))
+    job.meter(
+        partial(answered_job, ledger=scope.ledger, job=job, tool=tool, request=request, started=started, router=router)
+    )
     return job
 
 
@@ -68,13 +72,16 @@ async def asubmitted(tool: ToolName, backend: _ASubmits[_JobT], request: Normali
     with lent(runtime), budget_scope(None, tool, backend, request, router) as scope, noting(runtime, backend):
         job = await backend.asubmit(request)
         job.decision = charged(scope, record, job.provider)
-    job.meter(partial(answered_job, job=job, tool=tool, request=request, started=started, router=router))
+    job.meter(
+        partial(answered_job, ledger=scope.ledger, job=job, tool=tool, request=request, started=started, router=router)
+    )
     return job
 
 
 def answered_job(
     response: _ResponseT,
     *,
+    ledger: Ledger | None,
     job: Job[Any, Any, Any],
     tool: ToolName,
     request: NormalizedRequest,
@@ -87,6 +94,8 @@ def answered_job(
     """
     answered = metered(response, tool, request, started)
     logged = answered if job.decision is None else answered.model_copy(update={"decision": job.decision})
+    if ledger is not None and ledger.closed:  # the start already charged its estimate to the pool
+        settle_reported(ledger, answered, empty=False)
     log_spent(getattr(router, "_spend_sink", None), logged, tool)
     return answered
 
