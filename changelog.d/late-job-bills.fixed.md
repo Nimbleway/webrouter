@@ -1,0 +1,1 @@
+A shared budget now counts the final cost a research or browse job reports after its handle was returned. Polling the handle adjusts the budget that started the job, even when a different budget is active.

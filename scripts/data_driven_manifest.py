@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+from collections.abc import Collection
 from pathlib import Path
 from typing import Any
 
@@ -21,7 +22,7 @@ TABLE_FILE = "tool_table.json"
 PROVIDER_FILE = "provider_table.json"
 PROVIDER_ENTRY = "provider_table"
 CARRIED_ENTRIES = ("method_table", "stage2")
-"""Release files no delivery builds yet: an import keeps the shipped ones, checked against their checksums."""
+"""Release files an import may not bring: one that does not keeps the shipped ones, checked against their checksums."""
 
 MSG_SOURCE_COUNTS = "source examples must be non-negative integers summing to the table's request count"
 MSG_VERSION = (
@@ -134,8 +135,8 @@ def carried(before: dict[str, Any], folder: Path) -> dict[str, Any] | None:
     return dict(entry)
 
 
-def carried_entries(before: dict[str, Any], folder: Path) -> dict[str, dict[str, Any]]:
-    """The shipped release's :data:`CARRIED_ENTRIES`, each kept as it is.
+def carried_entries(before: dict[str, Any], folder: Path, brought: Collection[str] = ()) -> dict[str, dict[str, Any]]:
+    """The shipped release's :data:`CARRIED_ENTRIES` this import does not bring, each kept as it is.
 
     Raises:
         ValueError: when a named file is missing or differs from its recorded checksum.
@@ -143,7 +144,7 @@ def carried_entries(before: dict[str, Any], folder: Path) -> dict[str, dict[str,
     kept = {}
     for entry in CARRIED_ENTRIES:
         named = before.get(entry)
-        if named is None:
+        if named is None or entry in brought:
             continue
         name = named.get("file") if isinstance(named, dict) else None
         if not isinstance(name, str) or not (folder / name).is_file():

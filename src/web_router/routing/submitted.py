@@ -21,9 +21,11 @@ from web_router.providers.base import Job
 from web_router.routing.budget import BudgetedCall, budget_scope
 from web_router.routing.contract import ToolName
 from web_router.routing.effort_call import unrouted
+from web_router.routing.ledger import Ledger
 from web_router.routing.metered import metered
 from web_router.routing.pool import limited
 from web_router.routing.pricing import MeasuredCosts, measured_costs
+from web_router.routing.settlement import settle_reported
 from web_router.spend_record import log_spent
 from web_router.types import NormalizedRequest
 from web_router.types_decision import DecisionRecord
@@ -65,7 +67,16 @@ def submitted(tool: ToolName, backend: _Submits[_JobT], request: NormalizedReque
         with lent(runtime), budget_scope(None, tool, backend, request, router) as scope, noting(runtime, backend):
             job = backend.submit(request)
             job.decision = charged(scope, record, job.provider)
-    meter = partial(answered_job, job=job, tool=tool, request=request, started=started, router=router, costs=_UNROUTED)
+    meter = partial(
+        answered_job,
+        job=job,
+        tool=tool,
+        request=request,
+        started=started,
+        router=router,
+        costs=_UNROUTED,
+        ledger=scope.ledger,
+    )
     job.meter(meter)
     return job
 
@@ -80,7 +91,16 @@ async def asubmitted(tool: ToolName, backend: _ASubmits[_JobT], request: Normali
         with lent(runtime), budget_scope(None, tool, backend, request, router) as scope, noting(runtime, backend):
             job = await backend.asubmit(request)
             job.decision = charged(scope, record, job.provider)
-    meter = partial(answered_job, job=job, tool=tool, request=request, started=started, router=router, costs=_UNROUTED)
+    meter = partial(
+        answered_job,
+        job=job,
+        tool=tool,
+        request=request,
+        started=started,
+        router=router,
+        costs=_UNROUTED,
+        ledger=scope.ledger,
+    )
     job.meter(meter)
     return job
 
@@ -94,6 +114,7 @@ def answered_job(
     started: float,
     router: object,
     costs: MeasuredCosts,
+    ledger: Ledger | None = None,
 ) -> _ResponseT:
     """``response`` with what the run took and cost, written to ``router``'s spend log when it keeps one.
 
@@ -103,6 +124,8 @@ def answered_job(
     with measured_costs(costs):
         answered = metered(response, tool, request, started)
     logged = answered if job.decision is None else answered.model_copy(update={"decision": job.decision})
+    if ledger is not None and ledger.closed:  # the start already charged its estimate to the pool
+        settle_reported(ledger, answered, empty=False)
     log_spent(getattr(router, "_spend_sink", None), logged, tool)
     return answered
 
