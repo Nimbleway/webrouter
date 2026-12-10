@@ -47,9 +47,12 @@ def _nimble_lite(focus: str) -> IndexCall:
 
 INDEX_CALLS: Mapping[SearchIndex, Mapping[str, IndexCall]] = {
     # Nimble's company index returns records, never an answer: live on 2026-12-08 `include_answer` beside it
-    # answered 422, "include_answer is not supported with focus='company'".
+    # answered 422, "include_answer is not supported with focus='company'". Live on 2026-12-09 a time window did too:
+    # "start_date, end_date and time_range are not supported with focus='company'".
     "company": {
-        _NIMBLE: IndexCall({"focus": "company"}, refuses_options=frozenset({"include_answer"})),
+        _NIMBLE: IndexCall(
+            {"focus": "company"}, refuses=frozenset({"recency"}), refuses_options=frozenset({"include_answer"})
+        ),
         _EXA: IndexCall({"category": "company"}, refuses=frozenset({"recency"})),
     },
     # exa.ai/docs/reference/search: "`company` and `people` do not support `startPublishedDate` or
@@ -59,7 +62,8 @@ INDEX_CALLS: Mapping[SearchIndex, Mapping[str, IndexCall]] = {
         # `search_type` is also where Perplexity's `effort` goes, so the people index has no tiers.
         _PERPLEXITY: IndexCall({"search_type": "people"}, refuses=frozenset({"effort"})),
     },
-    # Tavily boosts a country on its general topic alone.
+    # Tavily boosts a country on its general topic alone. Live on 2026-12-09 news and finance answered 200 with a
+    # country and ignored it, so both refuse it: a call that asks for a country must not be served as if it had one.
     "news": {
         _NIMBLE: _nimble_lite("news"),
         _EXA: IndexCall({"category": "news"}),

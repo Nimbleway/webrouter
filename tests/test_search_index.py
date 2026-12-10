@@ -165,6 +165,7 @@ def test_a_named_provider_with_no_index_at_all_is_refused_the_same_way(monkeypat
         ("exa", "people", "exclude_domains", ["spam.com"]),
         ("exa", "people", "recency", "week"),
         ("exa", "company", "recency", "week"),
+        ("nimble", "company", "recency", "week"),
         ("tavily", "news", "country", "US"),
         ("tavily", "finance", "country", "US"),
         ("perplexity", "people", "effort", "low"),
