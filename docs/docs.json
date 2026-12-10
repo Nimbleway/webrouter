@@ -148,6 +148,7 @@
               "integrations/links/dify",
               "integrations/links/open-webui",
               "integrations/librechat",
+              "integrations/deeptutor",
               "integrations/ragflow",
               "integrations/links/astrbot"
             ]
