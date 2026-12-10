@@ -147,7 +147,7 @@ def test_browse_tiers_are_tried_as_vendor_modes_with_a_measured_cost() -> None:
     decision = router.route(_req(f"log in to {site} and add a PS5 to the cart", urls=(site,)))
     assert decision.tools and decision.tools[0] == "browse"
     assert decision.attempts and decision.attempts[0] == "browse:browser-use:browser-use-claude-sonnet-5"
-    assert router.measured_costs[("browse", "browser-use", "browser-use-claude-sonnet-5")] == pytest.approx(0.19268)
+    assert router.measured_costs[("browse", "browser-use", "browser-use-claude-sonnet-5")] == pytest.approx(0.33)
     assert "browser-use-gemini-flash-lite-latest" in router.extra_modes["browser-use"]
 
 
@@ -200,3 +200,41 @@ def test_a_model_this_version_cannot_use_is_refused(change: dict[str, Any]) -> N
     }
     with pytest.raises(ConfigurationError, match="search-or-research model is not usable"):
         checked_stage2(data)
+
+
+SHOP = "https://www.gamestop.com"
+BROWSE_ASK = f"log in to {SHOP} and add a PS5 to the cart"
+
+
+def test_a_budget_holds_a_browse_tier_to_its_90th_percentile_cost_not_its_mean() -> None:
+    """$0.25 covers the top tier's mean ($0.19) but not its p90 ($0.33): the best tier that fits is the next one."""
+    decision = DataDrivenRouter(browse=True).route(_req(BROWSE_ASK, budget=0.25, urls=(SHOP,)))
+    assert decision.tools and decision.tools[0] == "browse"
+    assert decision.attempts and decision.attempts[0] == "browse:browser-use"
+
+
+def test_the_half_budget_check_counts_a_browse_tiers_90th_percentile_cost() -> None:
+    """$0.15: the cheapest tier's mean ($0.049) is under half of it, its p90 ($0.095) is not, so browse is turned
+    down for extract."""
+    decision = DataDrivenRouter(browse=True).route(_req(BROWSE_ASK, budget=0.15, urls=(SHOP,)))
+    assert decision.tools and decision.tools[0] == "extract" and "browse" not in decision.tools
+
+
+@pytest.mark.parametrize(
+    ("method", "p90"),
+    [("browse", None), ("browse", 0.01), ("browse", float("inf")), ("research", 0.5)],
+    ids=["browse-without", "browse-below-mean", "browse-infinite", "research-with"],
+)
+def test_a_cost_p90_is_required_for_browse_rows_at_or_above_the_mean_and_refused_elsewhere(
+    method: str, p90: float | None
+) -> None:
+    row = {"arm": "x.y@z", "method": method, "provider": "x", "effort": None, "mode": None}
+    row |= {"quality": 0.5, "cost": 0.05, "latency": 10.0, "cost_p90": p90}
+    with pytest.raises(ConfigurationError):
+        checked_row(row)
+
+
+def test_every_shipped_browse_row_is_held_to_its_90th_percentile_cost() -> None:
+    rows = shipped_methods().of("browse")
+    assert rows and all(row.cost_p90 is not None and row.budget_cost == row.cost_p90 >= row.cost for row in rows)
+    assert all(row.budget_cost == row.cost for row in shipped_methods().of("research"))

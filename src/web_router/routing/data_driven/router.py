@@ -149,7 +149,7 @@ class DataDrivenRouter:
         measured = [  # the tiers this call can run: shown, and within its time limit
             r for r in rows if (r.method, r.provider, r.mode) in shown and (limit is None or r.point.p50_s <= limit)
         ]
-        cheapest = min((r.cost for r in measured), default=math.inf)  # none it can run: none fits either
+        cheapest = min((r.budget_cost for r in measured), default=math.inf)  # none it can run: none fits either
         if cap is not None and rows and cheapest > cap * DATA_DRIVEN_BIG_CALL_SHARE:
             cheaper: ToolName = "extract" if tools[0] == "browse" and req.urls else "search"
             was = tools[0]  # rejected: not left as a fallback, or a call with no usable `cheaper` would start it
