@@ -1,0 +1,313 @@
+{
+  "vendor": "malshare",
+  "name": "MalShare",
+  "category": "security",
+  "summary": "Free malware sample repository: recent sample hashes and sources, sample details and downloads, file-type listings and hash/name search.",
+  "docs_url": "https://malshare.com/doc.php",
+  "base_url": "https://malshare.com",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "MALSHARE_API_KEY"
+        ],
+        "description": "A MalShare API key (free registration at malshare.com). Sent as the api_key query parameter."
+      }
+    },
+    "inject": [
+      {
+        "in": "query",
+        "name": "api_key",
+        "value": "{api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Every call is GET /api.php with an action; each counts against a daily request allocation that getlimit reports.",
+    "Batch hash lookup (POST hashlookup), uploads and URL download submissions are not in this entry."
+  ],
+  "sources": [
+    "https://malshare.com/doc.php"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "malshare.hashes.recent",
+      "name": "List recent sample hashes",
+      "summary": "MD5, SHA1 and SHA256 hashes of samples added in the past 24 hours, as JSON.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api.php",
+      "params": {
+        "action": {
+          "in": "query",
+          "required": true,
+          "description": "The API action. Always getlist for this call.",
+          "example": "getlist",
+          "enum": [
+            "getlist"
+          ]
+        }
+      },
+      "job": "malware.samples",
+      "docs_url": "https://malshare.com/doc.php",
+      "verified": {
+        "docs": "https://malshare.com/doc.php"
+      }
+    },
+    {
+      "id": "malshare.hashes.recent_raw",
+      "name": "List recent sample hashes as text",
+      "summary": "The past 24 hours' sample hashes as a plain-text list.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api.php",
+      "params": {
+        "action": {
+          "in": "query",
+          "required": true,
+          "description": "The API action. Always getlistraw for this call.",
+          "example": "getlistraw",
+          "enum": [
+            "getlistraw"
+          ]
+        }
+      },
+      "docs_url": "https://malshare.com/doc.php",
+      "verified": {
+        "docs": "https://malshare.com/doc.php"
+      }
+    },
+    {
+      "id": "malshare.sources.recent",
+      "name": "List recent sample sources",
+      "summary": "URLs samples were collected from in the past 24 hours, as JSON.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api.php",
+      "params": {
+        "action": {
+          "in": "query",
+          "required": true,
+          "description": "The API action. Always getsources for this call.",
+          "example": "getsources",
+          "enum": [
+            "getsources"
+          ]
+        }
+      },
+      "docs_url": "https://malshare.com/doc.php",
+      "verified": {
+        "docs": "https://malshare.com/doc.php"
+      }
+    },
+    {
+      "id": "malshare.sources.recent_raw",
+      "name": "List recent sample sources as text",
+      "summary": "The past 24 hours' sample sources as a plain-text list.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api.php",
+      "params": {
+        "action": {
+          "in": "query",
+          "required": true,
+          "description": "The API action. Always getsourcesraw for this call.",
+          "example": "getsourcesraw",
+          "enum": [
+            "getsourcesraw"
+          ]
+        }
+      },
+      "docs_url": "https://malshare.com/doc.php",
+      "verified": {
+        "docs": "https://malshare.com/doc.php"
+      }
+    },
+    {
+      "id": "malshare.sample.details",
+      "name": "Get a sample's details",
+      "summary": "Stored details of a sample by hash: hashes, file type, sources and names.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api.php",
+      "params": {
+        "action": {
+          "in": "query",
+          "required": true,
+          "description": "The API action. Always details for this call.",
+          "example": "details",
+          "enum": [
+            "details"
+          ]
+        },
+        "hash": {
+          "in": "query",
+          "required": true,
+          "description": "MD5, SHA1 or SHA256 of the sample."
+        }
+      },
+      "job": "malware.hash_lookup",
+      "docs_url": "https://malshare.com/doc.php",
+      "verified": {
+        "docs": "https://malshare.com/doc.php"
+      }
+    },
+    {
+      "id": "malshare.hashes.by_type",
+      "name": "List recent hashes of a file type",
+      "summary": "MD5, SHA1 and SHA256 of the past 24 hours' samples of one file type.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api.php",
+      "params": {
+        "action": {
+          "in": "query",
+          "required": true,
+          "description": "The API action. Always type for this call.",
+          "example": "type",
+          "enum": [
+            "type"
+          ]
+        },
+        "type": {
+          "in": "query",
+          "required": true,
+          "description": "File type, as gettypes names it (e.g. PE32).",
+          "example": "PE32"
+        }
+      },
+      "docs_url": "https://malshare.com/doc.php",
+      "verified": {
+        "docs": "https://malshare.com/doc.php"
+      }
+    },
+    {
+      "id": "malshare.types.recent",
+      "name": "List recent file types",
+      "summary": "File types seen in the past 24 hours with their sample counts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api.php",
+      "params": {
+        "action": {
+          "in": "query",
+          "required": true,
+          "description": "The API action. Always gettypes for this call.",
+          "example": "gettypes",
+          "enum": [
+            "gettypes"
+          ]
+        }
+      },
+      "docs_url": "https://malshare.com/doc.php",
+      "verified": {
+        "docs": "https://malshare.com/doc.php"
+      }
+    },
+    {
+      "id": "malshare.samples.search",
+      "name": "Search samples",
+      "summary": "Samples whose hash, source or file name matches the query.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api.php",
+      "params": {
+        "action": {
+          "in": "query",
+          "required": true,
+          "description": "The API action. Always search for this call.",
+          "example": "search",
+          "enum": [
+            "search"
+          ]
+        },
+        "query": {
+          "in": "query",
+          "required": true,
+          "description": "Hash, source URL or file name to search for.",
+          "example": "emotet"
+        }
+      },
+      "docs_url": "https://malshare.com/doc.php",
+      "verified": {
+        "docs": "https://malshare.com/doc.php"
+      }
+    },
+    {
+      "id": "malshare.filenames.recent",
+      "name": "List recent upload file names",
+      "summary": "File names of samples uploaded in the past day.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api.php",
+      "params": {
+        "action": {
+          "in": "query",
+          "required": true,
+          "description": "The API action. Always getfilenames for this call.",
+          "example": "getfilenames",
+          "enum": [
+            "getfilenames"
+          ]
+        }
+      },
+      "docs_url": "https://malshare.com/doc.php",
+      "verified": {
+        "docs": "https://malshare.com/doc.php"
+      }
+    },
+    {
+      "id": "malshare.account.limit",
+      "name": "Get the daily request limit",
+      "summary": "The key's daily request allocation and how many requests remain.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api.php",
+      "params": {
+        "action": {
+          "in": "query",
+          "required": true,
+          "description": "The API action. Always getlimit for this call.",
+          "example": "getlimit",
+          "enum": [
+            "getlimit"
+          ]
+        }
+      },
+      "job": "account.usage",
+      "docs_url": "https://malshare.com/doc.php",
+      "verified": {
+        "docs": "https://malshare.com/doc.php"
+      }
+    },
+    {
+      "id": "malshare.download_task.status",
+      "name": "Check a URL download task",
+      "summary": "Status of a URL download task by guid: missing, pending, processing or finished.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api.php",
+      "params": {
+        "action": {
+          "in": "query",
+          "required": true,
+          "description": "The API action. Always download_url_check for this call.",
+          "example": "download_url_check",
+          "enum": [
+            "download_url_check"
+          ]
+        },
+        "guid": {
+          "in": "query",
+          "required": true,
+          "description": "Task guid returned when the URL was submitted."
+        }
+      },
+      "docs_url": "https://malshare.com/doc.php",
+      "verified": {
+        "docs": "https://malshare.com/doc.php"
+      }
+    }
+  ]
+}
