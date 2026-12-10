@@ -52,7 +52,8 @@ Each call makes two checks, one POST each, with `BAY_API_KEY` as a bearer key.
 Both checks also carry a `requestId` shared by the two, a `product` and a
 `caller` naming the client (`webrouter` or `webrouter-mcp`). `search`, `answer`
 and `research` are product `search`; `extract`, `browse` and `fetch_raw` are
-product `extract`. Every other MCP tool is product `agent`.
+product `extract`. Over MCP, `research_status` and `browse_status` take their
+job's product. Every other MCP tool is product `agent`.
 
 Content longer than 16,000 characters goes as several results with ids such as
 `results.0` and `results.0.1`. Each repeats the end of the one before, so all of
@@ -75,7 +76,9 @@ it is checked. If Bay denies one of them, the whole item is dropped.
 
 When any result is dropped, the response's `raw` is set to `None`, so the
 unchecked provider payload is not handed back. Over MCP, `fetch_raw` has
-no payload for that call.
+no payload for that call after a drop or a block, and a research or browse job
+Bay blocked cannot be polled again. Over MCP, a tool's error text is checked as
+a result too.
 
 ## What a block looks like
 
@@ -97,8 +100,9 @@ WebRouter fails open: the call goes through and one warning is logged on the
 `web_router.bay` logger. This happens on a timeout, a connection error, a 5xx,
 an answer that is not JSON or holds no decision, or a `failOpenReason`.
 
-Each check waits at most 2 seconds, however little of the call's own time limit
-is left. If Bay answers 413, the results are sent again in halves.
+Each check waits at most 2 seconds in all, however little of the call's own
+time limit is left. If Bay answers 413, the results are sent again in halves. A
+query, or a single result, that is still too large is blocked.
 
 A 401, 403 or 404 means the key, the URL or the setup in Bay's console is wrong.
 The call stops with `ConfigurationError`.
@@ -107,7 +111,8 @@ The call stops with `ConfigurationError`.
 
 The MCP server checks every tool call. From the Python library, these calls
 are checked: `search`, `extract`, `answer`, `research`, `browse` and `run()`, and
-`plan()`'s prompt before a router reads it.
+`plan()`'s prompt before a router reads it, under the policy of each method it
+offers.
 These are not:
 
 - Submitted jobs: `submit_research` and `submit_browse`.

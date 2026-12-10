@@ -41,6 +41,7 @@ from web_router.constants_bay import (
     BAY_STOP_STATUSES,
     BAY_TIMEOUT_S,
     BAY_TOO_BIG,
+    BAY_TOO_BIG_REASON,
     ENV_BAY_API_KEY,
     ENV_BAY_URL,
     LOG_BAY_FAIL_OPEN,
@@ -116,7 +117,8 @@ async def ask_query(bay: Bay, product: str, sent: dict[str, Any]) -> str:
         ConfigurationError: when Bay refuses the key or the URL.
     """
     request_id = uuid4().hex
-    await _ask(bay, "query", product, request_id, {"input": sent})
+    if await _ask(bay, "query", product, request_id, {"input": sent}):
+        _LOG.warning(LOG_BAY_FAIL_OPEN, BAY_NO_DECISION)  # item verdicts are not a decision on a query
     return request_id
 
 
@@ -133,6 +135,20 @@ def check_query(bay: Bay | None, tool: str, request: BaseModel | dict[str, Any])
     if bay is None or _HANDLED.get():
         return None
     return _run(acheck_query(bay, tool, request))
+
+
+async def acheck_prompt(bay: Bay | None, tools: set[str], prompt: str) -> None:
+    """:func:`ask_query` about ``prompt`` under the policy of each method in ``tools``, or nothing when Bay is off."""
+    if bay is None or _HANDLED.get():
+        return
+    products = {BAY_PRODUCT[tool] for tool in tools}
+    await asyncio.gather(*(ask_query(bay, product, {"prompt": prompt}) for product in products))
+
+
+def check_prompt(bay: Bay | None, tools: set[str], prompt: str) -> None:
+    """:func:`acheck_prompt` from sync code."""
+    if bay is not None and not _HANDLED.get():
+        _run(acheck_prompt(bay, tools, prompt))
 
 
 async def acheck_results(bay: Bay | None, tool: str, request_id: str | None, response: _ModelT) -> _ModelT:
@@ -195,26 +211,35 @@ def _without(data: dict[str, Any], lists: dict[str, list[Any]], denied: dict[str
 
 async def _ask(bay: Bay, check: str, product: str, request_id: str, sent: dict[str, Any]) -> list[Any]:
     """Bay's verdict on each result, empty when it gave none and the call goes through; a whole deny raises."""
-    body = {"check": check, "requestId": request_id, "product": product, "caller": bay.caller, **sent}
-    # Half a surrogate pair, or an object JSON cannot hold, must not fail the call or skip its check.
-    body = json.loads(json.dumps(body, ensure_ascii=False, default=str).encode(errors="replace"))
+    head = {"check": check, "requestId": request_id, "product": product, "caller": bay.caller}
     try:
-        # Never cut to the call's time left: a page that answers late must not leave Bay no time to check it.
+        # One deadline for the check, resends included; never the call's time left, so a late page is still checked.
         async with asyncio.timeout(bay.target.timeout_s):
-            answer = await post_json(bay.target, body, bay.target.timeout_s)
+            return await _post(bay, head, sent)
     except TimeoutError:
         _LOG.warning(LOG_BAY_FAIL_OPEN, BAY_NO_ANSWER)
         return []
+
+
+async def _post(bay: Bay, head: dict[str, Any], sent: dict[str, Any]) -> list[Any]:
+    """:func:`_ask`'s POST, sent again in halves when Bay answers 413; one it cannot halve is blocked."""
+    # Half a surrogate pair, NaN, or an object JSON cannot hold must not fail the call or skip its check.
+    text = json.dumps({**head, **sent}, ensure_ascii=False, default=str).encode(errors="replace")
+    body = json.loads(text, parse_constant=str)
+    try:
+        answer = await post_json(bay.target, body, bay.target.timeout_s)
     except RemoteRouterError as exc:
         if exc.status in BAY_STOP_STATUSES:
             raise ConfigurationError(MSG_BAY_REFUSED.format(status=exc.status)) from None
+        if exc.status != BAY_TOO_BIG:
+            _LOG.warning(LOG_BAY_FAIL_OPEN, exc.why)
+            return []
         results = sent.get("results", [])
-        if exc.status == BAY_TOO_BIG and (middle := len(results) // 2):
-            halves = [{"results": results[:middle]}, {"results": results[middle:]}]
-            first, second = await asyncio.gather(*(_ask(bay, check, product, request_id, half) for half in halves))
-            return first + second
-        _LOG.warning(LOG_BAY_FAIL_OPEN, exc.why)
-        return []
+        if not (middle := len(results) // 2):
+            raise BayPolicyError(BAY_TOO_BIG_REASON) from None  # padding a call must not skip its check
+        halves = [{"results": results[:middle]}, {"results": results[middle:]}]
+        first, second = await asyncio.gather(*(_post(bay, head, half) for half in halves))
+        return first + second
     if not isinstance(answer, dict):
         answer = {"failOpenReason": REMOTE_WHY_NOT_JSON}
     found = answer.get("results")

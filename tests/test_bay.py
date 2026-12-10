@@ -216,13 +216,13 @@ def _timeout(req: httpx.Request) -> httpx.Response:
     [
         _timeout,
         lambda req: respond({}, status=503),
-        lambda req: respond({}, status=413),
+        lambda req: respond({}, status=400),
         lambda req: respond({"decision": "maybe"}),
         bay(results={"results": [{"id": "unknown", "decision": "deny"}]}),
         bay(query={"decision": "allow", "failOpenReason": "overloaded"}, results={"failOpenReason": "not_decided"}),
         bay(results={"failOpenReason": "overloaded", "results": [{"id": "results.0", "decision": "deny"}]}),
     ],
-    ids=["timeout", "5xx", "413", "no-decision", "unknown-id", "fail-open-reason", "fail-open-with-results"],
+    ids=["timeout", "5xx", "400", "no-decision", "unknown-id", "fail-open-reason", "fail-open-with-results"],
 )
 def test_bay_not_deciding_lets_the_call_through_with_a_warning(
     fake: Any, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, handler: Handler
@@ -316,6 +316,53 @@ async def test_plan_checks_the_prompt_before_a_router_reads_it(
             with WebRouter(provider_config=AUTO, router=ranker) as router:
                 router.plan("patient MRN 448120", tool="search")
     assert ranker.seen == [] and server.body(0)["input"] == {"prompt": "patient MRN 448120"}
+
+
+def test_a_query_too_big_for_bay_is_blocked(fake: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    serve(monkeypatch, lambda req: respond({}, status=413))
+    with pytest.raises(BayPolicyError, match="too large for Bay to check"):
+        search("x" * 100_000)
+
+
+def test_item_verdicts_on_a_query_are_no_decision(
+    fake: Any, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    serve(monkeypatch, bay(query={"results": [{"id": "input", "decision": "allow"}]}))
+    with caplog.at_level(logging.WARNING, logger="web_router.bay"):
+        search()
+    assert "no decision in its answer" in caplog.text
+
+
+def test_a_nan_option_is_checked_not_crashed_on(fake: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    server = serve(monkeypatch, bay())
+    with WebRouter("fake") as router:
+        router.search("q", provider_options={"ratio": float("nan")})
+    assert server.body(0)["input"]["provider_options"] == {"ratio": "NaN"}
+
+
+def test_resends_in_halves_share_one_timeout(fake: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    async def slow(req: httpx.Request) -> httpx.Response:
+        await asyncio.sleep(0.2)
+        sent = json.loads(req.content)["results"]
+        return (
+            respond({}, status=413)
+            if len(sent) > 1
+            else respond({"results": [{"id": sent[0]["id"], "decision": "deny"}]})
+        )
+
+    monkeypatch.setattr("web_router.bay.BAY_TIMEOUT_S", 0.5)
+    serve(monkeypatch, slow)  # type: ignore[arg-type]
+    assert check({"results": [{"content": "a"}, {"content": "b"}, {"content": "c"}]}) is None
+
+
+@pytest.mark.parametrize(("tool", "products"), [(None, ["extract", "search"]), ("extract", ["extract"])])
+def test_plan_checks_the_prompt_under_each_offered_method_s_policy(
+    fake: Any, fake_extract_provider: Any, monkeypatch: pytest.MonkeyPatch, tool: Any, products: list[str]
+) -> None:
+    server = serve(monkeypatch, bay())
+    with WebRouter(provider_config={"auto": {"chain": ["fake"]}, "fake": {}}, router=Ranker("fake")) as router:
+        router.plan("read https://example.com/a", tool=tool)
+    assert sorted(server.body(i)["product"] for i in range(len(server.requests))) == products
 
 
 def test_a_check_stops_waiting_at_its_timeout(

@@ -55,11 +55,12 @@ from web_router.constants import (
     MCP_SERVER_NAME,
 )
 from web_router.exceptions import WebRouterError
+from web_router.exceptions_bay import BayPolicyError
 from web_router.mcp.bay import check_arguments, checked_output
 from web_router.mcp.browser_profiles import configured_profiles, require_local_stdio
 from web_router.mcp.env import EnvSources
 from web_router.mcp.masking import mask_configured, render_masked
-from web_router.mcp.messages import failure_result
+from web_router.mcp.messages import error_text, failure_result
 from web_router.mcp.resources import list_resource_templates, list_resources, read_resource
 from web_router.mcp.routing_config import McpRouting
 from web_router.mcp.shaping import Record
@@ -83,26 +84,33 @@ async def call_tool(tools: WebRouterTools, name: str, arguments: Mapping[str, An
     comes back as content the model reads, not as a JSON-RPC error it never sees.
     """
     name, renamed_note = renamed_tool(name)
+    bay_id = None
     try:
         bay_id = await check_arguments(name, arguments) if name in tools.served else None
         with handled():
             payload = with_renamed_note(await tools.call(name, arguments), renamed_note)
     except Exception as exc:
         # Any failure, a bug's too: its text can quote a key, so every one goes through error_text's masking.
-        return with_renamed_note(failure_result(exc), renamed_note)
+        failed = failure_result(exc)
+        if bay_id is not None:
+            try:  # the error text can quote a backend's reply, so Bay checks it like a result
+                await checked_output(name, bay_id, json.dumps({"error": error_text(exc)}), None)
+            except WebRouterError as blocked:
+                failed = failure_result(blocked)
+        return with_renamed_note(failed, renamed_note)
     output = tool_output(name, payload)
     page = None if output.text is None else mask_configured(output.text)
     shown = (render_masked(output.payload), page)
-    data = json.loads(shown[0])
-    record = tools.store.get(data.get("handle", "")) if isinstance(data, dict) else None
+    record = tools.store.get(str(output.payload.get("handle", "")))
     try:
         text, page = await checked_output(name, bay_id, *shown)
     except WebRouterError as exc:
-        _forget(record)
+        if isinstance(exc, BayPolicyError):
+            _forget(record)
         return with_renamed_note(failure_result(exc), renamed_note)
     if (text, page) != shown:
         _forget(record)
-    structured = data if text == shown[0] else json.loads(text)
+    structured = json.loads(text)
     content: list[ContentBlock] = [TextContent(text=text)]
     if page is not None:
         content.append(TextContent(text=page))
@@ -114,9 +122,9 @@ async def call_tool(tools: WebRouterTools, name: str, arguments: Mapping[str, An
 
 
 def _forget(record: Record | None) -> None:
-    """Drop a call's stored payload, so ``fetch_raw`` cannot hand back what Bay removed or blocked."""
+    """Drop a call's stored payload and job, so neither ``fetch_raw`` nor a status poll brings back what Bay removed."""
     if record is not None:
-        record.raw = record.pages = None
+        record.raw = record.pages = record.job = None
 
 
 def build_server(tools: WebRouterTools, *, remote: bool = False) -> Server[object]:

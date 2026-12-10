@@ -13,5 +13,7 @@ class BayPolicyError(WebRouterError):
     retryable = False
 
     def __init__(self, reason: object) -> None:
-        self.reason = reason.strip().rstrip(".") if isinstance(reason, str) and reason.strip() else BAY_NO_REASON
+        # One line, so a reader that keeps only the first still gets the advice after it.
+        text = " ".join(reason.split()) if isinstance(reason, str) else ""
+        self.reason = text.rstrip(".") or BAY_NO_REASON
         super().__init__(MSG_BAY_BLOCKED.format(reason=self.reason))

@@ -21,10 +21,6 @@ from web_router.constants_bay import (
 from web_router.mcp.shaping import render
 
 
-def _product(tool: str) -> str:
-    return BAY_PRODUCT.get(tool, BAY_PRODUCT_OTHER)
-
-
 @functools.cache
 def _bay() -> Bay | None:
     return bay_from_env(BAY_CALLER_MCP)
@@ -35,7 +31,7 @@ async def check_arguments(name: str, arguments: Mapping[str, Any]) -> str | None
     bay = _bay()
     if bay is None:
         return None
-    return await ask_query(bay, _product(name), {"tool": name, "arguments": dict(arguments)})
+    return await ask_query(bay, BAY_PRODUCT.get(name, BAY_PRODUCT_OTHER), {"tool": name, "arguments": dict(arguments)})
 
 
 async def checked_output(name: str, request_id: str | None, text: str, page: str | None) -> tuple[str, str | None]:
@@ -44,7 +40,7 @@ async def checked_output(name: str, request_id: str | None, text: str, page: str
     if bay is None or request_id is None or not isinstance(data := json.loads(text), dict):
         return text, page
     sent = data if page is None else {**data, BAY_PAGE_FIELD: [{"content": page}]}
-    checked = await acheck_data(bay, _product(name), request_id, sent)
+    checked = await acheck_data(bay, BAY_PRODUCT.get(name, BAY_PRODUCT_OTHER), request_id, sent)
     if checked is None:
         return text, page
     pages = checked.pop(BAY_PAGE_FIELD, None)

@@ -24,7 +24,7 @@ import asyncio
 from contextlib import ExitStack
 from time import monotonic
 
-from web_router.bay import acheck_query, acheck_results, check_query, check_results
+from web_router.bay import acheck_prompt, acheck_query, acheck_results, check_prompt, check_query, check_results
 from web_router.client_plan_jobs import AsyncPlanJobs, PlanRun
 from web_router.constants import PROVIDER_AUTO
 from web_router.constants_candidates import ONE_PAGE_URL
@@ -118,7 +118,7 @@ class SyncPlan(_Planner, SyncRouted):
             parts = self._plan_request(prompt, budget, tool, self._screen(prompt))
             outcome = None
             if self._router is not None and self._asks(parts[0]):
-                check_query(self._bay, tool or "search", {"prompt": prompt})
+                check_prompt(self._bay, {offered.tool for offered in parts[0].candidates}, prompt)
                 outcome = self._router.call(parts[0])
             return self._planned(parts, outcome)
 
@@ -148,7 +148,7 @@ class AsyncPlan(_Planner, AsyncPlanJobs):
             parts = self._plan_request(prompt, budget, tool, await asyncio.to_thread(self._screen, prompt))
             outcome = None
             if self._router is not None and self._asks(parts[0]):
-                await acheck_query(self._bay, tool or "search", {"prompt": prompt})
+                await acheck_prompt(self._bay, {offered.tool for offered in parts[0].candidates}, prompt)
                 outcome = await self._router.acall(parts[0])
             return self._planned(parts, outcome)
 

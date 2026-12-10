@@ -18,7 +18,8 @@ BAY_FIELD_CHARS = 2_000
 BAY_STOP_STATUSES = frozenset({401, 403, 404})
 """Statuses that mean the key, the URL or Bay's setup is wrong: the call stops instead of going through."""
 BAY_TOO_BIG = 413
-"""The status that has a results check sent again in halves."""
+"""The status that has a results check sent again in halves; a check it cannot halve is blocked."""
+BAY_TOO_BIG_REASON = "too large for Bay to check"
 
 BAY_CALLER_LIBRARY = {"client": "webrouter"}
 BAY_CALLER_MCP = {"client": "webrouter-mcp"}
@@ -30,6 +31,8 @@ BAY_PRODUCT = {
     "extract": "extract",
     "browse": "extract",
     "fetch_raw": "extract",
+    "research_status": "search",
+    "browse_status": "extract",
 }
 BAY_PRODUCT_OTHER = "agent"
 """The product of an MCP tool the table does not name, such as a browser action or a data API."""
