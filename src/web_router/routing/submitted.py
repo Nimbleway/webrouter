@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from functools import partial
 from time import monotonic
+from types import MappingProxyType
 from typing import Any, Protocol, TypeVar
 
 from pydantic import BaseModel
@@ -22,12 +23,15 @@ from web_router.routing.contract import ToolName
 from web_router.routing.effort_call import unrouted
 from web_router.routing.metered import metered
 from web_router.routing.pool import limited
+from web_router.routing.pricing import MeasuredCosts, measured_costs
 from web_router.spend_record import log_spent
 from web_router.types import NormalizedRequest
 from web_router.types_decision import DecisionRecord
 
 _ResponseT = TypeVar("_ResponseT", bound=BaseModel)
 _JobT = TypeVar("_JobT", bound="Job[Any, Any, Any]", covariant=True)
+_UNROUTED: MeasuredCosts = MappingProxyType({})
+"""No router routes a job's start, so no router's measured costs price it: only the price list does."""
 
 
 class _Submits(Protocol[_JobT]):
@@ -45,30 +49,39 @@ def submitted(tool: ToolName, backend: _Submits[_JobT], request: NormalizedReque
     start one is reserved like any other, and research with no effort set runs
     at the one the budget maps, as ``research()`` does; with no shared budget
     it starts as it would without one. A named backend's 429 or 402 starts its
-    cooldown on ``router``, as a routed call's does. The job's ``decision``
+    cooldown on ``router``, as a routed call's does. No router routes a job,
+    so its effort, its start and its answer are priced from the price list
+    alone, never at a router's measured costs, its own or an enclosing
+    router's, wherever the job is polled. The job's ``decision``
     carries the effort and, under a budget, what it charged the start, as
     ``research()``'s does. Its answer is metered and written to the router's
     spend log once, when it is first seen, as a call's is.
     """
     started = monotonic()
-    request, record = unrouted(backend, request, limited(None, router))  # before the scope, which admits a named one
     runtime = getattr(router, "_runtime", None)
-    with lent(runtime), budget_scope(None, tool, backend, request, router) as scope, noting(runtime, backend):
-        job = backend.submit(request)
-        job.decision = charged(scope, record, job.provider)
-    job.meter(partial(answered_job, job=job, tool=tool, request=request, started=started, router=router))
+    with measured_costs(_UNROUTED):  # the effort, the start's admission and its answer, priced from the list alone
+        # Before the scope, which admits a named backend.
+        request, record = unrouted(backend, request, limited(None, router))
+        with lent(runtime), budget_scope(None, tool, backend, request, router) as scope, noting(runtime, backend):
+            job = backend.submit(request)
+            job.decision = charged(scope, record, job.provider)
+    meter = partial(answered_job, job=job, tool=tool, request=request, started=started, router=router, costs=_UNROUTED)
+    job.meter(meter)
     return job
 
 
 async def asubmitted(tool: ToolName, backend: _ASubmits[_JobT], request: NormalizedRequest, router: object) -> _JobT:
     """As :func:`submitted`, awaited."""
     started = monotonic()
-    request, record = unrouted(backend, request, limited(None, router))
     runtime = getattr(router, "_runtime", None)
-    with lent(runtime), budget_scope(None, tool, backend, request, router) as scope, noting(runtime, backend):
-        job = await backend.asubmit(request)
-        job.decision = charged(scope, record, job.provider)
-    job.meter(partial(answered_job, job=job, tool=tool, request=request, started=started, router=router))
+    with measured_costs(_UNROUTED):  # the effort, the start's admission and its answer, priced from the list alone
+        # Before the scope, which admits a named backend.
+        request, record = unrouted(backend, request, limited(None, router))
+        with lent(runtime), budget_scope(None, tool, backend, request, router) as scope, noting(runtime, backend):
+            job = await backend.asubmit(request)
+            job.decision = charged(scope, record, job.provider)
+    meter = partial(answered_job, job=job, tool=tool, request=request, started=started, router=router, costs=_UNROUTED)
+    job.meter(meter)
     return job
 
 
@@ -80,12 +93,15 @@ def answered_job(
     request: NormalizedRequest,
     started: float,
     router: object,
+    costs: MeasuredCosts,
 ) -> _ResponseT:
     """``response`` with what the run took and cost, written to ``router``'s spend log when it keeps one.
 
-    The entry carries the job's ``decision``, which the job puts on the answer only after this runs.
+    It is priced at ``costs``, the measured costs in force when the job started, not at those of whichever call
+    first polls it. The entry carries the job's ``decision``, which the job puts on the answer only after this runs.
     """
-    answered = metered(response, tool, request, started)
+    with measured_costs(costs):
+        answered = metered(response, tool, request, started)
     logged = answered if job.decision is None else answered.model_copy(update={"decision": job.decision})
     log_spent(getattr(router, "_spend_sink", None), logged, tool)
     return answered
