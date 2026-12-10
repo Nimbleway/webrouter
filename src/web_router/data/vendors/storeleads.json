@@ -1,0 +1,2150 @@
+{
+  "vendor": "storeleads",
+  "name": "Store Leads",
+  "category": "commerce",
+  "summary": "Ecommerce store intelligence: stores by platform, apps, technologies, location, products and traffic rank, plus app store apps, reviews, technologies and themes.",
+  "docs_url": "https://storeleads.app/api",
+  "pricing_url": "https://storeleads.app/#pricing",
+  "base_url": "https://storeleads.app/json/api/v1/all",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "STORELEADS_API_KEY"
+        ],
+        "description": "A Store Leads API key (Account > API tab; paid plans), sent as a bearer token."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Authorization",
+        "value": "Bearer {api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "API access needs a paid plan. Rate limits vary by endpoint and plan (Enterprise highest); 429 responses carry Retry-After.",
+    "Search calls also accept their options as a JSON POST body.",
+    "Adding, removing or truncating list domains is not in this entry."
+  ],
+  "sources": [
+    "https://storeleads.app/api",
+    "https://storeleads.app/specification/api/swagger.yaml"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "storeleads.apps.get",
+      "name": "Get an app",
+      "summary": "An ecommerce app store app: rating, installs, plans, categories and vendor.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/app/{app}",
+      "params": {
+        "app": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Platform plus app token, e.g. shopify.marsello.",
+          "example": "shopify.marsello"
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated fields to return; nested fields use a dot (e.g. name,apps.name)."
+        }
+      },
+      "docs_url": "https://storeleads.app/api#resources-apps-retrieve",
+      "verified": {
+        "docs": "https://storeleads.app/api#resources-apps-retrieve"
+      }
+    },
+    {
+      "id": "storeleads.apps.reviews",
+      "name": "List app reviews",
+      "summary": "Reviews of a Shopify app with the reviewing stores.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/app/{app}/reviews",
+      "params": {
+        "app": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Platform plus app token.",
+          "example": "shopify.marsello"
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "A comma-separated list of fields to include in the response. All default fields are returned if left blank. If you only need a subset of fields in the response, it is recommended to use this request parameter since..."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "The page of results to return. Default: 0."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of App Reviews to return in a single query. Default: 50, Max: 50."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Changes the sort order. Prefix fields with a minus sign (-) to denote descending sort order. Default: -updated_at Valid fields are: updated_at"
+        }
+      },
+      "notes": [
+        "Shopify apps only."
+      ],
+      "docs_url": "https://storeleads.app/api#resources-app-reviews-list",
+      "verified": {
+        "docs": "https://storeleads.app/api#resources-app-reviews-list"
+      }
+    },
+    {
+      "id": "storeleads.apps.list",
+      "name": "List apps",
+      "summary": "Apps filtered by platform, category, installs, reviews or text.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/app",
+      "params": {
+        "f_categories": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Apps that belong to the provided categories. Multiple categories must be comma-separated. To include a literal comma within a single category, escape it with a backslash (e.g. \\, ).",
+          "wire_name": "f:categories"
+        },
+        "f_categories_op": {
+          "in": "query",
+          "type": "string",
+          "description": "The boolean operation to apply to values provided in the f:categories request option (if multiple values are provided). Possible values: and (default): Returns Apps matching all provided values. or: Returns Apps...",
+          "wire_name": "f:categories:op"
+        },
+        "f_icmin": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Apps with install counts greater than or equal to the provided integer value.",
+          "wire_name": "f:icmin"
+        },
+        "f_icmax": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Apps with install counts than or equal to the provided integer value.",
+          "wire_name": "f:icmax"
+        },
+        "f_p": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Apps on the given ecommerce platform. Multiple values must be comma-separated. To include a literal comma within a single value, escape it with a backslash (e.g. \\, ). Valid values are: custom...",
+          "wire_name": "f:p",
+          "example": "shopify"
+        },
+        "f_p_op": {
+          "in": "query",
+          "type": "string",
+          "description": "The boolean operation to apply to values provided in the f:p request option (if multiple values are provided). Possible values: and (default): Returns Apps matching all provided values. or: Returns Apps matching any...",
+          "wire_name": "f:p:op"
+        },
+        "f_rcmin": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Apps with review counts greater than or equal to the provided integer value.",
+          "wire_name": "f:rcmin"
+        },
+        "f_rcmax": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Apps with review counts than or equal to the provided integer value.",
+          "wire_name": "f:rcmax"
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "A comma-separated list of fields to include in the response. All default fields are returned if left blank. If you only need a subset of fields in the response, it is recommended to use this request parameter since..."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "The page of results to return. Default: 0."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of Apps to return in a single query. Default: 50, Max: 50."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Changes the sort order. Multiple sort fields can be provided (comma-separated). Prefix fields with a minus sign (-) to denote descending sort order. Valid fields are: average_rating created_at installs removed_at reviews"
+        },
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters Apps based on a text query. (e.g., a query for \"dropship\" will return only Apps that matching the word \"dropship\" in the App name or description fields)."
+        }
+      },
+      "notes": [
+        "Also accepts the same options as a JSON POST body."
+      ],
+      "docs_url": "https://storeleads.app/api#resources-apps-list",
+      "verified": {
+        "docs": "https://storeleads.app/api#resources-apps-list"
+      }
+    },
+    {
+      "id": "storeleads.domains.get",
+      "name": "Get a store",
+      "summary": "A store by domain: platform, apps, technologies, products, prices, traffic rank, social accounts, contacts and location.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/domain/{domain}",
+      "params": {
+        "domain": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Public domain or platform domain (merchant.myshopify.com).",
+          "example": "www.aloyoga.com"
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated fields to return; nested fields use a dot (e.g. name,apps.name)."
+        }
+      },
+      "job": "company.enrich",
+      "docs_url": "https://storeleads.app/api#resources-domains-retrieve",
+      "verified": {
+        "docs": "https://storeleads.app/api#resources-domains-retrieve"
+      }
+    },
+    {
+      "id": "storeleads.domains.bulk",
+      "name": "Get stores in bulk",
+      "summary": "Up to 100 stores by domain.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/domain/bulk",
+      "params": {
+        "domains": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "Up to 100 public or platform domains.",
+          "example": [
+            "www.aloyoga.com"
+          ]
+        }
+      },
+      "notes": [
+        "Read over POST."
+      ],
+      "docs_url": "https://storeleads.app/api#resources-domains-bulk-retrieve",
+      "verified": {
+        "docs": "https://storeleads.app/api#resources-domains-bulk-retrieve"
+      }
+    },
+    {
+      "id": "storeleads.domains.app_reviews",
+      "name": "List a store's app reviews",
+      "summary": "App reviews a store has written.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/domain/{domain}/app_reviews",
+      "params": {
+        "domain": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Public or platform domain.",
+          "example": "www.aloyoga.com"
+        }
+      },
+      "notes": [
+        "Shopify apps only."
+      ],
+      "docs_url": "https://storeleads.app/api#resources-domains-list-app-reviews",
+      "verified": {
+        "docs": "https://storeleads.app/api#resources-domains-list-app-reviews"
+      }
+    },
+    {
+      "id": "storeleads.domains.list",
+      "name": "Search stores",
+      "summary": "Stores filtered by platform, country, apps, technologies, categories, prices, rank, followers and more; 50 a page by cursor.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/domain",
+      "params": {
+        "aq": {
+          "in": "query",
+          "type": "array",
+          "description": "Filters the results to Domains matching the Advanced Search . Note that the aq cannot be combined with the filter parameters (started with /f: ) listed below.",
+          "style": "json"
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "The cursor request option is used to paginate through search results. Each response that has more results returns a next_cursor attribute. Pass this value to the cursor request option to retrieve the next page of..."
+        },
+        "f_an": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that have the given app installed. Apps are identified by combining the App platform and the App token (e.g., \"shopify.messenger\"). Multiple values must be comma-separated. To include a...",
+          "wire_name": "f:an"
+        },
+        "f_ar": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that have reviewed the given app. Apps are identified by combining the App platform and the App token (e.g., \"shopify.messenger\"). Only available for Domains that have left reviews for...",
+          "wire_name": "f:ar"
+        },
+        "f_an_op": {
+          "in": "query",
+          "type": "string",
+          "description": "The boolean operation to apply to values provided in the f:an request option (if multiple values are provided). Possible values: and (default): Returns Domains matching all provided values. or: Returns Domains...",
+          "wire_name": "f:an:op"
+        },
+        "f_administrative_area_level_1": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that are in the given administrative_area_level_1. Must be used with the f:cc filter. Multiple values must be comma-separated. To include a literal comma within a single value, escape...",
+          "wire_name": "f:administrative_area_level_1"
+        },
+        "f_administrative_area_level_1_op": {
+          "in": "query",
+          "type": "string",
+          "description": "The boolean operation to apply to values provided in the f:administrative_area_level_1 request option (if multiple values are provided). Possible values: and (default): Returns Domains matching all provided values....",
+          "wire_name": "f:administrative_area_level_1:op"
+        },
+        "f_app_installed_at": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that installed the given App identifier within time ranges specified by f:app_installed_at:min and f:app_installed_at:max (at least one of min and max must be provided).",
+          "wire_name": "f:app_installed_at"
+        },
+        "f_app_installed_at_min": {
+          "in": "query",
+          "type": "string",
+          "description": "The minimum date for f:app_installed_at. If left blank, the response includes all Domains that installed the App before the provided maximum date (in f:app_installed_at:max). Values must be specified in JSON format...",
+          "wire_name": "f:app_installed_at:min"
+        },
+        "f_app_installed_at_max": {
+          "in": "query",
+          "type": "string",
+          "description": "The maximum date for f:app_installed_at. If left blank, the response includes all Domains that installed the App after the provided minimum date (in f:app_installed_at:min). Values must be specified in JSON format...",
+          "wire_name": "f:app_installed_at:max"
+        },
+        "f_app_uninstalled_at": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that uninstalled the given App identifier within time ranges specified by f:app_uninstalled_at:min and f:app_uninstalled_at:max (at least one of min and max must be provided).",
+          "wire_name": "f:app_uninstalled_at"
+        },
+        "f_app_uninstalled_at_min": {
+          "in": "query",
+          "type": "string",
+          "description": "The minimum date for f:app_uninstalled_at. If left blank, the response includes all Domains that uninstalled the App before the provided maximum date (in f:app_uninstalled_at:max). Values must be specified in JSON...",
+          "wire_name": "f:app_uninstalled_at:min"
+        },
+        "f_app_uninstalled_at_max": {
+          "in": "query",
+          "type": "string",
+          "description": "The maximum date for f:app_uninstalled_at. If left blank, the response includes all Domains that uninstalled the App after the provided minimum date (in f:app_uninstalled_at:min). Values must be specified in JSON...",
+          "wire_name": "f:app_uninstalled_at:max"
+        },
+        "f_avgppmin": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that have average product price greater than or equal to the provided integer value. Note: this value is the minor unit of the Domain's currency (e.g., cents of USD). So use the value...",
+          "wire_name": "f:avgppmin"
+        },
+        "f_avgppusdmin": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that have average product price greater than or equal to the provided integer value. Note: this value is normalized to USD and the value is in cents. So use the value 150 to represent...",
+          "wire_name": "f:avgppusdmin"
+        },
+        "f_avgppmax": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that have average product price less than or equal to the provided integer value. Note: this value is the minor unit of the Domain's currency (e.g., cents of USD). So use the value 150...",
+          "wire_name": "f:avgppmax"
+        },
+        "f_avgppusdmax": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that have average product price less than or equal to the provided integer value. Note: this value is normalized to USD and the value is in cents. So use the value 150 to represent $1.50.",
+          "wire_name": "f:avgppusdmax"
+        },
+        "f_avgpwmin": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that have average product weight (in grams) greater than or equal to the provided integer value.",
+          "wire_name": "f:avgpwmin"
+        },
+        "f_avgpwmax": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that have average product weight (in grams) less than or equal to the provided integer value.",
+          "wire_name": "f:avgpwmax"
+        },
+        "f_cat": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that have the given category. Multiple values must be comma-separated. To include a literal comma within a single value, escape it with a backslash (e.g. \\, ).",
+          "wire_name": "f:cat"
+        },
+        "f_cat_op": {
+          "in": "query",
+          "type": "string",
+          "description": "The boolean operation to apply to values provided in the f:cat request option (if multiple values are provided). Possible values: and (default): Returns Domains matching all provided values. or: Returns Domains...",
+          "wire_name": "f:cat:op"
+        },
+        "f_cc": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that are in the given country code. Multiple values must be comma-separated. To include a literal comma within a single value, escape it with a backslash (e.g. \\, ). This field is...",
+          "wire_name": "f:cc",
+          "example": "US"
+        },
+        "f_cc_op": {
+          "in": "query",
+          "type": "string",
+          "description": "The boolean operation to apply to values provided in the f:cc request option (if multiple values are provided). Possible values: and (default): Returns Domains matching all provided values. or: Returns Domains...",
+          "wire_name": "f:cc:op"
+        },
+        "f_city": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains with a location in the given city. Must be used with the f:cc and f:administrative_area_level_1 filters. Multiple values must be comma-separated. To include a literal comma within a...",
+          "wire_name": "f:city"
+        },
+        "f_city_op": {
+          "in": "query",
+          "type": "string",
+          "description": "The boolean operation to apply to values provided in the f:city request option (if multiple values are provided). Possible values: and (default): Returns Domains matching all provided values. or: Returns Domains...",
+          "wire_name": "f:city:op"
+        },
+        "f_cratmin": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that were created on or after the given time.",
+          "wire_name": "f:cratmin"
+        },
+        "f_cratmax": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that were created on or before the given time.",
+          "wire_name": "f:cratmax"
+        },
+        "f_cratyyyymm": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that were created in the given month (identified using YYYY-MM format). Multiple values must be comma-separated. To include a literal comma within a single value, escape it with a...",
+          "wire_name": "f:cratyyyymm"
+        },
+        "f_cratyyyymm_op": {
+          "in": "query",
+          "type": "string",
+          "description": "The boolean operation to apply to values provided in the f:cratyyyymm request option (if multiple values are provided). Possible values: and (default): Returns Domains matching all provided values. or: Returns...",
+          "wire_name": "f:cratyyyymm:op"
+        },
+        "f_cratyyyymmdd": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that were created in the given week (identified using YYYY-MM-DD format). Note that our data is updated weekly and the weekly creation date is always grouped to a Friday. If you query...",
+          "wire_name": "f:cratyyyymmdd"
+        },
+        "f_cratyyyymmdd_op": {
+          "in": "query",
+          "type": "string",
+          "description": "The boolean operation to apply to values provided in the f:cratyyyymmdd request option (if multiple values are provided). Possible values: and (default): Returns Domains matching all provided values. or: Returns...",
+          "wire_name": "f:cratyyyymmdd:op"
+        },
+        "f_curr": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains selling with the given currency code. Multiple values must be comma-separated. To include a literal comma within a single value, escape it with a backslash (e.g. \\, ). This field is...",
+          "wire_name": "f:curr"
+        },
+        "f_curr_op": {
+          "in": "query",
+          "type": "string",
+          "description": "The boolean operation to apply to values provided in the f:curr request option (if multiple values are provided). Possible values: and (default): Returns Domains matching all provided values. or: Returns Domains...",
+          "wire_name": "f:curr:op"
+        },
+        "f_ds": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that are in the given state. Valid values are: Active Inactive Password Protected Multiple values must be comma-separated. To include a literal comma within a single value, escape it...",
+          "wire_name": "f:ds"
+        },
+        "f_ds_op": {
+          "in": "query",
+          "type": "string",
+          "description": "The boolean operation to apply to values provided in the f:ds request option (if multiple values are provided). Possible values: and (default): Returns Domains matching all provided values. or: Returns Domains...",
+          "wire_name": "f:ds:op"
+        },
+        "f_dsc": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that use the provided shipping carriers. Multiple values must be comma-separated. To include a literal comma within a single value, escape it with a backslash (e.g. \\, ). This field is...",
+          "wire_name": "f:dsc"
+        },
+        "f_dsc_op": {
+          "in": "query",
+          "type": "string",
+          "description": "The boolean operation to apply to values provided in the f:dsc request option (if multiple values are provided). Possible values: and (default): Returns Domains matching all provided values. or: Returns Domains...",
+          "wire_name": "f:dsc:op"
+        },
+        "f_empcmin": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that have employee count greater than or equal to the provided integer value.",
+          "wire_name": "f:empcmin"
+        },
+        "f_empcmax": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that have employee count less than or equal to the provided integer value.",
+          "wire_name": "f:empcmax"
+        },
+        "f_ermin": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that have estimated monthly sales greater than or equal to the provided integer value. Note: this value is in cents of USD. So use the value 150 to represent $1.50.",
+          "wire_name": "f:ermin"
+        },
+        "f_ermax": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that have estimated monthly sales less than or equal to the provided integer value. Note: this value is in cents of USD. So use the value 150 to represent $1.50.",
+          "wire_name": "f:ermax"
+        },
+        "f_evmin": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that have estimated visits greater than or equal to the provided integer value.",
+          "wire_name": "f:evmin"
+        },
+        "f_evmax": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that have estimated visits less than or equal to the provided integer value.",
+          "wire_name": "f:evmax"
+        },
+        "f_features": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that have the given features enabled. Valid values are: Brand Advocate Page Brands Page Contact Page Financing Page Free Returns Gift Messasging Has Android App Has iOS App...",
+          "wire_name": "f:features"
+        },
+        "f_features_op": {
+          "in": "query",
+          "type": "string",
+          "description": "The boolean operation to apply to values provided in the f:features request option (if multiple values are provided). Possible values: and (default): Returns Domains matching all provided values. or: Returns Domains...",
+          "wire_name": "f:features:op"
+        },
+        "f_ismy": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters results based on Domain type. This is a boolean field. Use true to return only Domains using a platform domain name (e.g., merchant.myshopify.com). Use false to return only Domains using a custom domain...",
+          "wire_name": "f:ismy"
+        },
+        "f_ismy_op": {
+          "in": "query",
+          "type": "string",
+          "description": "The boolean operation to apply to values provided in the f:ismy request option (if multiple values are provided). Possible values: and (default): Returns Domains matching all provided values. or: Returns Domains...",
+          "wire_name": "f:ismy:op"
+        },
+        "f_it": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters results to Domains that have contact information of the given type(s). Valid values are: email facebook facebookgroup instagram phone pinterest snapchat twitter youtube Multiple values must be...",
+          "wire_name": "f:it"
+        },
+        "f_it_op": {
+          "in": "query",
+          "type": "string",
+          "description": "The boolean operation to apply to values provided in the f:it request option (if multiple values are provided). Possible values: and (default): Returns Domains matching all provided values. or: Returns Domains...",
+          "wire_name": "f:it:op"
+        },
+        "f_lang": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains with content in the given language code. (e.g., \"en\") Multiple values must be comma-separated. To include a literal comma within a single value, escape it with a backslash (e.g. \\, )....",
+          "wire_name": "f:lang"
+        },
+        "f_lang_op": {
+          "in": "query",
+          "type": "string",
+          "description": "The boolean operation to apply to values provided in the f:lang request option (if multiple values are provided). Possible values: and (default): Returns Domains matching all provided values. or: Returns Domains...",
+          "wire_name": "f:lang:op"
+        },
+        "f_last_plan_change_at_min": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that changed ecommerce platform pricing plans on or after the provided date. Often used with the f:plan request option.",
+          "wire_name": "f:last_plan_change_at:min"
+        },
+        "f_last_plan_change_at_max": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that changed ecommerce platform pricing plans on or before the provided date. Often used with the f:plan request option.",
+          "wire_name": "f:last_plan_change_at:max"
+        },
+        "f_last_platform": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that changed from the provided ecommerce platform. Valid values are: 1shop 29next 2all 2cshop 3dcart 82cart 91app abantecart abcommerce abicart advantshop aerocommerce alibabaminisite...",
+          "wire_name": "f:last_platform"
+        },
+        "f_last_platform_op": {
+          "in": "query",
+          "type": "string",
+          "description": "The boolean operation to apply to values provided in the f:last_platform request option (if multiple values are provided). Possible values: and (default): Returns Domains matching all provided values. or: Returns...",
+          "wire_name": "f:last_platform:op"
+        },
+        "f_last_platform_change_at_min": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that changed ecommerce platforms on or after the provided date.",
+          "wire_name": "f:last_platform_change_at:min"
+        },
+        "f_last_platform_change_at_max": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that changed ecommerce platforms on or before the provided date.",
+          "wire_name": "f:last_platform_change_at:max"
+        },
+        "f_lids": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters results to Domains that are on the associated Lists. Lists are identified by the ID of the List which can be found using one of the List endpoints . Multiple values must be comma-separated. To include a...",
+          "wire_name": "f:lids"
+        },
+        "f_lids_op": {
+          "in": "query",
+          "type": "string",
+          "description": "The boolean operation to apply to values provided in the f:lids request option (if multiple values are provided). Possible values: and (default): Returns Domains matching all provided values. or: Returns Domains...",
+          "wire_name": "f:lids:op"
+        },
+        "f_masmin": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that have monthly app spend greater than or equal to the provided integer value. Note: this value is in cents of USD. So use the value 150 to represent $1.50.",
+          "wire_name": "f:masmin"
+        },
+        "f_masmax": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that have monthly app spend less than or equal to the provided integer value. Note: this value is in cents of USD. So use the value 150 to represent $1.50.",
+          "wire_name": "f:masmax"
+        },
+        "f_max_product_published_at_min": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains whose most recently published product is equal to or after the provided date.",
+          "wire_name": "f:max_product_published_at:min"
+        },
+        "f_max_product_published_at_max": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains whose most recently published product is equal to or before the provided date.",
+          "wire_name": "f:max_product_published_at:max"
+        },
+        "f_mmv": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that have given Magento major version. Valid values are: 1 2 Multiple values must be comma-separated. To include a literal comma within a single value, escape it with a backslash (e.g....",
+          "wire_name": "f:mmv"
+        },
+        "f_mmv_op": {
+          "in": "query",
+          "type": "string",
+          "description": "The boolean operation to apply to values provided in the f:mmv request option (if multiple values are provided). Possible values: and (default): Returns Domains matching all provided values. or: Returns Domains...",
+          "wire_name": "f:mmv:op"
+        },
+        "f_mv": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that have given Magento version. Examples of valid values are: 1.7.0.2 2.3 Multiple values must be comma-separated. To include a literal comma within a single value, escape it with a...",
+          "wire_name": "f:mv"
+        },
+        "f_mv_op": {
+          "in": "query",
+          "type": "string",
+          "description": "The boolean operation to apply to values provided in the f:mv request option (if multiple values are provided). Possible values: and (default): Returns Domains matching all provided values. or: Returns Domains...",
+          "wire_name": "f:mv:op"
+        },
+        "f_pinterestfollowersmin": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that have a minimum number of Pinterest followers.",
+          "wire_name": "f:pinterestfollowersmin"
+        },
+        "f_pinterestfollowersmax": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that have a maximum number of Pinterest followers.",
+          "wire_name": "f:pinterestfollowersmax"
+        },
+        "f_pinterestfollowers30dmin": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that have added at least the given number of Pinterest followers in the last 30 days. Note that values can be negative to find Domains that with shrinking follower counts.",
+          "wire_name": "f:pinterestfollowers30dmin"
+        },
+        "f_pinterestfollowers30dmax": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that have added at most the given number of Pinterest followers in the last 30 days. Note that values can be negative to find Domains that with shrinking follower counts.",
+          "wire_name": "f:pinterestfollowers30dmax"
+        },
+        "f_pinterestfollowers30dpmin": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that have added at least the given percentage of Pinterest followers in the last 30 days. Note that values can be negative to find Domains that with shrinking follower counts.",
+          "wire_name": "f:pinterestfollowers30dpmin"
+        },
+        "f_pinterestfollowers30dpmax": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that have added at most the given percentage of Pinterest followers in the last 30 days. Note that values can be negative to find Domains that with shrinking follower counts.",
+          "wire_name": "f:pinterestfollowers30dpmax"
+        },
+        "f_plan": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains using the given pricing plan. Examples of valid values are: Shopify Plus Professional Performance Premium Multiple values must be comma-separated. To include a literal comma within a...",
+          "wire_name": "f:plan"
+        },
+        "f_plan_op": {
+          "in": "query",
+          "type": "string",
+          "description": "The boolean operation to apply to values provided in the f:plan request option (if multiple values are provided). Possible values: and (default): Returns Domains matching all provided values. or: Returns Domains...",
+          "wire_name": "f:plan:op"
+        },
+        "f_p": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that are on the given ecommerce platform. Valid values are: 1shop 29next 2all 2cshop 3dcart 82cart 91app abantecart abcommerce abicart advantshop aerocommerce alibabaminisite aliexpress...",
+          "wire_name": "f:p",
+          "example": "shopify"
+        },
+        "f_p_op": {
+          "in": "query",
+          "type": "string",
+          "description": "The boolean operation to apply to values provided in the f:p request option (if multiple values are provided). Possible values: and (default): Returns Domains matching all provided values. or: Returns Domains...",
+          "wire_name": "f:p:op"
+        },
+        "f_pcmin": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that have product count greater than or equal to the provided integer value.",
+          "wire_name": "f:pcmin"
+        },
+        "f_pcmax": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that have product count less than or equal to the provided integer value.",
+          "wire_name": "f:pcmax"
+        },
+        "f_prankmin": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that have platform rank greater than or equal to the provided integer value.",
+          "wire_name": "f:prankmin"
+        },
+        "f_prankmax": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that have platform rank less than or equal to the provided integer value.",
+          "wire_name": "f:prankmax"
+        },
+        "f_prankpmin": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that have platform rank percentile greater than or equal to the provided float value.",
+          "wire_name": "f:prankpmin"
+        },
+        "f_prankpmax": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that have platform rank percentile less than or equal to the provided float value.",
+          "wire_name": "f:prankpmax"
+        },
+        "f_rankmin": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that have rank greater than or equal to the provided integer value.",
+          "wire_name": "f:rankmin"
+        },
+        "f_rankmax": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that have rank less than or equal to the provided integer value.",
+          "wire_name": "f:rankmax"
+        },
+        "f_rankpmin": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that have rank percentile greater than or equal to the provided float value.",
+          "wire_name": "f:rankpmin"
+        },
+        "f_rankpmax": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that have rank percentile less than or equal to the provided float value.",
+          "wire_name": "f:rankpmax"
+        },
+        "f_reg": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that are in the given region (e.g., \"Europe\"). Multiple values must be comma-separated. To include a literal comma within a single value, escape it with a backslash (e.g. \\, ). This...",
+          "wire_name": "f:reg"
+        },
+        "f_reg_op": {
+          "in": "query",
+          "type": "string",
+          "description": "The boolean operation to apply to values provided in the f:reg request option (if multiple values are provided). Possible values: and (default): Returns Domains matching all provided values. or: Returns Domains...",
+          "wire_name": "f:reg:op"
+        },
+        "f_scs": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that are using the given Sales Channel. Multiple values must be comma-separated. To include a literal comma within a single value, escape it with a backslash (e.g. \\, ). Possible...",
+          "wire_name": "f:scs"
+        },
+        "f_scs_op": {
+          "in": "query",
+          "type": "string",
+          "description": "The boolean operation to apply to values provided in the f:scs request option (if multiple values are provided). Possible values: and (default): Returns Domains matching all provided values. or: Returns Domains...",
+          "wire_name": "f:scs:op"
+        },
+        "f_sreg": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that are in the given subregion (e.g., \"Northern Europe\"). Multiple values must be comma-separated. To include a literal comma within a single value, escape it with a backslash (e.g. \\,...",
+          "wire_name": "f:sreg"
+        },
+        "f_sreg_op": {
+          "in": "query",
+          "type": "string",
+          "description": "The boolean operation to apply to values provided in the f:sreg request option (if multiple values are provided). Possible values: and (default): Returns Domains matching all provided values. or: Returns Domains...",
+          "wire_name": "f:sreg:op"
+        },
+        "f_stcs": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that ships to the given country code (e.g., \"CA\"). Multiple values must be comma-separated. To include a literal comma within a single value, escape it with a backslash (e.g. \\, ). This...",
+          "wire_name": "f:stcs"
+        },
+        "f_stcs_op": {
+          "in": "query",
+          "type": "string",
+          "description": "The boolean operation to apply to values provided in the f:stcs request option (if multiple values are provided). Possible values: and (default): Returns Domains matching all provided values. or: Returns Domains...",
+          "wire_name": "f:stcs:op"
+        },
+        "f_tags": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that have the given tags (e.g., \"Print on Demand\"). Multiple values must be comma-separated. To include a literal comma within a single value, escape it with a backslash (e.g. \\, ).",
+          "wire_name": "f:tags"
+        },
+        "f_tags_op": {
+          "in": "query",
+          "type": "string",
+          "description": "The boolean operation to apply to values provided in the f:tags request option (if multiple values are provided). Possible values: and (default): Returns Domains matching all provided values. or: Returns Domains...",
+          "wire_name": "f:tags:op"
+        },
+        "f_tech": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that have the given technology installed (e.g., \"Facebook Pixel\"). Multiple values must be comma-separated. To include a literal comma within a single value, escape it with a backslash...",
+          "wire_name": "f:tech"
+        },
+        "f_tech_op": {
+          "in": "query",
+          "type": "string",
+          "description": "The boolean operation to apply to values provided in the f:tech request option (if multiple values are provided). Possible values: and (default): Returns Domains matching all provided values. or: Returns Domains...",
+          "wire_name": "f:tech:op"
+        },
+        "f_tech_installed_at": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that installed the given technology within time ranges specified by f:tech_installed_at:min and f:tech_installed_at:max (at least one of min and max must be provided).",
+          "wire_name": "f:tech_installed_at"
+        },
+        "f_tech_installed_at_min": {
+          "in": "query",
+          "type": "string",
+          "description": "The minimum date for f:tech_installed_at. If left blank, the response includes all Domains that installed the technology before the provided maximum date (in f:tech_installed_at:max). Values must be specified in JSON...",
+          "wire_name": "f:tech_installed_at:min"
+        },
+        "f_tech_installed_at_max": {
+          "in": "query",
+          "type": "string",
+          "description": "The maximum date for f:tech_installed_at. If left blank, the response includes all Domains that installed the technology after the provided minimum date (in f:tech_installed_at:min). Values must be specified in JSON...",
+          "wire_name": "f:tech_installed_at:max"
+        },
+        "f_tech_uninstalled_at": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that uninstalled the given technology within time ranges specified by f:tech_uninstalled_at:min and f:tech_uninstalled_at:max (at least one of min and max must be provided).",
+          "wire_name": "f:tech_uninstalled_at"
+        },
+        "f_tech_uninstalled_at_min": {
+          "in": "query",
+          "type": "string",
+          "description": "The minimum date for f:tech_uninstalled_at. If left blank, the response includes all Domains that uninstalled the technology before the provided maximum date (in f:tech_uninstalled_at:max). Values must be specified...",
+          "wire_name": "f:tech_uninstalled_at:min"
+        },
+        "f_tech_uninstalled_at_max": {
+          "in": "query",
+          "type": "string",
+          "description": "The maximum date for f:tech_uninstalled_at. If left blank, the response includes all Domains that uninstalled the technology after the provided minimum date (in f:tech_uninstalled_at:min). Values must be specified in...",
+          "wire_name": "f:tech_uninstalled_at:max"
+        },
+        "f_tld": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that are in the given top-level domain (e.g., \"net\"). Multiple values must be comma-separated. To include a literal comma within a single value, escape it with a backslash (e.g. \\, )....",
+          "wire_name": "f:tld"
+        },
+        "f_tld_op": {
+          "in": "query",
+          "type": "string",
+          "description": "The boolean operation to apply to values provided in the f:tld request option (if multiple values are provided). Possible values: and (default): Returns Domains matching all provided values. or: Returns Domains...",
+          "wire_name": "f:tld:op"
+        },
+        "f_tn": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains with the given Theme name. Multiple values must be comma-separated. To include a literal comma within a single value, escape it with a backslash (e.g. \\, ). This field is mutually...",
+          "wire_name": "f:tn"
+        },
+        "f_tn_op": {
+          "in": "query",
+          "type": "string",
+          "description": "The boolean operation to apply to values provided in the f:tn request option (if multiple values are provided). Possible values: and (default): Returns Domains matching all provided values. or: Returns Domains...",
+          "wire_name": "f:tn:op"
+        },
+        "f_ts": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains with the given Theme style. Multiple values must be comma-separated. To include a literal comma within a single value, escape it with a backslash (e.g. \\, ). This field is mutually...",
+          "wire_name": "f:ts"
+        },
+        "f_ts_op": {
+          "in": "query",
+          "type": "string",
+          "description": "The boolean operation to apply to values provided in the f:ts request option (if multiple values are provided). Possible values: and (default): Returns Domains matching all provided values. or: Returns Domains...",
+          "wire_name": "f:ts:op"
+        },
+        "f_vcmax": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that have vendor_count rank less than or equal to the provided integer value.",
+          "wire_name": "f:vcmax"
+        },
+        "f_vcmin": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that have vendor_count greater than or equal to the provided integer value.",
+          "wire_name": "f:vcmin"
+        },
+        "f_tvn": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains with the given Theme vendor name. Multiple values must be comma-separated. To include a literal comma within a single value, escape it with a backslash (e.g. \\, ). This field is...",
+          "wire_name": "f:tvn"
+        },
+        "f_tvn_op": {
+          "in": "query",
+          "type": "string",
+          "description": "The boolean operation to apply to values provided in the f:tvn request option (if multiple values are provided). Possible values: and (default): Returns Domains matching all provided values. or: Returns Domains...",
+          "wire_name": "f:tvn:op"
+        },
+        "f_twitterfollowersmin": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that have a minimum number of Twitter followers.",
+          "wire_name": "f:twitterfollowersmin"
+        },
+        "f_twitterfollowersmax": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that have a maximum number of Twitter followers.",
+          "wire_name": "f:twitterfollowersmax"
+        },
+        "f_twitterfollowers30dmin": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that have added at least the given number of Twitter followers in the last 30 days. Note that values can be negative to find Domains that with shrinking follower counts.",
+          "wire_name": "f:twitterfollowers30dmin"
+        },
+        "f_twitterfollowers30dmax": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that have added at most the given number of Twitter followers in the last 30 days. Note that values can be negative to find Domains that with shrinking follower counts.",
+          "wire_name": "f:twitterfollowers30dmax"
+        },
+        "f_twitterfollowers30dpmin": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that have added at least the given percentage of Twitter followers in the last 30 days. Note that values can be negative to find Domains that with shrinking follower counts.",
+          "wire_name": "f:twitterfollowers30dpmin"
+        },
+        "f_twitterfollowers30dpmax": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that have added at most the given percentage of Twitter followers in the last 30 days. Note that values can be negative to find Domains that with shrinking follower counts.",
+          "wire_name": "f:twitterfollowers30dpmax"
+        },
+        "f_youtubefollowersmin": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that have a minimum number of YouTube followers.",
+          "wire_name": "f:youtubefollowersmin"
+        },
+        "f_youtubefollowersmax": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that have a maximum number of YouTube followers.",
+          "wire_name": "f:youtubefollowersmax"
+        },
+        "f_youtubefollowers30dmin": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that have added at least the given number of YouTube followers in the last 30 days. Note that values can be negative to find Domains that with shrinking follower counts.",
+          "wire_name": "f:youtubefollowers30dmin"
+        },
+        "f_youtubefollowers30dmax": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that have added at most the given number of YouTube followers in the last 30 days. Note that values can be negative to find Domains that with shrinking follower counts.",
+          "wire_name": "f:youtubefollowers30dmax"
+        },
+        "f_youtubefollowers30dpmin": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that have added at least the given percentage of YouTube followers in the last 30 days. Note that values can be negative to find Domains that with shrinking follower counts.",
+          "wire_name": "f:youtubefollowers30dpmin"
+        },
+        "f_youtubefollowers30dpmax": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters the results to Domains that have added at most the given percentage of YouTube followers in the last 30 days. Note that values can be negative to find Domains that with shrinking follower counts.",
+          "wire_name": "f:youtubefollowers30dpmax"
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "A comma-separated list of fields to include in the response. All default fields are returned if left blank. If you only need a subset of fields in the response, it is recommended to use this request parameter since..."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of Domains to return in a single query. Default: 50, Max: 5000."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Changes the sort order. Multiple fields can be provided (comma-separated). Prefix fields with a minus sign (-) to denote descending sort order. Examples of valid fields are provided below. Note that each example uses..."
+        },
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters Domains based on a text query. e.g., a query for \"vape\" will return only Domains that matching the word \"vape\" in one of the following fields: Domain name (prefix match only) Domain top-level domain plus one..."
+        }
+      },
+      "notes": [
+        "aq cannot be combined with f: filters on this call. cursor=all returns every match (1 request a minute)."
+      ],
+      "job": "company.search",
+      "docs_url": "https://storeleads.app/api#resources-domains-list",
+      "verified": {
+        "docs": "https://storeleads.app/api#resources-domains-list"
+      }
+    },
+    {
+      "id": "storeleads.domains.search_advanced",
+      "name": "Advanced store search",
+      "summary": "Stores matching an advanced query of and/or/nand/nor clauses, combinable with filters.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/domain",
+      "params": {
+        "aq": {
+          "in": "body",
+          "type": "array",
+          "description": "Advanced query: a list of {field, value, operator} clauses; operator is and (default), or, nand or nor.",
+          "required": true,
+          "example": [
+            {
+              "field": "q",
+              "value": "kids"
+            }
+          ]
+        },
+        "cursor": {
+          "in": "body",
+          "type": "string",
+          "description": "The cursor request option is used to paginate through search results. Each response that has more results returns a next_cursor attribute. Pass this value to the cursor request option to retrieve the next page of..."
+        },
+        "f_an": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that have the given app installed. Apps are identified by combining the App platform and the App token (e.g., \"shopify.messenger\"). Multiple values must be comma-separated. To include a...",
+          "wire_name": "f:an"
+        },
+        "f_ar": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that have reviewed the given app. Apps are identified by combining the App platform and the App token (e.g., \"shopify.messenger\"). Only available for Domains that have left reviews for...",
+          "wire_name": "f:ar"
+        },
+        "f_an_op": {
+          "in": "body",
+          "type": "string",
+          "description": "The boolean operation to apply to values provided in the f:an request option (if multiple values are provided). Possible values: and (default): Returns Domains matching all provided values. or: Returns Domains...",
+          "wire_name": "f:an:op"
+        },
+        "f_administrative_area_level_1": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that are in the given administrative_area_level_1. Must be used with the f:cc filter. Multiple values must be comma-separated. To include a literal comma within a single value, escape...",
+          "wire_name": "f:administrative_area_level_1"
+        },
+        "f_administrative_area_level_1_op": {
+          "in": "body",
+          "type": "string",
+          "description": "The boolean operation to apply to values provided in the f:administrative_area_level_1 request option (if multiple values are provided). Possible values: and (default): Returns Domains matching all provided values....",
+          "wire_name": "f:administrative_area_level_1:op"
+        },
+        "f_app_installed_at": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that installed the given App identifier within time ranges specified by f:app_installed_at:min and f:app_installed_at:max (at least one of min and max must be provided).",
+          "wire_name": "f:app_installed_at"
+        },
+        "f_app_installed_at_min": {
+          "in": "body",
+          "type": "string",
+          "description": "The minimum date for f:app_installed_at. If left blank, the response includes all Domains that installed the App before the provided maximum date (in f:app_installed_at:max). Values must be specified in JSON format...",
+          "wire_name": "f:app_installed_at:min"
+        },
+        "f_app_installed_at_max": {
+          "in": "body",
+          "type": "string",
+          "description": "The maximum date for f:app_installed_at. If left blank, the response includes all Domains that installed the App after the provided minimum date (in f:app_installed_at:min). Values must be specified in JSON format...",
+          "wire_name": "f:app_installed_at:max"
+        },
+        "f_app_uninstalled_at": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that uninstalled the given App identifier within time ranges specified by f:app_uninstalled_at:min and f:app_uninstalled_at:max (at least one of min and max must be provided).",
+          "wire_name": "f:app_uninstalled_at"
+        },
+        "f_app_uninstalled_at_min": {
+          "in": "body",
+          "type": "string",
+          "description": "The minimum date for f:app_uninstalled_at. If left blank, the response includes all Domains that uninstalled the App before the provided maximum date (in f:app_uninstalled_at:max). Values must be specified in JSON...",
+          "wire_name": "f:app_uninstalled_at:min"
+        },
+        "f_app_uninstalled_at_max": {
+          "in": "body",
+          "type": "string",
+          "description": "The maximum date for f:app_uninstalled_at. If left blank, the response includes all Domains that uninstalled the App after the provided minimum date (in f:app_uninstalled_at:min). Values must be specified in JSON...",
+          "wire_name": "f:app_uninstalled_at:max"
+        },
+        "f_avgppmin": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that have average product price greater than or equal to the provided integer value. Note: this value is the minor unit of the Domain's currency (e.g., cents of USD). So use the value...",
+          "wire_name": "f:avgppmin"
+        },
+        "f_avgppusdmin": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that have average product price greater than or equal to the provided integer value. Note: this value is normalized to USD and the value is in cents. So use the value 150 to represent...",
+          "wire_name": "f:avgppusdmin"
+        },
+        "f_avgppmax": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that have average product price less than or equal to the provided integer value. Note: this value is the minor unit of the Domain's currency (e.g., cents of USD). So use the value 150...",
+          "wire_name": "f:avgppmax"
+        },
+        "f_avgppusdmax": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that have average product price less than or equal to the provided integer value. Note: this value is normalized to USD and the value is in cents. So use the value 150 to represent $1.50.",
+          "wire_name": "f:avgppusdmax"
+        },
+        "f_avgpwmin": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that have average product weight (in grams) greater than or equal to the provided integer value.",
+          "wire_name": "f:avgpwmin"
+        },
+        "f_avgpwmax": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that have average product weight (in grams) less than or equal to the provided integer value.",
+          "wire_name": "f:avgpwmax"
+        },
+        "f_cat": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that have the given category. Multiple values must be comma-separated. To include a literal comma within a single value, escape it with a backslash (e.g. \\, ).",
+          "wire_name": "f:cat"
+        },
+        "f_cat_op": {
+          "in": "body",
+          "type": "string",
+          "description": "The boolean operation to apply to values provided in the f:cat request option (if multiple values are provided). Possible values: and (default): Returns Domains matching all provided values. or: Returns Domains...",
+          "wire_name": "f:cat:op"
+        },
+        "f_cc": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that are in the given country code. Multiple values must be comma-separated. To include a literal comma within a single value, escape it with a backslash (e.g. \\, ). This field is...",
+          "wire_name": "f:cc",
+          "example": "US"
+        },
+        "f_cc_op": {
+          "in": "body",
+          "type": "string",
+          "description": "The boolean operation to apply to values provided in the f:cc request option (if multiple values are provided). Possible values: and (default): Returns Domains matching all provided values. or: Returns Domains...",
+          "wire_name": "f:cc:op"
+        },
+        "f_city": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains with a location in the given city. Must be used with the f:cc and f:administrative_area_level_1 filters. Multiple values must be comma-separated. To include a literal comma within a...",
+          "wire_name": "f:city"
+        },
+        "f_city_op": {
+          "in": "body",
+          "type": "string",
+          "description": "The boolean operation to apply to values provided in the f:city request option (if multiple values are provided). Possible values: and (default): Returns Domains matching all provided values. or: Returns Domains...",
+          "wire_name": "f:city:op"
+        },
+        "f_cratmin": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that were created on or after the given time.",
+          "wire_name": "f:cratmin"
+        },
+        "f_cratmax": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that were created on or before the given time.",
+          "wire_name": "f:cratmax"
+        },
+        "f_cratyyyymm": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that were created in the given month (identified using YYYY-MM format). Multiple values must be comma-separated. To include a literal comma within a single value, escape it with a...",
+          "wire_name": "f:cratyyyymm"
+        },
+        "f_cratyyyymm_op": {
+          "in": "body",
+          "type": "string",
+          "description": "The boolean operation to apply to values provided in the f:cratyyyymm request option (if multiple values are provided). Possible values: and (default): Returns Domains matching all provided values. or: Returns...",
+          "wire_name": "f:cratyyyymm:op"
+        },
+        "f_cratyyyymmdd": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that were created in the given week (identified using YYYY-MM-DD format). Note that our data is updated weekly and the weekly creation date is always grouped to a Friday. If you query...",
+          "wire_name": "f:cratyyyymmdd"
+        },
+        "f_cratyyyymmdd_op": {
+          "in": "body",
+          "type": "string",
+          "description": "The boolean operation to apply to values provided in the f:cratyyyymmdd request option (if multiple values are provided). Possible values: and (default): Returns Domains matching all provided values. or: Returns...",
+          "wire_name": "f:cratyyyymmdd:op"
+        },
+        "f_curr": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains selling with the given currency code. Multiple values must be comma-separated. To include a literal comma within a single value, escape it with a backslash (e.g. \\, ). This field is...",
+          "wire_name": "f:curr"
+        },
+        "f_curr_op": {
+          "in": "body",
+          "type": "string",
+          "description": "The boolean operation to apply to values provided in the f:curr request option (if multiple values are provided). Possible values: and (default): Returns Domains matching all provided values. or: Returns Domains...",
+          "wire_name": "f:curr:op"
+        },
+        "f_ds": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that are in the given state. Valid values are: Active Inactive Password Protected Multiple values must be comma-separated. To include a literal comma within a single value, escape it...",
+          "wire_name": "f:ds"
+        },
+        "f_ds_op": {
+          "in": "body",
+          "type": "string",
+          "description": "The boolean operation to apply to values provided in the f:ds request option (if multiple values are provided). Possible values: and (default): Returns Domains matching all provided values. or: Returns Domains...",
+          "wire_name": "f:ds:op"
+        },
+        "f_dsc": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that use the provided shipping carriers. Multiple values must be comma-separated. To include a literal comma within a single value, escape it with a backslash (e.g. \\, ). This field is...",
+          "wire_name": "f:dsc"
+        },
+        "f_dsc_op": {
+          "in": "body",
+          "type": "string",
+          "description": "The boolean operation to apply to values provided in the f:dsc request option (if multiple values are provided). Possible values: and (default): Returns Domains matching all provided values. or: Returns Domains...",
+          "wire_name": "f:dsc:op"
+        },
+        "f_empcmin": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that have employee count greater than or equal to the provided integer value.",
+          "wire_name": "f:empcmin"
+        },
+        "f_empcmax": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that have employee count less than or equal to the provided integer value.",
+          "wire_name": "f:empcmax"
+        },
+        "f_ermin": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that have estimated monthly sales greater than or equal to the provided integer value. Note: this value is in cents of USD. So use the value 150 to represent $1.50.",
+          "wire_name": "f:ermin"
+        },
+        "f_ermax": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that have estimated monthly sales less than or equal to the provided integer value. Note: this value is in cents of USD. So use the value 150 to represent $1.50.",
+          "wire_name": "f:ermax"
+        },
+        "f_evmin": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that have estimated visits greater than or equal to the provided integer value.",
+          "wire_name": "f:evmin"
+        },
+        "f_evmax": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that have estimated visits less than or equal to the provided integer value.",
+          "wire_name": "f:evmax"
+        },
+        "f_features": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that have the given features enabled. Valid values are: Brand Advocate Page Brands Page Contact Page Financing Page Free Returns Gift Messasging Has Android App Has iOS App...",
+          "wire_name": "f:features"
+        },
+        "f_features_op": {
+          "in": "body",
+          "type": "string",
+          "description": "The boolean operation to apply to values provided in the f:features request option (if multiple values are provided). Possible values: and (default): Returns Domains matching all provided values. or: Returns Domains...",
+          "wire_name": "f:features:op"
+        },
+        "f_ismy": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters results based on Domain type. This is a boolean field. Use true to return only Domains using a platform domain name (e.g., merchant.myshopify.com). Use false to return only Domains using a custom domain...",
+          "wire_name": "f:ismy"
+        },
+        "f_ismy_op": {
+          "in": "body",
+          "type": "string",
+          "description": "The boolean operation to apply to values provided in the f:ismy request option (if multiple values are provided). Possible values: and (default): Returns Domains matching all provided values. or: Returns Domains...",
+          "wire_name": "f:ismy:op"
+        },
+        "f_it": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters results to Domains that have contact information of the given type(s). Valid values are: email facebook facebookgroup instagram phone pinterest snapchat twitter youtube Multiple values must be...",
+          "wire_name": "f:it"
+        },
+        "f_it_op": {
+          "in": "body",
+          "type": "string",
+          "description": "The boolean operation to apply to values provided in the f:it request option (if multiple values are provided). Possible values: and (default): Returns Domains matching all provided values. or: Returns Domains...",
+          "wire_name": "f:it:op"
+        },
+        "f_lang": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains with content in the given language code. (e.g., \"en\") Multiple values must be comma-separated. To include a literal comma within a single value, escape it with a backslash (e.g. \\, )....",
+          "wire_name": "f:lang"
+        },
+        "f_lang_op": {
+          "in": "body",
+          "type": "string",
+          "description": "The boolean operation to apply to values provided in the f:lang request option (if multiple values are provided). Possible values: and (default): Returns Domains matching all provided values. or: Returns Domains...",
+          "wire_name": "f:lang:op"
+        },
+        "f_last_plan_change_at_min": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that changed ecommerce platform pricing plans on or after the provided date. Often used with the f:plan request option.",
+          "wire_name": "f:last_plan_change_at:min"
+        },
+        "f_last_plan_change_at_max": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that changed ecommerce platform pricing plans on or before the provided date. Often used with the f:plan request option.",
+          "wire_name": "f:last_plan_change_at:max"
+        },
+        "f_last_platform": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that changed from the provided ecommerce platform. Valid values are: 1shop 29next 2all 2cshop 3dcart 82cart 91app abantecart abcommerce abicart advantshop aerocommerce alibabaminisite...",
+          "wire_name": "f:last_platform"
+        },
+        "f_last_platform_op": {
+          "in": "body",
+          "type": "string",
+          "description": "The boolean operation to apply to values provided in the f:last_platform request option (if multiple values are provided). Possible values: and (default): Returns Domains matching all provided values. or: Returns...",
+          "wire_name": "f:last_platform:op"
+        },
+        "f_last_platform_change_at_min": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that changed ecommerce platforms on or after the provided date.",
+          "wire_name": "f:last_platform_change_at:min"
+        },
+        "f_last_platform_change_at_max": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that changed ecommerce platforms on or before the provided date.",
+          "wire_name": "f:last_platform_change_at:max"
+        },
+        "f_lids": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters results to Domains that are on the associated Lists. Lists are identified by the ID of the List which can be found using one of the List endpoints . Multiple values must be comma-separated. To include a...",
+          "wire_name": "f:lids"
+        },
+        "f_lids_op": {
+          "in": "body",
+          "type": "string",
+          "description": "The boolean operation to apply to values provided in the f:lids request option (if multiple values are provided). Possible values: and (default): Returns Domains matching all provided values. or: Returns Domains...",
+          "wire_name": "f:lids:op"
+        },
+        "f_masmin": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that have monthly app spend greater than or equal to the provided integer value. Note: this value is in cents of USD. So use the value 150 to represent $1.50.",
+          "wire_name": "f:masmin"
+        },
+        "f_masmax": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that have monthly app spend less than or equal to the provided integer value. Note: this value is in cents of USD. So use the value 150 to represent $1.50.",
+          "wire_name": "f:masmax"
+        },
+        "f_max_product_published_at_min": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains whose most recently published product is equal to or after the provided date.",
+          "wire_name": "f:max_product_published_at:min"
+        },
+        "f_max_product_published_at_max": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains whose most recently published product is equal to or before the provided date.",
+          "wire_name": "f:max_product_published_at:max"
+        },
+        "f_mmv": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that have given Magento major version. Valid values are: 1 2 Multiple values must be comma-separated. To include a literal comma within a single value, escape it with a backslash (e.g....",
+          "wire_name": "f:mmv"
+        },
+        "f_mmv_op": {
+          "in": "body",
+          "type": "string",
+          "description": "The boolean operation to apply to values provided in the f:mmv request option (if multiple values are provided). Possible values: and (default): Returns Domains matching all provided values. or: Returns Domains...",
+          "wire_name": "f:mmv:op"
+        },
+        "f_mv": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that have given Magento version. Examples of valid values are: 1.7.0.2 2.3 Multiple values must be comma-separated. To include a literal comma within a single value, escape it with a...",
+          "wire_name": "f:mv"
+        },
+        "f_mv_op": {
+          "in": "body",
+          "type": "string",
+          "description": "The boolean operation to apply to values provided in the f:mv request option (if multiple values are provided). Possible values: and (default): Returns Domains matching all provided values. or: Returns Domains...",
+          "wire_name": "f:mv:op"
+        },
+        "f_pinterestfollowersmin": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that have a minimum number of Pinterest followers.",
+          "wire_name": "f:pinterestfollowersmin"
+        },
+        "f_pinterestfollowersmax": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that have a maximum number of Pinterest followers.",
+          "wire_name": "f:pinterestfollowersmax"
+        },
+        "f_pinterestfollowers30dmin": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that have added at least the given number of Pinterest followers in the last 30 days. Note that values can be negative to find Domains that with shrinking follower counts.",
+          "wire_name": "f:pinterestfollowers30dmin"
+        },
+        "f_pinterestfollowers30dmax": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that have added at most the given number of Pinterest followers in the last 30 days. Note that values can be negative to find Domains that with shrinking follower counts.",
+          "wire_name": "f:pinterestfollowers30dmax"
+        },
+        "f_pinterestfollowers30dpmin": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that have added at least the given percentage of Pinterest followers in the last 30 days. Note that values can be negative to find Domains that with shrinking follower counts.",
+          "wire_name": "f:pinterestfollowers30dpmin"
+        },
+        "f_pinterestfollowers30dpmax": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that have added at most the given percentage of Pinterest followers in the last 30 days. Note that values can be negative to find Domains that with shrinking follower counts.",
+          "wire_name": "f:pinterestfollowers30dpmax"
+        },
+        "f_plan": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains using the given pricing plan. Examples of valid values are: Shopify Plus Professional Performance Premium Multiple values must be comma-separated. To include a literal comma within a...",
+          "wire_name": "f:plan"
+        },
+        "f_plan_op": {
+          "in": "body",
+          "type": "string",
+          "description": "The boolean operation to apply to values provided in the f:plan request option (if multiple values are provided). Possible values: and (default): Returns Domains matching all provided values. or: Returns Domains...",
+          "wire_name": "f:plan:op"
+        },
+        "f_p": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that are on the given ecommerce platform. Valid values are: 1shop 29next 2all 2cshop 3dcart 82cart 91app abantecart abcommerce abicart advantshop aerocommerce alibabaminisite aliexpress...",
+          "wire_name": "f:p",
+          "example": "shopify"
+        },
+        "f_p_op": {
+          "in": "body",
+          "type": "string",
+          "description": "The boolean operation to apply to values provided in the f:p request option (if multiple values are provided). Possible values: and (default): Returns Domains matching all provided values. or: Returns Domains...",
+          "wire_name": "f:p:op"
+        },
+        "f_pcmin": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that have product count greater than or equal to the provided integer value.",
+          "wire_name": "f:pcmin"
+        },
+        "f_pcmax": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that have product count less than or equal to the provided integer value.",
+          "wire_name": "f:pcmax"
+        },
+        "f_prankmin": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that have platform rank greater than or equal to the provided integer value.",
+          "wire_name": "f:prankmin"
+        },
+        "f_prankmax": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that have platform rank less than or equal to the provided integer value.",
+          "wire_name": "f:prankmax"
+        },
+        "f_prankpmin": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that have platform rank percentile greater than or equal to the provided float value.",
+          "wire_name": "f:prankpmin"
+        },
+        "f_prankpmax": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that have platform rank percentile less than or equal to the provided float value.",
+          "wire_name": "f:prankpmax"
+        },
+        "f_rankmin": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that have rank greater than or equal to the provided integer value.",
+          "wire_name": "f:rankmin"
+        },
+        "f_rankmax": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that have rank less than or equal to the provided integer value.",
+          "wire_name": "f:rankmax"
+        },
+        "f_rankpmin": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that have rank percentile greater than or equal to the provided float value.",
+          "wire_name": "f:rankpmin"
+        },
+        "f_rankpmax": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that have rank percentile less than or equal to the provided float value.",
+          "wire_name": "f:rankpmax"
+        },
+        "f_reg": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that are in the given region (e.g., \"Europe\"). Multiple values must be comma-separated. To include a literal comma within a single value, escape it with a backslash (e.g. \\, ). This...",
+          "wire_name": "f:reg"
+        },
+        "f_reg_op": {
+          "in": "body",
+          "type": "string",
+          "description": "The boolean operation to apply to values provided in the f:reg request option (if multiple values are provided). Possible values: and (default): Returns Domains matching all provided values. or: Returns Domains...",
+          "wire_name": "f:reg:op"
+        },
+        "f_scs": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that are using the given Sales Channel. Multiple values must be comma-separated. To include a literal comma within a single value, escape it with a backslash (e.g. \\, ). Possible...",
+          "wire_name": "f:scs"
+        },
+        "f_scs_op": {
+          "in": "body",
+          "type": "string",
+          "description": "The boolean operation to apply to values provided in the f:scs request option (if multiple values are provided). Possible values: and (default): Returns Domains matching all provided values. or: Returns Domains...",
+          "wire_name": "f:scs:op"
+        },
+        "f_sreg": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that are in the given subregion (e.g., \"Northern Europe\"). Multiple values must be comma-separated. To include a literal comma within a single value, escape it with a backslash (e.g. \\,...",
+          "wire_name": "f:sreg"
+        },
+        "f_sreg_op": {
+          "in": "body",
+          "type": "string",
+          "description": "The boolean operation to apply to values provided in the f:sreg request option (if multiple values are provided). Possible values: and (default): Returns Domains matching all provided values. or: Returns Domains...",
+          "wire_name": "f:sreg:op"
+        },
+        "f_stcs": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that ships to the given country code (e.g., \"CA\"). Multiple values must be comma-separated. To include a literal comma within a single value, escape it with a backslash (e.g. \\, ). This...",
+          "wire_name": "f:stcs"
+        },
+        "f_stcs_op": {
+          "in": "body",
+          "type": "string",
+          "description": "The boolean operation to apply to values provided in the f:stcs request option (if multiple values are provided). Possible values: and (default): Returns Domains matching all provided values. or: Returns Domains...",
+          "wire_name": "f:stcs:op"
+        },
+        "f_tags": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that have the given tags (e.g., \"Print on Demand\"). Multiple values must be comma-separated. To include a literal comma within a single value, escape it with a backslash (e.g. \\, ).",
+          "wire_name": "f:tags"
+        },
+        "f_tags_op": {
+          "in": "body",
+          "type": "string",
+          "description": "The boolean operation to apply to values provided in the f:tags request option (if multiple values are provided). Possible values: and (default): Returns Domains matching all provided values. or: Returns Domains...",
+          "wire_name": "f:tags:op"
+        },
+        "f_tech": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that have the given technology installed (e.g., \"Facebook Pixel\"). Multiple values must be comma-separated. To include a literal comma within a single value, escape it with a backslash...",
+          "wire_name": "f:tech"
+        },
+        "f_tech_op": {
+          "in": "body",
+          "type": "string",
+          "description": "The boolean operation to apply to values provided in the f:tech request option (if multiple values are provided). Possible values: and (default): Returns Domains matching all provided values. or: Returns Domains...",
+          "wire_name": "f:tech:op"
+        },
+        "f_tech_installed_at": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that installed the given technology within time ranges specified by f:tech_installed_at:min and f:tech_installed_at:max (at least one of min and max must be provided).",
+          "wire_name": "f:tech_installed_at"
+        },
+        "f_tech_installed_at_min": {
+          "in": "body",
+          "type": "string",
+          "description": "The minimum date for f:tech_installed_at. If left blank, the response includes all Domains that installed the technology before the provided maximum date (in f:tech_installed_at:max). Values must be specified in JSON...",
+          "wire_name": "f:tech_installed_at:min"
+        },
+        "f_tech_installed_at_max": {
+          "in": "body",
+          "type": "string",
+          "description": "The maximum date for f:tech_installed_at. If left blank, the response includes all Domains that installed the technology after the provided minimum date (in f:tech_installed_at:min). Values must be specified in JSON...",
+          "wire_name": "f:tech_installed_at:max"
+        },
+        "f_tech_uninstalled_at": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that uninstalled the given technology within time ranges specified by f:tech_uninstalled_at:min and f:tech_uninstalled_at:max (at least one of min and max must be provided).",
+          "wire_name": "f:tech_uninstalled_at"
+        },
+        "f_tech_uninstalled_at_min": {
+          "in": "body",
+          "type": "string",
+          "description": "The minimum date for f:tech_uninstalled_at. If left blank, the response includes all Domains that uninstalled the technology before the provided maximum date (in f:tech_uninstalled_at:max). Values must be specified...",
+          "wire_name": "f:tech_uninstalled_at:min"
+        },
+        "f_tech_uninstalled_at_max": {
+          "in": "body",
+          "type": "string",
+          "description": "The maximum date for f:tech_uninstalled_at. If left blank, the response includes all Domains that uninstalled the technology after the provided minimum date (in f:tech_uninstalled_at:min). Values must be specified in...",
+          "wire_name": "f:tech_uninstalled_at:max"
+        },
+        "f_tld": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that are in the given top-level domain (e.g., \"net\"). Multiple values must be comma-separated. To include a literal comma within a single value, escape it with a backslash (e.g. \\, )....",
+          "wire_name": "f:tld"
+        },
+        "f_tld_op": {
+          "in": "body",
+          "type": "string",
+          "description": "The boolean operation to apply to values provided in the f:tld request option (if multiple values are provided). Possible values: and (default): Returns Domains matching all provided values. or: Returns Domains...",
+          "wire_name": "f:tld:op"
+        },
+        "f_tn": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains with the given Theme name. Multiple values must be comma-separated. To include a literal comma within a single value, escape it with a backslash (e.g. \\, ). This field is mutually...",
+          "wire_name": "f:tn"
+        },
+        "f_tn_op": {
+          "in": "body",
+          "type": "string",
+          "description": "The boolean operation to apply to values provided in the f:tn request option (if multiple values are provided). Possible values: and (default): Returns Domains matching all provided values. or: Returns Domains...",
+          "wire_name": "f:tn:op"
+        },
+        "f_ts": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains with the given Theme style. Multiple values must be comma-separated. To include a literal comma within a single value, escape it with a backslash (e.g. \\, ). This field is mutually...",
+          "wire_name": "f:ts"
+        },
+        "f_ts_op": {
+          "in": "body",
+          "type": "string",
+          "description": "The boolean operation to apply to values provided in the f:ts request option (if multiple values are provided). Possible values: and (default): Returns Domains matching all provided values. or: Returns Domains...",
+          "wire_name": "f:ts:op"
+        },
+        "f_vcmax": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that have vendor_count rank less than or equal to the provided integer value.",
+          "wire_name": "f:vcmax"
+        },
+        "f_vcmin": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that have vendor_count greater than or equal to the provided integer value.",
+          "wire_name": "f:vcmin"
+        },
+        "f_tvn": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains with the given Theme vendor name. Multiple values must be comma-separated. To include a literal comma within a single value, escape it with a backslash (e.g. \\, ). This field is...",
+          "wire_name": "f:tvn"
+        },
+        "f_tvn_op": {
+          "in": "body",
+          "type": "string",
+          "description": "The boolean operation to apply to values provided in the f:tvn request option (if multiple values are provided). Possible values: and (default): Returns Domains matching all provided values. or: Returns Domains...",
+          "wire_name": "f:tvn:op"
+        },
+        "f_twitterfollowersmin": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that have a minimum number of Twitter followers.",
+          "wire_name": "f:twitterfollowersmin"
+        },
+        "f_twitterfollowersmax": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that have a maximum number of Twitter followers.",
+          "wire_name": "f:twitterfollowersmax"
+        },
+        "f_twitterfollowers30dmin": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that have added at least the given number of Twitter followers in the last 30 days. Note that values can be negative to find Domains that with shrinking follower counts.",
+          "wire_name": "f:twitterfollowers30dmin"
+        },
+        "f_twitterfollowers30dmax": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that have added at most the given number of Twitter followers in the last 30 days. Note that values can be negative to find Domains that with shrinking follower counts.",
+          "wire_name": "f:twitterfollowers30dmax"
+        },
+        "f_twitterfollowers30dpmin": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that have added at least the given percentage of Twitter followers in the last 30 days. Note that values can be negative to find Domains that with shrinking follower counts.",
+          "wire_name": "f:twitterfollowers30dpmin"
+        },
+        "f_twitterfollowers30dpmax": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that have added at most the given percentage of Twitter followers in the last 30 days. Note that values can be negative to find Domains that with shrinking follower counts.",
+          "wire_name": "f:twitterfollowers30dpmax"
+        },
+        "f_youtubefollowersmin": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that have a minimum number of YouTube followers.",
+          "wire_name": "f:youtubefollowersmin"
+        },
+        "f_youtubefollowersmax": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that have a maximum number of YouTube followers.",
+          "wire_name": "f:youtubefollowersmax"
+        },
+        "f_youtubefollowers30dmin": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that have added at least the given number of YouTube followers in the last 30 days. Note that values can be negative to find Domains that with shrinking follower counts.",
+          "wire_name": "f:youtubefollowers30dmin"
+        },
+        "f_youtubefollowers30dmax": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that have added at most the given number of YouTube followers in the last 30 days. Note that values can be negative to find Domains that with shrinking follower counts.",
+          "wire_name": "f:youtubefollowers30dmax"
+        },
+        "f_youtubefollowers30dpmin": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that have added at least the given percentage of YouTube followers in the last 30 days. Note that values can be negative to find Domains that with shrinking follower counts.",
+          "wire_name": "f:youtubefollowers30dpmin"
+        },
+        "f_youtubefollowers30dpmax": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters the results to Domains that have added at most the given percentage of YouTube followers in the last 30 days. Note that values can be negative to find Domains that with shrinking follower counts.",
+          "wire_name": "f:youtubefollowers30dpmax"
+        },
+        "fields": {
+          "in": "body",
+          "type": "string",
+          "description": "A comma-separated list of fields to include in the response. All default fields are returned if left blank. If you only need a subset of fields in the response, it is recommended to use this request parameter since..."
+        },
+        "page_size": {
+          "in": "body",
+          "type": "integer",
+          "description": "The number of Domains to return in a single query. Default: 50, Max: 5000."
+        },
+        "sort": {
+          "in": "body",
+          "type": "string",
+          "description": "Changes the sort order. Multiple fields can be provided (comma-separated). Prefix fields with a minus sign (-) to denote descending sort order. Examples of valid fields are provided below. Note that each example uses..."
+        },
+        "q": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters Domains based on a text query. e.g., a query for \"vape\" will return only Domains that matching the word \"vape\" in one of the following fields: Domain name (prefix match only) Domain top-level domain plus one..."
+        }
+      },
+      "notes": [
+        "Read over POST."
+      ],
+      "docs_url": "https://storeleads.app/api#resources-domains-list-advanced",
+      "verified": {
+        "docs": "https://storeleads.app/api#resources-domains-list-advanced"
+      }
+    },
+    {
+      "id": "storeleads.domains.by_company",
+      "name": "Find stores by company",
+      "summary": "Stores matching a company or brand name, most likely first.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/company/{company}",
+      "params": {
+        "company": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Company or brand name, spaced as the brand is.",
+          "example": "gymshark"
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated fields to return; nested fields use a dot (e.g. name,apps.name)."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Domains to return. Default 5, max 50."
+        }
+      },
+      "docs_url": "https://storeleads.app/api#resources-domains-list-by-company",
+      "verified": {
+        "docs": "https://storeleads.app/api#resources-domains-list-by-company"
+      }
+    },
+    {
+      "id": "storeleads.domains.by_tld1",
+      "name": "List stores by TLD+1",
+      "summary": "All store domains under one registrable domain, e.g. every subdomain of gymshark.com.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/domain/bytld1/{tld1}",
+      "params": {
+        "tld1": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Top-level domain plus one.",
+          "example": "gymshark.com"
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated fields to return; nested fields use a dot (e.g. name,apps.name)."
+        }
+      },
+      "docs_url": "https://storeleads.app/api#resources-domains-list-by-tld1",
+      "verified": {
+        "docs": "https://storeleads.app/api#resources-domains-list-by-tld1"
+      }
+    },
+    {
+      "id": "storeleads.historical.labels",
+      "name": "List historical snapshots",
+      "summary": "Labels of the weekly historical store snapshots since 2019.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/historical/domain",
+      "notes": [
+        "Historical data is an add-on purchase."
+      ],
+      "docs_url": "https://storeleads.app/api#resources-historical-domains-list-labels",
+      "verified": {
+        "docs": "https://storeleads.app/api#resources-historical-domains-list-labels"
+      }
+    },
+    {
+      "id": "storeleads.historical.domains",
+      "name": "List stores in a snapshot",
+      "summary": "Every store in one weekly historical snapshot, as JSONL.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/historical/domain/{label}",
+      "params": {
+        "label": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Snapshot label from storeleads.historical.labels.",
+          "example": "20210208080330"
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated fields to return; nested fields use a dot (e.g. name,apps.name)."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Return no more than this many records."
+        }
+      },
+      "notes": [
+        "1 request a minute. Historical data is an add-on purchase."
+      ],
+      "docs_url": "https://storeleads.app/api#resources-historical-domains-list",
+      "verified": {
+        "docs": "https://storeleads.app/api#resources-historical-domains-list"
+      }
+    },
+    {
+      "id": "storeleads.lists.get",
+      "name": "Get a list",
+      "summary": "One saved list of the organization by name.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/list/{name}",
+      "params": {
+        "name": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "List name.",
+          "example": "List Name"
+        }
+      },
+      "docs_url": "https://storeleads.app/api#resources-lists-retrieve",
+      "verified": {
+        "docs": "https://storeleads.app/api#resources-lists-retrieve"
+      }
+    },
+    {
+      "id": "storeleads.lists.list",
+      "name": "List lists",
+      "summary": "Saved lists the organization can access.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/list",
+      "docs_url": "https://storeleads.app/api#resources-lists-list",
+      "verified": {
+        "docs": "https://storeleads.app/api#resources-lists-list"
+      }
+    },
+    {
+      "id": "storeleads.social.get",
+      "name": "Get a social account",
+      "summary": "A social media account's followers, posts and the stores linked to it.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/social",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Social media account URL.",
+          "example": "https://twitter.com/amazon"
+        }
+      },
+      "docs_url": "https://storeleads.app/api#resources-social-media-accounts-retrieve",
+      "verified": {
+        "docs": "https://storeleads.app/api#resources-social-media-accounts-retrieve"
+      }
+    },
+    {
+      "id": "storeleads.technologies.get",
+      "name": "Get a technology",
+      "summary": "A website technology and its install count.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/technology/{name}",
+      "params": {
+        "name": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Technology name.",
+          "example": "Yoast"
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated fields to return; nested fields use a dot (e.g. name,apps.name)."
+        }
+      },
+      "docs_url": "https://storeleads.app/api#resources-technologies-retrieve",
+      "verified": {
+        "docs": "https://storeleads.app/api#resources-technologies-retrieve"
+      }
+    },
+    {
+      "id": "storeleads.technologies.list",
+      "name": "List technologies",
+      "summary": "Website technologies by text or installs.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/technology",
+      "params": {
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "A comma-separated list of fields to include in the response. All default fields are returned if left blank. If you only need a subset of fields in the response, it is recommended to use this request parameter since..."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "The page of results to return. Default: 0."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of Technologies to return in a single query. Default: 50, Max: 50."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Changes the sort order. Multiple sort fields can be provided (comma-separated). Prefix fields with a minus sign (-) to denote descending sort order. Valid fields are: installs"
+        },
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters Technologies based on a text query."
+        }
+      },
+      "docs_url": "https://storeleads.app/api#resources-technologies-list",
+      "verified": {
+        "docs": "https://storeleads.app/api#resources-technologies-list"
+      }
+    },
+    {
+      "id": "storeleads.themes.list",
+      "name": "List themes",
+      "summary": "Shopify themes by text or installs.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/theme",
+      "params": {
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "A comma-separated list of fields to include in the response. All default fields are returned if left blank. If you only need a subset of fields in the response, it is recommended to use this request parameter since..."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "The page of results to return. Default: 0."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of Themes to return in a single query. Default: 50, Max: 50."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Changes the sort order. Multiple sort fields can be provided (comma-separated). Prefix fields with a minus sign (-) to denote descending sort order. Valid fields are: installs"
+        },
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters Themes based on a text query."
+        }
+      },
+      "notes": [
+        "Shopify only."
+      ],
+      "docs_url": "https://storeleads.app/api#resources-themes-list",
+      "verified": {
+        "docs": "https://storeleads.app/api#resources-themes-list"
+      }
+    }
+  ]
+}
