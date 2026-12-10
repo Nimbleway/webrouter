@@ -1,0 +1,1 @@
+Vendor catalog: Orbb, relationship intelligence, with 5 read-only endpoints (identify a person, list their connections, check whether two people know each other, find who can introduce you, and read a job's answer), written from Orbb's own API documentation; resolve and the job read were called live. The catalog lists 476 vendors and 3,513 endpoints.

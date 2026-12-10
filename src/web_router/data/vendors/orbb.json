@@ -1,0 +1,332 @@
+{
+  "vendor": "orbb",
+  "name": "Orbb",
+  "category": "enrichment",
+  "summary": "Relationship intelligence: identify a person, list their connections, check if two people know each other, and find who can introduce you.",
+  "docs_url": "https://docs.orbb.com",
+  "pricing_url": "https://orbb.com/pricing",
+  "base_url": "https://api.orbb.com",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "ORBB_API_KEY"
+        ],
+        "description": "An Orbb API key (orbb_sk_..., created in the Orbb console); it belongs to one workspace."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Authorization",
+        "value": "Bearer {api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Priced in tokens ($0.10 a token, one balance shared by the Orbb app, MCP and API), reserved when the call is made and charged when its job ends with an answer, read or not; a failed job and a 429 are free.",
+    "Every call starts a job. An answer ready within 30 seconds comes back as 200; otherwise 202 with {job: {id, status: PROCESSING}}: read it with orbb.job.result, every 3 seconds for the first 10 reads, then every 10. Resending the original call starts and pays for a new job.",
+    "on_miss defaults to UNKNOWN: answer from what Orbb already holds. RESEARCH runs new research and on circle, edge and paths reserves up to max_tokens (default 20 tokens, $2) on top of the call's price. Send it only when the user has agreed to that cost.",
+    "A verdict or coverage of UNKNOWN means not examined, not 'no': only NO_EVIDENCE_FOUND (coverage searched_no_result) is a negative.",
+    "Ids in circle, edge and paths take a LinkedIn URL or public id; use person.publicId from orbb.person.resolve.",
+    "Rate limits: 600 calls a minute, 10 in flight, 6 resolve or research jobs at once (429 rate_limited, too_many_concurrent, research_busy); wait Retry-After. Job reads count too."
+  ],
+  "sources": [
+    "https://docs.orbb.com/llms.txt",
+    "https://docs.orbb.com/api/authentication.md",
+    "https://docs.orbb.com/api/billing.md",
+    "https://docs.orbb.com/api/jobs.md",
+    "https://docs.orbb.com/api/rate-limits.md",
+    "https://docs.orbb.com/api/errors.md",
+    "https://docs.orbb.com/concepts/unknowns.md",
+    "https://docs.orbb.com/api-reference/openapi.json",
+    "https://orbb.com/pricing"
+  ],
+  "curated": "2026-12-07",
+  "endpoints": [
+    {
+      "id": "orbb.person.resolve",
+      "name": "Identify a person",
+      "summary": "Match a person from a LinkedIn URL or id, an email, or a name and company, to the publicId the other calls take.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/resolve",
+      "params": {
+        "id": {
+          "in": "body",
+          "type": "string",
+          "description": "A LinkedIn profile URL or public id (the part after /in/). Send it alone: no other field, not even on_miss.",
+          "example": "https://www.linkedin.com/in/jane-doe-example"
+        },
+        "email": {
+          "in": "body",
+          "type": "string",
+          "description": "An email address; may come with the name and company fields."
+        },
+        "full_name": {
+          "in": "body",
+          "type": "string",
+          "description": "'First Last' or 'Last, First'. Not with first_name or last_name. Needs a company field unless email is sent.",
+          "example": "Jane Doe"
+        },
+        "first_name": {
+          "in": "body",
+          "type": "string",
+          "description": "With last_name, instead of full_name."
+        },
+        "last_name": {
+          "in": "body",
+          "type": "string",
+          "description": "With first_name, instead of full_name."
+        },
+        "company": {
+          "in": "body",
+          "type": "string",
+          "description": "The person's company name.",
+          "example": "Acme"
+        },
+        "company_domain": {
+          "in": "body",
+          "type": "string",
+          "description": "The company's domain, e.g. acme.com."
+        },
+        "company_linkedin_url": {
+          "in": "body",
+          "type": "string",
+          "description": "A linkedin.com/company/, /school/ or /showcase/ URL."
+        },
+        "on_miss": {
+          "in": "body",
+          "type": "string",
+          "description": "UNKNOWN (default): answer from what Orbb holds. RESEARCH also queries a further profile source; send it only on the user's say-so. Not with id.",
+          "enum": [
+            "UNKNOWN",
+            "RESEARCH"
+          ]
+        }
+      },
+      "notes": [
+        "Starts a billed job: 0.02 tokens ($0.002), charged even when no one is found. A read over POST.",
+        "Send exactly one form: id alone; email (with optional name and company fields); or a name plus one company field. Anything else is 400 invalid_body.",
+        "Not finding someone is a 200: read resolution.status (RESOLVED with person, AMBIGUOUS with candidates, or UNRESOLVED). A 202 returns a job id to read with orbb.job.result."
+      ],
+      "job": "people.enrich",
+      "docs_url": "https://docs.orbb.com/api-reference/resolve",
+      "verified": {
+        "docs": "https://docs.orbb.com/api-reference/resolve",
+        "live": "2026-12-07"
+      }
+    },
+    {
+      "id": "orbb.person.connections",
+      "name": "List a person's connections",
+      "summary": "The people someone knows, strongest first, each with a verdict, strength and evidence (career, education, investors, LinkedIn comments).",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/circle",
+      "params": {
+        "id": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The person: a LinkedIn URL or public id (person.publicId from orbb.person.resolve).",
+          "example": "jane-doe-example"
+        },
+        "types": {
+          "in": "body",
+          "type": "array",
+          "description": "Evidence kinds to use, default all: CAREER, EDUCATION, INVESTOR, LINKEDIN_COMMENTS.",
+          "example": [
+            "CAREER",
+            "EDUCATION"
+          ]
+        },
+        "min_strength": {
+          "in": "body",
+          "type": "number",
+          "description": "Drop connections weaker than this, 0 to 1 (default 0)."
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Connections per page, 1 to 100 (default 25)."
+        },
+        "cursor": {
+          "in": "body",
+          "type": "string",
+          "description": "The previous answer's next_cursor, unchanged."
+        },
+        "on_miss": {
+          "in": "body",
+          "type": "string",
+          "description": "UNKNOWN (default): no new research. RESEARCH reserves up to max_tokens (default 20 tokens, $2) more; send it only on the user's say-so.",
+          "enum": [
+            "UNKNOWN",
+            "RESEARCH"
+          ]
+        },
+        "force": {
+          "in": "body",
+          "type": "boolean",
+          "description": "With RESEARCH only: research again types researched recently."
+        },
+        "max_tokens": {
+          "in": "body",
+          "type": "number",
+          "description": "With RESEARCH only (else 400): the most research may charge, 0.01 to 6000 tokens, default 20."
+        }
+      },
+      "notes": [
+        "Starts a billed job: 0.04 tokens ($0.004), plus up to max_tokens with on_miss RESEARCH. A read over POST.",
+        "Each entry's verdict is LIKELY_KNOW, POSSIBLE, NO_EVIDENCE_FOUND or UNKNOWN; UNKNOWN means not examined, never 'they do not know each other'. A missing strength is not a zero.",
+        "Page with next_cursor as cursor; it may come with fewer entries than limit. A 202 returns a job id to read with orbb.job.result."
+      ],
+      "job": "people.connections",
+      "docs_url": "https://docs.orbb.com/api-reference/circle",
+      "verified": {
+        "docs": "https://docs.orbb.com/api-reference/circle"
+      }
+    },
+    {
+      "id": "orbb.person.know_check",
+      "name": "Check whether two people know each other",
+      "summary": "A verdict on whether two people know each other, with the evidence for and against.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/edge",
+      "params": {
+        "a": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The first person: a LinkedIn URL or public id.",
+          "example": "jane-doe-example"
+        },
+        "b": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The second person, someone other than a (else 400 same_person).",
+          "example": "john-doe-example"
+        },
+        "types": {
+          "in": "body",
+          "type": "array",
+          "description": "Evidence kinds to use, default all: CAREER, EDUCATION, INVESTOR, LINKEDIN_COMMENTS."
+        },
+        "on_miss": {
+          "in": "body",
+          "type": "string",
+          "description": "UNKNOWN (default): no new research. RESEARCH reserves up to max_tokens (default 20 tokens, $2) more; send it only on the user's say-so.",
+          "enum": [
+            "UNKNOWN",
+            "RESEARCH"
+          ]
+        },
+        "max_tokens": {
+          "in": "body",
+          "type": "number",
+          "description": "With RESEARCH only (else 400): the most research may charge, 0.01 to 6000 tokens, default 20."
+        }
+      },
+      "notes": [
+        "Starts a billed job: 0.02 tokens ($0.002), plus up to max_tokens with on_miss RESEARCH. A read over POST.",
+        "verdict is LIKELY_KNOW, POSSIBLE, NO_EVIDENCE_FOUND or UNKNOWN. UNKNOWN means not examined (verdict_reason NOT_EXAMINED or UNAVAILABLE): report it as 'not checked', never as 'they do not know each other'.",
+        "A 202 returns a job id to read with orbb.job.result."
+      ],
+      "job": "people.connection.check",
+      "docs_url": "https://docs.orbb.com/api-reference/edge",
+      "verified": {
+        "docs": "https://docs.orbb.com/api-reference/edge"
+      }
+    },
+    {
+      "id": "orbb.person.introducers",
+      "name": "Find who can introduce you to a person",
+      "summary": "Warm-introduction paths: the people in your workspace's network who know a target person, strongest first, with evidence.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/paths",
+      "params": {
+        "target": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The person to reach: a LinkedIn URL or public id.",
+          "example": "john-doe-example"
+        },
+        "types": {
+          "in": "body",
+          "type": "array",
+          "description": "Evidence kinds to use, default all: CAREER, EDUCATION, INVESTOR, LINKEDIN_COMMENTS."
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Paths per page, 1 to 100 (default 25)."
+        },
+        "cursor": {
+          "in": "body",
+          "type": "string",
+          "description": "The previous answer's next_cursor, unchanged."
+        },
+        "on_miss": {
+          "in": "body",
+          "type": "string",
+          "description": "UNKNOWN (default): no new research. RESEARCH reserves up to max_tokens (default 20 tokens, $2) more; send it only on the user's say-so.",
+          "enum": [
+            "UNKNOWN",
+            "RESEARCH"
+          ]
+        },
+        "force": {
+          "in": "body",
+          "type": "boolean",
+          "description": "With RESEARCH only: research again types researched recently."
+        },
+        "max_tokens": {
+          "in": "body",
+          "type": "number",
+          "description": "With RESEARCH only (else 400): the most research may charge, 0.01 to 6000 tokens, default 20."
+        }
+      },
+      "notes": [
+        "Starts a billed job: 0.08 tokens ($0.008), plus up to max_tokens with on_miss RESEARCH. A read over POST.",
+        "No min_strength here (unlike orbb.person.connections): sending it is 400 invalid_body.",
+        "Entries carry a verdict as in orbb.person.connections; UNKNOWN means not examined, not 'no'. Page with next_cursor as cursor. A 202 returns a job id to read with orbb.job.result."
+      ],
+      "job": "people.introductions",
+      "docs_url": "https://docs.orbb.com/api-reference/paths",
+      "verified": {
+        "docs": "https://docs.orbb.com/api-reference/paths"
+      }
+    },
+    {
+      "id": "orbb.job.result",
+      "name": "Read a job's answer",
+      "summary": "The answer of a call that returned 202: the same body the call would have returned, or 202 again while it runs.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/job",
+      "params": {
+        "id": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "job.id from the 202, as given.",
+          "example": "qry_6720f0c2a1b2c3d4e5f60718"
+        }
+      },
+      "notes": [
+        "Free. A read over POST (the body is {id}, not a query parameter).",
+        "202 while running (same id each time): read again every 3 seconds for the first 10 reads, then every 10. 200 with job.status FAILED is final: resend the original call, not this one. 410 result_unavailable after 14 days."
+      ],
+      "job": "jobs.result",
+      "docs_url": "https://docs.orbb.com/api-reference/job",
+      "verified": {
+        "docs": "https://docs.orbb.com/api-reference/job",
+        "live": "2026-12-07"
+      }
+    }
+  ]
+}
