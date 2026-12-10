@@ -6,13 +6,11 @@ account was available during development. The recorded payloads below are
 hand-written from that spec, and ``timeout`` and ``idle_timeout`` are mapped
 because nothing else could be confirmed at the time.
 
-``stealth``, ``solve_captchas`` and ``proxy_country`` are **also doc-derived
-and unverified against a live call**, read from
+``stealth``, ``solve_captchas`` and ``proxy_country`` were read from
 https://docs.anchorbrowser.io/essentials/stealth and
-https://docs.anchorbrowser.io/advanced/proxy on 2026-09-24.
-``test_live_session_serves_stealth_solve_captchas_and_proxy_country`` below is
-the check that confirms them against a real account -- see AGENTS.md on
-verifying against the live service. The spec types a session's ``status`` as a bare string, so the
+https://docs.anchorbrowser.io/advanced/proxy on 2026-09-24, and checked live on
+2026-12-10 by ``test_live_session_serves_stealth_solve_captchas_and_proxy_country``
+below: the session got past the challenge page. The spec types a session's ``status`` as a bare string, so the
 status table is built from the values its examples and webhook events show.
 The integration tests below are the checks that matter; run them once a key is
 available. See CONTRIBUTING.md on verifying against the live API.
@@ -186,7 +184,7 @@ def test_options_no_live_call_confirmed_are_rejected_not_dropped(anchor: _Anchor
     assert anchor.calls == [], "rejected before a session is opened and billed"
 
 
-# -- stealth, solve_captchas, proxy_country (doc-derived, unverified) --------
+# -- stealth, solve_captchas, proxy_country (checked live 2026-12-10) --------
 
 
 @pytest.mark.parametrize(

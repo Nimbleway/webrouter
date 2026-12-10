@@ -6,13 +6,13 @@ SDK dependency would not simplify. Install with the ``all`` extra.
 Reads ``ANCHOR_API_KEY`` unless a key is passed explicitly.
 
 ``timeout`` and ``idle_timeout`` are mapped and unconfirmed against a live call,
-as before. ``stealth``, ``solve_captchas`` and ``proxy_country`` are new here
-and are **doc-derived, unverified against a live call**: read from
+as before. ``stealth``, ``solve_captchas`` and ``proxy_country`` were read from
 https://docs.anchorbrowser.io/essentials/stealth and
-https://docs.anchorbrowser.io/advanced/proxy on 2026-09-24, no account was
-available. The live integration test in ``tests/providers/test_anchor_browser.py`` is
-the check that confirms them -- see AGENTS.md on verifying against the live
-service. Anchor's docs describe one stealth tier (``extra_stealth``), not two,
+https://docs.anchorbrowser.io/advanced/proxy on 2026-09-24, and checked live on
+2026-12-10 by the live integration test in
+``tests/providers/test_anchor_browser.py``: a session opened with all three got
+past a Cloudflare challenge page. That test cannot tell whether stealth or the
+CAPTCHA solver cleared it. Anchor's docs describe one stealth tier (``extra_stealth``), not two,
 so ``stealth="low"`` and ``stealth="high"`` send the same field; nothing in the
 docs distinguishes a stronger level. The docs say extra stealth is silently
 turned off by Anchor when its proxy is not active, so ``stealth`` in
