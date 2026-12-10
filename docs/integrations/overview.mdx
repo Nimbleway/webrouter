@@ -1,0 +1,65 @@
+---
+title: "Choose your integration"
+description: "Connect WebRouter to agent frameworks, models, agents, and no-code apps."
+mode: "wide"
+---
+
+import { IntegrationTile } from "/snippets/integration-tile.jsx";
+
+Run WebRouter in your own application. Web search and page extraction can use
+keyless backends. You can add provider credentials when you need a particular
+backend.
+
+## Frameworks and SDKs
+
+<div className="wr-int-grid">
+  <IntegrationTile name="LangChain" kind="Built-in adapter" href="/integrations/langchain" logo="/logo/integrations/langchain.svg" />
+  <IntegrationTile name="Haystack" kind="Maintained package" href="/integrations/haystack" logo="/logo/integrations/haystack.svg" bare />
+  <IntegrationTile name="Opik" kind="Tracing guide" href="/integrations/opik" logo="/logo/integrations/opik.svg" />
+  <IntegrationTile name="LlamaIndex" kind="Maintained package" href="https://pypi.org/project/llama-index-tools-webrouter/" logo="/logo/integrations/llamaindex.svg" bare />
+  <IntegrationTile name="Vercel AI SDK" kind="Example" href="https://github.com/yogev-nimble/webrouter-vercel-ai-sdk#readme" logo="/logo/integrations/vercel.svg" />
+  <IntegrationTile name="AG2" kind="Example" href="https://github.com/Nimbleway/webrouter/blob/main/examples/ag2/README.md" logo="/logo/integrations/ag2.png" bare />
+</div>
+
+## Models
+
+<div className="wr-int-grid">
+  <IntegrationTile name="Claude" kind="Agent SDK quickstart" href="/integrations/claude" logo="/logo/integrations/claude.svg" />
+  <IntegrationTile name="OpenAI" kind="Agents SDK quickstart" href="/integrations/openai" logo="/logo/integrations/openai.svg" />
+</div>
+
+## Agents
+
+<div className="wr-int-grid">
+  <IntegrationTile name="Hermes Agent" kind="Standalone plugin" href="/integrations/hermes-agent" logo="/logo/integrations/hermes-agent.png" bare />
+  <IntegrationTile name="OpenCode" kind="MCP setup" href="/integrations/opencode" logo="/logo/integrations/opencode.svg" />
+  <IntegrationTile name="GPT Researcher" kind="Maintained plugin" href="https://pypi.org/project/gpt-researcher-webrouter/" logo="/logo/integrations/gpt-researcher.png" bare />
+  <div className="wr-int-tile wr-int-example">
+    <a href="https://goose-docs.ai/" aria-label="Goose project homepage">
+      <img className="wc-icon" src="/logo/integrations/goose.svg" alt="" width="48" height="48" />
+    </a>
+    <a className="wr-int-name" href="https://github.com/Nimbleway/webrouter/blob/main/examples/goose/README.md">Goose™ CLI<span className="sr-only"> example</span></a>
+    <span className="wr-int-kind">Example</span>
+  </div>
+</div>
+
+## Apps and no-code
+
+<div className="wr-int-grid">
+  <IntegrationTile name="Dify" kind="Marketplace plugin" href="https://marketplace.dify.ai/plugin/yogev-nimble/webrouter" logo="/logo/integrations/dify.svg" />
+  <IntegrationTile name="Open WebUI" kind="Community tool" href="https://openwebui.com/posts/bc0880c9-663b-4033-ad03-9a2207c514af" logo="/logo/integrations/open-webui.png" bare />
+  <IntegrationTile name="LibreChat" kind="MCP setup" href="/integrations/librechat" logo="/logo/integrations/librechat.png" />
+  <IntegrationTile name="RAGFlow" kind="MCP setup" href="/integrations/ragflow" logo="/logo/integrations/ragflow.svg" />
+  <IntegrationTile name="AstrBot" kind="Maintained plugin" href="https://github.com/yogev-nimble/astrbot_plugin_webrouter#english" logo="/logo/integrations/astrbot.png" bare />
+</div>
+
+## Listings
+
+<div className="wr-int-grid">
+  <IntegrationTile name="Glama" kind="MCP directory" href="https://glama.ai/mcp/servers/Nimbleway/webrouter" logo="/logo/integrations/glama.png" bare />
+  <IntegrationTile name="Grok Build Directory" kind="Plugin directory" href="https://grok-build.directory/plugins/webrouter" logo="/logo/integrations/grok-build-directory.svg" bare />
+  <IntegrationTile name="Official MCP Registry" kind="Registry listing" href="https://registry.modelcontextprotocol.io/?q=io.github.Nimbleway/webrouter" logo="/logo/integrations/mcp-registry.png" bare />
+  <IntegrationTile name="sickn33/agentic-awesome-skills" kind="Community skill" href="https://github.com/sickn33/agentic-awesome-skills/blob/main/skills/webrouter-research/SKILL.md" logo="/logo/integrations/agentic-awesome-skills.png" bare />
+</div>
+
+Brand marks belong to their respective owners and are used for identification.

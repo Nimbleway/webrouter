@@ -1,0 +1,91 @@
+---
+title: "RAGFlow"
+description: "Give RAGFlow agents keyless web search and page extraction through a self-hosted WebRouter MCP server."
+---
+
+[RAGFlow](https://github.com/infiniflow/ragflow) connects to external MCP servers
+over Streamable HTTP or SSE, not stdio. So WebRouter runs as its own HTTP
+server, and RAGFlow's agents call its `search` and `extract` tools. Neither tool
+needs a provider key. WebRouter runs in the server you start, not inside
+RAGFlow. The backend that serves a call gets its query or URL and bills the key
+the server holds for it; with none, nothing is billed.
+
+## Start the server
+
+Run the server on a host the RAGFlow backend can reach. It needs
+[uv](https://docs.astral.sh/uv/getting-started/installation/); `uvx` fetches
+WebRouter 0.17.0 with its MCP extra. Bound to any address other than loopback,
+the server refuses to start without a token, so generate one first:
+
+```bash
+export WEB_ROUTER_MCP_TOKEN=$(openssl rand -hex 32)
+WEB_ROUTER_MCP_TOOLS=search,extract,fetch_raw \
+WEB_ROUTER_MCP_CWD_ENV=off \
+WEB_ROUTER_MCP_REMEMBERED_ENV=off \
+  uvx --python ">=3.11" --from 'webrouter[mcp]==0.17.0' web-router-mcp --transport http --host 0.0.0.0 --port 9000
+```
+
+- `WEB_ROUTER_MCP_TOOLS=search,extract,fetch_raw` lists only those tools, so
+  the agent's model reads three short tool descriptions instead of the default
+  profile's. `fetch_raw` returns a result's untouched payload when a long one
+  was cut to fit.
+- `WEB_ROUTER_MCP_CWD_ENV=off` and `WEB_ROUTER_MCP_REMEMBERED_ENV=off` keep the
+  server from reading a `.env` in its working directory or a remembered one, so
+  it uses only the keys in its own environment. With none, it runs keyless.
+- Every request must carry the token as `Authorization: Bearer <token>`;
+  anything else gets a 401.
+- The server speaks plain HTTP. Off a trusted network, put a reverse proxy that
+  terminates TLS in front of it, so the token never crosses the network in
+  clear.
+
+[Serve over HTTP for a team](/mcp-server#serve-over-http-for-a-team) covers the
+rest, including a Docker image built from the repository.
+
+## Add it in RAGFlow
+
+1. In RAGFlow, open **User settings → MCP** and click **Add MCP**.
+2. Set **Name**, for example `webrouter`, and **URL** to the server's endpoint,
+   including `/mcp`: your TLS proxy's address, such as
+   `https://webrouter.example.com/mcp`, or `http://<host>:9000/mcp` on a
+   trusted network.
+3. Set **Server type** to **Streamable HTTP**.
+4. Paste the `WEB_ROUTER_MCP_TOKEN` value into **Authorization Token**.
+5. Refresh **Tools available**. Check that `search`, `extract` and `fetch_raw`
+   appear, then click **Save**.
+6. In an **Agent** component, add the server's tools and enable them.
+
+By default, RAGFlow rejects MCP endpoints that resolve to private, loopback or
+Docker-network addresses. If the server runs on your own network, set
+`ALLOW_ANY_HOST=true` in the RAGFlow backend environment and restart the
+backend. That setting also lets RAGFlow reach other private hosts; RAGFlow's
+[connection requirements](https://github.com/infiniflow/ragflow/blob/main/docs/develop/mcp/connect_an_external_mcp_to_ragflow.md#connection-requirements)
+explain it.
+
+## Check it works
+
+Ask the agent:
+
+> Find the official Python `pathlib` documentation, read that page, and quote
+> its first sentence.
+
+In the run's tool calls, the URL that `search` returned should be the one
+passed to `extract`, and the quotation should come from that page's text.
+
+If discovery fails, check the URL path ends in `/mcp`, the server type is
+Streamable HTTP, and the token matches. A 401 means the token is missing or
+wrong.
+
+## Keyless, and what keys add
+
+[Free web access](/free-web-access) lists the keyless backends `search` and
+`extract` run on, and [Providers](/providers) the keys that add more. Restart
+the server after adding a key. To give the agent more tools, add them to
+`WEB_ROUTER_MCP_TOOLS`: `answer` and `research` need a key for a backend that
+serves them. The server's `web-router://capabilities` resource shows which
+backends it found.
+
+Every client of one server shares its keys and its budget. Set
+`WEB_ROUTER_MCP_MAX_COST_USD` to cap what all its clients together may spend
+once keys are in place.
+
+[RAGFlow MCP setup](https://github.com/infiniflow/ragflow/blob/main/docs/develop/mcp/connect_an_external_mcp_to_ragflow.md) · [WebRouter MCP server](/mcp-server)
