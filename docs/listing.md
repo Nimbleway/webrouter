@@ -152,6 +152,22 @@ Submit at https://cursor.directory/mcp (the "Submit" button on the MCP page).
   The `config` value is the base64 of
   `{"command":"uvx","args":["--python",">=3.11","--from","webrouter[mcp]","web-router-mcp"]}`.
 
+## GitHub Copilot (awesome-copilot)
+
+The repository root is an [Agent Plugins](https://agent-plugins.org) 1.0.0
+plugin: `plugin.json` describes it and `mcp.json` starts the same `uvx` server
+as above; it bundles the `web-router` skill from `skills/`. Those two files are
+the source for this listing, and `tests/test_plugin_json.py` keeps them in step
+with the release. Its description and keywords are written for that listing
+(the form asks for lowercase keywords), so they read differently from the
+shared fields above.
+
+Submit with the external-plugin issue form at
+https://github.com/github/awesome-copilot/issues/new?template=external-plugin.yml,
+leaving the plugin path empty (the repository root). Give the full SHA of a
+commit on `main`, plus its release tag when it has one, and set the version to
+the `version` in that commit's `plugin.json`: the intake bot checks it.
+
 ## Smithery
 
 Not listed. Smithery closed its publishing tools on 31 October 2026 and now
