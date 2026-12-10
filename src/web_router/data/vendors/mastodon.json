@@ -1,0 +1,1245 @@
+{
+  "vendor": "mastodon",
+  "name": "Mastodon",
+  "category": "social",
+  "summary": "The Mastodon REST API of one server: public profiles, posts, threads, hashtag and public timelines, trends, search, the profile directory and server info, plus your own timelines, notifications, lists and bookmarks with a user token.",
+  "docs_url": "https://docs.joinmastodon.org/api/",
+  "base_url": "https://{instance}",
+  "settings": {
+    "instance": {
+      "env": [
+        "MASTODON_INSTANCE"
+      ],
+      "default": "mastodon.social",
+      "choices": [
+        "mastodon.social",
+        "mastodon.online",
+        "mstdn.social",
+        "mas.to",
+        "fosstodon.org",
+        "hachyderm.io",
+        "infosec.exchange",
+        "mastodon.world",
+        "techhub.social",
+        "universeodon.com",
+        "mastodon.cloud",
+        "mstdn.jp",
+        "pawoo.net",
+        "mastodon.art",
+        "sfba.social",
+        "toot.community",
+        "mastodon.uno",
+        "chaos.social",
+        "mastodon.scot",
+        "aus.social"
+      ],
+      "description": "Which Mastodon server to call (its host name). Each server holds its own accounts and IDs."
+    }
+  },
+  "auth": {
+    "credentials": {
+      "token": {
+        "env": [
+          "MASTODON_ACCESS_TOKEN"
+        ],
+        "required": false,
+        "description": "An access token from the chosen server (Preferences > Development > New application), sent as Authorization: Bearer. Public reads work without it."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Authorization",
+        "value": "Bearer {token}",
+        "optional": true
+      }
+    ]
+  },
+  "notes": [
+    "Every call goes to one server; account, status and list IDs are local to that server, so an ID from mastodon.social means nothing on fosstodon.org. Look remote accounts up with search (resolve needs a token) or accounts.lookup.",
+    "Each endpoint's notes give its auth: Public calls need no token; User token calls need MASTODON_ACCESS_TOKEN with the scope named; admin_* calls need a token from a moderator or admin account with admin:read scopes. A server may disable unauthenticated access to public timelines.",
+    "Lists page by ID: read the Link header (rel=next/prev) or pass max_id, since_id or min_id; limit is usually 20 by default and 40 at most (80 for accounts).",
+    "Rate limit by default 300 requests per 5 minutes per token or IP; read X-RateLimit-Remaining. Servers may set their own limits.",
+    "Streaming (server-sent events and WebSocket) endpoints, alpha endpoints kept only for history, and every write are not in this entry."
+  ],
+  "sites": [
+    "joinmastodon.org",
+    "mastodon.social",
+    "mastodon.online",
+    "mstdn.social",
+    "mas.to",
+    "fosstodon.org",
+    "hachyderm.io",
+    "infosec.exchange",
+    "mastodon.world",
+    "techhub.social",
+    "universeodon.com",
+    "mastodon.cloud",
+    "mstdn.jp",
+    "pawoo.net",
+    "mastodon.art",
+    "sfba.social",
+    "toot.community",
+    "mastodon.uno",
+    "chaos.social",
+    "mastodon.scot",
+    "aus.social"
+  ],
+  "sources": [
+    "https://docs.joinmastodon.org/api/",
+    "https://docs.joinmastodon.org/methods/",
+    "https://docs.joinmastodon.org/api/rate-limits/",
+    "https://docs.joinmastodon.org/api/guidelines/",
+    "https://github.com/mastodon/documentation/tree/main/content/en/methods"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "mastodon.accounts.get",
+      "name": "Get account",
+      "summary": "View information about a profile.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/accounts/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ID of the account.",
+          "example": "13179"
+        }
+      },
+      "notes": [
+        "Auth: Public."
+      ],
+      "job": "social.profile",
+      "docs_url": "https://docs.joinmastodon.org/methods/accounts/#get",
+      "verified": {
+        "docs": "https://docs.joinmastodon.org/methods/accounts/#get"
+      }
+    },
+    {
+      "id": "mastodon.accounts.index",
+      "name": "Get multiple accounts",
+      "summary": "View information about multiple profiles.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/accounts",
+      "params": {
+        "id": {
+          "in": "query",
+          "type": "array",
+          "description": "The IDs of the accounts.",
+          "wire_name": "id[]"
+        }
+      },
+      "notes": [
+        "Auth: Public."
+      ],
+      "docs_url": "https://docs.joinmastodon.org/methods/accounts/#index",
+      "verified": {
+        "docs": "https://docs.joinmastodon.org/methods/accounts/#index"
+      }
+    },
+    {
+      "id": "mastodon.accounts.statuses",
+      "name": "Get account's statuses",
+      "summary": "Statuses posted to the given account.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/accounts/{id}/statuses",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ID of the account.",
+          "example": "13179"
+        },
+        "max_id": {
+          "in": "query",
+          "type": "string",
+          "description": "All results returned will be lesser than this ID. In effect, sets an upper bound on results."
+        },
+        "since_id": {
+          "in": "query",
+          "type": "string",
+          "description": "All results returned will be greater than this ID. In effect, sets a lower bound on results."
+        },
+        "min_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Returns results immediately newer than this ID. In effect, sets a cursor at this ID and paginates forward."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum number of results to return. Defaults to 20 statuses. Max 40 statuses."
+        },
+        "only_media": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Filter out statuses without attachments."
+        },
+        "exclude_replies": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Filter out statuses in reply to a different account."
+        },
+        "exclude_reblogs": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Filter out boosts from the response."
+        },
+        "pinned": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Filter for pinned statuses only. Defaults to false, which includes all statuses. Pinned statuses do not receive special priority in the order of the returned results."
+        },
+        "tagged": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter for statuses using a specific hashtag."
+        }
+      },
+      "notes": [
+        "Auth: Public (for public statuses only), or user token + read:statuses (for private statuses the user is authorized to see)."
+      ],
+      "job": "social.posts",
+      "docs_url": "https://docs.joinmastodon.org/methods/accounts/#statuses",
+      "verified": {
+        "docs": "https://docs.joinmastodon.org/methods/accounts/#statuses"
+      }
+    },
+    {
+      "id": "mastodon.accounts.followers",
+      "name": "Get account's followers",
+      "summary": "Accounts which follow the given account, if network is not hidden by the account owner.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/accounts/{id}/followers",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ID of the account.",
+          "example": "13179"
+        },
+        "max_id": {
+          "in": "query",
+          "type": "string",
+          "description": "**Internal parameter.** Use HTTP Link header for pagination."
+        },
+        "since_id": {
+          "in": "query",
+          "type": "string",
+          "description": "**Internal parameter.** Use HTTP Link header for pagination."
+        },
+        "min_id": {
+          "in": "query",
+          "type": "string",
+          "description": "**Internal parameter.** Use HTTP Link header for pagination."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum number of results to return. Defaults to 40 accounts. Max 80 accounts."
+        }
+      },
+      "notes": [
+        "Auth: Public."
+      ],
+      "docs_url": "https://docs.joinmastodon.org/methods/accounts/#followers",
+      "verified": {
+        "docs": "https://docs.joinmastodon.org/methods/accounts/#followers"
+      }
+    },
+    {
+      "id": "mastodon.accounts.following",
+      "name": "Get account's following",
+      "summary": "Accounts which the given account is following, if network is not hidden by the account owner.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/accounts/{id}/following",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ID of the account.",
+          "example": "13179"
+        },
+        "max_id": {
+          "in": "query",
+          "type": "string",
+          "description": "**Internal parameter.** Use HTTP Link header for pagination."
+        },
+        "since_id": {
+          "in": "query",
+          "type": "string",
+          "description": "**Internal parameter.** Use HTTP Link header for pagination."
+        },
+        "min_id": {
+          "in": "query",
+          "type": "string",
+          "description": "**Internal parameter.** Use HTTP Link header for pagination."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum number of results to return. Defaults to 40 accounts. Max 80 accounts."
+        }
+      },
+      "notes": [
+        "Auth: Public."
+      ],
+      "docs_url": "https://docs.joinmastodon.org/methods/accounts/#following",
+      "verified": {
+        "docs": "https://docs.joinmastodon.org/methods/accounts/#following"
+      }
+    },
+    {
+      "id": "mastodon.accounts.featured_tags",
+      "name": "Get account's featured tags",
+      "summary": "Tags featured by this account.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/accounts/{id}/featured_tags",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ID of the account.",
+          "example": "13179"
+        }
+      },
+      "notes": [
+        "Auth: Public."
+      ],
+      "docs_url": "https://docs.joinmastodon.org/methods/accounts/#featured_tags",
+      "verified": {
+        "docs": "https://docs.joinmastodon.org/methods/accounts/#featured_tags"
+      }
+    },
+    {
+      "id": "mastodon.accounts.endorsements",
+      "name": "Get featured accounts",
+      "summary": "Accounts that the user is currently featuring on their profile.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/accounts/{id}/endorsements",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ID of the account.",
+          "example": "13179"
+        },
+        "max_id": {
+          "in": "query",
+          "type": "string",
+          "description": "**Internal parameter.** Use HTTP Link header for pagination."
+        },
+        "since_id": {
+          "in": "query",
+          "type": "string",
+          "description": "**Internal parameter.** Use HTTP Link header for pagination."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum number of results to return. Defaults to 40 accounts. Max 80 accounts."
+        }
+      },
+      "notes": [
+        "Auth: Public."
+      ],
+      "docs_url": "https://docs.joinmastodon.org/methods/accounts/#endorsements",
+      "verified": {
+        "docs": "https://docs.joinmastodon.org/methods/accounts/#endorsements"
+      }
+    },
+    {
+      "id": "mastodon.collections.get",
+      "name": "Get a single Collection",
+      "summary": "**Returns:** CollectionWithAccounts **OAuth:** Public or user token + read:collections for authorized access **Version history:** 4.6.0 (mastodon API version 10) - added",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/collections/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ID of the record."
+        }
+      },
+      "notes": [
+        "Auth: Public or user token + read:collections for authorized access."
+      ],
+      "docs_url": "https://docs.joinmastodon.org/methods/collections/#get_collection",
+      "verified": {
+        "docs": "https://docs.joinmastodon.org/methods/collections/#get_collection"
+      }
+    },
+    {
+      "id": "mastodon.collections.by_account",
+      "name": "Get all Collections from a given account",
+      "summary": "**Returns:** Collections **OAuth:** Public or user token + read:collections for authorized access **Version history:** 4.6.0 (mastodon API version 10) - added",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/accounts/{account_id}/collections",
+      "params": {
+        "account_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ID of the account.",
+          "example": "13179"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum number of results. Defaults to 40 Collections. Max 80 Collections."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Skip the first n results. Defaults to 0."
+        }
+      },
+      "notes": [
+        "Auth: Public or user token + read:collections for authorized access."
+      ],
+      "docs_url": "https://docs.joinmastodon.org/methods/collections/#get_collections",
+      "verified": {
+        "docs": "https://docs.joinmastodon.org/methods/collections/#get_collections"
+      }
+    },
+    {
+      "id": "mastodon.custom_emojis.get",
+      "name": "View all custom emoji",
+      "summary": "Returns custom emojis that are available on the server.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/custom_emojis",
+      "notes": [
+        "Auth: Public."
+      ],
+      "docs_url": "https://docs.joinmastodon.org/methods/custom_emojis/#get",
+      "verified": {
+        "docs": "https://docs.joinmastodon.org/methods/custom_emojis/#get"
+      }
+    },
+    {
+      "id": "mastodon.directory.get",
+      "name": "View profile directory",
+      "summary": "List accounts visible in the directory.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/directory",
+      "params": {
+        "offset": {
+          "in": "query",
+          "type": "number",
+          "description": "Skip the first n results."
+        },
+        "limit": {
+          "in": "query",
+          "type": "number",
+          "description": "How many accounts to load. Defaults to 40 accounts. Max 80 accounts."
+        },
+        "order": {
+          "in": "query",
+          "type": "string",
+          "description": "Use active to sort by most recently posted statuses (default) or new to sort by most recently created profiles."
+        },
+        "local": {
+          "in": "query",
+          "type": "boolean",
+          "description": "If true, returns only local accounts."
+        }
+      },
+      "notes": [
+        "Auth: Public."
+      ],
+      "docs_url": "https://docs.joinmastodon.org/methods/directory/#get",
+      "verified": {
+        "docs": "https://docs.joinmastodon.org/methods/directory/#get"
+      }
+    },
+    {
+      "id": "mastodon.health.get",
+      "name": "Get basic health status as JSON",
+      "summary": "**Returns:** Health status **OAuth:** Public **Version history:** 3.0.0 - added",
+      "kind": "read",
+      "method": "GET",
+      "path": "/health",
+      "notes": [
+        "Auth: Public."
+      ],
+      "docs_url": "https://docs.joinmastodon.org/methods/health/#get",
+      "verified": {
+        "docs": "https://docs.joinmastodon.org/methods/health/#get"
+      }
+    },
+    {
+      "id": "mastodon.instance.v2",
+      "name": "View server information",
+      "summary": "Obtain general information about the server.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v2/instance",
+      "notes": [
+        "Auth: Public."
+      ],
+      "docs_url": "https://docs.joinmastodon.org/methods/instance/#v2",
+      "verified": {
+        "docs": "https://docs.joinmastodon.org/methods/instance/#v2"
+      }
+    },
+    {
+      "id": "mastodon.instance.peers",
+      "name": "List of connected domains",
+      "summary": "Domains that this server is aware of.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/instance/peers",
+      "notes": [
+        "Auth: Public."
+      ],
+      "docs_url": "https://docs.joinmastodon.org/methods/instance/#peers",
+      "verified": {
+        "docs": "https://docs.joinmastodon.org/methods/instance/#peers"
+      }
+    },
+    {
+      "id": "mastodon.instance.activity",
+      "name": "Weekly activity",
+      "summary": "Server activity over the last 3 months, binned weekly.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/instance/activity",
+      "notes": [
+        "Auth: Public."
+      ],
+      "docs_url": "https://docs.joinmastodon.org/methods/instance/#activity",
+      "verified": {
+        "docs": "https://docs.joinmastodon.org/methods/instance/#activity"
+      }
+    },
+    {
+      "id": "mastodon.instance.rules",
+      "name": "List of rules",
+      "summary": "Rules that the users of this service should follow.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/instance/rules",
+      "notes": [
+        "Auth: Public."
+      ],
+      "docs_url": "https://docs.joinmastodon.org/methods/instance/#rules",
+      "verified": {
+        "docs": "https://docs.joinmastodon.org/methods/instance/#rules"
+      }
+    },
+    {
+      "id": "mastodon.instance.domain_blocks",
+      "name": "View moderated servers",
+      "summary": "Obtain a list of domains that have been blocked.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/instance/domain_blocks",
+      "notes": [
+        "Auth: Public, or User token if limited to users."
+      ],
+      "docs_url": "https://docs.joinmastodon.org/methods/instance/#domain_blocks",
+      "verified": {
+        "docs": "https://docs.joinmastodon.org/methods/instance/#domain_blocks"
+      }
+    },
+    {
+      "id": "mastodon.instance.extended_description",
+      "name": "View extended description",
+      "summary": "Obtain an extended description of this server.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/instance/extended_description",
+      "notes": [
+        "Auth: Public."
+      ],
+      "docs_url": "https://docs.joinmastodon.org/methods/instance/#extended_description",
+      "verified": {
+        "docs": "https://docs.joinmastodon.org/methods/instance/#extended_description"
+      }
+    },
+    {
+      "id": "mastodon.instance.privacy_policy",
+      "name": "View privacy policy",
+      "summary": "Obtain the contents of this server's privacy policy.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/instance/privacy_policy",
+      "notes": [
+        "Auth: Public."
+      ],
+      "docs_url": "https://docs.joinmastodon.org/methods/instance/#privacy_policy",
+      "verified": {
+        "docs": "https://docs.joinmastodon.org/methods/instance/#privacy_policy"
+      }
+    },
+    {
+      "id": "mastodon.instance.terms_of_service",
+      "name": "View terms of service",
+      "summary": "Obtain the contents of this server's terms of service, if configured.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/instance/terms_of_service",
+      "notes": [
+        "Auth: Public."
+      ],
+      "docs_url": "https://docs.joinmastodon.org/methods/instance/#terms_of_service",
+      "verified": {
+        "docs": "https://docs.joinmastodon.org/methods/instance/#terms_of_service"
+      }
+    },
+    {
+      "id": "mastodon.instance.terms_of_service_date",
+      "name": "View a specific version of the terms of service",
+      "summary": "Obtain the contents of this server's terms of service, for a specified date, if configured.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/instance/terms_of_service/{date}",
+      "params": {
+        "date": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The effective date of the terms of service."
+        }
+      },
+      "notes": [
+        "Auth: Public."
+      ],
+      "docs_url": "https://docs.joinmastodon.org/methods/instance/#terms_of_service_date",
+      "verified": {
+        "docs": "https://docs.joinmastodon.org/methods/instance/#terms_of_service_date"
+      }
+    },
+    {
+      "id": "mastodon.instance.translation_languages",
+      "name": "View translation languages",
+      "summary": "Translation language pairs supported by the translation engine used by the server.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/instance/translation_languages",
+      "notes": [
+        "Auth: Public."
+      ],
+      "docs_url": "https://docs.joinmastodon.org/methods/instance/#translation_languages",
+      "verified": {
+        "docs": "https://docs.joinmastodon.org/methods/instance/#translation_languages"
+      }
+    },
+    {
+      "id": "mastodon.oauth.authorization_server_metadata",
+      "name": "Discover OAuth Server Configuration",
+      "summary": "Returns the OAuth 2 Authorization Server Metadata for the Mastodon server, as defined by RFC 8414.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/.well-known/oauth-authorization-server",
+      "notes": [
+        "Auth: Public."
+      ],
+      "docs_url": "https://docs.joinmastodon.org/methods/oauth/#authorization-server-metadata",
+      "verified": {
+        "docs": "https://docs.joinmastodon.org/methods/oauth/#authorization-server-metadata"
+      }
+    },
+    {
+      "id": "mastodon.oembed.get",
+      "name": "Get OEmbed info as JSON",
+      "summary": "**Returns:** OEmbed metadata **OAuth:** Public **Version history:** 1.0.0 - added",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/oembed",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "URL of a status.",
+          "example": "https://mastodon.social/@Mastodon/117746010667745733"
+        },
+        "maxwidth": {
+          "in": "query",
+          "type": "number",
+          "description": "Width of the iframe. Defaults to 400"
+        },
+        "maxheight": {
+          "in": "query",
+          "type": "number",
+          "description": "Height of the iframe. Defaults to null"
+        }
+      },
+      "notes": [
+        "Auth: Public."
+      ],
+      "docs_url": "https://docs.joinmastodon.org/methods/oembed/#get",
+      "verified": {
+        "docs": "https://docs.joinmastodon.org/methods/oembed/#get"
+      }
+    },
+    {
+      "id": "mastodon.polls.get",
+      "name": "View a poll",
+      "summary": "View a poll attached to a status.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/polls/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ID of the Poll in the database."
+        }
+      },
+      "notes": [
+        "Auth: Public if parent status is public. User token + read:statuses if parent status is private."
+      ],
+      "docs_url": "https://docs.joinmastodon.org/methods/polls/#get",
+      "verified": {
+        "docs": "https://docs.joinmastodon.org/methods/polls/#get"
+      }
+    },
+    {
+      "id": "mastodon.search.v2",
+      "name": "Perform a search",
+      "summary": "Perform a search for content in accounts, statuses and hashtags with the given parameters. Note that the availability of results depends on the specific backend search configuration of the server being queried.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v2/search",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The search query.",
+          "example": "mastodon"
+        },
+        "type": {
+          "in": "query",
+          "type": "string",
+          "description": "Specify whether to search for only accounts, hashtags, statuses"
+        },
+        "resolve": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only relevant if type includes accounts or if q is a HTTPS URL."
+        },
+        "following": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only include accounts that the user is following? Defaults to false."
+        },
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "description": "If provided, will only return statuses authored by this account."
+        },
+        "exclude_unreviewed": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Filter out unreviewed tags? Defaults to false. Use true when trying to find trending tags."
+        },
+        "max_id": {
+          "in": "query",
+          "type": "string",
+          "description": "All results returned will be lesser than this ID. In effect, sets an upper bound on results."
+        },
+        "min_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Returns results immediately newer than this ID. In effect, sets a cursor at this ID and paginates forward."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum number of results to return, per type. Defaults to 20 results per category. Max 40 results per category."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Skip the first n results. Only applies when type is also present (ignored otherwise)."
+        }
+      },
+      "notes": [
+        "Auth: Public (without resolve or offset), or User token + read:search."
+      ],
+      "job": "social.search",
+      "docs_url": "https://docs.joinmastodon.org/methods/search/#v2",
+      "verified": {
+        "docs": "https://docs.joinmastodon.org/methods/search/#v2"
+      }
+    },
+    {
+      "id": "mastodon.statuses.get",
+      "name": "View a single status",
+      "summary": "Obtain information about a status.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/statuses/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ID of the Status in the database.",
+          "example": "117746010667745733"
+        }
+      },
+      "notes": [
+        "Auth: Public for public statuses, user token + read:statuses for private statuses."
+      ],
+      "job": "social.post",
+      "docs_url": "https://docs.joinmastodon.org/methods/statuses/#get",
+      "verified": {
+        "docs": "https://docs.joinmastodon.org/methods/statuses/#get"
+      }
+    },
+    {
+      "id": "mastodon.statuses.index",
+      "name": "View multiple statuses",
+      "summary": "Obtain information about multiple statuses.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/statuses",
+      "params": {
+        "id": {
+          "in": "query",
+          "type": "array",
+          "description": "The IDs of the Statuses in the database.",
+          "wire_name": "id[]"
+        }
+      },
+      "notes": [
+        "Auth: Public for public statuses, user token + read:statuses for private statuses."
+      ],
+      "docs_url": "https://docs.joinmastodon.org/methods/statuses/#index",
+      "verified": {
+        "docs": "https://docs.joinmastodon.org/methods/statuses/#index"
+      }
+    },
+    {
+      "id": "mastodon.statuses.context",
+      "name": "Get parent and child statuses in context",
+      "summary": "View statuses above and below this status in the thread.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/statuses/{id}/context",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ID of the Status in the database.",
+          "example": "117746010667745733"
+        }
+      },
+      "notes": [
+        "Auth: Public for public statuses limited to 40 ancestors and 60 descendants with a maximum depth of 20. User token + read:statuses for up to 4,096 ancestors, 4,096 descendants, unlimited depth, and private statuses."
+      ],
+      "docs_url": "https://docs.joinmastodon.org/methods/statuses/#context",
+      "verified": {
+        "docs": "https://docs.joinmastodon.org/methods/statuses/#context"
+      }
+    },
+    {
+      "id": "mastodon.statuses.reblogged_by",
+      "name": "See who boosted a status",
+      "summary": "View who boosted a given status.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/statuses/{id}/reblogged_by",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ID of the Status in the database.",
+          "example": "117746010667745733"
+        },
+        "max_id": {
+          "in": "query",
+          "type": "string",
+          "description": "**Internal parameter.** Use HTTP Link header for pagination."
+        },
+        "since_id": {
+          "in": "query",
+          "type": "string",
+          "description": "**Internal parameter.** Use HTTP Link header for pagination."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum number of results to return. Defaults to 40 accounts. Max 80 accounts."
+        }
+      },
+      "notes": [
+        "Auth: Public for public statuses. User token + read:statuses for private statuses."
+      ],
+      "docs_url": "https://docs.joinmastodon.org/methods/statuses/#reblogged_by",
+      "verified": {
+        "docs": "https://docs.joinmastodon.org/methods/statuses/#reblogged_by"
+      }
+    },
+    {
+      "id": "mastodon.statuses.favourited_by",
+      "name": "See who favourited a status",
+      "summary": "View who favourited a given status.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/statuses/{id}/favourited_by",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ID of the Status in the database.",
+          "example": "117746010667745733"
+        },
+        "max_id": {
+          "in": "query",
+          "type": "string",
+          "description": "**Internal parameter.** Use HTTP Link header for pagination."
+        },
+        "since_id": {
+          "in": "query",
+          "type": "string",
+          "description": "**Internal parameter.** Use HTTP Link header for pagination."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum number of results to return. Defaults to 40 accounts. Max 80 accounts."
+        }
+      },
+      "notes": [
+        "Auth: Public for public statuses. User token + read:statuses for private statuses."
+      ],
+      "docs_url": "https://docs.joinmastodon.org/methods/statuses/#favourited_by",
+      "verified": {
+        "docs": "https://docs.joinmastodon.org/methods/statuses/#favourited_by"
+      }
+    },
+    {
+      "id": "mastodon.statuses.history",
+      "name": "View edit history of a status",
+      "summary": "Get all known versions of a status, including the initial and current states.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/statuses/{id}/history",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The local ID of the Status in the database.",
+          "example": "117746010667745733"
+        }
+      },
+      "notes": [
+        "Auth: Public for public statuses, user token + read:statuses for private statuses."
+      ],
+      "docs_url": "https://docs.joinmastodon.org/methods/statuses/#history",
+      "verified": {
+        "docs": "https://docs.joinmastodon.org/methods/statuses/#history"
+      }
+    },
+    {
+      "id": "mastodon.tags.get",
+      "name": "View information about a single tag",
+      "summary": "Show a hashtag and its associated information",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/tags/{name}",
+      "params": {
+        "name": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The name of the hashtag, case-insensitive.",
+          "example": "mastodon"
+        }
+      },
+      "notes": [
+        "Auth: Public, or User token."
+      ],
+      "docs_url": "https://docs.joinmastodon.org/methods/tags/#get",
+      "verified": {
+        "docs": "https://docs.joinmastodon.org/methods/tags/#get"
+      }
+    },
+    {
+      "id": "mastodon.timelines.public",
+      "name": "View public timeline",
+      "summary": "View public statuses.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/timelines/public",
+      "params": {
+        "local": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Show only local statuses? Defaults to false."
+        },
+        "remote": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Show only remote statuses? Defaults to false."
+        },
+        "only_media": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Show only statuses with media attached? Defaults to false."
+        },
+        "max_id": {
+          "in": "query",
+          "type": "string",
+          "description": "All results returned will be lesser than this ID. In effect, sets an upper bound on results."
+        },
+        "since_id": {
+          "in": "query",
+          "type": "string",
+          "description": "All results returned will be greater than this ID. In effect, sets a lower bound on results."
+        },
+        "min_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Returns results immediately newer than this ID. In effect, sets a cursor at this ID and paginates forward."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum number of results to return. Defaults to 20 statuses. Max 40 statuses."
+        }
+      },
+      "notes": [
+        "Auth: Public. Requires app token + read:statuses if the instance has disabled public preview."
+      ],
+      "docs_url": "https://docs.joinmastodon.org/methods/timelines/#public",
+      "verified": {
+        "docs": "https://docs.joinmastodon.org/methods/timelines/#public"
+      }
+    },
+    {
+      "id": "mastodon.timelines.tag",
+      "name": "View hashtag timeline",
+      "summary": "View public statuses containing the given hashtag.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/timelines/tag/{hashtag}",
+      "params": {
+        "hashtag": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The name of the hashtag (not including the # symbol).",
+          "example": "mastodon"
+        },
+        "any": {
+          "in": "query",
+          "type": "array",
+          "description": "Return statuses that contain any of these additional tags.",
+          "wire_name": "any[]"
+        },
+        "all": {
+          "in": "query",
+          "type": "array",
+          "description": "Return statuses that contain all of these additional tags.",
+          "wire_name": "all[]"
+        },
+        "none": {
+          "in": "query",
+          "type": "array",
+          "description": "Return statuses that contain none of these additional tags.",
+          "wire_name": "none[]"
+        },
+        "local": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Return only local statuses? Defaults to false."
+        },
+        "remote": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Return only remote statuses? Defaults to false."
+        },
+        "only_media": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Return only statuses with media attachments? Defaults to false."
+        },
+        "max_id": {
+          "in": "query",
+          "type": "string",
+          "description": "All results returned will be lesser than this ID. In effect, sets an upper bound on results."
+        },
+        "since_id": {
+          "in": "query",
+          "type": "string",
+          "description": "All results returned will be greater than this ID. In effect, sets a lower bound on results."
+        },
+        "min_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Returns results immediately newer than this ID. In effect, sets a cursor at this ID and paginates forward."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum number of results to return. Defaults to 20 statuses. Max 40 statuses."
+        }
+      },
+      "notes": [
+        "Auth: Public. Requires app token + read:statuses if the instance has disabled public preview."
+      ],
+      "job": "social.hashtag",
+      "docs_url": "https://docs.joinmastodon.org/methods/timelines/#tag",
+      "verified": {
+        "docs": "https://docs.joinmastodon.org/methods/timelines/#tag"
+      }
+    },
+    {
+      "id": "mastodon.timelines.link",
+      "name": "View link timeline",
+      "summary": "View public statuses containing a link to the specified currently-trending article. This only lists statuses from people who have opted in to discoverability features.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/timelines/link",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The URL of the trending article.",
+          "example": "https://joinmastodon.org/"
+        },
+        "max_id": {
+          "in": "query",
+          "type": "string",
+          "description": "All results returned will be lesser than this ID. In effect, sets an upper bound on results."
+        },
+        "since_id": {
+          "in": "query",
+          "type": "string",
+          "description": "All results returned will be greater than this ID. In effect, sets a lower bound on results."
+        },
+        "min_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Returns results immediately newer than this ID. In effect, sets a cursor at this ID and paginates forward."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum number of results to return. Defaults to 20 statuses. Max 40 statuses."
+        }
+      },
+      "notes": [
+        "Auth: Public. Requires app token + read:statuses if the instance has disabled public preview."
+      ],
+      "docs_url": "https://docs.joinmastodon.org/methods/timelines/#link",
+      "verified": {
+        "docs": "https://docs.joinmastodon.org/methods/timelines/#link"
+      }
+    },
+    {
+      "id": "mastodon.trends.tags",
+      "name": "View trending tags",
+      "summary": "Tags that are being used more frequently within the past week.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/trends/tags",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum number of results to return. Defaults to 10 tags. Max 20 tags."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Skip the first n results."
+        }
+      },
+      "notes": [
+        "Auth: Public."
+      ],
+      "job": "social.trends",
+      "docs_url": "https://docs.joinmastodon.org/methods/trends/#tags",
+      "verified": {
+        "docs": "https://docs.joinmastodon.org/methods/trends/#tags"
+      }
+    },
+    {
+      "id": "mastodon.trends.statuses",
+      "name": "View trending statuses",
+      "summary": "Statuses that have been interacted with more than others.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/trends/statuses",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum number of results to return. Defaults to 20 statuses. Max 40 statuses."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Skip the first n results."
+        }
+      },
+      "notes": [
+        "Auth: Public."
+      ],
+      "docs_url": "https://docs.joinmastodon.org/methods/trends/#statuses",
+      "verified": {
+        "docs": "https://docs.joinmastodon.org/methods/trends/#statuses"
+      }
+    },
+    {
+      "id": "mastodon.trends.links",
+      "name": "View trending links",
+      "summary": "Links that have been shared more than others.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/trends/links",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum number of results to return. Defaults to 10 links. Max 20 links."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Skip the first n results."
+        }
+      },
+      "notes": [
+        "Auth: Public."
+      ],
+      "docs_url": "https://docs.joinmastodon.org/methods/trends/#links",
+      "verified": {
+        "docs": "https://docs.joinmastodon.org/methods/trends/#links"
+      }
+    }
+  ]
+}

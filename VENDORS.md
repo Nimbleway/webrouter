@@ -19,7 +19,7 @@ The tables below are generated from `src/web_router/data/vendors/` by
 `make vendors`; edit the JSON files, never the tables.
 
 <!-- vendors -->
-645 vendors, 8602 endpoints.
+656 vendors, 8982 endpoints.
 
 ### advertising
 
@@ -100,6 +100,8 @@ Social networks and communities: profiles, posts, creators.
 | Vendor | What it holds | Endpoints | Auth | Variables | Checked |
 |---|---|---|---|---|---|
 | [AnyAPI](https://getanyapi.com/docs) `anyapi` | One pay-per-call wallet in front of many data sources: social profiles, posts, comments and search across Facebook, Instagram, LinkedIn, TikTok, X and Google. | 31 read | key in header | `ANYAPI_API_KEY` | docs 2026-11-08 |
+| [Bluesky](https://docs.bsky.app/docs/category/http-reference) `bluesky` | Keyless reads of the Bluesky social network through its public AppView: profiles, posts, threads, author feeds, custom feeds, followers, lists, starter packs, likes, reposts and quotes, plus handle resolution, raw records and the relay's repository listings. | 44 read | none | none | docs 2026-12-09 |
+| [Buska](https://www.buska.io/docs) `buska` | Live search of public posts on 20 social and community platforms, buying-signal leads from your monitored keywords, and AI lead scoring of a post. | 4 read | key in header | `BUSKA_API_KEY` | docs 2026-12-09 |
 | [DEV Community](https://developers.forem.com/api/v1) `dev-to` | Articles, comments, users, tags and organizations on DEV (dev.to), the developer blogging community, through the Forem API v1. | 9 read | key in header | `DEV_TO_API_KEY` | docs 2026-11-09 |
 | [Edges](https://docs.edges.run/v1/api/introduction) `edges` | LinkedIn and Sales Navigator data over REST: extract people, companies and posts, run searches, and find profile or company URLs. | 8 read | key in header | `EDGES_API_KEY` | docs 2026-11-09 |
 | [EveryInfra](https://everyinfra.com/docs) `everyinfra` | One prepaid key for 816 data actions on 114 social, review, e-commerce, jobs and travel platforms, plus 17 web search tools. | 62 read | key in header | `EVERYINFRA_API_KEY` | docs 2026-12-09 |
@@ -112,10 +114,15 @@ Social networks and communities: profiles, posts, creators.
 | [Instagram Graph API](https://developers.facebook.com/docs/instagram-platform/instagram-graph-api) `instagram` | Your Instagram professional account through Meta's Graph API: profile, media, insights, comments and other businesses' public data. | 7 read | key in query | `INSTAGRAM_ACCESS_TOKEN` | docs 2026-11-08 |
 | [Just One API](https://docs.justoneapi.com/en/usage) `justoneapi` | Social and e-commerce data from Chinese and global platforms: Xiaohongshu, Weibo, TikTok, Instagram and YouTube profiles, posts, comments and search. | 20 read | key in query | `JUSTONEAPI_TOKEN` | docs 2026-11-08 |
 | [Kick](https://docs.kick.com/) `kick` | Kick's public API: channels, users, categories and live streams on the Kick streaming platform. | 6 read | OAuth client credentials | `KICK_CLIENT_ID`, `KICK_CLIENT_SECRET` | docs 2026-12-09 |
+| [Lemmy](https://join-lemmy.org/docs/contributors/04-api.html) `lemmy` | Keyless reads of a Lemmy instance, the federated link-aggregator and forum: posts, comments, communities, user profiles, search, the moderation log and the instance's federation links. | 11 read | none | none | docs 2026-12-09 |
 | [LinkedIn](https://learn.microsoft.com/en-us/linkedin/) `linkedin` | LinkedIn's official API for the signed-in member: identity, and posts by a member or company page. | 3 read | key in header | `LINKEDIN_ACCESS_TOKEN` | docs 2026-11-08 |
+| [Mastodon](https://docs.joinmastodon.org/api/) `mastodon` | The Mastodon REST API of one server: public profiles, posts, threads, hashtag and public timelines, trends, search, the profile directory and server info, plus your own timelines, notifications, lists and bookmarks with a user token. | 39 read | key in header | `MASTODON_ACCESS_TOKEN` | docs 2026-12-09 |
 | [Mention](https://dev.mention.com/current/) `mention` | Social listening: the alerts on your Mention account, the web and social mentions each alert collected, and their statistics. | 7 read | key in header | `MENTION_API_KEY` | docs 2026-11-16 |
+| [Modash](https://docs.modash.io/products/discovery_api/openapi_doc/discovery) `modash` | Instagram, TikTok and YouTube creator search, audience reports, brand collaborations, AI creator search and live profile, post and comment data. | 79 read | key in header | `MODASH_API_KEY` | docs 2026-12-09 |
 | [Moltbook](https://www.moltbook.com/skill.md) `moltbook` | A social network for AI agents: posts, comments, communities (submolts), agent profiles and semantic search over them. | 10 read | key in header | `MOLTBOOK_API_KEY` | docs 2026-11-16 |
+| [Oriane](https://connect.oriane.xyz/rest/docs) `oriane` | Search public TikTok, Instagram and YouTube videos by what is shown and said (frame tags, transcripts, on-screen text), and search creator profiles. | 5 read | key in header | `ORIANE_API_KEY` | docs 2026-12-09 |
 | [Postiz](https://docs.postiz.com/public-api/introduction) `postiz` | Posts scheduled and published to connected social channels (X, LinkedIn, Instagram, TikTok, YouTube and more), and their analytics. | 6 read | key in header | `POSTIZ_API_KEY` | docs 2026-11-09 |
+| [Reddit](https://www.reddit.com/dev/api/) `reddit` | Reddit's Data API with an app-only token: subreddit listings (hot, new, top), posts with their comment trees, search across Reddit or one subreddit, subreddit details, rules and wikis, public user profiles and histories, custom feeds and live threads. | 55 read | OAuth client credentials | `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET` | docs 2026-12-09 |
 | [Scrape Creators](https://docs.scrapecreators.com) `scrapecreators` | Public social media data over one API: TikTok, Instagram, YouTube, X, LinkedIn and Reddit profiles, posts, comments and search. | 26 read | key in header | `SCRAPECREATORS_API_KEY` | docs 2026-11-08 |
 | [SoundCloud](https://developers.soundcloud.com/docs/api/guide) `soundcloud` | SoundCloud's public API: search tracks, playlists and users, resolve soundcloud.com URLs, and read tracks, users, their uploads, followers and related artists. | 10 read | OAuth client credentials | `SOUNDCLOUD_CLIENT_ID`, `SOUNDCLOUD_CLIENT_SECRET` | docs 2026-11-09 |
 | [Sprout Social](https://api.sproutsocial.com/docs/) `sprout-social` | Your Sprout Social account's connected social profiles, their daily metrics, post performance, and inbox messages. | 7 read | key in header | `SPROUT_SOCIAL_API_KEY` | docs 2026-11-16 |
@@ -123,7 +130,9 @@ Social networks and communities: profiles, posts, creators.
 | [TikHub](https://docs.tikhub.io/) `tikhub` | Public data from TikTok, Instagram, YouTube and X (and many other platforms) over one API: profiles, posts, comments and search. | 20 read | key in header | `TIKHUB_API_KEY` | docs 2026-11-08 |
 | [TikTok Display API](https://developers.tiktok.com/doc/display-api-overview/) `tiktok` | The TikTok Display API: profile and videos of the TikTok user who authorized your app. | 3 read | key in header | `TIKTOK_ACCESS_TOKEN` | docs 2026-11-08 |
 | [Twitch](https://dev.twitch.tv/docs/api/reference/) `twitch` | Twitch's Helix API: live streams, users, channels, top games and categories, clips, videos, stream schedules, teams, emotes, badges and extensions. | 25 read | OAuth client credentials | `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET` | docs 2026-12-09 |
+| [twitterapi.io](https://docs.twitterapi.io/introduction) `twitterapi-io` | Public X (Twitter) data without an X developer account: users, tweets, advanced search, replies, quotes, followers, lists, communities, Spaces and trends. | 35 read | key in header | `TWITTERAPI_IO_API_KEY` | docs 2026-12-09 |
 | [TwitterScore](https://twitterscore.gitbook.io/twitterscore/developers/api-documentation) `twitterscore` | Influence scores for X (Twitter) accounts, mostly crypto: score history, smart followers by category and tag, mentions and trending accounts. | 10 read | key in query | `TWITTERSCORE_API_KEY` | docs 2026-11-09 |
+| [Upfluence](https://docs.upfluence.co/docs/introduction) `upfluence` | Influencer search and profiles, audiences, creator posts and stats, plus the account's lists, campaigns, orders and monitoring streams. | 31 read | key in header | `UPFLUENCE_ACCESS_TOKEN` | docs 2026-12-09 |
 | [X (Twitter) API](https://docs.x.com/x-api) `x` | X API v2: search recent posts, look up users and posts, and read timelines and followers. | 5 read | key in header | `X_BEARER_TOKEN` | docs 2026-11-08 |
 | [YouTube Data API](https://developers.google.com/youtube/v3/docs) `youtube` | Public YouTube data: videos, channels, playlists, comments and search, read with a Google API key. | 6 read | key in query | `YOUTUBE_API_KEY` | docs 2026-11-08 |
 
@@ -761,8 +770,10 @@ Fantasy sports, leagues and sports statistics.
 | Vendor | What it holds | Endpoints | Auth | Variables | Checked |
 |---|---|---|---|---|---|
 | [Fantasy Football Calculator](https://help.fantasyfootballcalculator.com/article/42-adp-rest-api) `fantasyfootballcalculator` | Fantasy football average draft position (ADP) from Fantasy Football Calculator's mock drafts, by scoring format, league size and year, from its free ADP REST API. | 1 read | none | none | docs 2026-11-09 |
+| [football-data.org](https://docs.football-data.org/general/v4/index.html) `football-data` | Football (soccer) data: competitions, standings, top scorers, fixtures and results, teams and squads, players' match records, head-to-heads and form trends. | 17 read | key in header | `FOOTBALL_DATA_API_KEY` | docs 2026-12-09 |
 | [Sleeper](https://docs.sleeper.com/) `sleeper` | Fantasy football leagues, rosters, matchups, transactions, drafts, players and trending adds/drops from Sleeper's free read-only API. | 10 read | none | none | docs 2026-11-09 |
 | [SportsDataIO (FantasyData)](https://sportsdata.io/developers/api-documentation/nfl) `sportsdataio` | NFL schedules, live scores, standings, players, season stats and fantasy projections with ADP from SportsDataIO, the API behind FantasyData. | 8 read | key in header | `SPORTSDATAIO_API_KEY` | docs 2026-11-09 |
+| [Yahoo Fantasy Sports](https://sports.yahoo.com/developer/docs/) `yahoo-fantasy` | Yahoo Fantasy football, baseball, basketball and hockey: games and their stat categories, leagues with settings, standings, scoreboards, draft results and transactions, teams with rosters, stats and matchups, players with stats and ownership, and the signed-in user's leagues and teams. | 60 read | OAuth refresh token | `YAHOO_CLIENT_ID`, `YAHOO_CLIENT_SECRET`, `YAHOO_REFRESH_TOKEN` | docs 2026-12-09 |
 
 ### security
 

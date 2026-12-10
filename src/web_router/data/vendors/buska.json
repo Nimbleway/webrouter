@@ -1,0 +1,263 @@
+{
+  "vendor": "buska",
+  "name": "Buska",
+  "category": "social",
+  "summary": "Live search of public posts on 20 social and community platforms, buying-signal leads from your monitored keywords, and AI lead scoring of a post.",
+  "docs_url": "https://www.buska.io/docs",
+  "pricing_url": "https://www.buska.io/pricing",
+  "base_url": "https://api.buska.io/api/v1",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "BUSKA_API_KEY"
+        ],
+        "description": "A Buska API key (Connect your AI > Developers > API key; team admins only). Sent in the x-api-key header."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "x-api-key",
+        "value": "{api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Billed in credits: one per call except usage. Monthly credits by plan: trial 10, Starter 100, Growth 500, Scale 2,500; packs can be added."
+  ],
+  "sources": [
+    "https://www.buska.io/docs",
+    "https://www.buska.io/docs/api/authentication",
+    "https://www.buska.io/docs/api/mentions-search",
+    "https://www.buska.io/docs/api/signals",
+    "https://www.buska.io/docs/api/leads-score",
+    "https://www.buska.io/openapi.json"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "buska.mentions.search",
+      "name": "Search mentions",
+      "summary": "Search public posts mentioning a keyword on one platform, live.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/mentions/search",
+      "params": {
+        "keyword": {
+          "in": "body",
+          "type": "string",
+          "description": "Keyword or phrase to search for (spaces around it are trimmed; empty or only spaces: 400 INVALID_KEYWORD; longer than 200 characters: 400 KEYWORD_TOO_LONG)",
+          "required": true,
+          "example": "CRM for startups"
+        },
+        "platform": {
+          "in": "body",
+          "type": "string",
+          "description": "projects = freelance and agency project briefs: public project briefs from freelance platforms, each with its announced budget and categories.",
+          "required": true,
+          "enum": [
+            "twitter",
+            "reddit",
+            "linkedin",
+            "youtube",
+            "hackernews",
+            "bluesky",
+            "stackoverflow",
+            "medium",
+            "substack",
+            "github",
+            "devto",
+            "mastodon",
+            "quora",
+            "pinterest",
+            "facebook",
+            "instagram",
+            "tiktok",
+            "producthunt",
+            "g2",
+            "projects"
+          ],
+          "example": "reddit"
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Maximum number of results.",
+          "example": 10
+        },
+        "depth": {
+          "in": "body",
+          "type": "string",
+          "description": "Optional.",
+          "enum": [
+            "fast",
+            "deep"
+          ]
+        },
+        "period": {
+          "in": "body",
+          "type": "string",
+          "description": "Publication period.",
+          "enum": [
+            "24h",
+            "7d",
+            "30d",
+            "12m",
+            "all"
+          ],
+          "example": "7d"
+        },
+        "language": {
+          "in": "body",
+          "type": "string",
+          "description": "Optional, projects only: language of the project briefs.",
+          "enum": [
+            "en",
+            "fr"
+          ]
+        }
+      },
+      "notes": [
+        "Costs 1 credit per call; a search that fails on Buska's side is not charged. Live search, up to 170 seconds (504 SEARCH_TIMEOUT, not charged).",
+        "A read over POST."
+      ],
+      "docs_url": "https://www.buska.io/docs/api/mentions-search",
+      "verified": {
+        "docs": "https://www.buska.io/docs/api/mentions-search"
+      }
+    },
+    {
+      "id": "buska.leads.score",
+      "name": "Score a post as a lead",
+      "summary": "Run Buska AI on a post to decide whether its author is a buyer for your offer.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/leads/score",
+      "params": {
+        "content": {
+          "in": "body",
+          "type": "string",
+          "description": "Post content to evaluate (10 to 10,000 characters)",
+          "required": true,
+          "example": "Looking for a CRM that integrates with Slack, budget around $50 per seat. Any recommendations?"
+        },
+        "keyword": {
+          "in": "body",
+          "type": "string",
+          "description": "Optional: one of your team's keywords, for context",
+          "example": "CRM"
+        },
+        "context": {
+          "in": "body",
+          "type": "string",
+          "description": "Optional free-form context (e.g."
+        },
+        "url": {
+          "in": "body",
+          "type": "string",
+          "description": "Optional: the post URL, as returned by /mentions/search",
+          "example": "https://www.reddit.com/r/sales/comments/1abe890/crm_that_integrates_with_slack/"
+        },
+        "date": {
+          "in": "body",
+          "type": "string",
+          "description": "Optional: the post publication date, as returned by /mentions/search (string of 100 characters max, or a timestamp).",
+          "example": "2026-11-21T14:02:00.000Z"
+        }
+      },
+      "notes": [
+        "Costs 1 credit per call. Scores against your team's profile (offer, ICPs, competitors) set in the Buska app.",
+        "A read over POST."
+      ],
+      "docs_url": "https://www.buska.io/docs/api/leads-score",
+      "verified": {
+        "docs": "https://www.buska.io/docs/api/leads-score"
+      }
+    },
+    {
+      "id": "buska.signals.list",
+      "name": "List buying signals",
+      "summary": "Retrieve the active leads Buska detected for your team on its scheduled scans, newest first (by detection date).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/signals",
+      "params": {
+        "keyword": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by exact keyword name"
+        },
+        "intent": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by intent type (case ignored).",
+          "enum": [
+            "ACTIVE",
+            "COMPETITOR",
+            "PAIN",
+            "QUESTION",
+            "MENTION"
+          ]
+        },
+        "platform": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by platform name in lowercase (e.g."
+        },
+        "minScore": {
+          "in": "query",
+          "type": "integer",
+          "description": "Minimum score (1-10)"
+        },
+        "since": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO date: only signals detected after this date."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Max results to return (1-100)"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Pagination offset"
+        },
+        "content": {
+          "in": "query",
+          "type": "string",
+          "description": "Set to full to also receive contentFull, the complete original post text (up to 4000 characters) instead of the 150-character preview alone.",
+          "enum": [
+            "preview",
+            "full"
+          ]
+        }
+      },
+      "notes": [
+        "Costs 1 credit per call. Returns the leads from your team's scheduled scans of its own keywords."
+      ],
+      "docs_url": "https://www.buska.io/docs/api/signals",
+      "verified": {
+        "docs": "https://www.buska.io/docs/api/signals"
+      }
+    },
+    {
+      "id": "buska.usage.get",
+      "name": "Get API usage",
+      "summary": "Returns the calling team's monthly API usage, plan, purchased credits, and the platforms enabled on the plan.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/usage",
+      "notes": [
+        "Free."
+      ],
+      "job": "account.usage",
+      "docs_url": "https://www.buska.io/openapi.json",
+      "verified": {
+        "docs": "https://www.buska.io/openapi.json"
+      }
+    }
+  ]
+}
