@@ -30,6 +30,7 @@ class _Tried:
 class Settling:
     """The settling half of :class:`~.ledger.Ledger`, which declares this state."""
 
+    closed: bool
     pool: PoolChain | None
     spent: float
     reserved: float
@@ -85,8 +86,9 @@ class Settling:
         delta, tried.charged = cost - tried.charged, cost
         self.spent += delta
         if self.pool is not None and tried.own:
-            self.pool.reserve_unchecked(delta) if delta > 0 else self.pool.release(-delta)
-            self.reserved += delta
+            self.pool.adjust_charge(delta, settled=self.closed)
+            if not self.closed:
+                self.reserved += delta
 
     def _answered(self, provider: str | None, empty: bool) -> int | None:
         """The attempt whose response the call returned, ``provider``'s.

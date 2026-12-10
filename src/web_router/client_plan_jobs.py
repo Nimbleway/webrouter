@@ -76,7 +76,14 @@ class AsyncPlanJobs(PlanRun, AsyncRouted):
             costs = measured_costs_in_force()  # its start's pricing, not that of whichever call first polls it
             job.meter(
                 partial(
-                    answered_job, job=job, tool=plan.tool, request=request, started=started, router=self, costs=costs
+                    answered_job,
+                    job=job,
+                    tool=plan.tool,
+                    request=request,
+                    started=started,
+                    router=self,
+                    costs=costs,
+                    ledger=scope.ledger,
                 )
             )
             deadline = current_deadline()
