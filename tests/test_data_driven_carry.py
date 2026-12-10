@@ -1,4 +1,4 @@
-"""An import keeps the shipped files no delivery builds, and cannot carry a changed one under its checksum."""
+"""An import keeps the shipped files a delivery does not bring, and cannot carry a changed one under its checksum."""
 
 from __future__ import annotations
 
@@ -29,8 +29,8 @@ def test_a_changed_carried_provider_file_stops_publication(release: tuple[Path, 
 
 
 def _ship_model(output: Path) -> dict[str, str]:
-    """A shipped model file named in the release's manifest, as a later import finds it."""
-    content = b'{"model": true}\n'
+    """The shipped model's file named in the release's manifest, as a later import finds it."""
+    content = delivery_fixtures.SHIPPED.joinpath("stage2.json").read_bytes()
     (output / "stage2.json").write_bytes(content)
     manifest_path = output / importer.DATA_DRIVEN_MANIFEST_FILE
     manifest = json.loads(manifest_path.read_bytes())

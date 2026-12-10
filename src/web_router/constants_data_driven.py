@@ -89,7 +89,8 @@ MSG_DATA_DRIVEN_PROVIDERS_READ = "it could not be read ({error})"
 MSG_DATA_DRIVEN_METHOD_TABLE = "the data-driven router's method table is not usable: {why}."
 MSG_DATA_DRIVEN_METHOD_ROW = (
     "the row {row!r} needs an arm, a method it measures, a provider, an effort or null, a mode or null, and "
-    "quality, cost and latency, each a finite number of 0 or more"
+    "quality, cost and latency, each a finite number of 0 or more; a browse row also needs cost_p90, its "
+    "90th-percentile cost per run, at or above its cost, and no other row may have one"
 )
 MSG_DATA_DRIVEN_STAGE2 = "the data-driven router's search-or-research model is not usable: {why}."
 MSG_DATA_DRIVEN_STAGE2_SHAPE = (
