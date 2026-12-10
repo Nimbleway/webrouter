@@ -1,0 +1,961 @@
+{
+  "vendor": "new-relic",
+  "name": "New Relic",
+  "category": "observability",
+  "summary": "Read a New Relic account's alert policies and conditions, incidents and violations, and APM, mobile and key-transaction metrics through the REST API v2.",
+  "docs_url": "https://docs.newrelic.com/docs/apis/rest-api-v2/get-started/introduction-new-relic-rest-api-v2/",
+  "pricing_url": "https://newrelic.com/pricing",
+  "base_url": "https://{api_host}",
+  "settings": {
+    "api_host": {
+      "env": [
+        "NEW_RELIC_API_HOST"
+      ],
+      "default": "api.newrelic.com",
+      "choices": [
+        "api.newrelic.com",
+        "api.eu.newrelic.com"
+      ],
+      "description": "api.eu.newrelic.com for accounts in the EU data center."
+    }
+  },
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "NEW_RELIC_API_KEY"
+        ],
+        "description": "A New Relic user API key (one.newrelic.com > API keys); the same key works for NerdGraph."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Api-Key",
+        "value": "{api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Lists page with page (from 1); the Link response header carries the next page. Metric-name lists also take cursor.",
+    "Metric summaries on applications cover only the last few minutes; ask metric_data with from, to and period for a time range.",
+    "New Relic steers new work to NerdGraph (GraphQL), which is not in this entry because one endpoint carries both reads and writes."
+  ],
+  "sites": [
+    "newrelic.com"
+  ],
+  "sources": [
+    "https://api.newrelic.com/docs/swagger.yml",
+    "https://docs.newrelic.com/docs/apis/rest-api-v2/get-started/introduction-new-relic-rest-api-v2/"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "new-relic.applications.list",
+      "name": "Applications: list",
+      "summary": "Returns a paginated list of the Applications associated with your New Relic account. The time range for summary data is the last 3-4 minutes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/applications.json",
+      "params": {
+        "filter_name": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by application name.",
+          "wire_name": "filter[name]"
+        },
+        "filter_host": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by application host.",
+          "wire_name": "filter[host]"
+        },
+        "filter_ids": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by application ids, comma-separated.",
+          "wire_name": "filter[ids]"
+        },
+        "filter_language": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by application language.",
+          "wire_name": "filter[language]"
+        },
+        "exclude_links": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Exclude links section from the response."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Pagination index."
+        }
+      },
+      "docs_url": "https://api.newrelic.com/docs/",
+      "verified": {
+        "docs": "https://api.newrelic.com/docs/"
+      }
+    },
+    {
+      "id": "new-relic.applications.deployments",
+      "name": "Applications: deployments",
+      "summary": "Returns a paginated list of the deployments associated with a given application.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/applications/{application_id}/deployments.json",
+      "params": {
+        "application_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Application ID."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Pagination index."
+        }
+      },
+      "docs_url": "https://api.newrelic.com/docs/",
+      "verified": {
+        "docs": "https://api.newrelic.com/docs/"
+      }
+    },
+    {
+      "id": "new-relic.applications.hosts",
+      "name": "Applications: hosts",
+      "summary": "Returns a paginated list of hosts associated with the given application. The time range for summary data is the last 3-4 minutes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/applications/{application_id}/hosts.json",
+      "params": {
+        "application_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Application ID."
+        },
+        "filter_hostname": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by server hostname.",
+          "wire_name": "filter[hostname]"
+        },
+        "filter_ids": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by application host ids, comma-separated.",
+          "wire_name": "filter[ids]"
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Pagination index."
+        }
+      },
+      "docs_url": "https://api.newrelic.com/docs/",
+      "verified": {
+        "docs": "https://api.newrelic.com/docs/"
+      }
+    },
+    {
+      "id": "new-relic.applications.host_metric_names",
+      "name": "Applications: host metric names",
+      "summary": "Return a list of known metrics and their value names for the given resource.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/applications/{application_id}/hosts/{host_id}/metrics.json",
+      "params": {
+        "application_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Application ID."
+        },
+        "host_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Application Host ID."
+        },
+        "name": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter metrics by name."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Pagination index (will be deprecated)."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "Cursor for next page (replacing page param)."
+        }
+      },
+      "docs_url": "https://api.newrelic.com/docs/",
+      "verified": {
+        "docs": "https://api.newrelic.com/docs/"
+      }
+    },
+    {
+      "id": "new-relic.applications.host_metric_data",
+      "name": "Applications: host metric data",
+      "summary": "Returns a list of values for each of the requested metrics. The list of available metrics can be returned using the Metric Name API endpoint.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/applications/{application_id}/hosts/{host_id}/metrics/data.json",
+      "params": {
+        "application_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Application ID."
+        },
+        "host_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Application Host ID."
+        },
+        "names": {
+          "in": "query",
+          "type": "array",
+          "required": true,
+          "description": "Retrieve specific metrics by name.",
+          "wire_name": "names[]",
+          "example": [
+            "HttpDispatcher"
+          ]
+        },
+        "values": {
+          "in": "query",
+          "type": "array",
+          "description": "Retrieve specific metric values.",
+          "wire_name": "values[]"
+        },
+        "from": {
+          "in": "query",
+          "type": "string",
+          "description": "Retrieve metrics after this time."
+        },
+        "to": {
+          "in": "query",
+          "type": "string",
+          "description": "Retrieve metrics before this time."
+        },
+        "period": {
+          "in": "query",
+          "type": "integer",
+          "description": "Period of timeslices in seconds."
+        },
+        "summarize": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Summarize the data."
+        },
+        "raw": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Return unformatted raw values."
+        }
+      },
+      "notes": [
+        "names[] takes metric names from the matching metric_names call; from and to are ISO 8601 times."
+      ],
+      "docs_url": "https://api.newrelic.com/docs/",
+      "verified": {
+        "docs": "https://api.newrelic.com/docs/"
+      }
+    },
+    {
+      "id": "new-relic.applications.host",
+      "name": "Applications: host",
+      "summary": "Returns a single application host, identified by ID. The time range for summary data is the last 3-4 minutes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/applications/{application_id}/hosts/{id}.json",
+      "params": {
+        "application_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Application ID."
+        },
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Application host ID."
+        }
+      },
+      "docs_url": "https://api.newrelic.com/docs/",
+      "verified": {
+        "docs": "https://api.newrelic.com/docs/"
+      }
+    },
+    {
+      "id": "new-relic.applications.instances",
+      "name": "Applications: instances",
+      "summary": "Returns a paginated list of instances associated with the given application. The time range for summary data is the last 3-4 minutes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/applications/{application_id}/instances.json",
+      "params": {
+        "application_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Application ID."
+        },
+        "filter_hostname": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by server hostname.",
+          "wire_name": "filter[hostname]"
+        },
+        "filter_ids": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by application instance ids, comma-separated.",
+          "wire_name": "filter[ids]"
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Pagination index."
+        }
+      },
+      "docs_url": "https://api.newrelic.com/docs/",
+      "verified": {
+        "docs": "https://api.newrelic.com/docs/"
+      }
+    },
+    {
+      "id": "new-relic.applications.instance",
+      "name": "Applications: instance",
+      "summary": "Returns a single application instance, identified by ID. The time range for summary data is the last 3-4 minutes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/applications/{application_id}/instances/{id}.json",
+      "params": {
+        "application_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Application ID."
+        },
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Application instance ID."
+        }
+      },
+      "docs_url": "https://api.newrelic.com/docs/",
+      "verified": {
+        "docs": "https://api.newrelic.com/docs/"
+      }
+    },
+    {
+      "id": "new-relic.applications.instance_metric_names",
+      "name": "Applications: instance metric names",
+      "summary": "Return a list of known metrics and their value names for the given resource.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/applications/{application_id}/instances/{instance_id}/metrics.json",
+      "params": {
+        "application_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Application ID."
+        },
+        "instance_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Application Instance ID."
+        },
+        "name": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter metrics by name."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Pagination index (will be deprecated)."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "Cursor for next page (replacing page param)."
+        }
+      },
+      "docs_url": "https://api.newrelic.com/docs/",
+      "verified": {
+        "docs": "https://api.newrelic.com/docs/"
+      }
+    },
+    {
+      "id": "new-relic.applications.instance_metric_data",
+      "name": "Applications: instance metric data",
+      "summary": "Returns a list of values for each of the requested metrics. The list of available metrics can be returned using the Metric Name API endpoint.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/applications/{application_id}/instances/{instance_id}/metrics/data.json",
+      "params": {
+        "application_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Application ID."
+        },
+        "instance_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Application Instance ID."
+        },
+        "names": {
+          "in": "query",
+          "type": "array",
+          "required": true,
+          "description": "Retrieve specific metrics by name.",
+          "wire_name": "names[]",
+          "example": [
+            "HttpDispatcher"
+          ]
+        },
+        "values": {
+          "in": "query",
+          "type": "array",
+          "description": "Retrieve specific metric values.",
+          "wire_name": "values[]"
+        },
+        "from": {
+          "in": "query",
+          "type": "string",
+          "description": "Retrieve metrics after this time."
+        },
+        "to": {
+          "in": "query",
+          "type": "string",
+          "description": "Retrieve metrics before this time."
+        },
+        "period": {
+          "in": "query",
+          "type": "integer",
+          "description": "Period of timeslices in seconds."
+        },
+        "summarize": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Summarize the data."
+        },
+        "raw": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Return unformatted raw values."
+        }
+      },
+      "notes": [
+        "names[] takes metric names from the matching metric_names call; from and to are ISO 8601 times."
+      ],
+      "docs_url": "https://api.newrelic.com/docs/",
+      "verified": {
+        "docs": "https://api.newrelic.com/docs/"
+      }
+    },
+    {
+      "id": "new-relic.applications.metric_names",
+      "name": "Applications: metric names",
+      "summary": "Return a list of known metrics and their value names for the given resource.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/applications/{application_id}/metrics.json",
+      "params": {
+        "application_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Application ID."
+        },
+        "name": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter metrics by name."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Pagination index (will be deprecated)."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "Cursor for next page (replacing page param)."
+        }
+      },
+      "docs_url": "https://api.newrelic.com/docs/",
+      "verified": {
+        "docs": "https://api.newrelic.com/docs/"
+      }
+    },
+    {
+      "id": "new-relic.applications.metric_data",
+      "name": "Applications: metric data",
+      "summary": "Returns a list of values for each of the requested metrics. The list of available metrics can be returned using the Metric Name API endpoint.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/applications/{application_id}/metrics/data.json",
+      "params": {
+        "application_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Application ID."
+        },
+        "names": {
+          "in": "query",
+          "type": "array",
+          "required": true,
+          "description": "Retrieve specific metrics by name.",
+          "wire_name": "names[]",
+          "example": [
+            "HttpDispatcher"
+          ]
+        },
+        "values": {
+          "in": "query",
+          "type": "array",
+          "description": "Retrieve specific metric values.",
+          "wire_name": "values[]"
+        },
+        "from": {
+          "in": "query",
+          "type": "string",
+          "description": "Retrieve metrics after this time."
+        },
+        "to": {
+          "in": "query",
+          "type": "string",
+          "description": "Retrieve metrics before this time."
+        },
+        "period": {
+          "in": "query",
+          "type": "integer",
+          "description": "Period of timeslices in seconds."
+        },
+        "summarize": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Summarize the data."
+        },
+        "raw": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Return unformatted raw values."
+        }
+      },
+      "notes": [
+        "names[] takes metric names from the matching metric_names call; from and to are ISO 8601 times."
+      ],
+      "docs_url": "https://api.newrelic.com/docs/",
+      "verified": {
+        "docs": "https://api.newrelic.com/docs/"
+      }
+    },
+    {
+      "id": "new-relic.applications.get",
+      "name": "Applications: get",
+      "summary": "Returns a single Application, identified by ID. The time range for summary data is the last 3-4 minutes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/applications/{id}.json",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Application ID."
+        }
+      },
+      "docs_url": "https://api.newrelic.com/docs/",
+      "verified": {
+        "docs": "https://api.newrelic.com/docs/"
+      }
+    },
+    {
+      "id": "new-relic.key_transactions.list",
+      "name": "Key transactions: list",
+      "summary": "Returns a paginated list of the key transactions associated with your New Relic account. The time range for summary data is the last 10 minutes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/key_transactions.json",
+      "params": {
+        "filter_name": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by name.",
+          "wire_name": "filter[name]"
+        },
+        "filter_ids": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by policy IDs, comma-separated.",
+          "wire_name": "filter[ids]"
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Pagination index."
+        }
+      },
+      "docs_url": "https://api.newrelic.com/docs/",
+      "verified": {
+        "docs": "https://api.newrelic.com/docs/"
+      }
+    },
+    {
+      "id": "new-relic.key_transactions.get",
+      "name": "Key transactions: get",
+      "summary": "Returns a single key transaction, identified by ID. The time range for summary data is the last 10 minutes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/key_transactions/{id}.json",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Key transaction ID."
+        }
+      },
+      "docs_url": "https://api.newrelic.com/docs/",
+      "verified": {
+        "docs": "https://api.newrelic.com/docs/"
+      }
+    },
+    {
+      "id": "new-relic.mobile_applications.list",
+      "name": "Mobile applications: list",
+      "summary": "Lists the mobile applications on the account.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/mobile_applications.json",
+      "docs_url": "https://api.newrelic.com/docs/",
+      "verified": {
+        "docs": "https://api.newrelic.com/docs/"
+      }
+    },
+    {
+      "id": "new-relic.mobile_applications.get",
+      "name": "Mobile applications: get",
+      "summary": "Returns a single Mobile Application, identified by ID. The time range for summary data is the last 30 minutes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/mobile_applications/{id}.json",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Mobile Application ID."
+        }
+      },
+      "docs_url": "https://api.newrelic.com/docs/",
+      "verified": {
+        "docs": "https://api.newrelic.com/docs/"
+      }
+    },
+    {
+      "id": "new-relic.mobile_applications.metric_names",
+      "name": "Mobile applications: metric names",
+      "summary": "Return a list of known metrics and their value names for the given resource.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/mobile_applications/{mobile_application_id}/metrics.json",
+      "params": {
+        "mobile_application_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Mobile application ID."
+        },
+        "name": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter metrics by name."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Pagination index (will be deprecated)."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "Cursor for next page (replacing page param)."
+        }
+      },
+      "docs_url": "https://api.newrelic.com/docs/",
+      "verified": {
+        "docs": "https://api.newrelic.com/docs/"
+      }
+    },
+    {
+      "id": "new-relic.mobile_applications.metric_data",
+      "name": "Mobile applications: metric data",
+      "summary": "Returns a list of values for each of the requested metrics. The list of available metrics can be returned using the Metric Name API endpoint.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/mobile_applications/{mobile_application_id}/metrics/data.json",
+      "params": {
+        "mobile_application_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Mobile application ID."
+        },
+        "names": {
+          "in": "query",
+          "type": "array",
+          "required": true,
+          "description": "Retrieve specific metrics by name.",
+          "wire_name": "names[]",
+          "example": [
+            "HttpDispatcher"
+          ]
+        },
+        "values": {
+          "in": "query",
+          "type": "array",
+          "description": "Retrieve specific metric values.",
+          "wire_name": "values[]"
+        },
+        "from": {
+          "in": "query",
+          "type": "string",
+          "description": "Retrieve metrics after this time."
+        },
+        "to": {
+          "in": "query",
+          "type": "string",
+          "description": "Retrieve metrics before this time."
+        },
+        "period": {
+          "in": "query",
+          "type": "integer",
+          "description": "Period of timeslices in seconds."
+        },
+        "summarize": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Summarize the data."
+        },
+        "raw": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Return unformatted raw values."
+        }
+      },
+      "notes": [
+        "names[] takes metric names from the matching metric_names call; from and to are ISO 8601 times."
+      ],
+      "docs_url": "https://api.newrelic.com/docs/",
+      "verified": {
+        "docs": "https://api.newrelic.com/docs/"
+      }
+    },
+    {
+      "id": "new-relic.alerts.conditions",
+      "name": "Alerts: conditions",
+      "summary": "List APM Application and Key Transaction, Browser and Mobile application metric conditions for your alert policies.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/alerts_conditions.json",
+      "params": {
+        "policy_id": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "Alerts policy ID."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Pagination index."
+        }
+      },
+      "docs_url": "https://api.newrelic.com/docs/",
+      "verified": {
+        "docs": "https://api.newrelic.com/docs/"
+      }
+    },
+    {
+      "id": "new-relic.alerts.entity_conditions",
+      "name": "Alerts: entity conditions",
+      "summary": "Lists the alert conditions an entity (application, browser or mobile app, server, key transaction) belongs to.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/alerts_entity_conditions/{entity_id}.json",
+      "params": {
+        "entity_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Entity ID."
+        },
+        "entity_type": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Entity Type.",
+          "enum": [
+            "BrowserApplication",
+            "Application",
+            "MobileApplication",
+            "Server",
+            "KeyTransaction"
+          ]
+        }
+      },
+      "docs_url": "https://api.newrelic.com/docs/",
+      "verified": {
+        "docs": "https://api.newrelic.com/docs/"
+      }
+    },
+    {
+      "id": "new-relic.alerts.external_service_conditions",
+      "name": "Alerts: external service conditions",
+      "summary": "List the external service conditions for your alert policy.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/alerts_external_service_conditions.json",
+      "params": {
+        "policy_id": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "Alerts policy ID."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Pagination index."
+        }
+      },
+      "docs_url": "https://api.newrelic.com/docs/",
+      "verified": {
+        "docs": "https://api.newrelic.com/docs/"
+      }
+    },
+    {
+      "id": "new-relic.alerts.incidents",
+      "name": "Alerts: incidents",
+      "summary": "Returns a list of the Incidents associated with your New Relic account.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/alerts_incidents.json",
+      "params": {
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Pagination index."
+        },
+        "only_open": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Filter by open incidents."
+        }
+      },
+      "notes": [
+        "New Relic marks this endpoint for deprecation after 2027/01; NerdGraph is the replacement."
+      ],
+      "docs_url": "https://api.newrelic.com/docs/",
+      "verified": {
+        "docs": "https://api.newrelic.com/docs/"
+      }
+    },
+    {
+      "id": "new-relic.alerts.nrql_conditions",
+      "name": "Alerts: nrql conditions",
+      "summary": "List the NRQL conditions for your Alerts policy.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/alerts_nrql_conditions.json",
+      "params": {
+        "policy_id": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "Alerts policy ID."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Pagination index."
+        }
+      },
+      "docs_url": "https://api.newrelic.com/docs/",
+      "verified": {
+        "docs": "https://api.newrelic.com/docs/"
+      }
+    },
+    {
+      "id": "new-relic.alerts.policies",
+      "name": "Alerts: policies",
+      "summary": "Returns a list of the alert policies associated with your New Relic account.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/alerts_policies.json",
+      "params": {
+        "filter_name": {
+          "in": "query",
+          "type": "string",
+          "description": "Name (must be exact match).",
+          "wire_name": "filter[name]"
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Pagination index."
+        }
+      },
+      "docs_url": "https://api.newrelic.com/docs/",
+      "verified": {
+        "docs": "https://api.newrelic.com/docs/"
+      }
+    },
+    {
+      "id": "new-relic.alerts.synthetics_conditions",
+      "name": "Alerts: synthetics conditions",
+      "summary": "List the Synthetics conditions for your alert policy.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/alerts_synthetics_conditions.json",
+      "params": {
+        "policy_id": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "Alerts policy ID."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Pagination index."
+        }
+      },
+      "docs_url": "https://api.newrelic.com/docs/",
+      "verified": {
+        "docs": "https://api.newrelic.com/docs/"
+      }
+    }
+  ]
+}

@@ -1,0 +1,1240 @@
+{
+  "vendor": "gong",
+  "name": "Gong",
+  "category": "messaging",
+  "summary": "Your company's Gong data: calls and transcripts, users, activity and interaction stats, scorecards, trackers, library, Engage flows and CRM objects.",
+  "docs_url": "https://gong.app.gong.io/settings/api/documentation",
+  "base_url": "https://api.gong.io",
+  "auth": {
+    "credentials": {
+      "access_key": {
+        "env": [
+          "GONG_ACCESS_KEY"
+        ],
+        "description": "A Gong API access key (Company settings > API, technical administrators only); the Basic auth username."
+      },
+      "access_key_secret": {
+        "env": [
+          "GONG_ACCESS_KEY_SECRET"
+        ],
+        "description": "The access key secret shown with it; the Basic auth password."
+      }
+    },
+    "basic": {
+      "username": "{access_key}",
+      "password": "{access_key_secret}"
+    }
+  },
+  "notes": [
+    "Reads your own company's Gong account. Gong shows each company's API base URL on its API page; this entry uses https://api.gong.io, and a company on a dedicated base URL needs it there.",
+    "Default limits: 3 calls per second and 10,000 per day per company; 429 carries Retry-After. Lists page with a cursor from records.cursor.",
+    "Lists that filter by many ids are reads over POST (calls/extensive, calls/transcript, users/extensive, stats). Uploading calls and media, CRM data, meetings, digital interactions, flow assignments, permission and access changes, data erasure, and the AI brief and ask endpoints are not in this entry."
+  ],
+  "sources": [
+    "https://gong.app.gong.io/settings/api/documentation"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "gong.calls.list",
+      "name": "Retrieve call data by date range",
+      "summary": "List calls that took place during a specified date range.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/calls",
+      "params": {
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "When paging is needed, provide the value supplied by the previous API call to bring the following page of records."
+        },
+        "fromDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "Date and time (in ISO-8601 format: '2018-02-18T02:30:00-07:00' or '2018-02-18T08:00:00Z', where Z stands for UTC) from which to list recorded calls.",
+          "required": true,
+          "example": "2026-11-01T00:00:00Z"
+        },
+        "toDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "Date and time (in ISO-8601 format: '2018-02-18T02:30:00-07:00' or '2018-02-18T08:00:00Z', where Z stands for UTC) until which to list recorded calls.",
+          "required": true,
+          "example": "2026-11-08T00:00:00Z"
+        },
+        "workspaceId": {
+          "in": "query",
+          "type": "string",
+          "description": "Optional Workspace identifier, if supplied the API will return only the calls belonging to this workspace."
+        }
+      },
+      "docs_url": "https://gong.app.gong.io/settings/api/documentation#get-/v2/calls",
+      "verified": {
+        "docs": "https://gong.app.gong.io/settings/api/documentation#get-/v2/calls"
+      }
+    },
+    {
+      "id": "gong.calls.get",
+      "name": "Retrieve data for a specific call",
+      "summary": "Retrieve data for a specific call.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/calls/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "description": "Gong's unique numeric identifier for the call (up to 20 digits).",
+          "required": true
+        }
+      },
+      "docs_url": "https://gong.app.gong.io/settings/api/documentation#get-/v2/calls/-id-",
+      "verified": {
+        "docs": "https://gong.app.gong.io/settings/api/documentation#get-/v2/calls/-id-"
+      }
+    },
+    {
+      "id": "gong.calls.extensive",
+      "name": "Retrieve detailed call data by various filters",
+      "summary": "Lists detailed call data for calls that took place during a specified date range, have specified call IDs or hosted by specified users.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/calls/extensive",
+      "params": {
+        "cursor": {
+          "in": "body",
+          "type": "string",
+          "description": "When paging is needed, provide the value supplied by the previous API call to bring the following page of records."
+        },
+        "filter": {
+          "in": "body",
+          "type": "object",
+          "description": "Filter parameters.",
+          "required": true,
+          "example": {
+            "fromDateTime": "2026-11-01T00:00:00Z",
+            "toDateTime": "2026-11-08T00:00:00Z"
+          }
+        },
+        "contentSelector": {
+          "in": "body",
+          "type": "object",
+          "description": "The content selector identifies which data components, if any, are needed, by the caller"
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://gong.app.gong.io/settings/api/documentation#post-/v2/calls/extensive",
+      "verified": {
+        "docs": "https://gong.app.gong.io/settings/api/documentation#post-/v2/calls/extensive"
+      }
+    },
+    {
+      "id": "gong.calls.transcripts",
+      "name": "Retrieve transcripts of calls",
+      "summary": "Returns transcripts for calls that took place during the specified date period.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/calls/transcript",
+      "params": {
+        "cursor": {
+          "in": "body",
+          "type": "string",
+          "description": "When paging is needed, provide the value supplied by the previous API call to bring the following page of records."
+        },
+        "filter": {
+          "in": "body",
+          "type": "object",
+          "description": "Filter parameters.",
+          "required": true,
+          "example": {
+            "fromDateTime": "2026-11-01T00:00:00Z",
+            "toDateTime": "2026-11-08T00:00:00Z"
+          }
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://gong.app.gong.io/settings/api/documentation#post-/v2/calls/transcript",
+      "verified": {
+        "docs": "https://gong.app.gong.io/settings/api/documentation#post-/v2/calls/transcript"
+      }
+    },
+    {
+      "id": "gong.calls.users_access",
+      "name": "Retrieve users that have specific individual access to calls",
+      "summary": "Returns a list of users who have received individual access to calls through the API.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/calls/users-access",
+      "params": {
+        "filter": {
+          "in": "body",
+          "type": "object",
+          "description": "",
+          "required": true
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://gong.app.gong.io/settings/api/documentation#post-/v2/calls/users-access",
+      "verified": {
+        "docs": "https://gong.app.gong.io/settings/api/documentation#post-/v2/calls/users-access"
+      }
+    },
+    {
+      "id": "gong.calls.outcomes",
+      "name": "List call outcomes",
+      "summary": "Use this endpoint to retrieve the list of available call outcomes defined in Gong.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/call-outcomes",
+      "docs_url": "https://gong.app.gong.io/settings/api/documentation#get-/v2/call-outcomes",
+      "verified": {
+        "docs": "https://gong.app.gong.io/settings/api/documentation#get-/v2/call-outcomes"
+      }
+    },
+    {
+      "id": "gong.users.list",
+      "name": "List all users",
+      "summary": "List all of the company's users.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/users",
+      "params": {
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "When paging is needed, provide the value supplied by the previous API call to bring the following page of records."
+        },
+        "includeAvatars": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Avatars are synthetic users representing Gong employees (CSMs and support providers) when they access your instance."
+        }
+      },
+      "docs_url": "https://gong.app.gong.io/settings/api/documentation#get-/v2/users",
+      "verified": {
+        "docs": "https://gong.app.gong.io/settings/api/documentation#get-/v2/users"
+      }
+    },
+    {
+      "id": "gong.users.get",
+      "name": "Retrieve user",
+      "summary": "Retrieve a specific user.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/users/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "description": "Gong's unique numeric identifier for the user (up to 20 digits).",
+          "required": true
+        }
+      },
+      "docs_url": "https://gong.app.gong.io/settings/api/documentation#get-/v2/users/-id-",
+      "verified": {
+        "docs": "https://gong.app.gong.io/settings/api/documentation#get-/v2/users/-id-"
+      }
+    },
+    {
+      "id": "gong.users.settings_history",
+      "name": "Retrieve user settings history",
+      "summary": "Retrieve a specific user's settings history.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/users/{id}/settings-history",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "description": "Gong's unique numeric identifier for the user (up to 20 digits).",
+          "required": true
+        }
+      },
+      "docs_url": "https://gong.app.gong.io/settings/api/documentation#get-/v2/users/-id-/settings-history",
+      "verified": {
+        "docs": "https://gong.app.gong.io/settings/api/documentation#get-/v2/users/-id-/settings-history"
+      }
+    },
+    {
+      "id": "gong.users.extensive",
+      "name": "List users by filter",
+      "summary": "List multiple Users.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/users/extensive",
+      "params": {
+        "cursor": {
+          "in": "body",
+          "type": "string",
+          "description": "When paging is needed, provide the value supplied by the previous API call to bring the following page of records."
+        },
+        "filter": {
+          "in": "body",
+          "type": "object",
+          "description": "Filter parameters.",
+          "required": true,
+          "example": {
+            "createdFromDateTime": "2026-01-01T00:00:00Z"
+          }
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://gong.app.gong.io/settings/api/documentation#post-/v2/users/extensive",
+      "verified": {
+        "docs": "https://gong.app.gong.io/settings/api/documentation#post-/v2/users/extensive"
+      }
+    },
+    {
+      "id": "gong.stats.interaction",
+      "name": "Retrieve interaction stats for applicable users by date",
+      "summary": "Returns interaction stats for users based on calls that have Whisper turned on.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/stats/interaction",
+      "params": {
+        "cursor": {
+          "in": "body",
+          "type": "string",
+          "description": "When paging is needed, provide the value supplied by the previous API call to bring the following page of records."
+        },
+        "filter": {
+          "in": "body",
+          "type": "object",
+          "description": "Filter parameters.",
+          "required": true,
+          "example": {
+            "fromDate": "2026-11-01",
+            "toDate": "2026-11-08"
+          }
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://gong.app.gong.io/settings/api/documentation#post-/v2/stats/interaction",
+      "verified": {
+        "docs": "https://gong.app.gong.io/settings/api/documentation#post-/v2/stats/interaction"
+      }
+    },
+    {
+      "id": "gong.stats.scorecards",
+      "name": "Retrieve answered scorecards for applicable reviewed users or scorecards for a date range",
+      "summary": "Retrieve all the answers for the scorecards that were reviewed during a specified date range, for calls that took place during a specified date range, for specific scorecards or for specific reviewed...",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/stats/activity/scorecards",
+      "params": {
+        "cursor": {
+          "in": "body",
+          "type": "string",
+          "description": "When paging is needed, provide the value supplied by the previous API call to bring the following page of records."
+        },
+        "filter": {
+          "in": "body",
+          "type": "object",
+          "description": "Filter parameters.",
+          "required": true,
+          "example": {
+            "fromDate": "2026-11-01",
+            "toDate": "2026-11-08"
+          }
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://gong.app.gong.io/settings/api/documentation#post-/v2/stats/activity/scorecards",
+      "verified": {
+        "docs": "https://gong.app.gong.io/settings/api/documentation#post-/v2/stats/activity/scorecards"
+      }
+    },
+    {
+      "id": "gong.stats.day_by_day",
+      "name": "Retrieve daily activity for applicable users for a date range",
+      "summary": "Retrieve the daily activity of multiple users within the Gong system for a range of dates.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/stats/activity/day-by-day",
+      "params": {
+        "cursor": {
+          "in": "body",
+          "type": "string",
+          "description": "When paging is needed, provide the value supplied by the previous API call to bring the following page of records."
+        },
+        "filter": {
+          "in": "body",
+          "type": "object",
+          "description": "Filter parameters.",
+          "required": true,
+          "example": {
+            "fromDate": "2026-11-01",
+            "toDate": "2026-11-08"
+          }
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://gong.app.gong.io/settings/api/documentation#post-/v2/stats/activity/day-by-day",
+      "verified": {
+        "docs": "https://gong.app.gong.io/settings/api/documentation#post-/v2/stats/activity/day-by-day"
+      }
+    },
+    {
+      "id": "gong.stats.aggregate",
+      "name": "Retrieve aggregated activity for defined users by date",
+      "summary": "Lists the activity of multiple users within the Gong system during a defined period.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/stats/activity/aggregate",
+      "params": {
+        "cursor": {
+          "in": "body",
+          "type": "string",
+          "description": "When paging is needed, provide the value supplied by the previous API call to bring the following page of records."
+        },
+        "filter": {
+          "in": "body",
+          "type": "object",
+          "description": "Filter parameters.",
+          "required": true,
+          "example": {
+            "fromDate": "2026-11-01",
+            "toDate": "2026-11-08"
+          }
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://gong.app.gong.io/settings/api/documentation#post-/v2/stats/activity/aggregate",
+      "verified": {
+        "docs": "https://gong.app.gong.io/settings/api/documentation#post-/v2/stats/activity/aggregate"
+      }
+    },
+    {
+      "id": "gong.stats.aggregate_by_period",
+      "name": "Retrieve aggregated activity for defined users by a date range with grouping in time periods",
+      "summary": "Returns aggregated statistics for team members’ actions on calls in Gong, grouped by the specified time period (aggregationPeriod).",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/stats/activity/aggregate-by-period",
+      "params": {
+        "cursor": {
+          "in": "body",
+          "type": "string",
+          "description": "When paging is needed, provide the value supplied by the previous API call to bring the following page of records."
+        },
+        "filter": {
+          "in": "body",
+          "type": "object",
+          "description": "Filter parameters.",
+          "required": true,
+          "example": {
+            "fromDate": "2026-11-01",
+            "toDate": "2026-11-08"
+          }
+        },
+        "aggregationPeriod": {
+          "in": "body",
+          "type": "string",
+          "description": "Calendar time period for aggregating data.",
+          "required": true,
+          "enum": [
+            "DAY",
+            "WEEK",
+            "MONTH",
+            "QUARTER",
+            "YEAR"
+          ],
+          "example": "DAY"
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://gong.app.gong.io/settings/api/documentation#post-/v2/stats/activity/aggregate-by-period",
+      "verified": {
+        "docs": "https://gong.app.gong.io/settings/api/documentation#post-/v2/stats/activity/aggregate-by-period"
+      }
+    },
+    {
+      "id": "gong.settings.trackers",
+      "name": "Retrieve tracker details",
+      "summary": "Returns the definitions of the company's keyword trackers and AI trackers.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/settings/trackers",
+      "params": {
+        "workspaceId": {
+          "in": "query",
+          "type": "string",
+          "description": "The ID of the workspace the trackers are in."
+        }
+      },
+      "docs_url": "https://gong.app.gong.io/settings/api/documentation#get-/v2/settings/trackers",
+      "verified": {
+        "docs": "https://gong.app.gong.io/settings/api/documentation#get-/v2/settings/trackers"
+      }
+    },
+    {
+      "id": "gong.settings.scorecards",
+      "name": "Retrieve scorecards details",
+      "summary": "Retrieve all the scorecards within the Gong system.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/settings/scorecards",
+      "docs_url": "https://gong.app.gong.io/settings/api/documentation#get-/v2/settings/scorecards",
+      "verified": {
+        "docs": "https://gong.app.gong.io/settings/api/documentation#get-/v2/settings/scorecards"
+      }
+    },
+    {
+      "id": "gong.settings.briefs",
+      "name": "Retrieve AI brief settings",
+      "summary": "Retrieves settings of all AI briefs in the system or in a specified workspace.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/settings/briefs",
+      "params": {
+        "workspaceId": {
+          "in": "query",
+          "type": "string",
+          "description": "The ID of the workspace the AI briefs are in."
+        }
+      },
+      "docs_url": "https://gong.app.gong.io/settings/api/documentation#get-/v2/settings/briefs",
+      "verified": {
+        "docs": "https://gong.app.gong.io/settings/api/documentation#get-/v2/settings/briefs"
+      }
+    },
+    {
+      "id": "gong.settings.workspaces",
+      "name": "List all company workspaces",
+      "summary": "Returns a list of all workspaces including their details.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/workspaces",
+      "docs_url": "https://gong.app.gong.io/settings/api/documentation#get-/v2/workspaces",
+      "verified": {
+        "docs": "https://gong.app.gong.io/settings/api/documentation#get-/v2/workspaces"
+      }
+    },
+    {
+      "id": "gong.permissions.profile",
+      "name": "Permission profile for a given profile Id",
+      "summary": "Returns a permission profile.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/permission-profile",
+      "params": {
+        "profileId": {
+          "in": "query",
+          "type": "string",
+          "description": "Permission profile identifier.",
+          "required": true
+        }
+      },
+      "docs_url": "https://gong.app.gong.io/settings/api/documentation#get-/v2/permission-profile",
+      "verified": {
+        "docs": "https://gong.app.gong.io/settings/api/documentation#get-/v2/permission-profile"
+      }
+    },
+    {
+      "id": "gong.permissions.profile_users",
+      "name": "List all users attached to a given permission profile",
+      "summary": "Returns a list of all users whose access is controlled by the given permission profile.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/permission-profile/users",
+      "params": {
+        "profileId": {
+          "in": "query",
+          "type": "string",
+          "description": "Permission profile identifier.",
+          "required": true
+        }
+      },
+      "docs_url": "https://gong.app.gong.io/settings/api/documentation#get-/v2/permission-profile/users",
+      "verified": {
+        "docs": "https://gong.app.gong.io/settings/api/documentation#get-/v2/permission-profile/users"
+      }
+    },
+    {
+      "id": "gong.permissions.profiles",
+      "name": "List all company permission profiles for a given workspace",
+      "summary": "Returns a list of all permission profiles.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/all-permission-profiles",
+      "params": {
+        "workspaceId": {
+          "in": "query",
+          "type": "string",
+          "description": "Workspace identifier, the API will return only the profiles belonging to this workspace.",
+          "required": true
+        }
+      },
+      "docs_url": "https://gong.app.gong.io/settings/api/documentation#get-/v2/all-permission-profiles",
+      "verified": {
+        "docs": "https://gong.app.gong.io/settings/api/documentation#get-/v2/all-permission-profiles"
+      }
+    },
+    {
+      "id": "gong.library.folders",
+      "name": "Retrieve Library folders",
+      "summary": "Use this endpoint to retrieve a list of public library folders.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/library/folders",
+      "params": {
+        "workspaceId": {
+          "in": "query",
+          "type": "string",
+          "description": "Workspace identifier."
+        }
+      },
+      "docs_url": "https://gong.app.gong.io/settings/api/documentation#get-/v2/library/folders",
+      "verified": {
+        "docs": "https://gong.app.gong.io/settings/api/documentation#get-/v2/library/folders"
+      }
+    },
+    {
+      "id": "gong.library.folder_content",
+      "name": "List of calls in a specific folder",
+      "summary": "Given a folder id, this endpoint retrieves a list of calls in it.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/library/folder-content",
+      "params": {
+        "folderId": {
+          "in": "query",
+          "type": "string",
+          "description": "Gong's unique numeric identifier for the folder (up to 20 digits)."
+        }
+      },
+      "docs_url": "https://gong.app.gong.io/settings/api/documentation#get-/v2/library/folder-content",
+      "verified": {
+        "docs": "https://gong.app.gong.io/settings/api/documentation#get-/v2/library/folder-content"
+      }
+    },
+    {
+      "id": "gong.coaching.metrics",
+      "name": "List all coaching metrics",
+      "summary": "List all of the coaching metrics of a manager.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/coaching",
+      "params": {
+        "workspace_id": {
+          "in": "query",
+          "type": "integer",
+          "description": "",
+          "required": true,
+          "wire_name": "workspace-id"
+        },
+        "manager_id": {
+          "in": "query",
+          "type": "integer",
+          "description": "",
+          "required": true,
+          "wire_name": "manager-id"
+        },
+        "from": {
+          "in": "query",
+          "type": "string",
+          "description": "Association time filter - only the associations made after that time will be listed.",
+          "required": true
+        },
+        "to": {
+          "in": "query",
+          "type": "string",
+          "description": "Association time filter - only the associations made after that time will be listed.",
+          "required": true
+        }
+      },
+      "docs_url": "https://gong.app.gong.io/settings/api/documentation#get-/v2/coaching",
+      "verified": {
+        "docs": "https://gong.app.gong.io/settings/api/documentation#get-/v2/coaching"
+      }
+    },
+    {
+      "id": "gong.targets.list",
+      "name": "List target definitions",
+      "summary": "Returns all target definitions configured for the specified workspace.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/targets",
+      "params": {
+        "workspaceId": {
+          "in": "query",
+          "type": "integer",
+          "description": "The ID of the workspace to retrieve target definitions for.",
+          "required": true
+        }
+      },
+      "docs_url": "https://gong.app.gong.io/settings/api/documentation#get-/v2/targets",
+      "verified": {
+        "docs": "https://gong.app.gong.io/settings/api/documentation#get-/v2/targets"
+      }
+    },
+    {
+      "id": "gong.tasks.list",
+      "name": "List user's tasks",
+      "summary": "Retrieves a list of Engage tasks assigned to a specific user, supporting filters for task type, action, and status.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/tasks",
+      "params": {
+        "filter": {
+          "in": "body",
+          "type": "object",
+          "description": "Reminder filter criteria",
+          "required": true
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://gong.app.gong.io/settings/api/documentation#post-/v2/tasks",
+      "verified": {
+        "docs": "https://gong.app.gong.io/settings/api/documentation#post-/v2/tasks"
+      }
+    },
+    {
+      "id": "gong.logs.list",
+      "name": "Retrieve logs data by type and time range",
+      "summary": "List log entries that took place during a specified time range.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/logs",
+      "params": {
+        "logType": {
+          "in": "query",
+          "type": "string",
+          "description": "Type of logs requested.",
+          "required": true,
+          "enum": [
+            "AccessLog",
+            "UserActivityLog",
+            "UserCallPlay",
+            "ExternallySharedCallAccess",
+            "ExternallySharedCallPlay"
+          ],
+          "example": "AccessLog"
+        },
+        "fromDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The time from which to retrieve log records, in the ISO-8601 format (e.g., '2018-02-18T02:30:00-07:00' or '2018-02-18T08:00:00Z', where Z stands for UTC).",
+          "required": true,
+          "example": "2026-11-01T00:00:00Z"
+        },
+        "toDateTime": {
+          "in": "query",
+          "type": "string",
+          "description": "The time until which to retrieve log records, in the ISO-8601 format (e.g., '2018-02-18T02:30:00-07:00' or '2018-02-18T08:00:00Z', where Z stands for UTC); if not specified, the logs end with the latest recorded log."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "When paging is needed, provide the value supplied by the previous API call to bring the following page of records."
+        }
+      },
+      "docs_url": "https://gong.app.gong.io/settings/api/documentation#get-/v2/logs",
+      "verified": {
+        "docs": "https://gong.app.gong.io/settings/api/documentation#get-/v2/logs"
+      }
+    },
+    {
+      "id": "gong.flows.list",
+      "name": "List Gong Engage flows",
+      "summary": "Engage flows have the following visibility types: * Company: visible to everyone in the company, can only be edited by users with edit permissions.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/flows",
+      "params": {
+        "flowOwnerEmail": {
+          "in": "query",
+          "type": "string",
+          "description": "Email of the Gong user whose personal flows and flows shared with the user you want to return.",
+          "required": true,
+          "example": "jane.doe@example.com"
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "When paging is needed, provide the value supplied by the previous API call to bring the following page of records."
+        },
+        "workspaceId": {
+          "in": "query",
+          "type": "string",
+          "description": "Optional Workspace identifier, if supplied the API will return only the flows belonging to this workspace."
+        },
+        "folderId": {
+          "in": "query",
+          "type": "string",
+          "description": "Optional Folder identifier, if supplied the API will return only the flows belonging to this particular folder."
+        },
+        "mostRecentlyAssigned": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Optional flag, if supplied the API will return only the most recently assigned flows capped at 20."
+        }
+      },
+      "docs_url": "https://gong.app.gong.io/settings/api/documentation#get-/v2/flows",
+      "verified": {
+        "docs": "https://gong.app.gong.io/settings/api/documentation#get-/v2/flows"
+      }
+    },
+    {
+      "id": "gong.flows.search",
+      "name": "Search Gong Engage flows by name",
+      "summary": "Returns the flows whose name contains the query, case-insensitively, out of the flows the /v2/flows endpoint returns for the user specified in the flowOwnerEmail parameter: company flows, the user's...",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/flows/search",
+      "params": {
+        "flowOwnerEmail": {
+          "in": "query",
+          "type": "string",
+          "description": "Email of the Gong user whose visible flows you want to search.",
+          "required": true,
+          "example": "jane.doe@example.com"
+        },
+        "query": {
+          "in": "query",
+          "type": "string",
+          "description": "Text to look for in the flow names.",
+          "required": true,
+          "example": "renewal"
+        },
+        "workspaceId": {
+          "in": "query",
+          "type": "string",
+          "description": "Optional Workspace identifier, if supplied the API will search only the flows belonging to this workspace."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Optional maximum number of flows to return, between 1 and 50."
+        }
+      },
+      "docs_url": "https://gong.app.gong.io/settings/api/documentation#get-/v2/flows/search",
+      "verified": {
+        "docs": "https://gong.app.gong.io/settings/api/documentation#get-/v2/flows/search"
+      }
+    },
+    {
+      "id": "gong.flows.folders",
+      "name": "List Gong Engage flow folders",
+      "summary": "Engage flow folders have the following visibility types: * Company: visible to everyone in the company, can only be edited by users with edit permissions.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/flows/folders",
+      "params": {
+        "flowFolderOwnerEmail": {
+          "in": "query",
+          "type": "string",
+          "description": "Email of the Gong user whose personal flows folders and flows folders shared with the user you want to return.",
+          "required": true,
+          "example": "jane.doe@example.com"
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "When paging is needed, provide the value supplied by the previous API call to bring the following page of records."
+        },
+        "parentId": {
+          "in": "query",
+          "type": "integer",
+          "description": "Optional folder identifier, if supplied the API will return only this folder and the child folders of this folder."
+        },
+        "workspaceId": {
+          "in": "query",
+          "type": "string",
+          "description": "Optional Workspace identifier, if supplied the API will return only the flows belonging to this workspace."
+        }
+      },
+      "docs_url": "https://gong.app.gong.io/settings/api/documentation#get-/v2/flows/folders",
+      "verified": {
+        "docs": "https://gong.app.gong.io/settings/api/documentation#get-/v2/flows/folders"
+      }
+    },
+    {
+      "id": "gong.flows.steps",
+      "name": "Get flow details and steps for one or more Engage flows",
+      "summary": "Returns flow details and their steps for one or more Engage flows.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/flows/steps",
+      "params": {
+        "flowIds": {
+          "in": "body",
+          "type": "array",
+          "description": "List of Engage Flow IDs to retrieve steps for."
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://gong.app.gong.io/settings/api/documentation#post-/v2/flows/steps",
+      "verified": {
+        "docs": "https://gong.app.gong.io/settings/api/documentation#post-/v2/flows/steps"
+      }
+    },
+    {
+      "id": "gong.flows.prospects",
+      "name": "List prospects assigned flows",
+      "summary": "Get the Gong Engage flows assigned to the given crmProspectsIds.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/flows/prospects",
+      "params": {
+        "crmProspectsIds": {
+          "in": "body",
+          "type": "array",
+          "description": "CRM IDs of the prospects to list assigned flows for."
+        },
+        "flowInstanceIds": {
+          "in": "body",
+          "type": "array",
+          "description": "Assigned flow instance IDs."
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://gong.app.gong.io/settings/api/documentation#post-/v2/flows/prospects",
+      "verified": {
+        "docs": "https://gong.app.gong.io/settings/api/documentation#post-/v2/flows/prospects"
+      }
+    },
+    {
+      "id": "gong.flows.bulk_assignment",
+      "name": "Get the results of a bulk assignment of prospects to a flow",
+      "summary": "Use this endpoint to get the results of a bulk assignment of prospects to a flow.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/flows/prospects/bulk-assignments/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "description": "",
+          "required": true
+        }
+      },
+      "docs_url": "https://gong.app.gong.io/settings/api/documentation#get-/v2/flows/prospects/bulk-assignments/-id-",
+      "verified": {
+        "docs": "https://gong.app.gong.io/settings/api/documentation#get-/v2/flows/prospects/bulk-assignments/-id-"
+      }
+    },
+    {
+      "id": "gong.crm.integrations",
+      "name": "Get Generic CRM integration details",
+      "summary": ".public-api-info { background: rgb(222, 235, 255);}.public-api-tip { background: rgb(227, 252, 239);}.public-api-parameter { background: rgba(9,30,66,0.08);}.public-api-note { background: rgb(234...",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/crm/integrations",
+      "docs_url": "https://gong.app.gong.io/settings/api/documentation#get-/v2/crm/integrations",
+      "verified": {
+        "docs": "https://gong.app.gong.io/settings/api/documentation#get-/v2/crm/integrations"
+      }
+    },
+    {
+      "id": "gong.crm.entity_schema",
+      "name": "List Schema Fields",
+      "summary": ".public-api-info { background: rgb(222, 235, 255);}.public-api-tip { background: rgb(227, 252, 239);}.public-api-parameter { background: rgba(9,30,66,0.08);}.public-api-note { background: rgb(234...",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/crm/entity-schema",
+      "params": {
+        "integrationId": {
+          "in": "query",
+          "type": "integer",
+          "description": "Integration ID generated when creating the integration",
+          "required": true
+        },
+        "objectType": {
+          "in": "query",
+          "type": "string",
+          "description": "Type of object to retrieve the schema fields for (case-sensitive).",
+          "required": true,
+          "enum": [
+            "ACCOUNT",
+            "CONTACT",
+            "DEAL",
+            "LEAD"
+          ]
+        }
+      },
+      "docs_url": "https://gong.app.gong.io/settings/api/documentation#get-/v2/crm/entity-schema",
+      "verified": {
+        "docs": "https://gong.app.gong.io/settings/api/documentation#get-/v2/crm/entity-schema"
+      }
+    },
+    {
+      "id": "gong.crm.entities",
+      "name": "Get CRM objects",
+      "summary": ".public-api-info { background: rgb(222, 235, 255);}.public-api-tip { background: rgb(227, 252, 239);}.public-api-parameter { background: rgba(9,30,66,0.08);}.public-api-note { background: rgb(234...",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/crm/entities",
+      "params": {
+        "integrationId": {
+          "in": "query",
+          "type": "integer",
+          "description": "Integration ID generated when creating the integration",
+          "required": true
+        },
+        "objectType": {
+          "in": "query",
+          "type": "string",
+          "description": "Requested objects type",
+          "required": true,
+          "enum": [
+            "ACCOUNT",
+            "CONTACT",
+            "DEAL",
+            "LEAD"
+          ]
+        },
+        "objectsCrmIds": {
+          "in": "query",
+          "type": "array",
+          "description": "Request Body: The requested objects crm ids (should be sent in the request body)",
+          "required": true
+        }
+      },
+      "docs_url": "https://gong.app.gong.io/settings/api/documentation#get-/v2/crm/entities",
+      "verified": {
+        "docs": "https://gong.app.gong.io/settings/api/documentation#get-/v2/crm/entities"
+      }
+    },
+    {
+      "id": "gong.crm.request_status",
+      "name": "Get Request Status",
+      "summary": ".public-api-info { background: rgb(222, 235, 255);}.public-api-tip { background: rgb(227, 252, 239);}.public-api-parameter { background: rgba(9,30,66,0.08);}.public-api-note { background: rgb(234...",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/crm/request-status",
+      "params": {
+        "integrationId": {
+          "in": "query",
+          "type": "integer",
+          "description": "Integration ID generated when creating the integration",
+          "required": true
+        },
+        "clientRequestId": {
+          "in": "query",
+          "type": "string",
+          "description": "The client request ID used in the asynchronous endpoint you want to get a status for",
+          "required": true
+        }
+      },
+      "docs_url": "https://gong.app.gong.io/settings/api/documentation#get-/v2/crm/request-status",
+      "verified": {
+        "docs": "https://gong.app.gong.io/settings/api/documentation#get-/v2/crm/request-status"
+      }
+    },
+    {
+      "id": "gong.meetings.integration_status",
+      "name": "Validate Gong meeting Integration",
+      "summary": "When accessed through a Bearer token authorization method, this endpoint requires the scope 'api:meetings:integration:status'.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/meetings/integration/status",
+      "params": {
+        "emails": {
+          "in": "body",
+          "type": "array",
+          "description": "String array of emails of users (max 100)"
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://gong.app.gong.io/settings/api/documentation#post-/v2/meetings/integration/status",
+      "verified": {
+        "docs": "https://gong.app.gong.io/settings/api/documentation#post-/v2/meetings/integration/status"
+      }
+    },
+    {
+      "id": "gong.enrich.contacts_start",
+      "name": "Contact enrich",
+      "summary": "Submits 1-10 contacts for async enrichment against Gong's data.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/contacts/enrich",
+      "params": {
+        "dataCategories": {
+          "in": "query",
+          "type": "array",
+          "description": "The data categories to include in the enrichment response.",
+          "required": true,
+          "example": [
+            "contactData"
+          ]
+        },
+        "contacts": {
+          "in": "body",
+          "type": "array",
+          "description": "Between 1 and 10 contacts to enrich.",
+          "required": true,
+          "example": [
+            {
+              "id": "contact-1",
+              "firstName": "Jane",
+              "lastName": "Doe",
+              "accountSearchCriteria": {
+                "domain": "example.com"
+              }
+            }
+          ]
+        }
+      },
+      "notes": [
+        "Starts an async enrichment job of 1 to 10 contacts against Gong's data; read the results with enrich.contacts_results.",
+        "A read over POST."
+      ],
+      "job": "people.enrich",
+      "docs_url": "https://gong.app.gong.io/settings/api/documentation#post-/v2/contacts/enrich",
+      "verified": {
+        "docs": "https://gong.app.gong.io/settings/api/documentation#post-/v2/contacts/enrich"
+      }
+    },
+    {
+      "id": "gong.enrich.contacts_results",
+      "name": "Get contact enrich results",
+      "summary": "Retrieves the results of a previously submitted contact enrich job.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/contacts/enrich/{jobId}/results",
+      "params": {
+        "jobId": {
+          "in": "path",
+          "type": "string",
+          "description": "The jobId returned by POST /v2/contacts/enrich",
+          "required": true
+        }
+      },
+      "docs_url": "https://gong.app.gong.io/settings/api/documentation#get-/v2/contacts/enrich/-jobId-/results",
+      "verified": {
+        "docs": "https://gong.app.gong.io/settings/api/documentation#get-/v2/contacts/enrich/-jobId-/results"
+      }
+    },
+    {
+      "id": "gong.enrich.accounts_start",
+      "name": "Enrich Accounts",
+      "summary": "Submits up to 10 accounts for asynchronous enrichment and returns a jobId to poll for results.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/accounts/enrich",
+      "params": {
+        "dataCategories": {
+          "in": "query",
+          "type": "array",
+          "description": "The data categories to enrich the account with.",
+          "required": true,
+          "example": [
+            "accountData"
+          ]
+        },
+        "accounts": {
+          "in": "body",
+          "type": "array",
+          "description": "A list of 1 to 10 accounts to enrich.",
+          "required": true,
+          "example": [
+            {
+              "id": "account-1",
+              "accountSearchCriteria": {
+                "domain": "gong.io"
+              }
+            }
+          ]
+        }
+      },
+      "notes": [
+        "Starts an async enrichment job of up to 10 accounts (name, domain or LinkedIn URL each); read the results with enrich.accounts_results.",
+        "A read over POST."
+      ],
+      "job": "companies.enrich",
+      "docs_url": "https://gong.app.gong.io/settings/api/documentation#post-/v2/accounts/enrich",
+      "verified": {
+        "docs": "https://gong.app.gong.io/settings/api/documentation#post-/v2/accounts/enrich"
+      }
+    },
+    {
+      "id": "gong.enrich.accounts_results",
+      "name": "Get account enrich results",
+      "summary": "Retrieves the enrichment results for a previously submitted job.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/accounts/enrich/{jobId}/results",
+      "params": {
+        "jobId": {
+          "in": "path",
+          "type": "string",
+          "description": "The jobId returned by POST /v2/accounts/enrich",
+          "required": true
+        }
+      },
+      "docs_url": "https://gong.app.gong.io/settings/api/documentation#get-/v2/accounts/enrich/-jobId-/results",
+      "verified": {
+        "docs": "https://gong.app.gong.io/settings/api/documentation#get-/v2/accounts/enrich/-jobId-/results"
+      }
+    },
+    {
+      "id": "gong.privacy.email_references",
+      "name": "Retrieve all references to an email address.",
+      "summary": "Shows the elements in the Gong system that reference the given email address.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/data-privacy/data-for-email-address",
+      "params": {
+        "emailAddress": {
+          "in": "query",
+          "type": "string",
+          "description": "The email address.",
+          "required": true,
+          "example": "jane.doe@example.com"
+        }
+      },
+      "docs_url": "https://gong.app.gong.io/settings/api/documentation#get-/v2/data-privacy/data-for-email-address",
+      "verified": {
+        "docs": "https://gong.app.gong.io/settings/api/documentation#get-/v2/data-privacy/data-for-email-address"
+      }
+    },
+    {
+      "id": "gong.privacy.phone_references",
+      "name": "Retrieve all references to a phone number.",
+      "summary": "Shows the elements in the Gong system that reference the given phone number.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/data-privacy/data-for-phone-number",
+      "params": {
+        "phoneNumber": {
+          "in": "query",
+          "type": "string",
+          "description": "The phone number.",
+          "required": true,
+          "example": "+1(425) 555-2671"
+        }
+      },
+      "docs_url": "https://gong.app.gong.io/settings/api/documentation#get-/v2/data-privacy/data-for-phone-number",
+      "verified": {
+        "docs": "https://gong.app.gong.io/settings/api/documentation#get-/v2/data-privacy/data-for-phone-number"
+      }
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+Data APIs: 9 more vendors, all read endpoints, written from each vendor's own documentation: Adobe Customer Journey Analytics, Fullstory, Adjust, Crossbeam, Gong, New Relic, Leadfeeder, MadKudu, Demandbase.
