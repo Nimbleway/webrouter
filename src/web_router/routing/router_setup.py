@@ -16,7 +16,9 @@ from typing import Any, TypeVar
 from pydantic import BaseModel
 
 from web_router._urls import urls_in
+from web_router.bay import Bay, bay_from_env
 from web_router.constants import PROVIDER_AUTO
+from web_router.constants_bay import BAY_CALLER_LIBRARY
 from web_router.constants_invoke import ROUTER_URL_POLICY_ATTR
 from web_router.providers._runtime import Runtime
 from web_router.routing.attempts import CallRoute
@@ -69,6 +71,8 @@ class RouterSetup(RouterOwner, SpendSinkHolder):
     """The check on the URLs a router sets: the caller's ``url_policy``, else the router's ``min_url_policy``."""
     _runtime: Runtime | None = None
     """The router's cooldowns and ``max_concurrency`` cap, lent to every call it routes; set by its constructor."""
+    _bay: Bay | None = None
+    """Bay's policy checks, when ``BAY_URL`` and ``BAY_API_KEY`` are set."""
 
     def _attach_router(
         self,
@@ -85,9 +89,10 @@ class RouterSetup(RouterOwner, SpendSinkHolder):
             ConfigurationError: for a ``router`` in neither form nor a registered name, ``router_config`` without a
                 name, a ``route_tools`` -- the caller's, or the one the router declares -- naming something else,
                 a ``route_modes`` that is not a bool, a router's ``extra_modes`` that is no mapping of backend to mode
-                ids, a router's ``measured_costs`` that is no mapping of (method, backend, mode) to a cost, or an
-                unknown ``url_policy``.
+                ids, a router's ``measured_costs`` that is no mapping of (method, backend, mode) to a cost, an
+                unknown ``url_policy``, or only one of ``BAY_URL`` and ``BAY_API_KEY`` set.
         """
+        self._bay = bay_from_env(BAY_CALLER_LIBRARY)
         self._url_check = url_check(url_policy)
         # Checked once, before a router is built by name, and that result kept: the caller's value is not read again.
         callers = None if route_tools is None else checked_route_tools(route_tools)

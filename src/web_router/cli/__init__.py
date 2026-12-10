@@ -46,13 +46,11 @@ def run(argv: Sequence[str] | None = None) -> int:
         args = build_parser().parse_args(argv)
     except UsageError as exc:
         return write_error(exc, sys.stderr)
-    router = WebRouter()
     try:
-        response = HANDLERS[args.command](router, args)
+        with WebRouter() as router:
+            response = HANDLERS[args.command](router, args)
     except (Exception, KeyboardInterrupt) as exc:  # every failure, Ctrl-C too, is the JSON envelope, never a traceback
         return write_error(exc, sys.stderr)
-    finally:
-        router.close()
     try:
         print(to_json(response, raw=args.raw, pretty=args.pretty), flush=True)
     except BrokenPipeError:

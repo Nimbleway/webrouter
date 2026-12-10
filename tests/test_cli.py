@@ -199,3 +199,12 @@ def test_ctrl_c_prints_the_envelope_not_a_traceback(
     monkeypatch.setattr(WebRouter, "search", interrupt)
     status, out, err = _run(capsys, "search", "q")
     assert (status, out, err["error"]["type"]) == (EXIT_INTERRUPTED, None, "KeyboardInterrupt")
+
+
+def test_a_bad_setting_at_setup_is_a_json_error(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("BAY_URL", "https://bay.example/hook")
+    monkeypatch.delenv("BAY_API_KEY", raising=False)
+    status, out, err = _run(capsys, "search", "hello", "-p", "fake")
+    assert (status, out, err["error"]["type"]) == (EXIT_CONFIG, None, "ConfigurationError")

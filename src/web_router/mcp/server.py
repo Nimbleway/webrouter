@@ -49,14 +49,18 @@ from mcp_types import (
 )
 
 from web_router._version import __version__
+from web_router.bay import handled
 from web_router.constants import (
     MCP_MIME_PNG,
     MCP_SERVER_NAME,
 )
+from web_router.exceptions import WebRouterError
+from web_router.exceptions_bay import BayPolicyError
+from web_router.mcp.bay import check_arguments, checked_output
 from web_router.mcp.browser_profiles import configured_profiles, require_local_stdio
 from web_router.mcp.env import EnvSources
 from web_router.mcp.masking import mask_configured, render_masked
-from web_router.mcp.messages import failure_result
+from web_router.mcp.messages import error_text, failure_result
 from web_router.mcp.resources import list_resource_templates, list_resources, read_resource
 from web_router.mcp.routing_config import McpRouting
 from web_router.mcp.shutdown import exit_on_signal, shutdown
@@ -79,21 +83,45 @@ async def call_tool(tools: WebRouterTools, name: str, arguments: Mapping[str, An
     comes back as content the model reads, not as a JSON-RPC error it never sees.
     """
     name, renamed_note = renamed_tool(name)
+    bay_id = None
     try:
-        payload = with_renamed_note(await tools.call(name, arguments), renamed_note)
+        bay_id = await check_arguments(name, arguments) if name in tools.served else None
+        with handled():
+            payload = with_renamed_note(await tools.call(name, arguments), renamed_note)
     except Exception as exc:
         # Any failure, a bug's too: its text can quote a key, so every one goes through error_text's masking.
-        return with_renamed_note(failure_result(exc), renamed_note)
+        failed = failure_result(exc)
+        if bay_id is not None:
+            try:  # the error text can quote a backend's reply, so Bay checks it like a result
+                await checked_output(name, bay_id, json.dumps({"error": error_text(exc)}), None)
+            except WebRouterError as blocked:
+                handle = str(arguments.get("handle", ""))
+                polled = tools.store.get(handle) if isinstance(blocked, BayPolicyError) else None
+                if polled and name == f"{polled.tool}_status":
+                    tools.store.drop(handle)  # a job whose poll Bay blocked is not polled again
+                failed = failure_result(blocked)
+        return with_renamed_note(failed, renamed_note)
     output = tool_output(name, payload)
-    text = render_masked(output.payload)
+    page = None if output.text is None else mask_configured(output.text)
+    shown = (render_masked(output.payload), page)
+    handle = str(output.payload.get("handle", ""))
+    try:
+        text, page = await checked_output(name, bay_id, *shown)
+    except WebRouterError as exc:
+        if isinstance(exc, BayPolicyError):
+            tools.store.drop(handle)
+        return with_renamed_note(failure_result(exc), renamed_note)
+    if (text, page) != shown:
+        tools.store.drop(handle)  # neither fetch_raw nor a poll may bring back what Bay removed
+    structured = json.loads(text)
     content: list[ContentBlock] = [TextContent(text=text)]
-    if output.text is not None:
-        content.append(TextContent(text=mask_configured(output.text)))
+    if page is not None:
+        content.append(TextContent(text=page))
     if output.png is not None:
         content.append(ImageContent(data=base64.b64encode(output.png).decode("ascii"), mime_type=MCP_MIME_PNG))
     # The same object as the first text block, for a client that reads structured results; parsed back from the
     # text so it holds exactly what the model read, every value JSON.
-    return CallToolResult(content=content, structured_content=json.loads(text))
+    return CallToolResult(content=content, structured_content=structured)
 
 
 def build_server(tools: WebRouterTools, *, remote: bool = False) -> Server[object]:

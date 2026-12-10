@@ -15,6 +15,7 @@ import os
 from typing import Any
 
 from web_router.constants import ENV_AGENTCORE_GATEWAY_URL
+from web_router.constants_bay import ENV_BAY_API_KEY
 from web_router.constants_vendors import VENDOR_MASK, VENDOR_MASK_INSIDE_MIN
 from web_router.mcp.env_credentials import OPTIONAL_KEYS, credential_variables, free_variables
 from web_router.mcp.masking_forms import encoded_pattern, mask_encoded
@@ -32,7 +33,7 @@ def configured_secrets() -> list[str]:
     An optional key, such as Jina's, bills nothing but is still a key, so it is masked;
     a setting in :data:`_NOT_SECRET` is not, so an error can still show it.
     """
-    names = credential_variables() - (free_variables() - set(OPTIONAL_KEYS)) - _NOT_SECRET
+    names = credential_variables() - (free_variables() - set(OPTIONAL_KEYS)) - _NOT_SECRET | {ENV_BAY_API_KEY}
     return [value for name in sorted(names) if (value := os.environ.get(name))]
 
 

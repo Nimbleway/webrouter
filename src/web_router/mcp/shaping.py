@@ -129,6 +129,10 @@ class HandleStore:
         """The record under ``handle``, or ``None`` once it has been evicted."""
         return self._records.get(handle)
 
+    def drop(self, handle: str) -> None:
+        """Forget ``handle``: its record is gone for every later call, as if evicted."""
+        self._records.pop(handle, None)
+
     def __len__(self) -> int:
         return len(self._records)
 

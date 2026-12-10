@@ -138,3 +138,21 @@ def gemini(*prefer: str, scale: float = 1.0) -> Callable[[httpx.Request], httpx.
         return respond({"answers": answers, "usage": {"total_tokens": 1}})
 
     return handler
+
+
+def bay_on(monkeypatch: pytest.MonkeyPatch, url: str = "https://bay.test/api/enforce/hooks/nimble/v1") -> None:
+    """Turn the Bay checks on for this test."""
+    monkeypatch.setenv("BAY_URL", url)
+    monkeypatch.setenv("BAY_API_KEY", TOKEN)
+
+
+def bay(
+    query: dict[str, Any] | None = None, results: dict[str, Any] | None = None
+) -> Callable[[httpx.Request], httpx.Response]:
+    """A Bay that answers each check with its answer, allow when none is given."""
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        check = json.loads(req.content)["check"]
+        return respond((query if check == "query" else results) or {"decision": "allow"})
+
+    return handler

@@ -71,6 +71,7 @@ from web_router.exceptions import (
     UnsupportedParameterError,
     WebRouterError,
 )
+from web_router.exceptions_bay import BayPolicyError
 from web_router.exceptions_budget import BudgetExceededError
 from web_router.exceptions_live_data import LiveDataJobError, LiveDataSourceNotFoundError
 from web_router.exceptions_merchant import MerchantNotValidatedError, MerchantRouteError
@@ -174,6 +175,7 @@ __all__ = [
     "AsyncBrowserHandle",
     "AsyncBudgetScope",
     "AsyncWebRouter",
+    "BayPolicyError",
     "BenchmarkReport",
     "BenchmarkRun",
     "BenchmarkTimeoutError",
