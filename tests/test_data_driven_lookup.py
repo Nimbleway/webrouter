@@ -62,7 +62,6 @@ def test_a_named_id_is_kept_only_when_it_sends_the_measured_request() -> None:
 @pytest.mark.parametrize(
     ("name", "effort", "depth", "claimed"),
     [
-        ("brave", "base", "fast", "search:brave:fast"),
         ("brave", "base", "lite", "search:brave:lite"),
         ("nimble", "base", "fast", "nimble:fast"),
         ("nimble", "base", "fast", "extract:nimble:fast"),
@@ -74,6 +73,12 @@ def test_a_named_id_that_is_not_the_one_a_router_is_shown_is_left_out(
 ) -> None:
     ids, left_out = _kept(row(name, effort, search_depth=depth, id=claimed))
     assert (ids, [entry["why"] for entry in left_out]) == ([], [WHY_ID_NOT_SHOWN.format(id=claimed)])
+
+
+def test_a_named_id_in_a_mode_the_backend_refuses_does_not_send_the_measured_request() -> None:
+    # Brave serves only ``lite``: a call pinned to ``fast`` is refused, so it never sends what was measured.
+    ids, left_out = _kept(row("brave", "base", search_depth="fast", id="search:brave:fast"))
+    assert (ids, [entry["why"] for entry in left_out]) == ([], [WHY_ID_DIFFERS.format(id="search:brave:fast")])
 
 
 def test_a_row_with_no_call_is_matched_at_the_fast_depth() -> None:

@@ -17,18 +17,17 @@ from __future__ import annotations
 from typing import Any
 
 from web_router.exceptions import ProviderNotInstalledError, WebRouterError
-from web_router.providers._pinning import pinned_request, split_pin
+from web_router.providers._pinning import split_pin
 from web_router.registry import available_providers, get_provider_class
 from web_router.routing.data_driven.modes import (
-    MEASURED,
     MEASURED_DEPTH,
+    canonical_mode,
     measured_body,
     measured_mode,
     mode_body,
 )
 from web_router.routing.data_driven.providers import MEASURES
 from web_router.routing.entry_names import candidate_id
-from web_router.types import SearchRequest
 
 SINGLE_TIER = "base"
 """The lookup table's effort for a backend measured at one tier: its call sets no effort."""
@@ -37,13 +36,6 @@ WHY_NO_BACKEND = "web-router has no search backend of this name"
 WHY_NO_MODE = "no mode of this backend sends the request the row was measured with"
 WHY_ID_DIFFERS = "the candidate {id} does not send the request the row was measured with"
 WHY_ID_NOT_SHOWN = "the id {id} is not one a router is shown: it is not the candidate's own spelling"
-
-
-def _canonical(provider: Any, mode: str) -> str | None:
-    """The mode a call is shown ``mode`` under: none when it sends what the backend's default sends."""
-    if not mode or mode_body(provider, mode) == mode_body(provider, None):
-        return None
-    return str(pinned_request(provider, SearchRequest(**MEASURED), mode).mode)
 
 
 def claimed_id(provider: Any, name: str, claimed: str, effort: str | None, depth: str) -> str | None:
@@ -55,7 +47,7 @@ def claimed_id(provider: Any, name: str, claimed: str, effort: str | None, depth
     backend, mode = split_pin(claimed)
     if backend != name or mode_body(provider, mode or None) != measured_body(provider, depth, effort):
         return WHY_ID_DIFFERS.format(id=claimed)
-    if claimed != candidate_id("search", name, _canonical(provider, mode)):
+    if claimed != candidate_id("search", name, canonical_mode(provider, mode)):
         return WHY_ID_NOT_SHOWN.format(id=claimed)
     return None
 
