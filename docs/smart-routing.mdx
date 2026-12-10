@@ -471,10 +471,14 @@ when newly trained or newly measured tables ship. Release `0.2.0` holds tool
 table `0.1.1`, whose own version the manifest keeps beside it, the provider
 table measured on 2026-11-25, and two new files: the method table and the search-or-research model. Each
 file is named in the manifest by its checksum. Against release `0.1.3` it adds the two rules, and backends and
-tiers for research, extract and browse. A golden file of two thousand requests, with
-the features and method the training code gave each one, is replayed in the
-tests, so the shipped expressions cannot drift from the ones the table was
-trained with.
+tiers for research, extract and browse. A golden file of about two thousand requests, with
+what the training code gave each one (the table's features and method, the
+search-or-research model's features and score, and the method after the model
+and the browse rule), is replayed in the tests, so the shipped expressions and
+model cannot drift from the ones they were trained with. `make data-driven-router`
+imports the tool table and the model from a training run's delivery and the method
+table from its own file, checks each as the router does, a browse row's
+90th-percentile cost among them, and names each in the manifest by its checksum.
 
 ### Trained on
 
