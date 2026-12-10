@@ -1,0 +1,307 @@
+{
+  "vendor": "epa-envirofacts",
+  "name": "EPA Envirofacts",
+  "category": "government",
+  "summary": "The US EPA's Envirofacts data service: query any table of EPA's regulatory databases (Toxics Release Inventory, RCRAInfo hazardous waste, Superfund, greenhouse gas reporting, ICIS enforcement) plus UV Index forecasts, keyless.",
+  "docs_url": "https://www.epa.gov/enviro/web-services",
+  "base_url": "https://data.epa.gov/dmapservice",
+  "notes": [
+    "Free and keyless.",
+    "Table and column names come from the Envirofacts metadata search (https://enviro.epa.gov/envirofacts/metadata/search); tables are named program.table.",
+    "Always pass a row range: a request must finish within 15 minutes, so page through large tables with first:last.",
+    "Some tables hold facility contact names, emails and phone numbers as filed with EPA."
+  ],
+  "sources": [
+    "https://www.epa.gov/enviro/web-services",
+    "https://enviro.epa.gov/envirofacts/metadata/search"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "epa-envirofacts.tables.rows",
+      "name": "Read rows from a table",
+      "summary": "A range of rows from any Envirofacts table (TRI, RCRAInfo, SEMS/Superfund, GHG, ICIS and the rest).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/{table}/{rows}/{format}",
+      "params": {
+        "table": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Table as program.table, e.g. tri.tri_facility, sems.envirofacts_site, rcra.rcr_hhandler (the metadata search lists them).",
+          "example": "tri.tri_facility"
+        },
+        "rows": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Records to return as first:last, counting from 1, e.g. 1:100.",
+          "example": "1:100"
+        },
+        "format": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Output format; JSON is the default for table queries.",
+          "example": "JSON",
+          "enum": [
+            "JSON",
+            "JSONP",
+            "CSV",
+            "EXCEL",
+            "HTML",
+            "PARQUET",
+            "PDF",
+            "XML"
+          ]
+        }
+      },
+      "job": "datasets.query",
+      "docs_url": "https://www.epa.gov/enviro/web-services",
+      "verified": {
+        "docs": "https://www.epa.gov/enviro/web-services"
+      }
+    },
+    {
+      "id": "epa-envirofacts.tables.filter",
+      "name": "Filter rows in a table",
+      "summary": "Rows of an Envirofacts table where one column matches a value (equals, contains, beginsWith, greaterThan...), in a row range.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/{table}/{column}/{operator}/{value}/{rows}/{format}",
+      "params": {
+        "table": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Table as program.table, e.g. tri.tri_facility, sems.envirofacts_site, rcra.rcr_hhandler (the metadata search lists them).",
+          "example": "tri.tri_facility"
+        },
+        "column": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Column to compare.",
+          "example": "state_abbr"
+        },
+        "operator": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Comparison; text comparisons ignore case.",
+          "example": "equals",
+          "enum": [
+            "equals",
+            "notEquals",
+            "lessThan",
+            "lessThanEqual",
+            "greaterThan",
+            "greaterThanEqual",
+            "beginsWith",
+            "endsWith",
+            "contains",
+            "excludes",
+            "like",
+            "notLike",
+            "in",
+            "notIn"
+          ]
+        },
+        "value": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Value to compare with.",
+          "example": "VA"
+        },
+        "rows": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Records to return as first:last, counting from 1, e.g. 1:100.",
+          "example": "1:100"
+        },
+        "format": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Output format; JSON is the default for table queries.",
+          "example": "JSON",
+          "enum": [
+            "JSON",
+            "JSONP",
+            "CSV",
+            "EXCEL",
+            "HTML",
+            "PARQUET",
+            "PDF",
+            "XML"
+          ]
+        }
+      },
+      "notes": [
+        "One filter only here; the service also chains filters with /and/ and /or/, joins tables and sorts, which this fixed path does not express."
+      ],
+      "job": "datasets.query",
+      "docs_url": "https://www.epa.gov/enviro/web-services",
+      "verified": {
+        "docs": "https://www.epa.gov/enviro/web-services"
+      }
+    },
+    {
+      "id": "epa-envirofacts.uv.hourly_by_zip",
+      "name": "Hourly UV Index forecast by ZIP",
+      "summary": "Hourly UV Index forecast for a ZIP code, times in local time.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/getEnvirofactsUVHOURLY/ZIP/{zip}/{format}",
+      "params": {
+        "zip": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "A US ZIP code.",
+          "example": "20050"
+        },
+        "format": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "XML (the default), JSON, EXCEL or CSV.",
+          "example": "JSON",
+          "enum": [
+            "XML",
+            "JSON",
+            "EXCEL",
+            "CSV"
+          ]
+        }
+      },
+      "job": "weather.indices",
+      "docs_url": "https://www.epa.gov/enviro/web-services",
+      "verified": {
+        "docs": "https://www.epa.gov/enviro/web-services"
+      }
+    },
+    {
+      "id": "epa-envirofacts.uv.hourly_by_city",
+      "name": "Hourly UV Index forecast by city",
+      "summary": "Hourly UV Index forecast for a US city and state, times in local time.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/getEnvirofactsUVHOURLY/CITY/{city}/STATE/{state}/{format}",
+      "params": {
+        "city": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "US city name.",
+          "example": "washington"
+        },
+        "state": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "State abbreviation.",
+          "example": "dc"
+        },
+        "format": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "XML (the default), JSON, EXCEL or CSV.",
+          "example": "JSON",
+          "enum": [
+            "XML",
+            "JSON",
+            "EXCEL",
+            "CSV"
+          ]
+        }
+      },
+      "job": "weather.indices",
+      "docs_url": "https://www.epa.gov/enviro/web-services",
+      "verified": {
+        "docs": "https://www.epa.gov/enviro/web-services"
+      }
+    },
+    {
+      "id": "epa-envirofacts.uv.daily_by_zip",
+      "name": "Daily UV Index forecast by ZIP",
+      "summary": "The day's UV Index forecast and whether a UV alert is issued, for a ZIP code.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/getEnvirofactsUVDAILY/ZIP/{zip}/{format}",
+      "params": {
+        "zip": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "A US ZIP code.",
+          "example": "20050"
+        },
+        "format": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "XML (the default), JSON, EXCEL or CSV.",
+          "example": "JSON",
+          "enum": [
+            "XML",
+            "JSON",
+            "EXCEL",
+            "CSV"
+          ]
+        }
+      },
+      "job": "weather.indices",
+      "docs_url": "https://www.epa.gov/enviro/web-services",
+      "verified": {
+        "docs": "https://www.epa.gov/enviro/web-services"
+      }
+    },
+    {
+      "id": "epa-envirofacts.uv.daily_by_city",
+      "name": "Daily UV Index forecast by city",
+      "summary": "The day's UV Index forecast and UV alert flag for a US city and state.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/getEnvirofactsUVDAILY/CITY/{city}/STATE/{state}/{format}",
+      "params": {
+        "city": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "US city name.",
+          "example": "washington"
+        },
+        "state": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "State abbreviation.",
+          "example": "dc"
+        },
+        "format": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "XML (the default), JSON, EXCEL or CSV.",
+          "example": "JSON",
+          "enum": [
+            "XML",
+            "JSON",
+            "EXCEL",
+            "CSV"
+          ]
+        }
+      },
+      "job": "weather.indices",
+      "docs_url": "https://www.epa.gov/enviro/web-services",
+      "verified": {
+        "docs": "https://www.epa.gov/enviro/web-services"
+      }
+    }
+  ]
+}

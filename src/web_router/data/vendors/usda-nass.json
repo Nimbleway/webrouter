@@ -1,0 +1,496 @@
+{
+  "vendor": "usda-nass",
+  "name": "USDA NASS Quick Stats",
+  "category": "government",
+  "summary": "The USDA National Agricultural Statistics Service's Quick Stats database: official US agricultural survey and Census of Agriculture estimates by commodity, location and period.",
+  "docs_url": "https://quickstats.nass.usda.gov/api",
+  "base_url": "https://quickstats.nass.usda.gov/api",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "USDA_NASS_API_KEY"
+        ],
+        "description": "A free Quick Stats API key, emailed after the request form on the API page. Sent as the key query parameter."
+      }
+    },
+    "inject": [
+      {
+        "in": "query",
+        "name": "key",
+        "value": "{api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Filter values are upper case as stored (CORN, VIRGINIA); data values come back as strings with thousands separators ('510,000') or a suppression code.",
+    "Filters follow What (commodity), Where (location) and When (time); get_param_values lists the valid values of each."
+  ],
+  "sources": [
+    "https://quickstats.nass.usda.gov/api"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "usda-nass.data.get",
+      "name": "Get Quick Stats estimates",
+      "summary": "Published NASS estimates (crops, livestock, economics, demographics) filtered by what, where and when; at most 50,000 rows.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api_GET/",
+      "params": {
+        "source_desc": {
+          "in": "query",
+          "type": "string",
+          "description": "Program: CENSUS or SURVEY."
+        },
+        "sector_desc": {
+          "in": "query",
+          "type": "string",
+          "description": "Sector: CROPS, ANIMALS & PRODUCTS, ECONOMICS, DEMOGRAPHICS or ENVIRONMENTAL."
+        },
+        "group_desc": {
+          "in": "query",
+          "type": "string",
+          "description": "Group within the sector, e.g. FIELD CROPS."
+        },
+        "commodity_desc": {
+          "in": "query",
+          "type": "string",
+          "description": "Commodity, e.g. CORN, CATTLE, LABOR, TRACTORS.",
+          "example": "CORN"
+        },
+        "class_desc": {
+          "in": "query",
+          "type": "string",
+          "description": "Physical attribute of the commodity (variety, size, color, gender)."
+        },
+        "prodn_practice_desc": {
+          "in": "query",
+          "type": "string",
+          "description": "Production practice, e.g. IRRIGATED, ORGANIC."
+        },
+        "util_practice_desc": {
+          "in": "query",
+          "type": "string",
+          "description": "Utilization or marketing channel, e.g. GRAIN, FRESH MARKET."
+        },
+        "statisticcat_desc": {
+          "in": "query",
+          "type": "string",
+          "description": "What is measured, e.g. AREA HARVESTED, PRICE RECEIVED, INVENTORY."
+        },
+        "unit_desc": {
+          "in": "query",
+          "type": "string",
+          "description": "Unit, e.g. ACRES, $ / LB, HEAD."
+        },
+        "short_desc": {
+          "in": "query",
+          "type": "string",
+          "description": "Data item: the full description, e.g. 'CORN - ACRES PLANTED'."
+        },
+        "domain_desc": {
+          "in": "query",
+          "type": "string",
+          "description": "Domain, e.g. TOTAL, ECONOMIC CLASS, NAICS CLASSIFICATION."
+        },
+        "domaincat_desc": {
+          "in": "query",
+          "type": "string",
+          "description": "Domain category within the domain."
+        },
+        "agg_level_desc": {
+          "in": "query",
+          "type": "string",
+          "description": "Geographic level: NATIONAL, STATE, AG DISTRICT, COUNTY, REGION, ZIP CODE and so on."
+        },
+        "state_ansi": {
+          "in": "query",
+          "type": "string",
+          "description": "2-digit ANSI state code."
+        },
+        "state_fips_code": {
+          "in": "query",
+          "type": "string",
+          "description": "NASS 2-digit state code (99 US total, 98 other states)."
+        },
+        "state_alpha": {
+          "in": "query",
+          "type": "string",
+          "description": "2-letter state abbreviation, e.g. VA.",
+          "example": "VA"
+        },
+        "state_name": {
+          "in": "query",
+          "type": "string",
+          "description": "State full name, upper case."
+        },
+        "asd_code": {
+          "in": "query",
+          "type": "string",
+          "description": "2-digit ag statistics district code."
+        },
+        "asd_desc": {
+          "in": "query",
+          "type": "string",
+          "description": "Ag statistics district name."
+        },
+        "county_ansi": {
+          "in": "query",
+          "type": "string",
+          "description": "3-digit ANSI county code."
+        },
+        "county_code": {
+          "in": "query",
+          "type": "string",
+          "description": "NASS 3-digit county code."
+        },
+        "county_name": {
+          "in": "query",
+          "type": "string",
+          "description": "County name."
+        },
+        "region_desc": {
+          "in": "query",
+          "type": "string",
+          "description": "NASS region name."
+        },
+        "zip_5": {
+          "in": "query",
+          "type": "string",
+          "description": "5-digit ZIP code."
+        },
+        "watershed_code": {
+          "in": "query",
+          "type": "string",
+          "description": "8-digit USGS hydrologic unit code."
+        },
+        "watershed_desc": {
+          "in": "query",
+          "type": "string",
+          "description": "Watershed name."
+        },
+        "congr_district_code": {
+          "in": "query",
+          "type": "string",
+          "description": "2-digit congressional district code."
+        },
+        "country_code": {
+          "in": "query",
+          "type": "string",
+          "description": "4-digit Census foreign trade country code."
+        },
+        "country_name": {
+          "in": "query",
+          "type": "string",
+          "description": "Country name."
+        },
+        "location_desc": {
+          "in": "query",
+          "type": "string",
+          "description": "Full location description."
+        },
+        "year": {
+          "in": "query",
+          "type": "integer",
+          "description": "Year of the data."
+        },
+        "freq_desc": {
+          "in": "query",
+          "type": "string",
+          "description": "Period type: ANNUAL, SEASON, MONTHLY, WEEKLY or POINT IN TIME."
+        },
+        "begin_code": {
+          "in": "query",
+          "type": "string",
+          "description": "2-digit start of the reference period (01-12 for months)."
+        },
+        "end_code": {
+          "in": "query",
+          "type": "string",
+          "description": "2-digit end of the reference period."
+        },
+        "reference_period_desc": {
+          "in": "query",
+          "type": "string",
+          "description": "Period within the frequency, e.g. YEAR or MAR."
+        },
+        "week_ending": {
+          "in": "query",
+          "type": "string",
+          "description": "Week ending date, for weekly data."
+        },
+        "load_time": {
+          "in": "query",
+          "type": "string",
+          "description": "When the record was loaded, YYYY-MM-DD HH:MM:SS."
+        },
+        "year__GE": {
+          "in": "query",
+          "type": "integer",
+          "description": "Year on or after.",
+          "example": 2012
+        },
+        "year__LE": {
+          "in": "query",
+          "type": "integer",
+          "description": "Year on or before."
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "JSON (default), CSV or XML.",
+          "enum": [
+            "JSON",
+            "CSV",
+            "XML"
+          ],
+          "example": "JSON"
+        }
+      },
+      "notes": [
+        "Fails with 'exceeds limit = 50000' when the filters match more rows: check with data.count first and narrow the filters.",
+        "Any column takes an operator suffix in its name: __LE, __LT, __GT, __GE, __LIKE, __NOT_LIKE, __NE (year__GE=2012)."
+      ],
+      "job": "datasets.query",
+      "docs_url": "https://quickstats.nass.usda.gov/api",
+      "verified": {
+        "docs": "https://quickstats.nass.usda.gov/api"
+      }
+    },
+    {
+      "id": "usda-nass.data.count",
+      "name": "Count matching rows",
+      "summary": "How many rows a data.get call with the same filters would return.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/get_counts/",
+      "params": {
+        "source_desc": {
+          "in": "query",
+          "type": "string",
+          "description": "Program: CENSUS or SURVEY."
+        },
+        "sector_desc": {
+          "in": "query",
+          "type": "string",
+          "description": "Sector: CROPS, ANIMALS & PRODUCTS, ECONOMICS, DEMOGRAPHICS or ENVIRONMENTAL."
+        },
+        "group_desc": {
+          "in": "query",
+          "type": "string",
+          "description": "Group within the sector, e.g. FIELD CROPS."
+        },
+        "commodity_desc": {
+          "in": "query",
+          "type": "string",
+          "description": "Commodity, e.g. CORN, CATTLE, LABOR, TRACTORS.",
+          "example": "CORN"
+        },
+        "class_desc": {
+          "in": "query",
+          "type": "string",
+          "description": "Physical attribute of the commodity (variety, size, color, gender)."
+        },
+        "prodn_practice_desc": {
+          "in": "query",
+          "type": "string",
+          "description": "Production practice, e.g. IRRIGATED, ORGANIC."
+        },
+        "util_practice_desc": {
+          "in": "query",
+          "type": "string",
+          "description": "Utilization or marketing channel, e.g. GRAIN, FRESH MARKET."
+        },
+        "statisticcat_desc": {
+          "in": "query",
+          "type": "string",
+          "description": "What is measured, e.g. AREA HARVESTED, PRICE RECEIVED, INVENTORY."
+        },
+        "unit_desc": {
+          "in": "query",
+          "type": "string",
+          "description": "Unit, e.g. ACRES, $ / LB, HEAD."
+        },
+        "short_desc": {
+          "in": "query",
+          "type": "string",
+          "description": "Data item: the full description, e.g. 'CORN - ACRES PLANTED'."
+        },
+        "domain_desc": {
+          "in": "query",
+          "type": "string",
+          "description": "Domain, e.g. TOTAL, ECONOMIC CLASS, NAICS CLASSIFICATION."
+        },
+        "domaincat_desc": {
+          "in": "query",
+          "type": "string",
+          "description": "Domain category within the domain."
+        },
+        "agg_level_desc": {
+          "in": "query",
+          "type": "string",
+          "description": "Geographic level: NATIONAL, STATE, AG DISTRICT, COUNTY, REGION, ZIP CODE and so on."
+        },
+        "state_ansi": {
+          "in": "query",
+          "type": "string",
+          "description": "2-digit ANSI state code."
+        },
+        "state_fips_code": {
+          "in": "query",
+          "type": "string",
+          "description": "NASS 2-digit state code (99 US total, 98 other states)."
+        },
+        "state_alpha": {
+          "in": "query",
+          "type": "string",
+          "description": "2-letter state abbreviation, e.g. VA.",
+          "example": "VA"
+        },
+        "state_name": {
+          "in": "query",
+          "type": "string",
+          "description": "State full name, upper case."
+        },
+        "asd_code": {
+          "in": "query",
+          "type": "string",
+          "description": "2-digit ag statistics district code."
+        },
+        "asd_desc": {
+          "in": "query",
+          "type": "string",
+          "description": "Ag statistics district name."
+        },
+        "county_ansi": {
+          "in": "query",
+          "type": "string",
+          "description": "3-digit ANSI county code."
+        },
+        "county_code": {
+          "in": "query",
+          "type": "string",
+          "description": "NASS 3-digit county code."
+        },
+        "county_name": {
+          "in": "query",
+          "type": "string",
+          "description": "County name."
+        },
+        "region_desc": {
+          "in": "query",
+          "type": "string",
+          "description": "NASS region name."
+        },
+        "zip_5": {
+          "in": "query",
+          "type": "string",
+          "description": "5-digit ZIP code."
+        },
+        "watershed_code": {
+          "in": "query",
+          "type": "string",
+          "description": "8-digit USGS hydrologic unit code."
+        },
+        "watershed_desc": {
+          "in": "query",
+          "type": "string",
+          "description": "Watershed name."
+        },
+        "congr_district_code": {
+          "in": "query",
+          "type": "string",
+          "description": "2-digit congressional district code."
+        },
+        "country_code": {
+          "in": "query",
+          "type": "string",
+          "description": "4-digit Census foreign trade country code."
+        },
+        "country_name": {
+          "in": "query",
+          "type": "string",
+          "description": "Country name."
+        },
+        "location_desc": {
+          "in": "query",
+          "type": "string",
+          "description": "Full location description."
+        },
+        "year": {
+          "in": "query",
+          "type": "integer",
+          "description": "Year of the data."
+        },
+        "freq_desc": {
+          "in": "query",
+          "type": "string",
+          "description": "Period type: ANNUAL, SEASON, MONTHLY, WEEKLY or POINT IN TIME."
+        },
+        "begin_code": {
+          "in": "query",
+          "type": "string",
+          "description": "2-digit start of the reference period (01-12 for months)."
+        },
+        "end_code": {
+          "in": "query",
+          "type": "string",
+          "description": "2-digit end of the reference period."
+        },
+        "reference_period_desc": {
+          "in": "query",
+          "type": "string",
+          "description": "Period within the frequency, e.g. YEAR or MAR."
+        },
+        "week_ending": {
+          "in": "query",
+          "type": "string",
+          "description": "Week ending date, for weekly data."
+        },
+        "load_time": {
+          "in": "query",
+          "type": "string",
+          "description": "When the record was loaded, YYYY-MM-DD HH:MM:SS."
+        },
+        "year__GE": {
+          "in": "query",
+          "type": "integer",
+          "description": "Year on or after.",
+          "example": 2012
+        },
+        "year__LE": {
+          "in": "query",
+          "type": "integer",
+          "description": "Year on or before."
+        }
+      },
+      "docs_url": "https://quickstats.nass.usda.gov/api",
+      "verified": {
+        "docs": "https://quickstats.nass.usda.gov/api"
+      }
+    },
+    {
+      "id": "usda-nass.params.values",
+      "name": "List a parameter's values",
+      "summary": "Every value a Quick Stats parameter can take, e.g. all sector_desc values.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/get_param_values/",
+      "params": {
+        "param": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Parameter (column) name, e.g. sector_desc or commodity_desc.",
+          "example": "sector_desc"
+        }
+      },
+      "docs_url": "https://quickstats.nass.usda.gov/api",
+      "verified": {
+        "docs": "https://quickstats.nass.usda.gov/api"
+      }
+    }
+  ]
+}
