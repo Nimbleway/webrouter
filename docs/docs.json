@@ -153,6 +153,12 @@
             ]
           },
           {
+            "group": "Security",
+            "pages": [
+              "integrations/bay"
+            ]
+          },
+          {
             "group": "Listings",
             "pages": [
               "integrations/links/glama",

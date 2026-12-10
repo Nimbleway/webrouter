@@ -1,0 +1,115 @@
+---
+title: "Bay"
+description: "Check every WebRouter query and result against your organization's Bay policy, and obey its answer."
+---
+
+[Bay](https://bay.io) checks an AI agent's traffic against the policy your
+organization sets in Bay's console. With Bay turned on, WebRouter sends each
+call's input to Bay before it runs and its results before they go back. It
+then obeys the answer: allow, block, or drop a result.
+
+Bay is off unless both `BAY_URL` and `BAY_API_KEY` are set. With neither set,
+WebRouter sends nothing to Bay and behaves exactly as before.
+
+## Turn it on
+
+1. Ask Bay for your Hook URL and API key.
+2. Set both in the environment of the process that runs WebRouter: the MCP server's `env` block, or your shell.
+
+```json
+{
+  "mcpServers": {
+    "web-router": {
+      "command": "uvx",
+      "args": ["--python", ">=3.11", "--from", "webrouter[mcp]", "web-router-mcp"],
+      "env": {
+        "BAY_URL": "https://<your Bay Hook URL>",
+        "BAY_API_KEY": "<your Bay API key>"
+      }
+    }
+  }
+}
+```
+
+3. Make one search. A blocked query returns the error shown below; an allowed one runs as usual.
+
+WebRouter reads both values from the process environment only, never from a
+`.env` file or the `load_env` tool. It posts to `BAY_URL` exactly as given.
+
+- `BAY_URL` must use `https`. Plain `http` is allowed only to `localhost`, `127.0.0.0/8` or `::1`.
+- One variable without the other raises `ConfigurationError` when the router is built, or when the MCP server starts.
+- A router built with `use_environment=False` reads neither, so Bay is off for it.
+
+## What is sent to Bay
+
+Each call makes two checks, one POST each, with `BAY_API_KEY` as a bearer key.
+
+| Check | When | What it carries |
+| --- | --- | --- |
+| `query` | Before the call runs | The request as you set it. Over MCP, the tool name and its arguments |
+| `results` | Before the answer goes back | One result for each item of `results` or `documents`, with its `url`, `title`, `description` and `content`. Every other field, such as an answer or a report, goes as one result with the id `rest`. Over MCP, a browser tool's page text, such as the page tree of `browser_snapshot`, is a result too |
+
+Both checks also carry a `requestId` shared by the two, a `product` and a
+`caller` naming the client (`webrouter` or `webrouter-mcp`). `search`, `answer`
+and `research` are product `search`; `extract`, `browse` and `fetch_raw` are
+product `extract`. Every other MCP tool is product `agent`.
+
+Content longer than 16,000 characters goes as several results with ids such as
+`results.0` and `results.0.1`. Each repeats the end of the one before, so all of
+it is checked. If Bay denies one of them, the whole item is dropped.
+
+## What Bay does not see
+
+- Provider API keys. Over MCP, every configured key is masked before the results check.
+- From Python, a response's `raw` payload. Over MCP, `fetch_raw` hands it to the model, so Bay checks it there.
+- A response's routing `decision` record.
+- Over MCP, the image of `browser_screenshot`.
+
+## What Bay's answer does
+
+| Answer | Effect |
+| --- | --- |
+| Query denied | The call never runs. It raises `BayPolicyError` |
+| Result denied | The whole item is dropped, with a warning on the `web_router.bay` logger. A dropped page's URL joins `failures`. Over MCP, denied page text is replaced by a note that Bay removed it |
+| Anything else denied, or the whole check | The call raises `BayPolicyError` |
+
+When any result is dropped, the response's `raw` is set to `None`, so the
+unchecked provider payload is not handed back.
+
+## What a block looks like
+
+From Python, a block raises `BayPolicyError`, with `kind="policy"` and
+`retryable=False`:
+
+```text
+Blocked by your organization's Bay policy: <reason>. Don't retry or reword; tell the user.
+```
+
+Over MCP, the model reads the same text as a tool error, ending in
+`(kind=policy, retryable=false)`. Rewording the query would be blocked the
+same way, so the message asks the model to tell the user instead. The LangChain,
+Claude and OpenAI tools also return it as a tool error.
+
+## When Bay does not answer
+
+WebRouter fails open: the call goes through and one warning is logged on the
+`web_router.bay` logger. This happens on a timeout, a connection error, a 5xx,
+an answer that is not JSON or holds no decision, or a `failOpenReason`.
+
+Each check waits at most 2 seconds, however little of the call's own time limit
+is left. If Bay answers 413, the results are sent again in halves.
+
+A 401, 403 or 404 means the key, the URL or the setup in Bay's console is wrong.
+The call stops with `ConfigurationError`.
+
+## What is not covered from Python
+
+The MCP server checks every tool call. From the Python library, these calls
+are checked: `search`, `extract`, `answer`, `research`, `browse` and `run()`.
+These are not:
+
+- Submitted jobs: `submit_research` and `submit_browse`.
+- `live_data` and the live data source lookups.
+- Data APIs: `call_data_api`.
+- Browser sessions opened with `open_browser`.
+- `plan()`, which runs nothing: `run()` checks the planned call.

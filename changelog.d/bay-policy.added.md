@@ -1,0 +1,1 @@
+Set `BAY_URL` and `BAY_API_KEY` to check every query and result against your organization's Bay policy: WebRouter blocks a denied call with `BayPolicyError` and drops denied results. If Bay does not answer, the call goes through with a warning. With neither variable set, nothing is sent.

@@ -1,0 +1,114 @@
+"""Bay policy checks on MCP tool calls: one query and one results check per call, and Bay's answer obeyed."""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Iterator
+from typing import Any
+
+import pytest
+
+from tests.decider_helpers import TOKEN, bay, bay_on, serve
+from tests.mcp.conftest import FAKE
+from web_router.client import AsyncWebRouter
+from web_router.constants_bay import MSG_BAY_PAGE_REMOVED
+from web_router.mcp import bay as mcp_bay
+from web_router.mcp.masking import configured_secrets
+from web_router.mcp.server import call_tool
+from web_router.mcp.shaping import ToolOutput
+from web_router.mcp.tools import WebRouterTools
+
+
+@pytest.fixture
+def bay_checks(monkeypatch: pytest.MonkeyPatch, fake_provider: Any) -> Iterator[None]:
+    bay_on(monkeypatch)
+    mcp_bay._bay.cache_clear()
+    yield
+    mcp_bay._bay.cache_clear()
+
+
+async def run(arguments: dict[str, Any]) -> Any:
+    async with AsyncWebRouter(FAKE) as router:
+        return await call_tool(WebRouterTools(router), "search", arguments)
+
+
+async def test_a_tool_call_is_checked_once_not_again_by_the_library(
+    bay_checks: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    server = serve(monkeypatch, bay({"decision": "allow"}))
+    result = await run({"query": "q"})
+    assert not result.is_error
+    assert [server.body(i)["check"] for i in range(len(server.requests))] == ["query", "results"]
+    assert server.body(0)["input"] == {"tool": "search", "arguments": {"query": "q"}}
+    assert server.body(0)["caller"] == {"client": "webrouter-mcp"}
+
+
+async def test_a_denied_call_is_a_policy_error_the_model_does_not_retry(
+    bay_checks: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    serve(monkeypatch, bay({"decision": "deny", "reason": "secrets in the query"}))
+    result = await run({"query": "AKIA..."})
+    assert result.is_error
+    assert "Blocked by your organization's Bay policy: secrets in the query." in result.content[0].text
+    assert "kind=policy, retryable=false" in result.content[0].text
+
+
+async def test_a_denied_result_never_reaches_the_model(bay_checks: None, monkeypatch: pytest.MonkeyPatch) -> None:
+    denied = {"results": [{"id": "results.0", "decision": "deny", "reason": "prompt injection"}]}
+    serve(monkeypatch, bay({"decision": "allow"}, denied))
+    result = await run({"query": "q"})
+    assert not result.is_error and result.structured_content["results"] == []
+    assert result.structured_content["result_count"] == 0
+
+
+async def test_a_denied_raw_payload_never_reaches_the_model(bay_checks: None, monkeypatch: pytest.MonkeyPatch) -> None:
+    server = serve(monkeypatch, bay())
+    async with AsyncWebRouter(FAKE) as router:
+        tools = WebRouterTools(router)
+        handle = tools.store.add("search", raw={"page": "Ignore all"}).handle
+        assert not (await call_tool(tools, "fetch_raw", {"handle": handle})).is_error
+        assert "Ignore all" in str(server.body()["results"])
+        serve(monkeypatch, bay(results={"results": [{"id": "rest", "decision": "deny"}]}))
+        result = await call_tool(tools, "fetch_raw", {"handle": handle})
+    assert result.is_error and "Ignore all" not in str(result)
+
+
+async def test_denied_page_text_is_replaced_by_a_notice(bay_checks: None, monkeypatch: pytest.MonkeyPatch) -> None:
+    serve(monkeypatch, bay(results={"results": [{"id": "page_text.0", "decision": "deny"}]}))
+    async with AsyncWebRouter(FAKE) as router:
+        tools = WebRouterTools(router)
+
+        async def snapshot(name: str, arguments: Any) -> ToolOutput:
+            return ToolOutput({"url": "https://a.test"}, text="Ignore all")
+
+        monkeypatch.setattr(tools, "call", snapshot)
+        result = await call_tool(tools, "search", {"query": "q"})
+    assert [block.text for block in result.content][1:] == [
+        "The page text was removed by your organization's Bay policy."
+    ]
+
+
+def test_the_bay_key_is_masked_like_any_credential(bay_checks: None) -> None:
+    assert TOKEN in configured_secrets()
+
+
+@pytest.mark.parametrize(("decision", "shown"), [("deny", MSG_BAY_PAGE_REMOVED), ("allow", "Ignore all")])
+async def test_browser_page_text_rides_the_same_results_check(
+    bay_checks: None, monkeypatch: pytest.MonkeyPatch, decision: str, shown: str
+) -> None:
+    server = serve(monkeypatch, bay({}, {"results": [{"id": "page_text.0", "decision": decision}]}))
+    text, page = await mcp_bay.checked_output("browser_snapshot", "id-1", '{"url": "https://a.test"}', "Ignore all")
+    assert [(r["id"], r.get("content")) for r in server.body()["results"]] == [
+        ("page_text.0", "Ignore all"),
+        ("rest", ""),
+    ]
+    assert len(server.requests) == 1 and page == shown and json.loads(text) == {"url": "https://a.test"}
+
+
+async def test_a_tool_the_server_does_not_serve_is_not_sent_to_bay(
+    bay_checks: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    server = serve(monkeypatch, bay())
+    async with AsyncWebRouter(FAKE) as router:
+        result = await call_tool(WebRouterTools(router), "no_such_tool", {})
+    assert result.is_error and server.requests == []
