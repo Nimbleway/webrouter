@@ -38,15 +38,48 @@ FIRECRAWL_EXTRACT_DEFAULT_FORMAT: ExtractFormat = "markdown"
 
 FIRECRAWL_SEARCH_PATH = "/v2/search"
 
-FIRECRAWL_SEARCH_PARAMETERS = frozenset({"max_results", "search_depth"})
-"""What Firecrawl search maps: ``max_results`` as ``limit``, and ``search_depth``.
+FIRECRAWL_SEARCH_NAMES: dict[str, str] = {"include_domains": "includeDomains", "exclude_domains": "excludeDomains"}
+"""Normalized parameter -> Firecrawl search field, sent as the caller set it.
+
+Checked keyless on 2026-12-04: ``includeDomains: ["python.org"]`` kept every
+result on python.org and its subdomains (docs.python.org, www.python.org), and
+``excludeDomains: ["python.org"]`` on the same query returned none of them.
+"""
+
+FIRECRAWL_SEARCH_PARAMETERS = frozenset({"max_results", "search_depth", *FIRECRAWL_SEARCH_NAMES})
+"""What Firecrawl search maps: ``max_results`` as ``limit``, ``search_depth``, and the two domain lists.
 
 ``lite`` cuts each result's description to a snippet; ``deep`` adds
 ``scrapeOptions``, so Firecrawl reads every result's page and returns its
-markdown. Firecrawl has no size between the two, so ``fast`` raises. Domain,
-date, country and language filters are reachable through ``provider_options``
+markdown. Firecrawl has no size between the two, so ``fast`` raises. Date,
+country and language filters are reachable through ``provider_options``
 (``tbs``, ``location``, ``country``) but not mapped, so they raise too.
 """
+
+FIRECRAWL_QUERY_MAX_CHARS = 2048
+"""The longest query Firecrawl searches, counting the ``site:`` operators it adds for the domain lists.
+
+Firecrawl's API reference lists ``maxLength: 500`` for ``query`` (read on 2026-12-08), but the live API
+accepted 2,048 in the probes below. Checked keyless on 2026-12-04: a query of 2,048
+characters with its operators returned results, and one of 2,049, with either
+list or with none, answered ``success: true`` with no results and no credits
+used. So a longer one is refused before it is sent, never cut. Firecrawl counts
+UTF-16 code units, as JavaScript measures a string: on 2026-12-07 a query of
+2,048 code points holding one emoji came back empty, and the same query one
+letter shorter returned results.
+"""
+
+MSG_FIRECRAWL_SEARCH_DOMAINS = (
+    "Firecrawl search filters on one domain list, not both, and each entry must be a host name with no"
+    " protocol or path (github.com, not github.com/python)."
+)
+"""Why Firecrawl refuses a domain list: it answers 400 to both lists at once, or to an entry with a path."""
+
+MSG_FIRECRAWL_QUERY_TOO_LONG = (
+    "Firecrawl searches a query of at most {chars} characters (an emoji counts as two), and this one would be {length};"
+    " include_domains and exclude_domains are added to the query as site: operators and count toward it."
+    " Shorten the query, drop some domains, or use another provider."
+)
 
 FIRECRAWL_MAX_LIMIT = 100
 """The most results one search returns; a larger ``max_results`` is sent as this."""
