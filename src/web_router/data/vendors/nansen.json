@@ -1,0 +1,3718 @@
+{
+  "vendor": "nansen",
+  "name": "Nansen",
+  "category": "finance",
+  "summary": "On-chain analytics from Nansen: smart-money flows, holdings and trades, wallet profiles (balances, transactions, PnL, counterparties, labels), token deep dives (holders, flows, DEX trades, OHLCV), screeners, Hyperliquid perps, project financials and historical snapshots.",
+  "docs_url": "https://docs.nansen.ai",
+  "pricing_url": "https://docs.nansen.ai/getting-started/credits",
+  "base_url": "https://api.nansen.ai",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "NANSEN_API_KEY"
+        ],
+        "description": "Nansen API key from app.nansen.ai, sent in the apikey header."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "apikey",
+        "value": "{api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Most calls are reads sent as POST with a JSON body; each costs plan credits, listed per endpoint where the spec gives them.",
+    "Bodies take chain or chains, pagination {page, per_page}, optional filters and order_by [{field, direction}]; see the endpoint's docs page for the filter fields.",
+    "Left out: the research agent, feedback, smart-alert writes, and the spot, bridge and perp trading calls. Deprecated v1beta1 aliases are left out where a v1 path exists.",
+    "Nansen also sells per-request access over x402 and MPP without a key; this entry uses the API key."
+  ],
+  "sites": [
+    "nansen.ai"
+  ],
+  "sources": [
+    "https://api.nansen.ai/openapi.json",
+    "https://docs.nansen.ai/llms.txt",
+    "https://docs.nansen.ai/api/llms.txt",
+    "https://docs.nansen.ai/getting-started/authentication"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "nansen.account.account",
+      "name": "Retrieve account information",
+      "summary": "Verify your credential is working and retrieve your account details.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/account",
+      "notes": [
+        "Credits per call: free plan 0, pro plan 0."
+      ],
+      "docs_url": "https://api.nansen.ai/openapi.json",
+      "verified": {
+        "docs": "https://api.nansen.ai/openapi.json"
+      }
+    },
+    {
+      "id": "nansen.smart_money.netflow",
+      "name": "Get Smart Money Netflow Data",
+      "summary": "Analyze net capital flows (inflows vs outflows) from Smart Money wallets (Smart Traders) across different time periods.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/smart-money/netflow",
+      "params": {
+        "chains": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "Chains to include in the analysis (only smart money supported chains). Use 'all' to include all available chains.",
+          "example": [
+            "ethereum",
+            "solana"
+          ]
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Additional filters to apply. Only filters for columns that are being selected will be applied."
+        },
+        "pagination": {
+          "in": "body",
+          "type": "object",
+          "description": "Pagination parameters"
+        },
+        "order_by": {
+          "in": "body",
+          "type": "array",
+          "description": "Custom sort order to override the endpoint's default ordering. Examples: - [{\"field\": \"market_cap_usd\", \"direction\": \"DESC\"}] - Sort by market cap descending - [{\"field\": \"net_flow_24h_usd\", \"direction\": \"ASC\"}] - Sort by 24h flow ascending - [{\"field\": \"market_cap_usd\", \"direction\": \"DESC\"}, {\"field\":..."
+        }
+      },
+      "notes": [
+        "Credits per call: free plan 5, pro plan 5.",
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/smart-money/netflows",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/smart-money/netflows"
+      }
+    },
+    {
+      "id": "nansen.smart_money.pnl_leaderboard",
+      "name": "Get Smart Money PnL Leaderboard",
+      "summary": "Retrieve a ranked leaderboard of smart money wallets by profit and loss (PnL) over a selected timeframe.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/smart-money/pnl-leaderboard",
+      "params": {
+        "chains": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "Chains to include in the analysis. Use 'all' to include all available chains.",
+          "example": [
+            "ethereum",
+            "solana"
+          ]
+        },
+        "timeframe": {
+          "in": "body",
+          "type": "integer",
+          "description": "Timeframe in days. Allowed values: 1, 7, 30, 90, 180. Default 7."
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Additional filters to apply."
+        },
+        "pagination": {
+          "in": "body",
+          "type": "object",
+          "description": "Pagination parameters"
+        },
+        "order_by": {
+          "in": "body",
+          "type": "array",
+          "description": "Custom sort order. Defaults to total_pnl_usd DESC."
+        }
+      },
+      "notes": [
+        "Credits per call: free plan 5, pro plan 5.",
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/smart-money/pnl-leaderboard",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/smart-money/pnl-leaderboard"
+      }
+    },
+    {
+      "id": "nansen.smart_money.dex_trades",
+      "name": "Get Smart Money DEX Trades Data",
+      "summary": "Access real-time DEX trading activity from Smart Money wallets (Smart Traders) over the last 24 hours.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/smart-money/dex-trades",
+      "params": {
+        "chains": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "Chains to include in the analysis (only smart money supported chains). Use 'all' to include all available chains.",
+          "example": [
+            "ethereum",
+            "solana"
+          ]
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Additional filters to apply. Only filters for columns that are being selected will be applied."
+        },
+        "pagination": {
+          "in": "body",
+          "type": "object",
+          "description": "Pagination parameters"
+        },
+        "order_by": {
+          "in": "body",
+          "type": "array",
+          "description": "Custom sort order to override the endpoint's default ordering. Examples: - [{\"field\": \"trade_value_in_usd\", \"direction\": \"DESC\"}] - Sort by trade value descending - [{\"field\": \"block_timestamp\", \"direction\": \"ASC\"}] - Sort by timestamp ascending - [{\"field\": \"token_bought_amount\", \"direction\": \"DESC\"}, {\"field\":..."
+        }
+      },
+      "notes": [
+        "Credits per call: free plan 5, pro plan 5.",
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/smart-money/dex-trades",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/smart-money/dex-trades"
+      }
+    },
+    {
+      "id": "nansen.smart_money.perp_trades",
+      "name": "Get Smart Money Perpetual Trades Data",
+      "summary": "Access real-time perpetual trading activity from Smart Money traders on Hyperliquid.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/smart-money/perp-trades",
+      "params": {
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Additional filters to apply. Only filters for columns that are being selected will be applied."
+        },
+        "lookback_hours": {
+          "in": "body",
+          "type": "integer",
+          "description": "Length of the recent trade window in hours. Defaults to 168 hours to preserve the endpoint's existing seven-day behavior."
+        },
+        "only_new_positions": {
+          "in": "body",
+          "type": "boolean",
+          "description": "When True, returns only trades that open a position (Open Long, Open Short), whether or not filters is sent. It narrows the result like any other filter: combined with filters.side, filters.action or filters.type, a trade must match all of them. For example, \"side\": \"Long\" with this flag returns only Open Long trades. Default False."
+        },
+        "pagination": {
+          "in": "body",
+          "type": "object",
+          "description": "Pagination parameters"
+        },
+        "order_by": {
+          "in": "body",
+          "type": "array",
+          "description": "Custom sort order to override the endpoint's default ordering. Examples: - [{\"field\": \"value_usd\", \"direction\": \"DESC\"}] - Sort by trade value descending - [{\"field\": \"block_timestamp\", \"direction\": \"ASC\"}] - Sort by timestamp ascending - [{\"field\": \"token_amount\", \"direction\": \"DESC\"}, {\"field\": \"block_timestamp\",..."
+        }
+      },
+      "notes": [
+        "Credits per call: free plan 5, pro plan 5.",
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/smart-money/perp-trades",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/smart-money/perp-trades"
+      }
+    },
+    {
+      "id": "nansen.smart_money.holdings",
+      "name": "Get Smart Money Holdings Data",
+      "summary": "Retrieve aggregated token balances held by smart traders across multiple blockchains.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/smart-money/holdings",
+      "params": {
+        "chains": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "Chains to include in the analysis (only smart money supported chains). Use 'all' to include all available chains.",
+          "example": [
+            "ethereum",
+            "solana"
+          ]
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Additional filters to apply. Only filters for columns that are being selected will be applied."
+        },
+        "pagination": {
+          "in": "body",
+          "type": "object",
+          "description": "Pagination parameters"
+        },
+        "order_by": {
+          "in": "body",
+          "type": "array",
+          "description": "Custom sort order to override the endpoint's default ordering. Examples: - [{\"field\": \"value_usd\", \"direction\": \"DESC\"}] - Sort by value USD descending - [{\"field\": \"holders_count\", \"direction\": \"ASC\"}] - Sort by number of holders ascending - [{\"field\": \"value_usd\", \"direction\": \"DESC\"}, {\"field\": \"holders_count\",..."
+        }
+      },
+      "notes": [
+        "Credits per call: free plan 5, pro plan 5.",
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/smart-money/holdings",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/smart-money/holdings"
+      }
+    },
+    {
+      "id": "nansen.funds.holdings_beta",
+      "name": "Get Fund Holdings",
+      "summary": "Retrieve current token holdings aggregated across Fund wallets.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1beta1/funds/holdings",
+      "params": {
+        "chains": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "Chains to include. Use ['all'] to include all supported chains.",
+          "example": [
+            "ethereum",
+            "solana"
+          ]
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Token filters and asset inclusion options."
+        },
+        "pagination": {
+          "in": "body",
+          "type": "object",
+          "description": "Pagination parameters for API requests."
+        },
+        "order_by": {
+          "in": "body",
+          "type": "array",
+          "description": "Custom sort order. Defaults to holders_count DESC."
+        }
+      },
+      "notes": [
+        "Credits per call: free plan 5, pro plan 5.",
+        "Beta endpoint (v1beta1).",
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/funds/holdings",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/funds/holdings"
+      }
+    },
+    {
+      "id": "nansen.smart_money.historical_holdings",
+      "name": "Get Smart Money Historical Holdings Data",
+      "summary": "Retrieve historical snapshots of aggregated token balances held by Smart Money wallets.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/smart-money/historical-holdings",
+      "params": {
+        "date_range": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "Date range for historical data (YYYY-MM-DD format). If 'to' is omitted, defaults to today. History starts when the current Smart Money definition went live on each chain: September 2024 for Ethereum, Base and BNB, October 2024 for Solana, November 2025 for Monad, and July 2026 for Robinhood. Earlier dates return no...",
+          "example": {
+            "from": "2025-10-01",
+            "to": "2025-10-31"
+          }
+        },
+        "chains": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "Chains to include in the analysis. Supports ethereum, base, bnb, monad, robinhood, arc, and solana.",
+          "example": [
+            "ethereum"
+          ]
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Additional filters to apply"
+        },
+        "pagination": {
+          "in": "body",
+          "type": "object",
+          "description": "Pagination parameters"
+        },
+        "order_by": {
+          "in": "body",
+          "type": "array",
+          "description": "Custom sort order. Defaults to sorting by date DESC, value_usd DESC, token_address ASC, chain ASC for stable pagination."
+        }
+      },
+      "notes": [
+        "Credits per call: free plan 1, pro plan 1.",
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/smart-money/historical-holdings",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/smart-money/historical-holdings"
+      }
+    },
+    {
+      "id": "nansen.profiler.address_transactions",
+      "name": "Get Address Transactions Data",
+      "summary": "Retrieve recent blockchain transactions for an address or existing entity, including token transfers and native currency movements.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/profiler/address/transactions",
+      "params": {
+        "address": {
+          "in": "body",
+          "description": "Address to get transactions for. Provide either address or entity_name."
+        },
+        "entity_name": {
+          "in": "body",
+          "description": "Existing entity name to get transactions for. Provide either entity_name or address. Certain high-volume entities are unsupported on every chain. These entity lookups return HTTP 422. Use address for an individual wallet instead. Entities with these classifications are also unsupported: BSC Validator, Blockchain, CEX,..."
+        },
+        "chain": {
+          "in": "body",
+          "required": true,
+          "description": "Blockchain chain for the transactions",
+          "example": "ethereum",
+          "enum": [
+            "all",
+            "arbitrum",
+            "arc",
+            "avalanche",
+            "base",
+            "bitcoin",
+            "bnb",
+            "ethereum",
+            "injective",
+            "iotaevm",
+            "linea",
+            "mantle",
+            "mantra",
+            "monad",
+            "near",
+            "optimism",
+            "polygon",
+            "robinhood",
+            "sei",
+            "solana",
+            "starknet",
+            "sui",
+            "tron"
+          ]
+        },
+        "date": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "Date range for the transactions. Entity lookups support at most seven days; provide both from and to to select the window.",
+          "example": {
+            "from": "2025-08-01T00:00:00Z",
+            "to": "2025-08-10T23:59:59Z"
+          }
+        },
+        "hide_spam_token": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Removes suspicious tokens from the transaction list. Default True."
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Additional filters to apply. Only filters for columns that are being selected will be applied."
+        },
+        "pagination": {
+          "in": "body",
+          "type": "object",
+          "description": "Pagination parameters. This endpoint caps page size at 100, lower than the API-wide maximum of 1000, and defaults to 20."
+        },
+        "order_by": {
+          "in": "body",
+          "type": "array",
+          "description": "Custom sort order to override the endpoint's default ordering"
+        }
+      },
+      "notes": [
+        "Credits per call: free plan 1, pro plan 1.",
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/profiler/address-transactions",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/profiler/address-transactions"
+      }
+    },
+    {
+      "id": "nansen.profiler.transaction_with_token_transfer_lookup",
+      "name": "Get Transaction with Token Transfer Lookup Data",
+      "summary": "Get comprehensive transaction information including token transfers and NFT transfers.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/transaction-with-token-transfer-lookup",
+      "params": {
+        "chain": {
+          "in": "body",
+          "required": true,
+          "description": "Blockchain chain for the transaction lookup",
+          "example": "ethereum",
+          "enum": [
+            "all",
+            "arbitrum",
+            "arc",
+            "avalanche",
+            "base",
+            "bitcoin",
+            "bnb",
+            "ethereum",
+            "hyperevm",
+            "injective",
+            "iotaevm",
+            "linea",
+            "mantle",
+            "mantra",
+            "monad",
+            "near",
+            "optimism",
+            "robinhood",
+            "sei",
+            "solana",
+            "starknet",
+            "sui",
+            "tron"
+          ]
+        },
+        "transaction_hash": {
+          "in": "body",
+          "required": true,
+          "description": "Transaction hash to lookup. The format depends on the chain: EVM chains and 'all' take a 0x-prefixed 64-character hex string; bitcoin, tron and injective take a 64-character hex string with or without the 0x prefix; starknet takes a 0x-prefixed hex string of up to 64 characters; sui and near take the base58...",
+          "example": "0xf16f93cb53f4f977d45b1b08af7b66e1939d0fe69d669012458239b23797e492"
+        },
+        "block_timestamp": {
+          "in": "body",
+          "description": "Timestamp of the transaction block in 'YYYY-MM-DD HH:MM:SS' format (UTC). ISO 8601 forms such as '2025-08-06T01:47:11Z' are also accepted; a time with an offset is converted to UTC. Optional for most EVM chains — resolved automatically when omitted. Required for non-EVM chains (bitcoin, tron, starknet, sui, near), and..."
+        }
+      },
+      "notes": [
+        "Credits per call: free plan 1, pro plan 1.",
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/profiler/address-transactions",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/profiler/address-transactions"
+      }
+    },
+    {
+      "id": "nansen.profiler.historical_transaction_lookup",
+      "name": "Get Historical (Time-Travel) Transaction Lookup Data",
+      "summary": "Time-travel-aware variant of `/transaction-with-token-transfer-lookup`.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/profiler/historical-transaction-lookup",
+      "params": {
+        "chain": {
+          "in": "body",
+          "required": true,
+          "description": "Blockchain chain for the historical transaction lookup",
+          "example": "ethereum",
+          "enum": [
+            "base",
+            "bnb",
+            "ethereum"
+          ]
+        },
+        "transaction_hash": {
+          "in": "body",
+          "required": true,
+          "description": "Transaction hash to lookup (0x-prefixed, 66 chars)",
+          "example": "0x13c97b56d431cb0de39086ab493530068d01acf227d80c00d447b577ae2e9db4"
+        },
+        "as_of_date": {
+          "in": "body",
+          "required": true,
+          "description": "Reference date for temporal label resolution and as-of-date pricing. Must be on/after the transaction's block_timestamp. Entity labels are available from 2025-03-11 onward.",
+          "example": "2025-06-15"
+        },
+        "block_timestamp": {
+          "in": "body",
+          "description": "Optional block timestamp in 'YYYY-MM-DD HH:MM:SS' format (UTC). ISO 8601 forms such as '2025-01-15T00:00:11Z' are also accepted; a time with an offset is converted to UTC. When provided, helps return results faster. Strongly recommended."
+        },
+        "apply_blacklist_filter": {
+          "in": "body",
+          "type": "boolean",
+          "description": "When True, exclude blacklisted addresses from the results. Defaults to True."
+        }
+      },
+      "notes": [
+        "Credits per call: free plan 5, pro plan 5.",
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/backtesting-data/historical-transaction-lookup",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/backtesting-data/historical-transaction-lookup"
+      }
+    },
+    {
+      "id": "nansen.profiler.address_pnl_summary",
+      "name": "Get Address PnL Summary Data",
+      "summary": "Get aggregate PnL statistics and top profitable tokens for a specific wallet address.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/profiler/address/pnl-summary",
+      "params": {
+        "wallet_address": {
+          "in": "body",
+          "description": "Wallet address to get PnL summary for"
+        },
+        "address": {
+          "in": "body",
+          "description": "Deprecated: Use 'wallet_address' instead. Alias of wallet_address. If you send both fields, they must contain the same address."
+        },
+        "entity_name": {
+          "in": "body",
+          "description": "Entity name to get PnL summary for"
+        },
+        "chain": {
+          "in": "body",
+          "required": true,
+          "description": "Blockchain chain for the PnL data",
+          "example": "ethereum",
+          "enum": [
+            "all",
+            "arbitrum",
+            "arc",
+            "avalanche",
+            "base",
+            "bnb",
+            "ethereum",
+            "monad",
+            "optimism",
+            "polygon",
+            "robinhood",
+            "sei",
+            "solana",
+            "sui"
+          ]
+        },
+        "date": {
+          "in": "body",
+          "type": "object",
+          "description": "Date range for the PnL data. Defaults to the last 30 days when omitted."
+        }
+      },
+      "notes": [
+        "Credits per call: free plan 1, pro plan 1.",
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/profiler/address-pnl-and-trade-performance",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/profiler/address-pnl-and-trade-performance"
+      }
+    },
+    {
+      "id": "nansen.profiler.address_current_balance",
+      "name": "Get Address Current Balance Data",
+      "summary": "Retrieve current token holdings for addresses or entities.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/profiler/address/current-balance",
+      "params": {
+        "address": {
+          "in": "body",
+          "description": "Address to get balances for"
+        },
+        "entity_name": {
+          "in": "body",
+          "description": "Entity name to get balances for"
+        },
+        "chain": {
+          "in": "body",
+          "required": true,
+          "description": "Blockchain chain for the balances",
+          "example": "ethereum",
+          "enum": [
+            "all",
+            "arbitrum",
+            "arc",
+            "avalanche",
+            "base",
+            "bitcoin",
+            "bnb",
+            "ethereum",
+            "hyperevm",
+            "injective",
+            "iotaevm",
+            "linea",
+            "mantle",
+            "mantra",
+            "monad",
+            "near",
+            "optimism",
+            "polygon",
+            "robinhood",
+            "sei",
+            "solana",
+            "starknet",
+            "sui",
+            "tron"
+          ]
+        },
+        "hide_spam_token": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Removes suspicious tokens from the balance list. Default True."
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Additional filters to apply. Only filters for columns that are being selected will be applied."
+        },
+        "pagination": {
+          "in": "body",
+          "type": "object",
+          "description": "Pagination parameters"
+        },
+        "order_by": {
+          "in": "body",
+          "type": "array",
+          "description": "Custom sort order to override the endpoint's default ordering"
+        }
+      },
+      "notes": [
+        "Credits per call: free plan 1, pro plan 1.",
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/profiler/address-current-balances",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/profiler/address-current-balances"
+      }
+    },
+    {
+      "id": "nansen.profiler.address_counterparties",
+      "name": "Get Address Counterparties Data",
+      "summary": "Get top counterparties that wallet addresses have interacted with, supporting different grouping options (wallet or entity) and source filtering (Combined, Tokens, ETH).",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/profiler/address/counterparties",
+      "params": {
+        "address": {
+          "in": "body",
+          "description": "Address to get counterparties for"
+        },
+        "entity_name": {
+          "in": "body",
+          "description": "Entity name to get counterparties for"
+        },
+        "chain": {
+          "in": "body",
+          "required": true,
+          "description": "Blockchain chain for the counterparties data",
+          "example": "ethereum",
+          "enum": [
+            "all",
+            "arbitrum",
+            "arc",
+            "avalanche",
+            "base",
+            "bitcoin",
+            "bnb",
+            "ethereum",
+            "hyperevm",
+            "injective",
+            "iotaevm",
+            "linea",
+            "mantle",
+            "mantra",
+            "monad",
+            "near",
+            "optimism",
+            "polygon",
+            "robinhood",
+            "sei",
+            "solana",
+            "starknet",
+            "sui",
+            "tron"
+          ]
+        },
+        "date": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "Date range for the counterparties data. Note: High-volume addresses (e.g., WETH on Base) are limited to 180 days. Very high-activity Solana wallets (e.g. exchange hot wallets) are limited to 1 year (366 days); a longer range returns 422 with the limit.",
+          "example": {
+            "from": "2025-05-01T00:00:00Z",
+            "to": "2025-05-03T23:59:59Z"
+          }
+        },
+        "source_input": {
+          "in": "body",
+          "description": "Type of interactions to include. Default Combined.",
+          "enum": [
+            "Combined",
+            "Tokens",
+            "ETH"
+          ]
+        },
+        "group_by": {
+          "in": "body",
+          "description": "Group counterparties by wallet or entity. Default wallet.",
+          "enum": [
+            "wallet",
+            "entity"
+          ]
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Additional filters to apply. Only filters for columns that are being selected will be applied."
+        },
+        "pagination": {
+          "in": "body",
+          "type": "object",
+          "description": "Pagination parameters"
+        },
+        "order_by": {
+          "in": "body",
+          "type": "array",
+          "description": "Custom sort order to override the endpoint's default ordering. Examples: - [{\"field\": \"total_volume_usd\", \"direction\": \"DESC\"}] - Sort by total volume descending - [{\"field\": \"interaction_count\", \"direction\": \"ASC\"}] - Sort by interaction count ascending - [{\"field\": \"volume_in_usd\", \"direction\": \"DESC\"}] - Sort by..."
+        }
+      },
+      "notes": [
+        "Credits per call: free plan 5, pro plan 5.",
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/profiler/address-counterparties",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/profiler/address-counterparties"
+      }
+    },
+    {
+      "id": "nansen.profiler.address_counterparties_batch",
+      "name": "Get Address Counterparties Data (Batch)",
+      "summary": "Batch version of the address counterparties endpoint: fetch top counterparties for up to 10 distinct wallet addresses across a date range of up to 90 days.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/profiler/address/counterparties/batch",
+      "params": {
+        "wallet_addresses": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "Wallet addresses to batch-query (max 10 distinct). Each address gets its own counterparty set; results are not aggregated across wallets. Every response row carries a wallet_address demux key.",
+          "example": [
+            "0x28c6c06298d514db089934071355e5743bf21d60",
+            "0xde0b295669a9fd93d5f28d9ec85e40f4cb697bae"
+          ]
+        },
+        "chain": {
+          "in": "body",
+          "required": true,
+          "description": "Blockchain chain for the counterparties data. A single request covers one ecosystem: use all to batch addresses across EVM chains (auto-detected — Ethereum, Base, Polygon, etc. may be mixed), or solana for Solana. EVM and Solana addresses cannot be mixed in one request; query them separately.",
+          "example": "ethereum",
+          "enum": [
+            "all",
+            "arbitrum",
+            "arc",
+            "avalanche",
+            "base",
+            "bitcoin",
+            "bnb",
+            "ethereum",
+            "hyperevm",
+            "injective",
+            "iotaevm",
+            "linea",
+            "mantle",
+            "mantra",
+            "monad",
+            "near",
+            "optimism",
+            "polygon",
+            "robinhood",
+            "sei",
+            "solana",
+            "starknet",
+            "sui",
+            "tron"
+          ]
+        },
+        "date": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "Date range for the counterparties data. Batch requests are capped at 90 days; split wider ranges into multiple requests. Very high-activity wallets (e.g. exchange hot wallets) can be slow even within the cap — use a shorter range for those.",
+          "example": {
+            "from": "2025-05-01T00:00:00Z",
+            "to": "2025-05-03T23:59:59Z"
+          }
+        },
+        "source_input": {
+          "in": "body",
+          "description": "Type of interactions to include. Default Combined.",
+          "enum": [
+            "Combined",
+            "Tokens",
+            "ETH"
+          ]
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Additional filters to apply. Numeric range filters (interaction_count, total_volume_usd, volume_in_usd, volume_out_usd) are applied per counterparty row; include/exclude smart money labels filter by label. Filters for columns that are not selected are ignored."
+        },
+        "pagination": {
+          "in": "body",
+          "type": "object",
+          "description": "Pagination parameters. Pages the flattened result stream, which is ordered as contiguous per-wallet blocks (see order_by)."
+        },
+        "order_by": {
+          "in": "body",
+          "type": "array",
+          "description": "Sort order applied WITHIN each wallet's counterparty block. The result is always grouped by wallet_address first (so each wallet's rows are contiguous, like an independent single-wallet response), then sorted by these fields, then by counterparty_address as a final tiebreaker to keep pagination deterministic across..."
+        }
+      },
+      "notes": [
+        "Credits per call: free plan 5, pro plan 5.",
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/profiler/address-counterparties-batch",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/profiler/address-counterparties-batch"
+      }
+    },
+    {
+      "id": "nansen.profiler.address_historical_balances",
+      "name": "Get Address Historical Balances Data",
+      "summary": "Track token and native coin balance changes over time for addresses or entities.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/profiler/address/historical-balances",
+      "params": {
+        "address": {
+          "in": "body",
+          "description": "Address to get historical balances for"
+        },
+        "entity_name": {
+          "in": "body",
+          "description": "Entity name to get historical balances for"
+        },
+        "chain": {
+          "in": "body",
+          "required": true,
+          "description": "Blockchain chain for the historical balances",
+          "example": "ethereum",
+          "enum": [
+            "all",
+            "arbitrum",
+            "arc",
+            "avalanche",
+            "base",
+            "bitcoin",
+            "bnb",
+            "ethereum",
+            "hyperevm",
+            "injective",
+            "iotaevm",
+            "linea",
+            "mantle",
+            "mantra",
+            "monad",
+            "near",
+            "optimism",
+            "polygon",
+            "robinhood",
+            "sei",
+            "solana",
+            "starknet",
+            "sui",
+            "tron"
+          ]
+        },
+        "date": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "Date range for historical data",
+          "example": {
+            "from": "2025-05-01T00:00:00Z",
+            "to": "2025-05-03T23:59:59Z"
+          }
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Additional filters to apply. Only filters for columns that are being selected will be applied."
+        },
+        "pagination": {
+          "in": "body",
+          "type": "object",
+          "description": "Pagination parameters"
+        },
+        "order_by": {
+          "in": "body",
+          "type": "array",
+          "description": "Custom sort order to override the endpoint's default ordering"
+        }
+      },
+      "notes": [
+        "Credits per call: free plan 1, pro plan 1.",
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/profiler/address-historical-balances",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/profiler/address-historical-balances"
+      }
+    },
+    {
+      "id": "nansen.profiler.address_related_wallets",
+      "name": "Get Address Related Wallets Data",
+      "summary": "Get wallets that are related to the input address through various types of blockchain interactions and relationships.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/profiler/address/related-wallets",
+      "params": {
+        "wallet_address": {
+          "in": "body",
+          "description": "Wallet address to get related wallets for. Required, unless the deprecated address field is sent."
+        },
+        "address": {
+          "in": "body",
+          "description": "Deprecated: Use 'wallet_address' instead. Alias of wallet_address. If you send both fields, they must contain the same address."
+        },
+        "chain": {
+          "in": "body",
+          "required": true,
+          "description": "Blockchain chain for the related wallets data",
+          "example": "ethereum",
+          "enum": [
+            "arbitrum",
+            "arc",
+            "avalanche",
+            "base",
+            "bitcoin",
+            "bnb",
+            "ethereum",
+            "injective",
+            "iotaevm",
+            "linea",
+            "mantle",
+            "mantra",
+            "monad",
+            "near",
+            "optimism",
+            "polygon",
+            "robinhood",
+            "sei",
+            "solana",
+            "starknet",
+            "sui",
+            "tron"
+          ]
+        },
+        "pagination": {
+          "in": "body",
+          "type": "object",
+          "description": "Pagination parameters"
+        },
+        "order_by": {
+          "in": "body",
+          "type": "array",
+          "description": "Custom sort order to override the endpoint's default ordering"
+        }
+      },
+      "notes": [
+        "Credits per call: free plan 1, pro plan 1.",
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/profiler/address-related-wallets",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/profiler/address-related-wallets"
+      }
+    },
+    {
+      "id": "nansen.profiler.address_first_funder",
+      "name": "Get Address First Funder Data",
+      "summary": "Get the first wallet that funded the input EVM address.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/profiler/address/first-funder",
+      "params": {
+        "address": {
+          "in": "body",
+          "required": true,
+          "description": "EVM address to look up the first funder for",
+          "example": "0x28c6c06298d514db089934071355e5743bf21d60"
+        },
+        "chain": {
+          "in": "body",
+          "description": "'all' or any EVM chain. The first funder is always looked up across Ethereum, BNB, Base, Arbitrum, Polygon and Optimism, so every value returns the same result as 'all'; the chain field of the result says where the funding happened. Default all.",
+          "enum": [
+            "all",
+            "arbitrum",
+            "arc",
+            "avalanche",
+            "base",
+            "bnb",
+            "citrea",
+            "ethereum",
+            "hyperevm",
+            "iotaevm",
+            "linea",
+            "mantle",
+            "metis",
+            "monad",
+            "optimism",
+            "polygon",
+            "robinhood",
+            "sei"
+          ]
+        }
+      },
+      "notes": [
+        "Credits per call: free plan 1, pro plan 1.",
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/profiler/address-first-funder",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/profiler/address-first-funder"
+      }
+    },
+    {
+      "id": "nansen.profiler.address_pnl",
+      "name": "Retrieve address PnL data",
+      "summary": "Calculate profit and loss metrics for a specific address and token.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/profiler/address/pnl",
+      "params": {
+        "address": {
+          "in": "body",
+          "description": "Wallet address to get PnL for"
+        },
+        "entity_name": {
+          "in": "body",
+          "description": "Entity name to get PnL for"
+        },
+        "chain": {
+          "in": "body",
+          "required": true,
+          "description": "Blockchain chain for the PnL data",
+          "example": "ethereum",
+          "enum": [
+            "all",
+            "arbitrum",
+            "arc",
+            "avalanche",
+            "base",
+            "bnb",
+            "ethereum",
+            "monad",
+            "optimism",
+            "polygon",
+            "robinhood",
+            "sei",
+            "solana",
+            "sui"
+          ]
+        },
+        "date": {
+          "in": "body",
+          "type": "object",
+          "description": "Date range for PnL analysis (ISO 8601 date-time). Defaults to the last 30 days when omitted."
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Additional filters to apply."
+        },
+        "pagination": {
+          "in": "body",
+          "type": "object",
+          "description": "Pagination parameters"
+        },
+        "order_by": {
+          "in": "body",
+          "type": "array",
+          "description": "Custom sort order to override the endpoint's default ordering (default: pnl_usd_realised DESC). If the parameter show_realized is false, the default sort order is pnl_usd_unrealised DESC."
+        }
+      },
+      "notes": [
+        "Credits per call: free plan 1, pro plan 1.",
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/profiler/address-pnl-and-trade-performance",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/profiler/address-pnl-and-trade-performance"
+      }
+    },
+    {
+      "id": "nansen.profiler.address_labels",
+      "name": "Retrieve address label data",
+      "summary": "Get labels for a wallet address.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/profiler/address/labels",
+      "params": {
+        "address": {
+          "in": "body",
+          "required": true,
+          "description": "Wallet address to get labels for",
+          "example": "0x28c6c06298d514db089934071355e5743bf21d60"
+        },
+        "chain": {
+          "in": "body",
+          "required": true,
+          "description": "Blockchain chain. Use 'all' to search all chains compatible with the address format.",
+          "example": "ethereum",
+          "enum": [
+            "all",
+            "arbitrum",
+            "arc",
+            "avalanche",
+            "base",
+            "bnb",
+            "ethereum",
+            "hyperevm",
+            "hyperliquid",
+            "iotaevm",
+            "linea",
+            "mantle",
+            "monad",
+            "optimism",
+            "polygon",
+            "robinhood",
+            "sei",
+            "solana",
+            "tron"
+          ]
+        },
+        "pagination": {
+          "in": "body",
+          "type": "object",
+          "description": "Pagination parameters (default: 100 per page)"
+        }
+      },
+      "notes": [
+        "Credits per call: free plan 10, pro plan 10.",
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/profiler/address-labels",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/profiler/address-labels"
+      }
+    },
+    {
+      "id": "nansen.profiler.address_premium_labels",
+      "name": "Get Address Premium Labels",
+      "summary": "Get all labels for a wallet address, including premium labels.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/profiler/address/premium-labels",
+      "params": {
+        "address": {
+          "in": "body",
+          "required": true,
+          "description": "Wallet address to get labels for",
+          "example": "0x28c6c06298d514db089934071355e5743bf21d60"
+        },
+        "chain": {
+          "in": "body",
+          "required": true,
+          "description": "Blockchain chain. Use 'all' to search all chains compatible with the address format.",
+          "example": "ethereum",
+          "enum": [
+            "all",
+            "arbitrum",
+            "arc",
+            "avalanche",
+            "base",
+            "bnb",
+            "ethereum",
+            "hyperevm",
+            "hyperliquid",
+            "iotaevm",
+            "linea",
+            "mantle",
+            "monad",
+            "optimism",
+            "polygon",
+            "robinhood",
+            "sei",
+            "solana",
+            "tron"
+          ]
+        },
+        "pagination": {
+          "in": "body",
+          "type": "object",
+          "description": "Pagination parameters (default: 100 per page)"
+        }
+      },
+      "notes": [
+        "Credits per call: free plan 50, pro plan 50.",
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/profiler/address-labels",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/profiler/address-labels"
+      }
+    },
+    {
+      "id": "nansen.profiler.perp_positions",
+      "name": "Get Perpetual Positions Data",
+      "summary": "Get perpetual positions data for a user by calling the Hyperliquid API directly.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/profiler/perp-positions",
+      "params": {
+        "address": {
+          "in": "body",
+          "required": true,
+          "description": "User's Hyperliquid address in 42-character hexadecimal format",
+          "example": "0xdfc24b077bc1425ad1dea75bcb6f8158e10df303"
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Additional filters to apply to the query."
+        },
+        "order_by": {
+          "in": "body",
+          "type": "array",
+          "description": "Custom sort order to override the endpoint's default ordering. Examples: - [{\"field\": \"position_value_usd\", \"direction\": \"DESC\"}] - Sort by position value descending - [{\"field\": \"unrealized_pnl_usd\", \"direction\": \"ASC\"}] - Sort by unrealized PnL ascending If not provided, positions are sorted by position value..."
+        }
+      },
+      "notes": [
+        "Credits per call: free plan 1, pro plan 1.",
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/profiler/address-perp-positions",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/profiler/address-perp-positions"
+      }
+    },
+    {
+      "id": "nansen.profiler.perp_pnl_summary",
+      "name": "Get Hyperliquid Perp PnL Summary",
+      "summary": "Get aggregate realized PnL statistics for a Hyperliquid perpetual trader over a date range.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/profiler/perp-pnl-summary",
+      "params": {
+        "address": {
+          "in": "body",
+          "required": true,
+          "description": "Hyperliquid wallet address in 42-character hexadecimal format",
+          "example": "0xdfc24b077bc1425ad1dea75bcb6f8158e10df303"
+        },
+        "date": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "Date range for the PnL analysis",
+          "example": {
+            "from": "2026-04-30T00:00:00Z",
+            "to": "2026-07-29T23:59:59Z"
+          }
+        }
+      },
+      "notes": [
+        "Credits per call: free plan 1, pro plan 1.",
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/profiler/perp-pnl-summary",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/profiler/perp-pnl-summary"
+      }
+    },
+    {
+      "id": "nansen.profiler.perp_trades",
+      "name": "Get Perpetual Trade Data",
+      "summary": "Get perpetual trade data for a user.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/profiler/perp-trades",
+      "params": {
+        "address": {
+          "in": "body",
+          "required": true,
+          "description": "User's Hyperliquid address in 42-character hexadecimal format",
+          "example": "0xdfc24b077bc1425ad1dea75bcb6f8158e10df303"
+        },
+        "date": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "Date range for the trades (ISO 8601 date-time, UTC). A date-only 'to' (e.g. 2025-10-10) includes that whole day.",
+          "example": {
+            "from": "2025-10-01T00:00:00Z",
+            "to": "2025-10-10T23:59:59Z"
+          }
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Additional filters for the trades"
+        },
+        "pagination": {
+          "in": "body",
+          "type": "object",
+          "description": "Pagination parameters"
+        },
+        "order_by": {
+          "in": "body",
+          "type": "array",
+          "description": "Sort order for the trades"
+        }
+      },
+      "notes": [
+        "Credits per call: free plan 1, pro plan 1.",
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/profiler/address-perp-trades",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/profiler/address-perp-trades"
+      }
+    },
+    {
+      "id": "nansen.profiler.dex_trades",
+      "name": "Get Wallet DEX Trades",
+      "summary": "Get DEX trade history for a wallet address on a specific chain.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/profiler/dex-trades",
+      "params": {
+        "address": {
+          "in": "body",
+          "required": true,
+          "description": "Trader address",
+          "example": "0x28c6c06298d514db089934071355e5743bf21d60"
+        },
+        "chain": {
+          "in": "body",
+          "required": true,
+          "description": "Chain to query",
+          "example": "ethereum",
+          "enum": [
+            "arbitrum",
+            "arc",
+            "avalanche",
+            "base",
+            "bnb",
+            "ethereum",
+            "hyperevm",
+            "injective",
+            "iotaevm",
+            "linea",
+            "mantle",
+            "mantra",
+            "monad",
+            "near",
+            "optimism",
+            "polygon",
+            "robinhood",
+            "sei",
+            "solana",
+            "starknet",
+            "sui",
+            "tron"
+          ]
+        },
+        "date": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "Date range for the trades",
+          "example": {
+            "from": "2024-01-01",
+            "to": "2024-01-31"
+          }
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Additional filters for the trades"
+        },
+        "pagination": {
+          "in": "body",
+          "type": "object",
+          "description": "Pagination parameters"
+        },
+        "order_by": {
+          "in": "body",
+          "type": "array",
+          "description": "Sort order for the trades"
+        }
+      },
+      "notes": [
+        "Credits per call: free plan 1, pro plan 1.",
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/profiler/address-dex-trades",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/profiler/address-dex-trades"
+      }
+    },
+    {
+      "id": "nansen.tgm.flows",
+      "name": "Get Token God Mode flows data",
+      "summary": "Analyze aggregated token flows by holder category over time.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/tgm/flows",
+      "params": {
+        "chain": {
+          "in": "body",
+          "required": true,
+          "description": "Blockchain chain",
+          "example": "solana",
+          "enum": [
+            "arbitrum",
+            "arc",
+            "avalanche",
+            "base",
+            "bnb",
+            "ethereum",
+            "hyperevm",
+            "hyperliquid",
+            "injective",
+            "iotaevm",
+            "linea",
+            "mantle",
+            "mantra",
+            "monad",
+            "near",
+            "optimism",
+            "polygon",
+            "robinhood",
+            "sei",
+            "solana",
+            "starknet",
+            "sui",
+            "tron"
+          ]
+        },
+        "token_address": {
+          "in": "body",
+          "required": true,
+          "description": "Token address",
+          "example": "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv"
+        },
+        "date": {
+          "in": "body",
+          "type": "object",
+          "description": "ISO 8601 date-time range object with optional from and to fields. Defaults to the last 30 days when omitted."
+        },
+        "label": {
+          "in": "body",
+          "description": "Label type for filtering flows. Default top_100_holders.",
+          "enum": [
+            "whale",
+            "public_figure",
+            "smart_money",
+            "top_100_holders",
+            "exchange"
+          ]
+        },
+        "pagination": {
+          "in": "body",
+          "type": "object",
+          "description": "Pagination parameters"
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Additional filters to apply to the query."
+        },
+        "order_by": {
+          "in": "body",
+          "type": "array",
+          "description": "Custom sort order to override the endpoint's default ordering. Examples: - [{\"field\": \"date\", \"direction\": \"DESC\"}] - Sort by date descending (most recent first) - [{\"field\": \"total_inflows_amount\", \"direction\": \"ASC\"}] - Sort by total inflows ascending - [{\"field\": \"total_outflows_amount\", \"direction\": \"DESC\"}] -..."
+        }
+      },
+      "notes": [
+        "Credits per call: free plan 1, pro plan 1.",
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/token-god-mode/flows",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/token-god-mode/flows"
+      }
+    },
+    {
+      "id": "nansen.tgm.who_bought_sold",
+      "name": "Get Token God Mode who bought/sold data",
+      "summary": "This endpoint provides an aggregated summary of trade volumes for addresses that traded a token on DEXs.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/tgm/who-bought-sold",
+      "params": {
+        "chain": {
+          "in": "body",
+          "required": true,
+          "description": "Blockchain chain",
+          "example": "solana",
+          "enum": [
+            "arbitrum",
+            "arc",
+            "avalanche",
+            "base",
+            "bnb",
+            "ethereum",
+            "hyperevm",
+            "hyperliquid",
+            "injective",
+            "iotaevm",
+            "linea",
+            "mantle",
+            "mantra",
+            "monad",
+            "near",
+            "optimism",
+            "polygon",
+            "robinhood",
+            "sei",
+            "solana",
+            "starknet",
+            "sui",
+            "tron"
+          ]
+        },
+        "token_address": {
+          "in": "body",
+          "required": true,
+          "description": "Address of token",
+          "example": "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv"
+        },
+        "buy_or_sell": {
+          "in": "body",
+          "description": "Are we checking buys or sells. Default BUY.",
+          "enum": [
+            "BUY",
+            "SELL"
+          ]
+        },
+        "date": {
+          "in": "body",
+          "type": "object",
+          "description": "ISO 8601 date-time range object with from and to fields. Defaults to the last 30 days when omitted."
+        },
+        "pagination": {
+          "in": "body",
+          "type": "object",
+          "description": "Pagination parameters"
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Additional filters to apply to the query."
+        },
+        "order_by": {
+          "in": "body",
+          "type": "array",
+          "description": "Custom sort order to override the endpoint's default ordering. Examples: - [{\"field\": \"bought_volume_usd\", \"direction\": \"DESC\"}] - Sort by bought volume descending - [{\"field\": \"sold_volume_usd\", \"direction\": \"ASC\"}] - Sort by sold volume ascending"
+        }
+      },
+      "notes": [
+        "Credits per call: free plan 1, pro plan 1.",
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/token-god-mode/who-bought-sold",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/token-god-mode/who-bought-sold"
+      }
+    },
+    {
+      "id": "nansen.tgm.dex_trades",
+      "name": "Get Token God Mode DEX trades data",
+      "summary": "Access individual DEX trading transactions for a specific token.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/tgm/dex-trades",
+      "params": {
+        "chain": {
+          "in": "body",
+          "required": true,
+          "description": "Blockchain chain",
+          "example": "solana",
+          "enum": [
+            "arbitrum",
+            "arc",
+            "avalanche",
+            "base",
+            "bnb",
+            "ethereum",
+            "hyperevm",
+            "hyperliquid",
+            "injective",
+            "iotaevm",
+            "linea",
+            "mantle",
+            "mantra",
+            "monad",
+            "near",
+            "optimism",
+            "polygon",
+            "robinhood",
+            "sei",
+            "solana",
+            "starknet",
+            "sui",
+            "tron"
+          ]
+        },
+        "token_address": {
+          "in": "body",
+          "required": true,
+          "description": "Token address",
+          "example": "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv"
+        },
+        "only_smart_money": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Returns only the DEX Trades made by Smart Money wallets. Default False."
+        },
+        "date": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "ISO 8601 date-time range object with optional from and to fields",
+          "example": {
+            "from": "2025-07-07T00:00:00Z",
+            "to": "2025-07-14T23:59:59Z"
+          }
+        },
+        "pagination": {
+          "in": "body",
+          "type": "object",
+          "description": "Pagination parameters"
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Additional filters to apply to the query."
+        },
+        "order_by": {
+          "in": "body",
+          "type": "array",
+          "description": "Custom sort order to override the endpoint's default ordering. Examples: - [{\"field\": \"block_timestamp\", \"direction\": \"DESC\"}] - Sort by timestamp descending - [{\"field\": \"estimated_value_usd\", \"direction\": \"ASC\"}] - Sort by estimated value ascending - [{\"field\": \"token_amount\", \"direction\": \"DESC\"}] - Sort by token..."
+        }
+      },
+      "notes": [
+        "Credits per call: free plan 1, pro plan 1.",
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/token-god-mode/dex-trades",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/token-god-mode/dex-trades"
+      }
+    },
+    {
+      "id": "nansen.tgm.transfers",
+      "name": "Get Token God Mode transfers data",
+      "summary": "Track all token transfer activity including direct transfers, DEX trades, and CEX movements.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/tgm/transfers",
+      "params": {
+        "chain": {
+          "in": "body",
+          "required": true,
+          "description": "Blockchain chain",
+          "example": "ethereum",
+          "enum": [
+            "arbitrum",
+            "arc",
+            "avalanche",
+            "base",
+            "bitcoin",
+            "bnb",
+            "ethereum",
+            "hyperevm",
+            "injective",
+            "iotaevm",
+            "linea",
+            "mantle",
+            "mantra",
+            "monad",
+            "near",
+            "optimism",
+            "polygon",
+            "robinhood",
+            "sei",
+            "solana",
+            "starknet",
+            "sui",
+            "tron"
+          ]
+        },
+        "token_address": {
+          "in": "body",
+          "required": true,
+          "description": "Token address",
+          "example": "0x6982508145454ce325ddbe47a25d4ec3d2311933"
+        },
+        "date": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "ISO 8601 date-time range object with from and to fields (max 1 year).",
+          "example": {
+            "from": "2025-05-01T00:00:00Z",
+            "to": "2025-05-03T23:59:59Z"
+          }
+        },
+        "pagination": {
+          "in": "body",
+          "type": "object",
+          "description": "Pagination parameters"
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Additional filters to apply to the query."
+        },
+        "order_by": {
+          "in": "body",
+          "type": "array",
+          "description": "Custom sort order to override the endpoint's default ordering. Examples: - [{\"field\": \"transfer_value_usd\", \"direction\": \"ASC\"}] - Sort by transfer value ascending - [{\"field\": \"transfer_amount\", \"direction\": \"DESC\"}] - Sort by transfer amount descending"
+        }
+      },
+      "notes": [
+        "Credits per call: free plan 1, pro plan 1.",
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/token-god-mode/token-transfers",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/token-god-mode/token-transfers"
+      }
+    },
+    {
+      "id": "nansen.tgm.holders",
+      "name": "Get Token God Mode holders data",
+      "summary": "Retrieve the top token holders with their current balances, historical activity, and recent balance changes.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/tgm/holders",
+      "params": {
+        "chain": {
+          "in": "body",
+          "required": true,
+          "description": "Blockchain chain",
+          "example": "solana",
+          "enum": [
+            "arbitrum",
+            "arc",
+            "avalanche",
+            "base",
+            "bitcoin",
+            "bnb",
+            "ethereum",
+            "hyperevm",
+            "injective",
+            "iotaevm",
+            "linea",
+            "mantle",
+            "mantra",
+            "monad",
+            "near",
+            "optimism",
+            "polygon",
+            "robinhood",
+            "sei",
+            "solana",
+            "starknet",
+            "sui",
+            "tron"
+          ]
+        },
+        "token_address": {
+          "in": "body",
+          "required": true,
+          "description": "Token address",
+          "example": "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv"
+        },
+        "aggregate_by_entity": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Whether to return entity data. Default False."
+        },
+        "label_type": {
+          "in": "body",
+          "description": "Which holders to return: 'all_holders', 'smart_money', 'whale', 'public_figure' or 'exchange'. The matching labels are applied automatically, so no labels filter is needed. To keep only specific labels, use filters.include_smart_money_labels; to drop specific labels, use filters.exclude_smart_money_labels. Default all_holders.",
+          "enum": [
+            "whale",
+            "public_figure",
+            "smart_money",
+            "all_holders",
+            "exchange"
+          ]
+        },
+        "pagination": {
+          "in": "body",
+          "type": "object",
+          "description": "Pagination parameters"
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Additional filters to apply to the query."
+        },
+        "premium_labels": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Controls label tier in the response. When null/omitted or false (the default), returns free-tier labels at the standard credit cost for this endpoint. When true, returns premium labels (Smart Money, Fund, and other advanced labels), is billed at 20 credits per call, and requires a paid plan."
+        },
+        "order_by": {
+          "in": "body",
+          "type": "array",
+          "description": "Custom sort order to override the endpoint's default ordering. Examples: - [{\"field\": \"value_usd\", \"direction\": \"DESC\"}] - Sort by value USD descending - [{\"field\": \"token_amount\", \"direction\": \"ASC\"}] - Sort by token amount ascending - [{\"field\": \"ownership_percentage\", \"direction\": \"DESC\"}] - Sort by ownership..."
+        }
+      },
+      "notes": [
+        "Credits per call: free plan 5, pro plan 5.",
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/token-god-mode/holders",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/token-god-mode/holders"
+      }
+    },
+    {
+      "id": "nansen.tgm.pnl_leaderboard",
+      "name": "Get Token God Mode PnL leaderboard data",
+      "summary": "Rank traders by their profit/loss performance for a specific token.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/tgm/pnl-leaderboard",
+      "params": {
+        "chain": {
+          "in": "body",
+          "required": true,
+          "description": "Blockchain chain",
+          "example": "ethereum",
+          "enum": [
+            "arbitrum",
+            "arc",
+            "avalanche",
+            "base",
+            "bnb",
+            "ethereum",
+            "hyperliquid",
+            "monad",
+            "optimism",
+            "polygon",
+            "robinhood",
+            "sei",
+            "solana",
+            "sui"
+          ]
+        },
+        "token_address": {
+          "in": "body",
+          "required": true,
+          "description": "Token address",
+          "example": "0x6982508145454ce325ddbe47a25d4ec3d2311933"
+        },
+        "date": {
+          "in": "body",
+          "type": "object",
+          "description": "ISO 8601 date-time range object with optional from and to fields. Defaults to the last 30 days when omitted."
+        },
+        "pagination": {
+          "in": "body",
+          "type": "object",
+          "description": "Pagination parameters"
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Additional filters to apply to the query."
+        },
+        "premium_labels": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Controls label tier in the response. When null/omitted or false (the default), returns free-tier labels at the standard credit cost for this endpoint. When true, returns premium labels (Smart Money, Fund, and other advanced labels), is billed at 20 credits per call, and requires a paid plan."
+        },
+        "order_by": {
+          "in": "body",
+          "type": "array",
+          "description": "Custom sort order to override the endpoint's default ordering"
+        }
+      },
+      "notes": [
+        "Credits per call: free plan 5, pro plan 5.",
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/token-god-mode/pnl-leaderboard",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/token-god-mode/pnl-leaderboard"
+      }
+    },
+    {
+      "id": "nansen.tgm.perp_pnl_leaderboard",
+      "name": "Get Token God Mode perp PnL leaderboard data",
+      "summary": "Rank traders by their profit/loss performance for a specific perpetual contract on Hyperliquid.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/tgm/perp-pnl-leaderboard",
+      "params": {
+        "token_symbol": {
+          "in": "body",
+          "required": true,
+          "description": "Hyperliquid perp symbol: a native market (BTC) or a HIP-3 builder-deployed market as dex:SYMBOL (xyz:NVDA).",
+          "example": "BTC"
+        },
+        "date": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "ISO 8601 date-time range object with optional from and to fields",
+          "example": {
+            "from": "2025-10-14T00:00:00Z",
+            "to": "2025-10-15T23:59:59Z"
+          }
+        },
+        "pagination": {
+          "in": "body",
+          "type": "object",
+          "description": "Pagination parameters"
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Additional filters to apply to the query."
+        },
+        "premium_labels": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Controls label tier in the response. When null/omitted or false (the default), returns free-tier labels at the standard credit cost for this endpoint. When true, returns premium labels (Smart Money, Fund, and other advanced labels), is billed at 20 credits per call, and requires a paid plan."
+        },
+        "order_by": {
+          "in": "body",
+          "type": "array",
+          "description": "Custom sort order to override the endpoint's default ordering"
+        }
+      },
+      "notes": [
+        "Credits per call: free plan 5, pro plan 5.",
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/hyperliquid/perp-pnl-leaderboard",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/hyperliquid/perp-pnl-leaderboard"
+      }
+    },
+    {
+      "id": "nansen.tgm.perp_positions",
+      "name": "Get Token God Mode perp positions data",
+      "summary": "Retrieve current perpetual positions for a specific token on Hyperliquid.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/tgm/perp-positions",
+      "params": {
+        "token_symbol": {
+          "in": "body",
+          "required": true,
+          "description": "Hyperliquid perp symbol: a native market (BTC) or a HIP-3 builder-deployed market as dex:SYMBOL (xyz:NVDA).",
+          "example": "BTC"
+        },
+        "label_type": {
+          "in": "body",
+          "description": "Label type filter. Default all_traders.",
+          "enum": [
+            "smart_money",
+            "all_traders",
+            "whale",
+            "public_figure"
+          ]
+        },
+        "pagination": {
+          "in": "body",
+          "type": "object",
+          "description": "Pagination parameters"
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Additional filters to apply to the query."
+        },
+        "order_by": {
+          "in": "body",
+          "type": "array",
+          "description": "Custom sort order to override the endpoint's default ordering. Examples: - [{\"field\": \"position_value_usd\", \"direction\": \"DESC\"}] - Sort by position value USD descending - [{\"field\": \"upnl_usd\", \"direction\": \"ASC\"}] - Sort by unrealized PnL ascending - [{\"field\": \"leverage\", \"direction\": \"DESC\"}] - Sort by leverage..."
+        }
+      },
+      "notes": [
+        "Credits per call: free plan 5, pro plan 5.",
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/token-god-mode/perp-positions",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/token-god-mode/perp-positions"
+      }
+    },
+    {
+      "id": "nansen.tgm.perp_trades",
+      "name": "Get Token God Mode perp trades data",
+      "summary": "Retrieve perpetual trade data for a specific token on Hyperliquid.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/tgm/perp-trades",
+      "params": {
+        "token_symbol": {
+          "in": "body",
+          "required": true,
+          "description": "Hyperliquid perp symbol: a native market (BTC) or a HIP-3 builder-deployed market as dex:SYMBOL (xyz:NVDA).",
+          "example": "BTC"
+        },
+        "date": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "ISO 8601 date-time range object with optional from and to fields",
+          "example": {
+            "from": "2025-07-07T00:00:00Z",
+            "to": "2025-07-14T23:59:59Z"
+          }
+        },
+        "pagination": {
+          "in": "body",
+          "type": "object",
+          "description": "Pagination parameters"
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Additional filters to apply to the query."
+        },
+        "order_by": {
+          "in": "body",
+          "type": "array",
+          "description": "Custom sort order to override the endpoint's default ordering. Examples: - [{\"field\": \"block_timestamp\", \"direction\": \"DESC\"}] - Sort by timestamp descending - [{\"field\": \"value_usd\", \"direction\": \"DESC\"}] - Sort by trade value descending Default: block_timestamp DESC, transaction_hash ASC, trader_address ASC (ensures..."
+        }
+      },
+      "notes": [
+        "Credits per call: free plan 1, pro plan 1.",
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/token-god-mode/perp-trades",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/token-god-mode/perp-trades"
+      }
+    },
+    {
+      "id": "nansen.tgm.flow_intelligence",
+      "name": "Get Token God Mode flow intelligence data",
+      "summary": "This endpoint provides comprehensive flow intelligence analytics, including inflows, outflows, and net flows for a specific token, broken down by various holder segments (Exchanges, Smart Money, Public Figures, Whales) with time-based...",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/tgm/flow-intelligence",
+      "params": {
+        "chain": {
+          "in": "body",
+          "required": true,
+          "description": "Blockchain chain",
+          "example": "ethereum",
+          "enum": [
+            "arbitrum",
+            "arc",
+            "avalanche",
+            "base",
+            "bnb",
+            "ethereum",
+            "hyperevm",
+            "injective",
+            "linea",
+            "mantle",
+            "mantra",
+            "monad",
+            "near",
+            "optimism",
+            "polygon",
+            "robinhood",
+            "sei",
+            "solana",
+            "starknet",
+            "sui",
+            "tron"
+          ]
+        },
+        "token_address": {
+          "in": "body",
+          "required": true,
+          "description": "Token address",
+          "example": "0x6982508145454ce325ddbe47a25d4ec3d2311933"
+        },
+        "timeframe": {
+          "in": "body",
+          "description": "Time window for the flow intelligence data. Default 1d.",
+          "enum": [
+            "5m",
+            "1h",
+            "6h",
+            "12h",
+            "1d",
+            "7d"
+          ]
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Additional filters to apply to the query."
+        }
+      },
+      "notes": [
+        "Credits per call: free plan 1, pro plan 1.",
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/token-god-mode/flow-intelligence",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/token-god-mode/flow-intelligence"
+      }
+    },
+    {
+      "id": "nansen.tgm.position_intelligence",
+      "name": "Get Token God Mode position intelligence data",
+      "summary": "This endpoint provides position intelligence analytics for perpetual contracts on Hyperliquid, showing aggregated position sizes (longs, shorts, and totals) broken down by various trader cohorts (Smart Money, Whales, Top PnL, Public...",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/tgm/position-intelligence",
+      "params": {
+        "token_address": {
+          "in": "body",
+          "required": true,
+          "description": "Token address (for perps and hyperliquid, validation is skipped)",
+          "example": "BTC"
+        }
+      },
+      "notes": [
+        "Credits per call: free plan 1, pro plan 1.",
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/token-god-mode/position-intelligence",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/token-god-mode/position-intelligence"
+      }
+    },
+    {
+      "id": "nansen.tgm.token_information",
+      "name": "Get Token God Mode token information data",
+      "summary": "Get comprehensive token information including basic details (name, symbol, contract address, logo), token details (deployment date, social links, market metrics like market cap and FDV), and spot trading metrics (volume, buys/sells, unique...",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/tgm/token-information",
+      "params": {
+        "chain": {
+          "in": "body",
+          "required": true,
+          "description": "Blockchain chain",
+          "example": "ethereum",
+          "enum": [
+            "arbitrum",
+            "arc",
+            "avalanche",
+            "base",
+            "bnb",
+            "ethereum",
+            "hyperevm",
+            "hyperliquid",
+            "injective",
+            "iotaevm",
+            "linea",
+            "mantle",
+            "mantra",
+            "monad",
+            "near",
+            "optimism",
+            "polygon",
+            "robinhood",
+            "sei",
+            "solana",
+            "starknet",
+            "sui",
+            "tron"
+          ]
+        },
+        "token_address": {
+          "in": "body",
+          "required": true,
+          "description": "Token address",
+          "example": "0x7fc66500c84a76ad7e9c93437bfc5ac33e2ddae9"
+        },
+        "timeframe": {
+          "in": "body",
+          "required": true,
+          "description": "Timeframe for the token information query",
+          "example": "1d",
+          "enum": [
+            "5m",
+            "1h",
+            "6h",
+            "12h",
+            "1d",
+            "7d"
+          ]
+        }
+      },
+      "notes": [
+        "Credits per call: free plan 1, pro plan 1.",
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/token-god-mode/token-information",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/token-god-mode/token-information"
+      }
+    },
+    {
+      "id": "nansen.tgm.indicators",
+      "name": "Get Nansen Score Indicators",
+      "summary": "Get risk and reward indicators for a specific token.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/tgm/indicators",
+      "params": {
+        "chain": {
+          "in": "body",
+          "required": true,
+          "description": "Blockchain chain",
+          "example": "ethereum",
+          "enum": [
+            "base",
+            "bnb",
+            "ethereum",
+            "robinhood",
+            "solana"
+          ]
+        },
+        "token_address": {
+          "in": "body",
+          "required": true,
+          "description": "Token contract address",
+          "example": "0x7fc66500c84a76ad7e9c93437bfc5ac33e2ddae9"
+        }
+      },
+      "notes": [
+        "Credits per call: free plan 5, pro plan 5.",
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/token-god-mode/nansen-indicators",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/token-god-mode/nansen-indicators"
+      }
+    },
+    {
+      "id": "nansen.tgm.token_ohlcv",
+      "name": "Retrieve token OHLCV candle data",
+      "summary": "Get unified OHLCV (Open, High, Low, Close, Volume) data for tokens across supported chains.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/tgm/token-ohlcv",
+      "params": {
+        "chain": {
+          "in": "body",
+          "required": true,
+          "description": "Blockchain chain",
+          "example": "ethereum",
+          "enum": [
+            "arbitrum",
+            "arc",
+            "avalanche",
+            "base",
+            "bitcoin",
+            "bnb",
+            "ethereum",
+            "hyperevm",
+            "hyperliquid",
+            "injective",
+            "iotaevm",
+            "linea",
+            "mantle",
+            "mantra",
+            "monad",
+            "near",
+            "optimism",
+            "polygon",
+            "robinhood",
+            "sei",
+            "solana",
+            "starknet",
+            "sui",
+            "tron"
+          ]
+        },
+        "token_address": {
+          "in": "body",
+          "description": "Token contract address"
+        },
+        "token_addresses": {
+          "in": "body",
+          "type": "array",
+          "description": "Array of token contract addresses for batch queries (max 10, or max 5 for Hyperliquid, mutually exclusive with token_address)"
+        },
+        "date_range": {
+          "in": "body",
+          "type": "object",
+          "description": "DEPRECATED: Use 'date' instead. Date range with start/end fields."
+        },
+        "date": {
+          "in": "body",
+          "type": "object",
+          "description": "Date range for the data (defaults to last 30 days if not specified)"
+        },
+        "timeframe": {
+          "in": "body",
+          "required": true,
+          "description": "Time resolution for OHLCV data",
+          "example": "1h",
+          "enum": [
+            "1m",
+            "5m",
+            "15m",
+            "30m",
+            "1h",
+            "4h",
+            "1d",
+            "1w",
+            "1M"
+          ]
+        }
+      },
+      "notes": [
+        "Credits per call: free plan 1, pro plan 1.",
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/token-god-mode/price-ohlcv",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/token-god-mode/price-ohlcv"
+      }
+    },
+    {
+      "id": "nansen.tgm.jup_dca",
+      "name": "Get Token God Mode Jupiter DCA data",
+      "summary": "This endpoint provides Jupiter DCA orders with stats per vault for a specific token.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/tgm/jup-dca",
+      "params": {
+        "token_address": {
+          "in": "body",
+          "required": true,
+          "description": "Token address on Solana",
+          "example": "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv"
+        },
+        "pagination": {
+          "in": "body",
+          "type": "object",
+          "description": "Pagination parameters"
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Additional filters to apply to the query."
+        }
+      },
+      "notes": [
+        "Credits per call: free plan 1, pro plan 1.",
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/token-god-mode/jupiter-dcas",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/token-god-mode/jupiter-dcas"
+      }
+    },
+    {
+      "id": "nansen.tgm.historical_dex_trades",
+      "name": "Get historical Token God Mode DEX trades",
+      "summary": "Access historical DEX trading transactions for a specific token with temporally-correct trader labels.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/tgm/historical-dex-trades",
+      "params": {
+        "chain": {
+          "in": "body",
+          "required": true,
+          "description": "Blockchain chain",
+          "example": "ethereum",
+          "enum": [
+            "base",
+            "bnb",
+            "ethereum",
+            "solana"
+          ]
+        },
+        "token_address": {
+          "in": "body",
+          "required": true,
+          "description": "Token contract address",
+          "example": "0x6982508145454ce325ddbe47a25d4ec3d2311933"
+        },
+        "date_range": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "Historical date range with explicit from and to dates",
+          "example": {
+            "from": "2025-06-01T00:00:00Z",
+            "to": "2025-06-07T23:59:59Z"
+          }
+        },
+        "pagination": {
+          "in": "body",
+          "type": "object",
+          "description": "Pagination parameters"
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Optional filters applied server-side"
+        },
+        "order_by": {
+          "in": "body",
+          "type": "array",
+          "description": "Sort order. Defaults to block_timestamp DESC. Only the first element is used."
+        },
+        "apply_blacklist_filter": {
+          "in": "body",
+          "type": "boolean",
+          "description": "When True, exclude blacklisted addresses from the results. Defaults to True."
+        }
+      },
+      "notes": [
+        "Credits per call: free plan 5, pro plan 5.",
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/backtesting-data/historical-token-dex-trades",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/backtesting-data/historical-token-dex-trades"
+      }
+    },
+    {
+      "id": "nansen.tgm.historical_who_bought_sold",
+      "name": "Get historical Token God Mode who bought/sold",
+      "summary": "Aggregated buy/sell volumes per trader for a specific token over a historical date range.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/tgm/historical-who-bought-sold",
+      "params": {
+        "chain": {
+          "in": "body",
+          "required": true,
+          "description": "Blockchain chain. Currently base, bnb, ethereum, solana.",
+          "example": "ethereum",
+          "enum": [
+            "base",
+            "bnb",
+            "ethereum",
+            "solana"
+          ]
+        },
+        "token_address": {
+          "in": "body",
+          "required": true,
+          "description": "Token contract address",
+          "example": "0x6982508145454ce325ddbe47a25d4ec3d2311933"
+        },
+        "date_range": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "Historical date range with explicit from and to dates",
+          "example": {
+            "from": "2025-06-01T00:00:00Z",
+            "to": "2025-06-07T23:59:59Z"
+          }
+        },
+        "buy_or_sell": {
+          "in": "body",
+          "description": "Whether to return net buyers or net sellers. Default BUY.",
+          "enum": [
+            "BUY",
+            "SELL"
+          ]
+        },
+        "pagination": {
+          "in": "body",
+          "type": "object",
+          "description": "Pagination parameters"
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Optional filters applied server-side"
+        },
+        "order_by": {
+          "in": "body",
+          "type": "array",
+          "description": "Sort order. Defaults to bought_volume_usd DESC. Only the first element is used."
+        }
+      },
+      "notes": [
+        "Credits per call: free plan 5, pro plan 5.",
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/backtesting-data/historical-token-who-bought-sold",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/backtesting-data/historical-token-who-bought-sold"
+      }
+    },
+    {
+      "id": "nansen.tgm.historical_pnl_leaderboard",
+      "name": "Get historical Token God Mode PnL leaderboard",
+      "summary": "Per-trader PnL statistics for a specific token over a historical date range with temporally-correct labels resolved at `date_to`.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/tgm/historical-pnl-leaderboard",
+      "params": {
+        "chain": {
+          "in": "body",
+          "required": true,
+          "description": "Blockchain chain. Currently base, bnb, ethereum, solana.",
+          "example": "ethereum",
+          "enum": [
+            "base",
+            "bnb",
+            "ethereum",
+            "solana"
+          ]
+        },
+        "token_address": {
+          "in": "body",
+          "required": true,
+          "description": "Token contract address",
+          "example": "0x6982508145454ce325ddbe47a25d4ec3d2311933"
+        },
+        "date_range": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "Historical date range. Dates are truncated to YYYY-MM-DD server-side.",
+          "example": {
+            "from": "2025-06-01",
+            "to": "2025-06-15"
+          }
+        },
+        "pagination": {
+          "in": "body",
+          "type": "object",
+          "description": "Pagination parameters."
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Optional filters applied server-side"
+        },
+        "order_by": {
+          "in": "body",
+          "type": "array",
+          "description": "Sort order. Defaults to pnl_usd_total DESC. Only the first element is used."
+        },
+        "apply_blacklist_filter": {
+          "in": "body",
+          "type": "boolean",
+          "description": "When True, exclude blacklisted addresses from the results. Defaults to True."
+        }
+      },
+      "notes": [
+        "Credits per call: free plan 25, pro plan 25.",
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/backtesting-data/historical-token-pnl-leaderboard",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/backtesting-data/historical-token-pnl-leaderboard"
+      }
+    },
+    {
+      "id": "nansen.tgm.historical_token_flow_summary",
+      "name": "Get historical Token God Mode token flow summary",
+      "summary": "Aggregated token flow intelligence with temporally-correct segment labels.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/tgm/historical-token-flow-summary",
+      "params": {
+        "chain": {
+          "in": "body",
+          "required": true,
+          "description": "Blockchain chain. Currently base, bnb, ethereum, solana.",
+          "example": "ethereum",
+          "enum": [
+            "base",
+            "bnb",
+            "ethereum",
+            "solana"
+          ]
+        },
+        "token_address": {
+          "in": "body",
+          "required": true,
+          "description": "Token contract address",
+          "example": "0x6982508145454ce325ddbe47a25d4ec3d2311933"
+        },
+        "date_range": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "Historical date range with explicit from and to dates. date_to is the as-of date for label resolution; the (date_from, date_to) span determines bucket resolution and the lookback window for avg_flow_usd.",
+          "example": {
+            "from": "2025-06-01T00:00:00Z",
+            "to": "2025-06-07T23:59:59Z"
+          }
+        },
+        "apply_blacklist_filter": {
+          "in": "body",
+          "type": "boolean",
+          "description": "When True, exclude blacklisted addresses from the results. Defaults to True."
+        }
+      },
+      "notes": [
+        "Credits per call: free plan 5, pro plan 5.",
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/backtesting-data/historical-token-flow-summary",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/backtesting-data/historical-token-flow-summary"
+      }
+    },
+    {
+      "id": "nansen.tgm.historical_token_ohlcv",
+      "name": "Get historical Token God Mode token OHLCV (Beta)",
+      "summary": "**Beta — subject to breaking changes.** Historical counterpart of `/tgm/token-ohlcv`.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1beta1/tgm/historical-token-ohlcv",
+      "params": {
+        "chain": {
+          "in": "body",
+          "required": true,
+          "description": "Blockchain chain (ethereum, solana, base, bnb, hyperliquid).",
+          "example": "ethereum",
+          "enum": [
+            "base",
+            "bnb",
+            "ethereum",
+            "hyperliquid",
+            "solana"
+          ]
+        },
+        "token_address": {
+          "in": "body",
+          "required": true,
+          "description": "Token contract address. For chain='hyperliquid', pass the coin symbol instead (e.g. \"BTC\", \"HYPE\", \"@1\", \"XYZ/USDC\").",
+          "example": "0x7fc66500c84a76ad7e9c93437bfc5ac33e2ddae9"
+        },
+        "date_from": {
+          "in": "body",
+          "required": true,
+          "description": "Start of the data window, ISO 8601 (date or datetime).",
+          "example": "2025-06-01T00:00:00Z"
+        },
+        "date_to": {
+          "in": "body",
+          "description": "Optional end of a Hyperliquid candle range. The range includes the candles that contain its bounds. The snapshot cutoff still limits the data available for each candle."
+        },
+        "as_of_date": {
+          "in": "body",
+          "description": "Snapshot anchor. A date without a time covers the full UTC day. With date_to, a timestamp returns only candles complete at that instant. Without date_to, some timeframes can include the full source bar that starts at or before the timestamp. The blacklist uses the date part only."
+        },
+        "as_of_ts": {
+          "in": "body",
+          "description": "Exact UTC-normalized cutoff for Hyperliquid requests. Only candles that are complete at this timestamp are returned. Provide exactly one of as_of_date or as_of_ts."
+        },
+        "timeframe": {
+          "in": "body",
+          "required": true,
+          "description": "OHLCV interval. Accepted: 5m, 15m, 30m, 1h, 4h, 1d, 1w. 1m and 1M are not supported.",
+          "example": "1d",
+          "enum": [
+            "1m",
+            "5m",
+            "15m",
+            "30m",
+            "1h",
+            "4h",
+            "1d",
+            "1w",
+            "1M"
+          ]
+        },
+        "apply_blacklist_filter": {
+          "in": "body",
+          "type": "boolean",
+          "description": "High-tf-only (1d/1w). When True, prices for currently-flagged blacklisted tokens resolve to NULL in volume_usd (prod-equivalent). When False, historical prices are returned regardless of current blacklist status. Passing this with a low-tf timeframe returns 400 — low-tf has no blacklist plumbing (sources the..."
+        }
+      },
+      "notes": [
+        "Credits per call: free plan 5, pro plan 5.",
+        "Beta endpoint (v1beta1).",
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/backtesting-data/historical-token-ohlcv",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/backtesting-data/historical-token-ohlcv"
+      }
+    },
+    {
+      "id": "nansen.tgm.historical_token_recent_flows_summary_perps",
+      "name": "Get Historical Smart Money Perps Positions (Beta)",
+      "summary": "**Beta.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1beta1/tgm/historical-token-recent-flows-summary-perps",
+      "params": {
+        "as_of_ts": {
+          "in": "body",
+          "description": "As Of Ts"
+        },
+        "as_of_date": {
+          "in": "body",
+          "description": "UTC date cutoff. The full date is included."
+        },
+        "coin": {
+          "in": "body",
+          "required": true,
+          "description": "Hyperliquid perp coin symbol: a native market (BTC, HYPE), a HIP-3 builder-deployed market as dex:SYMBOL (xyz:NVDA), or an index (@1).",
+          "example": "BTC"
+        },
+        "sm_label_filter": {
+          "in": "body",
+          "type": "array",
+          "description": "Smart-money sub-label filter applied to the Smart Trader cohort. Empty list resolves server-side to 'Smart HL Perps Trader' only. Has no effect on the Whale and Public Figure cohorts, which are resolved from a fixed label segment."
+        }
+      },
+      "notes": [
+        "Credits per call: free plan 5, pro plan 5.",
+        "Beta endpoint (v1beta1).",
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/backtesting-data/historical-smart-money-perps-positions",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/backtesting-data/historical-smart-money-perps-positions"
+      }
+    },
+    {
+      "id": "nansen.tgm.historical_top_holders",
+      "name": "Get historical Token God Mode top holders",
+      "summary": "Top token holders at a historical `as_of_date` with temporally-correct labels.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/tgm/historical-top-holders",
+      "params": {
+        "chain": {
+          "in": "body",
+          "required": true,
+          "description": "Blockchain chain. Currently base, bnb, ethereum, solana.",
+          "example": "ethereum",
+          "enum": [
+            "base",
+            "bnb",
+            "ethereum",
+            "solana"
+          ]
+        },
+        "token_address": {
+          "in": "body",
+          "required": true,
+          "description": "Token contract address",
+          "example": "0x6982508145454ce325ddbe47a25d4ec3d2311933"
+        },
+        "as_of_date": {
+          "in": "body",
+          "required": true,
+          "description": "Historical date (YYYY-MM-DD) to compute holder balances at.",
+          "example": "2025-06-15"
+        },
+        "label_type": {
+          "in": "body",
+          "description": "Holder filter bucket. 'all_holders' returns everyone; the others restrict to a specific label class. Default all_holders.",
+          "enum": [
+            "all_holders",
+            "whale",
+            "public_figure",
+            "exchange",
+            "smart_money"
+          ]
+        },
+        "pagination": {
+          "in": "body",
+          "type": "object",
+          "description": "Pagination parameters"
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Optional filters applied server-side"
+        },
+        "order_by": {
+          "in": "body",
+          "type": "array",
+          "description": "Sort order. Defaults to token_amount DESC. Only the first element is used."
+        },
+        "apply_blacklist_filter": {
+          "in": "body",
+          "type": "boolean",
+          "description": "When True, exclude blacklisted addresses from the results. Defaults to True."
+        }
+      },
+      "notes": [
+        "Credits per call: free plan 25, pro plan 25.",
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/backtesting-data/historical-top-holders",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/backtesting-data/historical-top-holders"
+      }
+    },
+    {
+      "id": "nansen.screener.token",
+      "name": "Retrieve token screener data",
+      "summary": "Discover and screen tokens across multiple blockchains with advanced filtering capabilities.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/token-screener",
+      "params": {
+        "chains": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "List of blockchain chains to filter by",
+          "example": [
+            "ethereum",
+            "solana",
+            "base"
+          ]
+        },
+        "timeframe": {
+          "in": "body",
+          "description": "Required (unless using deprecated 'date' parameter). Time window for token screening data. Available timeframes and their data characteristics: - 5m: Last 5 minutes (minute-level granularity, 2-hour retention) - 10m: Last 10 minutes (minute-level granularity, 2-hour retention) - 1h: Last 1 hour (minute-level...",
+          "enum": [
+            "5m",
+            "10m",
+            "1h",
+            "6h",
+            "24h",
+            "7d",
+            "30d"
+          ]
+        },
+        "date": {
+          "in": "body",
+          "type": "object",
+          "description": "DEPRECATED: Use 'timeframe' instead. It offers better reliability and performance. Required only if 'timeframe' is not provided. Custom date range for the token screener. The granularity is automatically determined from the date range: - ≤ 1 hour: minute-level data (limited to last 2 hours) - > 1 hour to 1 day: hourly..."
+        },
+        "pagination": {
+          "in": "body",
+          "type": "object",
+          "description": "Pagination parameters"
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Additional filters to apply"
+        },
+        "order_by": {
+          "in": "body",
+          "type": "array",
+          "description": "Custom sort order to override the endpoint's default ordering. Examples: - [{\"field\": \"buy_volume\", \"direction\": \"DESC\"}] - Sort by buy volume descending - [{\"field\": \"price_change\", \"direction\": \"DESC\"}] - Sort by price change descending"
+        }
+      },
+      "notes": [
+        "Credits per call: free plan 1, pro plan 1.",
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/token-god-mode/token-screener",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/token-god-mode/token-screener"
+      }
+    },
+    {
+      "id": "nansen.screener.perp_screener",
+      "name": "Get Perpetual Contract Screening Data",
+      "summary": "Discover and screen perpetual contracts on Hyperliquid with advanced filtering capabilities.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/perp-screener",
+      "params": {
+        "date": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "Date range for the perp screener",
+          "example": {
+            "from": "2026-10-01T00:00:00Z",
+            "to": "2026-10-05T23:59:59Z"
+          }
+        },
+        "pagination": {
+          "in": "body",
+          "type": "object",
+          "description": "Pagination parameters"
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Additional filters to apply"
+        },
+        "include_price_change": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Return previous_price_usd, window_end_price_usd and price_change for notable-label trader cohorts even when not sorting or filtering by price. These fields are otherwise null unless price_change or previous_price_usd is used for sorting, or previous_price_usd is used for filtering. All and Smart Money results always. Default False."
+        },
+        "order_by": {
+          "in": "body",
+          "type": "array",
+          "description": "Custom sort order to override the endpoint's default ordering. Examples: - [{\"field\": \"volume\", \"direction\": \"DESC\"}] - Sort by volume descending - [{\"field\": \"net_position_change\", \"direction\": \"DESC\"}] - Sort by net_position_change descending - [{\"field\": \"buy_sell_pressure\", \"direction\": \"DESC\"}] - Sort by buy/sell..."
+        }
+      },
+      "notes": [
+        "Credits per call: free plan 1, pro plan 1.",
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/hyperliquid/perp-screener",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/hyperliquid/perp-screener"
+      }
+    },
+    {
+      "id": "nansen.portfolio.defi_holdings",
+      "name": "Get Portfolio DeFi Holdings Data",
+      "summary": "Get simplified DeFi holdings for a wallet address with aggregated tokens and protocol summaries in a user-friendly format.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/portfolio/defi-holdings",
+      "params": {
+        "wallet_address": {
+          "in": "body",
+          "required": true,
+          "description": "Wallet address to get DeFi holdings for",
+          "example": "0x28c6c06298d514db089934071355e5743bf21d60"
+        },
+        "address": {
+          "in": "body",
+          "description": "Deprecated: Use 'wallet_address' instead. Alias of wallet_address. If you send both fields, they must contain the same address."
+        }
+      },
+      "notes": [
+        "Credits per call: free plan 1, pro plan 1.",
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/portfolio",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/portfolio"
+      }
+    },
+    {
+      "id": "nansen.alerts.list",
+      "name": "List smart alerts",
+      "summary": "Return every smart alert belonging to the authenticated user.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/smart-alert/list",
+      "notes": [
+        "Credits per call: free plan 0, pro plan 0."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/smart-alerts",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/smart-alerts"
+      }
+    },
+    {
+      "id": "nansen.search.entity_name",
+      "name": "Search for entity names by query",
+      "summary": "Search for entity names to use in other v1 endpoints that support `entity_name` parameters.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/search/entity-name",
+      "params": {
+        "search_query": {
+          "in": "body",
+          "required": true,
+          "description": "Search query for entity names (minimum 2 characters). Search is case-insensitive and matches anywhere in the entity name.",
+          "example": "Binance"
+        }
+      },
+      "notes": [
+        "Credits per call: free plan 0, pro plan 0.",
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/search",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/search"
+      }
+    },
+    {
+      "id": "nansen.search.token_sectors",
+      "name": "Get Available Token Sectors",
+      "summary": "Get all available token sectors that can be used to filter tokens in the token-screener and other endpoints.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/search/token-sectors",
+      "notes": [
+        "Credits per call: free plan 1, pro plan 0."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/search",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/search"
+      }
+    },
+    {
+      "id": "nansen.search.general",
+      "name": "Search across all categories",
+      "summary": "Search for tokens, entities and projects by name, symbol, or contract address.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/search/general",
+      "params": {
+        "search_query": {
+          "in": "body",
+          "required": true,
+          "description": "Search query - token name, symbol, contract address, or entity name.",
+          "example": "AAVE"
+        },
+        "result_type": {
+          "in": "body",
+          "description": "Type filter - 'token' for tokens only, 'entity' for entities only, 'project' for projects only (beta), 'any' for all three. Default any.",
+          "enum": [
+            "token",
+            "entity",
+            "project",
+            "any"
+          ]
+        },
+        "chain": {
+          "in": "body",
+          "description": "Optional chain filter to narrow down token results (e.g., 'ethereum', 'solana', 'base')."
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Maximum number of token and entity results to return (default: 25, max: 50). Projects have their own limit of the same value, so a response that includes projects can hold up to twice this many items."
+        }
+      },
+      "notes": [
+        "Credits per call: free plan 0, pro plan 0.",
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/search",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/search"
+      }
+    },
+    {
+      "id": "nansen.financials.timeseries",
+      "name": "Get daily, weekly or monthly financial metrics for projects",
+      "summary": "Fees, revenue, expenses, TVL and related metrics per project and day, week or month, oldest first.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1beta1/project-financials/timeseries",
+      "params": {
+        "project_ids": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "Project IDs (e.g. 'aave', 'hyperliquid'), 1 to 10.",
+          "example": [
+            "aave",
+            "hyperliquid"
+          ]
+        },
+        "metrics": {
+          "in": "body",
+          "type": "array",
+          "description": "Metrics to return. Defaults to fees and revenue."
+        },
+        "date": {
+          "in": "body",
+          "type": "object",
+          "description": "UTC date range. Defaults to the last 30 days for day, the last 12 weeks (from a Monday) for week, and the last 12 months (from the 1st) for month, each including the current period."
+        },
+        "group_by": {
+          "in": "body",
+          "description": "project sums all chains per period; chain returns one row per chain. Default project.",
+          "enum": [
+            "project",
+            "chain"
+          ]
+        },
+        "interval": {
+          "in": "body",
+          "description": "Period per row: day, week (calendar weeks starting Monday, UTC) or month (calendar months). For weeks and months, flow metrics are summed over the period and tvl and treasury take the latest day's value. Default day.",
+          "enum": [
+            "day",
+            "week",
+            "month"
+          ]
+        }
+      },
+      "notes": [
+        "Credits per call: free plan 1, pro plan 1.",
+        "Beta endpoint (v1beta1).",
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/project-financials/timeseries",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/project-financials/timeseries"
+      }
+    },
+    {
+      "id": "nansen.financials.projects",
+      "name": "List projects with financial data",
+      "summary": "Projects with their sectors, chains, available financial metrics and date range, sorted by project ID.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1beta1/project-financials/projects",
+      "params": {
+        "project_ids": {
+          "in": "body",
+          "type": "array",
+          "description": "Only these project IDs (e.g. 'aave', 'hyperliquid'), up to 100."
+        },
+        "sectors": {
+          "in": "body",
+          "type": "array",
+          "description": "Only projects in any of these sectors (e.g. 'Lending'). Case-insensitive exact match."
+        },
+        "search": {
+          "in": "body",
+          "description": "Only projects whose name or ID contains this text, at least 2 characters. Case-insensitive. Results are sorted by best match: exact name or ID, then name or ID prefix, then any other match, each by highest revenue over the last 30 days."
+        },
+        "has_metrics": {
+          "in": "body",
+          "type": "array",
+          "description": "Only projects that have data for all of these metrics."
+        },
+        "include_projects_without_data": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Also list projects with no financial data yet: their available_metrics and chains are empty and their dates are null. By default only projects with data are listed."
+        },
+        "pagination": {
+          "in": "body",
+          "type": "object",
+          "description": "Pagination. Projects are sorted by project ID, or by best match when search is set."
+        }
+      },
+      "notes": [
+        "Credits per call: free plan 1, pro plan 1.",
+        "Beta endpoint (v1beta1).",
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/project-financials/projects",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/project-financials/projects"
+      }
+    },
+    {
+      "id": "nansen.financials.ranking",
+      "name": "Rank projects by a financial metric",
+      "summary": "Projects ranked by fees, revenue, expenses, token incentives or earnings over a trailing window, with the previous window's value and the change.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1beta1/project-financials/ranking",
+      "params": {
+        "metric": {
+          "in": "body",
+          "required": true,
+          "description": "Metric to rank by, summed over the window.",
+          "example": "fees",
+          "enum": [
+            "fees",
+            "revenue",
+            "expenses",
+            "token_incentives",
+            "earnings"
+          ]
+        },
+        "window": {
+          "in": "body",
+          "description": "Window length. 24h is the latest complete day. Windows end on the latest complete day, usually 1 to 2 days before today. Default 7d.",
+          "enum": [
+            "24h",
+            "7d",
+            "30d",
+            "90d",
+            "365d"
+          ]
+        },
+        "sectors": {
+          "in": "body",
+          "type": "array",
+          "description": "Only projects in any of these sectors (e.g. 'Lending'). Case-insensitive exact match."
+        },
+        "chain": {
+          "in": "body",
+          "description": "Rank by this chain's amounts only (e.g. 'ethereum', 'bnb'), using the chain names in the projects endpoint's chains. 'all' ranks only projects whose data is not split by chain. An unknown chain returns a 422 that lists the valid chains. Omit to rank by project totals."
+        },
+        "direction": {
+          "in": "body",
+          "description": "Sort direction (ASC or DESC). DESC ranks the largest value first, ASC the smallest. Default DESC.",
+          "enum": [
+            "ASC",
+            "DESC"
+          ]
+        },
+        "pagination": {
+          "in": "body",
+          "type": "object",
+          "description": "Pagination."
+        }
+      },
+      "notes": [
+        "Credits per call: free plan 1, pro plan 1.",
+        "Beta endpoint (v1beta1).",
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/project-financials/ranking",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/project-financials/ranking"
+      }
+    },
+    {
+      "id": "nansen.financials.summary",
+      "name": "Get a financial summary of projects",
+      "summary": "Per project: data coverage, the latest complete day, fees, revenue, expenses, earnings, token incentives and buybacks over the last 7, 30, 90 and 365 days with growth and ratios, the lowest and highest revenue days, and treasury runway.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1beta1/project-financials/summary",
+      "params": {
+        "project_ids": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "Project IDs (e.g. 'aave', 'hyperliquid'), 1 to 10.",
+          "example": [
+            "aave",
+            "hyperliquid"
+          ]
+        }
+      },
+      "notes": [
+        "Credits per call: free plan 1, pro plan 1.",
+        "Beta endpoint (v1beta1).",
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/project-financials/summary",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/project-financials/summary"
+      }
+    },
+    {
+      "id": "nansen.perp_leaderboard.perp_leaderboard",
+      "name": "Get Perpetual Trading Leaderboard Data",
+      "summary": "Get perpetual trading leaderboard data showing the most profitable traders within a given date range.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/perp-leaderboard",
+      "params": {
+        "date": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "Date range object with optional from and to fields in YYYY-MM-DD format",
+          "example": {
+            "from": "2025-10-14",
+            "to": "2025-10-15"
+          }
+        },
+        "pagination": {
+          "in": "body",
+          "type": "object",
+          "description": "Pagination parameters"
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Additional filters to apply to the query."
+        },
+        "premium_labels": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Controls label tier in the response. When null/omitted or false (the default), returns free-tier labels at the standard credit cost for this endpoint. When true, returns premium labels (Smart Money, Fund, and other advanced labels), is billed at 20 credits per call, and requires a paid plan."
+        },
+        "order_by": {
+          "in": "body",
+          "type": "array",
+          "description": "Custom sort order to override the endpoint's default ordering"
+        }
+      },
+      "notes": [
+        "Credits per call: free plan 5, pro plan 5.",
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/hyperliquid/hyperliquid-leaderboard",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/hyperliquid/hyperliquid-leaderboard"
+      }
+    },
+    {
+      "id": "nansen.smart_money.historical_token_balances",
+      "name": "Get Historical SM Token Balances",
+      "summary": "Point-in-time smart money token balance aggregates for a given date.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/smart-money/historical-token-balances",
+      "params": {
+        "as_of_date": {
+          "in": "body",
+          "required": true,
+          "description": "Date to query balances for",
+          "example": "2025-01-15"
+        },
+        "chains": {
+          "in": "body",
+          "type": "array",
+          "description": "Chains to include. Empty list returns all chains."
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Optional filters for SM labels and token types"
+        },
+        "apply_blacklist_filter": {
+          "in": "body",
+          "type": "boolean",
+          "description": "When True, exclude blacklisted addresses from the results. Defaults to True."
+        },
+        "pagination": {
+          "in": "body",
+          "type": "object",
+          "description": "Pagination parameters"
+        }
+      },
+      "notes": [
+        "Credits per call: free plan 25, pro plan 25.",
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/backtesting-data/historical-smart-money-positions",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/backtesting-data/historical-smart-money-positions"
+      }
+    },
+    {
+      "id": "nansen.tgm.historical_token_quant_scores",
+      "name": "Get Historical Token Quant Scores",
+      "summary": "Point-in-time Nansen Score indicators for a token anchored to `as_of_date`.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/tgm/historical-token-quant-scores",
+      "params": {
+        "as_of_date": {
+          "in": "body",
+          "required": true,
+          "description": "Date to query indicators for",
+          "example": "2025-06-01"
+        },
+        "chain": {
+          "in": "body",
+          "required": true,
+          "description": "Blockchain chain",
+          "example": "ethereum",
+          "enum": [
+            "arbitrum",
+            "arc",
+            "avalanche",
+            "base",
+            "bnb",
+            "ethereum",
+            "hyperevm",
+            "hyperliquid",
+            "injective",
+            "iotaevm",
+            "linea",
+            "mantle",
+            "mantra",
+            "monad",
+            "near",
+            "optimism",
+            "polygon",
+            "robinhood",
+            "sei",
+            "solana",
+            "starknet",
+            "sui",
+            "tron"
+          ]
+        },
+        "token_address": {
+          "in": "body",
+          "required": true,
+          "description": "Token contract address",
+          "example": "0x7fc66500c84a76ad7e9c93437bfc5ac33e2ddae9"
+        }
+      },
+      "notes": [
+        "Credits per call: free plan 25, pro plan 25.",
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/backtesting-data/historical-token-quant-scores",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/backtesting-data/historical-token-quant-scores"
+      }
+    },
+    {
+      "id": "nansen.screener.token_historical_beta",
+      "name": "Get Historical Token Screener (Beta)",
+      "summary": "**Beta — subject to breaking changes.** Historical token screener data anchored to `to_date` over a `timeframe_days` window.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1beta1/token-screener/historical",
+      "params": {
+        "to_date": {
+          "in": "body",
+          "required": true,
+          "description": "End date of the screener window",
+          "example": "2025-06-01"
+        },
+        "timeframe_days": {
+          "in": "body",
+          "type": "integer",
+          "required": true,
+          "description": "Number of days in the screener window",
+          "example": 7
+        },
+        "chains": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "Chains to include (required, must be non-empty)",
+          "example": [
+            "ethereum"
+          ]
+        },
+        "sectors_filter": {
+          "in": "body",
+          "type": "array",
+          "description": "Sector filter. Empty list includes all sectors."
+        },
+        "exclude_sectors": {
+          "in": "body",
+          "type": "array",
+          "description": "Sectors to exclude. Empty list excludes nothing."
+        },
+        "only_smart_money": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Deprecated: Use 'trader_type' instead. When True, aggregate smart money flows only. Volume/netflow/nof_traders fields reflect SM flows. Ignored when trader_type is provided. Default False."
+        },
+        "trader_type": {
+          "in": "body",
+          "description": "Filter by trader type. Overrides only_smart_money when provided. Supported values: all, sm, whale, public_figure.",
+          "enum": [
+            "all",
+            "sm",
+            "whale",
+            "public_figure",
+            "trending",
+            "consistent_perps_winner",
+            "high_winrate_hl_perps_trader",
+            "predicted_winner"
+          ]
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Optional filters applied server-side"
+        },
+        "pagination": {
+          "in": "body",
+          "type": "object",
+          "description": "Pagination parameters"
+        },
+        "order_by": {
+          "in": "body",
+          "type": "array",
+          "description": "Sort order. Defaults to netflow DESC. Only the first element is used."
+        },
+        "apply_blacklist_filter": {
+          "in": "body",
+          "type": "boolean",
+          "description": "When True, exclude blacklisted addresses from the results. Defaults to True."
+        }
+      },
+      "notes": [
+        "Credits per call: free plan 5, pro plan 5.",
+        "Beta endpoint (v1beta1).",
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/backtesting-data/historical-token-screener",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/backtesting-data/historical-token-screener"
+      }
+    },
+    {
+      "id": "nansen.profiler.address_historical_token_balances",
+      "name": "Get Historical Balances by Address",
+      "summary": "Token balances for a wallet address as of a historical snapshot date.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/profiler/address/historical-token-balances",
+      "params": {
+        "address": {
+          "in": "body",
+          "required": true,
+          "description": "Wallet address (EVM hex or Solana base58)",
+          "example": "0x28c6c06298d514db089934071355e5743bf21d60"
+        },
+        "as_of_date": {
+          "in": "body",
+          "required": true,
+          "description": "Historical snapshot date — balances are computed up to this date",
+          "example": "2025-06-15"
+        },
+        "chain": {
+          "in": "body",
+          "required": true,
+          "description": "Chain filter",
+          "example": "ethereum",
+          "enum": [
+            "all",
+            "base",
+            "bnb",
+            "ethereum",
+            "mantra",
+            "solana"
+          ]
+        },
+        "apply_blacklist_filter": {
+          "in": "body",
+          "type": "boolean",
+          "description": "When True, exclude blacklisted addresses from the results. Defaults to True."
+        },
+        "pagination": {
+          "in": "body",
+          "type": "object",
+          "description": "Pagination parameters"
+        }
+      },
+      "notes": [
+        "Credits per call: free plan 5, pro plan 5.",
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/backtesting-data/historical-address-balance",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/backtesting-data/historical-address-balance"
+      }
+    },
+    {
+      "id": "nansen.profiler.address_historical_transactions",
+      "name": "Get Historical Transactions for an Address",
+      "summary": "Returns the 20 most recent token transfer transactions for a wallet address as of a historical snapshot date, with temporally-correct counterparty labels.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/profiler/address/historical-transactions",
+      "params": {
+        "address": {
+          "in": "body",
+          "required": true,
+          "description": "Wallet address (EVM hex or Solana base58)",
+          "example": "0x28c6c06298d514db089934071355e5743bf21d60"
+        },
+        "chain": {
+          "in": "body",
+          "required": true,
+          "description": "Blockchain chain",
+          "example": "ethereum",
+          "enum": [
+            "all",
+            "base",
+            "bnb",
+            "ethereum",
+            "mantra",
+            "solana"
+          ]
+        },
+        "as_of_date": {
+          "in": "body",
+          "required": true,
+          "description": "Historical snapshot date — only transactions on or before this date are returned, with labels resolved as of this date.",
+          "example": "2025-06-15"
+        },
+        "hide_spam_token": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Filter out tokens flagged as spam by Nansen. Default True."
+        },
+        "pagination": {
+          "in": "body",
+          "type": "object",
+          "description": "Pagination parameters. The endpoint returns at most 20 rows, so pagination beyond that yields empty results."
+        },
+        "apply_blacklist_filter": {
+          "in": "body",
+          "type": "boolean",
+          "description": "When True, exclude blacklisted addresses from the results. Defaults to True."
+        }
+      },
+      "notes": [
+        "Credits per call: free plan 5, pro plan 5.",
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/backtesting-data/historical-address-transactions",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/backtesting-data/historical-address-transactions"
+      }
+    },
+    {
+      "id": "nansen.perp.meta",
+      "name": "Get perp asset metadata",
+      "summary": "Fetch the tradeable perpetual assets and their trading constraints.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/perp/meta",
+      "notes": [
+        "Credits per call: free plan 0, pro plan 0.",
+        "Hyperliquid perp asset metadata from Nansen's trading API; the order, transfer and execution calls next to it are not in this entry."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/trade/perp-trading/perpetual-trading-reference/perp-meta",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/trade/perp-trading/perpetual-trading-reference/perp-meta"
+      }
+    },
+    {
+      "id": "nansen.growth.chain_rank",
+      "name": "Get chain growth rankings",
+      "summary": "Get aggregated growth metrics for all supported chains, ranked by gas fees.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/chains/chain-rank",
+      "params": {
+        "time_frame": {
+          "in": "body",
+          "type": "integer",
+          "description": "Supported time frames for chain rank queries. Default 7."
+        },
+        "chain_type": {
+          "in": "body",
+          "description": "Chain type filter for chain rank queries. Default all.",
+          "enum": [
+            "all",
+            "evm"
+          ]
+        }
+      },
+      "notes": [
+        "Credits per call: free plan 1, pro plan 1.",
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.nansen.ai/api/chain-rank",
+      "verified": {
+        "docs": "https://docs.nansen.ai/api/chain-rank"
+      }
+    }
+  ]
+}

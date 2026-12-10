@@ -1,0 +1,284 @@
+{
+  "vendor": "sourcify",
+  "name": "Sourcify",
+  "category": "developer",
+  "summary": "Keyless source-verified smart contracts on EVM chains: ABI, sources, compiler settings and deployment, plus a function and event signature database.",
+  "docs_url": "https://docs.sourcify.dev/docs/api/",
+  "base_url": "https://sourcify.dev/server",
+  "hosts": {
+    "signatures": "https://api.4byte.sourcify.dev"
+  },
+  "notes": [
+    "Keyless. The API serves single contracts; Sourcify asks people and agents not to crawl it and points bulk use to its Parquet export and BigQuery dataset.",
+    "Verification submissions and signature imports are writes and are not in this entry."
+  ],
+  "sites": [
+    "sourcify.dev"
+  ],
+  "sources": [
+    "https://docs.sourcify.dev/docs/api/",
+    "https://sourcify.dev/server/api-docs/swagger.json",
+    "https://api.4byte.sourcify.dev/api-docs/swagger.json",
+    "https://docs.sourcify.dev/docs/repository/signature-database/"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "sourcify.contract.get",
+      "name": "Get a verified contract",
+      "summary": "Verification status of a contract on one chain and, on request, its ABI, sources, metadata, bytecode, deployment and compilation.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/contract/{chainId}/{address}",
+      "params": {
+        "chainId": {
+          "in": "path",
+          "required": true,
+          "description": "EVM chain id, as a number.",
+          "example": "1"
+        },
+        "address": {
+          "in": "path",
+          "required": true,
+          "description": "Contract address, 0x-prefixed, case-insensitive.",
+          "example": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2"
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return (abi, metadata, sources, userdoc, devdoc, storageLayout, stdJsonInput, deployment.blockNumber, compilation, signatures, proxyResolution...), or all. Default: match status only.",
+          "example": "abi,compilation"
+        },
+        "omit": {
+          "in": "query",
+          "description": "Comma-separated fields to leave out, returning all others. Not with fields."
+        }
+      },
+      "notes": [
+        "By default only the match status comes back: ask for what you need in fields. fields=all returns every source file and the full compiler input and output and is the most expensive call; Sourcify asks not to use it in loops.",
+        "404 when the contract is not verified on that chain."
+      ],
+      "docs_url": "https://docs.sourcify.dev/docs/api/",
+      "verified": {
+        "docs": "https://docs.sourcify.dev/docs/api/"
+      }
+    },
+    {
+      "id": "sourcify.contract.all_chains",
+      "name": "Find a contract on every chain",
+      "summary": "Verified deployments at one address across all Sourcify chains, deprecated ones included.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/contract/all-chains/{address}",
+      "params": {
+        "address": {
+          "in": "path",
+          "required": true,
+          "description": "Contract address, 0x-prefixed, case-insensitive.",
+          "example": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2"
+        }
+      },
+      "docs_url": "https://docs.sourcify.dev/docs/api/",
+      "verified": {
+        "docs": "https://docs.sourcify.dev/docs/api/"
+      }
+    },
+    {
+      "id": "sourcify.contracts.list",
+      "name": "List verified contracts on a chain",
+      "summary": "Verified contracts on a chain, newest first by default.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/contracts/{chainId}",
+      "params": {
+        "chainId": {
+          "in": "path",
+          "required": true,
+          "description": "EVM chain id, as a number.",
+          "example": "1"
+        },
+        "sort": {
+          "in": "query",
+          "description": "desc (newest first, default) or asc.",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Contracts per page; default and max 200."
+        },
+        "afterMatchId": {
+          "in": "query",
+          "description": "The last matchId of the previous page."
+        }
+      },
+      "notes": [
+        "Paged by afterMatchId. Sourcify asks not to crawl the API: for bulk data use its Parquet export or BigQuery dataset."
+      ],
+      "docs_url": "https://docs.sourcify.dev/docs/api/",
+      "verified": {
+        "docs": "https://docs.sourcify.dev/docs/api/"
+      }
+    },
+    {
+      "id": "sourcify.verification.status",
+      "name": "Get a verification job",
+      "summary": "Status and result of a verification job by its id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/verify/{verificationId}",
+      "params": {
+        "verificationId": {
+          "in": "path",
+          "required": true,
+          "description": "Verification job id returned when the job was submitted.",
+          "example": "550e8400-e29b-41d4-a716-446655440000"
+        }
+      },
+      "notes": [
+        "Jobs are kept 90 days, then 404."
+      ],
+      "docs_url": "https://docs.sourcify.dev/docs/api/",
+      "verified": {
+        "docs": "https://docs.sourcify.dev/docs/api/"
+      }
+    },
+    {
+      "id": "sourcify.service.chains",
+      "name": "List supported chains",
+      "summary": "Chains Sourcify supports, and deprecated ones.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/chains",
+      "docs_url": "https://docs.sourcify.dev/docs/api/",
+      "verified": {
+        "docs": "https://docs.sourcify.dev/docs/api/"
+      }
+    },
+    {
+      "id": "sourcify.service.version",
+      "name": "Get server version",
+      "summary": "Server and dependency versions and the git commit.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/version",
+      "docs_url": "https://docs.sourcify.dev/docs/api/",
+      "verified": {
+        "docs": "https://docs.sourcify.dev/docs/api/"
+      }
+    },
+    {
+      "id": "sourcify.service.health",
+      "name": "Check server health",
+      "summary": "Whether the verification server is up.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/health",
+      "docs_url": "https://docs.sourcify.dev/docs/api/",
+      "verified": {
+        "docs": "https://docs.sourcify.dev/docs/api/"
+      }
+    },
+    {
+      "id": "sourcify.signatures.lookup",
+      "name": "Look up signatures by hash",
+      "summary": "Text signatures of function, error or event selectors, from verified contracts and imports.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/signature-database/v1/lookup",
+      "params": {
+        "function": {
+          "in": "query",
+          "description": "Comma-separated function or error selectors, 0x plus 8 hex characters.",
+          "example": "0xa9059cbb"
+        },
+        "event": {
+          "in": "query",
+          "description": "Comma-separated event topic hashes, 0x plus 64 hex characters."
+        },
+        "filter": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Filter out junk results; default true."
+        }
+      },
+      "notes": [
+        "Give function, event or both. A function with no match returns null; an event with no match returns an empty list."
+      ],
+      "host": "signatures",
+      "docs_url": "https://docs.sourcify.dev/docs/api/#4byte-signature-service-api-documentation",
+      "verified": {
+        "docs": "https://docs.sourcify.dev/docs/api/#4byte-signature-service-api-documentation"
+      }
+    },
+    {
+      "id": "sourcify.signatures.search",
+      "name": "Search signatures by name",
+      "summary": "Signatures whose name matches a case-sensitive pattern with * and ? wildcards; first 100 unordered results.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/signature-database/v1/search",
+      "params": {
+        "query": {
+          "in": "query",
+          "required": true,
+          "description": "Name to search, case-sensitive; * and ? are wildcards.",
+          "example": "transfer*"
+        },
+        "filter": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Filter out junk results; default true."
+        }
+      },
+      "host": "signatures",
+      "docs_url": "https://docs.sourcify.dev/docs/api/#4byte-signature-service-api-documentation",
+      "verified": {
+        "docs": "https://docs.sourcify.dev/docs/api/#4byte-signature-service-api-documentation"
+      }
+    },
+    {
+      "id": "sourcify.signatures.recent",
+      "name": "List recently added signatures",
+      "summary": "Signatures added at or after a time, oldest first, with their types and a source contract.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/signature-database/v1/recent",
+      "params": {
+        "since": {
+          "in": "query",
+          "description": "ISO 8601 time, at most one day ago; default one hour ago."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page; default 100."
+        },
+        "cursor": {
+          "in": "query",
+          "description": "The next value of the previous page."
+        }
+      },
+      "host": "signatures",
+      "docs_url": "https://docs.sourcify.dev/docs/api/#4byte-signature-service-api-documentation",
+      "verified": {
+        "docs": "https://docs.sourcify.dev/docs/api/#4byte-signature-service-api-documentation"
+      }
+    },
+    {
+      "id": "sourcify.signatures.stats",
+      "name": "Get signature database stats",
+      "summary": "Counts of function, event, error and unknown signatures.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/signature-database/v1/stats",
+      "host": "signatures",
+      "docs_url": "https://docs.sourcify.dev/docs/api/#4byte-signature-service-api-documentation",
+      "verified": {
+        "docs": "https://docs.sourcify.dev/docs/api/#4byte-signature-service-api-documentation"
+      }
+    }
+  ]
+}
