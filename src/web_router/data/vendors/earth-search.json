@@ -1,0 +1,312 @@
+{
+  "vendor": "earth-search",
+  "name": "Element 84 Earth Search",
+  "category": "maps",
+  "summary": "Keyless STAC API over public satellite and elevation data on AWS: Sentinel-2, Sentinel-1, Landsat Collection 2, NAIP and Copernicus DEM scenes, searchable by place, time and properties.",
+  "docs_url": "https://element84.com/earth-search/",
+  "base_url": "https://earth-search.aws.element84.com/v1",
+  "notes": [
+    "Results are GeoJSON STAC Items; asset hrefs point at the imagery files (often Cloud-Optimized GeoTIFFs on public S3), which are fetched separately.",
+    "Paging: follow the rel=next link in each answer's links array; for POST /search the next link carries a body to send back.",
+    "Coordinates are [longitude, latitude]."
+  ],
+  "sources": [
+    "https://element84.com/earth-search/",
+    "https://earth-search.aws.element84.com/v1/api.html",
+    "https://earth-search.aws.element84.com/v1/api",
+    "https://earth-search.aws.element84.com/v1"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "earth-search.catalog.landing",
+      "name": "Get the landing page",
+      "summary": "The catalog root: title, conformance classes and links to the collections, search and queryables.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/",
+      "job": "geo.imagery.catalog",
+      "docs_url": "https://earth-search.aws.element84.com/v1/api.html",
+      "verified": {
+        "docs": "https://earth-search.aws.element84.com/v1/api.html"
+      }
+    },
+    {
+      "id": "earth-search.catalog.conformance",
+      "name": "List conformance classes",
+      "summary": "The STAC and OGC API conformance classes the server implements (fields, sort, query extensions).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/conformance",
+      "docs_url": "https://earth-search.aws.element84.com/v1/api.html",
+      "verified": {
+        "docs": "https://earth-search.aws.element84.com/v1/api.html"
+      }
+    },
+    {
+      "id": "earth-search.collections.list",
+      "name": "List collections",
+      "summary": "Every collection with its description, license, spatial and temporal extent and providers.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/collections",
+      "job": "geo.imagery.catalog",
+      "docs_url": "https://earth-search.aws.element84.com/v1/api.html",
+      "verified": {
+        "docs": "https://earth-search.aws.element84.com/v1/api.html"
+      }
+    },
+    {
+      "id": "earth-search.collections.get",
+      "name": "Get a collection",
+      "summary": "One collection's metadata: extent, license, item assets and summaries.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/collections/{collectionId}",
+      "params": {
+        "collection_id": {
+          "in": "path",
+          "required": true,
+          "description": "Collection id, e.g. sentinel-2-l2a, sentinel-2-c1-l2a, landsat-c2-l2, sentinel-1-grd, naip, cop-dem-glo-30.",
+          "example": "sentinel-2-c1-l2a",
+          "wire_name": "collectionId"
+        }
+      },
+      "docs_url": "https://earth-search.aws.element84.com/v1/api.html",
+      "verified": {
+        "docs": "https://earth-search.aws.element84.com/v1/api.html"
+      }
+    },
+    {
+      "id": "earth-search.collections.queryables",
+      "name": "Get a collection's queryables",
+      "summary": "The item properties of one collection that can be filtered on, as JSON Schema.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/collections/{collectionId}/queryables",
+      "params": {
+        "collection_id": {
+          "in": "path",
+          "required": true,
+          "description": "Collection id, e.g. sentinel-2-l2a, sentinel-2-c1-l2a, landsat-c2-l2, sentinel-1-grd, naip, cop-dem-glo-30.",
+          "example": "sentinel-2-c1-l2a",
+          "wire_name": "collectionId"
+        }
+      },
+      "docs_url": "https://earth-search.aws.element84.com/v1",
+      "verified": {
+        "docs": "https://earth-search.aws.element84.com/v1"
+      }
+    },
+    {
+      "id": "earth-search.items.list",
+      "name": "List a collection's items",
+      "summary": "Scenes in one collection as a GeoJSON FeatureCollection, filtered by bounding box and time.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/collections/{collectionId}/items",
+      "params": {
+        "collection_id": {
+          "in": "path",
+          "required": true,
+          "description": "Collection id, e.g. sentinel-2-l2a, sentinel-2-c1-l2a, landsat-c2-l2, sentinel-1-grd, naip, cop-dem-glo-30.",
+          "example": "sentinel-2-c1-l2a",
+          "wire_name": "collectionId"
+        },
+        "bbox": {
+          "in": "query",
+          "description": "Bounding box minLon,minLat,maxLon,maxLat (WGS84); only items whose geometry intersects it.",
+          "example": "-122.5,37.7,-122.3,37.9"
+        },
+        "datetime": {
+          "in": "query",
+          "description": "RFC 3339 date-time or interval: 2018-02-12T23:20:50Z, 2018-02-12T00:00:00Z/2018-03-18T12:31:12Z, or open with '..'."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page."
+        }
+      },
+      "job": "geo.imagery.search",
+      "docs_url": "https://earth-search.aws.element84.com/v1/api.html",
+      "verified": {
+        "docs": "https://earth-search.aws.element84.com/v1/api.html"
+      }
+    },
+    {
+      "id": "earth-search.items.get",
+      "name": "Get an item",
+      "summary": "One scene as a STAC Item: footprint, acquisition time, properties such as eo:cloud_cover, and asset links.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/collections/{collectionId}/items/{featureId}",
+      "params": {
+        "collection_id": {
+          "in": "path",
+          "required": true,
+          "description": "Collection id, e.g. sentinel-2-l2a, sentinel-2-c1-l2a, landsat-c2-l2, sentinel-1-grd, naip, cop-dem-glo-30.",
+          "example": "sentinel-2-c1-l2a",
+          "wire_name": "collectionId"
+        },
+        "feature_id": {
+          "in": "path",
+          "required": true,
+          "description": "Item id.",
+          "example": "S2B_T10SEG_20231231T190105_L2A",
+          "wire_name": "featureId"
+        }
+      },
+      "docs_url": "https://earth-search.aws.element84.com/v1/api.html",
+      "verified": {
+        "docs": "https://earth-search.aws.element84.com/v1/api.html"
+      }
+    },
+    {
+      "id": "earth-search.search.get",
+      "name": "Search items",
+      "summary": "Scenes across collections matching a bounding box or geometry, time range and ids, sorted and trimmed as asked.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/search",
+      "params": {
+        "collections": {
+          "in": "query",
+          "description": "Collection ids to search, comma-separated.",
+          "example": "sentinel-2-c1-l2a"
+        },
+        "bbox": {
+          "in": "query",
+          "description": "Bounding box minLon,minLat,maxLon,maxLat (WGS84); only items whose geometry intersects it.",
+          "example": "-122.5,37.7,-122.3,37.9"
+        },
+        "intersects": {
+          "in": "query",
+          "description": "A GeoJSON geometry (as a JSON string); only items intersecting it. Use bbox or intersects, not both."
+        },
+        "datetime": {
+          "in": "query",
+          "description": "RFC 3339 date-time or interval: 2018-02-12T23:20:50Z, 2018-02-12T00:00:00Z/2018-03-18T12:31:12Z, or open with '..'."
+        },
+        "ids": {
+          "in": "query",
+          "description": "Item ids to return, comma-separated."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Fields extension: properties to include or exclude, comma-separated, with a leading - to exclude (e.g. id,-assets)."
+        },
+        "sortby": {
+          "in": "query",
+          "description": "Sort extension: property names, comma-separated, prefixed + ascending or - descending (e.g. -properties.datetime)."
+        }
+      },
+      "job": "geo.imagery.search",
+      "docs_url": "https://earth-search.aws.element84.com/v1/api.html",
+      "verified": {
+        "docs": "https://earth-search.aws.element84.com/v1/api.html"
+      }
+    },
+    {
+      "id": "earth-search.search.post",
+      "name": "Search items (POST)",
+      "summary": "The same item search with a JSON body, which also takes the query extension for property filters such as cloud cover.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/search",
+      "params": {
+        "collections": {
+          "in": "body",
+          "type": "array",
+          "description": "Collection ids to search.",
+          "example": [
+            "sentinel-2-c1-l2a"
+          ]
+        },
+        "bbox": {
+          "in": "body",
+          "type": "array",
+          "description": "Bounding box [minLon, minLat, maxLon, maxLat].",
+          "example": [
+            -122.5,
+            37.7,
+            -122.3,
+            37.9
+          ]
+        },
+        "intersects": {
+          "in": "body",
+          "type": "object",
+          "description": "A GeoJSON geometry; only items intersecting it. Use bbox or intersects, not both."
+        },
+        "datetime": {
+          "in": "body",
+          "description": "RFC 3339 date-time or interval, open ends written '..'.",
+          "example": "2024-06-01T00:00:00Z/2024-06-30T23:59:59Z"
+        },
+        "ids": {
+          "in": "body",
+          "type": "array",
+          "description": "Item ids to return."
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Items per page."
+        },
+        "fields": {
+          "in": "body",
+          "type": "object",
+          "description": "Fields extension: {\"include\": [...], \"exclude\": [...]}."
+        },
+        "sortby": {
+          "in": "body",
+          "type": "array",
+          "description": "Sort extension: [{\"field\": \"properties.datetime\", \"direction\": \"desc\"}]."
+        },
+        "query": {
+          "in": "body",
+          "type": "object",
+          "description": "Query extension: property filters, e.g. {\"eo:cloud_cover\": {\"lt\": 10}}."
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "job": "geo.imagery.search",
+      "docs_url": "https://earth-search.aws.element84.com/v1/api.html",
+      "verified": {
+        "docs": "https://earth-search.aws.element84.com/v1/api.html"
+      }
+    },
+    {
+      "id": "earth-search.search.queryables",
+      "name": "Get global queryables",
+      "summary": "The properties that can be filtered on across all collections, as JSON Schema.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/queryables",
+      "docs_url": "https://earth-search.aws.element84.com/v1",
+      "verified": {
+        "docs": "https://earth-search.aws.element84.com/v1"
+      }
+    },
+    {
+      "id": "earth-search.search.aggregations",
+      "name": "List available aggregations",
+      "summary": "The aggregations the server can compute over a search (total count, datetime range and frequency).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/aggregations",
+      "docs_url": "https://earth-search.aws.element84.com/v1",
+      "verified": {
+        "docs": "https://earth-search.aws.element84.com/v1"
+      }
+    }
+  ]
+}

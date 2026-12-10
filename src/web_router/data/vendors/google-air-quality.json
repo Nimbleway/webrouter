@@ -1,0 +1,305 @@
+{
+  "vendor": "google-air-quality",
+  "name": "Google Air Quality API",
+  "category": "environment",
+  "summary": "Air quality for any point: current conditions, up to 30 days of hourly history and a 96-hour hourly forecast, with Universal and local AQIs, pollutant concentrations and health advice, plus heatmap tiles.",
+  "docs_url": "https://developers.google.com/maps/documentation/air-quality",
+  "pricing_url": "https://developers.google.com/maps/billing-and-pricing/pricing",
+  "base_url": "https://airquality.googleapis.com",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "GOOGLE_AIR_QUALITY_API_KEY"
+        ],
+        "description": "A Google Maps Platform API key from a Cloud project with billing and the Air Quality API enabled (Google Cloud console > Google Maps Platform > Keys & Credentials). Sent as the key query parameter."
+      }
+    },
+    "inject": [
+      {
+        "in": "query",
+        "name": "key",
+        "value": "{api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Billed per request by Google Maps Platform.",
+    "The same Maps Platform key as GOOGLE_MAPS_API_KEY works if the project has this API enabled.",
+    "Lookups are reads sent as POST with a JSON body; timestamps are RFC 3339 UTC and are rounded down to the hour."
+  ],
+  "sources": [
+    "https://developers.google.com/maps/documentation/air-quality",
+    "https://developers.google.com/maps/documentation/air-quality/reference/rest/v1/currentConditions/lookup",
+    "https://developers.google.com/maps/documentation/air-quality/reference/rest/v1/history/lookup",
+    "https://developers.google.com/maps/documentation/air-quality/reference/rest/v1/forecast/lookup",
+    "https://developers.google.com/maps/documentation/air-quality/reference/rest/v1/mapTypes.heatmapTiles/lookupHeatmapTile"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "google-air-quality.current.lookup",
+      "name": "Get current air quality",
+      "summary": "Hourly air quality now at a point: AQIs, dominant pollutant, and optionally concentrations and health recommendations.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/currentConditions:lookup",
+      "params": {
+        "location": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "{\"latitude\": ..., \"longitude\": ...} in degrees.",
+          "example": {
+            "latitude": 37.419734,
+            "longitude": -122.0827784
+          }
+        },
+        "universalAqi": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Include the Universal AQI in indexes; default true."
+        },
+        "extraComputations": {
+          "in": "body",
+          "type": "array",
+          "description": "Extra fields to return: LOCAL_AQI, HEALTH_RECOMMENDATIONS, POLLUTANT_ADDITIONAL_INFO, DOMINANT_POLLUTANT_CONCENTRATION, POLLUTANT_CONCENTRATION."
+        },
+        "customLocalAqis": {
+          "in": "body",
+          "type": "array",
+          "description": "Pairs of {regionCode, aqi} choosing a non-default local AQI per country (ISO 3166-1 alpha-2 and an AQI code from Google's list)."
+        },
+        "uaqiColorPalette": {
+          "in": "body",
+          "enum": [
+            "RED_GREEN",
+            "INDIGO_PERSIAN_DARK",
+            "INDIGO_PERSIAN_LIGHT"
+          ],
+          "description": "Colour palette for the Universal AQI."
+        },
+        "languageCode": {
+          "in": "body",
+          "description": "IETF language code for the response; default en."
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "job": "environment.air_quality.current",
+      "docs_url": "https://developers.google.com/maps/documentation/air-quality/reference/rest/v1/currentConditions/lookup",
+      "verified": {
+        "docs": "https://developers.google.com/maps/documentation/air-quality/reference/rest/v1/currentConditions/lookup"
+      }
+    },
+    {
+      "id": "google-air-quality.history.lookup",
+      "name": "Get air quality history",
+      "summary": "Hourly air quality at a point for up to the last 30 days (720 hours), paged.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/history:lookup",
+      "params": {
+        "location": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "{\"latitude\": ..., \"longitude\": ...} in degrees.",
+          "example": {
+            "latitude": 37.419734,
+            "longitude": -122.0827784
+          }
+        },
+        "universalAqi": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Include the Universal AQI in indexes; default true."
+        },
+        "extraComputations": {
+          "in": "body",
+          "type": "array",
+          "description": "Extra fields to return: LOCAL_AQI, HEALTH_RECOMMENDATIONS, POLLUTANT_ADDITIONAL_INFO, DOMINANT_POLLUTANT_CONCENTRATION, POLLUTANT_CONCENTRATION."
+        },
+        "customLocalAqis": {
+          "in": "body",
+          "type": "array",
+          "description": "Pairs of {regionCode, aqi} choosing a non-default local AQI per country (ISO 3166-1 alpha-2 and an AQI code from Google's list)."
+        },
+        "uaqiColorPalette": {
+          "in": "body",
+          "enum": [
+            "RED_GREEN",
+            "INDIGO_PERSIAN_DARK",
+            "INDIGO_PERSIAN_LIGHT"
+          ],
+          "description": "Colour palette for the Universal AQI."
+        },
+        "languageCode": {
+          "in": "body",
+          "description": "IETF language code for the response; default en."
+        },
+        "hours": {
+          "in": "body",
+          "type": "integer",
+          "description": "1-720: the last N hours. Give one of hours, dateTime or period."
+        },
+        "dateTime": {
+          "in": "body",
+          "description": "RFC 3339 timestamp: one hour's data, rounded down to the hour."
+        },
+        "period": {
+          "in": "body",
+          "type": "object",
+          "description": "{\"startTime\", \"endTime\"} RFC 3339 timestamps, rounded down to the hour."
+        },
+        "pageSize": {
+          "in": "body",
+          "type": "integer",
+          "description": "Hourly records per page, default 72, max 168."
+        },
+        "pageToken": {
+          "in": "body",
+          "description": "nextPageToken from the previous call; every other field must match that call."
+        }
+      },
+      "notes": [
+        "A read over POST. Paged: follow nextPageToken."
+      ],
+      "job": "environment.air_quality.history",
+      "docs_url": "https://developers.google.com/maps/documentation/air-quality/reference/rest/v1/history/lookup",
+      "verified": {
+        "docs": "https://developers.google.com/maps/documentation/air-quality/reference/rest/v1/history/lookup"
+      }
+    },
+    {
+      "id": "google-air-quality.forecast.lookup",
+      "name": "Get air quality forecast",
+      "summary": "Hourly air quality forecast at a point for up to 96 hours ahead, paged.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/forecast:lookup",
+      "params": {
+        "location": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "{\"latitude\": ..., \"longitude\": ...} in degrees.",
+          "example": {
+            "latitude": 37.419734,
+            "longitude": -122.0827784
+          }
+        },
+        "universalAqi": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Include the Universal AQI in indexes; default true."
+        },
+        "extraComputations": {
+          "in": "body",
+          "type": "array",
+          "description": "Extra fields to return: LOCAL_AQI, HEALTH_RECOMMENDATIONS, POLLUTANT_ADDITIONAL_INFO, DOMINANT_POLLUTANT_CONCENTRATION, POLLUTANT_CONCENTRATION."
+        },
+        "customLocalAqis": {
+          "in": "body",
+          "type": "array",
+          "description": "Pairs of {regionCode, aqi} choosing a non-default local AQI per country (ISO 3166-1 alpha-2 and an AQI code from Google's list)."
+        },
+        "uaqiColorPalette": {
+          "in": "body",
+          "enum": [
+            "RED_GREEN",
+            "INDIGO_PERSIAN_DARK",
+            "INDIGO_PERSIAN_LIGHT"
+          ],
+          "description": "Colour palette for the Universal AQI."
+        },
+        "languageCode": {
+          "in": "body",
+          "description": "IETF language code for the response; default en."
+        },
+        "dateTime": {
+          "in": "body",
+          "description": "RFC 3339 timestamp: one forecast hour. Give dateTime or period."
+        },
+        "period": {
+          "in": "body",
+          "type": "object",
+          "description": "{\"startTime\", \"endTime\"} RFC 3339 timestamps, rounded down to the hour."
+        },
+        "pageSize": {
+          "in": "body",
+          "type": "integer",
+          "description": "Hourly records per page, default 24."
+        },
+        "pageToken": {
+          "in": "body",
+          "description": "nextPageToken from the previous call."
+        }
+      },
+      "notes": [
+        "A read over POST. Paged: follow nextPageToken."
+      ],
+      "job": "environment.air_quality.forecast",
+      "docs_url": "https://developers.google.com/maps/documentation/air-quality/reference/rest/v1/forecast/lookup",
+      "verified": {
+        "docs": "https://developers.google.com/maps/documentation/air-quality/reference/rest/v1/forecast/lookup"
+      }
+    },
+    {
+      "id": "google-air-quality.heatmap.tile",
+      "name": "Get an air quality heatmap tile",
+      "summary": "A 256x256 PNG map tile of an air quality index, for overlaying on a web map.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/mapTypes/{mapType}/heatmapTiles/{zoom}/{x}/{y}",
+      "params": {
+        "mapType": {
+          "in": "path",
+          "required": true,
+          "enum": [
+            "UAQI_RED_GREEN",
+            "UAQI_INDIGO_PERSIAN",
+            "PM25_INDIGO_PERSIAN",
+            "GBR_DEFRA",
+            "DEU_UBA",
+            "CAN_EC",
+            "FRA_ATMO",
+            "US_AQI"
+          ],
+          "description": "Index and palette the tile shows.",
+          "example": "UAQI_RED_GREEN"
+        },
+        "zoom": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Zoom level 0-16.",
+          "example": 2
+        },
+        "x": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Tile column.",
+          "example": 0
+        },
+        "y": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Tile row.",
+          "example": 1
+        }
+      },
+      "notes": [
+        "Returns an image (PNG), not JSON."
+      ],
+      "job": "environment.air_quality.tiles",
+      "docs_url": "https://developers.google.com/maps/documentation/air-quality/reference/rest/v1/mapTypes.heatmapTiles/lookupHeatmapTile",
+      "verified": {
+        "docs": "https://developers.google.com/maps/documentation/air-quality/reference/rest/v1/mapTypes.heatmapTiles/lookupHeatmapTile"
+      }
+    }
+  ]
+}

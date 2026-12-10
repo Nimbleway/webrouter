@@ -1,0 +1,88 @@
+{
+  "vendor": "google-address-validation",
+  "name": "Google Address Validation API",
+  "category": "maps",
+  "summary": "Validate a postal address: Google's standardized form, per-component confirmation, geocode, place ID and, for US addresses, USPS CASS data.",
+  "docs_url": "https://developers.google.com/maps/documentation/address-validation",
+  "pricing_url": "https://developers.google.com/maps/billing-and-pricing/pricing",
+  "base_url": "https://addressvalidation.googleapis.com",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "GOOGLE_ADDRESS_VALIDATION_API_KEY"
+        ],
+        "description": "A Google Maps Platform API key from a Cloud project with billing and the Address Validation API enabled (Google Cloud console > Google Maps Platform > Keys & Credentials). Sent as the key query parameter."
+      }
+    },
+    "inject": [
+      {
+        "in": "query",
+        "name": "key",
+        "value": "{api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Billed per request by Google Maps Platform; the USPS CASS mode is billed at a higher rate.",
+    "The same Maps Platform key as GOOGLE_MAPS_API_KEY works if the project has this API enabled."
+  ],
+  "sources": [
+    "https://developers.google.com/maps/documentation/address-validation",
+    "https://developers.google.com/maps/documentation/address-validation/reference/rest/v1/TopLevel/validateAddress",
+    "https://developers.google.com/maps/documentation/address-validation/requests-validate-address"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "google-address-validation.address.validate",
+      "name": "Validate an address",
+      "summary": "Whether an address is deliverable as entered: the corrected, standardized address, a verdict, a confirmation level per component, the geocode and place ID, and USPS data for US addresses.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1:validateAddress",
+      "params": {
+        "address": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "A PostalAddress: regionCode (CLDR country code, required, never inferred), addressLines (unstructured lines; the usual way to send an address), and optionally locality, administrativeArea, postalCode, sublocality, organization, languageCode. At most 280 characters in all.",
+          "example": {
+            "regionCode": "US",
+            "addressLines": [
+              "1600 Amphitheatre Pkwy",
+              "Mountain View, CA 94043"
+            ]
+          }
+        },
+        "previousResponseId": {
+          "in": "body",
+          "description": "Empty on the first request; on a follow-up validation of the same address, the responseId of the first response."
+        },
+        "enableUspsCass": {
+          "in": "body",
+          "type": "boolean",
+          "description": "USPS CASS compatible mode; affects only the uspsData field. Only for US and Puerto Rico addresses."
+        },
+        "sessionToken": {
+          "in": "body",
+          "description": "Autocomplete session token for billing, URL-safe base64, at most 36 characters."
+        },
+        "languageOptions": {
+          "in": "body",
+          "type": "object",
+          "description": "Preview: {\"returnEnglishLatinAddress\": true} also returns the address in English."
+        }
+      },
+      "notes": [
+        "A read over POST: nothing is saved.",
+        "Supported regions are limited; the response's verdict and per-component confirmationLevel say how much was confirmed, not just whether the call succeeded."
+      ],
+      "job": "geo.address.validate",
+      "docs_url": "https://developers.google.com/maps/documentation/address-validation/reference/rest/v1/TopLevel/validateAddress",
+      "verified": {
+        "docs": "https://developers.google.com/maps/documentation/address-validation/reference/rest/v1/TopLevel/validateAddress"
+      }
+    }
+  ]
+}

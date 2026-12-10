@@ -1,0 +1,1536 @@
+{
+  "vendor": "sentinel-hub",
+  "name": "Sentinel Hub (Planet)",
+  "category": "maps",
+  "summary": "Satellite imagery on demand: render or compute Sentinel, Landsat, MODIS, DEM and your own imagery for any area and date, statistics over time, STAC catalog search, and reads of batch jobs, BYOC/Zarr collections and commercial-data orders.",
+  "docs_url": "https://docs.sentinel-hub.com/api/latest/reference/",
+  "pricing_url": "https://www.sentinel-hub.com/pricing/",
+  "base_url": "https://{deployment}.sentinel-hub.com",
+  "settings": {
+    "deployment": {
+      "env": [
+        "SH_DEPLOYMENT"
+      ],
+      "default": "services",
+      "choices": [
+        "services",
+        "services-uswest2"
+      ],
+      "description": "The API deployment: services (EU-Central-1) or services-uswest2 (US-West-2); batch statistical and data import are EU only."
+    }
+  },
+  "auth": {
+    "credentials": {
+      "client_id": {
+        "env": [
+          "SH_CLIENT_ID"
+        ],
+        "description": "OAuth client id, from Dashboard > User settings > OAuth clients."
+      },
+      "client_secret": {
+        "env": [
+          "SH_CLIENT_SECRET"
+        ],
+        "description": "The OAuth client's secret, shown once when the client is created."
+      }
+    },
+    "oauth2": {
+      "grant": "client_credentials",
+      "token_url": "https://services.sentinel-hub.com/auth/realms/main/protocol/openid-connect/token",
+      "client_id": "{client_id}",
+      "client_secret": "{client_secret}"
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Authorization",
+        "value": "Bearer {access_token}"
+      }
+    ]
+  },
+  "notes": [
+    "Process, statistics and batch calls bill processing units (PU) from the account's plan; responses carry the cost. Rate limits are per account and plan; a 429 means wait and retry.",
+    "Requests that create or change things (async and batch job creation, BYOC/Zarr ingestion, data import orders and archive creation) are writes and not in this entry.",
+    "Coordinates in bbox are [minLon, minLat, maxLon, maxLat] in WGS84 unless input.bounds.properties.crs says otherwise.",
+    "The Copernicus Data Space Ecosystem runs its own Sentinel Hub with separate accounts and a different token host; this entry is the commercial service."
+  ],
+  "sources": [
+    "https://docs.sentinel-hub.com/api/latest/reference/",
+    "https://docs.sentinel-hub.com/api/latest/reference/openapi.v1.yaml",
+    "https://docs.sentinel-hub.com/api/latest/api/overview/",
+    "https://docs.sentinel-hub.com/api/latest/api/overview/authentication/"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "sentinel-hub.process.run",
+      "name": "Render or compute imagery for an area",
+      "summary": "Satellite imagery (or any per-pixel computation from an evalscript) for a bounding box or geometry and time range, returned as an image (PNG, JPEG, TIFF) or a multipart bundle. Read over POST.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/process/v1",
+      "params": {
+        "input": {
+          "in": "body",
+          "type": "object",
+          "description": "Where and what: bounds (bbox or GeoJSON geometry, with properties.crs) and data (one or more collections, each with type and dataFilter such as timeRange, maxCloudCoverage, mosaickingOrder).",
+          "required": true,
+          "example": {
+            "bounds": {
+              "bbox": [
+                13.822174072265625,
+                45.85080395917834,
+                14.55963134765625,
+                46.29191774991382
+              ]
+            },
+            "data": [
+              {
+                "type": "sentinel-2-l2a",
+                "dataFilter": {
+                  "timeRange": {
+                    "from": "2024-06-01T00:00:00Z",
+                    "to": "2024-06-30T23:59:59Z"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "evalscript": {
+          "in": "body",
+          "type": "string",
+          "description": "JavaScript (//VERSION=3) that picks the bands and computes each output pixel.",
+          "required": true,
+          "example": "//VERSION=3\nfunction setup() {\n  return {\n    input: [\"B02\", \"B03\", \"B04\"],\n    output: {\n      bands: 3\n    }\n  };\n}\nfunction evaluatePixel(sample) {\n  return [2.5 * sample.B04, 2.5 * sample.B03, 2.5 * sample.B02];\n}\n"
+        },
+        "output": {
+          "in": "body",
+          "type": "object",
+          "description": "Output size (width/height in px, max 2500, or resx/resy) and responses (identifier and format type: image/png, image/jpeg, image/tiff, application/json)."
+        },
+        "accept": {
+          "in": "header",
+          "wire_name": "Accept",
+          "description": "Response type; wins over output.responses (image/jpeg, image/png, image/tiff, application/x-tar...)."
+        }
+      },
+      "notes": [
+        "Starts a billed computation: each request costs processing units (PU) by output size, bands and number of scenes, from the account's quota.",
+        "Returns the image bytes, not JSON, unless several outputs are requested (then a TAR or multipart). A read sent as POST: nothing is stored."
+      ],
+      "job": "earth_observation.imagery",
+      "docs_url": "https://docs.sentinel-hub.com/api/latest/reference/#tag/process/operation/process",
+      "verified": {
+        "docs": "https://docs.sentinel-hub.com/api/latest/reference/#tag/process/operation/process"
+      }
+    },
+    {
+      "id": "sentinel-hub.statistics.run",
+      "name": "Compute statistics over an area and time",
+      "summary": "Per-interval statistics (min, max, mean, stDev, percentiles, histograms) of evalscript outputs over a geometry, e.g. NDVI over a field each 10 days. Read over POST.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/statistics/v1",
+      "params": {
+        "input": {
+          "in": "body",
+          "type": "object",
+          "description": "bounds (bbox or geometry with properties.crs) and data (collections with dataFilter).",
+          "required": true,
+          "example": {
+            "bounds": {
+              "bbox": [
+                13.822174072265625,
+                45.85080395917834,
+                14.55963134765625,
+                46.29191774991382
+              ]
+            },
+            "data": [
+              {
+                "type": "sentinel-2-l2a"
+              }
+            ]
+          }
+        },
+        "aggregation": {
+          "in": "body",
+          "type": "object",
+          "description": "timeRange {from, to}, aggregationInterval {of: ISO-8601 duration such as P10D}, sample size (width/height up to 2500, or resx/resy) and the evalscript; outputs must include dataMask.",
+          "required": true,
+          "example": {
+            "timeRange": {
+              "from": "2024-06-01T00:00:00Z",
+              "to": "2024-07-01T00:00:00Z"
+            },
+            "aggregationInterval": {
+              "of": "P10D"
+            },
+            "width": 256,
+            "height": 256,
+            "evalscript": "//VERSION=3\nfunction setup() {\n  return {\n    input: [{bands: [\"B04\", \"B08\", \"dataMask\"]}],\n    output: [{id: \"ndvi\", bands: 1}, {id: \"dataMask\", bands: 1}]\n  };\n}\nfunction evaluatePixel(s) {\n  return {ndvi: [(s.B08 - s.B04) / (s.B08 + s.B04)], dataMask: [s.dataMask]};\n}\n"
+          }
+        },
+        "calculations": {
+          "in": "body",
+          "type": "object",
+          "description": "Per output: histograms and statistics (e.g. percentiles k); default basic statistics."
+        }
+      },
+      "notes": [
+        "Starts a billed computation in processing units. A read sent as POST: nothing is stored."
+      ],
+      "job": "earth_observation.statistics",
+      "docs_url": "https://docs.sentinel-hub.com/api/latest/reference/#tag/statistical/operation/submitStatisticalRequest",
+      "verified": {
+        "docs": "https://docs.sentinel-hub.com/api/latest/reference/#tag/statistical/operation/submitStatisticalRequest"
+      }
+    },
+    {
+      "id": "sentinel-hub.catalog.landing",
+      "name": "Get the Catalog landing page",
+      "summary": "The STAC Catalog API root and its links.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/catalog/v1",
+      "docs_url": "https://docs.sentinel-hub.com/api/latest/reference/#tag/catalog_core/operation/getCatalogLandingPage",
+      "verified": {
+        "docs": "https://docs.sentinel-hub.com/api/latest/reference/#tag/catalog_core/operation/getCatalogLandingPage"
+      }
+    },
+    {
+      "id": "sentinel-hub.catalog.conformance",
+      "name": "List Catalog conformance classes",
+      "summary": "The STAC and OGC specifications the Catalog API implements.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/catalog/v1/conformance",
+      "docs_url": "https://docs.sentinel-hub.com/api/latest/reference/#tag/catalog_core/operation/getCatalogConformanceDeclaration",
+      "verified": {
+        "docs": "https://docs.sentinel-hub.com/api/latest/reference/#tag/catalog_core/operation/getCatalogConformanceDeclaration"
+      }
+    },
+    {
+      "id": "sentinel-hub.catalog.collections.list",
+      "name": "List Catalog collections",
+      "summary": "The data collections searchable in the Catalog (Sentinel-1/2/3/5P, Landsat, DEM, MODIS and your own BYOC collections).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/catalog/v1/collections",
+      "docs_url": "https://docs.sentinel-hub.com/api/latest/reference/#tag/catalog_collections/operation/getCatalogCollections",
+      "verified": {
+        "docs": "https://docs.sentinel-hub.com/api/latest/reference/#tag/catalog_collections/operation/getCatalogCollections"
+      }
+    },
+    {
+      "id": "sentinel-hub.catalog.collections.get",
+      "name": "Get a Catalog collection",
+      "summary": "One collection's description, extent and links.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/catalog/v1/collections/{collectionId}",
+      "params": {
+        "collectionId": {
+          "in": "path",
+          "required": true,
+          "description": "Collection id, e.g. sentinel-2-l2a, or byoc-<id> for your own.",
+          "example": "sentinel-2-l2a"
+        }
+      },
+      "docs_url": "https://docs.sentinel-hub.com/api/latest/reference/#tag/catalog_collections/operation/getCatalogCollection",
+      "verified": {
+        "docs": "https://docs.sentinel-hub.com/api/latest/reference/#tag/catalog_collections/operation/getCatalogCollection"
+      }
+    },
+    {
+      "id": "sentinel-hub.catalog.collections.queryables",
+      "name": "Get a collection's queryables",
+      "summary": "The properties a CQL2 filter can use for one collection, as JSON Schema.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/catalog/v1/collections/{collectionId}/queryables",
+      "params": {
+        "collectionId": {
+          "in": "path",
+          "required": true,
+          "description": "Collection id.",
+          "example": "sentinel-2-l2a"
+        }
+      },
+      "docs_url": "https://docs.sentinel-hub.com/api/latest/reference/#tag/catalog_collections/operation/getCatalogCollectionQueryables",
+      "verified": {
+        "docs": "https://docs.sentinel-hub.com/api/latest/reference/#tag/catalog_collections/operation/getCatalogCollectionQueryables"
+      }
+    },
+    {
+      "id": "sentinel-hub.catalog.items.list",
+      "name": "List a collection's items",
+      "summary": "STAC items (scenes) of one collection by area and time.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/catalog/v1/collections/{collectionId}/items",
+      "params": {
+        "collectionId": {
+          "in": "path",
+          "required": true,
+          "description": "Collection id.",
+          "example": "sentinel-2-l2a"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page."
+        },
+        "bbox": {
+          "in": "query",
+          "type": "string",
+          "description": "Only items intersecting minLon,minLat,maxLon,maxLat."
+        },
+        "datetime": {
+          "in": "query",
+          "type": "string",
+          "description": "RFC 3339 date-time or interval, open ends as .."
+        }
+      },
+      "notes": [
+        "Follow the next link to page."
+      ],
+      "docs_url": "https://docs.sentinel-hub.com/api/latest/reference/#tag/catalog_features/operation/getCatalogFeatures",
+      "verified": {
+        "docs": "https://docs.sentinel-hub.com/api/latest/reference/#tag/catalog_features/operation/getCatalogFeatures"
+      }
+    },
+    {
+      "id": "sentinel-hub.catalog.items.get",
+      "name": "Get a Catalog item",
+      "summary": "One STAC item (scene) with its properties.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/catalog/v1/collections/{collectionId}/items/{featureId}",
+      "params": {
+        "collectionId": {
+          "in": "path",
+          "required": true,
+          "description": "Collection id.",
+          "example": "sentinel-2-l2a"
+        },
+        "featureId": {
+          "in": "path",
+          "required": true,
+          "description": "Item id, from a search.",
+          "example": "S2B_MSIL2A_20201229T101329_N0214_R022_T33TUK_20201229T115442"
+        }
+      },
+      "docs_url": "https://docs.sentinel-hub.com/api/latest/reference/#tag/catalog_features/operation/getCatalogFeature",
+      "verified": {
+        "docs": "https://docs.sentinel-hub.com/api/latest/reference/#tag/catalog_features/operation/getCatalogFeature"
+      }
+    },
+    {
+      "id": "sentinel-hub.catalog.search",
+      "name": "Search Catalog items",
+      "summary": "STAC items in the given collections matching area, time, ids and a CQL2 filter, e.g. Sentinel-2 scenes under 10% cloud.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/catalog/v1/search",
+      "params": {
+        "collections": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated collection ids.",
+          "example": "sentinel-2-l2a",
+          "required": true
+        },
+        "bbox": {
+          "in": "query",
+          "type": "string",
+          "description": "Only items intersecting minLon,minLat,maxLon,maxLat (WGS84)."
+        },
+        "datetime": {
+          "in": "query",
+          "type": "string",
+          "description": "RFC 3339 date-time or interval, open ends as ..",
+          "example": "2024-06-01T00:00:00Z/2024-06-30T23:59:59Z",
+          "required": true
+        },
+        "intersects": {
+          "in": "query",
+          "type": "string",
+          "description": "GeoJSON geometry, URL-encoded; instead of bbox."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page."
+        },
+        "ids": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated item ids."
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Fields to include or exclude."
+        },
+        "filter": {
+          "in": "query",
+          "type": "string",
+          "description": "CQL2-text filter, e.g. eo:cloud_cover < 10."
+        },
+        "distinct": {
+          "in": "query",
+          "type": "string",
+          "description": "Return the distinct values of this property instead of items, e.g. date."
+        }
+      },
+      "notes": [
+        "Follow the next link to page."
+      ],
+      "job": "earth_observation.products.search",
+      "docs_url": "https://docs.sentinel-hub.com/api/latest/reference/#tag/catalog_item_search/operation/getCatalogItemSearch",
+      "verified": {
+        "docs": "https://docs.sentinel-hub.com/api/latest/reference/#tag/catalog_item_search/operation/getCatalogItemSearch"
+      }
+    },
+    {
+      "id": "sentinel-hub.catalog.search_post",
+      "name": "Search Catalog items (POST)",
+      "summary": "The same item search with a JSON body, for CQL2-JSON filters and large geometries. Read over POST.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/catalog/v1/search",
+      "params": {
+        "collections": {
+          "in": "body",
+          "type": "array",
+          "description": "Collection ids.",
+          "required": true,
+          "example": [
+            "sentinel-2-l2a"
+          ]
+        },
+        "datetime": {
+          "in": "body",
+          "type": "string",
+          "description": "RFC 3339 date-time or interval, open ends as ..",
+          "required": true,
+          "example": "2024-06-01T00:00:00Z/2024-06-30T23:59:59Z"
+        },
+        "bbox": {
+          "in": "body",
+          "type": "array",
+          "description": "[minLon, minLat, maxLon, maxLat]."
+        },
+        "intersects": {
+          "in": "body",
+          "type": "object",
+          "description": "GeoJSON geometry; instead of bbox."
+        },
+        "ids": {
+          "in": "body",
+          "type": "array",
+          "description": "Item ids."
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Items per page."
+        },
+        "fields": {
+          "in": "body",
+          "type": "object",
+          "description": "{\"include\": [...], \"exclude\": [...]} property names."
+        },
+        "filter": {
+          "in": "body",
+          "type": "object",
+          "description": "CQL2 filter, text or JSON per filter-lang."
+        },
+        "filter_lang": {
+          "in": "body",
+          "type": "string",
+          "description": "Filter encoding.",
+          "wire_name": "filter-lang",
+          "enum": [
+            "cql2-text",
+            "cql2-json"
+          ]
+        },
+        "filter_crs": {
+          "in": "body",
+          "type": "string",
+          "description": "CRS of spatial literals in filter.",
+          "wire_name": "filter-crs"
+        },
+        "distinct": {
+          "in": "body",
+          "type": "string",
+          "description": "Return the distinct values of this property instead of items."
+        }
+      },
+      "notes": [
+        "A read sent as POST: nothing is stored."
+      ],
+      "job": "earth_observation.products.search",
+      "docs_url": "https://docs.sentinel-hub.com/api/latest/reference/#tag/catalog_item_search/operation/postCatalogItemSearch",
+      "verified": {
+        "docs": "https://docs.sentinel-hub.com/api/latest/reference/#tag/catalog_item_search/operation/postCatalogItemSearch"
+      }
+    },
+    {
+      "id": "sentinel-hub.async.status",
+      "name": "Get an async processing request",
+      "summary": "Status of an asynchronous processing request already submitted.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/async/v1/process/{requestId}",
+      "params": {
+        "requestId": {
+          "in": "path",
+          "required": true,
+          "description": "Async request id."
+        }
+      },
+      "docs_url": "https://docs.sentinel-hub.com/api/latest/reference/#tag/async_process/operation/getStatusAsyncRequest",
+      "verified": {
+        "docs": "https://docs.sentinel-hub.com/api/latest/reference/#tag/async_process/operation/getStatusAsyncRequest"
+      }
+    },
+    {
+      "id": "sentinel-hub.batch.list",
+      "name": "List batch processing requests",
+      "summary": "Your batch processing (v2) requests and their status.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/batch/v2/process",
+      "params": {
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items wanted per page, up to the endpoint's limit."
+        },
+        "viewtoken": {
+          "in": "query",
+          "type": "string",
+          "description": "Token from the previous page's response, for the next page."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort order.",
+          "enum": [
+            "created",
+            "created:desc",
+            "status",
+            "status:desc"
+          ]
+        }
+      },
+      "docs_url": "https://docs.sentinel-hub.com/api/latest/reference/#tag/batch_v2_process/operation/getAllBatchV2ProcessRequests",
+      "verified": {
+        "docs": "https://docs.sentinel-hub.com/api/latest/reference/#tag/batch_v2_process/operation/getAllBatchV2ProcessRequests"
+      }
+    },
+    {
+      "id": "sentinel-hub.batch.get",
+      "name": "Get a batch processing request",
+      "summary": "One batch processing request with its status and cost estimate.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/batch/v2/process/{taskId}",
+      "params": {
+        "taskId": {
+          "in": "path",
+          "required": true,
+          "description": "Batch task id."
+        }
+      },
+      "docs_url": "https://docs.sentinel-hub.com/api/latest/reference/#tag/batch_v2_process/operation/getSingleBatchV2ProcessTaskById",
+      "verified": {
+        "docs": "https://docs.sentinel-hub.com/api/latest/reference/#tag/batch_v2_process/operation/getSingleBatchV2ProcessTaskById"
+      }
+    },
+    {
+      "id": "sentinel-hub.batch.tiling_grids",
+      "name": "List batch tiling grids",
+      "summary": "The tiling grids batch processing supports, with their resolutions.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/batch/v2/tilinggrids",
+      "params": {
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items wanted per page, up to the endpoint's limit."
+        },
+        "viewtoken": {
+          "in": "query",
+          "type": "string",
+          "description": "Token from the previous page's response, for the next page."
+        }
+      },
+      "docs_url": "https://docs.sentinel-hub.com/api/latest/reference/#tag/batch_v2_tiling_grid/operation/getBatchV2TilingGridsProperties",
+      "verified": {
+        "docs": "https://docs.sentinel-hub.com/api/latest/reference/#tag/batch_v2_tiling_grid/operation/getBatchV2TilingGridsProperties"
+      }
+    },
+    {
+      "id": "sentinel-hub.batch.tiling_grid",
+      "name": "Get a batch tiling grid",
+      "summary": "One tiling grid's properties.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/batch/v2/tilinggrids/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Tiling grid id, from the grid list.",
+          "type": "integer"
+        }
+      },
+      "docs_url": "https://docs.sentinel-hub.com/api/latest/reference/#tag/batch_v2_tiling_grid/operation/getBatchV2TilingGridProperties",
+      "verified": {
+        "docs": "https://docs.sentinel-hub.com/api/latest/reference/#tag/batch_v2_tiling_grid/operation/getBatchV2TilingGridProperties"
+      }
+    },
+    {
+      "id": "sentinel-hub.batch_statistics.list",
+      "name": "List batch statistical requests",
+      "summary": "Your batch statistical requests and their status.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/statistics/batch/v1",
+      "params": {
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items wanted per page, up to the endpoint's limit."
+        },
+        "viewtoken": {
+          "in": "query",
+          "type": "string",
+          "description": "Token from the previous page's response, for the next page."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort order.",
+          "enum": [
+            "created",
+            "created:desc",
+            "status",
+            "status:desc"
+          ]
+        }
+      },
+      "notes": [
+        "EU-Central-1 deployment only."
+      ],
+      "docs_url": "https://docs.sentinel-hub.com/api/latest/reference/#tag/batch_statistical/operation/searchBatchStatisticsRequests",
+      "verified": {
+        "docs": "https://docs.sentinel-hub.com/api/latest/reference/#tag/batch_statistical/operation/searchBatchStatisticsRequests"
+      }
+    },
+    {
+      "id": "sentinel-hub.batch_statistics.get",
+      "name": "Get a batch statistical request",
+      "summary": "One batch statistical request.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/statistics/batch/v1/{requestId}",
+      "params": {
+        "requestId": {
+          "in": "path",
+          "required": true,
+          "description": "Request id."
+        }
+      },
+      "notes": [
+        "EU-Central-1 deployment only."
+      ],
+      "docs_url": "https://docs.sentinel-hub.com/api/latest/reference/#tag/batch_statistical/operation/getSingleBatchStatisticalRequestById",
+      "verified": {
+        "docs": "https://docs.sentinel-hub.com/api/latest/reference/#tag/batch_statistical/operation/getSingleBatchStatisticalRequestById"
+      }
+    },
+    {
+      "id": "sentinel-hub.batch_statistics.status",
+      "name": "Get a batch statistical request's status",
+      "summary": "Progress and status of one batch statistical request.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/statistics/batch/v1/{requestId}/status",
+      "params": {
+        "requestId": {
+          "in": "path",
+          "required": true,
+          "description": "Request id."
+        }
+      },
+      "notes": [
+        "EU-Central-1 deployment only."
+      ],
+      "docs_url": "https://docs.sentinel-hub.com/api/latest/reference/#tag/batch_statistical/operation/batchStatisticalGetStatus",
+      "verified": {
+        "docs": "https://docs.sentinel-hub.com/api/latest/reference/#tag/batch_statistical/operation/batchStatisticalGetStatus"
+      }
+    },
+    {
+      "id": "sentinel-hub.byoc.collections.list",
+      "name": "List BYOC collections",
+      "summary": "Your Bring Your Own COG collections.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/byoc/v1/collections",
+      "params": {
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items wanted per page, up to the endpoint's limit."
+        },
+        "viewtoken": {
+          "in": "query",
+          "type": "string",
+          "description": "Token from the previous page's response, for the next page."
+        },
+        "search": {
+          "in": "query",
+          "type": "string",
+          "description": "Words to match; combine with | (or) and & (and)."
+        }
+      },
+      "docs_url": "https://docs.sentinel-hub.com/api/latest/reference/#tag/byoc_collection/operation/getByocCollections",
+      "verified": {
+        "docs": "https://docs.sentinel-hub.com/api/latest/reference/#tag/byoc_collection/operation/getByocCollections"
+      }
+    },
+    {
+      "id": "sentinel-hub.byoc.collections.get",
+      "name": "Get a BYOC collection",
+      "summary": "One BYOC collection with its bands and settings.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/byoc/v1/collections/{collectionId}",
+      "params": {
+        "collectionId": {
+          "in": "path",
+          "required": true,
+          "description": "BYOC collection id."
+        }
+      },
+      "docs_url": "https://docs.sentinel-hub.com/api/latest/reference/#tag/byoc_collection/operation/getByocCollectionById",
+      "verified": {
+        "docs": "https://docs.sentinel-hub.com/api/latest/reference/#tag/byoc_collection/operation/getByocCollectionById"
+      }
+    },
+    {
+      "id": "sentinel-hub.byoc.tiles.list",
+      "name": "List a BYOC collection's tiles",
+      "summary": "The tiles of one BYOC collection with their ingestion status.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/byoc/v1/collections/{collectionId}/tiles",
+      "params": {
+        "collectionId": {
+          "in": "path",
+          "required": true,
+          "description": "BYOC collection id."
+        },
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items wanted per page, up to the endpoint's limit."
+        },
+        "viewtoken": {
+          "in": "query",
+          "type": "string",
+          "description": "Token from the previous page's response, for the next page."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort by creation date.",
+          "enum": [
+            "created:asc",
+            "created:desc"
+          ]
+        },
+        "path": {
+          "in": "query",
+          "type": "string",
+          "description": "Only the tile with this exact path."
+        },
+        "status": {
+          "in": "query",
+          "type": "string",
+          "description": "Only tiles with this status."
+        }
+      },
+      "docs_url": "https://docs.sentinel-hub.com/api/latest/reference/#tag/byoc_tile/operation/getByocCollectionTiles",
+      "verified": {
+        "docs": "https://docs.sentinel-hub.com/api/latest/reference/#tag/byoc_tile/operation/getByocCollectionTiles"
+      }
+    },
+    {
+      "id": "sentinel-hub.byoc.tiles.get",
+      "name": "Get a BYOC tile",
+      "summary": "One tile of a BYOC collection.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/byoc/v1/collections/{collectionId}/tiles/{tileId}",
+      "params": {
+        "collectionId": {
+          "in": "path",
+          "required": true,
+          "description": "BYOC collection id."
+        },
+        "tileId": {
+          "in": "path",
+          "required": true,
+          "description": "Tile id."
+        }
+      },
+      "docs_url": "https://docs.sentinel-hub.com/api/latest/reference/#tag/byoc_tile/operation/getByocCollectionTileById",
+      "verified": {
+        "docs": "https://docs.sentinel-hub.com/api/latest/reference/#tag/byoc_tile/operation/getByocCollectionTileById"
+      }
+    },
+    {
+      "id": "sentinel-hub.byoc.tiles.files",
+      "name": "List a BYOC tile's files",
+      "summary": "The files of one tile in a Planet-hosted collection.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/byoc/v1/collections/{collectionId}/tiles/{tileId}/files",
+      "params": {
+        "collectionId": {
+          "in": "path",
+          "required": true,
+          "description": "BYOC collection id."
+        },
+        "tileId": {
+          "in": "path",
+          "required": true,
+          "description": "Tile id."
+        }
+      },
+      "docs_url": "https://docs.sentinel-hub.com/api/latest/reference/#tag/byoc_tile/operation/listByocTileFiles",
+      "verified": {
+        "docs": "https://docs.sentinel-hub.com/api/latest/reference/#tag/byoc_tile/operation/listByocTileFiles"
+      }
+    },
+    {
+      "id": "sentinel-hub.byoc.tiles.file",
+      "name": "Download a BYOC tile file",
+      "summary": "One file of a tile in a Planet-hosted collection.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/byoc/v1/collections/{collectionId}/tiles/{tileId}/files/{path}",
+      "params": {
+        "collectionId": {
+          "in": "path",
+          "required": true,
+          "description": "BYOC collection id."
+        },
+        "tileId": {
+          "in": "path",
+          "required": true,
+          "description": "Tile id."
+        },
+        "path": {
+          "in": "path",
+          "required": true,
+          "description": "File path as returned by the tile's file list."
+        },
+        "range": {
+          "in": "header",
+          "wire_name": "Range",
+          "description": "Byte range (RFC 7233), for part of the file."
+        }
+      },
+      "notes": [
+        "Returns the file bytes, not JSON."
+      ],
+      "docs_url": "https://docs.sentinel-hub.com/api/latest/reference/#tag/byoc_tile/operation/getByocTileFile",
+      "verified": {
+        "docs": "https://docs.sentinel-hub.com/api/latest/reference/#tag/byoc_tile/operation/getByocTileFile"
+      }
+    },
+    {
+      "id": "sentinel-hub.zarr.collections.list",
+      "name": "List Zarr collections",
+      "summary": "Your imported Zarr collections.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/zarr/v1/collections",
+      "params": {
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items wanted per page, up to the endpoint's limit."
+        },
+        "viewtoken": {
+          "in": "query",
+          "type": "string",
+          "description": "Token from the previous page's response, for the next page."
+        },
+        "search": {
+          "in": "query",
+          "type": "string",
+          "description": "Match collections by name."
+        }
+      },
+      "docs_url": "https://docs.sentinel-hub.com/api/latest/reference/#tag/zarr_collection/operation/getZarrCollections",
+      "verified": {
+        "docs": "https://docs.sentinel-hub.com/api/latest/reference/#tag/zarr_collection/operation/getZarrCollections"
+      }
+    },
+    {
+      "id": "sentinel-hub.zarr.collections.get",
+      "name": "Get a Zarr collection",
+      "summary": "One Zarr collection.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/zarr/v1/collections/{collectionId}",
+      "params": {
+        "collectionId": {
+          "in": "path",
+          "required": true,
+          "description": "Zarr collection id."
+        }
+      },
+      "docs_url": "https://docs.sentinel-hub.com/api/latest/reference/#tag/zarr_collection/operation/getZarrCollection",
+      "verified": {
+        "docs": "https://docs.sentinel-hub.com/api/latest/reference/#tag/zarr_collection/operation/getZarrCollection"
+      }
+    },
+    {
+      "id": "sentinel-hub.zarr.arrays.list",
+      "name": "List a Zarr collection's arrays",
+      "summary": "The arrays of one Zarr collection.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/zarr/v1/collections/{collectionId}/arrays",
+      "params": {
+        "collectionId": {
+          "in": "path",
+          "required": true,
+          "description": "Zarr collection id."
+        },
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items wanted per page, up to the endpoint's limit."
+        },
+        "viewtoken": {
+          "in": "query",
+          "type": "string",
+          "description": "Token from the previous page's response, for the next page."
+        },
+        "search": {
+          "in": "query",
+          "type": "string",
+          "description": "Match arrays by name."
+        }
+      },
+      "docs_url": "https://docs.sentinel-hub.com/api/latest/reference/#tag/zarr_array/operation/getZarrArrays",
+      "verified": {
+        "docs": "https://docs.sentinel-hub.com/api/latest/reference/#tag/zarr_array/operation/getZarrArrays"
+      }
+    },
+    {
+      "id": "sentinel-hub.zarr.arrays.get",
+      "name": "Get a Zarr array",
+      "summary": "One array of a Zarr collection.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/zarr/v1/collections/{collectionId}/arrays/{arrayName}",
+      "params": {
+        "collectionId": {
+          "in": "path",
+          "required": true,
+          "description": "Zarr collection id."
+        },
+        "arrayName": {
+          "in": "path",
+          "required": true,
+          "description": "Array name."
+        }
+      },
+      "docs_url": "https://docs.sentinel-hub.com/api/latest/reference/#tag/zarr_array/operation/getSingleZarrArray",
+      "verified": {
+        "docs": "https://docs.sentinel-hub.com/api/latest/reference/#tag/zarr_array/operation/getSingleZarrArray"
+      }
+    },
+    {
+      "id": "sentinel-hub.dataimport.search",
+      "name": "Search commercial (Maxar) imagery",
+      "summary": "Maxar WorldView scenes available to order for an area and filters. Read over POST.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/dataimport/search",
+      "params": {
+        "provider": {
+          "in": "body",
+          "type": "string",
+          "description": "Data provider.",
+          "required": true,
+          "example": "MAXAR",
+          "enum": [
+            "MAXAR"
+          ]
+        },
+        "bounds": {
+          "in": "body",
+          "type": "object",
+          "description": "bbox and/or GeoJSON geometry, with properties.crs.",
+          "required": true,
+          "example": {
+            "bbox": [
+              13.822174072265625,
+              45.85080395917834,
+              14.55963134765625,
+              46.29191774991382
+            ]
+          }
+        },
+        "data": {
+          "in": "body",
+          "type": "array",
+          "description": "One item with the product type and dataFilter (timeRange, maxCloudCoverage, ...).",
+          "required": true,
+          "example": [
+            {
+              "productBands": "4BB",
+              "dataFilter": {
+                "timeRange": {
+                  "from": "2024-01-01T00:00:00Z",
+                  "to": "2024-06-30T23:59:59Z"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "notes": [
+        "A read sent as POST: searching neither orders nor bills. EU-Central-1 deployment only."
+      ],
+      "docs_url": "https://docs.sentinel-hub.com/api/latest/reference/#tag/dataimport_search/operation/dataImport_searchData",
+      "verified": {
+        "docs": "https://docs.sentinel-hub.com/api/latest/reference/#tag/dataimport_search/operation/dataImport_searchData"
+      }
+    },
+    {
+      "id": "sentinel-hub.dataimport.thumbnail",
+      "name": "Get a commercial product thumbnail",
+      "summary": "A preview image of a Maxar product found by search.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/dataimport/collections/{collectionId}/products/{productId}/thumbnail",
+      "params": {
+        "collectionId": {
+          "in": "path",
+          "required": true,
+          "description": "Collection.",
+          "example": "MAXAR_WORLDVIEW",
+          "enum": [
+            "MAXAR_WORLDVIEW"
+          ]
+        },
+        "productId": {
+          "in": "path",
+          "required": true,
+          "description": "Product id from a search."
+        }
+      },
+      "notes": [
+        "Returns an image. EU-Central-1 deployment only."
+      ],
+      "docs_url": "https://docs.sentinel-hub.com/api/latest/reference/#tag/dataimport_product/operation/dataImport_getProductThumbnail",
+      "verified": {
+        "docs": "https://docs.sentinel-hub.com/api/latest/reference/#tag/dataimport_product/operation/dataImport_getProductThumbnail"
+      }
+    },
+    {
+      "id": "sentinel-hub.dataimport.orders.list",
+      "name": "List data import orders",
+      "summary": "Your commercial-data orders and their status.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/dataimport/orders",
+      "params": {
+        "status": {
+          "in": "query",
+          "type": "string",
+          "description": "Only orders with this status.",
+          "enum": [
+            "CREATED",
+            "CANCELLED",
+            "RUNNING",
+            "DONE",
+            "PARTIAL",
+            "FAILED"
+          ]
+        },
+        "collectionId": {
+          "in": "query",
+          "type": "string",
+          "description": "Only orders into this collection."
+        },
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items wanted per page, up to the endpoint's limit."
+        },
+        "viewtoken": {
+          "in": "query",
+          "type": "string",
+          "description": "Token from the previous page's response, for the next page."
+        },
+        "search": {
+          "in": "query",
+          "type": "string",
+          "description": "Words to match; combine with | (or) and & (and)."
+        },
+        "deleted": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true lists only orders you deleted."
+        }
+      },
+      "notes": [
+        "EU-Central-1 deployment only."
+      ],
+      "docs_url": "https://docs.sentinel-hub.com/api/latest/reference/#tag/dataimport_order/operation/dataImport_getOrders",
+      "verified": {
+        "docs": "https://docs.sentinel-hub.com/api/latest/reference/#tag/dataimport_order/operation/dataImport_getOrders"
+      }
+    },
+    {
+      "id": "sentinel-hub.dataimport.orders.get",
+      "name": "Get a data import order",
+      "summary": "One order with its status, size and cost.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/dataimport/orders/{orderId}",
+      "params": {
+        "orderId": {
+          "in": "path",
+          "required": true,
+          "description": "Order id."
+        }
+      },
+      "notes": [
+        "EU-Central-1 deployment only."
+      ],
+      "docs_url": "https://docs.sentinel-hub.com/api/latest/reference/#tag/dataimport_order/operation/dataImport_getOrder",
+      "verified": {
+        "docs": "https://docs.sentinel-hub.com/api/latest/reference/#tag/dataimport_order/operation/dataImport_getOrder"
+      }
+    },
+    {
+      "id": "sentinel-hub.dataimport.deliveries.list",
+      "name": "List an order's deliveries",
+      "summary": "The deliveries of one order and their status.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/dataimport/orders/{orderId}/deliveries",
+      "params": {
+        "orderId": {
+          "in": "path",
+          "required": true,
+          "description": "Order id."
+        },
+        "status": {
+          "in": "query",
+          "type": "string",
+          "description": "Only deliveries with this status.",
+          "enum": [
+            "WAITING",
+            "DELIVERED",
+            "DELIVERY_FAILED",
+            "PREPARING",
+            "INGESTING",
+            "DONE",
+            "IMPORT_FAILED",
+            "NON_INGESTIBLE"
+          ]
+        },
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items wanted per page, up to the endpoint's limit."
+        },
+        "viewtoken": {
+          "in": "query",
+          "type": "string",
+          "description": "Token from the previous page's response, for the next page."
+        }
+      },
+      "notes": [
+        "EU-Central-1 deployment only."
+      ],
+      "docs_url": "https://docs.sentinel-hub.com/api/latest/reference/#tag/dataimport_delivery/operation/dataImport_getOrderDeliveries",
+      "verified": {
+        "docs": "https://docs.sentinel-hub.com/api/latest/reference/#tag/dataimport_delivery/operation/dataImport_getOrderDeliveries"
+      }
+    },
+    {
+      "id": "sentinel-hub.dataimport.deliveries.get",
+      "name": "Get an order delivery",
+      "summary": "One delivery of an order.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/dataimport/orders/{orderId}/deliveries/{deliveryId}",
+      "params": {
+        "orderId": {
+          "in": "path",
+          "required": true,
+          "description": "Order id."
+        },
+        "deliveryId": {
+          "in": "path",
+          "required": true,
+          "description": "Delivery id."
+        }
+      },
+      "notes": [
+        "EU-Central-1 deployment only."
+      ],
+      "docs_url": "https://docs.sentinel-hub.com/api/latest/reference/#tag/dataimport_delivery/operation/dataImport_getOrderDelivery",
+      "verified": {
+        "docs": "https://docs.sentinel-hub.com/api/latest/reference/#tag/dataimport_delivery/operation/dataImport_getOrderDelivery"
+      }
+    },
+    {
+      "id": "sentinel-hub.dataimport.deliveries.files",
+      "name": "List a delivery's files",
+      "summary": "The files of one delivery.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/dataimport/orders/{orderId}/deliveries/{deliveryId}/files",
+      "params": {
+        "orderId": {
+          "in": "path",
+          "required": true,
+          "description": "Order id."
+        },
+        "deliveryId": {
+          "in": "path",
+          "required": true,
+          "description": "Delivery id."
+        }
+      },
+      "notes": [
+        "EU-Central-1 deployment only."
+      ],
+      "docs_url": "https://docs.sentinel-hub.com/api/latest/reference/#tag/dataimport_delivery/operation/dataImport_getOrderDeliveryFiles",
+      "verified": {
+        "docs": "https://docs.sentinel-hub.com/api/latest/reference/#tag/dataimport_delivery/operation/dataImport_getOrderDeliveryFiles"
+      }
+    },
+    {
+      "id": "sentinel-hub.dataimport.deliveries.file",
+      "name": "Download a delivery file",
+      "summary": "One file of a delivery.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/dataimport/orders/{orderId}/deliveries/{deliveryId}/files/{file}",
+      "params": {
+        "orderId": {
+          "in": "path",
+          "required": true,
+          "description": "Order id."
+        },
+        "deliveryId": {
+          "in": "path",
+          "required": true,
+          "description": "Delivery id."
+        },
+        "file": {
+          "in": "path",
+          "required": true,
+          "description": "File path as returned by the delivery's file list."
+        },
+        "range": {
+          "in": "header",
+          "wire_name": "Range",
+          "description": "Byte range (RFC 7233), for part of the file."
+        }
+      },
+      "notes": [
+        "Returns the file bytes. EU-Central-1 deployment only."
+      ],
+      "docs_url": "https://docs.sentinel-hub.com/api/latest/reference/#tag/dataimport_delivery/operation/dataImport_getOrderDeliveryFile",
+      "verified": {
+        "docs": "https://docs.sentinel-hub.com/api/latest/reference/#tag/dataimport_delivery/operation/dataImport_getOrderDeliveryFile"
+      }
+    },
+    {
+      "id": "sentinel-hub.dataimport.deliveries.archive",
+      "name": "Download a delivery archive",
+      "summary": "A delivery as one ZIP archive, once it has been created.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/dataimport/orders/{orderId}/deliveries/{deliveryId}/archive",
+      "params": {
+        "orderId": {
+          "in": "path",
+          "required": true,
+          "description": "Order id."
+        },
+        "deliveryId": {
+          "in": "path",
+          "required": true,
+          "description": "Delivery id."
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Archive format.",
+          "enum": [
+            "zip"
+          ]
+        },
+        "range": {
+          "in": "header",
+          "wire_name": "Range",
+          "description": "Byte range (RFC 7233)."
+        }
+      },
+      "notes": [
+        "The archive must first be created (a POST not in this entry); check archive status. EU-Central-1 deployment only."
+      ],
+      "docs_url": "https://docs.sentinel-hub.com/api/latest/reference/#tag/dataimport_delivery/operation/dataImport_getOrderDeliveryArchive",
+      "verified": {
+        "docs": "https://docs.sentinel-hub.com/api/latest/reference/#tag/dataimport_delivery/operation/dataImport_getOrderDeliveryArchive"
+      }
+    },
+    {
+      "id": "sentinel-hub.dataimport.deliveries.archive_status",
+      "name": "Get a delivery archive's status",
+      "summary": "Whether a delivery's ZIP archive is ready.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/dataimport/orders/{orderId}/deliveries/{deliveryId}/archive/status",
+      "params": {
+        "orderId": {
+          "in": "path",
+          "required": true,
+          "description": "Order id."
+        },
+        "deliveryId": {
+          "in": "path",
+          "required": true,
+          "description": "Delivery id."
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Archive format.",
+          "enum": [
+            "zip"
+          ]
+        }
+      },
+      "notes": [
+        "EU-Central-1 deployment only."
+      ],
+      "docs_url": "https://docs.sentinel-hub.com/api/latest/reference/#tag/dataimport_delivery/operation/dataImport_getOrderDeliveryArchiveStatus",
+      "verified": {
+        "docs": "https://docs.sentinel-hub.com/api/latest/reference/#tag/dataimport_delivery/operation/dataImport_getOrderDeliveryArchiveStatus"
+      }
+    },
+    {
+      "id": "sentinel-hub.dataimport.tiles.list",
+      "name": "List a delivery's tiles",
+      "summary": "The ingested tiles of one delivery.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/dataimport/orders/{orderId}/deliveries/{deliveryId}/tiles",
+      "params": {
+        "orderId": {
+          "in": "path",
+          "required": true,
+          "description": "Order id."
+        },
+        "deliveryId": {
+          "in": "path",
+          "required": true,
+          "description": "Delivery id."
+        }
+      },
+      "notes": [
+        "EU-Central-1 deployment only."
+      ],
+      "docs_url": "https://docs.sentinel-hub.com/api/latest/reference/#tag/dataimport_tile_delivery/operation/dataImport_getTileDeliveries",
+      "verified": {
+        "docs": "https://docs.sentinel-hub.com/api/latest/reference/#tag/dataimport_tile_delivery/operation/dataImport_getTileDeliveries"
+      }
+    },
+    {
+      "id": "sentinel-hub.dataimport.tiles.get",
+      "name": "Get a delivery tile",
+      "summary": "One ingested tile of a delivery.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/dataimport/orders/{orderId}/deliveries/{deliveryId}/tiles/{tileId}",
+      "params": {
+        "orderId": {
+          "in": "path",
+          "required": true,
+          "description": "Order id."
+        },
+        "deliveryId": {
+          "in": "path",
+          "required": true,
+          "description": "Delivery id."
+        },
+        "tileId": {
+          "in": "path",
+          "required": true,
+          "description": "Tile id."
+        }
+      },
+      "notes": [
+        "EU-Central-1 deployment only."
+      ],
+      "docs_url": "https://docs.sentinel-hub.com/api/latest/reference/#tag/dataimport_tile_delivery/operation/dataImport_getTileDelivery",
+      "verified": {
+        "docs": "https://docs.sentinel-hub.com/api/latest/reference/#tag/dataimport_tile_delivery/operation/dataImport_getTileDelivery"
+      }
+    },
+    {
+      "id": "sentinel-hub.dataimport.quotas.list",
+      "name": "List import quotas",
+      "summary": "Your remaining commercial-data import quota per collection.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/dataimport/accountquotas",
+      "notes": [
+        "EU-Central-1 deployment only."
+      ],
+      "docs_url": "https://docs.sentinel-hub.com/api/latest/reference/#tag/dataimport_quota/operation/dataImport_getQuotas",
+      "verified": {
+        "docs": "https://docs.sentinel-hub.com/api/latest/reference/#tag/dataimport_quota/operation/dataImport_getQuotas"
+      }
+    },
+    {
+      "id": "sentinel-hub.dataimport.quotas.get",
+      "name": "Get an import quota",
+      "summary": "Your import quota for one collection.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/dataimport/accountquotas/{collectionId}",
+      "params": {
+        "collectionId": {
+          "in": "path",
+          "required": true,
+          "description": "Collection.",
+          "example": "MAXAR_WORLDVIEW",
+          "enum": [
+            "MAXAR_WORLDVIEW"
+          ]
+        }
+      },
+      "notes": [
+        "EU-Central-1 deployment only."
+      ],
+      "docs_url": "https://docs.sentinel-hub.com/api/latest/reference/#tag/dataimport_quota/operation/dataImport_getQuota",
+      "verified": {
+        "docs": "https://docs.sentinel-hub.com/api/latest/reference/#tag/dataimport_quota/operation/dataImport_getQuota"
+      }
+    },
+    {
+      "id": "sentinel-hub.metadata.locations",
+      "name": "List data locations",
+      "summary": "The storage locations (deployments) data collections live in.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/metadata/location",
+      "docs_url": "https://docs.sentinel-hub.com/api/latest/reference/#tag/metadata_location/operation/metadata_locations",
+      "verified": {
+        "docs": "https://docs.sentinel-hub.com/api/latest/reference/#tag/metadata_location/operation/metadata_locations"
+      }
+    },
+    {
+      "id": "sentinel-hub.metadata.location",
+      "name": "Get a data location",
+      "summary": "One location with the collections it holds.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/metadata/location/{locationId}",
+      "params": {
+        "locationId": {
+          "in": "path",
+          "required": true,
+          "description": "Location id, from the list."
+        }
+      },
+      "docs_url": "https://docs.sentinel-hub.com/api/latest/reference/#tag/metadata_location/operation/metadata_location",
+      "verified": {
+        "docs": "https://docs.sentinel-hub.com/api/latest/reference/#tag/metadata_location/operation/metadata_location"
+      }
+    },
+    {
+      "id": "sentinel-hub.metadata.byoc",
+      "name": "Get a BYOC collection's metadata",
+      "summary": "Bands, location and other metadata of a BYOC collection.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/metadata/collection/byoc-{collectionId}",
+      "params": {
+        "collectionId": {
+          "in": "path",
+          "required": true,
+          "description": "BYOC collection id."
+        }
+      },
+      "docs_url": "https://docs.sentinel-hub.com/api/latest/reference/#tag/metadata_collection/operation/metadata_byoc_id",
+      "verified": {
+        "docs": "https://docs.sentinel-hub.com/api/latest/reference/#tag/metadata_collection/operation/metadata_byoc_id"
+      }
+    },
+    {
+      "id": "sentinel-hub.metadata.batch",
+      "name": "Get a batch collection's metadata",
+      "summary": "Metadata of a collection produced by batch processing.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/metadata/collection/batch-{collectionId}",
+      "params": {
+        "collectionId": {
+          "in": "path",
+          "required": true,
+          "description": "Batch collection id."
+        }
+      },
+      "docs_url": "https://docs.sentinel-hub.com/api/latest/reference/#tag/metadata_collection/operation/metadata_batch_id",
+      "verified": {
+        "docs": "https://docs.sentinel-hub.com/api/latest/reference/#tag/metadata_collection/operation/metadata_batch_id"
+      }
+    },
+    {
+      "id": "sentinel-hub.metadata.zarr",
+      "name": "Get a Zarr collection's metadata",
+      "summary": "Metadata of a Zarr collection.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/metadata/collection/zarr-{collectionId}",
+      "params": {
+        "collectionId": {
+          "in": "path",
+          "required": true,
+          "description": "Zarr collection id."
+        }
+      },
+      "docs_url": "https://docs.sentinel-hub.com/api/latest/reference/#tag/metadata_collection/operation/metadata_zarr_id",
+      "verified": {
+        "docs": "https://docs.sentinel-hub.com/api/latest/reference/#tag/metadata_collection/operation/metadata_zarr_id"
+      }
+    }
+  ]
+}
