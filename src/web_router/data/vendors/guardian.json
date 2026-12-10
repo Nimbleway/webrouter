@@ -1,0 +1,293 @@
+{
+  "vendor": "guardian",
+  "name": "The Guardian Open Platform",
+  "category": "search",
+  "summary": "The Guardian's content API: search over 1.9 million pieces of content by text, section, tag, date and reference, with full text, tags and media, plus tags, sections and editions.",
+  "docs_url": "https://open-platform.theguardian.com/documentation/",
+  "pricing_url": "https://open-platform.theguardian.com/access/",
+  "base_url": "https://content.guardianapis.com",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "GUARDIAN_API_KEY"
+        ],
+        "description": "A Guardian Open Platform key (open-platform.theguardian.com/access; free developer key for non-commercial use). Sent as the api-key query parameter."
+      }
+    },
+    "inject": [
+      {
+        "in": "query",
+        "name": "api-key",
+        "value": "{api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "The free developer key is for non-commercial use only: up to 1 call a second and 500 a day. Commercial use, including training AI models, needs a commercial key.",
+    "Single items by path and the /next deep-paging route are not in this entry: their ids are paths with slashes."
+  ],
+  "sources": [
+    "https://open-platform.theguardian.com/documentation/",
+    "https://open-platform.theguardian.com/access/",
+    "https://open-platform.theguardian.com/documentation/md/content_search.md",
+    "https://open-platform.theguardian.com/documentation/md/tag.md",
+    "https://open-platform.theguardian.com/documentation/md/section.md",
+    "https://open-platform.theguardian.com/documentation/md/edition.md"
+  ],
+  "endpoints": [
+    {
+      "id": "guardian.content.search",
+      "name": "Search content",
+      "summary": "Guardian articles, liveblogs and other content matching text and filters, newest or most relevant first.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/search",
+      "params": {
+        "q": {
+          "in": "query",
+          "description": "Free text; AND, OR, NOT, parentheses and \"exact phrases\".",
+          "example": "climate AND finance"
+        },
+        "query_fields": {
+          "in": "query",
+          "description": "Fields to search q in, comma-separated, e.g. body,thumbnail.",
+          "wire_name": "query-fields"
+        },
+        "section": {
+          "in": "query",
+          "description": "Only content in these sections, e.g. football; boolean operators allowed."
+        },
+        "reference": {
+          "in": "query",
+          "description": "Only content with these references, e.g. isbn/9780718178949."
+        },
+        "reference_type": {
+          "in": "query",
+          "description": "Only content with references of these types, e.g. isbn.",
+          "wire_name": "reference-type"
+        },
+        "tag": {
+          "in": "query",
+          "description": "Only content with these tags, e.g. technology/apple; boolean operators allowed."
+        },
+        "rights": {
+          "in": "query",
+          "description": "Only content with these rights.",
+          "enum": [
+            "syndicatable",
+            "subscription-databases"
+          ]
+        },
+        "ids": {
+          "in": "query",
+          "description": "Only content with these ids (paths)."
+        },
+        "production_office": {
+          "in": "query",
+          "description": "Only content from these production offices, e.g. aus.",
+          "wire_name": "production-office"
+        },
+        "lang": {
+          "in": "query",
+          "description": "Only content in these languages, ISO codes, e.g. en."
+        },
+        "star_rating": {
+          "in": "query",
+          "type": "integer",
+          "description": "Only content with this star rating, 1-5.",
+          "wire_name": "star-rating"
+        },
+        "from_date": {
+          "in": "query",
+          "description": "On or after this date, YYYY-MM-DD.",
+          "wire_name": "from-date"
+        },
+        "to_date": {
+          "in": "query",
+          "description": "On or before this date, YYYY-MM-DD.",
+          "wire_name": "to-date"
+        },
+        "use_date": {
+          "in": "query",
+          "description": "Which date from/to-date filter on; default published.",
+          "enum": [
+            "published",
+            "first-publication",
+            "newspaper-edition",
+            "last-modified"
+          ],
+          "wire_name": "use-date"
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page, 1-50; default 10.",
+          "wire_name": "page-size"
+        },
+        "order_by": {
+          "in": "query",
+          "description": "newest, oldest or relevance (default when q is set).",
+          "enum": [
+            "newest",
+            "oldest",
+            "relevance"
+          ],
+          "wire_name": "order-by"
+        },
+        "order_date": {
+          "in": "query",
+          "description": "Which date to order by; default published.",
+          "enum": [
+            "published",
+            "newspaper-edition",
+            "last-modified"
+          ],
+          "wire_name": "order-date"
+        },
+        "show_fields": {
+          "in": "query",
+          "description": "Extra fields, comma-separated: headline, trailText, body, byline, standfirst, wordcount, thumbnail, shortUrl, lastModified, starRating... or all.",
+          "wire_name": "show-fields"
+        },
+        "show_tags": {
+          "in": "query",
+          "description": "Tags to add, comma-separated: blog, contributor, keyword, newspaper-book, newspaper-book-section, publication, series, tone, type or all.",
+          "wire_name": "show-tags"
+        },
+        "show_section": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true: add the section's metadata.",
+          "wire_name": "show-section"
+        },
+        "show_blocks": {
+          "in": "query",
+          "description": "Body blocks to add: main, body, all, body:latest[:n], body:oldest[:n], body:key-events, body:published-since:<ms>...",
+          "wire_name": "show-blocks"
+        },
+        "show_elements": {
+          "in": "query",
+          "description": "Media elements to add: audio, image, video or all.",
+          "wire_name": "show-elements"
+        },
+        "show_references": {
+          "in": "query",
+          "description": "Reference data to add: author, bisac-prefix, isbn, imdb, musicbrainz, reuters-index-ric, reuters-stock-ric and others.",
+          "wire_name": "show-references"
+        },
+        "show_rights": {
+          "in": "query",
+          "description": "Rights to add: syndicatable, subscription-databases or all.",
+          "wire_name": "show-rights"
+        }
+      },
+      "job": "news.search",
+      "docs_url": "https://open-platform.theguardian.com/documentation/search",
+      "verified": {
+        "docs": "https://open-platform.theguardian.com/documentation/search"
+      }
+    },
+    {
+      "id": "guardian.tags.search",
+      "name": "Search tags",
+      "summary": "Tags (keywords, contributors, series, blogs...) matching text or filters.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/tags",
+      "params": {
+        "q": {
+          "in": "query",
+          "description": "Tags containing exactly this text.",
+          "example": "climate"
+        },
+        "web_title": {
+          "in": "query",
+          "description": "Tags whose title starts with this text.",
+          "wire_name": "web-title"
+        },
+        "type": {
+          "in": "query",
+          "description": "Only tags of this type, e.g. keyword, contributor, series."
+        },
+        "section": {
+          "in": "query",
+          "description": "Only tags in these sections."
+        },
+        "reference": {
+          "in": "query",
+          "description": "Only tags with these references, e.g. isbn/9780349108391."
+        },
+        "reference_type": {
+          "in": "query",
+          "description": "Only tags with references of these types.",
+          "wire_name": "reference-type"
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page; default 10.",
+          "wire_name": "page-size"
+        },
+        "show_references": {
+          "in": "query",
+          "description": "Reference data to add: author, bisac-prefix, isbn, imdb, musicbrainz, reuters-index-ric, reuters-stock-ric and others.",
+          "wire_name": "show-references"
+        }
+      },
+      "docs_url": "https://open-platform.theguardian.com/documentation/tag",
+      "verified": {
+        "docs": "https://open-platform.theguardian.com/documentation/tag"
+      }
+    },
+    {
+      "id": "guardian.sections.list",
+      "name": "List sections",
+      "summary": "The site's sections, optionally matching a term.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/sections",
+      "params": {
+        "q": {
+          "in": "query",
+          "description": "Sections matching this term.",
+          "example": "business"
+        }
+      },
+      "docs_url": "https://open-platform.theguardian.com/documentation/section",
+      "verified": {
+        "docs": "https://open-platform.theguardian.com/documentation/section"
+      }
+    },
+    {
+      "id": "guardian.editions.list",
+      "name": "List editions",
+      "summary": "The regional editions (UK, US, AU, international...), optionally matching a term.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/editions",
+      "params": {
+        "q": {
+          "in": "query",
+          "description": "Editions matching this term.",
+          "example": "UK"
+        }
+      },
+      "docs_url": "https://open-platform.theguardian.com/documentation/edition",
+      "verified": {
+        "docs": "https://open-platform.theguardian.com/documentation/edition"
+      }
+    }
+  ],
+  "curated": "2026-12-09"
+}
