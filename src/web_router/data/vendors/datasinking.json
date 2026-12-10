@@ -1,0 +1,323 @@
+{
+  "vendor": "datasinking",
+  "name": "DataSinking",
+  "category": "finance",
+  "summary": "Full-text company financial reports (annual, semi-annual, quarterly) from the US, China, Japan, Korea, Taiwan and Europe as Markdown, whole or by section.",
+  "docs_url": "https://datasink.ing/docs",
+  "pricing_url": "https://datasink.ing/pricing",
+  "base_url": "https://api.datasink.ing",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "DATASINK_API_KEY"
+        ],
+        "description": "A DataSinking key (free at datasink.ing). Sent as the apikey query parameter."
+      }
+    },
+    "inject": [
+      {
+        "in": "query",
+        "name": "apikey",
+        "value": "{api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Free keys: 3 requests a second and 127 documents a day (batch up to 3); Plus 7/s and 8,191 a day; Pro 31/s and 131,071 a day.",
+    "Find a report id with documents.list, then fetch it; documents.sections plus section= fetches one chapter instead of the whole report.",
+    "Reports come from each market's official disclosure platform (SEC EDGAR, cninfo, EDINET, DART, MOPS), named in each document's source field."
+  ],
+  "sources": [
+    "https://datasink.ing/docs",
+    "https://api.datasink.ing/openapi.json"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "datasinking.exchanges.list",
+      "name": "List exchanges",
+      "summary": "The exchange codes covered.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/exchanges",
+      "docs_url": "https://datasink.ing/docs",
+      "verified": {
+        "docs": "https://datasink.ing/docs"
+      }
+    },
+    {
+      "id": "datasinking.stocks.list",
+      "name": "List stocks on an exchange",
+      "summary": "The listed companies of one exchange, with codes, names and report counts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/stocks",
+      "params": {
+        "exchange": {
+          "in": "query",
+          "type": "string",
+          "description": "Exchange code.",
+          "required": true,
+          "enum": [
+            "bj",
+            "br",
+            "by",
+            "jpx",
+            "koe",
+            "ksc",
+            "lk",
+            "lse",
+            "nasdaq",
+            "np",
+            "nyse",
+            "otc",
+            "pk",
+            "rs",
+            "sse",
+            "szse",
+            "tpex",
+            "twse"
+          ],
+          "example": "nasdaq"
+        }
+      },
+      "docs_url": "https://datasink.ing/docs",
+      "verified": {
+        "docs": "https://datasink.ing/docs"
+      }
+    },
+    {
+      "id": "datasinking.documents.list",
+      "name": "List a company's reports",
+      "summary": "Report metadata (id, symbol, period, type, title, word count, disclosure time) by symbol, exchange, type or reporting period, optionally with full text.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/documents",
+      "params": {
+        "symbol": {
+          "in": "query",
+          "type": "string",
+          "description": "FMP-style ticker, e.g. AAPL, 300033.SZ, 7203.T, 005930.KS, 2330.TW.",
+          "example": "AAPL"
+        },
+        "stock_code": {
+          "in": "query",
+          "type": "string",
+          "description": "Exchange-local stock code, e.g. 300033."
+        },
+        "exchange": {
+          "in": "query",
+          "type": "string",
+          "description": "Exchange code.",
+          "enum": [
+            "bj",
+            "br",
+            "by",
+            "jpx",
+            "koe",
+            "ksc",
+            "lk",
+            "lse",
+            "nasdaq",
+            "np",
+            "nyse",
+            "otc",
+            "pk",
+            "rs",
+            "sse",
+            "szse",
+            "tpex",
+            "twse"
+          ]
+        },
+        "doc_type": {
+          "in": "query",
+          "type": "string",
+          "description": "Report type: annual, semiannual, q1, q3 or amendment."
+        },
+        "report_period": {
+          "in": "query",
+          "type": "string",
+          "description": "Exact reporting period end, e.g. 2023-12-31."
+        },
+        "report_period_from": {
+          "in": "query",
+          "type": "string",
+          "description": "Earliest reporting period, YYYY-MM-DD."
+        },
+        "report_period_to": {
+          "in": "query",
+          "type": "string",
+          "description": "Latest reporting period, YYYY-MM-DD."
+        },
+        "order": {
+          "in": "query",
+          "type": "string",
+          "description": "asc (default) or desc for the latest period first.",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        },
+        "with_content": {
+          "in": "query",
+          "type": "string",
+          "description": "1 to include each report's full Markdown."
+        },
+        "clean": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "1"
+          ],
+          "description": "1 for the sentence-level Markdown variant where available (headings and tables kept)."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page, from 1."
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Reports per page; 50 by default, at most 200."
+        }
+      },
+      "notes": [
+        "Periods are the fiscal period a report covers, not its disclosure date.",
+        "With with_content=1 every report returned counts against the daily document quota."
+      ],
+      "job": "filings.list",
+      "docs_url": "https://datasink.ing/docs",
+      "verified": {
+        "docs": "https://datasink.ing/docs"
+      }
+    },
+    {
+      "id": "datasinking.documents.get",
+      "name": "Get a report",
+      "summary": "One report's metadata and full Markdown, or only one section of it.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/documents/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Document id from documents.list.",
+          "example": 42
+        },
+        "section": {
+          "in": "query",
+          "type": "string",
+          "description": "Return only this section, by fuzzy title match (e.g. MD&A)."
+        },
+        "clean": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "1"
+          ],
+          "description": "1 for the sentence-level Markdown variant where available (headings and tables kept)."
+        }
+      },
+      "notes": [
+        "Content opens with YAML frontmatter and marks unit rows (e.g. > 单位：元); read figures at that scale. Keep the source field when redistributing."
+      ],
+      "job": "filings.get",
+      "docs_url": "https://datasink.ing/docs",
+      "verified": {
+        "docs": "https://datasink.ing/docs"
+      }
+    },
+    {
+      "id": "datasinking.documents.sections",
+      "name": "List a report's sections",
+      "summary": "The section headings of one report, to fetch a single section with documents.get.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/documents/{id}/sections",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Document id.",
+          "example": 42
+        },
+        "clean": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "1"
+          ],
+          "description": "1 for the sentence-level Markdown variant where available (headings and tables kept)."
+        }
+      },
+      "docs_url": "https://datasink.ing/docs",
+      "verified": {
+        "docs": "https://datasink.ing/docs"
+      }
+    },
+    {
+      "id": "datasinking.documents.batch",
+      "name": "Get several reports",
+      "summary": "Full metadata and Markdown of several reports by id in one call.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/documents/batch",
+      "params": {
+        "doc_ids": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "Document ids: at most 3 on Free, 7 on Plus, 31 on Pro.",
+          "example": [
+            42
+          ]
+        },
+        "clean": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "1"
+          ],
+          "description": "1 for the sentence-level Markdown variant where available (headings and tables kept)."
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "job": "filings.get",
+      "docs_url": "https://datasink.ing/docs",
+      "verified": {
+        "docs": "https://datasink.ing/docs"
+      }
+    },
+    {
+      "id": "datasinking.feedback.get",
+      "name": "Check a backfill request",
+      "summary": "The status (pending, processing, done, failed) of a backfill requested for a stock.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/feedback/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Feedback request id."
+        }
+      },
+      "notes": [
+        "Requesting a backfill (POST /feedback) is a write and not in this entry."
+      ],
+      "docs_url": "https://datasink.ing/docs",
+      "verified": {
+        "docs": "https://datasink.ing/docs"
+      }
+    }
+  ]
+}

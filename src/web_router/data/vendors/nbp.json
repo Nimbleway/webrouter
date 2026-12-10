@@ -1,0 +1,608 @@
+{
+  "vendor": "nbp",
+  "name": "National Bank of Poland (NBP)",
+  "category": "finance",
+  "summary": "Official National Bank of Poland exchange rates (tables A, B and C) and the NBP gold price, current and historical, keyless.",
+  "docs_url": "https://api.nbp.pl/en.html",
+  "base_url": "https://api.nbp.pl/api",
+  "notes": [
+    "Free and keyless. JSON by default; format=xml or an Accept header switches to XML.",
+    "Tables A and B hold middle exchange rates (B covers further currencies), table C buy and sell rates; rates are in PLN per unit of the currency.",
+    "One query spans at most 93 days. Exchange rates go back to 2002-01-02, gold prices to 2013-01-02.",
+    "404 means no data for that date or range (a weekend, a holiday, or today's table not yet published); 400 'Limit exceeded' means the range is too long."
+  ],
+  "sources": [
+    "https://api.nbp.pl/en.html"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "nbp.tables.current",
+      "name": "Get the current exchange rate table",
+      "summary": "The latest published table of the given type: every currency's rate.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/exchangerates/tables/{table}/",
+      "params": {
+        "table": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Table: A or B (middle rates) or C (buy and sell rates).",
+          "example": "A",
+          "enum": [
+            "A",
+            "B",
+            "C"
+          ]
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format (default json).",
+          "enum": [
+            "json",
+            "xml"
+          ]
+        }
+      },
+      "job": "fx.rates.latest",
+      "docs_url": "https://api.nbp.pl/en.html",
+      "verified": {
+        "docs": "https://api.nbp.pl/en.html"
+      }
+    },
+    {
+      "id": "nbp.tables.last",
+      "name": "Get the last N exchange rate tables",
+      "summary": "The last N published tables of the given type.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/exchangerates/tables/{table}/last/{topCount}/",
+      "params": {
+        "table": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Table: A or B (middle rates) or C (buy and sell rates).",
+          "example": "A",
+          "enum": [
+            "A",
+            "B",
+            "C"
+          ]
+        },
+        "topCount": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "How many of the latest publications to return.",
+          "example": 5
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format (default json).",
+          "enum": [
+            "json",
+            "xml"
+          ]
+        }
+      },
+      "docs_url": "https://api.nbp.pl/en.html",
+      "verified": {
+        "docs": "https://api.nbp.pl/en.html"
+      }
+    },
+    {
+      "id": "nbp.tables.today",
+      "name": "Get today's exchange rate table",
+      "summary": "Today's table of the given type; 404 until it is published.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/exchangerates/tables/{table}/today/",
+      "params": {
+        "table": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Table: A or B (middle rates) or C (buy and sell rates).",
+          "example": "A",
+          "enum": [
+            "A",
+            "B",
+            "C"
+          ]
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format (default json).",
+          "enum": [
+            "json",
+            "xml"
+          ]
+        }
+      },
+      "docs_url": "https://api.nbp.pl/en.html",
+      "verified": {
+        "docs": "https://api.nbp.pl/en.html"
+      }
+    },
+    {
+      "id": "nbp.tables.date",
+      "name": "Get the exchange rate table for a date",
+      "summary": "The table of the given type published on a date; 404 if none was.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/exchangerates/tables/{table}/{date}/",
+      "params": {
+        "table": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Table: A or B (middle rates) or C (buy and sell rates).",
+          "example": "A",
+          "enum": [
+            "A",
+            "B",
+            "C"
+          ]
+        },
+        "date": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Date, YYYY-MM-DD.",
+          "example": "2026-12-01"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format (default json).",
+          "enum": [
+            "json",
+            "xml"
+          ]
+        }
+      },
+      "job": "fx.rates.historical",
+      "docs_url": "https://api.nbp.pl/en.html",
+      "verified": {
+        "docs": "https://api.nbp.pl/en.html"
+      }
+    },
+    {
+      "id": "nbp.tables.range",
+      "name": "Get exchange rate tables for a date range",
+      "summary": "Every table of the given type published between two dates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/exchangerates/tables/{table}/{startDate}/{endDate}/",
+      "params": {
+        "table": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Table: A or B (middle rates) or C (buy and sell rates).",
+          "example": "A",
+          "enum": [
+            "A",
+            "B",
+            "C"
+          ]
+        },
+        "startDate": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "First date, YYYY-MM-DD.",
+          "example": "2026-11-01"
+        },
+        "endDate": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Last date, YYYY-MM-DD; at most 93 days after startDate.",
+          "example": "2026-11-30"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format (default json).",
+          "enum": [
+            "json",
+            "xml"
+          ]
+        }
+      },
+      "docs_url": "https://api.nbp.pl/en.html",
+      "verified": {
+        "docs": "https://api.nbp.pl/en.html"
+      }
+    },
+    {
+      "id": "nbp.rates.current",
+      "name": "Get a currency's current rate",
+      "summary": "The latest published rate of one currency in the given table.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/exchangerates/rates/{table}/{code}/",
+      "params": {
+        "table": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Table: A or B (middle rates) or C (buy and sell rates).",
+          "example": "A",
+          "enum": [
+            "A",
+            "B",
+            "C"
+          ]
+        },
+        "code": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "ISO 4217 currency code.",
+          "example": "EUR"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format (default json).",
+          "enum": [
+            "json",
+            "xml"
+          ]
+        }
+      },
+      "job": "fx.rate.latest",
+      "docs_url": "https://api.nbp.pl/en.html",
+      "verified": {
+        "docs": "https://api.nbp.pl/en.html"
+      }
+    },
+    {
+      "id": "nbp.rates.last",
+      "name": "Get a currency's last N rates",
+      "summary": "The last N published rates of one currency.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/exchangerates/rates/{table}/{code}/last/{topCount}/",
+      "params": {
+        "table": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Table: A or B (middle rates) or C (buy and sell rates).",
+          "example": "A",
+          "enum": [
+            "A",
+            "B",
+            "C"
+          ]
+        },
+        "code": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "ISO 4217 currency code.",
+          "example": "EUR"
+        },
+        "topCount": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "How many of the latest publications to return.",
+          "example": 5
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format (default json).",
+          "enum": [
+            "json",
+            "xml"
+          ]
+        }
+      },
+      "docs_url": "https://api.nbp.pl/en.html",
+      "verified": {
+        "docs": "https://api.nbp.pl/en.html"
+      }
+    },
+    {
+      "id": "nbp.rates.today",
+      "name": "Get a currency's rate for today",
+      "summary": "Today's rate of one currency; 404 until the table is published.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/exchangerates/rates/{table}/{code}/today/",
+      "params": {
+        "table": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Table: A or B (middle rates) or C (buy and sell rates).",
+          "example": "A",
+          "enum": [
+            "A",
+            "B",
+            "C"
+          ]
+        },
+        "code": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "ISO 4217 currency code.",
+          "example": "EUR"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format (default json).",
+          "enum": [
+            "json",
+            "xml"
+          ]
+        }
+      },
+      "docs_url": "https://api.nbp.pl/en.html",
+      "verified": {
+        "docs": "https://api.nbp.pl/en.html"
+      }
+    },
+    {
+      "id": "nbp.rates.date",
+      "name": "Get a currency's rate on a date",
+      "summary": "One currency's rate published on a date; 404 if none was.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/exchangerates/rates/{table}/{code}/{date}/",
+      "params": {
+        "table": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Table: A or B (middle rates) or C (buy and sell rates).",
+          "example": "A",
+          "enum": [
+            "A",
+            "B",
+            "C"
+          ]
+        },
+        "code": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "ISO 4217 currency code.",
+          "example": "EUR"
+        },
+        "date": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Date, YYYY-MM-DD.",
+          "example": "2026-12-01"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format (default json).",
+          "enum": [
+            "json",
+            "xml"
+          ]
+        }
+      },
+      "docs_url": "https://api.nbp.pl/en.html",
+      "verified": {
+        "docs": "https://api.nbp.pl/en.html"
+      }
+    },
+    {
+      "id": "nbp.rates.range",
+      "name": "Get a currency's rates for a date range",
+      "summary": "One currency's rates published between two dates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/exchangerates/rates/{table}/{code}/{startDate}/{endDate}/",
+      "params": {
+        "table": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Table: A or B (middle rates) or C (buy and sell rates).",
+          "example": "A",
+          "enum": [
+            "A",
+            "B",
+            "C"
+          ]
+        },
+        "code": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "ISO 4217 currency code.",
+          "example": "EUR"
+        },
+        "startDate": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "First date, YYYY-MM-DD.",
+          "example": "2026-11-01"
+        },
+        "endDate": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Last date, YYYY-MM-DD; at most 93 days after startDate.",
+          "example": "2026-11-30"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format (default json).",
+          "enum": [
+            "json",
+            "xml"
+          ]
+        }
+      },
+      "job": "fx.rates.timeseries",
+      "docs_url": "https://api.nbp.pl/en.html",
+      "verified": {
+        "docs": "https://api.nbp.pl/en.html"
+      }
+    },
+    {
+      "id": "nbp.gold.current",
+      "name": "Get the current gold price",
+      "summary": "The latest NBP gold price, in PLN per gram of 1000-fineness gold.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/cenyzlota",
+      "params": {
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format (default json).",
+          "enum": [
+            "json",
+            "xml"
+          ]
+        }
+      },
+      "docs_url": "https://api.nbp.pl/en.html",
+      "verified": {
+        "docs": "https://api.nbp.pl/en.html"
+      }
+    },
+    {
+      "id": "nbp.gold.last",
+      "name": "Get the last N gold prices",
+      "summary": "The last N published gold prices.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/cenyzlota/last/{topCount}",
+      "params": {
+        "topCount": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "How many of the latest publications to return.",
+          "example": 5
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format (default json).",
+          "enum": [
+            "json",
+            "xml"
+          ]
+        }
+      },
+      "docs_url": "https://api.nbp.pl/en.html",
+      "verified": {
+        "docs": "https://api.nbp.pl/en.html"
+      }
+    },
+    {
+      "id": "nbp.gold.today",
+      "name": "Get today's gold price",
+      "summary": "Today's gold price; 404 until it is published.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/cenyzlota/today",
+      "params": {
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format (default json).",
+          "enum": [
+            "json",
+            "xml"
+          ]
+        }
+      },
+      "docs_url": "https://api.nbp.pl/en.html",
+      "verified": {
+        "docs": "https://api.nbp.pl/en.html"
+      }
+    },
+    {
+      "id": "nbp.gold.date",
+      "name": "Get the gold price on a date",
+      "summary": "The gold price published on a date.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/cenyzlota/{date}",
+      "params": {
+        "date": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Date, YYYY-MM-DD.",
+          "example": "2026-12-01"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format (default json).",
+          "enum": [
+            "json",
+            "xml"
+          ]
+        }
+      },
+      "docs_url": "https://api.nbp.pl/en.html",
+      "verified": {
+        "docs": "https://api.nbp.pl/en.html"
+      }
+    },
+    {
+      "id": "nbp.gold.range",
+      "name": "Get gold prices for a date range",
+      "summary": "Gold prices published between two dates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/cenyzlota/{startDate}/{endDate}",
+      "params": {
+        "startDate": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "First date, YYYY-MM-DD.",
+          "example": "2026-11-01"
+        },
+        "endDate": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Last date, YYYY-MM-DD; at most 93 days after startDate.",
+          "example": "2026-11-30"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format (default json).",
+          "enum": [
+            "json",
+            "xml"
+          ]
+        }
+      },
+      "docs_url": "https://api.nbp.pl/en.html",
+      "verified": {
+        "docs": "https://api.nbp.pl/en.html"
+      }
+    }
+  ]
+}

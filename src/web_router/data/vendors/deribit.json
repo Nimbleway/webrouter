@@ -1,0 +1,1249 @@
+{
+  "vendor": "deribit",
+  "name": "Deribit",
+  "category": "finance",
+  "summary": "Public market data from the Deribit crypto derivatives exchange: instruments, order books, tickers, trades, index and mark prices, funding rates, volatility and settlements.",
+  "docs_url": "https://docs.deribit.com",
+  "base_url": "https://www.deribit.com/api/v2",
+  "notes": [
+    "Public market data only, keyless. Account, trading, wallet and subscription methods are not in this entry.",
+    "JSON-RPC over HTTP GET: the answer is {jsonrpc, result, usIn, usOut}; errors come as an error object.",
+    "Timestamps are milliseconds since the Unix epoch. Instrument names look like BTC-PERPETUAL, BTC-27MAR26 (future) or BTC-27MAR26-100000-C (option).",
+    "The test environment is test.deribit.com; this entry uses production."
+  ],
+  "sites": [
+    "deribit.com"
+  ],
+  "sources": [
+    "https://docs.deribit.com/llms.txt",
+    "https://docs.deribit.com/specifications/deribit_openapi.json",
+    "https://docs.deribit.com/_llms/production/api-reference/json-rpc-api.txt"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "deribit.public.get_block_rfq_trades",
+      "name": "Get block RFQ trades",
+      "summary": "Returns a list of recent Block RFQ trades.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/public/get_block_rfq_trades",
+      "params": {
+        "currency": {
+          "in": "query",
+          "required": true,
+          "description": "The currency symbol or \"any\" for all.",
+          "example": "BTC",
+          "enum": [
+            "BTC",
+            "ETH",
+            "USDC",
+            "USDT",
+            "EURR",
+            "any"
+          ]
+        },
+        "continuation": {
+          "in": "query",
+          "description": "Continuation token for pagination. Consists of timestamp and block_rfq_id."
+        },
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "Count of Block RFQs returned, maximum - 1000"
+        }
+      },
+      "docs_url": "https://docs.deribit.com/api-reference/block-rfq/public-get_block_rfq_trades",
+      "verified": {
+        "docs": "https://docs.deribit.com/api-reference/block-rfq/public-get_block_rfq_trades"
+      }
+    },
+    {
+      "id": "deribit.public.get_combos",
+      "name": "Get combos",
+      "summary": "Retrieves active combos for the specified settlement currency (\"any\" for every currency).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/public/get_combos",
+      "params": {
+        "currency": {
+          "in": "query",
+          "required": true,
+          "description": "The currency symbol or \"any\" for all.",
+          "example": "BTC",
+          "enum": [
+            "BTC",
+            "ETH",
+            "USDC",
+            "USDT",
+            "EURR",
+            "any"
+          ]
+        }
+      },
+      "docs_url": "https://docs.deribit.com/api-reference/combo-books/public-get_combos",
+      "verified": {
+        "docs": "https://docs.deribit.com/api-reference/combo-books/public-get_combos"
+      }
+    },
+    {
+      "id": "deribit.public.get_combo_ids",
+      "name": "Get combo IDs",
+      "summary": "Retrieves combo IDs for a required settlement currency.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/public/get_combo_ids",
+      "params": {
+        "currency": {
+          "in": "query",
+          "required": true,
+          "description": "The currency symbol.",
+          "example": "BTC",
+          "enum": [
+            "BTC",
+            "ETH",
+            "USDC",
+            "USDT",
+            "EURR"
+          ]
+        },
+        "state": {
+          "in": "query",
+          "description": "Combo state filter. If omitted, \"any\" (active and inactive, excluding closed).",
+          "enum": [
+            "active",
+            "inactive",
+            "any"
+          ]
+        }
+      },
+      "docs_url": "https://docs.deribit.com/api-reference/combo-books/public-get_combo_ids",
+      "verified": {
+        "docs": "https://docs.deribit.com/api-reference/combo-books/public-get_combo_ids"
+      }
+    },
+    {
+      "id": "deribit.public.get_combo_details",
+      "name": "Get combo details",
+      "summary": "Retrieves a live combo by combo_id: legs, combo state, state_timestamp, creation_timestamp, and instrument_id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/public/get_combo_details",
+      "params": {
+        "combo_id": {
+          "in": "query",
+          "required": true,
+          "description": "Combo ID (same string as the combo instrument name, for example BTC-FS-31DEC21-PERP). Malformed values fail with wrong format.",
+          "example": "BTC-FS-31DEC21-PERP"
+        }
+      },
+      "docs_url": "https://docs.deribit.com/api-reference/combo-books/public-get_combo_details",
+      "verified": {
+        "docs": "https://docs.deribit.com/api-reference/combo-books/public-get_combo_details"
+      }
+    },
+    {
+      "id": "deribit.public.get_order_book",
+      "name": "Get order book",
+      "summary": "Retrieves the order book (bids and asks) for a given instrument, along with other market values such as best bid/ask prices, last trade price, mark price, and index price.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/public/get_order_book",
+      "params": {
+        "instrument_name": {
+          "in": "query",
+          "required": true,
+          "description": "The instrument name for which to retrieve the order book, see public/get_instruments to obtain instrument names.",
+          "example": "BTC-PERPETUAL"
+        },
+        "depth": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of entries to return for bids and asks, maximum - 10000.",
+          "enum": [
+            "1",
+            "5",
+            "10",
+            "20",
+            "50",
+            "100",
+            "1000",
+            "10000"
+          ]
+        }
+      },
+      "docs_url": "https://docs.deribit.com/api-reference/market-data/public-get_order_book",
+      "verified": {
+        "docs": "https://docs.deribit.com/api-reference/market-data/public-get_order_book"
+      }
+    },
+    {
+      "id": "deribit.public.get_order_book_by_instrument_id",
+      "name": "Get order book by instrument ID",
+      "summary": "Retrieves the order book (bids and asks) for a given instrument ID, along with other market values such as best bid/ask prices, last trade price, mark price, and index price.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/public/get_order_book_by_instrument_id",
+      "params": {
+        "instrument_id": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "The instrument ID for which to retrieve the order book, see public/get_instruments to obtain instrument IDs.",
+          "example": 124972
+        },
+        "depth": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of entries to return for bids and asks, maximum - 10000.",
+          "enum": [
+            "1",
+            "5",
+            "10",
+            "20",
+            "50",
+            "100",
+            "1000",
+            "10000"
+          ]
+        }
+      },
+      "docs_url": "https://docs.deribit.com/api-reference/market-data/public-get_order_book_by_instrument_id",
+      "verified": {
+        "docs": "https://docs.deribit.com/api-reference/market-data/public-get_order_book_by_instrument_id"
+      }
+    },
+    {
+      "id": "deribit.public.get_last_settlements_by_currency",
+      "name": "Get last settlements by currency",
+      "summary": "Retrieves historical settlement, delivery, and bankruptcy events from all instruments within a given currency.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/public/get_last_settlements_by_currency",
+      "params": {
+        "currency": {
+          "in": "query",
+          "required": true,
+          "description": "The currency symbol.",
+          "example": "BTC",
+          "enum": [
+            "BTC",
+            "ETH",
+            "USDC",
+            "USDT",
+            "EURR"
+          ]
+        },
+        "type": {
+          "in": "query",
+          "description": "Settlement type",
+          "enum": [
+            "settlement",
+            "delivery",
+            "bankruptcy"
+          ]
+        },
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of requested items, default - 20, maximum - 1000"
+        },
+        "continuation": {
+          "in": "query",
+          "description": "Continuation token for pagination"
+        },
+        "search_start_timestamp": {
+          "in": "query",
+          "type": "integer",
+          "description": "The latest timestamp to return result from (milliseconds since the UNIX epoch)"
+        }
+      },
+      "notes": [
+        "Deribit's docs mark this method temporarily disabled for all connections."
+      ],
+      "docs_url": "https://docs.deribit.com/api-reference/market-data/public-get_last_settlements_by_currency",
+      "verified": {
+        "docs": "https://docs.deribit.com/api-reference/market-data/public-get_last_settlements_by_currency"
+      }
+    },
+    {
+      "id": "deribit.public.get_book_summary_by_currency",
+      "name": "Get book summary by currency",
+      "summary": "Retrieves summary information such as open interest, 24-hour volume, best bid/ask prices, last trade price, and other market statistics for all instruments in a given currency.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/public/get_book_summary_by_currency",
+      "params": {
+        "currency": {
+          "in": "query",
+          "required": true,
+          "description": "The currency symbol.",
+          "example": "BTC",
+          "enum": [
+            "BTC",
+            "ETH",
+            "USDC",
+            "USDT",
+            "EURR"
+          ]
+        },
+        "kind": {
+          "in": "query",
+          "description": "Instrument kind, if not provided instruments of all kinds are considered",
+          "enum": [
+            "future",
+            "option",
+            "spot",
+            "future_combo",
+            "option_combo"
+          ]
+        }
+      },
+      "docs_url": "https://docs.deribit.com/api-reference/market-data/public-get_book_summary_by_currency",
+      "verified": {
+        "docs": "https://docs.deribit.com/api-reference/market-data/public-get_book_summary_by_currency"
+      }
+    },
+    {
+      "id": "deribit.public.get_book_summary_by_instrument",
+      "name": "Get book summary by instrument",
+      "summary": "Retrieves summary information such as open interest, 24-hour volume, best bid/ask prices, last trade price, mark price, and other market statistics for a specific instrument.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/public/get_book_summary_by_instrument",
+      "params": {
+        "instrument_name": {
+          "in": "query",
+          "required": true,
+          "description": "Instrument name",
+          "example": "BTC-PERPETUAL"
+        }
+      },
+      "docs_url": "https://docs.deribit.com/api-reference/market-data/public-get_book_summary_by_instrument",
+      "verified": {
+        "docs": "https://docs.deribit.com/api-reference/market-data/public-get_book_summary_by_instrument"
+      }
+    },
+    {
+      "id": "deribit.public.get_last_settlements_by_instrument",
+      "name": "Get last settlements by instrument",
+      "summary": "Retrieves historical settlement, delivery, and bankruptcy events for a specific instrument.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/public/get_last_settlements_by_instrument",
+      "params": {
+        "instrument_name": {
+          "in": "query",
+          "required": true,
+          "description": "Instrument name",
+          "example": "BTC-PERPETUAL"
+        },
+        "type": {
+          "in": "query",
+          "description": "Settlement type",
+          "enum": [
+            "settlement",
+            "delivery",
+            "bankruptcy"
+          ]
+        },
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of requested items, default - 20, maximum - 1000"
+        },
+        "continuation": {
+          "in": "query",
+          "description": "Continuation token for pagination"
+        },
+        "search_start_timestamp": {
+          "in": "query",
+          "type": "integer",
+          "description": "The latest timestamp to return result from (milliseconds since the UNIX epoch)"
+        }
+      },
+      "notes": [
+        "Deribit's docs mark this method temporarily disabled for all connections."
+      ],
+      "docs_url": "https://docs.deribit.com/api-reference/market-data/public-get_last_settlements_by_instrument",
+      "verified": {
+        "docs": "https://docs.deribit.com/api-reference/market-data/public-get_last_settlements_by_instrument"
+      }
+    },
+    {
+      "id": "deribit.public.get_contract_size",
+      "name": "Get contract size",
+      "summary": "Retrieves the contract size (also known as contract multiplier) for a given instrument.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/public/get_contract_size",
+      "params": {
+        "instrument_name": {
+          "in": "query",
+          "required": true,
+          "description": "Instrument name",
+          "example": "BTC-PERPETUAL"
+        }
+      },
+      "docs_url": "https://docs.deribit.com/api-reference/market-data/public-get_contract_size",
+      "verified": {
+        "docs": "https://docs.deribit.com/api-reference/market-data/public-get_contract_size"
+      }
+    },
+    {
+      "id": "deribit.public.get_trade_volumes",
+      "name": "Get trade volumes",
+      "summary": "Retrieves aggregated 24-hour trade volumes for different instrument types and currencies.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/public/get_trade_volumes",
+      "params": {
+        "extended": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Request for extended statistics. Including also 7 and 30 days volumes (default false)"
+        }
+      },
+      "docs_url": "https://docs.deribit.com/api-reference/market-data/public-get_trade_volumes",
+      "verified": {
+        "docs": "https://docs.deribit.com/api-reference/market-data/public-get_trade_volumes"
+      }
+    },
+    {
+      "id": "deribit.public.get_index_price",
+      "name": "Get index price",
+      "summary": "Retrieves the current index price value for a given index name.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/public/get_index_price",
+      "params": {
+        "index_name": {
+          "in": "query",
+          "required": true,
+          "description": "Index identifier, matches (base) cryptocurrency with quote currency (e.g. btc_usd, eth_usd, sol_usdc; list price index names gives all).",
+          "example": "btc_usd"
+        }
+      },
+      "docs_url": "https://docs.deribit.com/api-reference/market-data/public-get_index_price",
+      "verified": {
+        "docs": "https://docs.deribit.com/api-reference/market-data/public-get_index_price"
+      }
+    },
+    {
+      "id": "deribit.public.get_index_price_names",
+      "name": "Get index price names",
+      "summary": "Retrieves the identifiers (names) of all supported price indexes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/public/get_index_price_names",
+      "params": {
+        "extended": {
+          "in": "query",
+          "type": "boolean",
+          "description": "When set to true, returns additional information including future_combo_creation_enabled and option_combo_creation_enabled for each index"
+        }
+      },
+      "docs_url": "https://docs.deribit.com/api-reference/market-data/public-get_index_price_names",
+      "verified": {
+        "docs": "https://docs.deribit.com/api-reference/market-data/public-get_index_price_names"
+      }
+    },
+    {
+      "id": "deribit.public.get_supported_index_names",
+      "name": "Get supported index names",
+      "summary": "Retrieves the identifiers (names) of all supported price indexes, optionally filtered by index type.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/public/get_supported_index_names",
+      "params": {
+        "type": {
+          "in": "query",
+          "description": "Type of a cryptocurrency price index",
+          "enum": [
+            "all",
+            "spot",
+            "derivative"
+          ]
+        }
+      },
+      "docs_url": "https://docs.deribit.com/api-reference/market-data/public-get_supported_index_names",
+      "verified": {
+        "docs": "https://docs.deribit.com/api-reference/market-data/public-get_supported_index_names"
+      }
+    },
+    {
+      "id": "deribit.public.get_basket_index_composition",
+      "name": "Get basket index composition",
+      "summary": "Retrieves the latest composition of a basket index, including constituents, weights, cap factors, and the index divisor.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/public/get_basket_index_composition",
+      "params": {
+        "index_name": {
+          "in": "query",
+          "required": true,
+          "description": "Basket index identifier. Case-insensitive. Currently COIN50 is the only supported value. E.g. btc_usd, eth_usd, sol_usdc; list price index names gives all.",
+          "example": "COIN50"
+        }
+      },
+      "docs_url": "https://docs.deribit.com/specifications/deribit_openapi.json",
+      "verified": {
+        "docs": "https://docs.deribit.com/specifications/deribit_openapi.json"
+      }
+    },
+    {
+      "id": "deribit.public.get_instruments",
+      "name": "Get instruments",
+      "summary": "Retrieves trading instruments, filtered by currency and optional kind.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/public/get_instruments",
+      "params": {
+        "currency": {
+          "in": "query",
+          "required": true,
+          "description": "The currency symbol or \"any\" for all.",
+          "example": "BTC",
+          "enum": [
+            "BTC",
+            "ETH",
+            "USDC",
+            "USDT",
+            "EURR",
+            "any"
+          ]
+        },
+        "kind": {
+          "in": "query",
+          "description": "Instrument kind. Omit the parameter or pass \"any\" for every kind. Combos are selected with \"future_combo\" or \"option_combo\". \"combo\" (all combos) is not accepted here.",
+          "enum": [
+            "future",
+            "option",
+            "spot",
+            "future_combo",
+            "option_combo",
+            "any"
+          ]
+        },
+        "expired": {
+          "in": "query",
+          "type": "boolean",
+          "description": "When false (default), return visible instruments plus inactive non-combo instruments. When true, return only instruments still in the live table with state delivered (recently expired, not archivized). Does not include the extra spot union used for a named currency when expired=false."
+        },
+        "extended": {
+          "in": "query",
+          "type": "boolean",
+          "description": "When true, each instrument also includes maker_max_commission, taker_max_commission, liquidation_max_commission, and settlement_max_commission. Futures additionally include trading_bandwidth_fraction; perpetuals also include perpetual_dempener and perpetual_max_funding. Default false. public/get_instrument does not..."
+        }
+      },
+      "docs_url": "https://docs.deribit.com/api-reference/market-data/public-get_instruments",
+      "verified": {
+        "docs": "https://docs.deribit.com/api-reference/market-data/public-get_instruments"
+      }
+    },
+    {
+      "id": "deribit.public.get_instrument",
+      "name": "Get instrument",
+      "summary": "Retrieves detailed information about a specific instrument, including instrument specifications, contract details, tick size, settlement currency, expiration date (for futures and options), strike price (for options), underlying type, and...",
+      "kind": "read",
+      "method": "GET",
+      "path": "/public/get_instrument",
+      "params": {
+        "instrument_name": {
+          "in": "query",
+          "required": true,
+          "description": "Instrument name",
+          "example": "BTC-PERPETUAL"
+        }
+      },
+      "docs_url": "https://docs.deribit.com/api-reference/market-data/public-get_instrument",
+      "verified": {
+        "docs": "https://docs.deribit.com/api-reference/market-data/public-get_instrument"
+      }
+    },
+    {
+      "id": "deribit.public.get_historical_volatility",
+      "name": "Get historical volatility",
+      "summary": "Provides historical volatility data for a given cryptocurrency.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/public/get_historical_volatility",
+      "params": {
+        "currency": {
+          "in": "query",
+          "required": true,
+          "description": "The currency symbol.",
+          "example": "BTC",
+          "enum": [
+            "BTC",
+            "ETH",
+            "USDC",
+            "USDT",
+            "EURR"
+          ]
+        }
+      },
+      "docs_url": "https://docs.deribit.com/api-reference/market-data/public-get_historical_volatility",
+      "verified": {
+        "docs": "https://docs.deribit.com/api-reference/market-data/public-get_historical_volatility"
+      }
+    },
+    {
+      "id": "deribit.public.get_funding_rate_history",
+      "name": "Get funding rate history",
+      "summary": "Retrieves hourly historical funding rate (interest rate) data for a PERPETUAL instrument over a specified time period.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/public/get_funding_rate_history",
+      "params": {
+        "instrument_name": {
+          "in": "query",
+          "required": true,
+          "description": "Instrument name",
+          "example": "BTC-PERPETUAL"
+        },
+        "start_timestamp": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "The earliest timestamp to return result from (milliseconds since the UNIX epoch)",
+          "example": 1767139200000
+        },
+        "end_timestamp": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "The most recent timestamp to return result from (milliseconds since the UNIX epoch)",
+          "example": 1767225600000
+        }
+      },
+      "docs_url": "https://docs.deribit.com/api-reference/market-data/public-get_funding_rate_history",
+      "verified": {
+        "docs": "https://docs.deribit.com/api-reference/market-data/public-get_funding_rate_history"
+      }
+    },
+    {
+      "id": "deribit.public.get_funding_rate_value",
+      "name": "Get funding rate value",
+      "summary": "Retrieves the funding rate (interest rate) value for a perpetual instrument over a specified time period.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/public/get_funding_rate_value",
+      "params": {
+        "instrument_name": {
+          "in": "query",
+          "required": true,
+          "description": "Instrument name",
+          "example": "BTC-PERPETUAL"
+        },
+        "start_timestamp": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "The earliest timestamp to return result from (milliseconds since the UNIX epoch)",
+          "example": 1767139200000
+        },
+        "end_timestamp": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "The most recent timestamp to return result from (milliseconds since the UNIX epoch)",
+          "example": 1767225600000
+        }
+      },
+      "docs_url": "https://docs.deribit.com/api-reference/market-data/public-get_funding_rate_value",
+      "verified": {
+        "docs": "https://docs.deribit.com/api-reference/market-data/public-get_funding_rate_value"
+      }
+    },
+    {
+      "id": "deribit.public.get_index_chart_data",
+      "name": "Get index chart data",
+      "summary": "Returns historical price index chart data for the specified index name and time range.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/public/get_index_chart_data",
+      "params": {
+        "index_name": {
+          "in": "query",
+          "required": true,
+          "description": "Index identifier, matches (base) cryptocurrency with quote currency (e.g. btc_usd, eth_usd, sol_usdc; list price index names gives all).",
+          "example": "btc_usd"
+        },
+        "range": {
+          "in": "query",
+          "required": true,
+          "description": "Range of the data to return",
+          "example": "1d",
+          "enum": [
+            "1h",
+            "1d",
+            "2d",
+            "1m",
+            "1y",
+            "all"
+          ]
+        }
+      },
+      "docs_url": "https://docs.deribit.com/api-reference/market-data/public-get_index_chart_data",
+      "verified": {
+        "docs": "https://docs.deribit.com/api-reference/market-data/public-get_index_chart_data"
+      }
+    },
+    {
+      "id": "deribit.public.get_mark_price_history",
+      "name": "Get mark price history",
+      "summary": "Retrieves 5-minute historical mark price data for an instrument.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/public/get_mark_price_history",
+      "params": {
+        "instrument_name": {
+          "in": "query",
+          "required": true,
+          "description": "Instrument name",
+          "example": "BTC-PERPETUAL"
+        },
+        "start_timestamp": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "The earliest timestamp to return result from (milliseconds since the UNIX epoch)",
+          "example": 1767139200000
+        },
+        "end_timestamp": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "The most recent timestamp to return result from (milliseconds since the UNIX epoch)",
+          "example": 1767225600000
+        }
+      },
+      "docs_url": "https://docs.deribit.com/api-reference/market-data/public-get_mark_price_history",
+      "verified": {
+        "docs": "https://docs.deribit.com/api-reference/market-data/public-get_mark_price_history"
+      }
+    },
+    {
+      "id": "deribit.public.get_expirations",
+      "name": "Get expirations",
+      "summary": "Retrieves expiration labels for listed futures and options.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/public/get_expirations",
+      "params": {
+        "currency": {
+          "in": "query",
+          "description": "The currency symbol or \"any\" for all or \"grouped\" for all grouped by currency. Optional; if omitted, currency_pair is used (default: all pairs).",
+          "enum": [
+            "BTC",
+            "ETH",
+            "USDC",
+            "USDT",
+            "any",
+            "grouped"
+          ]
+        },
+        "kind": {
+          "in": "query",
+          "description": "Instrument kind, \"future\" or \"option\" or \"any\" for both. If omitted, \"any\" is used. Spots and combos are not returned.",
+          "enum": [
+            "future",
+            "option",
+            "any"
+          ]
+        },
+        "currency_pair": {
+          "in": "query",
+          "description": "The currency pair symbol (e.g. btc_usd, eth_usd, sol_usdc; list price index names gives all)."
+        }
+      },
+      "docs_url": "https://docs.deribit.com/api-reference/market-data/public-get_expirations",
+      "verified": {
+        "docs": "https://docs.deribit.com/api-reference/market-data/public-get_expirations"
+      }
+    },
+    {
+      "id": "deribit.public.get_apr_history",
+      "name": "Get APR history",
+      "summary": "Retrieves historical Annual Percentage Rate (APR) data for yield-generating tokens.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/public/get_apr_history",
+      "params": {
+        "currency": {
+          "in": "query",
+          "required": true,
+          "description": "Currency for which to retrieve APR history",
+          "example": "steth",
+          "enum": [
+            "usde",
+            "steth",
+            "usdc",
+            "build"
+          ]
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of days to retrieve (default 365, maximum 365)"
+        },
+        "before": {
+          "in": "query",
+          "type": "integer",
+          "description": "Used to receive APR history before given epoch day"
+        }
+      },
+      "docs_url": "https://docs.deribit.com/api-reference/market-data/public-get_apr_history",
+      "verified": {
+        "docs": "https://docs.deribit.com/api-reference/market-data/public-get_apr_history"
+      }
+    },
+    {
+      "id": "deribit.public.get_last_trades_by_instrument",
+      "name": "Get last trades by instrument",
+      "summary": "Retrieves the latest trades that have occurred for a specific instrument.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/public/get_last_trades_by_instrument",
+      "params": {
+        "instrument_name": {
+          "in": "query",
+          "required": true,
+          "description": "Instrument name",
+          "example": "BTC-PERPETUAL"
+        },
+        "start_seq": {
+          "in": "query",
+          "type": "integer",
+          "description": "Inclusive sequence number of the first trade to return; cannot be combined with start_timestamp."
+        },
+        "end_seq": {
+          "in": "query",
+          "type": "integer",
+          "description": "Inclusive sequence number of the last trade to return; cannot be combined with end_timestamp."
+        },
+        "start_timestamp": {
+          "in": "query",
+          "type": "integer",
+          "description": "Inclusive earliest timestamp (milliseconds since the Unix epoch); cannot be combined with a start_id or start_seq bound."
+        },
+        "end_timestamp": {
+          "in": "query",
+          "type": "integer",
+          "description": "Inclusive latest timestamp (milliseconds since the Unix epoch)."
+        },
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of requested items, default - 10, maximum - 1000"
+        },
+        "sorting": {
+          "in": "query",
+          "description": "Result ordering: asc, desc, or the method-specific default.",
+          "enum": [
+            "asc",
+            "desc",
+            "default"
+          ]
+        }
+      },
+      "docs_url": "https://docs.deribit.com/api-reference/market-data/public-get_last_trades_by_instrument",
+      "verified": {
+        "docs": "https://docs.deribit.com/api-reference/market-data/public-get_last_trades_by_instrument"
+      }
+    },
+    {
+      "id": "deribit.public.get_last_trades_by_instrument_and_time",
+      "name": "Get last trades by instrument and time",
+      "summary": "Retrieves the latest trades that have occurred for a specific instrument within a specified time range.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/public/get_last_trades_by_instrument_and_time",
+      "params": {
+        "instrument_name": {
+          "in": "query",
+          "required": true,
+          "description": "Instrument name",
+          "example": "BTC-PERPETUAL"
+        },
+        "start_timestamp": {
+          "in": "query",
+          "type": "integer",
+          "description": "Inclusive earliest timestamp (milliseconds since the Unix epoch). Time-based methods require at least one of start_timestamp or end_timestamp."
+        },
+        "end_timestamp": {
+          "in": "query",
+          "type": "integer",
+          "description": "Inclusive latest timestamp (milliseconds since the Unix epoch). Time-based methods require at least one of start_timestamp or end_timestamp."
+        },
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of requested items, default - 10, maximum - 1000"
+        },
+        "sorting": {
+          "in": "query",
+          "description": "Result ordering: asc, desc, or the method-specific default.",
+          "enum": [
+            "asc",
+            "desc",
+            "default"
+          ]
+        }
+      },
+      "docs_url": "https://docs.deribit.com/api-reference/market-data/public-get_last_trades_by_instrument_and_time",
+      "verified": {
+        "docs": "https://docs.deribit.com/api-reference/market-data/public-get_last_trades_by_instrument_and_time"
+      }
+    },
+    {
+      "id": "deribit.public.get_last_trades_by_currency",
+      "name": "Get last trades by currency",
+      "summary": "Retrieves the latest trades that have occurred for instruments in a specific currency.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/public/get_last_trades_by_currency",
+      "params": {
+        "currency": {
+          "in": "query",
+          "required": true,
+          "description": "The currency symbol.",
+          "example": "BTC",
+          "enum": [
+            "BTC",
+            "ETH",
+            "USDC",
+            "USDT",
+            "EURR"
+          ]
+        },
+        "kind": {
+          "in": "query",
+          "description": "Instrument kind, \"combo\" for any combo or \"any\" for all. If not provided instruments of all kinds are considered",
+          "enum": [
+            "future",
+            "option",
+            "spot",
+            "future_combo",
+            "option_combo",
+            "combo",
+            "any"
+          ]
+        },
+        "start_id": {
+          "in": "query",
+          "description": "The ID of the first trade to be returned. Number for BTC trades, or hyphen name in ex. \"ETH-15\" # \"ETH_USDC-16\""
+        },
+        "end_id": {
+          "in": "query",
+          "description": "The ID of the last trade to be returned. Number for BTC trades, or hyphen name in ex. \"ETH-15\" # \"ETH_USDC-16\""
+        },
+        "start_timestamp": {
+          "in": "query",
+          "type": "integer",
+          "description": "Inclusive earliest timestamp (milliseconds since the Unix epoch); cannot be combined with a start_id or start_seq bound."
+        },
+        "end_timestamp": {
+          "in": "query",
+          "type": "integer",
+          "description": "Inclusive latest timestamp (milliseconds since the Unix epoch)."
+        },
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of requested items, default - 10, maximum - 1000"
+        },
+        "sorting": {
+          "in": "query",
+          "description": "Result ordering: asc, desc, or the method-specific default.",
+          "enum": [
+            "asc",
+            "desc",
+            "default"
+          ]
+        }
+      },
+      "docs_url": "https://docs.deribit.com/api-reference/market-data/public-get_last_trades_by_currency",
+      "verified": {
+        "docs": "https://docs.deribit.com/api-reference/market-data/public-get_last_trades_by_currency"
+      }
+    },
+    {
+      "id": "deribit.public.get_last_trades_by_currency_and_time",
+      "name": "Get last trades by currency and time",
+      "summary": "Retrieves the latest trades that have occurred for instruments in a specific currency within a specified time range.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/public/get_last_trades_by_currency_and_time",
+      "params": {
+        "currency": {
+          "in": "query",
+          "required": true,
+          "description": "The currency symbol.",
+          "example": "BTC",
+          "enum": [
+            "BTC",
+            "ETH",
+            "USDC",
+            "USDT",
+            "EURR"
+          ]
+        },
+        "kind": {
+          "in": "query",
+          "description": "Instrument kind, \"combo\" for any combo or \"any\" for all. If not provided instruments of all kinds are considered",
+          "enum": [
+            "future",
+            "option",
+            "spot",
+            "future_combo",
+            "option_combo",
+            "combo",
+            "any"
+          ]
+        },
+        "start_timestamp": {
+          "in": "query",
+          "type": "integer",
+          "description": "Inclusive earliest timestamp (milliseconds since the Unix epoch). Time-based methods require at least one of start_timestamp or end_timestamp."
+        },
+        "end_timestamp": {
+          "in": "query",
+          "type": "integer",
+          "description": "Inclusive latest timestamp (milliseconds since the Unix epoch). Time-based methods require at least one of start_timestamp or end_timestamp."
+        },
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of requested items, default - 10, maximum - 1000"
+        },
+        "sorting": {
+          "in": "query",
+          "description": "Result ordering: asc, desc, or the method-specific default.",
+          "enum": [
+            "asc",
+            "desc",
+            "default"
+          ]
+        }
+      },
+      "docs_url": "https://docs.deribit.com/api-reference/market-data/public-get_last_trades_by_currency_and_time",
+      "verified": {
+        "docs": "https://docs.deribit.com/api-reference/market-data/public-get_last_trades_by_currency_and_time"
+      }
+    },
+    {
+      "id": "deribit.public.get_currencies",
+      "name": "Get currencies",
+      "summary": "Retrieves all cryptocurrencies supported by the Deribit API.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/public/get_currencies",
+      "docs_url": "https://docs.deribit.com/api-reference/market-data/public-get_currencies",
+      "verified": {
+        "docs": "https://docs.deribit.com/api-reference/market-data/public-get_currencies"
+      }
+    },
+    {
+      "id": "deribit.public.get_funding_chart_data",
+      "name": "Get funding chart data",
+      "summary": "Retrieves funding rate chart data points for a PERPETUAL instrument within a given time period.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/public/get_funding_chart_data",
+      "params": {
+        "instrument_name": {
+          "in": "query",
+          "required": true,
+          "description": "Instrument name",
+          "example": "BTC-PERPETUAL"
+        },
+        "length": {
+          "in": "query",
+          "required": true,
+          "description": "Specifies time period. 8h - 8 hours, 24h - 24 hours, 1m - 1 month",
+          "example": "24h",
+          "enum": [
+            "8h",
+            "24h",
+            "1m"
+          ]
+        }
+      },
+      "docs_url": "https://docs.deribit.com/api-reference/market-data/public-get_funding_chart_data",
+      "verified": {
+        "docs": "https://docs.deribit.com/api-reference/market-data/public-get_funding_chart_data"
+      }
+    },
+    {
+      "id": "deribit.public.get_tradingview_chart_data",
+      "name": "Get TradingView chart data",
+      "summary": "Retrieves publicly available market data formatted for generating TradingView-compatible candle charts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/public/get_tradingview_chart_data",
+      "params": {
+        "instrument_name": {
+          "in": "query",
+          "required": true,
+          "description": "Instrument name",
+          "example": "BTC-PERPETUAL"
+        },
+        "start_timestamp": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "The earliest timestamp to return result from (milliseconds since the UNIX epoch)",
+          "example": 1767139200000
+        },
+        "end_timestamp": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "The most recent timestamp to return result from (milliseconds since the UNIX epoch)",
+          "example": 1767225600000
+        },
+        "resolution": {
+          "in": "query",
+          "required": true,
+          "description": "Chart bars resolution in minutes, or 1D / D for daily bars.",
+          "example": "60",
+          "enum": [
+            "1",
+            "3",
+            "5",
+            "10",
+            "15",
+            "30",
+            "60",
+            "120",
+            "180",
+            "360",
+            "720",
+            "1D",
+            "D"
+          ]
+        }
+      },
+      "docs_url": "https://docs.deribit.com/api-reference/market-data/public-get_tradingview_chart_data",
+      "verified": {
+        "docs": "https://docs.deribit.com/api-reference/market-data/public-get_tradingview_chart_data"
+      }
+    },
+    {
+      "id": "deribit.public.get_volatility_index_data",
+      "name": "Get volatility index data",
+      "summary": "Retrieves volatility index (VIX) chart data formatted as candles.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/public/get_volatility_index_data",
+      "params": {
+        "currency": {
+          "in": "query",
+          "required": true,
+          "description": "The currency symbol.",
+          "example": "BTC",
+          "enum": [
+            "BTC",
+            "ETH",
+            "USDC",
+            "USDT",
+            "EURR"
+          ]
+        },
+        "start_timestamp": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "The earliest timestamp to return result from (milliseconds since the UNIX epoch)",
+          "example": 1767139200000
+        },
+        "end_timestamp": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "The most recent timestamp to return result from (milliseconds since the UNIX epoch)",
+          "example": 1767225600000
+        },
+        "resolution": {
+          "in": "query",
+          "required": true,
+          "description": "Time resolution given in full seconds or keyword 1D (only some specific resolutions are supported)",
+          "example": "60",
+          "enum": [
+            "1",
+            "60",
+            "3600",
+            "43200",
+            "1D"
+          ]
+        }
+      },
+      "docs_url": "https://docs.deribit.com/api-reference/market-data/public-get_volatility_index_data",
+      "verified": {
+        "docs": "https://docs.deribit.com/api-reference/market-data/public-get_volatility_index_data"
+      }
+    },
+    {
+      "id": "deribit.public.ticker",
+      "name": "Get ticker",
+      "summary": "Retrieves the ticker (24-hour statistics) for a specific instrument.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/public/ticker",
+      "params": {
+        "instrument_name": {
+          "in": "query",
+          "required": true,
+          "description": "Instrument name",
+          "example": "BTC-PERPETUAL"
+        }
+      },
+      "docs_url": "https://docs.deribit.com/api-reference/market-data/public-ticker",
+      "verified": {
+        "docs": "https://docs.deribit.com/api-reference/market-data/public-ticker"
+      }
+    },
+    {
+      "id": "deribit.public.get_delivery_prices",
+      "name": "Get delivery prices",
+      "summary": "Retrieves historical delivery prices for a given index.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/public/get_delivery_prices",
+      "params": {
+        "index_name": {
+          "in": "query",
+          "required": true,
+          "description": "Index identifier, matches (base) cryptocurrency with quote currency (e.g. btc_usd, eth_usd, sol_usdc; list price index names gives all).",
+          "example": "btc_usd"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The offset for pagination, default - 0"
+        },
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of requested items, default - 10, maximum - 1000"
+        },
+        "start_timestamp": {
+          "in": "query",
+          "type": "integer",
+          "description": "The earliest timestamp to return result from (milliseconds since the UNIX epoch)"
+        },
+        "end_timestamp": {
+          "in": "query",
+          "type": "integer",
+          "description": "The most recent timestamp to return result from (milliseconds since the UNIX epoch)"
+        }
+      },
+      "docs_url": "https://docs.deribit.com/api-reference/market-data/public-get_delivery_prices",
+      "verified": {
+        "docs": "https://docs.deribit.com/api-reference/market-data/public-get_delivery_prices"
+      }
+    }
+  ]
+}

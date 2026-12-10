@@ -1,0 +1,868 @@
+{
+  "vendor": "banque-de-france",
+  "name": "Banque de France Webstat",
+  "category": "finance",
+  "summary": "The Banque de France's Webstat statistics: about 40,000 economic, monetary and financial series (rates, credit, prices, balance of payments) as datasets.",
+  "docs_url": "https://webstat.banque-france.fr/api/explore/v2.1/console",
+  "base_url": "https://webstat.banque-france.fr/api/explore/v2.1",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "BANQUE_DE_FRANCE_API_KEY"
+        ],
+        "required": false,
+        "description": "A Webstat API key from the developer portal (webstat.banque-france.fr, log in > API). Sent as the apikey query parameter."
+      }
+    },
+    "inject": [
+      {
+        "in": "query",
+        "name": "apikey",
+        "value": "{api_key}",
+        "optional": true
+      }
+    ]
+  },
+  "notes": [
+    "Without a key only the public catalog answers; the series and observation data need a free Webstat account's API key.",
+    "Queries use ODSQL: where takes conditions (field = 'x', date comparisons, search(\"text\")), select and group_by take expressions and aggregations."
+  ],
+  "sources": [
+    "https://webstat.banque-france.fr/api/explore/v2.1/console",
+    "https://webstat.banque-france.fr/api/explore/v2.1/swagger.json",
+    "https://webstat.banque-france.fr/en/pages/guide-migration-api/"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "banque-de-france.catalog.search",
+      "name": "Search the dataset catalog",
+      "summary": "Datasets on the portal, filtered and sorted with ODSQL; select=dataset_id lists their ids.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/catalog/datasets",
+      "params": {
+        "select": {
+          "in": "query",
+          "type": "string",
+          "description": "ODSQL select: fields or expressions to return, comma-separated (e.g. 'count(*) as n')."
+        },
+        "where": {
+          "in": "query",
+          "type": "string",
+          "description": "ODSQL filter: full text in quotes, or conditions such as field = 'value' AND datefield >= date'2026-01-01'."
+        },
+        "order_by": {
+          "in": "query",
+          "type": "string",
+          "description": "Fields or aggregations to sort on, each followed by asc or desc, comma-separated."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to return, at most 100 (default 10)."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Index of the first item, from 0; offset + limit must stay under 10,000."
+        },
+        "refine": {
+          "in": "query",
+          "type": "string",
+          "description": "Facet filter, FACET:VALUE ."
+        },
+        "exclude": {
+          "in": "query",
+          "type": "string",
+          "description": "Facet value to leave out, FACET:VALUE."
+        },
+        "lang": {
+          "in": "query",
+          "type": "string",
+          "description": "Language for formatting, default fr.",
+          "enum": [
+            "en",
+            "fr",
+            "nl",
+            "pt",
+            "it",
+            "ar",
+            "de",
+            "es",
+            "ca",
+            "eu",
+            "sv"
+          ]
+        },
+        "timezone": {
+          "in": "query",
+          "type": "string",
+          "description": "Timezone for datetime fields, a CLDR id such as Europe/Paris (default UTC)."
+        },
+        "group_by": {
+          "in": "query",
+          "type": "string",
+          "description": "ODSQL group-by expression for aggregations (e.g. 'year(datefield) as year')."
+        },
+        "include_links": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Add HATEOAS links to the response."
+        },
+        "include_app_metas": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Add application metadata to the response."
+        }
+      },
+      "job": "opendata.datasets.search",
+      "docs_url": "https://webstat.banque-france.fr/api/explore/v2.1/console",
+      "verified": {
+        "docs": "https://webstat.banque-france.fr/api/explore/v2.1/console"
+      }
+    },
+    {
+      "id": "banque-de-france.catalog.facets",
+      "name": "List catalog facet values",
+      "summary": "Values and counts of catalog facets such as theme, keyword or publisher.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/catalog/facets",
+      "params": {
+        "facet": {
+          "in": "query",
+          "type": "string",
+          "description": "Field to enumerate values for, or a facet(name=..., ...) function."
+        },
+        "refine": {
+          "in": "query",
+          "type": "string",
+          "description": "Facet filter, FACET:VALUE ."
+        },
+        "exclude": {
+          "in": "query",
+          "type": "string",
+          "description": "Facet value to leave out, FACET:VALUE."
+        },
+        "where": {
+          "in": "query",
+          "type": "string",
+          "description": "ODSQL filter: full text in quotes, or conditions such as field = 'value' AND datefield >= date'2026-01-01'."
+        },
+        "timezone": {
+          "in": "query",
+          "type": "string",
+          "description": "Timezone for datetime fields, a CLDR id such as Europe/Paris (default UTC)."
+        }
+      },
+      "docs_url": "https://webstat.banque-france.fr/api/explore/v2.1/console",
+      "verified": {
+        "docs": "https://webstat.banque-france.fr/api/explore/v2.1/console"
+      }
+    },
+    {
+      "id": "banque-de-france.catalog.export_formats",
+      "name": "List catalog export formats",
+      "summary": "The formats the whole catalog can be exported in.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/catalog/exports",
+      "docs_url": "https://webstat.banque-france.fr/api/explore/v2.1/console",
+      "verified": {
+        "docs": "https://webstat.banque-france.fr/api/explore/v2.1/console"
+      }
+    },
+    {
+      "id": "banque-de-france.catalog.export",
+      "name": "Export the catalog",
+      "summary": "The catalog's dataset metadata as one file in the chosen format.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/catalog/exports/{format}",
+      "params": {
+        "format": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Export format.",
+          "enum": [
+            "csv",
+            "data.json",
+            "dcat",
+            "dublin_core",
+            "json",
+            "rdf",
+            "rss",
+            "ttl",
+            "xlsx"
+          ],
+          "example": "json"
+        },
+        "select": {
+          "in": "query",
+          "type": "string",
+          "description": "ODSQL select: fields or expressions to return, comma-separated (e.g. 'count(*) as n')."
+        },
+        "where": {
+          "in": "query",
+          "type": "string",
+          "description": "ODSQL filter: full text in quotes, or conditions such as field = 'value' AND datefield >= date'2026-01-01'."
+        },
+        "order_by": {
+          "in": "query",
+          "type": "string",
+          "description": "Fields or aggregations to sort on, each followed by asc or desc, comma-separated."
+        },
+        "group_by": {
+          "in": "query",
+          "type": "string",
+          "description": "ODSQL group-by expression for aggregations (e.g. 'year(datefield) as year')."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records in the export; -1 (default) returns all."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Index of the first item, from 0; offset + limit must stay under 10,000."
+        },
+        "refine": {
+          "in": "query",
+          "type": "string",
+          "description": "Facet filter, FACET:VALUE ."
+        },
+        "exclude": {
+          "in": "query",
+          "type": "string",
+          "description": "Facet value to leave out, FACET:VALUE."
+        },
+        "lang": {
+          "in": "query",
+          "type": "string",
+          "description": "Language for formatting, default fr.",
+          "enum": [
+            "en",
+            "fr",
+            "nl",
+            "pt",
+            "it",
+            "ar",
+            "de",
+            "es",
+            "ca",
+            "eu",
+            "sv"
+          ]
+        },
+        "timezone": {
+          "in": "query",
+          "type": "string",
+          "description": "Timezone for datetime fields, a CLDR id such as Europe/Paris (default UTC)."
+        }
+      },
+      "docs_url": "https://webstat.banque-france.fr/api/explore/v2.1/console",
+      "verified": {
+        "docs": "https://webstat.banque-france.fr/api/explore/v2.1/console"
+      }
+    },
+    {
+      "id": "banque-de-france.catalog.export_csv",
+      "name": "Export the catalog as CSV",
+      "summary": "The catalog's dataset metadata as CSV, with CSV formatting options.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/catalog/exports/csv",
+      "params": {
+        "delimiter": {
+          "in": "query",
+          "type": "string",
+          "description": "Field delimiter (default ;).",
+          "enum": [
+            ";",
+            ",",
+            "\t",
+            "|"
+          ]
+        },
+        "list_separator": {
+          "in": "query",
+          "type": "string",
+          "description": "Separator for multivalued strings (default ,)."
+        },
+        "quote_all": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Quote every string."
+        },
+        "with_bom": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Start the file with a UTF-8 byte order mark (default true)."
+        }
+      },
+      "docs_url": "https://webstat.banque-france.fr/api/explore/v2.1/console",
+      "verified": {
+        "docs": "https://webstat.banque-france.fr/api/explore/v2.1/console"
+      }
+    },
+    {
+      "id": "banque-de-france.datasets.get",
+      "name": "Get a dataset's metadata",
+      "summary": "One dataset's title, description, fields with types, record count and update dates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/catalog/datasets/{dataset_id}",
+      "params": {
+        "dataset_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Webstat dataset id; catalog.search lists them (a key shows more).",
+          "example": "tableaux_rapports_preetablis"
+        },
+        "select": {
+          "in": "query",
+          "type": "string",
+          "description": "ODSQL select: fields or expressions to return, comma-separated (e.g. 'count(*) as n')."
+        },
+        "lang": {
+          "in": "query",
+          "type": "string",
+          "description": "Language for formatting, default fr.",
+          "enum": [
+            "en",
+            "fr",
+            "nl",
+            "pt",
+            "it",
+            "ar",
+            "de",
+            "es",
+            "ca",
+            "eu",
+            "sv"
+          ]
+        },
+        "timezone": {
+          "in": "query",
+          "type": "string",
+          "description": "Timezone for datetime fields, a CLDR id such as Europe/Paris (default UTC)."
+        },
+        "include_links": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Add HATEOAS links to the response."
+        },
+        "include_app_metas": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Add application metadata to the response."
+        }
+      },
+      "docs_url": "https://webstat.banque-france.fr/api/explore/v2.1/console",
+      "verified": {
+        "docs": "https://webstat.banque-france.fr/api/explore/v2.1/console"
+      }
+    },
+    {
+      "id": "banque-de-france.records.search",
+      "name": "Query a dataset's records",
+      "summary": "Records of a Webstat dataset, filtered, sorted and aggregated with ODSQL.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/catalog/datasets/{dataset_id}/records",
+      "params": {
+        "dataset_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Webstat dataset id; catalog.search lists them (a key shows more).",
+          "example": "tableaux_rapports_preetablis"
+        },
+        "select": {
+          "in": "query",
+          "type": "string",
+          "description": "ODSQL select: fields or expressions to return, comma-separated (e.g. 'count(*) as n')."
+        },
+        "where": {
+          "in": "query",
+          "type": "string",
+          "description": "ODSQL filter: full text in quotes, or conditions such as field = 'value' AND datefield >= date'2026-01-01'."
+        },
+        "group_by": {
+          "in": "query",
+          "type": "string",
+          "description": "ODSQL group-by expression for aggregations (e.g. 'year(datefield) as year')."
+        },
+        "order_by": {
+          "in": "query",
+          "type": "string",
+          "description": "Fields or aggregations to sort on, each followed by asc or desc, comma-separated."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to return, at most 100 (default 10)."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Index of the first item, from 0; offset + limit must stay under 10,000."
+        },
+        "refine": {
+          "in": "query",
+          "type": "string",
+          "description": "Facet filter, FACET:VALUE ."
+        },
+        "exclude": {
+          "in": "query",
+          "type": "string",
+          "description": "Facet value to leave out, FACET:VALUE."
+        },
+        "lang": {
+          "in": "query",
+          "type": "string",
+          "description": "Language for formatting, default fr.",
+          "enum": [
+            "en",
+            "fr",
+            "nl",
+            "pt",
+            "it",
+            "ar",
+            "de",
+            "es",
+            "ca",
+            "eu",
+            "sv"
+          ]
+        },
+        "timezone": {
+          "in": "query",
+          "type": "string",
+          "description": "Timezone for datetime fields, a CLDR id such as Europe/Paris (default UTC)."
+        },
+        "include_links": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Add HATEOAS links to the response."
+        },
+        "include_app_metas": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Add application metadata to the response."
+        }
+      },
+      "notes": [
+        "At most 100 records per call and offset + limit under 10,000; use the export endpoint for more."
+      ],
+      "job": "economics.series.observations",
+      "docs_url": "https://webstat.banque-france.fr/api/explore/v2.1/console",
+      "verified": {
+        "docs": "https://webstat.banque-france.fr/api/explore/v2.1/console"
+      }
+    },
+    {
+      "id": "banque-de-france.records.get",
+      "name": "Get one record",
+      "summary": "A single record of a dataset by its record id (the _id field of a records result).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/catalog/datasets/{dataset_id}/records/{record_id}",
+      "params": {
+        "dataset_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Webstat dataset id; catalog.search lists them (a key shows more).",
+          "example": "tableaux_rapports_preetablis"
+        },
+        "record_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Record identifier, from a records result."
+        },
+        "select": {
+          "in": "query",
+          "type": "string",
+          "description": "ODSQL select: fields or expressions to return, comma-separated (e.g. 'count(*) as n')."
+        },
+        "lang": {
+          "in": "query",
+          "type": "string",
+          "description": "Language for formatting, default fr.",
+          "enum": [
+            "en",
+            "fr",
+            "nl",
+            "pt",
+            "it",
+            "ar",
+            "de",
+            "es",
+            "ca",
+            "eu",
+            "sv"
+          ]
+        },
+        "timezone": {
+          "in": "query",
+          "type": "string",
+          "description": "Timezone for datetime fields, a CLDR id such as Europe/Paris (default UTC)."
+        }
+      },
+      "docs_url": "https://webstat.banque-france.fr/api/explore/v2.1/console",
+      "verified": {
+        "docs": "https://webstat.banque-france.fr/api/explore/v2.1/console"
+      }
+    },
+    {
+      "id": "banque-de-france.datasets.facets",
+      "name": "List a dataset's facet values",
+      "summary": "Values and counts for the dataset's facet fields, after any filter.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/catalog/datasets/{dataset_id}/facets",
+      "params": {
+        "dataset_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Webstat dataset id; catalog.search lists them (a key shows more).",
+          "example": "tableaux_rapports_preetablis"
+        },
+        "where": {
+          "in": "query",
+          "type": "string",
+          "description": "ODSQL filter: full text in quotes, or conditions such as field = 'value' AND datefield >= date'2026-01-01'."
+        },
+        "refine": {
+          "in": "query",
+          "type": "string",
+          "description": "Facet filter, FACET:VALUE ."
+        },
+        "exclude": {
+          "in": "query",
+          "type": "string",
+          "description": "Facet value to leave out, FACET:VALUE."
+        },
+        "facet": {
+          "in": "query",
+          "type": "string",
+          "description": "Field to enumerate values for, or a facet(name=..., ...) function."
+        },
+        "lang": {
+          "in": "query",
+          "type": "string",
+          "description": "Language for formatting, default fr.",
+          "enum": [
+            "en",
+            "fr",
+            "nl",
+            "pt",
+            "it",
+            "ar",
+            "de",
+            "es",
+            "ca",
+            "eu",
+            "sv"
+          ]
+        },
+        "timezone": {
+          "in": "query",
+          "type": "string",
+          "description": "Timezone for datetime fields, a CLDR id such as Europe/Paris (default UTC)."
+        }
+      },
+      "docs_url": "https://webstat.banque-france.fr/api/explore/v2.1/console",
+      "verified": {
+        "docs": "https://webstat.banque-france.fr/api/explore/v2.1/console"
+      }
+    },
+    {
+      "id": "banque-de-france.datasets.attachments",
+      "name": "List a dataset's attachments",
+      "summary": "Files attached to a dataset (documentation, schemas), with download links.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/catalog/datasets/{dataset_id}/attachments",
+      "params": {
+        "dataset_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Webstat dataset id; catalog.search lists them (a key shows more).",
+          "example": "tableaux_rapports_preetablis"
+        }
+      },
+      "docs_url": "https://webstat.banque-france.fr/api/explore/v2.1/console",
+      "verified": {
+        "docs": "https://webstat.banque-france.fr/api/explore/v2.1/console"
+      }
+    },
+    {
+      "id": "banque-de-france.datasets.export_formats",
+      "name": "List a dataset's export formats",
+      "summary": "The formats this dataset can be exported in.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/catalog/datasets/{dataset_id}/exports",
+      "params": {
+        "dataset_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Webstat dataset id; catalog.search lists them (a key shows more).",
+          "example": "tableaux_rapports_preetablis"
+        }
+      },
+      "docs_url": "https://webstat.banque-france.fr/api/explore/v2.1/console",
+      "verified": {
+        "docs": "https://webstat.banque-france.fr/api/explore/v2.1/console"
+      }
+    },
+    {
+      "id": "banque-de-france.datasets.export",
+      "name": "Export a dataset",
+      "summary": "Every matching record as one file (JSON, CSV, Parquet, GeoJSON...), with no 100-record cap.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/catalog/datasets/{dataset_id}/exports/{format}",
+      "params": {
+        "dataset_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Webstat dataset id; catalog.search lists them (a key shows more).",
+          "example": "tableaux_rapports_preetablis"
+        },
+        "format": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Export format.",
+          "enum": [
+            "csv",
+            "fgb",
+            "geojson",
+            "gpx",
+            "json",
+            "jsonl",
+            "jsonld",
+            "kml",
+            "n3",
+            "ov2",
+            "parquet",
+            "rdfxml",
+            "shp",
+            "turtle",
+            "xlsx"
+          ],
+          "example": "json"
+        },
+        "select": {
+          "in": "query",
+          "type": "string",
+          "description": "ODSQL select: fields or expressions to return, comma-separated (e.g. 'count(*) as n')."
+        },
+        "where": {
+          "in": "query",
+          "type": "string",
+          "description": "ODSQL filter: full text in quotes, or conditions such as field = 'value' AND datefield >= date'2026-01-01'."
+        },
+        "order_by": {
+          "in": "query",
+          "type": "string",
+          "description": "Fields or aggregations to sort on, each followed by asc or desc, comma-separated."
+        },
+        "group_by": {
+          "in": "query",
+          "type": "string",
+          "description": "ODSQL group-by expression for aggregations (e.g. 'year(datefield) as year')."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records in the export; -1 (default) returns all."
+        },
+        "refine": {
+          "in": "query",
+          "type": "string",
+          "description": "Facet filter, FACET:VALUE ."
+        },
+        "exclude": {
+          "in": "query",
+          "type": "string",
+          "description": "Facet value to leave out, FACET:VALUE."
+        },
+        "lang": {
+          "in": "query",
+          "type": "string",
+          "description": "Language for formatting, default fr.",
+          "enum": [
+            "en",
+            "fr",
+            "nl",
+            "pt",
+            "it",
+            "ar",
+            "de",
+            "es",
+            "ca",
+            "eu",
+            "sv"
+          ]
+        },
+        "timezone": {
+          "in": "query",
+          "type": "string",
+          "description": "Timezone for datetime fields, a CLDR id such as Europe/Paris (default UTC)."
+        },
+        "use_labels": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Write field labels instead of field names in the export."
+        },
+        "compressed": {
+          "in": "query",
+          "type": "boolean",
+          "description": "GZIP the export file."
+        },
+        "epsg": {
+          "in": "query",
+          "type": "integer",
+          "description": "EPSG code to project shapes into (default 4326)."
+        }
+      },
+      "notes": [
+        "No record cap: without limit or a where filter it returns the whole dataset, which can be millions of rows."
+      ],
+      "docs_url": "https://webstat.banque-france.fr/api/explore/v2.1/console",
+      "verified": {
+        "docs": "https://webstat.banque-france.fr/api/explore/v2.1/console"
+      }
+    },
+    {
+      "id": "banque-de-france.datasets.export_csv",
+      "name": "Export a dataset as CSV",
+      "summary": "The whole dataset as CSV, with CSV formatting options.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/catalog/datasets/{dataset_id}/exports/csv",
+      "params": {
+        "dataset_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Webstat dataset id; catalog.search lists them (a key shows more).",
+          "example": "tableaux_rapports_preetablis"
+        },
+        "delimiter": {
+          "in": "query",
+          "type": "string",
+          "description": "Field delimiter (default ;).",
+          "enum": [
+            ";",
+            ",",
+            "\t",
+            "|"
+          ]
+        },
+        "list_separator": {
+          "in": "query",
+          "type": "string",
+          "description": "Separator for multivalued strings (default ,)."
+        },
+        "quote_all": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Quote every string."
+        },
+        "with_bom": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Start the file with a UTF-8 byte order mark (default true)."
+        }
+      },
+      "notes": [
+        "Returns the whole dataset; use the general export endpoint to filter with where."
+      ],
+      "docs_url": "https://webstat.banque-france.fr/api/explore/v2.1/console",
+      "verified": {
+        "docs": "https://webstat.banque-france.fr/api/explore/v2.1/console"
+      }
+    },
+    {
+      "id": "banque-de-france.datasets.export_parquet",
+      "name": "Export a dataset as Parquet",
+      "summary": "The whole dataset as a Parquet file.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/catalog/datasets/{dataset_id}/exports/parquet",
+      "params": {
+        "dataset_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Webstat dataset id; catalog.search lists them (a key shows more).",
+          "example": "tableaux_rapports_preetablis"
+        },
+        "parquet_compression": {
+          "in": "query",
+          "type": "string",
+          "description": "Parquet compression (default snappy).",
+          "enum": [
+            "snappy",
+            "zstd"
+          ]
+        }
+      },
+      "docs_url": "https://webstat.banque-france.fr/api/explore/v2.1/console",
+      "verified": {
+        "docs": "https://webstat.banque-france.fr/api/explore/v2.1/console"
+      }
+    },
+    {
+      "id": "banque-de-france.datasets.export_gpx",
+      "name": "Export a dataset as GPX",
+      "summary": "A geographic dataset as GPX points.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/catalog/datasets/{dataset_id}/exports/gpx",
+      "params": {
+        "dataset_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Webstat dataset id; catalog.search lists them (a key shows more).",
+          "example": "tableaux_rapports_preetablis"
+        },
+        "name_field": {
+          "in": "query",
+          "type": "string",
+          "description": "Field used as each point's name."
+        },
+        "description_field_list": {
+          "in": "query",
+          "type": "string",
+          "description": "Fields used in each point's description."
+        },
+        "use_extension": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Put attributes in <extension> (default true) rather than <desc>."
+        }
+      },
+      "docs_url": "https://webstat.banque-france.fr/api/explore/v2.1/console",
+      "verified": {
+        "docs": "https://webstat.banque-france.fr/api/explore/v2.1/console"
+      }
+    }
+  ]
+}

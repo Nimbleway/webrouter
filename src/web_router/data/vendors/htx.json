@@ -1,0 +1,1331 @@
+{
+  "vendor": "htx",
+  "name": "HTX (Huobi)",
+  "category": "finance",
+  "summary": "Public market data from the HTX (formerly Huobi) exchange: spot symbols, tickers, candles, depth and trades, and derivatives contract data, funding, open interest, liquidations and index prices.",
+  "docs_url": "https://huobiapi.github.io/docs/spot/v1/en/",
+  "base_url": "https://api.huobi.pro",
+  "hosts": {
+    "derivatives": "https://api.hbdm.com"
+  },
+  "notes": [
+    "Public market data only, keyless. Account, trading, order, transfer and wallet calls are not in this entry.",
+    "Spot calls go to api.huobi.pro; USDT-margined swaps, coin-margined swaps and coin-margined futures to api.hbdm.com.",
+    "Spot symbols are lowercase without a separator (btcusdt); derivatives contract codes look like BTC-USDT, BTC-USD or BTC-USD-CQ.",
+    "Answers carry status \"ok\" or \"error\" with err-code and err-msg; a 200 can still be an error. Timestamps are Unix milliseconds."
+  ],
+  "sites": [
+    "htx.com",
+    "huobi.com"
+  ],
+  "sources": [
+    "https://huobiapi.github.io/docs/spot/v1/en/",
+    "https://huobiapi.github.io/docs/usdt_swap/v1/en/",
+    "https://huobiapi.github.io/docs/coin_margined_swap/v1/en/",
+    "https://huobiapi.github.io/docs/dm/v1/en/",
+    "https://www.htx.com/en-us/opend/newApiPages/"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "htx.spot.v2_market_status",
+      "name": "Get Market Status",
+      "summary": "The endpoint returns current market status The enum values of market status includes: 1 - normal (order submission & cancellation are allowed)，2 - halted (order submission & cancellation are prohibited)，3 - cancel-only(order submission is...",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/market-status",
+      "docs_url": "https://huobiapi.github.io/docs/spot/v1/en/#get-market-status",
+      "verified": {
+        "docs": "https://huobiapi.github.io/docs/spot/v1/en/#get-market-status"
+      }
+    },
+    {
+      "id": "htx.spot.v2_settings_common_symbols",
+      "name": "Get all Supported Trading Symbol(V2)",
+      "summary": "Get all Supported Trading Symbol(V2)",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/settings/common/symbols",
+      "params": {
+        "ts": {
+          "in": "query",
+          "type": "integer",
+          "description": "timestamp to get incremental data"
+        }
+      },
+      "docs_url": "https://huobiapi.github.io/docs/spot/v1/en/#get-all-supported-trading-symbol-v2",
+      "verified": {
+        "docs": "https://huobiapi.github.io/docs/spot/v1/en/#get-all-supported-trading-symbol-v2"
+      }
+    },
+    {
+      "id": "htx.spot.v2_settings_common_currencies",
+      "name": "Get all Supported Currencies(V2)",
+      "summary": "Get all Supported Currencies(V2)",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/settings/common/currencies",
+      "params": {
+        "ts": {
+          "in": "query",
+          "type": "integer",
+          "description": "timestamp to get incremental data"
+        }
+      },
+      "docs_url": "https://huobiapi.github.io/docs/spot/v1/en/#get-all-supported-currencies-v2",
+      "verified": {
+        "docs": "https://huobiapi.github.io/docs/spot/v1/en/#get-all-supported-currencies-v2"
+      }
+    },
+    {
+      "id": "htx.spot.v1_settings_common_currencys",
+      "name": "Get Currencys Settings",
+      "summary": "Get Currencys Settings",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/settings/common/currencys",
+      "params": {
+        "ts": {
+          "in": "query",
+          "type": "integer",
+          "description": "timestamp to get incremental data"
+        }
+      },
+      "docs_url": "https://huobiapi.github.io/docs/spot/v1/en/#get-currencys-settings",
+      "verified": {
+        "docs": "https://huobiapi.github.io/docs/spot/v1/en/#get-currencys-settings"
+      }
+    },
+    {
+      "id": "htx.spot.v1_settings_common_symbols",
+      "name": "Get Symbols Setting",
+      "summary": "Get Symbols Setting",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/settings/common/symbols",
+      "params": {
+        "ts": {
+          "in": "query",
+          "type": "integer",
+          "description": "timestamp to get incremental data"
+        }
+      },
+      "docs_url": "https://huobiapi.github.io/docs/spot/v1/en/#get-symbols-setting",
+      "verified": {
+        "docs": "https://huobiapi.github.io/docs/spot/v1/en/#get-symbols-setting"
+      }
+    },
+    {
+      "id": "htx.spot.v1_settings_common_market_symbols",
+      "name": "Get Market Symbols Setting",
+      "summary": "Get Market Symbols Setting",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/settings/common/market-symbols",
+      "params": {
+        "symbols": {
+          "in": "query",
+          "description": "symbols. NA means all symbols, multiple symbols separated with comma"
+        },
+        "ts": {
+          "in": "query",
+          "type": "integer",
+          "description": "timestamp to get incremental data"
+        }
+      },
+      "docs_url": "https://huobiapi.github.io/docs/spot/v1/en/#get-market-symbols-setting",
+      "verified": {
+        "docs": "https://huobiapi.github.io/docs/spot/v1/en/#get-market-symbols-setting"
+      }
+    },
+    {
+      "id": "htx.spot.v1_settings_common_chains",
+      "name": "Get Chains Information",
+      "summary": "Get Chains Information",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/settings/common/chains",
+      "params": {
+        "show_desc": {
+          "in": "query",
+          "description": "show desc, 0: no, 1: all, 2: suspend deposit/withdrawal and chain exchange",
+          "wire_name": "show-desc"
+        },
+        "currency": {
+          "in": "query",
+          "description": "currency"
+        },
+        "ts": {
+          "in": "query",
+          "type": "integer",
+          "description": "timestamp to get incremental data"
+        }
+      },
+      "docs_url": "https://huobiapi.github.io/docs/spot/v1/en/#get-chains-information",
+      "verified": {
+        "docs": "https://huobiapi.github.io/docs/spot/v1/en/#get-chains-information"
+      }
+    },
+    {
+      "id": "htx.spot.v2_reference_currencies",
+      "name": "APIv2 - Currency & Chains",
+      "summary": "API user could query static reference information for each currency, as well as its corresponding chain(s).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/reference/currencies",
+      "params": {
+        "currency": {
+          "in": "query",
+          "description": "Currency Values: btc, ltc, bch, eth, etc ...(available currencies in Huobi)."
+        },
+        "authorizedUser": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Authorized user Values: true or false (if not filled, default value is true)."
+        }
+      },
+      "docs_url": "https://huobiapi.github.io/docs/spot/v1/en/#apiv2-currency-amp-chains",
+      "verified": {
+        "docs": "https://huobiapi.github.io/docs/spot/v1/en/#apiv2-currency-amp-chains"
+      }
+    },
+    {
+      "id": "htx.spot.history_kline",
+      "name": "Get Klines(Candles)",
+      "summary": "This endpoint retrieves all klines in a specific range.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/market/history/kline",
+      "params": {
+        "symbol": {
+          "in": "query",
+          "required": true,
+          "description": "The trading symbol to query Values: All trading symbol supported, e.g. btcusdt, bccbtcn (to retrieve candlesticks for ETP NAV, symbol = ETP trading symbol + suffix 'nav'，for example: btc3lusdtnav).",
+          "example": "btcusdt"
+        },
+        "period": {
+          "in": "query",
+          "required": true,
+          "description": "The period of each candle Values: 1min, 5min, 15min, 30min, 60min, 4hour, 1day, 1mon, 1week, 1year.",
+          "example": "1day"
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of data returns Values: [1-2000]. Default 150."
+        }
+      },
+      "docs_url": "https://huobiapi.github.io/docs/spot/v1/en/#get-klines-candles",
+      "verified": {
+        "docs": "https://huobiapi.github.io/docs/spot/v1/en/#get-klines-candles"
+      }
+    },
+    {
+      "id": "htx.spot.detail_merged",
+      "name": "Get Latest Aggregated Ticker",
+      "summary": "This endpoint retrieves the latest ticker with some important 24h aggregated market data.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/market/detail/merged",
+      "params": {
+        "symbol": {
+          "in": "query",
+          "required": true,
+          "description": "The trading symbol to query Values: All supported trading symbol, e.g. btcusdt, bccbtc.Refer to /v1/common/symbols.",
+          "example": "ethusdt"
+        }
+      },
+      "docs_url": "https://huobiapi.github.io/docs/spot/v1/en/#get-latest-aggregated-ticker",
+      "verified": {
+        "docs": "https://huobiapi.github.io/docs/spot/v1/en/#get-latest-aggregated-ticker"
+      }
+    },
+    {
+      "id": "htx.spot.tickers",
+      "name": "Get Latest Tickers for All Pairs",
+      "summary": "This endpoint retrieves the latest tickers for all supported pairs.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/market/tickers",
+      "params": {
+        "status": {
+          "in": "query",
+          "description": "Request Processing Result \"ok\",\"error\""
+        },
+        "ts": {
+          "in": "query",
+          "type": "integer",
+          "description": "Time of Respond Generation, Unit: Millisecond"
+        },
+        "amount": {
+          "in": "query",
+          "type": "number",
+          "description": "The aggregated trading volume in last 24 hours (rotating 24h)"
+        },
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of completed trades of last 24 hours (rotating 24h)"
+        },
+        "open": {
+          "in": "query",
+          "type": "number",
+          "description": "The opening price of a nature day (Singapore time)"
+        },
+        "close": {
+          "in": "query",
+          "type": "number",
+          "description": "The closing price of a nature day (Singapore time)"
+        },
+        "low": {
+          "in": "query",
+          "type": "number",
+          "description": "The lowest price of a nature day (Singapore time)"
+        },
+        "high": {
+          "in": "query",
+          "type": "number",
+          "description": "The highest price of a nature day (Singapore time)"
+        },
+        "vol": {
+          "in": "query",
+          "type": "number",
+          "description": "The aggregated trading value in last 24 hours (rotating 24h)"
+        },
+        "symbol": {
+          "in": "query",
+          "description": "The trading symbol of this object, e.g. btcusdt, bccbtc"
+        },
+        "bid": {
+          "in": "query",
+          "type": "number",
+          "description": "Best bid price"
+        },
+        "bidSize": {
+          "in": "query",
+          "type": "number",
+          "description": "Best bid size"
+        },
+        "ask": {
+          "in": "query",
+          "type": "number",
+          "description": "Best ask price"
+        },
+        "askSize": {
+          "in": "query",
+          "type": "number",
+          "description": "Best ask size"
+        }
+      },
+      "docs_url": "https://huobiapi.github.io/docs/spot/v1/en/#get-latest-tickers-for-all-pairs",
+      "verified": {
+        "docs": "https://huobiapi.github.io/docs/spot/v1/en/#get-latest-tickers-for-all-pairs"
+      }
+    },
+    {
+      "id": "htx.spot.depth",
+      "name": "Get Market Depth",
+      "summary": "This endpoint retrieves the current order book of a specific pair.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/market/depth",
+      "params": {
+        "symbol": {
+          "in": "query",
+          "required": true,
+          "description": "The trading symbol to query Values: Refer to GET /v1/common/symbols.",
+          "example": "btcusdt"
+        },
+        "depth": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of market depth to return on each side Values: 5, 10, 20. Default 20."
+        },
+        "type": {
+          "in": "query",
+          "required": true,
+          "description": "Market depth aggregation level, details below Values: step0, step1, step2, step3, step4, step5. Default step0.",
+          "example": "step0"
+        }
+      },
+      "docs_url": "https://huobiapi.github.io/docs/spot/v1/en/#get-market-depth",
+      "verified": {
+        "docs": "https://huobiapi.github.io/docs/spot/v1/en/#get-market-depth"
+      }
+    },
+    {
+      "id": "htx.spot.trade",
+      "name": "Get the Last Trade",
+      "summary": "This endpoint retrieves the latest trade with its price, volume, and direction.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/market/trade",
+      "params": {
+        "symbol": {
+          "in": "query",
+          "required": true,
+          "description": "The trading symbol to query Values: Refer to GET /v1/common/symbols.",
+          "example": "ethusdt"
+        }
+      },
+      "docs_url": "https://huobiapi.github.io/docs/spot/v1/en/#get-the-last-trade",
+      "verified": {
+        "docs": "https://huobiapi.github.io/docs/spot/v1/en/#get-the-last-trade"
+      }
+    },
+    {
+      "id": "htx.spot.history_trade",
+      "name": "Get the Most Recent Trades",
+      "summary": "This endpoint retrieves the most recent trades with their price, volume, and direction.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/market/history/trade",
+      "params": {
+        "symbol": {
+          "in": "query",
+          "required": true,
+          "description": "The trading symbol to query Values: All supported trading symbol, e.g. btcusdt, bccbtc.Refer to GET /v1/common/symbols.",
+          "example": "ethusdt"
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of data returns Values: [1-2000]. Default 1."
+        }
+      },
+      "docs_url": "https://huobiapi.github.io/docs/spot/v1/en/#get-the-most-recent-trades",
+      "verified": {
+        "docs": "https://huobiapi.github.io/docs/spot/v1/en/#get-the-most-recent-trades"
+      }
+    },
+    {
+      "id": "htx.spot.detail",
+      "name": "Get the Last 24h Market Summary",
+      "summary": "This endpoint retrieves the summary of trading in the market for the last 24 hours.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/market/detail",
+      "params": {
+        "symbol": {
+          "in": "query",
+          "required": true,
+          "description": "The trading symbol to query Values: Refer to /v1/common/symbols.",
+          "example": "ethusdt"
+        }
+      },
+      "docs_url": "https://huobiapi.github.io/docs/spot/v1/en/#get-the-last-24h-market-summary",
+      "verified": {
+        "docs": "https://huobiapi.github.io/docs/spot/v1/en/#get-the-last-24h-market-summary"
+      }
+    },
+    {
+      "id": "htx.linear.settlement_records",
+      "name": "Query historical settlement records of the platform interface (USDT-margined)",
+      "summary": "The interface supports cross margin mode and isolated margin mode.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/linear-swap-api/v1/swap_settlement_records",
+      "params": {
+        "contract_code": {
+          "in": "query",
+          "required": true,
+          "description": "Contract Code Values: swap: \"BTC-USDT\"... , future: \"BTC-USDT-210625\" ....",
+          "example": "BTC-USDT"
+        },
+        "start_time": {
+          "in": "query",
+          "type": "integer",
+          "description": "Start time（timestamp，unit: millisecond） Values: Value range: [(Current time minus 90 days), Current time] ，default current time minus 90 days."
+        },
+        "end_time": {
+          "in": "query",
+          "type": "integer",
+          "description": "End time（timestamp，unit: millisecond） Values: Value range: (start_time, current time)，default current time."
+        },
+        "page_index": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page, default page 1 if not filled"
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page items, default 20, shall not exceed 50"
+        }
+      },
+      "host": "derivatives",
+      "docs_url": "https://huobiapi.github.io/docs/usdt_swap/v1/en/#general-query-historical-settlement-records-of-the-platform-interface",
+      "verified": {
+        "docs": "https://huobiapi.github.io/docs/usdt_swap/v1/en/#general-query-historical-settlement-records-of-the-platform-interface"
+      }
+    },
+    {
+      "id": "htx.linear.historical_funding_rate",
+      "name": "Query historical funding rate (USDT-margined)",
+      "summary": "Query historical funding rate (USDT-margined)",
+      "kind": "read",
+      "method": "GET",
+      "path": "/linear-swap-api/v1/swap_historical_funding_rate",
+      "params": {
+        "contract_code": {
+          "in": "query",
+          "required": true,
+          "description": "contract code Values: Case-Insenstive.eg:\"BTC-USDT\" ....",
+          "example": "BTC-USDT"
+        },
+        "page_index": {
+          "in": "query",
+          "type": "integer",
+          "description": "page index. 1 by default"
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "page size.20 by default. 50 at most Values: [1-50]."
+        }
+      },
+      "host": "derivatives",
+      "docs_url": "https://huobiapi.github.io/docs/usdt_swap/v1/en/#general-query-historical-funding-rate",
+      "verified": {
+        "docs": "https://huobiapi.github.io/docs/usdt_swap/v1/en/#general-query-historical-funding-rate"
+      }
+    },
+    {
+      "id": "htx.linear.batch_funding_rate",
+      "name": "Query a Batch of Funding Rate (USDT-margined)",
+      "summary": "Query a Batch of Funding Rate (USDT-margined)",
+      "kind": "read",
+      "method": "GET",
+      "path": "/linear-swap-api/v1/swap_batch_funding_rate",
+      "params": {
+        "contract_code": {
+          "in": "query",
+          "description": "contract code，if not filled in, default as all Values: \"BTC-USDT\" ...."
+        }
+      },
+      "host": "derivatives",
+      "docs_url": "https://huobiapi.github.io/docs/usdt_swap/v1/en/#general-query-a-batch-of-funding-rate",
+      "verified": {
+        "docs": "https://huobiapi.github.io/docs/usdt_swap/v1/en/#general-query-a-batch-of-funding-rate"
+      }
+    },
+    {
+      "id": "htx.linear.funding_rate",
+      "name": "Query funding rate (USDT-margined)",
+      "summary": "Query funding rate (USDT-margined)",
+      "kind": "read",
+      "method": "GET",
+      "path": "/linear-swap-api/v1/swap_funding_rate",
+      "params": {
+        "contract_code": {
+          "in": "query",
+          "required": true,
+          "description": "contract code Values: Case-Insenstive.\"BTC-USDT\" ....",
+          "example": "BTC-USDT"
+        }
+      },
+      "host": "derivatives",
+      "docs_url": "https://huobiapi.github.io/docs/usdt_swap/v1/en/#general-query-funding-rate",
+      "verified": {
+        "docs": "https://huobiapi.github.io/docs/usdt_swap/v1/en/#general-query-funding-rate"
+      }
+    },
+    {
+      "id": "htx.linear.elite_position_ratio",
+      "name": "Query Top Trader Sentiment Index Function-Position (USDT-margined)",
+      "summary": "The interface supports cross margin mode and isolated margin mode.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/linear-swap-api/v1/swap_elite_position_ratio",
+      "params": {
+        "contract_code": {
+          "in": "query",
+          "required": true,
+          "description": "contract code Values: swap: \"BTC-USDT\"... , future: \"BTC-USDT-FUTURES\" ....",
+          "example": "BTC-USDT"
+        },
+        "period": {
+          "in": "query",
+          "required": true,
+          "description": "period Values: 5min, 15min, 30min, 60min,4hour,1day.",
+          "example": "60min"
+        }
+      },
+      "host": "derivatives",
+      "docs_url": "https://huobiapi.github.io/docs/usdt_swap/v1/en/#general-query-top-trader-sentiment-index-function-position",
+      "verified": {
+        "docs": "https://huobiapi.github.io/docs/usdt_swap/v1/en/#general-query-top-trader-sentiment-index-function-position"
+      }
+    },
+    {
+      "id": "htx.linear.elite_account_ratio",
+      "name": "Query Top Trader Sentiment Index Function-Account (USDT-margined)",
+      "summary": "The interface supports cross margin mode and isolated margin mode.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/linear-swap-api/v1/swap_elite_account_ratio",
+      "params": {
+        "contract_code": {
+          "in": "query",
+          "required": true,
+          "description": "contract code Values: swap: \"BTC-USDT\"... , future: \"BTC-USDT-FUTURES\" ....",
+          "example": "BTC-USDT"
+        },
+        "period": {
+          "in": "query",
+          "required": true,
+          "description": "period Values: 5min, 15min, 30min, 60min,4hour,1day.",
+          "example": "60min"
+        }
+      },
+      "host": "derivatives",
+      "docs_url": "https://huobiapi.github.io/docs/usdt_swap/v1/en/#general-query-top-trader-sentiment-index-function-account",
+      "verified": {
+        "docs": "https://huobiapi.github.io/docs/usdt_swap/v1/en/#general-query-top-trader-sentiment-index-function-account"
+      }
+    },
+    {
+      "id": "htx.linear.cross_ladder_margin",
+      "name": "Query information on Tiered Margin (USDT-margined)",
+      "summary": "The interface only supports cross margin mode.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/linear-swap-api/v1/swap_cross_ladder_margin",
+      "params": {
+        "contract_code": {
+          "in": "query",
+          "description": "contract code, if not filled in return all contract infomation Values: swap: \"BTC-USDT\"... , future: \"BTC-USDT-210625\" ...."
+        },
+        "pair": {
+          "in": "query",
+          "description": "pair Values: BTC-USDT."
+        },
+        "contract_type": {
+          "in": "query",
+          "description": "contract type Values: swap, this_week, next_week, quarter, next_quarter."
+        },
+        "business_type": {
+          "in": "query",
+          "description": "business type, default is swap Values: futures, swap, all."
+        }
+      },
+      "host": "derivatives",
+      "docs_url": "https://huobiapi.github.io/docs/usdt_swap/v1/en/#cross-query-information-on-tiered-margin",
+      "verified": {
+        "docs": "https://huobiapi.github.io/docs/usdt_swap/v1/en/#cross-query-information-on-tiered-margin"
+      }
+    },
+    {
+      "id": "htx.linear.ladder_margin",
+      "name": "Query information on Tiered Margin (USDT-margined)",
+      "summary": "Query information on Tiered Margin (USDT-margined)",
+      "kind": "read",
+      "method": "GET",
+      "path": "/linear-swap-api/v1/swap_ladder_margin",
+      "params": {
+        "contract_code": {
+          "in": "query",
+          "description": "contract code, if not filled in return all contract infomation Values: such as: “BTC-USDT”, “ETH-USDT”。。。."
+        }
+      },
+      "host": "derivatives",
+      "docs_url": "https://huobiapi.github.io/docs/usdt_swap/v1/en/#isolated-query-information-on-tiered-margin",
+      "verified": {
+        "docs": "https://huobiapi.github.io/docs/usdt_swap/v1/en/#isolated-query-information-on-tiered-margin"
+      }
+    },
+    {
+      "id": "htx.linear.estimated_settlement_price",
+      "name": "Get the estimated settlement price (USDT-margined)",
+      "summary": "The interface supports cross margin mode and isolated margin mode.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/linear-swap-api/v1/swap_estimated_settlement_price",
+      "params": {
+        "contract_code": {
+          "in": "query",
+          "description": "contract code, return all without filling in Values: swap: \"BTC-USDT\"... , future: \"BTC-USDT-210625\" ...."
+        },
+        "pair": {
+          "in": "query",
+          "description": "pair Values: BTC-USDT."
+        },
+        "contract_type": {
+          "in": "query",
+          "description": "contract type Values: swap, this_week, next_week, quarter, next_quarter."
+        },
+        "business_type": {
+          "in": "query",
+          "description": "business type, default is swap Values: futures, swap, all."
+        }
+      },
+      "host": "derivatives",
+      "docs_url": "https://huobiapi.github.io/docs/usdt_swap/v1/en/#general-get-the-estimated-settlement-price",
+      "verified": {
+        "docs": "https://huobiapi.github.io/docs/usdt_swap/v1/en/#general-get-the-estimated-settlement-price"
+      }
+    },
+    {
+      "id": "htx.linear.cross_adjustfactor",
+      "name": "Query Information On Tiered Adjustment Factor (USDT-margined)",
+      "summary": "The interface only supports cross margin mode.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/linear-swap-api/v1/swap_cross_adjustfactor",
+      "params": {
+        "contract_code": {
+          "in": "query",
+          "description": "contract code"
+        },
+        "pair": {
+          "in": "query",
+          "description": "pair"
+        },
+        "contract_type": {
+          "in": "query",
+          "description": "contract type"
+        },
+        "business_type": {
+          "in": "query",
+          "description": "business type, default is swap"
+        }
+      },
+      "host": "derivatives",
+      "docs_url": "https://huobiapi.github.io/docs/usdt_swap/v1/en/#cross-query-information-on-tiered-adjustment-factor",
+      "verified": {
+        "docs": "https://huobiapi.github.io/docs/usdt_swap/v1/en/#cross-query-information-on-tiered-adjustment-factor"
+      }
+    },
+    {
+      "id": "htx.linear.adjustfactor",
+      "name": "Query information on Tiered Adjustment Factor (USDT-margined)",
+      "summary": "Query information on Tiered Adjustment Factor (USDT-margined)",
+      "kind": "read",
+      "method": "GET",
+      "path": "/linear-swap-api/v1/swap_adjustfactor",
+      "params": {
+        "contract_code": {
+          "in": "query",
+          "description": "contract code"
+        }
+      },
+      "host": "derivatives",
+      "docs_url": "https://huobiapi.github.io/docs/usdt_swap/v1/en/#isolated-query-information-on-tiered-adjustment-factor",
+      "verified": {
+        "docs": "https://huobiapi.github.io/docs/usdt_swap/v1/en/#isolated-query-information-on-tiered-adjustment-factor"
+      }
+    },
+    {
+      "id": "htx.linear.insurance_fund",
+      "name": "Query history records of insurance fund balance (USDT-margined)",
+      "summary": "The interface supports cross margin mode and isolated margin mode.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/linear-swap-api/v1/swap_insurance_fund",
+      "params": {
+        "contract_code": {
+          "in": "query",
+          "required": true,
+          "description": "contract code Values: swap: \"BTC-USDT\"... , future: \"BTC-USDT-FUTURES\" ....",
+          "example": "ETH-USDT"
+        },
+        "page_index": {
+          "in": "query",
+          "type": "integer",
+          "description": "page index. 1 by default"
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "page size.100 by default. 100 at most Values: [1-100]."
+        }
+      },
+      "host": "derivatives",
+      "docs_url": "https://huobiapi.github.io/docs/usdt_swap/v1/en/#general-query-history-records-of-insurance-fund-balance",
+      "verified": {
+        "docs": "https://huobiapi.github.io/docs/usdt_swap/v1/en/#general-query-history-records-of-insurance-fund-balance"
+      }
+    },
+    {
+      "id": "htx.linear.risk_info",
+      "name": "Query information on contract insurance fund balance and estimated clawback rate (USDT-margined)",
+      "summary": "The interface supports cross margin mode and isolated margin mode.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/linear-swap-api/v1/swap_risk_info",
+      "params": {
+        "contract_code": {
+          "in": "query",
+          "description": "contract code Values: swap: \"BTC-USDT\"... , future: \"BTC-USDT-FUTURES\" ...."
+        },
+        "business_type": {
+          "in": "query",
+          "description": "business type, default is swap Values: futures, swap, all."
+        }
+      },
+      "host": "derivatives",
+      "docs_url": "https://huobiapi.github.io/docs/usdt_swap/v1/en/#general-query-information-on-contract-insurance-fund-balance-and-estimated-clawback-rate",
+      "verified": {
+        "docs": "https://huobiapi.github.io/docs/usdt_swap/v1/en/#general-query-information-on-contract-insurance-fund-balance-and-estimated-clawback-rate"
+      }
+    },
+    {
+      "id": "htx.linear.open_interest",
+      "name": "Get Swap Open Interest Information (USDT-margined)",
+      "summary": "The interface supports cross margin mode and isolated margin mode.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/linear-swap-api/v1/swap_open_interest",
+      "params": {
+        "contract_code": {
+          "in": "query",
+          "description": "eg swap: \"BTC-USDT\"... , future: \"BTC-USDT-210625\" ..."
+        },
+        "pair": {
+          "in": "query",
+          "description": "pair, BTC-USDT"
+        },
+        "contract_type": {
+          "in": "query",
+          "description": "contract type: swap, this_week, next_week, quarter, next_quarter"
+        },
+        "business_type": {
+          "in": "query",
+          "description": "business type, default is swap: futures, swap, all"
+        }
+      },
+      "host": "derivatives",
+      "docs_url": "https://huobiapi.github.io/docs/usdt_swap/v1/en/#general-get-swap-open-interest-information",
+      "verified": {
+        "docs": "https://huobiapi.github.io/docs/usdt_swap/v1/en/#general-get-swap-open-interest-information"
+      }
+    },
+    {
+      "id": "htx.linear.price_limit",
+      "name": "Query Swap Price Limitation (USDT-margined)",
+      "summary": "The interface supports cross margin mode and isolated margin mode.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/linear-swap-api/v1/swap_price_limit",
+      "params": {
+        "contract_code": {
+          "in": "query",
+          "description": "swap: \"BTC-USDT\"... , future: \"BTC-USDT-210625\" ..."
+        },
+        "pair": {
+          "in": "query",
+          "description": "pair, BTC-USDT"
+        },
+        "contract_type": {
+          "in": "query",
+          "description": "contract type: swap, this_week, next_week, quarter, next_quarter"
+        },
+        "business_type": {
+          "in": "query",
+          "description": "business type, default is swap: futures, swap, all"
+        }
+      },
+      "host": "derivatives",
+      "docs_url": "https://huobiapi.github.io/docs/usdt_swap/v1/en/#general-query-swap-price-limitation",
+      "verified": {
+        "docs": "https://huobiapi.github.io/docs/usdt_swap/v1/en/#general-query-swap-price-limitation"
+      }
+    },
+    {
+      "id": "htx.linear.index",
+      "name": "Query Swap Index Price Information (USDT-margined)",
+      "summary": "Query Swap Index Price Information (USDT-margined)",
+      "kind": "read",
+      "method": "GET",
+      "path": "/linear-swap-api/v1/swap_index",
+      "params": {
+        "contract_code": {
+          "in": "query",
+          "description": "Case-insenstive.\"BTC-USDT\",\"ETH-USDT\"..."
+        }
+      },
+      "host": "derivatives",
+      "docs_url": "https://huobiapi.github.io/docs/usdt_swap/v1/en/#general-query-swap-index-price-information",
+      "verified": {
+        "docs": "https://huobiapi.github.io/docs/usdt_swap/v1/en/#general-query-swap-index-price-information"
+      }
+    },
+    {
+      "id": "htx.linear.contract_info",
+      "name": "Query Swap Info (USDT-margined)",
+      "summary": "The interface supports cross margin mode and isolated margin mode.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/linear-swap-api/v1/swap_contract_info",
+      "params": {
+        "contract_code": {
+          "in": "query",
+          "description": "swap: \"BTC-USDT\"... , future: \"BTC-USDT-210625\" ..."
+        },
+        "support_margin_mode": {
+          "in": "query",
+          "description": "support margin mode cross：\"cross\"；isolated：\"isolated\"；all：\"all\""
+        },
+        "pair": {
+          "in": "query",
+          "description": "BTC-USDT"
+        },
+        "contract_type": {
+          "in": "query",
+          "description": "swap, this_week, next_week, quarter, next_quarter"
+        },
+        "business_type": {
+          "in": "query",
+          "description": "futures, swap, all(default is swap)"
+        }
+      },
+      "host": "derivatives",
+      "docs_url": "https://huobiapi.github.io/docs/usdt_swap/v1/en/#general-query-swap-info",
+      "verified": {
+        "docs": "https://huobiapi.github.io/docs/usdt_swap/v1/en/#general-query-swap-info"
+      }
+    },
+    {
+      "id": "htx.linear.market_depth",
+      "name": "Get Market Depth (USDT-margined)",
+      "summary": "The interface supports cross margin mode and isolated margin mode.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/linear-swap-ex/market/depth",
+      "params": {
+        "contract_code": {
+          "in": "query",
+          "required": true,
+          "description": "swap: \"BTC-USDT\"... , future: \"BTC-USDT-220325\" ... or BTC-USDT-CW, BTC-USDT-NW, BTC-USDT-CQ, BTC-USDT-NQ",
+          "example": "BTC-USDT"
+        },
+        "type": {
+          "in": "query",
+          "required": true,
+          "description": "Get depth data within step 150, use step0, step1, step2, step3, step4, step5, step14, step15, step16, step17（merged depth data 0-5,14-17）；when step is 0，depth data will not be merged; Get depth data within step 20, use step6, step7, step8, step9, step10, step11, step12, step13, step18, step19(merged depth data...",
+          "example": "step5"
+        }
+      },
+      "host": "derivatives",
+      "docs_url": "https://huobiapi.github.io/docs/usdt_swap/v1/en/#general-get-market-depth",
+      "verified": {
+        "docs": "https://huobiapi.github.io/docs/usdt_swap/v1/en/#general-get-market-depth"
+      }
+    },
+    {
+      "id": "htx.linear.market_bbo",
+      "name": "Get Market BBO Data (USDT-margined)",
+      "summary": "The interface supports cross margin mode and isolated margin mode.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/linear-swap-ex/market/bbo",
+      "params": {
+        "contract_code": {
+          "in": "query",
+          "description": "contract code or contract type Values: swap: \"BTC-USDT\"... , future: \"BTC-USDT-220325\" ... or BTC-USDT-CW, BTC-USDT-NW, BTC-USDT-CQ, BTC-USDT-NQ."
+        },
+        "business_type": {
+          "in": "query",
+          "description": "business type, default is swap Values: futures, swap, all."
+        }
+      },
+      "host": "derivatives",
+      "docs_url": "https://huobiapi.github.io/docs/usdt_swap/v1/en/#general-get-market-bbo-data",
+      "verified": {
+        "docs": "https://huobiapi.github.io/docs/usdt_swap/v1/en/#general-get-market-bbo-data"
+      }
+    },
+    {
+      "id": "htx.linear.market_history_kline",
+      "name": "Get KLine Data (USDT-margined)",
+      "summary": "The interface supports cross margin mode and isolated margin mode.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/linear-swap-ex/market/history/kline",
+      "params": {
+        "contract_code": {
+          "in": "query",
+          "required": true,
+          "description": "contract code or contract type Values: swap: \"BTC-USDT\"... , future: \"BTC-USDT-220325\" ... or BTC-USDT-CW, BTC-USDT-NW, BTC-USDT-CQ, BTC-USDT-NQ.",
+          "example": "BTC-USDT"
+        },
+        "period": {
+          "in": "query",
+          "required": true,
+          "description": "KLine Type Values: 1min, 5min, 15min, 30min, 60min, 1hour,4hour,1day, 1mon.",
+          "example": "1min"
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Acquisition Quantity Values: [1,2000]. Default 150."
+        },
+        "from": {
+          "in": "query",
+          "type": "integer",
+          "description": "start timestamp seconds."
+        },
+        "to": {
+          "in": "query",
+          "type": "integer",
+          "description": "end timestamp seconds"
+        }
+      },
+      "host": "derivatives",
+      "docs_url": "https://huobiapi.github.io/docs/usdt_swap/v1/en/#general-get-kline-data",
+      "verified": {
+        "docs": "https://huobiapi.github.io/docs/usdt_swap/v1/en/#general-get-kline-data"
+      }
+    },
+    {
+      "id": "htx.linear.index_mark_price_kline",
+      "name": "Get Kline Data of Mark Price (USDT-margined)",
+      "summary": "The interface supports cross margin mode and isolated margin mode.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/index/market/history/linear_swap_mark_price_kline",
+      "params": {
+        "contract_code": {
+          "in": "query",
+          "required": true,
+          "description": "contract code or contract type Values: swap: \"BTC-USDT\"... , future: \"BTC-USDT-210625\" ... or BTC-USDT-CW, BTC-USDT-NW, BTC-USDT-CQ, BTC-USDT-NQ.",
+          "example": "BTC-USDT"
+        },
+        "period": {
+          "in": "query",
+          "required": true,
+          "description": "period Values: 1min, 5min, 15min, 30min, 60min,4hour,1day, 1week,1mon.",
+          "example": "60min"
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "size Values: [1,2000].",
+          "example": 100
+        }
+      },
+      "host": "derivatives",
+      "docs_url": "https://huobiapi.github.io/docs/usdt_swap/v1/en/#general-get-kline-data-of-mark-price",
+      "verified": {
+        "docs": "https://huobiapi.github.io/docs/usdt_swap/v1/en/#general-get-kline-data-of-mark-price"
+      }
+    },
+    {
+      "id": "htx.linear.market_detail_merged",
+      "name": "Get Market Data Overview (USDT-margined)",
+      "summary": "The interface supports cross margin mode and isolated margin mode.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/linear-swap-ex/market/detail/merged",
+      "params": {
+        "contract_code": {
+          "in": "query",
+          "required": true,
+          "description": "contract code or contract type Values: swap: \"BTC-USDT\"... , future: \"BTC-USDT-220325\" ... or BTC-USDT-CW, BTC-USDT-NW, BTC-USDT-CQ, BTC-USDT-NQ.",
+          "example": "BTC-USDT"
+        }
+      },
+      "host": "derivatives",
+      "docs_url": "https://huobiapi.github.io/docs/usdt_swap/v1/en/#general-get-market-data-overview",
+      "verified": {
+        "docs": "https://huobiapi.github.io/docs/usdt_swap/v1/en/#general-get-market-data-overview"
+      }
+    },
+    {
+      "id": "htx.linear.market_detail_batch_merged",
+      "name": "Get a Batch of Market Data Overview (USDT-margined)",
+      "summary": "Get a Batch of Market Data Overview (USDT-margined)",
+      "kind": "read",
+      "method": "GET",
+      "path": "/linear-swap-ex/market/detail/batch_merged",
+      "params": {
+        "contract_code": {
+          "in": "query",
+          "description": "contract code or contract type Values: swap: \"BTC-USDT\"... , future: \"BTC-USDT-210625\" ... or BTC-USDT-CW, BTC-USDT-NW, BTC-USDT-CQ, BTC-USDT-NQ."
+        },
+        "business_type": {
+          "in": "query",
+          "description": "business type, default is swap Values: futures, swap, all."
+        }
+      },
+      "host": "derivatives",
+      "docs_url": "https://huobiapi.github.io/docs/usdt_swap/v1/en/#general-get-a-batch-of-market-data-overview",
+      "verified": {
+        "docs": "https://huobiapi.github.io/docs/usdt_swap/v1/en/#general-get-a-batch-of-market-data-overview"
+      }
+    },
+    {
+      "id": "htx.linear.market_detail_batch_merged_v2",
+      "name": "Get a Batch of Market Data Overview(V2) (USDT-margined)",
+      "summary": "Get a Batch of Market Data Overview(V2) (USDT-margined)",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/linear-swap-ex/market/detail/batch_merged",
+      "params": {
+        "contract_code": {
+          "in": "query",
+          "description": "contract code or contract type Values: swap: \"BTC-USDT\"... , future: \"BTC-USDT-210625\" ... or BTC-USDT-CW, BTC-USDT-NW, BTC-USDT-CQ, BTC-USDT-NQ."
+        },
+        "business_type": {
+          "in": "query",
+          "description": "business type, default is swap Values: futures, swap, all."
+        }
+      },
+      "host": "derivatives",
+      "docs_url": "https://huobiapi.github.io/docs/usdt_swap/v1/en/#general-get-a-batch-of-market-data-overview-v2",
+      "verified": {
+        "docs": "https://huobiapi.github.io/docs/usdt_swap/v1/en/#general-get-a-batch-of-market-data-overview-v2"
+      }
+    },
+    {
+      "id": "htx.linear.market_trade",
+      "name": "Query The Last Trade of a Contract (USDT-margined)",
+      "summary": "The interface supports cross margin mode and isolated margin mode.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/linear-swap-ex/market/trade",
+      "params": {
+        "contract_code": {
+          "in": "query",
+          "description": "contract code or contract type, swap: \"BTC-USDT\"... , future: \"BTC-USDT-210625\" ... or BTC-USDT-CW, BTC-USDT-NW, BTC-USDT-CQ, BTC-USDT-NQ"
+        },
+        "business_type": {
+          "in": "query",
+          "description": "business type, default is swap: futures, swap, all"
+        }
+      },
+      "host": "derivatives",
+      "docs_url": "https://huobiapi.github.io/docs/usdt_swap/v1/en/#general-query-the-last-trade-of-a-contract",
+      "verified": {
+        "docs": "https://huobiapi.github.io/docs/usdt_swap/v1/en/#general-query-the-last-trade-of-a-contract"
+      }
+    },
+    {
+      "id": "htx.linear.market_history_trade",
+      "name": "Query a Batch of Trade Records of a Contract (USDT-margined)",
+      "summary": "The interface supports cross margin mode and isolated margin mode.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/linear-swap-ex/market/history/trade",
+      "params": {
+        "contract_code": {
+          "in": "query",
+          "required": true,
+          "description": "contract code or contract type Values: swap: \"BTC-USDT\"... , future: \"BTC-USDT-210625\" ... or BTC-USDT-CW, BTC-USDT-NW, BTC-USDT-CQ, BTC-USDT-NQ.",
+          "example": "BTC-USDT"
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "Number of Trading Records Acquisition Values: [1, 2000].",
+          "example": 100
+        }
+      },
+      "host": "derivatives",
+      "docs_url": "https://huobiapi.github.io/docs/usdt_swap/v1/en/#general-query-a-batch-of-trade-records-of-a-contract",
+      "verified": {
+        "docs": "https://huobiapi.github.io/docs/usdt_swap/v1/en/#general-query-a-batch-of-trade-records-of-a-contract"
+      }
+    },
+    {
+      "id": "htx.linear.his_open_interest",
+      "name": "Query information on open interest (USDT-margined)",
+      "summary": "The interface supports cross margin mode and isolated margin mode.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/linear-swap-api/v1/swap_his_open_interest",
+      "params": {
+        "contract_code": {
+          "in": "query",
+          "description": "contract_code Values: swap: \"BTC-USDT\"... , future: \"BTC-USDT-210625\" ...."
+        },
+        "pair": {
+          "in": "query",
+          "description": "pair Values: BTC-USDT."
+        },
+        "contract_type": {
+          "in": "query",
+          "description": "contract type Values: swap, this_week, next_week, quarter, next_quarter."
+        },
+        "period": {
+          "in": "query",
+          "required": true,
+          "description": "Period Type Values: 1 hour:\"60min\"，4 hours:\"4hour\"，12 hours:\"12hour\"，1 day:\"1day\".",
+          "example": "60min"
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Request Amount Values: Default：48，Data Range [1,200]."
+        },
+        "amount_type": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "Open interest unit Values: 1:-cont，2:-cryptocurrenty.",
+          "example": 1
+        }
+      },
+      "host": "derivatives",
+      "docs_url": "https://huobiapi.github.io/docs/usdt_swap/v1/en/#general-query-information-on-open-interest",
+      "verified": {
+        "docs": "https://huobiapi.github.io/docs/usdt_swap/v1/en/#general-query-information-on-open-interest"
+      }
+    },
+    {
+      "id": "htx.linear.index_premium_index_kline",
+      "name": "Query Premium Index Kline Data (USDT-margined)",
+      "summary": "Response Example：",
+      "kind": "read",
+      "method": "GET",
+      "path": "/index/market/history/linear_swap_premium_index_kline",
+      "params": {
+        "contract_code": {
+          "in": "query",
+          "required": true,
+          "description": "contract code Values: Case-Insenstive.Both uppercase and lowercase are supported.e.g. \"BTC-USDT\",\"ETH-USDT\"..",
+          "example": "BTC-USDT"
+        },
+        "period": {
+          "in": "query",
+          "required": true,
+          "description": "kline period Values: 1min,5min, 15min, 30min, 60min,4hour,1day,1week,1mon.",
+          "example": "1min"
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "kline size Values: [1,2000].",
+          "example": 1
+        }
+      },
+      "host": "derivatives",
+      "docs_url": "https://huobiapi.github.io/docs/usdt_swap/v1/en/#general-query-premium-index-kline-data",
+      "verified": {
+        "docs": "https://huobiapi.github.io/docs/usdt_swap/v1/en/#general-query-premium-index-kline-data"
+      }
+    },
+    {
+      "id": "htx.linear.index_estimated_rate_kline",
+      "name": "Query Estimated Funding Rate Kline Data (USDT-margined)",
+      "summary": "Response Example：",
+      "kind": "read",
+      "method": "GET",
+      "path": "/index/market/history/linear_swap_estimated_rate_kline",
+      "params": {
+        "contract_code": {
+          "in": "query",
+          "required": true,
+          "description": "contract code Values: Case-Insenstive.Both uppercase and lowercase are supported.e.g. \"BTC-USDT\",\"ETH-USDT\"..",
+          "example": "BTC-USDT"
+        },
+        "period": {
+          "in": "query",
+          "required": true,
+          "description": "kline period Values: 1min,5min, 15min, 30min, 60min,4hour,1day,1week,1mon.",
+          "example": "1min"
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "kline size Values: [1,2000].",
+          "example": 1
+        }
+      },
+      "host": "derivatives",
+      "docs_url": "https://huobiapi.github.io/docs/usdt_swap/v1/en/#general-query-estimated-funding-rate-kline-data",
+      "verified": {
+        "docs": "https://huobiapi.github.io/docs/usdt_swap/v1/en/#general-query-estimated-funding-rate-kline-data"
+      }
+    },
+    {
+      "id": "htx.linear.index_basis",
+      "name": "Query Basis Data (USDT-margined)",
+      "summary": "The interface supports cross margin mode and isolated margin mode.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/index/market/history/linear_swap_basis",
+      "params": {
+        "contract_code": {
+          "in": "query",
+          "required": true,
+          "description": "contract code or contract type Values: swap: \"BTC-USDT\"... , future: \"BTC-USDT-210625\" ... or BTC-USDT-CW, BTC-USDT-NW, BTC-USDT-CQ, BTC-USDT-NQ.",
+          "example": "BTC-USDT"
+        },
+        "period": {
+          "in": "query",
+          "required": true,
+          "description": "kline period Values: 1min,5min, 15min, 30min, 60min,4hour,1day,1mon.",
+          "example": "1min"
+        },
+        "basis_price_type": {
+          "in": "query",
+          "description": "use basis price type to calculate the basis data Values: open price：\"open\"，close price：\"close\"，highest price：\"high\"，lowest price：\"low\"，avg=（high price +low price）/2：\"average\". Default Using open price default."
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "data size Values: [1,2000]. Default 150.",
+          "example": 150
+        }
+      },
+      "host": "derivatives",
+      "docs_url": "https://huobiapi.github.io/docs/usdt_swap/v1/en/#general-query-basis-data",
+      "verified": {
+        "docs": "https://huobiapi.github.io/docs/usdt_swap/v1/en/#general-query-basis-data"
+      }
+    },
+    {
+      "id": "htx.linear.liquidation_orders",
+      "name": "Query Liquidation Orders (USDT-margined)",
+      "summary": "The interface supports cross margin mode and isolated margin mode.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/linear-swap-api/v1/swap_liquidation_orders",
+      "params": {
+        "contract_code": {
+          "in": "query",
+          "description": "contract code Values: Case-Insenstive.e.g. swap: \"BTC-USDT\"... , future: \"BTC-USDT-210625\" ...."
+        },
+        "pair": {
+          "in": "query",
+          "description": "pair Values: BTC-USDT."
+        },
+        "trade_type": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "trading types Values: when “0”, request fully filled liquidated orders; when “5’, request liquidated close orders; when “6”, request liquidated open orders.",
+          "example": 0
+        },
+        "create_date": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "date Values: 7，90（ 7 days or 90 days）.",
+          "example": 7
+        },
+        "page_index": {
+          "in": "query",
+          "type": "integer",
+          "description": "page, system sets page 1 by default without further instruction"
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "system sets page 20 by default without further instruction. Max page size is 50."
+        }
+      },
+      "host": "derivatives",
+      "docs_url": "https://huobiapi.github.io/docs/usdt_swap/v1/en/#general-query-liquidation-orders",
+      "verified": {
+        "docs": "https://huobiapi.github.io/docs/usdt_swap/v1/en/#general-query-liquidation-orders"
+      }
+    }
+  ]
+}
