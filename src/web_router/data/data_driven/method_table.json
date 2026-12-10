@@ -1,5 +1,5 @@
 {
-  "_about": "The data-driven router's method table: search, research, extract and browse backends and tiers, by measured quality (0-1, judged), mean US dollars per call and median seconds. Do not edit by hand.",
+  "_about": "The data-driven router's method table: search, research, extract and browse backends and tiers, by measured quality (0-1, judged), mean US dollars per call and median seconds; browse rows also carry cost_p90, the 90th percentile of the cost per run, which a budget holds them to. Do not edit by hand.",
   "measured": "WebBench",
   "rows": [
     {
@@ -450,6 +450,7 @@
       "mode": "browser-use-gemini-flash-lite-latest",
       "quality": 0.4561,
       "cost": 0.04872,
+      "cost_p90": 0.095,
       "latency": 74.75
     },
     {
@@ -460,6 +461,7 @@
       "mode": null,
       "quality": 0.806,
       "cost": 0.06834,
+      "cost_p90": 0.12,
       "latency": 44.5
     },
     {
@@ -470,6 +472,7 @@
       "mode": "browser-use-claude-sonnet-5",
       "quality": 0.9029,
       "cost": 0.19268,
+      "cost_p90": 0.33,
       "latency": 60.6
     }
   ]

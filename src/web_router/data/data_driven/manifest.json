@@ -139,7 +139,7 @@
   },
   "method_table": {
     "file": "method_table.json",
-    "sha256": "c7e0b71a0e6d94dcfda350a8bb888569a0ffa6ec45a0d256db6e04679db8ebd0",
+    "sha256": "bf163204c4ca0956bcd3a0ce0decab6d8dead9ec1a6cf95b79881a0702b8f7eb",
     "measured": "WebBench"
   },
   "stage2": {

@@ -80,7 +80,8 @@ def tier_rows(req: RouteRequest, rows: Sequence[MethodRow], prefer: Prefer | Non
     knee down with no budget (the best quality for its cost), or from the best that fits under one.
 
     A row runs only when the call was shown its backend, at the row's mode, as a measured candidate; it fits only
-    when its measured cost is within the budget left and its median latency within the time limit.
+    when its :attr:`~.methods.MethodRow.budget_cost` is within the budget left and its median latency within the
+    time limit.
     """
     shown = {(c.tool, c.provider, c.mode) for c in req.candidates if c.measured}
     cap = req.budget.max_cost_usd if req.budget is not None else None
@@ -89,7 +90,7 @@ def tier_rows(req: RouteRequest, rows: Sequence[MethodRow], prefer: Prefer | Non
         row.point.id: row
         for row in rows
         if (row.method, row.provider, row.mode) in shown
-        and (cap is None or row.cost <= cap)
+        and (cap is None or row.budget_cost <= cap)
         and (limit is None or row.point.p50_s <= limit)
     }
     points = [row.point for row in fits.values()]

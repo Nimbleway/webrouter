@@ -2,9 +2,10 @@
 
 Each row is one backend at one tier (``nimble.research@medium``): how it runs in web-router (its provider, and the
 ``effort`` or vendor mode the tier is), its measured quality from 0 to 1, its mean cost per call in US dollars and
-its median latency. The router reads each row as a :class:`~.providers.Point` on the same scale as the provider
-table's, so :mod:`.lines` ranks them the same way. A release whose method table has no search rows ranks search from
-the provider table instead.
+its median latency. A browse row also carries the 90th percentile of its cost per run: browse is billed per step, so
+a budget holds it to that, as a mean under-prices long runs. The router reads each row as a
+:class:`~.providers.Point` on the same scale as the provider table's, so :mod:`.lines` ranks them the same way. A
+release whose method table has no search rows ranks search from the provider table instead.
 """
 
 from __future__ import annotations
@@ -46,6 +47,14 @@ class MethodRow:
     """The measured mean cost per call, in US dollars."""
     point: Point
     """The row on the provider table's scale: quality points, dollars per thousand calls, median seconds."""
+    cost_p90: float | None = None
+    """The 90th percentile of the measured cost per run, in US dollars: every browse row's; ``None`` for the rest."""
+
+    @property
+    def budget_cost(self) -> float:
+        """What a budget holds the row to: its 90th-percentile cost when it has one (browse, billed per step), as a
+        mean under-prices long runs; else its mean. Ranking reads the mean."""
+        return self.cost if self.cost_p90 is None else self.cost_p90
 
     @property
     def id(self) -> str:
@@ -75,8 +84,15 @@ class MethodTable:
 
     @property
     def measured_costs(self) -> dict[tuple[str, str, str | None], float]:
-        """Each browse row's measured cost by ``(method, backend, mode)``: browse has no list price."""
-        return {("browse", row.provider, row.mode): row.cost for row in self.of("browse")}
+        """Each browse row's budget cost by ``(method, backend, mode)``: browse has no list price."""
+        return {("browse", row.provider, row.mode): row.budget_cost for row in self.of("browse")}
+
+
+def _p90_fits(method: object, p90: object, mean: object) -> bool:
+    """Whether a row's ``cost_p90`` is right for its method: required for browse, at or above the mean; else absent."""
+    if method != "browse":
+        return p90 is None
+    return is_measure(p90) and is_measure(mean) and float(p90) >= float(mean)  # type: ignore[arg-type]
 
 
 def _optional(value: object) -> bool:
@@ -96,6 +112,7 @@ def checked_row(row: Mapping[str, Any]) -> MethodRow:
         and _optional(row.get("mode"))
         and all(map(is_measure, measures))
         and float(measures[0]) <= 1  # type: ignore[arg-type]
+        and _p90_fits(method, row.get("cost_p90"), measures[1])
     )
     if not usable:
         raise ConfigurationError(
@@ -103,7 +120,8 @@ def checked_row(row: Mapping[str, Any]) -> MethodRow:
         )
     quality, cost, latency = (float(number) for number in measures)  # type: ignore[arg-type]
     point = Point(str(arm), quality * 100, DATA_DRIVEN_CI95, cost * 1000, latency)
-    return MethodRow(method, str(provider), row.get("effort"), row.get("mode"), cost, point)  # type: ignore[arg-type]
+    p90 = None if row.get("cost_p90") is None else float(row["cost_p90"])
+    return MethodRow(method, str(provider), row.get("effort"), row.get("mode"), cost, point, p90)  # type: ignore[arg-type]
 
 
 def checked_rows(rows: Iterable[Mapping[str, Any]]) -> tuple[MethodRow, ...]:
