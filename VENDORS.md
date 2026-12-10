@@ -19,7 +19,7 @@ The tables below are generated from `src/web_router/data/vendors/` by
 `make vendors`; edit the JSON files, never the tables.
 
 <!-- vendors -->
-628 vendors, 8176 endpoints.
+636 vendors, 8343 endpoints.
 
 ### advertising
 
@@ -68,6 +68,7 @@ Web and product analytics, tag management, CRM and marketing data.
 | [PostHog](https://posthog.com/docs/api) `posthog` | Product analytics from a PostHog project: SQL (HogQL) queries over events and persons, saved insights and dashboards, persons, events and feature flags. | 9 read | key in header | `POSTHOG_PERSONAL_API_KEY` | docs 2026-11-09 |
 | [Similarweb](https://developers.similarweb.com/docs/similarweb-web-traffic-api) `similarweb` | Estimated website traffic and engagement, marketing channel mix, referrals, country split, global rank, similar sites and search keywords for any domain. | 8 read | key in query | `SIMILARWEB_API_KEY` | docs 2026-11-09 |
 | [Snitcher](https://docs.snitcher.com/product/rest-api/introduction) `snitcher` | B2B website visitor identification: the companies Snitcher identified from the IP addresses visiting your own website, with their sessions, page events and contacts. | 7 read | key in header | `SNITCHER_API_TOKEN` | docs 2026-11-16 |
+| [Wikimedia Analytics API](https://doc.wikimedia.org/generated-data-platform/aqs/analytics-api/) `wikimedia` | Keyless traffic and editing statistics for Wikipedia and every Wikimedia project: page views per page, project, country and editor, top pages, unique devices, edits, editors, new users, bytes changed, media requests and video plays, and Commons category and file metrics. | 47 read | none | none | docs 2026-12-09 |
 
 ### seo
 
@@ -431,6 +432,9 @@ Web, news and archive search.
 | [Event Registry (NewsAPI.ai)](https://eventregistry.org/documentation) `event-registry` | Global news articles and the events they report, annotated with concepts, categories, places and sentiment, with aggregates and URI lookups. | 10 read | key in query | `EVENT_REGISTRY_API_KEY` | docs 2026-11-16 |
 | [Exa](https://exa.ai/docs/reference/getting-started) `exa` | Existing Websets and their items from Exa. | 3 read | key in header | `EXA_API_KEY` | docs 2026-11-08 |
 | [GDELT Project](https://blog.gdeltproject.org/gdelt-doc-2-0-api-debuts/) `gdelt` | Free search over worldwide online news monitored by GDELT: article lists and coverage-volume, tone, language and source-country timelines. | 3 read | none | none | docs 2026-11-09 |
+| [Google Fact Check Tools](https://developers.google.com/fact-check/tools/api) `google-fact-check` | Search fact-checks published by fact-checking organizations (ClaimReview): the claim, who made it, the rating and the review's URL, by text or by image. | 2 read | key in query | `GOOGLE_FACT_CHECK_API_KEY` | docs 2026-12-09 |
+| [Google Knowledge Graph Search](https://developers.google.com/knowledge-graph) `google-knowledge-graph` | Entities in Google's Knowledge Graph (people, places, organizations, works) by name or id, as schema.org JSON-LD with a description and a relevance score. | 1 read | key in query | `GOOGLE_KNOWLEDGE_GRAPH_API_KEY` | docs 2026-12-09 |
+| [The Guardian Open Platform](https://open-platform.theguardian.com/documentation/) `guardian` | The Guardian's content API: search over 1.9 million pieces of content by text, section, tag, date and reference, with full text, tags and media, plus tags, sections and editions. | 4 read | key in query | `GUARDIAN_API_KEY` | docs 2026-12-09 |
 | [Hacker News Search (Algolia)](https://hn.algolia.com/api) `hn-algolia` | Full-text search over Hacker News stories, comments, polls and users, plus whole items with their comment trees, from the free HN Search API built on Algolia. | 4 read | none | none | docs 2026-11-09 |
 | [Internet Archive](https://archive.org/developers/) `internet-archive` | Search and item metadata for the Internet Archive's collections (texts, audio, video, software), plus Wayback Machine snapshot lookup and capture history, from its keyless public APIs. | 6 read | none | none | docs 2026-11-09 |
 | [Apple iTunes Search API](https://performance-partners.apple.com/search-api) `itunes-search` | Search and look up App Store apps, iTunes music, movies, podcasts, audiobooks, TV and Apple Books titles: names, IDs, prices, genres, artwork, previews and store links, keyless. | 2 read | none | none | docs 2026-11-09 |
@@ -438,6 +442,7 @@ Web, news and archive search.
 | [Litescrape](https://litescrape.com/docs) `litescrape` | Low-cost SERP and web-data API: Google, Bing, DuckDuckGo, maps, app stores, review sites and page fetch. | 37 read | key in header | `LITESCRAPE_API_KEY` | docs 2026-11-08 |
 | [Library of Congress loc.gov API](https://www.loc.gov/apis/json-and-yaml/) `loc-gov` | Search and metadata for the Library of Congress's digitized collections (audio recordings, photos, maps, manuscripts, newspapers, books, films...) from the keyless loc.gov JSON API. | 6 read | none | none | docs 2026-11-09 |
 | [NewsAPI.org](https://newsapi.org/docs) `newsapi` | Search news articles from worldwide sources and blogs, top headlines by country, category or source, and the list of sources. | 3 read | key in header | `NEWSAPI_API_KEY` | docs 2026-11-09 |
+| [NewsCatcher](https://www.newscatcherapi.com/docs/get-started/overview) `newscatcher` | News search in every language: ranked stories from the last 30 days, every article matching a boolean query over 12 months, and an agent that researches events or companies' news into checked tables, with monitors. | 28 read | key in header | `NEWSCATCHER_API_KEY` | docs 2026-12-09 |
 | [NewsData.io](https://newsdata.io/documentation) `newsdata` | Worldwide news API: latest and archived articles with country, category, language, domain and sentiment filters, plus crypto and market news, sources and article counts. | 6 read | key in header | `NEWSDATA_API_KEY` | docs 2026-11-09 |
 | [Octen](https://docs.octen.ai/) `octen` | Real-time news and broad search plus URL content extraction from Octen; web search is served by search(). | 3 read | key in header | `OCTEN_API_KEY` | docs 2026-11-08 |
 | [Opoint](https://api-docs.opoint.com/guides/search) `opoint` | Global news monitoring: boolean search over Opoint's news archive, stored-search feeds and SafeFeed firehoses. | 6 read | key in header | `OPOINT_API_KEY` | docs 2026-11-09 |
@@ -451,6 +456,8 @@ Web, news and archive search.
 | [Tavily](https://docs.tavily.com/documentation/api-reference) `tavily` | Tavily's site crawl and map APIs, and the account's credit usage. | 3 read | key in header | `TAVILY_API_KEY` | docs 2026-11-08 |
 | [Valyu](https://docs.valyu.ai/api-reference/overview) `valyu` | Search API for agents over the web, SEC filings, market data, economics, papers, trials and patents, plus async DeepResearch reports. | 8 read | key in header | `VALYU_API_KEY` | docs 2026-11-08 |
 | [Wikipedia](https://www.mediawiki.org/wiki/API:Main_page) `wikipedia` | Keyless Wikipedia search, plain-text article extracts, page source and HTML, revision history, language links and file info through the MediaWiki APIs. | 9 read | none | none | docs 2026-11-09 |
+| [Wikivoyage](https://www.mediawiki.org/wiki/API:Main_page) `wikivoyage` | Keyless search and reading of Wikivoyage's free travel guides in any language edition: article text and HTML, sections, map listings and coordinates, nearby guides, categories and language links through the MediaWiki APIs. | 35 read | none | none | docs 2026-12-09 |
+| [World News API](https://worldnewsapi.com/docs/) `worldnewsapi` | News search across 210+ countries and 86+ languages with entity, sentiment, location and source filters, plus top headlines by country, articles by id and newspaper front pages. | 6 read | key in header | `WORLDNEWSAPI_API_KEY` | docs 2026-12-09 |
 | [You.com](https://you.com/docs/welcome) `you` | You.com's Finance Research API and the account balance. | 2 read | key in header | `YOU_API_KEY` | docs 2026-11-08 |
 
 ### scraping
@@ -516,6 +523,7 @@ Stock images, video, music, films and texts.
 | [TMDB (The Movie Database)](https://developer.themoviedb.org/docs/getting-started) `tmdb` | Movie, TV series and people metadata: search, details, discovery filters, trending titles and streaming availability. | 9 read | key in query | `TMDB_API_KEY` | docs 2026-11-09 |
 | [TVmaze](https://www.tvmaze.com/api) `tvmaze` | Keyless TV show data: show and people search, lookup by TheTVDB or IMDb id, episodes, seasons, cast and crew, country and streaming schedules, and full indexes with update times. | 31 read | none | none | docs 2026-12-09 |
 | [Unsplash](https://unsplash.com/documentation) `unsplash` | Search and fetch free high-resolution stock photos, collections and photographers' work. | 7 read | key in header | `UNSPLASH_ACCESS_KEY` | docs 2026-11-09 |
+| [Wikimedia Commons](https://commons.wikimedia.org/wiki/Commons:API) `wikimedia-commons` | Keyless search and metadata for Wikimedia Commons' free media files: file info, URLs, thumbnails and licenses, structured data (captions, depicts), categories, file usage across wikis, geosearch and page content through the MediaWiki APIs. | 44 read | none | none | docs 2026-12-09 |
 
 ### messaging
 

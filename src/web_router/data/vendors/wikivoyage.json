@@ -1,0 +1,2914 @@
+{
+  "vendor": "wikivoyage",
+  "name": "Wikivoyage",
+  "category": "search",
+  "summary": "Keyless search and reading of Wikivoyage's free travel guides in any language edition: article text and HTML, sections, map listings and coordinates, nearby guides, categories and language links through the MediaWiki APIs.",
+  "docs_url": "https://www.mediawiki.org/wiki/API:Main_page",
+  "base_url": "https://{language}.wikivoyage.org",
+  "settings": {
+    "language": {
+      "env": [
+        "WIKIVOYAGE_LANGUAGE"
+      ],
+      "default": "en",
+      "choices": [
+        "en",
+        "de",
+        "fr",
+        "it",
+        "es",
+        "pt",
+        "nl",
+        "pl",
+        "ru",
+        "sv",
+        "zh",
+        "ja",
+        "he",
+        "fa",
+        "fi",
+        "uk",
+        "vi",
+        "tr",
+        "ro",
+        "el",
+        "cs",
+        "bn",
+        "eo",
+        "hi",
+        "id",
+        "ml",
+        "ps",
+        "shn"
+      ],
+      "description": "Which language edition to call (the subdomain); every open Wikivoyage edition."
+    },
+    "user_agent": {
+      "env": [
+        "WIKIVOYAGE_USER_AGENT"
+      ],
+      "default": "WebRouter (+https://github.com/Nimbleway/webrouter)",
+      "description": "A descriptive User-Agent with contact details, e.g. 'MyAgent/1.0 (you@example.com)'; clients without one may be IP-blocked; the default names WebRouter, so set your own with contact details for heavy use."
+    }
+  },
+  "headers": {
+    "User-Agent": "{user_agent}"
+  },
+  "notes": [
+    "Keyless, but Wikimedia requires an informative User-Agent with contact information; set WIKIVOYAGE_USER_AGENT.",
+    "Action API calls (/w/api.php) take action and format=json; send formatversion=2 for the cleaner JSON shape. REST calls (/w/rest.php/v1) answer JSON already.",
+    "Flags (boolean inputs) are on whenever the key is present, whatever its value: leave a flag out rather than sending false.",
+    "Page lists page with continue: send every key of the answer's continue object back with the next call. Query modules take at most 50 titles or page ids, |-separated.",
+    "No fixed read limit: send requests one at a time and back off on a ratelimited error or a maxlag answer.",
+    "Images live on Wikimedia Commons: files.info answers for files shared from there, and the wikimedia-commons entry covers them in full."
+  ],
+  "sites": [
+    "wikivoyage.org"
+  ],
+  "sources": [
+    "https://en.wikivoyage.org/w/api.php?action=help",
+    "https://en.wikivoyage.org/w/rest.php/specs/v0/module/-",
+    "https://meta.wikimedia.org/w/api.php?action=sitematrix",
+    "https://www.mediawiki.org/wiki/API:Main_page",
+    "https://www.mediawiki.org/wiki/API:REST_API/Reference",
+    "https://www.mediawiki.org/wiki/API:Etiquette"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "wikivoyage.search",
+      "name": "Search pages",
+      "summary": "Pages matching a full-text query, with snippets, sizes and total hits.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/w/api.php",
+      "params": {
+        "action": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Must be query.",
+          "example": "query",
+          "enum": [
+            "query"
+          ]
+        },
+        "list": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Must be search.",
+          "example": "search",
+          "enum": [
+            "search"
+          ]
+        },
+        "continue": {
+          "in": "query",
+          "type": "string",
+          "description": "Paging: send back every key of the previous answer's continue object."
+        },
+        "srsearch": {
+          "in": "query",
+          "type": "string",
+          "description": "Search for page titles or content matching this value. You can use the search string to invoke special search features, depending on what the wiki's search backend implements.",
+          "example": "Lisbon",
+          "required": true
+        },
+        "srnamespace": {
+          "in": "query",
+          "type": "string",
+          "description": "Search only within these namespaces. |-separated."
+        },
+        "srlimit": {
+          "in": "query",
+          "type": "string",
+          "description": "How many total pages to return. 1 to 500, or max. Default 10."
+        },
+        "sroffset": {
+          "in": "query",
+          "type": "integer",
+          "description": "When more results are available, use this to continue. More detailed information on how to continue queries can be found on mediawiki.org."
+        },
+        "srqiprofile": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "classic",
+            "classic_noboostlinks",
+            "empty",
+            "engine_autoselect",
+            "popular_inclinks",
+            "popular_inclinks_pv",
+            "wsum_inclinks",
+            "wsum_inclinks_pv"
+          ],
+          "description": "Query independent profile to use (affects ranking algorithm). Default engine_autoselect."
+        },
+        "srqdprofile": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "default",
+            "engine_autoselect",
+            "perfield_builder",
+            "perfield_builder_relaxed",
+            "perfield_builder_title_filter"
+          ],
+          "description": "Query dependent profile to use (affects ranking algorithm). Default engine_autoselect."
+        },
+        "srwhat": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "nearmatch",
+            "text",
+            "title"
+          ],
+          "description": "Which type of search to perform."
+        },
+        "srinfo": {
+          "in": "query",
+          "type": "string",
+          "description": "Which metadata to return. One or more of: rewrittenquery, suggestion, totalhits; |-separated. Default totalhits|suggestion|rewrittenquery."
+        },
+        "srprop": {
+          "in": "query",
+          "type": "string",
+          "description": "Which properties to return. One or more of: categorysnippet, extensiondata, isfilematch, redirectsnippet, redirecttitle, sectionsnippet, sectiontitle, size, snippet, timestamp, titlesnippet, wordcount, hasrelated, score; |-separated. Default size|wordcount|timestamp|snippet."
+        },
+        "srinterwiki": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include interwiki results in the search, if available. A flag: on when present, so leave it out rather than sending false."
+        },
+        "srenablerewrites": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Enable internal query rewriting. Some search backends can rewrite the query into another which is thought to provide better results, for instance by correcting spelling errors. A flag: on when present, so leave it out rather than sending false."
+        },
+        "srsort": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "create_timestamp_asc",
+            "create_timestamp_desc",
+            "incoming_links_asc",
+            "incoming_links_desc",
+            "just_match",
+            "last_edit_asc",
+            "last_edit_desc",
+            "none",
+            "random",
+            "relevance",
+            "title_natural_asc",
+            "title_natural_desc",
+            "user_random"
+          ],
+          "description": "Set the sort order of returned results. Default relevance."
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Response format.",
+          "example": "json",
+          "enum": [
+            "json"
+          ]
+        },
+        "formatversion": {
+          "in": "query",
+          "type": "string",
+          "description": "2 for the modern JSON shape (arrays instead of id-keyed objects).",
+          "enum": [
+            "2"
+          ]
+        }
+      },
+      "docs_url": "https://www.mediawiki.org/wiki/API:Search",
+      "verified": {
+        "docs": "https://www.mediawiki.org/wiki/API:Search"
+      }
+    },
+    {
+      "id": "wikivoyage.titles.prefix",
+      "name": "Search titles by prefix",
+      "summary": "Page titles starting with a prefix, ranked as the search box ranks them.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/w/api.php",
+      "params": {
+        "action": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Must be query.",
+          "example": "query",
+          "enum": [
+            "query"
+          ]
+        },
+        "list": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Must be prefixsearch.",
+          "example": "prefixsearch",
+          "enum": [
+            "prefixsearch"
+          ]
+        },
+        "continue": {
+          "in": "query",
+          "type": "string",
+          "description": "Paging: send back every key of the previous answer's continue object."
+        },
+        "pssearch": {
+          "in": "query",
+          "type": "string",
+          "description": "Search string.",
+          "example": "Lisbon",
+          "required": true
+        },
+        "psnamespace": {
+          "in": "query",
+          "type": "string",
+          "description": "Namespaces to search. Ignored if pssearch begins with a valid namespace prefix. |-separated."
+        },
+        "pslimit": {
+          "in": "query",
+          "type": "string",
+          "description": "Maximum number of results to return. 1 to 500, or max. Default 10."
+        },
+        "psoffset": {
+          "in": "query",
+          "type": "integer",
+          "description": "When more results are available, use this to continue. More detailed information on how to continue queries can be found on mediawiki.org."
+        },
+        "psprofile": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "classic",
+            "engine_autoselect",
+            "fast-fuzzy",
+            "fuzzy",
+            "normal",
+            "strict"
+          ],
+          "description": "Search profile to use. Default engine_autoselect."
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Response format.",
+          "example": "json",
+          "enum": [
+            "json"
+          ]
+        },
+        "formatversion": {
+          "in": "query",
+          "type": "string",
+          "description": "2 for the modern JSON shape (arrays instead of id-keyed objects).",
+          "enum": [
+            "2"
+          ]
+        }
+      },
+      "docs_url": "https://www.mediawiki.org/wiki/API:Prefixsearch",
+      "verified": {
+        "docs": "https://www.mediawiki.org/wiki/API:Prefixsearch"
+      }
+    },
+    {
+      "id": "wikivoyage.opensearch",
+      "name": "Suggest titles (OpenSearch)",
+      "summary": "Title suggestions for a search string, in the OpenSearch format: titles, descriptions and URLs.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/w/api.php",
+      "params": {
+        "action": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Must be opensearch.",
+          "example": "opensearch",
+          "enum": [
+            "opensearch"
+          ]
+        },
+        "search": {
+          "in": "query",
+          "type": "string",
+          "description": "Search string.",
+          "example": "Lisbon",
+          "required": true
+        },
+        "namespace": {
+          "in": "query",
+          "type": "string",
+          "description": "Namespaces to search. Ignored if search begins with a valid namespace prefix. |-separated."
+        },
+        "limit": {
+          "in": "query",
+          "type": "string",
+          "description": "Maximum number of results to return. 1 to 500, or max. Default 10."
+        },
+        "profile": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "classic",
+            "engine_autoselect",
+            "fast-fuzzy",
+            "fuzzy",
+            "normal",
+            "strict"
+          ],
+          "description": "Search profile to use. Default engine_autoselect."
+        },
+        "redirects": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "resolve",
+            "return"
+          ],
+          "description": "How to handle redirects."
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Response format.",
+          "example": "json",
+          "enum": [
+            "json"
+          ]
+        },
+        "warningsaserror": {
+          "in": "query",
+          "type": "boolean",
+          "description": "If warnings are raised with format=json, return an API error instead of ignoring them. A flag: on when present, so leave it out rather than sending false."
+        },
+        "formatversion": {
+          "in": "query",
+          "type": "string",
+          "description": "2 for the modern JSON shape (arrays instead of id-keyed objects).",
+          "enum": [
+            "2"
+          ]
+        }
+      },
+      "docs_url": "https://www.mediawiki.org/wiki/API:Opensearch",
+      "verified": {
+        "docs": "https://www.mediawiki.org/wiki/API:Opensearch"
+      }
+    },
+    {
+      "id": "wikivoyage.pages.extracts",
+      "name": "Get page text extracts",
+      "summary": "Plain-text or limited-HTML extracts of pages, whole or intro only.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/w/api.php",
+      "params": {
+        "action": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Must be query.",
+          "example": "query",
+          "enum": [
+            "query"
+          ]
+        },
+        "prop": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Must be extracts.",
+          "example": "extracts",
+          "enum": [
+            "extracts"
+          ]
+        },
+        "titles": {
+          "in": "query",
+          "type": "string",
+          "description": "Page titles, |-separated (up to 50). Give titles or pageids.",
+          "example": "Paris"
+        },
+        "pageids": {
+          "in": "query",
+          "type": "string",
+          "description": "Page ids, |-separated (up to 50)."
+        },
+        "redirects": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Resolve redirects in titles. A flag: on when present."
+        },
+        "continue": {
+          "in": "query",
+          "type": "string",
+          "description": "Paging: send back every key of the previous answer's continue object."
+        },
+        "exchars": {
+          "in": "query",
+          "type": "integer",
+          "description": "How many characters to return. Actual text returned might be slightly longer."
+        },
+        "exsentences": {
+          "in": "query",
+          "type": "integer",
+          "description": "How many sentences to return."
+        },
+        "exlimit": {
+          "in": "query",
+          "type": "string",
+          "description": "How many extracts to return. (Multiple extracts can only be returned if exintro is set to true.). 1 to 20, or max. Default 20."
+        },
+        "exintro": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Return only content before the first section. A flag: on when present, so leave it out rather than sending false."
+        },
+        "explaintext": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Return extracts as plain text instead of limited HTML. A flag: on when present, so leave it out rather than sending false."
+        },
+        "exsectionformat": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "plain",
+            "raw",
+            "wiki"
+          ],
+          "description": "How to format sections in plaintext mode. Default wiki."
+        },
+        "excontinue": {
+          "in": "query",
+          "type": "integer",
+          "description": "When more results are available, use this to continue. More detailed information on how to continue queries can be found on mediawiki.org."
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Response format.",
+          "example": "json",
+          "enum": [
+            "json"
+          ]
+        },
+        "formatversion": {
+          "in": "query",
+          "type": "string",
+          "description": "2 for the modern JSON shape (arrays instead of id-keyed objects).",
+          "enum": [
+            "2"
+          ]
+        }
+      },
+      "docs_url": "https://www.mediawiki.org/wiki/Extension:TextExtracts",
+      "verified": {
+        "docs": "https://www.mediawiki.org/wiki/Extension:TextExtracts"
+      }
+    },
+    {
+      "id": "wikivoyage.pages.revisions",
+      "name": "Get page revisions and content",
+      "summary": "Revisions of pages: wikitext content, timestamps, users, comments and sizes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/w/api.php",
+      "params": {
+        "action": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Must be query.",
+          "example": "query",
+          "enum": [
+            "query"
+          ]
+        },
+        "prop": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Must be revisions.",
+          "example": "revisions",
+          "enum": [
+            "revisions"
+          ]
+        },
+        "titles": {
+          "in": "query",
+          "type": "string",
+          "description": "Page titles, |-separated (up to 50). Give titles or pageids.",
+          "example": "Paris"
+        },
+        "pageids": {
+          "in": "query",
+          "type": "string",
+          "description": "Page ids, |-separated (up to 50)."
+        },
+        "redirects": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Resolve redirects in titles. A flag: on when present."
+        },
+        "continue": {
+          "in": "query",
+          "type": "string",
+          "description": "Paging: send back every key of the previous answer's continue object."
+        },
+        "rvprop": {
+          "in": "query",
+          "type": "string",
+          "description": "Which properties to get for each revision. One or more of: comment, content, contentmodel, flags, ids, parsedcomment, roles, sha1, size, slotsha1, slotsize, tags, timestamp, user, userid, parsetree; |-separated. Default ids|timestamp|flags|comment|user."
+        },
+        "rvslots": {
+          "in": "query",
+          "type": "string",
+          "description": "Which revision slots to return data for, when slot-related properties are included in rvprops. If omitted, data from the main slot will be returned in a backwards-compatible format. One or more of: main; |-separated."
+        },
+        "rvlimit": {
+          "in": "query",
+          "type": "string",
+          "description": "Limit how many revisions will be returned. If rvprop=content, rvprop=parsetree, rvdiffto or rvdifftotext is used, the limit is 50. If rvparse is used, the limit is 1. 1 to 500, or max."
+        },
+        "rvsection": {
+          "in": "query",
+          "type": "string",
+          "description": "Only retrieve the content of the section with this identifier. A section identifier is either an integer section number (0 = lead, 1 = section starting with the first heading, etc.), or a string like T-1, in which..."
+        },
+        "rvstartid": {
+          "in": "query",
+          "type": "integer",
+          "description": "Start enumeration from the timestamp of the revision with this ID. The revision must exist, but need not belong to this page."
+        },
+        "rvendid": {
+          "in": "query",
+          "type": "integer",
+          "description": "Stop enumeration at the timestamp of the revision with this ID. The revision must exist, but need not belong to this page."
+        },
+        "rvstart": {
+          "in": "query",
+          "type": "string",
+          "description": "From which revision timestamp to start enumeration."
+        },
+        "rvend": {
+          "in": "query",
+          "type": "string",
+          "description": "Enumerate up to this timestamp."
+        },
+        "rvdir": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "newer",
+            "older"
+          ],
+          "description": "In which direction to enumerate. Default older."
+        },
+        "rvuser": {
+          "in": "query",
+          "type": "string",
+          "description": "Only include revisions made by user."
+        },
+        "rvexcludeuser": {
+          "in": "query",
+          "type": "string",
+          "description": "Exclude revisions made by user."
+        },
+        "rvtag": {
+          "in": "query",
+          "type": "string",
+          "description": "Only list revisions tagged with this tag."
+        },
+        "rvcontinue": {
+          "in": "query",
+          "type": "string",
+          "description": "When more results are available, use this to continue. More detailed information on how to continue queries can be found on mediawiki.org."
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Response format.",
+          "example": "json",
+          "enum": [
+            "json"
+          ]
+        },
+        "formatversion": {
+          "in": "query",
+          "type": "string",
+          "description": "2 for the modern JSON shape (arrays instead of id-keyed objects).",
+          "enum": [
+            "2"
+          ]
+        }
+      },
+      "docs_url": "https://www.mediawiki.org/wiki/API:Revisions",
+      "verified": {
+        "docs": "https://www.mediawiki.org/wiki/API:Revisions"
+      }
+    },
+    {
+      "id": "wikivoyage.pages.info",
+      "name": "Get page info",
+      "summary": "Basic page information: id, namespace, length, last revision, touched time, protection and URLs.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/w/api.php",
+      "params": {
+        "action": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Must be query.",
+          "example": "query",
+          "enum": [
+            "query"
+          ]
+        },
+        "prop": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Must be info.",
+          "example": "info",
+          "enum": [
+            "info"
+          ]
+        },
+        "titles": {
+          "in": "query",
+          "type": "string",
+          "description": "Page titles, |-separated (up to 50). Give titles or pageids.",
+          "example": "Paris"
+        },
+        "pageids": {
+          "in": "query",
+          "type": "string",
+          "description": "Page ids, |-separated (up to 50)."
+        },
+        "redirects": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Resolve redirects in titles. A flag: on when present."
+        },
+        "continue": {
+          "in": "query",
+          "type": "string",
+          "description": "Paging: send back every key of the previous answer's continue object."
+        },
+        "inprop": {
+          "in": "query",
+          "type": "string",
+          "description": "Which additional properties to get. One or more of: associatedpage, displaytitle, editintro, linkclasses, notificationtimestamp, preloadcontent, protection, subjectid, talkid, url, varianttitles, visitingwatchers, watched, watchers, watchlistlabels, preload, readable; |-separated."
+        },
+        "inlinkcontext": {
+          "in": "query",
+          "type": "string",
+          "description": "The context title to use when determining extra CSS classes (e.g. link colors) when inprop contains linkclasses. Default Main Page."
+        },
+        "indefaultlinkcaption": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Whether to consider the links as having a default caption (caption is a suffix of link target and preceded by slash, colon or start-of-string). It can have impact on the returned link classes. A flag: on when present, so leave it out rather than sending false."
+        },
+        "intestactions": {
+          "in": "query",
+          "type": "string",
+          "description": "Test whether the current user can perform certain actions on the page. |-separated."
+        },
+        "intestactionsdetail": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "boolean",
+            "full",
+            "quick"
+          ],
+          "description": "Detail level for intestactions. Use the main module's errorformat and errorlang parameters to control the format of the messages returned. Default boolean."
+        },
+        "intestactionsautocreate": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Test whether performing intestactions would automatically create a temporary account. A flag: on when present, so leave it out rather than sending false."
+        },
+        "inpreloadcustom": {
+          "in": "query",
+          "type": "string",
+          "description": "Title of a custom page to use as preloaded content."
+        },
+        "inpreloadparams": {
+          "in": "query",
+          "type": "string",
+          "description": "Parameters for the custom page being used as preloaded content. |-separated."
+        },
+        "inpreloadnewsection": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Return preloaded content for a new section on the page, rather than a new page. A flag: on when present, so leave it out rather than sending false."
+        },
+        "ineditintrostyle": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "lessframes",
+            "moreframes"
+          ],
+          "description": "Some intro messages come with optional wrapper frames. Use moreframes to include them or lessframes to omit them. Default moreframes."
+        },
+        "ineditintroskip": {
+          "in": "query",
+          "type": "string",
+          "description": "List of intro messages to remove from the response. Use this if a specific message is not relevant to your tool, or if the information is conveyed in a different way. |-separated."
+        },
+        "ineditintrocustom": {
+          "in": "query",
+          "type": "string",
+          "description": "Title of a custom page to use as an additional intro message."
+        },
+        "incontinue": {
+          "in": "query",
+          "type": "string",
+          "description": "When more results are available, use this to continue. More detailed information on how to continue queries can be found on mediawiki.org."
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Response format.",
+          "example": "json",
+          "enum": [
+            "json"
+          ]
+        },
+        "formatversion": {
+          "in": "query",
+          "type": "string",
+          "description": "2 for the modern JSON shape (arrays instead of id-keyed objects).",
+          "enum": [
+            "2"
+          ]
+        }
+      },
+      "docs_url": "https://www.mediawiki.org/wiki/API:Info",
+      "verified": {
+        "docs": "https://www.mediawiki.org/wiki/API:Info"
+      }
+    },
+    {
+      "id": "wikivoyage.pages.categories",
+      "name": "List a page's categories",
+      "summary": "The categories pages belong to.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/w/api.php",
+      "params": {
+        "action": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Must be query.",
+          "example": "query",
+          "enum": [
+            "query"
+          ]
+        },
+        "prop": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Must be categories.",
+          "example": "categories",
+          "enum": [
+            "categories"
+          ]
+        },
+        "titles": {
+          "in": "query",
+          "type": "string",
+          "description": "Page titles, |-separated (up to 50). Give titles or pageids.",
+          "example": "Paris"
+        },
+        "pageids": {
+          "in": "query",
+          "type": "string",
+          "description": "Page ids, |-separated (up to 50)."
+        },
+        "redirects": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Resolve redirects in titles. A flag: on when present."
+        },
+        "continue": {
+          "in": "query",
+          "type": "string",
+          "description": "Paging: send back every key of the previous answer's continue object."
+        },
+        "clprop": {
+          "in": "query",
+          "type": "string",
+          "description": "Which additional properties to get for each category. One or more of: hidden, sortkey, timestamp; |-separated."
+        },
+        "clshow": {
+          "in": "query",
+          "type": "string",
+          "description": "Which kind of categories to show. One or more of: !hidden, hidden; |-separated."
+        },
+        "cllimit": {
+          "in": "query",
+          "type": "string",
+          "description": "How many categories to return. 1 to 500, or max. Default 10."
+        },
+        "clcontinue": {
+          "in": "query",
+          "type": "string",
+          "description": "When more results are available, use this to continue. More detailed information on how to continue queries can be found on mediawiki.org."
+        },
+        "clcategories": {
+          "in": "query",
+          "type": "string",
+          "description": "Only list these categories. Useful for checking whether a certain page is in a certain category. |-separated."
+        },
+        "cldir": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "ascending",
+            "descending"
+          ],
+          "description": "The direction in which to list. Default ascending."
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Response format.",
+          "example": "json",
+          "enum": [
+            "json"
+          ]
+        },
+        "formatversion": {
+          "in": "query",
+          "type": "string",
+          "description": "2 for the modern JSON shape (arrays instead of id-keyed objects).",
+          "enum": [
+            "2"
+          ]
+        }
+      },
+      "docs_url": "https://www.mediawiki.org/wiki/API:Categories",
+      "verified": {
+        "docs": "https://www.mediawiki.org/wiki/API:Categories"
+      }
+    },
+    {
+      "id": "wikivoyage.pages.links",
+      "name": "List a page's links",
+      "summary": "The internal links on pages.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/w/api.php",
+      "params": {
+        "action": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Must be query.",
+          "example": "query",
+          "enum": [
+            "query"
+          ]
+        },
+        "prop": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Must be links.",
+          "example": "links",
+          "enum": [
+            "links"
+          ]
+        },
+        "titles": {
+          "in": "query",
+          "type": "string",
+          "description": "Page titles, |-separated (up to 50). Give titles or pageids.",
+          "example": "Paris"
+        },
+        "pageids": {
+          "in": "query",
+          "type": "string",
+          "description": "Page ids, |-separated (up to 50)."
+        },
+        "redirects": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Resolve redirects in titles. A flag: on when present."
+        },
+        "continue": {
+          "in": "query",
+          "type": "string",
+          "description": "Paging: send back every key of the previous answer's continue object."
+        },
+        "plnamespace": {
+          "in": "query",
+          "type": "string",
+          "description": "Show links in these namespaces only. |-separated."
+        },
+        "pllimit": {
+          "in": "query",
+          "type": "string",
+          "description": "How many links to return. 1 to 500, or max. Default 10."
+        },
+        "plcontinue": {
+          "in": "query",
+          "type": "string",
+          "description": "When more results are available, use this to continue. More detailed information on how to continue queries can be found on mediawiki.org."
+        },
+        "pltitles": {
+          "in": "query",
+          "type": "string",
+          "description": "Only list links to these titles. Useful for checking whether a certain page links to a certain title. |-separated."
+        },
+        "pldir": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "ascending",
+            "descending"
+          ],
+          "description": "The direction in which to list. Default ascending."
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Response format.",
+          "example": "json",
+          "enum": [
+            "json"
+          ]
+        },
+        "formatversion": {
+          "in": "query",
+          "type": "string",
+          "description": "2 for the modern JSON shape (arrays instead of id-keyed objects).",
+          "enum": [
+            "2"
+          ]
+        }
+      },
+      "docs_url": "https://www.mediawiki.org/wiki/API:Links",
+      "verified": {
+        "docs": "https://www.mediawiki.org/wiki/API:Links"
+      }
+    },
+    {
+      "id": "wikivoyage.pages.images",
+      "name": "List files used on a page",
+      "summary": "The files (images, media) pages use.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/w/api.php",
+      "params": {
+        "action": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Must be query.",
+          "example": "query",
+          "enum": [
+            "query"
+          ]
+        },
+        "prop": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Must be images.",
+          "example": "images",
+          "enum": [
+            "images"
+          ]
+        },
+        "titles": {
+          "in": "query",
+          "type": "string",
+          "description": "Page titles, |-separated (up to 50). Give titles or pageids.",
+          "example": "Paris"
+        },
+        "pageids": {
+          "in": "query",
+          "type": "string",
+          "description": "Page ids, |-separated (up to 50)."
+        },
+        "redirects": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Resolve redirects in titles. A flag: on when present."
+        },
+        "continue": {
+          "in": "query",
+          "type": "string",
+          "description": "Paging: send back every key of the previous answer's continue object."
+        },
+        "imlimit": {
+          "in": "query",
+          "type": "string",
+          "description": "How many files to return. 1 to 500, or max. Default 10."
+        },
+        "imcontinue": {
+          "in": "query",
+          "type": "string",
+          "description": "When more results are available, use this to continue. More detailed information on how to continue queries can be found on mediawiki.org."
+        },
+        "imimages": {
+          "in": "query",
+          "type": "string",
+          "description": "Only list these files. Useful for checking whether a certain page has a certain file. |-separated."
+        },
+        "imdir": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "ascending",
+            "descending"
+          ],
+          "description": "The direction in which to list. Default ascending."
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Response format.",
+          "example": "json",
+          "enum": [
+            "json"
+          ]
+        },
+        "formatversion": {
+          "in": "query",
+          "type": "string",
+          "description": "2 for the modern JSON shape (arrays instead of id-keyed objects).",
+          "enum": [
+            "2"
+          ]
+        }
+      },
+      "docs_url": "https://www.mediawiki.org/wiki/API:Images",
+      "verified": {
+        "docs": "https://www.mediawiki.org/wiki/API:Images"
+      }
+    },
+    {
+      "id": "wikivoyage.pages.langlinks",
+      "name": "List a page's language links",
+      "summary": "Links to the same page in other language editions.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/w/api.php",
+      "params": {
+        "action": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Must be query.",
+          "example": "query",
+          "enum": [
+            "query"
+          ]
+        },
+        "prop": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Must be langlinks.",
+          "example": "langlinks",
+          "enum": [
+            "langlinks"
+          ]
+        },
+        "titles": {
+          "in": "query",
+          "type": "string",
+          "description": "Page titles, |-separated (up to 50). Give titles or pageids.",
+          "example": "Paris"
+        },
+        "pageids": {
+          "in": "query",
+          "type": "string",
+          "description": "Page ids, |-separated (up to 50)."
+        },
+        "redirects": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Resolve redirects in titles. A flag: on when present."
+        },
+        "continue": {
+          "in": "query",
+          "type": "string",
+          "description": "Paging: send back every key of the previous answer's continue object."
+        },
+        "llprop": {
+          "in": "query",
+          "type": "string",
+          "description": "Which additional properties to get for each interlanguage link. One or more of: autonym, langname, url; |-separated."
+        },
+        "lllang": {
+          "in": "query",
+          "type": "string",
+          "description": "Only return language links with this language code."
+        },
+        "lltitle": {
+          "in": "query",
+          "type": "string",
+          "description": "Link to search for. Must be used with lllang."
+        },
+        "lldir": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "ascending",
+            "descending"
+          ],
+          "description": "The direction in which to list. Default ascending."
+        },
+        "llinlanguagecode": {
+          "in": "query",
+          "type": "string",
+          "description": "Language code for localised language names. Default en."
+        },
+        "lllimit": {
+          "in": "query",
+          "type": "string",
+          "description": "How many langlinks to return. 1 to 500, or max. Default 10."
+        },
+        "llcontinue": {
+          "in": "query",
+          "type": "string",
+          "description": "When more results are available, use this to continue. More detailed information on how to continue queries can be found on mediawiki.org."
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Response format.",
+          "example": "json",
+          "enum": [
+            "json"
+          ]
+        },
+        "formatversion": {
+          "in": "query",
+          "type": "string",
+          "description": "2 for the modern JSON shape (arrays instead of id-keyed objects).",
+          "enum": [
+            "2"
+          ]
+        }
+      },
+      "docs_url": "https://www.mediawiki.org/wiki/API:Langlinks",
+      "verified": {
+        "docs": "https://www.mediawiki.org/wiki/API:Langlinks"
+      }
+    },
+    {
+      "id": "wikivoyage.pages.pageimages",
+      "name": "Get a page's lead image",
+      "summary": "The representative image of pages, as a thumbnail URL and file name.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/w/api.php",
+      "params": {
+        "action": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Must be query.",
+          "example": "query",
+          "enum": [
+            "query"
+          ]
+        },
+        "prop": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Must be pageimages.",
+          "example": "pageimages",
+          "enum": [
+            "pageimages"
+          ]
+        },
+        "titles": {
+          "in": "query",
+          "type": "string",
+          "description": "Page titles, |-separated (up to 50). Give titles or pageids.",
+          "example": "Paris"
+        },
+        "pageids": {
+          "in": "query",
+          "type": "string",
+          "description": "Page ids, |-separated (up to 50)."
+        },
+        "redirects": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Resolve redirects in titles. A flag: on when present."
+        },
+        "continue": {
+          "in": "query",
+          "type": "string",
+          "description": "Paging: send back every key of the previous answer's continue object."
+        },
+        "piprop": {
+          "in": "query",
+          "type": "string",
+          "description": "Which information to return. One or more of: name, original, thumbnail; |-separated. Default thumbnail|name."
+        },
+        "pithumbsize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum width in pixels of thumbnail images. Default 50."
+        },
+        "pilimit": {
+          "in": "query",
+          "type": "string",
+          "description": "Properties of how many pages to return. 1 to 50, or max. Default 50."
+        },
+        "pilicense": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "any",
+            "free"
+          ],
+          "description": "Limit page images to a certain license type. Default free."
+        },
+        "picontinue": {
+          "in": "query",
+          "type": "integer",
+          "description": "When more results are available, use this to continue. More detailed information on how to continue queries can be found on mediawiki.org."
+        },
+        "pilangcode": {
+          "in": "query",
+          "type": "string",
+          "description": "Code for the language the image is going to be rendered in if multiple languages are supported."
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Response format.",
+          "example": "json",
+          "enum": [
+            "json"
+          ]
+        },
+        "formatversion": {
+          "in": "query",
+          "type": "string",
+          "description": "2 for the modern JSON shape (arrays instead of id-keyed objects).",
+          "enum": [
+            "2"
+          ]
+        }
+      },
+      "docs_url": "https://www.mediawiki.org/wiki/Extension:PageImages",
+      "verified": {
+        "docs": "https://www.mediawiki.org/wiki/Extension:PageImages"
+      }
+    },
+    {
+      "id": "wikivoyage.pages.pageprops",
+      "name": "Get page properties",
+      "summary": "Page properties set in the content, such as the linked Wikidata item and the display title.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/w/api.php",
+      "params": {
+        "action": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Must be query.",
+          "example": "query",
+          "enum": [
+            "query"
+          ]
+        },
+        "prop": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Must be pageprops.",
+          "example": "pageprops",
+          "enum": [
+            "pageprops"
+          ]
+        },
+        "titles": {
+          "in": "query",
+          "type": "string",
+          "description": "Page titles, |-separated (up to 50). Give titles or pageids.",
+          "example": "Paris"
+        },
+        "pageids": {
+          "in": "query",
+          "type": "string",
+          "description": "Page ids, |-separated (up to 50)."
+        },
+        "redirects": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Resolve redirects in titles. A flag: on when present."
+        },
+        "continue": {
+          "in": "query",
+          "type": "string",
+          "description": "Paging: send back every key of the previous answer's continue object."
+        },
+        "ppcontinue": {
+          "in": "query",
+          "type": "string",
+          "description": "When more results are available, use this to continue. More detailed information on how to continue queries can be found on mediawiki.org."
+        },
+        "ppprop": {
+          "in": "query",
+          "type": "string",
+          "description": "Only list these page properties (action=query&list=pagepropnames returns page property names in use). Useful for checking whether pages use a certain page property. |-separated."
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Response format.",
+          "example": "json",
+          "enum": [
+            "json"
+          ]
+        },
+        "formatversion": {
+          "in": "query",
+          "type": "string",
+          "description": "2 for the modern JSON shape (arrays instead of id-keyed objects).",
+          "enum": [
+            "2"
+          ]
+        }
+      },
+      "docs_url": "https://www.mediawiki.org/wiki/API:Pageprops",
+      "verified": {
+        "docs": "https://www.mediawiki.org/wiki/API:Pageprops"
+      }
+    },
+    {
+      "id": "wikivoyage.pages.coordinates",
+      "name": "Get page coordinates",
+      "summary": "Geographic coordinates attached to pages.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/w/api.php",
+      "params": {
+        "action": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Must be query.",
+          "example": "query",
+          "enum": [
+            "query"
+          ]
+        },
+        "prop": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Must be coordinates.",
+          "example": "coordinates",
+          "enum": [
+            "coordinates"
+          ]
+        },
+        "titles": {
+          "in": "query",
+          "type": "string",
+          "description": "Page titles, |-separated (up to 50). Give titles or pageids.",
+          "example": "Paris"
+        },
+        "pageids": {
+          "in": "query",
+          "type": "string",
+          "description": "Page ids, |-separated (up to 50)."
+        },
+        "redirects": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Resolve redirects in titles. A flag: on when present."
+        },
+        "continue": {
+          "in": "query",
+          "type": "string",
+          "description": "Paging: send back every key of the previous answer's continue object."
+        },
+        "colimit": {
+          "in": "query",
+          "type": "string",
+          "description": "How many coordinates to return. 1 to 500, or max. Default 10."
+        },
+        "cocontinue": {
+          "in": "query",
+          "type": "string",
+          "description": "When more results are available, use this to continue. More detailed information on how to continue queries can be found on mediawiki.org."
+        },
+        "coprop": {
+          "in": "query",
+          "type": "string",
+          "description": "Which additional coordinate properties to return. (Properties that are always returned: lat, lon, and either primary or secondary as a boolean flag.). One or more of: country, dim, globe, name, region, type; |-separated. Default globe."
+        },
+        "coprimary": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "all",
+            "primary",
+            "secondary"
+          ],
+          "description": "Which kind of coordinates to return. Default primary."
+        },
+        "codistancefrompoint": {
+          "in": "query",
+          "type": "string",
+          "description": "Return distance in meters from the geographical coordinates of every valid result from the given coordinates."
+        },
+        "codistancefrompage": {
+          "in": "query",
+          "type": "string",
+          "description": "Return distance in meters from the geographical coordinates of every valid result from the coordinates of this page."
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Response format.",
+          "example": "json",
+          "enum": [
+            "json"
+          ]
+        },
+        "formatversion": {
+          "in": "query",
+          "type": "string",
+          "description": "2 for the modern JSON shape (arrays instead of id-keyed objects).",
+          "enum": [
+            "2"
+          ]
+        }
+      },
+      "docs_url": "https://www.mediawiki.org/wiki/Extension:GeoData",
+      "verified": {
+        "docs": "https://www.mediawiki.org/wiki/Extension:GeoData"
+      }
+    },
+    {
+      "id": "wikivoyage.pages.mapdata",
+      "name": "Get page map data",
+      "summary": "The GeoJSON map data (markers, shapes) drawn on pages' maps.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/w/api.php",
+      "params": {
+        "action": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Must be query.",
+          "example": "query",
+          "enum": [
+            "query"
+          ]
+        },
+        "prop": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Must be mapdata.",
+          "example": "mapdata",
+          "enum": [
+            "mapdata"
+          ]
+        },
+        "titles": {
+          "in": "query",
+          "type": "string",
+          "description": "Page titles, |-separated (up to 50). Give titles or pageids.",
+          "example": "Paris"
+        },
+        "pageids": {
+          "in": "query",
+          "type": "string",
+          "description": "Page ids, |-separated (up to 50)."
+        },
+        "redirects": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Resolve redirects in titles. A flag: on when present."
+        },
+        "continue": {
+          "in": "query",
+          "type": "string",
+          "description": "Paging: send back every key of the previous answer's continue object."
+        },
+        "mpdgroups": {
+          "in": "query",
+          "type": "string",
+          "description": "Pipe-separated groups to return data for."
+        },
+        "mpdlimit": {
+          "in": "query",
+          "type": "string",
+          "description": "Data for how many pages to return. 1 to 500, or max. Default 10."
+        },
+        "mpdcontinue": {
+          "in": "query",
+          "type": "integer",
+          "description": "When more results are available, use this to continue. More detailed information on how to continue queries can be found on mediawiki.org."
+        },
+        "mpdparser": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "legacy",
+            "parsoid"
+          ],
+          "description": "Which wikitext parser to use."
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Response format.",
+          "example": "json",
+          "enum": [
+            "json"
+          ]
+        },
+        "formatversion": {
+          "in": "query",
+          "type": "string",
+          "description": "2 for the modern JSON shape (arrays instead of id-keyed objects).",
+          "enum": [
+            "2"
+          ]
+        }
+      },
+      "docs_url": "https://www.mediawiki.org/wiki/Extension:Kartographer",
+      "verified": {
+        "docs": "https://www.mediawiki.org/wiki/Extension:Kartographer"
+      },
+      "notes": [
+        "Wikivoyage's See, Do, Eat and Sleep listings appear as map markers here; mpdgroups narrows to marker groups such as see or eat (group names vary by edition)."
+      ]
+    },
+    {
+      "id": "wikivoyage.pages.parse",
+      "name": "Parse a page",
+      "summary": "A page's rendered HTML, sections, links, categories, images and other parser output, or the same for supplied wikitext.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/w/api.php",
+      "params": {
+        "action": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Must be parse.",
+          "example": "parse",
+          "enum": [
+            "parse"
+          ]
+        },
+        "title": {
+          "in": "query",
+          "type": "string",
+          "description": "Title of page the text belongs to. If omitted, contentmodel must be specified, and API will be used as the title."
+        },
+        "text": {
+          "in": "query",
+          "type": "string",
+          "description": "Text to parse. Use title or contentmodel to control the content model."
+        },
+        "revid": {
+          "in": "query",
+          "type": "integer",
+          "description": "Revision ID, for and similar variables."
+        },
+        "summary": {
+          "in": "query",
+          "type": "string",
+          "description": "Summary to parse."
+        },
+        "page": {
+          "in": "query",
+          "type": "string",
+          "description": "Parse the content of this page. Cannot be used together with text and title.",
+          "example": "Paris"
+        },
+        "pageid": {
+          "in": "query",
+          "type": "integer",
+          "description": "Parse the content of this page. Overrides page."
+        },
+        "redirects": {
+          "in": "query",
+          "type": "boolean",
+          "description": "If page or pageid is set to a redirect, resolve it. A flag: on when present, so leave it out rather than sending false."
+        },
+        "oldid": {
+          "in": "query",
+          "type": "integer",
+          "description": "Parse the content of this revision. Overrides page and pageid."
+        },
+        "prop": {
+          "in": "query",
+          "type": "string",
+          "description": "Which pieces of information to get. |-separated. Default text|langlinks|categories|links|templates|images|externallinks|sections|tocdata|revid|displaytitle|iwlinks|properties|parsewarnings."
+        },
+        "wrapoutputclass": {
+          "in": "query",
+          "type": "string",
+          "description": "CSS class to use to wrap the parser output. Default mw-parser-output."
+        },
+        "usearticle": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Use the ArticleParserOptions hook to ensure the options used match those used for article page views. A flag: on when present, so leave it out rather than sending false."
+        },
+        "parser": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "default",
+            "legacy",
+            "parsoid"
+          ],
+          "description": "Which wikitext parser to use. Default default."
+        },
+        "pst": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Do a pre-save transform on the input before parsing it. Only valid when used with text. A flag: on when present, so leave it out rather than sending false."
+        },
+        "onlypst": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Do a pre-save transform (PST) on the input, but don't parse it. Returns the same wikitext, after a PST has been applied. Only valid when used with text. A flag: on when present, so leave it out rather than sending false."
+        },
+        "section": {
+          "in": "query",
+          "type": "string",
+          "description": "Only parse the content of the section with this identifier."
+        },
+        "sectiontitle": {
+          "in": "query",
+          "type": "string",
+          "description": "New section title when section is new."
+        },
+        "disablelimitreport": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Omit the limit report (\"NewPP limit report\") from the parser output. A flag: on when present, so leave it out rather than sending false."
+        },
+        "disableeditsection": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Omit edit section links from the parser output. A flag: on when present, so leave it out rather than sending false."
+        },
+        "disablestylededuplication": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Do not deduplicate inline stylesheets in the parser output. A flag: on when present, so leave it out rather than sending false."
+        },
+        "showstrategykeys": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Whether to include internal merge strategy information in jsconfigvars. A flag: on when present, so leave it out rather than sending false."
+        },
+        "preview": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Parse in preview mode. A flag: on when present, so leave it out rather than sending false."
+        },
+        "sectionpreview": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Parse in section preview mode (enables preview mode too). A flag: on when present, so leave it out rather than sending false."
+        },
+        "disabletoc": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Omit table of contents in output. A flag: on when present, so leave it out rather than sending false."
+        },
+        "useskin": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "apioutput",
+            "authentication-popup",
+            "cologneblue",
+            "fallback",
+            "json",
+            "minerva",
+            "modern",
+            "monobook",
+            "timeless",
+            "vector",
+            "vector-2022"
+          ],
+          "description": "Apply the selected skin to the parser output. May affect the following properties: text, langlinks, headitems, modules, jsconfigvars, indicators."
+        },
+        "contentformat": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "application/json",
+            "application/octet-stream",
+            "application/unknown",
+            "application/vue+xml",
+            "application/x-binary",
+            "text/css",
+            "text/javascript",
+            "text/plain",
+            "text/unknown",
+            "text/x-wiki",
+            "unknown/unknown"
+          ],
+          "description": "Content serialization format used for the input text. Only valid when used with text."
+        },
+        "contentmodel": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "GadgetDefinition",
+            "Graph.JsonConfig",
+            "Json.JsonConfig",
+            "JsonSchema",
+            "MassMessageListContent",
+            "Scribunto",
+            "SecurePoll",
+            "css",
+            "javascript",
+            "json",
+            "sanitized-css",
+            "text",
+            "unknown",
+            "vue",
+            "wikitext",
+            "worklist"
+          ],
+          "description": "Content model of the input text. If omitted, title must be specified, and default will be the model of the specified title. Only valid when used with text."
+        },
+        "mobileformat": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Return parse output in a format suitable for mobile devices. A flag: on when present, so leave it out rather than sending false."
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Response format.",
+          "example": "json",
+          "enum": [
+            "json"
+          ]
+        },
+        "formatversion": {
+          "in": "query",
+          "type": "string",
+          "description": "2 for the modern JSON shape (arrays instead of id-keyed objects).",
+          "enum": [
+            "2"
+          ]
+        }
+      },
+      "docs_url": "https://www.mediawiki.org/wiki/API:Parsing_wikitext",
+      "verified": {
+        "docs": "https://www.mediawiki.org/wiki/API:Parsing_wikitext"
+      }
+    },
+    {
+      "id": "wikivoyage.geo.search",
+      "name": "Find pages near a point",
+      "summary": "Pages with coordinates around a point or inside a bounding box, with distances.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/w/api.php",
+      "params": {
+        "action": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Must be query.",
+          "example": "query",
+          "enum": [
+            "query"
+          ]
+        },
+        "list": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Must be geosearch.",
+          "example": "geosearch",
+          "enum": [
+            "geosearch"
+          ]
+        },
+        "continue": {
+          "in": "query",
+          "type": "string",
+          "description": "Paging: send back every key of the previous answer's continue object."
+        },
+        "gscoord": {
+          "in": "query",
+          "type": "string",
+          "description": "Coordinate around which to search.",
+          "example": "48.8584|2.2945"
+        },
+        "gspage": {
+          "in": "query",
+          "type": "string",
+          "description": "Title of page around which to search."
+        },
+        "gsbbox": {
+          "in": "query",
+          "type": "string",
+          "description": "Bounding box to search in: pipe (|) separated coordinates of top left and bottom right corners."
+        },
+        "gsradius": {
+          "in": "query",
+          "type": "integer",
+          "description": "Search radius in meters. Default 500."
+        },
+        "gsmaxdim": {
+          "in": "query",
+          "type": "integer",
+          "description": "Restrict search to objects no larger than this, in meters."
+        },
+        "gssort": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "distance",
+            "relevance"
+          ],
+          "description": "Set the sort order of returned results. Default distance."
+        },
+        "gslimit": {
+          "in": "query",
+          "type": "string",
+          "description": "Maximum number of pages to return. 1 to 500, or max. Default 10."
+        },
+        "gsglobe": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "earth",
+            "mars",
+            "moon",
+            "venus"
+          ],
+          "description": "Globe to search on. See mw:Special:MyLanguage/Extension:GeoData#Glossary for details. Default earth."
+        },
+        "gsnamespace": {
+          "in": "query",
+          "type": "string",
+          "description": "Namespaces to search. |-separated."
+        },
+        "gsprop": {
+          "in": "query",
+          "type": "string",
+          "description": "Which additional coordinate properties to return. (Properties that are always returned: lat, lon, and either primary or secondary as a boolean flag.). One or more of: country, dim, globe, name, region, type; |-separated. Default globe."
+        },
+        "gsprimary": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "all",
+            "primary",
+            "secondary"
+          ],
+          "description": "Which kind of coordinates to return. Default primary."
+        },
+        "gsdebug": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Whether debug information should be returned. A flag: on when present, so leave it out rather than sending false."
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Response format.",
+          "example": "json",
+          "enum": [
+            "json"
+          ]
+        },
+        "formatversion": {
+          "in": "query",
+          "type": "string",
+          "description": "2 for the modern JSON shape (arrays instead of id-keyed objects).",
+          "enum": [
+            "2"
+          ]
+        }
+      },
+      "docs_url": "https://www.mediawiki.org/wiki/Extension:GeoData",
+      "verified": {
+        "docs": "https://www.mediawiki.org/wiki/Extension:GeoData"
+      }
+    },
+    {
+      "id": "wikivoyage.categories.members",
+      "name": "List category members",
+      "summary": "Pages, subcategories and files in a category.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/w/api.php",
+      "params": {
+        "action": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Must be query.",
+          "example": "query",
+          "enum": [
+            "query"
+          ]
+        },
+        "list": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Must be categorymembers.",
+          "example": "categorymembers",
+          "enum": [
+            "categorymembers"
+          ]
+        },
+        "continue": {
+          "in": "query",
+          "type": "string",
+          "description": "Paging: send back every key of the previous answer's continue object."
+        },
+        "cmtitle": {
+          "in": "query",
+          "type": "string",
+          "description": "Which category to enumerate (required). Must include the Category: prefix. Cannot be used together with cmpageid.",
+          "example": "Category:France"
+        },
+        "cmpageid": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page ID of the category to enumerate. Cannot be used together with cmtitle."
+        },
+        "cmprop": {
+          "in": "query",
+          "type": "string",
+          "description": "Which pieces of information to include. One or more of: ids, sortkey, sortkeyprefix, timestamp, title, type; |-separated. Default ids|title."
+        },
+        "cmnamespace": {
+          "in": "query",
+          "type": "string",
+          "description": "Only include pages in these namespaces. Note that cmtype=subcat or cmtype=file may be used instead of cmnamespace=14 or 6. |-separated."
+        },
+        "cmtype": {
+          "in": "query",
+          "type": "string",
+          "description": "Which type of category members to include. Ignored when cmsort=timestamp is set. One or more of: file, page, subcat; |-separated. Default page|subcat|file."
+        },
+        "cmcontinue": {
+          "in": "query",
+          "type": "string",
+          "description": "When more results are available, use this to continue. More detailed information on how to continue queries can be found on mediawiki.org."
+        },
+        "cmlimit": {
+          "in": "query",
+          "type": "string",
+          "description": "The maximum number of pages to return. 1 to 500, or max. Default 10."
+        },
+        "cmsort": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "sortkey",
+            "timestamp"
+          ],
+          "description": "Property to sort by. Default sortkey."
+        },
+        "cmdir": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "asc",
+            "ascending",
+            "desc",
+            "descending",
+            "newer",
+            "older"
+          ],
+          "description": "In which direction to sort. Default ascending."
+        },
+        "cmstart": {
+          "in": "query",
+          "type": "string",
+          "description": "Timestamp to start listing from. Can only be used with cmsort=timestamp."
+        },
+        "cmend": {
+          "in": "query",
+          "type": "string",
+          "description": "Timestamp to end listing at. Can only be used with cmsort=timestamp."
+        },
+        "cmstarthexsortkey": {
+          "in": "query",
+          "type": "string",
+          "description": "Sortkey to start listing from, as returned by cmprop=sortkey. Can only be used with cmsort=sortkey."
+        },
+        "cmendhexsortkey": {
+          "in": "query",
+          "type": "string",
+          "description": "Sortkey to end listing at, as returned by cmprop=sortkey. Can only be used with cmsort=sortkey."
+        },
+        "cmstartsortkeyprefix": {
+          "in": "query",
+          "type": "string",
+          "description": "Sortkey prefix to start listing from. Can only be used with cmsort=sortkey. Overrides cmstarthexsortkey."
+        },
+        "cmendsortkeyprefix": {
+          "in": "query",
+          "type": "string",
+          "description": "Sortkey prefix to end listing before (not at; if this value occurs it will not be included!). Can only be used with cmsort=sortkey. Overrides cmendhexsortkey."
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Response format.",
+          "example": "json",
+          "enum": [
+            "json"
+          ]
+        },
+        "formatversion": {
+          "in": "query",
+          "type": "string",
+          "description": "2 for the modern JSON shape (arrays instead of id-keyed objects).",
+          "enum": [
+            "2"
+          ]
+        }
+      },
+      "docs_url": "https://www.mediawiki.org/wiki/API:Categorymembers",
+      "verified": {
+        "docs": "https://www.mediawiki.org/wiki/API:Categorymembers"
+      }
+    },
+    {
+      "id": "wikivoyage.categories.info",
+      "name": "Get category sizes",
+      "summary": "Counts of pages, subcategories and files in categories.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/w/api.php",
+      "params": {
+        "action": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Must be query.",
+          "example": "query",
+          "enum": [
+            "query"
+          ]
+        },
+        "prop": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Must be categoryinfo.",
+          "example": "categoryinfo",
+          "enum": [
+            "categoryinfo"
+          ]
+        },
+        "titles": {
+          "in": "query",
+          "type": "string",
+          "description": "Page titles, |-separated (up to 50). Give titles or pageids.",
+          "example": "Category:France"
+        },
+        "pageids": {
+          "in": "query",
+          "type": "string",
+          "description": "Page ids, |-separated (up to 50)."
+        },
+        "redirects": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Resolve redirects in titles. A flag: on when present."
+        },
+        "continue": {
+          "in": "query",
+          "type": "string",
+          "description": "Paging: send back every key of the previous answer's continue object."
+        },
+        "cicontinue": {
+          "in": "query",
+          "type": "string",
+          "description": "When more results are available, use this to continue. More detailed information on how to continue queries can be found on mediawiki.org."
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Response format.",
+          "example": "json",
+          "enum": [
+            "json"
+          ]
+        },
+        "formatversion": {
+          "in": "query",
+          "type": "string",
+          "description": "2 for the modern JSON shape (arrays instead of id-keyed objects).",
+          "enum": [
+            "2"
+          ]
+        }
+      },
+      "docs_url": "https://www.mediawiki.org/wiki/API:Categoryinfo",
+      "verified": {
+        "docs": "https://www.mediawiki.org/wiki/API:Categoryinfo"
+      }
+    },
+    {
+      "id": "wikivoyage.files.info",
+      "name": "Get file info",
+      "summary": "File information and upload history: URL, thumbnail, size, MIME type, uploader, metadata and license fields.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/w/api.php",
+      "params": {
+        "action": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Must be query.",
+          "example": "query",
+          "enum": [
+            "query"
+          ]
+        },
+        "prop": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Must be imageinfo.",
+          "example": "imageinfo",
+          "enum": [
+            "imageinfo"
+          ]
+        },
+        "titles": {
+          "in": "query",
+          "type": "string",
+          "description": "Page titles, |-separated (up to 50). Give titles or pageids.",
+          "example": "File:View_of_the_Seine_in_Paris_in_september_2006.jpg"
+        },
+        "pageids": {
+          "in": "query",
+          "type": "string",
+          "description": "Page ids, |-separated (up to 50)."
+        },
+        "redirects": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Resolve redirects in titles. A flag: on when present."
+        },
+        "continue": {
+          "in": "query",
+          "type": "string",
+          "description": "Paging: send back every key of the previous answer's continue object."
+        },
+        "iiprop": {
+          "in": "query",
+          "type": "string",
+          "description": "Which file information to get. One or more of: archivename, badfile, bitdepth, canonicaltitle, comment, commonmetadata, dimensions, extmetadata, mediatype, metadata, mime, parsedcomment, sha1, size, thumbmime, thumburls, timestamp, uploadwarning, url, user, userid; |-separated. Default timestamp|user."
+        },
+        "iilimit": {
+          "in": "query",
+          "type": "string",
+          "description": "How many file revisions to return per file. 1 to 500, or max. Default 1."
+        },
+        "iistart": {
+          "in": "query",
+          "type": "string",
+          "description": "Timestamp to start listing from."
+        },
+        "iiend": {
+          "in": "query",
+          "type": "string",
+          "description": "Timestamp to stop listing at."
+        },
+        "iiurlwidth": {
+          "in": "query",
+          "type": "integer",
+          "description": "If iiprop=url is set, a URL to an image scaled to this width will be returned. Default -1."
+        },
+        "iiurlheight": {
+          "in": "query",
+          "type": "integer",
+          "description": "Similar to iiurlwidth. Default -1."
+        },
+        "iimetadataversion": {
+          "in": "query",
+          "type": "string",
+          "description": "Version of metadata to use. If latest is specified, use latest version. Defaults to 1 for backwards compatibility. Default 1."
+        },
+        "iiextmetadatalanguage": {
+          "in": "query",
+          "type": "string",
+          "description": "What language to fetch extmetadata in. This affects both which translation to fetch, if multiple are available, as well as how things like numbers and various values are formatted. Default en."
+        },
+        "iiextmetadatamultilang": {
+          "in": "query",
+          "type": "boolean",
+          "description": "If translations for extmetadata property are available, fetch all of them. A flag: on when present, so leave it out rather than sending false."
+        },
+        "iiextmetadatafilter": {
+          "in": "query",
+          "type": "string",
+          "description": "If specified and non-empty, only these keys will be returned for iiprop=extmetadata. |-separated."
+        },
+        "iiurlparam": {
+          "in": "query",
+          "type": "string",
+          "description": "A handler specific parameter string. For example, PDFs might use page15-100px. iiurlwidth must be used and be consistent with iiurlparam."
+        },
+        "iibadfilecontexttitle": {
+          "in": "query",
+          "type": "string",
+          "description": "If badfilecontexttitleprop=badfile is set, this is the page title used when evaluating the MediaWiki:Bad image list."
+        },
+        "iicontinue": {
+          "in": "query",
+          "type": "string",
+          "description": "When more results are available, use this to continue. More detailed information on how to continue queries can be found on mediawiki.org."
+        },
+        "iilocalonly": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Look only for files in the local repository. A flag: on when present, so leave it out rather than sending false."
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Response format.",
+          "example": "json",
+          "enum": [
+            "json"
+          ]
+        },
+        "formatversion": {
+          "in": "query",
+          "type": "string",
+          "description": "2 for the modern JSON shape (arrays instead of id-keyed objects).",
+          "enum": [
+            "2"
+          ]
+        }
+      },
+      "docs_url": "https://www.mediawiki.org/wiki/API:Imageinfo",
+      "verified": {
+        "docs": "https://www.mediawiki.org/wiki/API:Imageinfo"
+      }
+    },
+    {
+      "id": "wikivoyage.pages.random",
+      "name": "Get random pages",
+      "summary": "Random pages from chosen namespaces.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/w/api.php",
+      "params": {
+        "action": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Must be query.",
+          "example": "query",
+          "enum": [
+            "query"
+          ]
+        },
+        "list": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Must be random.",
+          "example": "random",
+          "enum": [
+            "random"
+          ]
+        },
+        "continue": {
+          "in": "query",
+          "type": "string",
+          "description": "Paging: send back every key of the previous answer's continue object."
+        },
+        "rnnamespace": {
+          "in": "query",
+          "type": "string",
+          "description": "Return pages in these namespaces only. |-separated."
+        },
+        "rnfilterredir": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "all",
+            "nonredirects",
+            "redirects"
+          ],
+          "description": "How to filter for redirects. Default nonredirects."
+        },
+        "rnminsize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Limit to pages with at least this many bytes."
+        },
+        "rnmaxsize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Limit to pages with at most this many bytes."
+        },
+        "rncontentmodel": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "GadgetDefinition",
+            "Graph.JsonConfig",
+            "Json.JsonConfig",
+            "JsonSchema",
+            "MassMessageListContent",
+            "Scribunto",
+            "SecurePoll",
+            "css",
+            "javascript",
+            "json",
+            "sanitized-css",
+            "text",
+            "unknown",
+            "vue",
+            "wikitext",
+            "worklist"
+          ],
+          "description": "Filter pages that have the specified content model."
+        },
+        "rnlimit": {
+          "in": "query",
+          "type": "string",
+          "description": "Limit how many random pages will be returned. 1 to 500, or max. Default 1."
+        },
+        "rncontinue": {
+          "in": "query",
+          "type": "string",
+          "description": "When more results are available, use this to continue. More detailed information on how to continue queries can be found on mediawiki.org."
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Response format.",
+          "example": "json",
+          "enum": [
+            "json"
+          ]
+        },
+        "formatversion": {
+          "in": "query",
+          "type": "string",
+          "description": "2 for the modern JSON shape (arrays instead of id-keyed objects).",
+          "enum": [
+            "2"
+          ]
+        }
+      },
+      "docs_url": "https://www.mediawiki.org/wiki/API:Random",
+      "verified": {
+        "docs": "https://www.mediawiki.org/wiki/API:Random"
+      }
+    },
+    {
+      "id": "wikivoyage.rest.search_pages",
+      "name": "Search pages (REST)",
+      "summary": "Pages matching a search query, with excerpts and thumbnails.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/w/rest.php/v1/search/page",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Search terms.",
+          "required": true,
+          "example": "Lisbon"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum number of search results to return, between 1 and 100. Default: 50."
+        }
+      },
+      "docs_url": "https://www.mediawiki.org/wiki/API:REST_API/Reference",
+      "verified": {
+        "docs": "https://www.mediawiki.org/wiki/API:REST_API/Reference"
+      }
+    },
+    {
+      "id": "wikivoyage.rest.search_titles",
+      "name": "Search titles (REST)",
+      "summary": "Pages whose titles start with the query, for autocompletion.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/w/rest.php/v1/search/title",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Search terms.",
+          "required": true,
+          "example": "Lisbon"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum number of search results to return, between 1 and 100. Default: 50."
+        }
+      },
+      "docs_url": "https://www.mediawiki.org/wiki/API:REST_API/Reference",
+      "verified": {
+        "docs": "https://www.mediawiki.org/wiki/API:REST_API/Reference"
+      }
+    },
+    {
+      "id": "wikivoyage.rest.page",
+      "name": "Get page source (REST)",
+      "summary": "A page's latest wikitext source with its license and last revision.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/w/rest.php/v1/page/{title}",
+      "params": {
+        "title": {
+          "in": "path",
+          "type": "string",
+          "description": "Page title. To format the title, replace spaces with underscores, and then URL-encode the result (example: Steller%27s_jay). In the API sandbox, replace spaces with underscores, but do not URL-encode (example:...",
+          "required": true,
+          "example": "Paris"
+        },
+        "redirect": {
+          "in": "query",
+          "type": "string",
+          "description": "Specifies if redirects should be followed, such as following common page aliases or if a page has moved. Default is set to `true`."
+        }
+      },
+      "docs_url": "https://www.mediawiki.org/wiki/API:REST_API/Reference",
+      "verified": {
+        "docs": "https://www.mediawiki.org/wiki/API:REST_API/Reference"
+      },
+      "notes": [
+        "title is the full page title with spaces as underscores (File:..., Category:... for other namespaces)."
+      ]
+    },
+    {
+      "id": "wikivoyage.rest.page_bare",
+      "name": "Get page metadata (REST)",
+      "summary": "A page's id, latest revision and license, with a link to its HTML.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/w/rest.php/v1/page/{title}/bare",
+      "params": {
+        "title": {
+          "in": "path",
+          "type": "string",
+          "description": "Page title. To format the title, replace spaces with underscores, and then URL-encode the result (example: Steller%27s_jay). In the API sandbox, replace spaces with underscores, but do not URL-encode (example:...",
+          "required": true,
+          "example": "Paris"
+        },
+        "redirect": {
+          "in": "query",
+          "type": "string",
+          "description": "Specifies if redirects should be followed, such as following common page aliases or if a page has moved. Default is set to `true`."
+        }
+      },
+      "docs_url": "https://www.mediawiki.org/wiki/API:REST_API/Reference",
+      "verified": {
+        "docs": "https://www.mediawiki.org/wiki/API:REST_API/Reference"
+      }
+    },
+    {
+      "id": "wikivoyage.rest.page_html",
+      "name": "Get page HTML (REST)",
+      "summary": "A page's latest rendered HTML.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/w/rest.php/v1/page/{title}/html",
+      "params": {
+        "title": {
+          "in": "path",
+          "type": "string",
+          "description": "Page title. To format the title, replace spaces with underscores, and then URL-encode the result (example: Steller%27s_jay). In the API sandbox, replace spaces with underscores, but do not URL-encode (example:...",
+          "required": true,
+          "example": "Paris"
+        },
+        "redirect": {
+          "in": "query",
+          "type": "string",
+          "description": "Specifies if redirects should be followed, such as following common page aliases or if a page has moved. Default is set to `true`."
+        },
+        "stash": {
+          "in": "query",
+          "type": "string",
+          "description": "HTML output renderer stash."
+        },
+        "flavor": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "view",
+            "stash",
+            "fragment",
+            "edit"
+          ],
+          "description": "HTML output renderer flavor."
+        }
+      },
+      "docs_url": "https://www.mediawiki.org/wiki/API:REST_API/Reference",
+      "verified": {
+        "docs": "https://www.mediawiki.org/wiki/API:REST_API/Reference"
+      }
+    },
+    {
+      "id": "wikivoyage.rest.page_with_html",
+      "name": "Get page with HTML (REST)",
+      "summary": "A page's metadata and its rendered HTML in one JSON object.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/w/rest.php/v1/page/{title}/with_html",
+      "params": {
+        "title": {
+          "in": "path",
+          "type": "string",
+          "description": "Page title. To format the title, replace spaces with underscores, and then URL-encode the result (example: Steller%27s_jay). In the API sandbox, replace spaces with underscores, but do not URL-encode (example:...",
+          "required": true,
+          "example": "Paris"
+        },
+        "redirect": {
+          "in": "query",
+          "type": "string",
+          "description": "Specifies if redirects should be followed, such as following common page aliases or if a page has moved. Default is set to `true`."
+        }
+      },
+      "docs_url": "https://www.mediawiki.org/wiki/API:REST_API/Reference",
+      "verified": {
+        "docs": "https://www.mediawiki.org/wiki/API:REST_API/Reference"
+      }
+    },
+    {
+      "id": "wikivoyage.rest.page_languages",
+      "name": "List page languages (REST)",
+      "summary": "The same page in other language editions.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/w/rest.php/v1/page/{title}/links/language",
+      "params": {
+        "title": {
+          "in": "path",
+          "type": "string",
+          "description": "Page title. To format the title, replace spaces with underscores, and then URL-encode the result (example: Steller%27s_jay). In the API sandbox, replace spaces with underscores, but do not URL-encode (example:...",
+          "required": true,
+          "example": "Paris"
+        }
+      },
+      "docs_url": "https://www.mediawiki.org/wiki/API:REST_API/Reference",
+      "verified": {
+        "docs": "https://www.mediawiki.org/wiki/API:REST_API/Reference"
+      }
+    },
+    {
+      "id": "wikivoyage.rest.page_files",
+      "name": "List files on a page (REST)",
+      "summary": "The media files a page uses, with their URLs.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/w/rest.php/v1/page/{title}/links/media",
+      "params": {
+        "title": {
+          "in": "path",
+          "type": "string",
+          "description": "Page title. To format the title, replace spaces with underscores, and then URL-encode the result (example: Steller%27s_jay). In the API sandbox, replace spaces with underscores, but do not URL-encode (example:...",
+          "required": true,
+          "example": "Paris"
+        }
+      },
+      "docs_url": "https://www.mediawiki.org/wiki/API:REST_API/Reference",
+      "verified": {
+        "docs": "https://www.mediawiki.org/wiki/API:REST_API/Reference"
+      }
+    },
+    {
+      "id": "wikivoyage.rest.history",
+      "name": "Get page history (REST)",
+      "summary": "A page's revisions, 20 at a time, newest first.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/w/rest.php/v1/page/{title}/history",
+      "params": {
+        "title": {
+          "in": "path",
+          "type": "string",
+          "description": "Page title. To format the title, replace spaces with underscores, and then URL-encode the result (example: Steller%27s_jay). In the API sandbox, replace spaces with underscores, but do not URL-encode (example:...",
+          "required": true,
+          "example": "Paris"
+        },
+        "older_than": {
+          "in": "query",
+          "type": "integer",
+          "description": "Accepts a revision ID. Returns the next 20 revisions older than the given revision ID."
+        },
+        "newer_than": {
+          "in": "query",
+          "type": "integer",
+          "description": "Accepts a revision ID. Returns the next 20 revisions newer than the given revision ID."
+        },
+        "filter": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "anonymous",
+            "bot",
+            "reverted",
+            "minor"
+          ],
+          "description": "Use a filter to return only revisions tagged as (reverted, anonymous, bot, minor). Accepts one filter per request."
+        }
+      },
+      "docs_url": "https://www.mediawiki.org/wiki/API:REST_API/Reference",
+      "verified": {
+        "docs": "https://www.mediawiki.org/wiki/API:REST_API/Reference"
+      },
+      "notes": [
+        "Page back with older_than or newer_than set to a revision id from the previous answer."
+      ]
+    },
+    {
+      "id": "wikivoyage.rest.history_counts",
+      "name": "Count page edits (REST)",
+      "summary": "How many edits, editors, reverts, minor or bot edits a page has.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/w/rest.php/v1/page/{title}/history/counts/{type}",
+      "params": {
+        "title": {
+          "in": "path",
+          "type": "string",
+          "description": "Page title. To format the title, replace spaces with underscores, and then URL-encode the result (example: Steller%27s_jay). In the API sandbox, replace spaces with underscores, but do not URL-encode (example:...",
+          "required": true,
+          "example": "Paris"
+        },
+        "type": {
+          "in": "path",
+          "type": "string",
+          "enum": [
+            "anonymous",
+            "temporary",
+            "bot",
+            "editors",
+            "edits",
+            "minor",
+            "reverted",
+            "anonedits",
+            "botedits",
+            "revertededits"
+          ],
+          "description": "Type of count (anonymous, bot, editors, edits, minor, reverted).",
+          "required": true,
+          "example": "edits"
+        },
+        "from_": {
+          "in": "query",
+          "type": "integer",
+          "description": "Restricts the count to between two revisions, specified by revision ID. Must be used with the \"to\" parameter.",
+          "wire_name": "from"
+        },
+        "to": {
+          "in": "query",
+          "type": "integer",
+          "description": "Restricts the count to between two revisions, specified by revision ID. Must be used with the \"from\" parameter."
+        }
+      },
+      "docs_url": "https://www.mediawiki.org/wiki/API:REST_API/Reference",
+      "verified": {
+        "docs": "https://www.mediawiki.org/wiki/API:REST_API/Reference"
+      }
+    },
+    {
+      "id": "wikivoyage.rest.revision",
+      "name": "Get revision source (REST)",
+      "summary": "One revision's wikitext source and metadata.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/w/rest.php/v1/revision/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "description": "Revision identifier.",
+          "required": true,
+          "example": 5437567
+        }
+      },
+      "docs_url": "https://www.mediawiki.org/wiki/API:REST_API/Reference",
+      "verified": {
+        "docs": "https://www.mediawiki.org/wiki/API:REST_API/Reference"
+      }
+    },
+    {
+      "id": "wikivoyage.rest.revision_bare",
+      "name": "Get revision metadata (REST)",
+      "summary": "One revision's metadata, with a link to its HTML.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/w/rest.php/v1/revision/{id}/bare",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "description": "Revision identifier.",
+          "required": true,
+          "example": 5437567
+        }
+      },
+      "docs_url": "https://www.mediawiki.org/wiki/API:REST_API/Reference",
+      "verified": {
+        "docs": "https://www.mediawiki.org/wiki/API:REST_API/Reference"
+      }
+    },
+    {
+      "id": "wikivoyage.rest.revision_html",
+      "name": "Get revision HTML (REST)",
+      "summary": "One revision's rendered HTML.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/w/rest.php/v1/revision/{id}/html",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "description": "Revision identifier.",
+          "required": true,
+          "example": 5437567
+        },
+        "stash": {
+          "in": "query",
+          "type": "string",
+          "description": "HTML output renderer stash."
+        },
+        "flavor": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "view",
+            "stash",
+            "fragment",
+            "edit"
+          ],
+          "description": "HTML output renderer flavor."
+        }
+      },
+      "docs_url": "https://www.mediawiki.org/wiki/API:REST_API/Reference",
+      "verified": {
+        "docs": "https://www.mediawiki.org/wiki/API:REST_API/Reference"
+      }
+    },
+    {
+      "id": "wikivoyage.rest.revision_with_html",
+      "name": "Get revision with HTML (REST)",
+      "summary": "One revision's metadata and rendered HTML in one JSON object.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/w/rest.php/v1/revision/{id}/with_html",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "description": "Revision identifier.",
+          "required": true,
+          "example": 5437567
+        }
+      },
+      "docs_url": "https://www.mediawiki.org/wiki/API:REST_API/Reference",
+      "verified": {
+        "docs": "https://www.mediawiki.org/wiki/API:REST_API/Reference"
+      }
+    },
+    {
+      "id": "wikivoyage.rest.compare",
+      "name": "Compare two revisions (REST)",
+      "summary": "A structured diff between two revisions.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/w/rest.php/v1/revision/{from}/compare/{to}",
+      "params": {
+        "from_": {
+          "in": "path",
+          "type": "integer",
+          "description": "Revision used as the base for comparison.",
+          "required": true,
+          "example": 5427625,
+          "wire_name": "from"
+        },
+        "to": {
+          "in": "path",
+          "type": "integer",
+          "description": "Revision identifier.",
+          "required": true,
+          "example": 5437567
+        }
+      },
+      "docs_url": "https://www.mediawiki.org/wiki/API:REST_API/Reference",
+      "verified": {
+        "docs": "https://www.mediawiki.org/wiki/API:REST_API/Reference"
+      }
+    }
+  ]
+}

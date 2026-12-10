@@ -1,0 +1,1074 @@
+{
+  "vendor": "newscatcher",
+  "name": "NewsCatcher",
+  "category": "search",
+  "summary": "News search in every language: ranked stories from the last 30 days, every article matching a boolean query over 12 months, and an agent that researches events or companies' news into checked tables, with monitors.",
+  "docs_url": "https://www.newscatcherapi.com/docs/get-started/overview",
+  "pricing_url": "https://www.newscatcherapi.com/docs/get-started/credits-and-pricing",
+  "base_url": "https://api.newscatcherapi.com/news-api",
+  "hosts": {
+    "agent": "https://api.newscatcherapi.com/agent"
+  },
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "NEWSCATCHER_API_KEY"
+        ],
+        "description": "A NewsCatcher API key (platform.newscatcherapi.com). Sent in the x-api-key header; one key covers the News API and the Agent."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "x-api-key",
+        "value": "{api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "One balance of NCC credits pays for news search and agent runs; only successful work is charged. account.subscription is free and shows the balance.",
+    "Creating, renaming, copying, continuing, cancelling or deleting runs, lists and monitors, webhook delivery and the streaming progress endpoints are not in this entry."
+  ],
+  "sources": [
+    "https://www.newscatcherapi.com/docs/llms.txt",
+    "https://api.newscatcherapi.com/news-api/openapi.json",
+    "https://api.newscatcherapi.com/agent/openapi.json",
+    "https://www.newscatcherapi.com/docs/get-started/authentication"
+  ],
+  "endpoints": [
+    {
+      "id": "newscatcher.news.search",
+      "name": "Search news",
+      "summary": "Ranked articles from the last 30 days, grouped into stories, for keywords or a plain-language question.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/search",
+      "params": {
+        "q": {
+          "in": "query",
+          "required": true,
+          "description": "What to look for: keywords or a plain-language question, in any language.",
+          "example": "Nvidia earnings"
+        },
+        "effort": {
+          "in": "query",
+          "description": "How much work goes into the ranking, and the price: low ranks by relevance, authority, coverage and freshness (1 NCC); medium adds a cross-encoder rerank of the top stories (5 NCC);",
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ]
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of articles to return (1 to 100; a plan may allow fewer, e.g. 50 on Free: the request is refused with 403 above it)."
+        },
+        "collapse": {
+          "in": "query",
+          "description": "diverse (default) discounts repeated articles of one story, story keeps one article per story, duplicates keeps every article (copies of one article are always one result).",
+          "enum": [
+            "diverse",
+            "story",
+            "duplicates"
+          ]
+        },
+        "sort_by": {
+          "in": "query",
+          "description": "The order of the results: relevancy (default) best match first; published_at newest publication first; crawled_at newest crawl first.",
+          "enum": [
+            "relevancy",
+            "published_at",
+            "crawled_at"
+          ]
+        },
+        "search_window": {
+          "in": "query",
+          "description": "How far back to search, counted from now and measured on the publication date: a number and a unit, for example 15m, 2h, 1d, 15 minutes, 2 hours, 1 day or 1w. From 1 minute up to 30 days: above that the request is refused with 422."
+        },
+        "sources": {
+          "in": "query",
+          "description": "Only search these publishers: domains, comma-separated or as an array (at most 100). Matches any copy of an article."
+        },
+        "languages": {
+          "in": "query",
+          "description": "Only articles in these languages: ISO 639-1 codes, comma-separated or as an array (at most 100). zh is searched as cn."
+        },
+        "countries": {
+          "in": "query",
+          "description": "Only articles from publishers in these countries: ISO 3166-1 alpha-2 codes, comma-separated or as an array (at most 100)."
+        },
+        "not_sources": {
+          "in": "query",
+          "description": "Leave out these publishers: domains, comma-separated or as an array (at most 100). An article is dropped when any of its copies comes from one of them."
+        },
+        "not_languages": {
+          "in": "query",
+          "description": "Leave out articles in these languages: ISO 639-1 codes, comma-separated or as an array (at most 100). zh is excluded as cn."
+        },
+        "not_countries": {
+          "in": "query",
+          "description": "Leave out articles from publishers in these countries: ISO 3166-1 alpha-2 codes, comma-separated or as an array (at most 100)."
+        },
+        "min_newsrooms": {
+          "in": "query",
+          "type": "integer",
+          "description": "Only stories carried by at least this many newsrooms."
+        },
+        "content_type": {
+          "in": "query",
+          "description": "news (default) keeps only articles classified as news_report, analysis or interview;",
+          "enum": [
+            "news",
+            "all"
+          ]
+        },
+        "include": {
+          "in": "query",
+          "description": "Heavy fields to add to every result, comma-separated or as an array: description, entities, sentiment, themes, translation, embedding. Enterprise accounts only (403 enterprise_field otherwise)."
+        }
+      },
+      "notes": [
+        "Returns the best matches, not every match; use articles.list for every match, counts or news older than 30 days.",
+        "effort sets the ranking work and the credit price."
+      ],
+      "job": "news.search",
+      "docs_url": "https://www.newscatcherapi.com/docs/api-reference/search/search-news",
+      "verified": {
+        "docs": "https://www.newscatcherapi.com/docs/api-reference/search/search-news"
+      }
+    },
+    {
+      "id": "newscatcher.news.search_body",
+      "name": "Search news (JSON body)",
+      "summary": "The same ranked news search with the options in a JSON body.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/search",
+      "params": {
+        "q": {
+          "in": "body",
+          "required": true,
+          "description": "What to look for: keywords or a plain-language question, in any language.",
+          "example": "Nvidia earnings"
+        },
+        "effort": {
+          "in": "body",
+          "description": "How much work goes into the ranking, and the price: low ranks by relevance, authority, coverage and freshness (1 NCC); medium adds a cross-encoder rerank of the top stories (5 NCC);",
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ]
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Number of articles to return (1 to 100; a plan may allow fewer, e.g. 50 on Free: the request is refused with 403 above it)."
+        },
+        "collapse": {
+          "in": "body",
+          "description": "diverse (default) discounts repeated articles of one story, story keeps one article per story, duplicates keeps every article (copies of one article are always one result).",
+          "enum": [
+            "diverse",
+            "story",
+            "duplicates"
+          ]
+        },
+        "sort_by": {
+          "in": "body",
+          "description": "The order of the results: relevancy (default) best match first; published_at newest publication first; crawled_at newest crawl first.",
+          "enum": [
+            "relevancy",
+            "published_at",
+            "crawled_at"
+          ]
+        },
+        "search_window": {
+          "in": "body",
+          "description": "How far back to search, counted from now and measured on the publication date: a number and a unit, for example 15m, 2h, 1d, 15 minutes, 2 hours, 1 day or 1w. From 1 minute up to 30 days: above that the request is refused with 422."
+        },
+        "sources": {
+          "in": "body",
+          "description": "Only search these publishers: domains, comma-separated or as an array (at most 100). Matches any copy of an article."
+        },
+        "languages": {
+          "in": "body",
+          "description": "Only articles in these languages: ISO 639-1 codes, comma-separated or as an array (at most 100). zh is searched as cn."
+        },
+        "countries": {
+          "in": "body",
+          "description": "Only articles from publishers in these countries: ISO 3166-1 alpha-2 codes, comma-separated or as an array (at most 100)."
+        },
+        "not_sources": {
+          "in": "body",
+          "description": "Leave out these publishers: domains, comma-separated or as an array (at most 100). An article is dropped when any of its copies comes from one of them."
+        },
+        "not_languages": {
+          "in": "body",
+          "description": "Leave out articles in these languages: ISO 639-1 codes, comma-separated or as an array (at most 100). zh is excluded as cn."
+        },
+        "not_countries": {
+          "in": "body",
+          "description": "Leave out articles from publishers in these countries: ISO 3166-1 alpha-2 codes, comma-separated or as an array (at most 100)."
+        },
+        "min_newsrooms": {
+          "in": "body",
+          "type": "integer",
+          "description": "Only stories carried by at least this many newsrooms."
+        },
+        "content_type": {
+          "in": "body",
+          "description": "news (default) keeps only articles classified as news_report, analysis or interview;",
+          "enum": [
+            "news",
+            "all"
+          ]
+        },
+        "include": {
+          "in": "body",
+          "description": "Heavy fields to add to every result, comma-separated or as an array: description, entities, sentiment, themes, translation, embedding. Enterprise accounts only (403 enterprise_field otherwise)."
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://www.newscatcherapi.com/docs/api-reference/search/search-news-json-body",
+      "verified": {
+        "docs": "https://www.newscatcherapi.com/docs/api-reference/search/search-news-json-body"
+      }
+    },
+    {
+      "id": "newscatcher.news.story",
+      "name": "Get a story and its articles",
+      "summary": "One story from a search, with its articles.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/stories/{story_id}",
+      "params": {
+        "story_id": {
+          "in": "path",
+          "required": true,
+          "description": "Id of the story: the story.id of a search result (a UUID).",
+          "example": "6f1c2b0e-2f0f-4d52-9a0b-5d0e8a5f9d11"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of articles to return (1 to 500)."
+        }
+      },
+      "docs_url": "https://www.newscatcherapi.com/docs/api-reference/search/get-a-story-and-its-articles",
+      "verified": {
+        "docs": "https://www.newscatcherapi.com/docs/api-reference/search/get-a-story-and-its-articles"
+      }
+    },
+    {
+      "id": "newscatcher.articles.list",
+      "name": "List the articles that match a query",
+      "summary": "Every article matching a boolean query over the last 12 months, with filters on sources, language, country, rank and dates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/articles",
+      "params": {
+        "q": {
+          "in": "query",
+          "required": true,
+          "description": "The boolean query: AND, OR and NOT (upper case: lower case is read as ordinary words;",
+          "example": "\"electric vehicles\" AND battery"
+        },
+        "search_in": {
+          "in": "query",
+          "description": "Where q is searched, comma-separated or as an array (at most 2): title, body, title_body (default), summary, and the same on the English translation: title_translated, body_translated, title_body_translated, summary_translated."
+        },
+        "from_date": {
+          "in": "query",
+          "description": "Start of the window: ISO 8601 (2026-10-03, 2026-10-03T14:00:00, with or without an offset; UTC otherwise) or a phrase such as 7 days ago. Default: midnight 7 days ago."
+        },
+        "to_date": {
+          "in": "query",
+          "description": "End of the window, in the same formats and read the same way (an invalid date may be read another way). A date without a time (2026-10-03) is the end of that day (23:59:59), so the day is included;"
+        },
+        "sources": {
+          "in": "query",
+          "description": "Only these publishers: domains, comma-separated or as an array (at most 100). A domain with a subdomain (news.bbc.co.uk) matches that subdomain only."
+        },
+        "not_sources": {
+          "in": "query",
+          "description": "Leave out these publishers: domains, comma-separated or as an array (at most 100). Only bare domains (cnn.com) leave anything out; a list made of subdomains only (edition.cnn.com) excludes nothing."
+        },
+        "predefined_sources": {
+          "in": "query",
+          "description": "Only the best-ranked publishers of a country or of the world: top or top global, for example top 100 US; combined with sources."
+        },
+        "languages": {
+          "in": "query",
+          "description": "Only articles in these languages: ISO 639-1 codes, comma-separated or as an array (at most 100). zh means cn and tw."
+        },
+        "not_languages": {
+          "in": "query",
+          "description": "Leave out articles in these languages: ISO 639-1 codes, comma-separated or as an array (at most 100). zh means cn and tw."
+        },
+        "countries": {
+          "in": "query",
+          "description": "Only articles from publishers in these countries: ISO 3166-1 alpha-2 codes, comma-separated or as an array (at most 100). Ignored when sources is set."
+        },
+        "not_countries": {
+          "in": "query",
+          "description": "Leave out articles from publishers in these countries: ISO 3166-1 alpha-2 codes, comma-separated or as an array (at most 100). Ignored when sources is set."
+        },
+        "sort_by": {
+          "in": "query",
+          "description": "The order of the results: published_at (default) newest first, -published_at oldest first, relevancy best match first, rank best-ranked publisher first.",
+          "enum": [
+            "published_at",
+            "-published_at",
+            "relevancy",
+            "rank"
+          ]
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1. page x page_size is at most 1,000: a query returns up to its first 1,000 articles, and a request past that is a 422 (narrow the query or the window to reach the rest)."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Articles per page (1 to 100, above that is a 422; a plan may allow fewer: the request is refused with 403 above it)."
+        },
+        "ranked_only": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only articles from publishers that have a rank."
+        },
+        "robots_compliant": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Filter by whether the publisher's robots.txt permitted extracting the article: true returns only the articles that were extracted with permission, false all the others (an article with no stored value counts as false). Left out: no filter."
+        },
+        "from_rank": {
+          "in": "query",
+          "type": "integer",
+          "description": "Only publishers ranked at this position or lower (a larger number): the rank is the publisher's traffic rank, 1 being the best. 1 to 999999."
+        },
+        "to_rank": {
+          "in": "query",
+          "type": "integer",
+          "description": "Only publishers ranked at this position or better (a smaller number). 1 to 999999. Combined with sources or predefined_sources, an article that matches either passes (an OR, not an AND)."
+        },
+        "word_count_min": {
+          "in": "query",
+          "type": "integer",
+          "description": "Only articles of at least this many words (0 is a filter too: articles without a word count are left out); must be lower than word_count_max."
+        },
+        "word_count_max": {
+          "in": "query",
+          "type": "integer",
+          "description": "Only articles of at most this many words."
+        },
+        "exclude_duplicates": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Leave out copies of an article that another publisher published first. Off by default: the endpoint returns every match. Needs a window that starts after 2024-05-13 for English only (languages=en) and after 2025-03-17 otherwise."
+        }
+      },
+      "notes": [
+        "Paging: page x page_size covers at most the first 1,000 articles."
+      ],
+      "job": "news.articles",
+      "docs_url": "https://www.newscatcherapi.com/docs/api-reference/articles/list-the-articles-that-match-a-query",
+      "verified": {
+        "docs": "https://www.newscatcherapi.com/docs/api-reference/articles/list-the-articles-that-match-a-query"
+      }
+    },
+    {
+      "id": "newscatcher.articles.list_body",
+      "name": "List the articles that match a query (JSON body)",
+      "summary": "The same boolean article listing with the options in a JSON body.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/articles",
+      "params": {
+        "q": {
+          "in": "body",
+          "required": true,
+          "description": "The boolean query: AND, OR and NOT (upper case: lower case is read as ordinary words;",
+          "example": "\"electric vehicles\" AND battery"
+        },
+        "search_in": {
+          "in": "body",
+          "description": "Where q is searched, comma-separated or as an array (at most 2): title, body, title_body (default), summary, and the same on the English translation: title_translated, body_translated, title_body_translated, summary_translated."
+        },
+        "from_date": {
+          "in": "body",
+          "description": "Start of the window: ISO 8601 (2026-10-03, 2026-10-03T14:00:00, with or without an offset; UTC otherwise) or a phrase such as 7 days ago. Default: midnight 7 days ago."
+        },
+        "to_date": {
+          "in": "body",
+          "description": "End of the window, in the same formats and read the same way (an invalid date may be read another way). A date without a time (2026-10-03) is the end of that day (23:59:59), so the day is included;"
+        },
+        "sources": {
+          "in": "body",
+          "description": "Only these publishers: domains, comma-separated or as an array (at most 100). A domain with a subdomain (news.bbc.co.uk) matches that subdomain only."
+        },
+        "not_sources": {
+          "in": "body",
+          "description": "Leave out these publishers: domains, comma-separated or as an array (at most 100). Only bare domains (cnn.com) leave anything out; a list made of subdomains only (edition.cnn.com) excludes nothing."
+        },
+        "predefined_sources": {
+          "in": "body",
+          "description": "Only the best-ranked publishers of a country or of the world: top or top global, for example top 100 US; combined with sources."
+        },
+        "languages": {
+          "in": "body",
+          "description": "Only articles in these languages: ISO 639-1 codes, comma-separated or as an array (at most 100). zh means cn and tw."
+        },
+        "not_languages": {
+          "in": "body",
+          "description": "Leave out articles in these languages: ISO 639-1 codes, comma-separated or as an array (at most 100). zh means cn and tw."
+        },
+        "countries": {
+          "in": "body",
+          "description": "Only articles from publishers in these countries: ISO 3166-1 alpha-2 codes, comma-separated or as an array (at most 100). Ignored when sources is set."
+        },
+        "not_countries": {
+          "in": "body",
+          "description": "Leave out articles from publishers in these countries: ISO 3166-1 alpha-2 codes, comma-separated or as an array (at most 100). Ignored when sources is set."
+        },
+        "sort_by": {
+          "in": "body",
+          "description": "The order of the results: published_at (default) newest first, -published_at oldest first, relevancy best match first, rank best-ranked publisher first.",
+          "enum": [
+            "published_at",
+            "-published_at",
+            "relevancy",
+            "rank"
+          ]
+        },
+        "page": {
+          "in": "body",
+          "type": "integer",
+          "description": "Page number, from 1. page x page_size is at most 1,000: a query returns up to its first 1,000 articles, and a request past that is a 422 (narrow the query or the window to reach the rest)."
+        },
+        "page_size": {
+          "in": "body",
+          "type": "integer",
+          "description": "Articles per page (1 to 100, above that is a 422; a plan may allow fewer: the request is refused with 403 above it)."
+        },
+        "ranked_only": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Only articles from publishers that have a rank."
+        },
+        "robots_compliant": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Filter by whether the publisher's robots.txt permitted extracting the article: true returns only the articles that were extracted with permission, false all the others (an article with no stored value counts as false). Left out: no filter."
+        },
+        "from_rank": {
+          "in": "body",
+          "type": "integer",
+          "description": "Only publishers ranked at this position or lower (a larger number): the rank is the publisher's traffic rank, 1 being the best. 1 to 999999."
+        },
+        "to_rank": {
+          "in": "body",
+          "type": "integer",
+          "description": "Only publishers ranked at this position or better (a smaller number). 1 to 999999. Combined with sources or predefined_sources, an article that matches either passes (an OR, not an AND)."
+        },
+        "word_count_min": {
+          "in": "body",
+          "type": "integer",
+          "description": "Only articles of at least this many words (0 is a filter too: articles without a word count are left out); must be lower than word_count_max."
+        },
+        "word_count_max": {
+          "in": "body",
+          "type": "integer",
+          "description": "Only articles of at most this many words."
+        },
+        "exclude_duplicates": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Leave out copies of an article that another publisher published first. Off by default: the endpoint returns every match. Needs a window that starts after 2024-05-13 for English only (languages=en) and after 2025-03-17 otherwise."
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://www.newscatcherapi.com/docs/api-reference/articles/list-the-articles-that-match-a-query-json-body",
+      "verified": {
+        "docs": "https://www.newscatcherapi.com/docs/api-reference/articles/list-the-articles-that-match-a-query-json-body"
+      }
+    },
+    {
+      "id": "newscatcher.account.subscription",
+      "name": "Get subscription info",
+      "summary": "Your plan, limits and credit balance. Free.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/subscription",
+      "job": "account.usage",
+      "docs_url": "https://www.newscatcherapi.com/docs/api-reference/subscription/get-subscription-info",
+      "verified": {
+        "docs": "https://www.newscatcherapi.com/docs/api-reference/subscription/get-subscription-info"
+      }
+    },
+    {
+      "id": "newscatcher.agent.runs.create",
+      "name": "Start an agent run",
+      "summary": "Starts a news research run: every event of a kind found and checked against sources, or each listed company's news, returned as a table.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/runs",
+      "params": {
+        "query": {
+          "in": "body",
+          "description": "What to find, e.g. 'Bank M&A deals announced in the US since Sep 15'. Required without companies. With companies it is optional: only stories about it are kept, e.g. 'funding and acquisitions' (blank: every story about the companies).",
+          "example": "Bank M&A deals announced in the US in the last month"
+        },
+        "companies": {
+          "in": "body",
+          "description": "Find news about these companies instead of events from the question."
+        },
+        "lookback_days": {
+          "in": "body",
+          "type": "integer",
+          "description": "With companies: how many days back from today (1-365, default 30). Event runs read their time window from the query."
+        },
+        "include_market_activity": {
+          "in": "body",
+          "type": "boolean",
+          "description": "With companies: keep market_activity stories (stock moves, analyst ratings; default true)."
+        },
+        "read_web": {
+          "in": "body",
+          "type": "boolean",
+          "description": "With companies: also read their own newsroom and the web (default true)."
+        },
+        "recheck_borderline": {
+          "in": "body",
+          "type": "boolean",
+          "description": "With companies: a stronger model rechecks borderline web pages for little-covered companies (default true)."
+        },
+        "mode": {
+          "in": "body",
+          "description": "fast: one agent, about 1-3 minutes. standard: deep research (planned slices, every web page read, each row verified, a cited briefing), about 10-30 minutes. max: deep research with stronger models, higher recall and cost.",
+          "enum": [
+            "fast",
+            "standard",
+            "max"
+          ]
+        },
+        "max_rows": {
+          "in": "body",
+          "type": "integer",
+          "description": "Without companies: rows to return at most, in every mode: 50 (default), 100, 150 or 200, up to your plan's cap (100 today; more is refused with too_many_rows). A run is charged per 50 rows delivered past the first 50."
+        }
+      },
+      "host": "agent",
+      "notes": [
+        "Starts a billed job: answers 202 with a run_id; poll agent.runs.get until status is succeeded, failed or cancelled. fast mode takes about 1-3 minutes, deeper modes longer.",
+        "keep_updated, webhook_ids and project_id are left out: they create monitors, send results elsewhere or file the run."
+      ],
+      "docs_url": "https://www.newscatcherapi.com/docs/api-reference/runs/create-run",
+      "verified": {
+        "docs": "https://www.newscatcherapi.com/docs/api-reference/runs/create-run"
+      }
+    },
+    {
+      "id": "newscatcher.agent.runs.list",
+      "name": "List Runs",
+      "summary": "Your agent runs, newest first.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/runs",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "limit"
+        },
+        "kind": {
+          "in": "query",
+          "description": "Only runs of this kind (default: both)."
+        },
+        "shared": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only what others shared with the caller (signed-in platform users)."
+        }
+      },
+      "host": "agent",
+      "docs_url": "https://www.newscatcherapi.com/docs/api-reference/runs/list-runs",
+      "verified": {
+        "docs": "https://www.newscatcherapi.com/docs/api-reference/runs/list-runs"
+      }
+    },
+    {
+      "id": "newscatcher.agent.runs.get",
+      "name": "Get Run",
+      "summary": "A run's status and, once it succeeded, its rows and sources.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/runs/{run_id}",
+      "params": {
+        "run_id": {
+          "in": "path",
+          "required": true,
+          "description": "run id"
+        }
+      },
+      "host": "agent",
+      "docs_url": "https://www.newscatcherapi.com/docs/api-reference/runs/get-run",
+      "verified": {
+        "docs": "https://www.newscatcherapi.com/docs/api-reference/runs/get-run"
+      }
+    },
+    {
+      "id": "newscatcher.agent.runs.export_csv",
+      "name": "Export Run Csv",
+      "summary": "A finished run's rows as CSV.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/runs/{run_id}/export.csv",
+      "params": {
+        "run_id": {
+          "in": "path",
+          "required": true,
+          "description": "run id"
+        }
+      },
+      "host": "agent",
+      "docs_url": "https://www.newscatcherapi.com/docs/api-reference/runs/export-run-csv",
+      "verified": {
+        "docs": "https://www.newscatcherapi.com/docs/api-reference/runs/export-run-csv"
+      }
+    },
+    {
+      "id": "newscatcher.agent.runs.export_xlsx",
+      "name": "Export Run Xlsx",
+      "summary": "A finished run's rows as an Excel file.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/runs/{run_id}/export.xlsx",
+      "params": {
+        "run_id": {
+          "in": "path",
+          "required": true,
+          "description": "run id"
+        }
+      },
+      "host": "agent",
+      "docs_url": "https://www.newscatcherapi.com/docs/api-reference/runs/export-run-xlsx",
+      "verified": {
+        "docs": "https://www.newscatcherapi.com/docs/api-reference/runs/export-run-xlsx"
+      }
+    },
+    {
+      "id": "newscatcher.agent.runs.companies_csv",
+      "name": "Export Companies Csv",
+      "summary": "The companies of a run as CSV.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/runs/{run_id}/companies.csv",
+      "params": {
+        "run_id": {
+          "in": "path",
+          "required": true,
+          "description": "run id"
+        }
+      },
+      "host": "agent",
+      "docs_url": "https://www.newscatcherapi.com/docs/api-reference/runs/export-companies-csv",
+      "verified": {
+        "docs": "https://www.newscatcherapi.com/docs/api-reference/runs/export-companies-csv"
+      }
+    },
+    {
+      "id": "newscatcher.agent.runs.companies_xlsx",
+      "name": "Export Companies Xlsx",
+      "summary": "The companies of a run as an Excel file.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/runs/{run_id}/companies.xlsx",
+      "params": {
+        "run_id": {
+          "in": "path",
+          "required": true,
+          "description": "run id"
+        }
+      },
+      "host": "agent",
+      "docs_url": "https://www.newscatcherapi.com/docs/api-reference/runs/export-companies-xlsx",
+      "verified": {
+        "docs": "https://www.newscatcherapi.com/docs/api-reference/runs/export-companies-xlsx"
+      }
+    },
+    {
+      "id": "newscatcher.agent.batches.get",
+      "name": "Get Batch",
+      "summary": "A company batch and the state of each of its runs.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/batches/{batch_id}",
+      "params": {
+        "batch_id": {
+          "in": "path",
+          "required": true,
+          "description": "batch id"
+        }
+      },
+      "host": "agent",
+      "docs_url": "https://www.newscatcherapi.com/docs/api-reference/runs/get-batch",
+      "verified": {
+        "docs": "https://www.newscatcherapi.com/docs/api-reference/runs/get-batch"
+      }
+    },
+    {
+      "id": "newscatcher.agent.batches.export_csv",
+      "name": "Export Batch Csv",
+      "summary": "A batch's rows as CSV.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/batches/{batch_id}/export.csv",
+      "params": {
+        "batch_id": {
+          "in": "path",
+          "required": true,
+          "description": "batch id"
+        }
+      },
+      "host": "agent",
+      "docs_url": "https://www.newscatcherapi.com/docs/api-reference/runs/export-batch-csv",
+      "verified": {
+        "docs": "https://www.newscatcherapi.com/docs/api-reference/runs/export-batch-csv"
+      }
+    },
+    {
+      "id": "newscatcher.agent.batches.export_xlsx",
+      "name": "Export Batch Xlsx",
+      "summary": "A batch's rows as an Excel file.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/batches/{batch_id}/export.xlsx",
+      "params": {
+        "batch_id": {
+          "in": "path",
+          "required": true,
+          "description": "batch id"
+        }
+      },
+      "host": "agent",
+      "docs_url": "https://www.newscatcherapi.com/docs/api-reference/runs/export-batch-xlsx",
+      "verified": {
+        "docs": "https://www.newscatcherapi.com/docs/api-reference/runs/export-batch-xlsx"
+      }
+    },
+    {
+      "id": "newscatcher.agent.batches.companies_csv",
+      "name": "Export Batch Companies Csv",
+      "summary": "A batch's companies as CSV.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/batches/{batch_id}/companies.csv",
+      "params": {
+        "batch_id": {
+          "in": "path",
+          "required": true,
+          "description": "batch id"
+        }
+      },
+      "host": "agent",
+      "docs_url": "https://www.newscatcherapi.com/docs/api-reference/runs/export-batch-companies-csv",
+      "verified": {
+        "docs": "https://www.newscatcherapi.com/docs/api-reference/runs/export-batch-companies-csv"
+      }
+    },
+    {
+      "id": "newscatcher.agent.batches.companies_xlsx",
+      "name": "Export Batch Companies Xlsx",
+      "summary": "A batch's companies as an Excel file.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/batches/{batch_id}/companies.xlsx",
+      "params": {
+        "batch_id": {
+          "in": "path",
+          "required": true,
+          "description": "batch id"
+        }
+      },
+      "host": "agent",
+      "docs_url": "https://www.newscatcherapi.com/docs/api-reference/runs/export-batch-companies-xlsx",
+      "verified": {
+        "docs": "https://www.newscatcherapi.com/docs/api-reference/runs/export-batch-companies-xlsx"
+      }
+    },
+    {
+      "id": "newscatcher.agent.lists.list",
+      "name": "List Lists",
+      "summary": "Your company lists.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/companies/lists",
+      "params": {
+        "shared": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only the lists others shared with the caller (signed-in platform users)."
+        },
+        "q": {
+          "in": "query",
+          "description": "Only lists whose name, or a company's name or domain, contains this text (any case)."
+        },
+        "project_id": {
+          "in": "query",
+          "description": "Only the lists in this platform project (signed-in platform users)."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page size. With it the answer is a page, {lists, next_cursor, total}; without it, a plain array of every list, as before 1.17.0."
+        },
+        "cursor": {
+          "in": "query",
+          "description": "next_cursor of the previous page."
+        }
+      },
+      "host": "agent",
+      "docs_url": "https://www.newscatcherapi.com/docs/api-reference/company-lists/list-lists",
+      "verified": {
+        "docs": "https://www.newscatcherapi.com/docs/api-reference/company-lists/list-lists"
+      }
+    },
+    {
+      "id": "newscatcher.agent.lists.get",
+      "name": "Get List",
+      "summary": "One company list with its companies.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/companies/lists/{list_id}",
+      "params": {
+        "list_id": {
+          "in": "path",
+          "required": true,
+          "description": "list id"
+        }
+      },
+      "host": "agent",
+      "docs_url": "https://www.newscatcherapi.com/docs/api-reference/company-lists/get-list",
+      "verified": {
+        "docs": "https://www.newscatcherapi.com/docs/api-reference/company-lists/get-list"
+      }
+    },
+    {
+      "id": "newscatcher.agent.monitors.list",
+      "name": "List Monitors",
+      "summary": "Your monitors.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/monitors",
+      "params": {
+        "shared": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only the monitors others shared with the caller (signed-in platform users)."
+        },
+        "q": {
+          "in": "query",
+          "description": "Only monitors whose name, story filter (query) or dataset topic contains this text (any case)."
+        },
+        "project_id": {
+          "in": "query",
+          "description": "Only the monitors in this platform project (signed-in platform users)."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page size; leave it out for every monitor."
+        },
+        "cursor": {
+          "in": "query",
+          "description": "next_cursor of the previous page."
+        }
+      },
+      "host": "agent",
+      "docs_url": "https://www.newscatcherapi.com/docs/api-reference/monitors/list-monitors",
+      "verified": {
+        "docs": "https://www.newscatcherapi.com/docs/api-reference/monitors/list-monitors"
+      }
+    },
+    {
+      "id": "newscatcher.agent.monitors.get",
+      "name": "Get Monitor",
+      "summary": "One monitor's settings and schedule.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/monitors/{monitor_id}",
+      "params": {
+        "monitor_id": {
+          "in": "path",
+          "required": true,
+          "description": "monitor id"
+        }
+      },
+      "host": "agent",
+      "docs_url": "https://www.newscatcherapi.com/docs/api-reference/monitors/get-monitor",
+      "verified": {
+        "docs": "https://www.newscatcherapi.com/docs/api-reference/monitors/get-monitor"
+      }
+    },
+    {
+      "id": "newscatcher.agent.monitors.runs",
+      "name": "Monitor Runs",
+      "summary": "A monitor's past runs.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/monitors/{monitor_id}/runs",
+      "params": {
+        "monitor_id": {
+          "in": "path",
+          "required": true,
+          "description": "monitor id"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "limit"
+        }
+      },
+      "host": "agent",
+      "docs_url": "https://www.newscatcherapi.com/docs/api-reference/monitors/monitor-runs",
+      "verified": {
+        "docs": "https://www.newscatcherapi.com/docs/api-reference/monitors/monitor-runs"
+      }
+    },
+    {
+      "id": "newscatcher.agent.monitors.stories",
+      "name": "Monitor Stories",
+      "summary": "Stories a companies monitor found over recent days.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/monitors/{monitor_id}/stories",
+      "params": {
+        "monitor_id": {
+          "in": "path",
+          "required": true,
+          "description": "monitor id"
+        },
+        "days": {
+          "in": "query",
+          "type": "integer",
+          "description": "Only stories last covered in this many days; omit for all of them."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "limit"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Stories to skip, to page through total."
+        }
+      },
+      "host": "agent",
+      "docs_url": "https://www.newscatcherapi.com/docs/api-reference/monitors/monitor-stories",
+      "verified": {
+        "docs": "https://www.newscatcherapi.com/docs/api-reference/monitors/monitor-stories"
+      }
+    },
+    {
+      "id": "newscatcher.agent.monitors.rows",
+      "name": "Monitor Rows",
+      "summary": "Rows an events monitor has collected.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/monitors/{monitor_id}/rows",
+      "params": {
+        "monitor_id": {
+          "in": "path",
+          "required": true,
+          "description": "monitor id"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "limit"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to skip, to page through total."
+        }
+      },
+      "host": "agent",
+      "docs_url": "https://www.newscatcherapi.com/docs/api-reference/monitors/monitor-rows",
+      "verified": {
+        "docs": "https://www.newscatcherapi.com/docs/api-reference/monitors/monitor-rows"
+      }
+    },
+    {
+      "id": "newscatcher.agent.monitors.run",
+      "name": "Get Monitor Run",
+      "summary": "One monitor run and what was new in it.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/monitors/runs/{run_id}",
+      "params": {
+        "run_id": {
+          "in": "path",
+          "required": true,
+          "description": "run id"
+        }
+      },
+      "host": "agent",
+      "docs_url": "https://www.newscatcherapi.com/docs/api-reference/monitors/get-monitor-run",
+      "verified": {
+        "docs": "https://www.newscatcherapi.com/docs/api-reference/monitors/get-monitor-run"
+      }
+    },
+    {
+      "id": "newscatcher.agent.monitors.run_export_csv",
+      "name": "Export Monitor Run Csv",
+      "summary": "A monitor run's rows as CSV.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/monitors/runs/{run_id}/export.csv",
+      "params": {
+        "run_id": {
+          "in": "path",
+          "required": true,
+          "description": "run id"
+        }
+      },
+      "host": "agent",
+      "docs_url": "https://www.newscatcherapi.com/docs/api-reference/monitors/export-monitor-run-csv",
+      "verified": {
+        "docs": "https://www.newscatcherapi.com/docs/api-reference/monitors/export-monitor-run-csv"
+      }
+    },
+    {
+      "id": "newscatcher.agent.monitors.run_export_xlsx",
+      "name": "Export Monitor Run Xlsx",
+      "summary": "A monitor run's rows as an Excel file.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/monitors/runs/{run_id}/export.xlsx",
+      "params": {
+        "run_id": {
+          "in": "path",
+          "required": true,
+          "description": "run id"
+        }
+      },
+      "host": "agent",
+      "docs_url": "https://www.newscatcherapi.com/docs/api-reference/monitors/export-monitor-run-xlsx",
+      "verified": {
+        "docs": "https://www.newscatcherapi.com/docs/api-reference/monitors/export-monitor-run-xlsx"
+      }
+    }
+  ],
+  "curated": "2026-12-09"
+}
