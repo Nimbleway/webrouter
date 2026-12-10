@@ -1,0 +1,1 @@
+Context search accepts `allow_keyless=True` through `provider_config` for basic searches in a personal session without a key. Configured keys still request Highlights; production and automatic routing keep their existing behavior.
