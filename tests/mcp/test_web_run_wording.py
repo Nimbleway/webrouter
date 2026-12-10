@@ -1,4 +1,4 @@
-"""``web_run`` asks for one thing per call only where its router can pick research; elsewhere it says it searches."""
+"""The methods and pollers web_run advertises are reachable on that server."""
 
 from __future__ import annotations
 
@@ -6,22 +6,14 @@ from typing import Any
 
 import pytest
 
+from tests.mcp.conftest import ok_on, outcome
 from tests.mcp.env_helpers import OPENED_UP
-from web_router.constants import ENV_NIMBLE_API_KEY, MCP_DESC_RESEARCH_STATUS, MCP_TOOL_RESEARCH_STATUS
-from web_router.constants_mcp import (
-    MCP_DESC_RESEARCH_STATUS_ROUTED,
-    MCP_DESC_WEB_RUN,
-    MCP_DESC_WEB_RUN_ROUTED,
-    MCP_TOOL_WEB_RUN,
-    MCP_WEB_RUN_PROMPT_ROUTED,
-    MCP_WEB_RUN_PROPERTIES,
-)
+from tests.test_data_driven_tiers import FIND_ON_SITE, RESEARCH
+from web_router.constants import ENV_BROWSER_USE_API_KEY, ENV_NIMBLE_API_KEY
 from web_router.constants_mcp_context import ENV_MCP_TOOLS
-from web_router.mcp import web_run_text
+from web_router.constants_mcp_env import ENV_MCP_PROFILE
 from web_router.mcp.routing_config import McpRouting
 from web_router.mcp.tools import WebRouterTools
-
-ROUTED_INSTRUCTION = "Use `web_run` for each thing you need"
 
 
 @pytest.fixture(autouse=True)
@@ -34,59 +26,88 @@ def _listed(tools: WebRouterTools) -> dict[str, Any]:
     return {tool.name: tool for tool in tools.list_tools()}
 
 
-def _wording(tools: WebRouterTools) -> tuple[str, str, bool]:
-    web_run = _listed(tools)[MCP_TOOL_WEB_RUN]
-    return (
-        web_run.description or "",
-        web_run.input_schema["properties"]["prompt"]["description"],
-        (ROUTED_INSTRUCTION in tools.instructions()),
-    )
-
-
-def test_with_no_router_web_run_says_it_searches(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv(ENV_NIMBLE_API_KEY, "fake")
-    tools = WebRouterTools(routing=McpRouting())
-
-    assert not web_run_text.routes(tools.routing)
-    assert _wording(tools) == (MCP_DESC_WEB_RUN, MCP_WEB_RUN_PROPERTIES["prompt"]["description"], False)
-    assert "by default a search" in MCP_DESC_WEB_RUN
-    assert "max_cost_usd" in MCP_DESC_WEB_RUN
-
-
-def test_a_router_with_no_research_backend_keeps_the_search_wording() -> None:
-    tools = WebRouterTools(routing=McpRouting(router="data-driven"))
-
-    assert not web_run_text.routes(tools.routing)
-    assert _wording(tools) == (MCP_DESC_WEB_RUN, MCP_WEB_RUN_PROPERTIES["prompt"]["description"], False)
-
-
-def test_a_router_that_can_pick_research_gets_the_one_thing_per_call_wording(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv(ENV_NIMBLE_API_KEY, "fake")
-    tools = WebRouterTools(routing=McpRouting(router="data-driven"))
-
-    assert web_run_text.routes(tools.routing)
-    assert _wording(tools) == (MCP_DESC_WEB_RUN_ROUTED, MCP_WEB_RUN_PROMPT_ROUTED, True)
-    assert "billed" in MCP_DESC_WEB_RUN_ROUTED
-    assert "max_cost_usd" in MCP_DESC_WEB_RUN_ROUTED
-
-
-@pytest.mark.parametrize("router", [None, "data-driven"])
-def test_the_status_tools_name_web_run_only_when_it_can_start_a_run(
-    monkeypatch: pytest.MonkeyPatch, router: str | None
+def test_no_router_describes_search_and_leaves_the_status_tools_to_the_direct_starters(
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setenv(ENV_NIMBLE_API_KEY, "fake")
-    tools = WebRouterTools(routing=McpRouting(router=router))
+    tools = WebRouterTools(routing=McpRouting())
+    listed = _listed(tools)
+    assert "default a search" in listed["web_run"].description
+    assert "research" not in listed["web_run"].input_schema["properties"]["prompt"]["description"]
+    assert "web_run" not in listed["research_status"].description
+    assert "Use `web_run`" not in tools.instructions()
 
-    description = _listed(tools)[MCP_TOOL_RESEARCH_STATUS].description
-    expected = MCP_DESC_RESEARCH_STATUS_ROUTED if router else MCP_DESC_RESEARCH_STATUS
 
-    assert description == expected.format(wait=tools.research_wait)
+@pytest.mark.parametrize(
+    ("profile", "allowlist", "browse", "research_key", "choices", "prompt", "expected"),
+    [
+        ("slim", "", True, True, "search, extract, research", FIND_ON_SITE, "extract"),
+        ("full", "web_run,search,extract", True, True, "search, extract", RESEARCH, "search"),
+        ("full", "", True, False, "search, extract, browse", FIND_ON_SITE, "browse"),
+        ("full", "", False, True, "search, extract, research", FIND_ON_SITE, "extract"),
+        ("full", "", True, True, "search, extract, research, browse", RESEARCH, "research"),
+    ],
+)
+async def test_wording_and_dry_run_use_the_served_methods(
+    monkeypatch: pytest.MonkeyPatch,
+    profile: str,
+    allowlist: str,
+    browse: bool,
+    research_key: bool,
+    choices: str,
+    prompt: str,
+    expected: str,
+) -> None:
+    monkeypatch.setenv(ENV_MCP_PROFILE, profile)
+    monkeypatch.setenv(ENV_MCP_TOOLS, allowlist)
+    monkeypatch.setenv(ENV_BROWSER_USE_API_KEY, "fake")
+    if research_key:
+        monkeypatch.setenv(ENV_NIMBLE_API_KEY, "fake")
+    tools = WebRouterTools(routing=McpRouting(router="data-driven", router_config={"browse": browse}))
+    listed = _listed(tools)
+    description = listed["web_run"].description
+    assert f"({choices})" in description
+    assert "one thing per call" in description and "max_cost_usd" in description
+    assert "Use `web_run`" in tools.instructions()
+    for method in ("research", "browse"):
+        status = f"{method}_status"
+        assert (status in description) == (method in choices)
+        if status in listed:
+            assert ("web_run" in listed[status].description) == (method in choices)
+    assert ("Read cited pages with `extract`" in description) == ("research" in choices)
+    plan = await ok_on(tools, "web_run", prompt=prompt, dry_run=True)
+    assert plan["tool"] == expected
+    assert all(cid.split(":")[0] in tools.served for cid in plan["decision"]["offered"])
 
 
-def test_the_instructions_leave_web_run_out_when_it_is_not_served(monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize("allowlist", ["research", "research_status,browse_status"])
+def test_hidden_web_run_is_never_named_as_a_starter(monkeypatch: pytest.MonkeyPatch, allowlist: str) -> None:
+    monkeypatch.setenv(ENV_MCP_TOOLS, allowlist)
     monkeypatch.setenv(ENV_NIMBLE_API_KEY, "fake")
-    monkeypatch.setenv(ENV_MCP_TOOLS, "search,extract,research,research_status")
-    tools = WebRouterTools(routing=McpRouting(router="data-driven"))
+    tools = WebRouterTools(routing=McpRouting(router="data-driven", router_config={"browse": True}))
+    assert "web_run" not in tools.instructions()
+    for name, tool in _listed(tools).items():
+        if name.endswith("_status"):
+            assert "web_run" not in tool.description
+            if name.removesuffix("_status") not in tools.served:
+                assert "existing" in tool.description
 
-    assert MCP_TOOL_WEB_RUN not in tools.served
-    assert ROUTED_INSTRUCTION not in tools.instructions()
+
+def test_research_without_extract_directs_citation_checks_to_another_reader(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv(ENV_MCP_TOOLS, "research,web_run")
+    monkeypatch.setenv(ENV_NIMBLE_API_KEY, "fake")
+    tools = WebRouterTools(routing=McpRouting(router="data-driven"))
+    description = _listed(tools)["web_run"].description
+    assert "another page reader" in description and "`extract`" not in description
+
+
+@pytest.mark.parametrize("dry_run", [True, False])
+async def test_static_search_cannot_be_previewed_or_run_when_hidden(
+    monkeypatch: pytest.MonkeyPatch,
+    dry_run: bool,
+) -> None:
+    monkeypatch.setenv(ENV_MCP_TOOLS, "web_run")
+    tools = WebRouterTools(routing=McpRouting())
+    assert "No method" in _listed(tools)["web_run"].description
+    failed, message = await outcome(tools, "web_run", prompt="a fact", dry_run=dry_run)
+    assert failed and "planned search" in message

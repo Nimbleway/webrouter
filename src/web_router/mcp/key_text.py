@@ -44,7 +44,7 @@ def server_instructions(
 ) -> str:
     """The server's instructions; ``remote`` for a server reached over HTTP, whose browsers open on it.
 
-    ``web_run`` when ``web_run`` is served and its router can pick research: see :func:`instructions_text`.
+    ``web_run`` when ``web_run`` is served and its router has an eligible method: see :func:`instructions_text`.
     """
     served = load_env_served()
     text = instructions_text(load_env=served, remote=remote, browser=browser, web_run=web_run)

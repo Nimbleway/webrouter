@@ -34,11 +34,7 @@ from web_router.mcp.tools import WebRouterTools
 from web_router.mcp.urls import screen
 
 SLIM_TOOL_LIST_BUDGET = 11_445
-"""Bytes of compact JSON the slim list may take with every key set, about 2.8k tokens: 10,702 when set, 10,793 before
-``web_run``'s description asked for the whole task in one request, 11,170 after, and 11,364 once it asked for one
-thing per call and to check research reports. Since then that wording is served only with a router that can pick
-research, where it also says research is billed and to set a budget: 11,438 with the data-driven router; without
-a router the list keeps ``web_run``'s search wording."""
+"""Bytes of compact JSON for the slim list with every key, including the routed method and polling advice."""
 
 METADATA = "http://169.254.169.254/latest/meta-data/"
 CDP = "ws://127.0.0.1:9222/devtools"

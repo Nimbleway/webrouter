@@ -21,6 +21,7 @@ router picks it without URLs.
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Collection
 from contextlib import ExitStack
 from time import monotonic
 
@@ -56,7 +57,12 @@ class _Planner(PlanRun):
     """What both routers share for plan and run: the request a router is shown, the plan, the call it makes."""
 
     def _plan_request(
-        self, prompt: str, budget: Budget | None, tool: ToolName | None, screen: tuple[list[str], dict[str, str]]
+        self,
+        prompt: str,
+        budget: Budget | None,
+        tool: ToolName | None,
+        screen: tuple[list[str], dict[str, str]],
+        allowed_tools: Collection[str] | None = None,
     ) -> tuple[RouteRequest, CandidateSet, list[str], dict[str, str]]:
         """The router's request for ``prompt``, its candidates, the URLs kept, and those the URL policy refused."""
         budget = limited(budget, self)  # a shared budget in force caps the plan as it caps a call
@@ -67,6 +73,8 @@ class _Planner(PlanRun):
             requests["extract"] = ExtractRequest(urls=[ONE_PAGE_URL])
         if tool is not None:
             requests = {tool: requests[tool]} if tool in requests else {}
+        if allowed_tools is not None:
+            requests = {name: request for name, request in requests.items() if name in allowed_tools}
         found = build_candidates(self, requests, budget=budget, modes=self._route_modes, extra_modes=self._extra_modes)
         req = RouteRequest(
             prompt=prompt,
@@ -138,8 +146,15 @@ class SyncPlan(_Planner, SyncRouted):
 class AsyncPlan(_Planner, AsyncPlanJobs):
     async def plan(self, prompt: str, *, budget: Budget | None = None, tool: ToolName | None = None) -> Plan:
         """As :meth:`SyncPlan.plan`, asking the router without blocking the event loop."""
+        return await self._plan(prompt, budget, tool)
+
+    async def _plan(
+        self, prompt: str, budget: Budget | None, tool: ToolName | None, allowed_tools: Collection[str] | None = None
+    ) -> Plan:
         with self._priced():
-            parts = self._plan_request(prompt, budget, tool, await asyncio.to_thread(self._screen, prompt))
+            parts = self._plan_request(
+                prompt, budget, tool, await asyncio.to_thread(self._screen, prompt), allowed_tools
+            )
             outcome = await self._router.acall(parts[0]) if self._router is not None and self._asks(parts[0]) else None
             return self._planned(parts, outcome)
 

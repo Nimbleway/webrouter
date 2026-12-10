@@ -1,9 +1,4 @@
-"""What ``web_run`` and the status tools say, by what the operator's router can do.
-
-With no router ``web_run`` searches every prompt, and a router cannot pick research with no backend for it. Only a
-router that can pick research gets the wording that asks for one thing per call and says the router picks the method;
-any other server keeps the search wording, so an agent there still calls ``extract`` and ``research`` itself.
-"""
+"""Describe only the methods and job handles available through this MCP session."""
 
 from __future__ import annotations
 
@@ -11,48 +6,85 @@ from collections.abc import Collection
 from typing import Any
 
 from web_router.constants import (
+    MCP_TOOL_ANSWER,
+    MCP_TOOL_BROWSE,
     MCP_TOOL_BROWSE_STATUS,
     MCP_TOOL_DESCRIPTIONS,
+    MCP_TOOL_EXTRACT,
     MCP_TOOL_PROPERTIES,
     MCP_TOOL_RESEARCH,
     MCP_TOOL_RESEARCH_STATUS,
+    MCP_TOOL_SEARCH,
 )
+from web_router.constants_data_driven import DATA_DRIVEN_ROUTER_NAME
 from web_router.constants_mcp import (
     MCP_DESC_BROWSE_STATUS_ROUTED,
     MCP_DESC_RESEARCH_STATUS_ROUTED,
+    MCP_DESC_STATUS_ONLY,
+    MCP_DESC_WEB_RUN,
     MCP_DESC_WEB_RUN_ROUTED,
+    MCP_DESC_WEB_RUN_UNAVAILABLE,
     MCP_TOOL_WEB_RUN,
+    MCP_WEB_RUN_EXTRACT,
+    MCP_WEB_RUN_JOB,
+    MCP_WEB_RUN_NO_EXTRACT,
     MCP_WEB_RUN_PROMPT_ROUTED,
+    MCP_WEB_RUN_VERIFY,
 )
+from web_router.constants_mcp_context import MCP_TOOL_PARTNERS
+from web_router.constants_prefer import PREFERRED_ROUTER_NAME
+from web_router.constants_routing import CHEAPEST_ROUTER_NAME, RULES_ROUTER_NAME
 from web_router.mcp import methods
 from web_router.mcp.routing_config import McpRouting
+from web_router.routing.candidates import REQUEST_OF
 
-ROUTED_DESCRIPTIONS: dict[str, str] = {
-    MCP_TOOL_WEB_RUN: MCP_DESC_WEB_RUN_ROUTED,
-    MCP_TOOL_RESEARCH_STATUS: MCP_DESC_RESEARCH_STATUS_ROUTED,
-    MCP_TOOL_BROWSE_STATUS: MCP_DESC_BROWSE_STATUS_ROUTED,
+_STATUS = {
+    MCP_TOOL_RESEARCH_STATUS: (MCP_TOOL_RESEARCH, MCP_DESC_RESEARCH_STATUS_ROUTED),
+    MCP_TOOL_BROWSE_STATUS: (MCP_TOOL_BROWSE, MCP_DESC_BROWSE_STATUS_ROUTED),
 }
-"""The descriptions that replace :data:`~web_router.constants.MCP_TOOL_DESCRIPTIONS`' when :func:`routes` holds."""
 
 
-def routes(routing: McpRouting) -> bool:
-    """Whether ``web_run`` can do more than search: a router is set and research has a backend to run on."""
-    return routing.router is not None and methods.usable(methods.METHODS[MCP_TOOL_RESEARCH])
+def eligible(routing: McpRouting, served: Collection[str]) -> tuple[str, ...]:
+    """Which methods are served, have a backend and are in scope for the named router."""
+    if MCP_TOOL_WEB_RUN not in served:
+        return ()
+    if routing.router is None or routing.router in (CHEAPEST_ROUTER_NAME, PREFERRED_ROUTER_NAME):
+        return (MCP_TOOL_SEARCH,) if MCP_TOOL_SEARCH in served else ()
+    possible = set(REQUEST_OF)
+    if routing.router in (DATA_DRIVEN_ROUTER_NAME, RULES_ROUTER_NAME):
+        possible.discard(MCP_TOOL_ANSWER)
+        if routing.router == RULES_ROUTER_NAME or not (routing.router_config or {}).get("browse"):
+            possible.discard(MCP_TOOL_BROWSE)
+    return tuple(t for t in REQUEST_OF if t in possible and t in served and methods.usable(methods.METHODS[t]))
 
 
-def offered(routing: McpRouting, served: Collection[str]) -> bool:
-    """Whether the server instructions should name ``web_run``: it is served, and :func:`routes` holds."""
-    return MCP_TOOL_WEB_RUN in served and routes(routing)
-
-
-def description(tool: str, routing: McpRouting) -> str:
-    """The tool's description template, before its waits and limits are filled in."""
-    return (routes(routing) and ROUTED_DESCRIPTIONS.get(tool)) or MCP_TOOL_DESCRIPTIONS[tool]
+def description(tool: str, routing: McpRouting, served: Collection[str]) -> str:
+    """The tool's description before the server fills in wait times."""
+    if tool in _STATUS:
+        starter, routed = _STATUS[tool]
+        if starter not in served:
+            return MCP_DESC_STATUS_ONLY.replace("{method}", starter)
+        if routing.router is not None and starter in eligible(routing, served):
+            return routed
+    if tool != MCP_TOOL_WEB_RUN:
+        return MCP_TOOL_DESCRIPTIONS[tool]
+    choices = eligible(routing, served)
+    if not choices:
+        return MCP_DESC_WEB_RUN_UNAVAILABLE
+    if routing.router is None:
+        return MCP_DESC_WEB_RUN
+    text = MCP_DESC_WEB_RUN_ROUTED.format(methods=", ".join(choices))
+    for method in (MCP_TOOL_RESEARCH, MCP_TOOL_BROWSE):
+        if method in choices:
+            text += MCP_WEB_RUN_JOB.format(method=method.capitalize(), status=MCP_TOOL_PARTNERS[method])
+    if MCP_TOOL_RESEARCH in choices:
+        text += MCP_WEB_RUN_VERIFY + (MCP_WEB_RUN_EXTRACT if MCP_TOOL_EXTRACT in served else MCP_WEB_RUN_NO_EXTRACT)
+    return text
 
 
 def properties(tool: str, routing: McpRouting) -> dict[str, Any]:
-    """A copy of the tool's input properties, with ``web_run``'s ``prompt`` worded as :func:`description` is."""
+    """The input properties with a prompt appropriate to a routed call."""
     found: dict[str, Any] = dict(MCP_TOOL_PROPERTIES[tool])
-    if tool == MCP_TOOL_WEB_RUN and routes(routing):
+    if tool == MCP_TOOL_WEB_RUN and routing.router is not None:
         found["prompt"] = {**found["prompt"], "description": MCP_WEB_RUN_PROMPT_ROUTED}
     return found

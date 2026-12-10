@@ -304,3 +304,39 @@ or `parallel`, which web-router reaches over plain httpx; the kind is
   Only the dummy token is ever sent, and on Claude it lives in a vault of its
   own, so an outage run never touches the vault a run still going reads.
   `run.json` records the outage, and the report names it.
+
+## Compare the MCP wording offline
+
+Run these commands from the repository root. They use the reviewed revision
+and your current checkout with the same four prompts, the slim profile, the
+data-driven router, browse enabled, and a USD 1 cap per call. The script
+supplies placeholder keys and a fixed DNS answer. It prints the actual tool
+descriptions, prompt field, server instructions, and dry plan for each prompt.
+
+```bash
+uv sync --frozen --all-extras
+previous=$(mktemp -d)
+git archive b24c30294d9874f005744066723a989295de0dfe src | tar -x -C "$previous"
+PYTHONPATH="$previous/src" .venv/bin/python benchmarks/agent/web_run_wording.py > "$previous/before.txt"
+PYTHONPATH=src .venv/bin/python benchmarks/agent/web_run_wording.py > "$previous/after.txt"
+diff -u "$previous/before.txt" "$previous/after.txt"
+```
+
+A dry plan shows what the router does with a fixed prompt. To compare the
+wording's effect on an agent's first action, use the same local model in
+fresh sessions with tool execution disabled. For example, with a model
+already installed in Ollama, set `MODEL` to its exact tag and run:
+
+```bash
+for source in "$previous/src" src; do
+  for task in fact citation research browse; do
+    echo "$source $task"
+    PYTHONPATH="$source" .venv/bin/python benchmarks/agent/web_run_wording.py --case "$task" | ollama run "$MODEL"
+  done
+done
+```
+
+Record the model tag, tool name and arguments for each arm. For the citation
+task, check whether it selected `extract` with the cited URL. For research,
+check whether its first request preserves the whole comparison. These probes
+measure first actions only. The dry plans alone do not measure agent behavior.

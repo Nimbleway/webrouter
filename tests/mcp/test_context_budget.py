@@ -15,7 +15,7 @@ import jsonschema
 import pytest
 
 from mcp import Client
-from tests.mcp.conftest import URL, data_driven, outcome
+from tests.mcp.conftest import URL, data_driven, ok_on
 from web_router.client import AsyncWebRouter
 from web_router.constants import MCP_TOOL_ANSWER, MCP_TOOL_EXTRACT, MCP_TOOL_FETCH_RAW, MCP_TOOL_SEARCH
 from web_router.constants_answer import MCP_DESC_ANSWER
@@ -29,20 +29,9 @@ from web_router.mcp.shaping import render, shape_research
 from web_router.mcp.tools import WebRouterTools
 from web_router.types import ResearchResponse
 
-TOOL_LIST_BUDGET = 27_484  # +80: the routed `web_run` wording also says research is billed and to set a budget
-"""Bytes of compact JSON the whole tool list may take with every backend configured -- about 6.6k tokens.
-
-It was 31,051 (about 7.8k tokens) before descriptions were cut down and the
-provider sentence said once, and 25,630 with the output schemas. ``search``'s
-three data API options (``data_apis``, ``data_apis_only``, ``configured_only``)
-bring it to 26,289; ``extract``'s two (``data_apis``, ``configured_only``), to 26,602.
-SpecStream's name in the ``search`` and ``extract`` provider lists brings it to 26,663. ``fetch_raw``'s page
-arguments take it from 26,666 to 26,767, and Apify's name in the ``search`` and ``extract`` provider lists to
-26,783. The document parsers ``liteparse`` and ``llamaparse`` in ``extract``'s ``provider`` list bring it to 26,790.
-``web_run``'s description asking for one thing per call and to check a research report against its sources, and
-the status tools naming it as a starter, take it to 27,386; saying research and browse are billed and to set
-``max_cost_usd``, to 27,477. That wording is served only with a router that can pick research (measured here with
-the data-driven router); without one the list keeps ``web_run``'s search wording, at 26,814.
+TOOL_LIST_BUDGET = 27_484
+"""Bytes of compact JSON for every tool with every key and switch enabled.
+The data-driven router with browse enabled lists about 27 KB.
 """
 
 TOOL_BUDGET = 2_680
@@ -72,7 +61,9 @@ def _listed(tools: WebRouterTools) -> list[dict[str, Any]]:
 
 @pytest.mark.parametrize("router", [None, "data-driven"])
 def test_the_default_tool_list_stays_inside_its_budget(every_key: None, router: str | None) -> None:
-    listed = _listed(WebRouterTools(routing=McpRouting(router=router)))
+    listed = _listed(
+        WebRouterTools(routing=McpRouting(router=router, router_config={"browse": True} if router else None))
+    )
 
     sizes = {tool["name"]: _size(tool) for tool in listed}
     assert _size(listed) <= TOOL_LIST_BUDGET, f"{_size(listed)} bytes; per tool: {sizes}"
@@ -187,10 +178,10 @@ async def test_web_run_will_not_run_a_method_the_allowlist_leaves_out(
 ) -> None:
     monkeypatch.setenv(ENV_MCP_TOOLS, f"{MCP_TOOL_WEB_RUN},{MCP_TOOL_SEARCH}")
 
-    failed, text = await outcome(data_driven(), MCP_TOOL_WEB_RUN, prompt=f"read {URL}")
+    result = await ok_on(data_driven(), MCP_TOOL_WEB_RUN, prompt=f"read {URL}")
 
-    assert failed and f"web_run planned {MCP_TOOL_EXTRACT}" in text and ENV_MCP_TOOLS in text
-    assert members == [] and "WEB_ROUTER_MCP_PROFILE" in text, "nothing was run"
+    assert result["tool"] == MCP_TOOL_SEARCH
+    assert members == ["first"]
 
 
 def test_an_empty_structured_answer_is_kept() -> None:
