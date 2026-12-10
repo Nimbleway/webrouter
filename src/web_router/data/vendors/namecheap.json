@@ -1,0 +1,839 @@
+{
+  "vendor": "namecheap",
+  "name": "Namecheap",
+  "category": "developer",
+  "summary": "Domain registrar API: check domain availability, TLD list and prices, and read your Namecheap account's domains, DNS hosts, name servers, transfers, SSL certificates, balances and privacy subscriptions.",
+  "docs_url": "https://www.namecheap.com/support/api/intro/",
+  "base_url": "https://{host}",
+  "settings": {
+    "host": {
+      "env": [
+        "NAMECHEAP_API_HOST"
+      ],
+      "default": "api.namecheap.com",
+      "choices": [
+        "api.namecheap.com",
+        "api.sandbox.namecheap.com"
+      ],
+      "description": "api.namecheap.com for production, api.sandbox.namecheap.com for the sandbox account."
+    },
+    "api_user": {
+      "env": [
+        "NAMECHEAP_API_USER"
+      ],
+      "description": "Your Namecheap username; sent as both ApiUser and UserName."
+    },
+    "client_ip": {
+      "env": [
+        "NAMECHEAP_CLIENT_IP"
+      ],
+      "description": "The whitelisted IPv4 address the calls come from; sent as ClientIp."
+    }
+  },
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "NAMECHEAP_API_KEY"
+        ],
+        "description": "Namecheap API key (Profile > Tools > Business & Dev Tools > Namecheap API Access). Production access has account requirements; the sandbox has none."
+      }
+    },
+    "inject": [
+      {
+        "in": "query",
+        "name": "ApiUser",
+        "value": "{api_user}"
+      },
+      {
+        "in": "query",
+        "name": "ApiKey",
+        "value": "{api_key}"
+      },
+      {
+        "in": "query",
+        "name": "UserName",
+        "value": "{api_user}"
+      },
+      {
+        "in": "query",
+        "name": "ClientIp",
+        "value": "{client_ip}"
+      }
+    ]
+  },
+  "notes": [
+    "Every call is GET /xml.response with a Command; answers are XML. Check ApiResponse Status=\"OK\" or \"ERROR\": errors also come back with HTTP 200.",
+    "Calls only work from an IPv4 address whitelisted in the account, and it must match NAMECHEAP_CLIENT_IP.",
+    "Registering, renewing, transferring, DNS and contact changes, SSL purchases and account changes are writes and are not in this entry."
+  ],
+  "sources": [
+    "https://www.namecheap.com/support/api/intro/",
+    "https://www.namecheap.com/support/api/methods/"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "namecheap.domains.check",
+      "name": "Check domain availability",
+      "summary": "Whether each domain is available to register, with premium flags and prices.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xml.response",
+      "params": {
+        "command": {
+          "in": "query",
+          "required": true,
+          "description": "API command. Always namecheap.domains.check for this call.",
+          "example": "namecheap.domains.check",
+          "enum": [
+            "namecheap.domains.check"
+          ],
+          "wire_name": "Command"
+        },
+        "DomainList": {
+          "in": "query",
+          "required": true,
+          "description": "Comma-separated domains to check.",
+          "example": "example.com,example.net"
+        }
+      },
+      "job": "domain.availability",
+      "docs_url": "https://www.namecheap.com/support/api/methods/domains/check/",
+      "verified": {
+        "docs": "https://www.namecheap.com/support/api/methods/domains/check/"
+      }
+    },
+    {
+      "id": "namecheap.domains.tlds",
+      "name": "List TLDs",
+      "summary": "Every TLD Namecheap sells, with registration, renewal and transfer year limits, API support, IDN support and type.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xml.response",
+      "params": {
+        "command": {
+          "in": "query",
+          "required": true,
+          "description": "API command. Always namecheap.domains.getTldList for this call.",
+          "example": "namecheap.domains.getTldList",
+          "enum": [
+            "namecheap.domains.getTldList"
+          ],
+          "wire_name": "Command"
+        }
+      },
+      "notes": [
+        "Namecheap asks that this answer be cached rather than called repeatedly."
+      ],
+      "docs_url": "https://www.namecheap.com/support/api/methods/domains/get-tld-list/",
+      "verified": {
+        "docs": "https://www.namecheap.com/support/api/methods/domains/get-tld-list/"
+      }
+    },
+    {
+      "id": "namecheap.domains.list",
+      "name": "List your domains",
+      "summary": "Domains in the account with creation and expiry dates, auto-renew, lock and privacy state.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xml.response",
+      "params": {
+        "command": {
+          "in": "query",
+          "required": true,
+          "description": "API command. Always namecheap.domains.getList for this call.",
+          "example": "namecheap.domains.getList",
+          "enum": [
+            "namecheap.domains.getList"
+          ],
+          "wire_name": "Command"
+        },
+        "ListType": {
+          "in": "query",
+          "description": "ALL (default), EXPIRING or EXPIRED.",
+          "enum": [
+            "ALL",
+            "EXPIRING",
+            "EXPIRED"
+          ]
+        },
+        "SearchTerm": {
+          "in": "query",
+          "description": "Keyword to look for in domain names."
+        },
+        "Page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page to return, default 1."
+        },
+        "PageSize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page, max 100."
+        },
+        "SortBy": {
+          "in": "query",
+          "description": "NAME, NAME_DESC, EXPIREDATE, EXPIREDATE_DESC, CREATEDATE or CREATEDATE_DESC.",
+          "enum": [
+            "NAME",
+            "NAME_DESC",
+            "EXPIREDATE",
+            "EXPIREDATE_DESC",
+            "CREATEDATE",
+            "CREATEDATE_DESC"
+          ]
+        }
+      },
+      "docs_url": "https://www.namecheap.com/support/api/methods/domains/get-list/",
+      "verified": {
+        "docs": "https://www.namecheap.com/support/api/methods/domains/get-list/"
+      }
+    },
+    {
+      "id": "namecheap.domains.info",
+      "name": "Get a domain's details",
+      "summary": "Status, owner, creation and expiry dates, DNS provider, privacy and modification rights of one of your domains.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xml.response",
+      "params": {
+        "command": {
+          "in": "query",
+          "required": true,
+          "description": "API command. Always namecheap.domains.getInfo for this call.",
+          "example": "namecheap.domains.getInfo",
+          "enum": [
+            "namecheap.domains.getInfo"
+          ],
+          "wire_name": "Command"
+        },
+        "DomainName": {
+          "in": "query",
+          "required": true,
+          "description": "Domain name.",
+          "example": "example.com"
+        },
+        "HostName": {
+          "in": "query",
+          "description": "Hosted domain name to get information for."
+        }
+      },
+      "docs_url": "https://www.namecheap.com/support/api/methods/domains/get-info/",
+      "verified": {
+        "docs": "https://www.namecheap.com/support/api/methods/domains/get-info/"
+      }
+    },
+    {
+      "id": "namecheap.domains.contacts",
+      "name": "Get a domain's contacts",
+      "summary": "Registrant, technical, administrative and billing contacts of one of your domains.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xml.response",
+      "params": {
+        "command": {
+          "in": "query",
+          "required": true,
+          "description": "API command. Always namecheap.domains.getContacts for this call.",
+          "example": "namecheap.domains.getContacts",
+          "enum": [
+            "namecheap.domains.getContacts"
+          ],
+          "wire_name": "Command"
+        },
+        "DomainName": {
+          "in": "query",
+          "required": true,
+          "description": "Domain name.",
+          "example": "example.com"
+        }
+      },
+      "docs_url": "https://www.namecheap.com/support/api/methods/domains/get-contacts/",
+      "verified": {
+        "docs": "https://www.namecheap.com/support/api/methods/domains/get-contacts/"
+      }
+    },
+    {
+      "id": "namecheap.domains.registrar_lock",
+      "name": "Get a domain's registrar lock",
+      "summary": "Whether the registrar lock is on for one of your domains.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xml.response",
+      "params": {
+        "command": {
+          "in": "query",
+          "required": true,
+          "description": "API command. Always namecheap.domains.getRegistrarLock for this call.",
+          "example": "namecheap.domains.getRegistrarLock",
+          "enum": [
+            "namecheap.domains.getRegistrarLock"
+          ],
+          "wire_name": "Command"
+        },
+        "DomainName": {
+          "in": "query",
+          "required": true,
+          "description": "Domain name.",
+          "example": "example.com"
+        }
+      },
+      "docs_url": "https://www.namecheap.com/support/api/methods/domains/get-registrar-lock/",
+      "verified": {
+        "docs": "https://www.namecheap.com/support/api/methods/domains/get-registrar-lock/"
+      }
+    },
+    {
+      "id": "namecheap.dns.servers",
+      "name": "List a domain's DNS servers",
+      "summary": "The name servers set for a domain and whether Namecheap DNS is used.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xml.response",
+      "params": {
+        "command": {
+          "in": "query",
+          "required": true,
+          "description": "API command. Always namecheap.domains.dns.getList for this call.",
+          "example": "namecheap.domains.dns.getList",
+          "enum": [
+            "namecheap.domains.dns.getList"
+          ],
+          "wire_name": "Command"
+        },
+        "SLD": {
+          "in": "query",
+          "required": true,
+          "description": "Second-level part of the domain (example for example.com).",
+          "example": "example"
+        },
+        "TLD": {
+          "in": "query",
+          "required": true,
+          "description": "TLD of the domain (com).",
+          "example": "com"
+        }
+      },
+      "docs_url": "https://www.namecheap.com/support/api/methods/domains-dns/get-list/",
+      "verified": {
+        "docs": "https://www.namecheap.com/support/api/methods/domains-dns/get-list/"
+      }
+    },
+    {
+      "id": "namecheap.dns.hosts",
+      "name": "List a domain's DNS host records",
+      "summary": "Host records (A, AAAA, CNAME, MX, TXT, URL redirects...) with TTL and MX preference.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xml.response",
+      "params": {
+        "command": {
+          "in": "query",
+          "required": true,
+          "description": "API command. Always namecheap.domains.dns.getHosts for this call.",
+          "example": "namecheap.domains.dns.getHosts",
+          "enum": [
+            "namecheap.domains.dns.getHosts"
+          ],
+          "wire_name": "Command"
+        },
+        "SLD": {
+          "in": "query",
+          "required": true,
+          "description": "Second-level part of the domain (example for example.com).",
+          "example": "example"
+        },
+        "TLD": {
+          "in": "query",
+          "required": true,
+          "description": "TLD of the domain (com).",
+          "example": "com"
+        }
+      },
+      "docs_url": "https://www.namecheap.com/support/api/methods/domains-dns/get-hosts/",
+      "verified": {
+        "docs": "https://www.namecheap.com/support/api/methods/domains-dns/get-hosts/"
+      }
+    },
+    {
+      "id": "namecheap.dns.email_forwarding",
+      "name": "Get a domain's email forwarding",
+      "summary": "Mailbox-to-address forwarding rules of a domain.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xml.response",
+      "params": {
+        "command": {
+          "in": "query",
+          "required": true,
+          "description": "API command. Always namecheap.domains.dns.getEmailForwarding for this call.",
+          "example": "namecheap.domains.dns.getEmailForwarding",
+          "enum": [
+            "namecheap.domains.dns.getEmailForwarding"
+          ],
+          "wire_name": "Command"
+        },
+        "DomainName": {
+          "in": "query",
+          "required": true,
+          "description": "Domain name.",
+          "example": "example.com"
+        }
+      },
+      "docs_url": "https://www.namecheap.com/support/api/methods/domains-dns/get-email-forwarding/",
+      "verified": {
+        "docs": "https://www.namecheap.com/support/api/methods/domains-dns/get-email-forwarding/"
+      }
+    },
+    {
+      "id": "namecheap.nameserver.info",
+      "name": "Get a registered name server",
+      "summary": "IP address and statuses of a name server registered under your domain.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xml.response",
+      "params": {
+        "command": {
+          "in": "query",
+          "required": true,
+          "description": "API command. Always namecheap.domains.ns.getInfo for this call.",
+          "example": "namecheap.domains.ns.getInfo",
+          "enum": [
+            "namecheap.domains.ns.getInfo"
+          ],
+          "wire_name": "Command"
+        },
+        "SLD": {
+          "in": "query",
+          "required": true,
+          "description": "Second-level part of the domain (example for example.com).",
+          "example": "example"
+        },
+        "TLD": {
+          "in": "query",
+          "required": true,
+          "description": "TLD of the domain (com).",
+          "example": "com"
+        },
+        "Nameserver": {
+          "in": "query",
+          "required": true,
+          "description": "Name server host.",
+          "example": "ns1.example.com"
+        }
+      },
+      "docs_url": "https://www.namecheap.com/support/api/methods/domains-ns/getinfo/",
+      "verified": {
+        "docs": "https://www.namecheap.com/support/api/methods/domains-ns/getinfo/"
+      }
+    },
+    {
+      "id": "namecheap.transfers.list",
+      "name": "List domain transfers",
+      "summary": "Transfers into the account with status and dates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xml.response",
+      "params": {
+        "command": {
+          "in": "query",
+          "required": true,
+          "description": "API command. Always namecheap.domains.transfer.getList for this call.",
+          "example": "namecheap.domains.transfer.getList",
+          "enum": [
+            "namecheap.domains.transfer.getList"
+          ],
+          "wire_name": "Command"
+        },
+        "ListType": {
+          "in": "query",
+          "description": "ALL (default), INPROGRESS, CANCELLED or COMPLETED.",
+          "enum": [
+            "ALL",
+            "INPROGRESS",
+            "CANCELLED",
+            "COMPLETED"
+          ]
+        },
+        "SearchTerm": {
+          "in": "query",
+          "description": "Domain name to look for."
+        },
+        "Page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page to return, default 1."
+        },
+        "PageSize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page, max 100."
+        },
+        "SortBy": {
+          "in": "query",
+          "description": "DOMAINNAME (default), DOMAINNAME_DESC, TRANSFERDATE, TRANSFERDATE_DESC, STATUSDATE or STATUSDATE_DESC.",
+          "enum": [
+            "DOMAINNAME",
+            "DOMAINNAME_DESC",
+            "TRANSFERDATE",
+            "TRANSFERDATE_DESC",
+            "STATUSDATE",
+            "STATUSDATE_DESC"
+          ]
+        }
+      },
+      "docs_url": "https://www.namecheap.com/support/api/methods/domains-transfer/get-list/",
+      "verified": {
+        "docs": "https://www.namecheap.com/support/api/methods/domains-transfer/get-list/"
+      }
+    },
+    {
+      "id": "namecheap.transfers.status",
+      "name": "Get a transfer's status",
+      "summary": "The status of one transfer by its TransferID.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xml.response",
+      "params": {
+        "command": {
+          "in": "query",
+          "required": true,
+          "description": "API command. Always namecheap.domains.transfer.getStatus for this call.",
+          "example": "namecheap.domains.transfer.getStatus",
+          "enum": [
+            "namecheap.domains.transfer.getStatus"
+          ],
+          "wire_name": "Command"
+        },
+        "TransferID": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "Transfer id from the transfer request."
+        }
+      },
+      "docs_url": "https://www.namecheap.com/support/api/methods/domains-transfer/get-status/",
+      "verified": {
+        "docs": "https://www.namecheap.com/support/api/methods/domains-transfer/get-status/"
+      }
+    },
+    {
+      "id": "namecheap.ssl.list",
+      "name": "List your SSL certificates",
+      "summary": "SSL certificates in the account with type, host, status and dates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xml.response",
+      "params": {
+        "command": {
+          "in": "query",
+          "required": true,
+          "description": "API command. Always namecheap.ssl.getList for this call.",
+          "example": "namecheap.ssl.getList",
+          "enum": [
+            "namecheap.ssl.getList"
+          ],
+          "wire_name": "Command"
+        },
+        "ListType": {
+          "in": "query",
+          "description": "ALL (default), Processing, EmailSent, TechnicalProblem, InProgress, Completed, Deactivated, Active, Cancelled, NewPurchase or NewRenewal."
+        },
+        "SearchTerm": {
+          "in": "query",
+          "description": "Keyword to look for."
+        },
+        "Page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page to return, default 1."
+        },
+        "PageSize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page, max 100."
+        },
+        "SortBy": {
+          "in": "query",
+          "description": "PURCHASEDATE, PURCHASEDATE_DESC, SSLTYPE, SSLTYPE_DESC, EXPIREDATETIME, EXPIREDATETIME_DESC, Host_Name or Host_Name_DESC."
+        }
+      },
+      "docs_url": "https://www.namecheap.com/support/api/methods/ssl/get-list/",
+      "verified": {
+        "docs": "https://www.namecheap.com/support/api/methods/ssl/get-list/"
+      }
+    },
+    {
+      "id": "namecheap.ssl.info",
+      "name": "Get an SSL certificate",
+      "summary": "Details of one certificate: type, status, host, dates and, if asked, subscription period.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xml.response",
+      "params": {
+        "command": {
+          "in": "query",
+          "required": true,
+          "description": "API command. Always namecheap.ssl.getInfo for this call.",
+          "example": "namecheap.ssl.getInfo",
+          "enum": [
+            "namecheap.ssl.getInfo"
+          ],
+          "wire_name": "Command"
+        },
+        "CertificateID": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "Certificate id."
+        },
+        "ReturnSubscriptionInfo": {
+          "in": "query",
+          "description": "true to add the subscription start, end and duration."
+        }
+      },
+      "docs_url": "https://www.namecheap.com/support/api/methods/ssl/get-info/",
+      "verified": {
+        "docs": "https://www.namecheap.com/support/api/methods/ssl/get-info/"
+      }
+    },
+    {
+      "id": "namecheap.ssl.approver_emails",
+      "name": "List SSL approver emails",
+      "summary": "Addresses that can approve domain validation for a certificate on a domain.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xml.response",
+      "params": {
+        "command": {
+          "in": "query",
+          "required": true,
+          "description": "API command. Always namecheap.ssl.getApproverEmailList for this call.",
+          "example": "namecheap.ssl.getApproverEmailList",
+          "enum": [
+            "namecheap.ssl.getApproverEmailList"
+          ],
+          "wire_name": "Command"
+        },
+        "DomainName": {
+          "in": "query",
+          "required": true,
+          "description": "Domain name.",
+          "example": "example.com"
+        },
+        "CertificateType": {
+          "in": "query",
+          "required": true,
+          "description": "SSL certificate type."
+        }
+      },
+      "docs_url": "https://www.namecheap.com/support/api/methods/ssl/get-approver-email-list/",
+      "verified": {
+        "docs": "https://www.namecheap.com/support/api/methods/ssl/get-approver-email-list/"
+      }
+    },
+    {
+      "id": "namecheap.pricing.get",
+      "name": "Get product prices",
+      "summary": "Your prices for domains (register, renew, reactivate, transfer per TLD and term) or SSL certificates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xml.response",
+      "params": {
+        "command": {
+          "in": "query",
+          "required": true,
+          "description": "API command. Always namecheap.users.getPricing for this call.",
+          "example": "namecheap.users.getPricing",
+          "enum": [
+            "namecheap.users.getPricing"
+          ],
+          "wire_name": "Command"
+        },
+        "ProductType": {
+          "in": "query",
+          "required": true,
+          "description": "DOMAIN or SSLCERTIFICATE.",
+          "example": "DOMAIN"
+        },
+        "ProductCategory": {
+          "in": "query",
+          "description": "Category within the type, e.g. DOMAINS or COMODO."
+        },
+        "PromotionCode": {
+          "in": "query",
+          "description": "Coupon code to price with."
+        },
+        "ActionName": {
+          "in": "query",
+          "description": "REGISTER, RENEW, REACTIVATE or TRANSFER for domains; PURCHASE or RENEW for SSL."
+        },
+        "ProductName": {
+          "in": "query",
+          "description": "Product within the type, e.g. COM or INSTANTSSL."
+        }
+      },
+      "notes": [
+        "Large answer when unfiltered: set ActionName and ProductName where you can."
+      ],
+      "job": "domain.pricing",
+      "docs_url": "https://www.namecheap.com/support/api/methods/users/get-pricing/",
+      "verified": {
+        "docs": "https://www.namecheap.com/support/api/methods/users/get-pricing/"
+      }
+    },
+    {
+      "id": "namecheap.account.balances",
+      "name": "Get account balances",
+      "summary": "Available and account balance, earned and withdrawable amounts, and funds needed for auto-renewals in the next 90 days.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xml.response",
+      "params": {
+        "command": {
+          "in": "query",
+          "required": true,
+          "description": "API command. Always namecheap.users.getBalances for this call.",
+          "example": "namecheap.users.getBalances",
+          "enum": [
+            "namecheap.users.getBalances"
+          ],
+          "wire_name": "Command"
+        }
+      },
+      "job": "account.usage",
+      "docs_url": "https://www.namecheap.com/support/api/methods/users/get-balances/",
+      "verified": {
+        "docs": "https://www.namecheap.com/support/api/methods/users/get-balances/"
+      }
+    },
+    {
+      "id": "namecheap.account.add_funds_status",
+      "name": "Get an add-funds request's status",
+      "summary": "Status of a request to add funds, by its token id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xml.response",
+      "params": {
+        "command": {
+          "in": "query",
+          "required": true,
+          "description": "API command. Always namecheap.users.getAddFundsStatus for this call.",
+          "example": "namecheap.users.getAddFundsStatus",
+          "enum": [
+            "namecheap.users.getAddFundsStatus"
+          ],
+          "wire_name": "Command"
+        },
+        "TokenId": {
+          "in": "query",
+          "required": true,
+          "description": "Token id from the add-funds request."
+        }
+      },
+      "docs_url": "https://www.namecheap.com/support/api/methods/users/get-add-funds-status/",
+      "verified": {
+        "docs": "https://www.namecheap.com/support/api/methods/users/get-add-funds-status/"
+      }
+    },
+    {
+      "id": "namecheap.addresses.list",
+      "name": "List address profiles",
+      "summary": "Address profile ids and names saved in the account.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xml.response",
+      "params": {
+        "command": {
+          "in": "query",
+          "required": true,
+          "description": "API command. Always namecheap.users.address.getList for this call.",
+          "example": "namecheap.users.address.getList",
+          "enum": [
+            "namecheap.users.address.getList"
+          ],
+          "wire_name": "Command"
+        }
+      },
+      "docs_url": "https://www.namecheap.com/support/api/methods/users-address/get-list/",
+      "verified": {
+        "docs": "https://www.namecheap.com/support/api/methods/users-address/get-list/"
+      }
+    },
+    {
+      "id": "namecheap.addresses.get",
+      "name": "Get an address profile",
+      "summary": "One saved address profile's details.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xml.response",
+      "params": {
+        "command": {
+          "in": "query",
+          "required": true,
+          "description": "API command. Always namecheap.users.address.getInfo for this call.",
+          "example": "namecheap.users.address.getInfo",
+          "enum": [
+            "namecheap.users.address.getInfo"
+          ],
+          "wire_name": "Command"
+        },
+        "AddressId": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "Address profile id."
+        }
+      },
+      "docs_url": "https://www.namecheap.com/support/api/methods/users-address/get-info/",
+      "verified": {
+        "docs": "https://www.namecheap.com/support/api/methods/users-address/get-info/"
+      }
+    },
+    {
+      "id": "namecheap.privacy.list",
+      "name": "List domain privacy subscriptions",
+      "summary": "Domain privacy (WithheldforPrivacy) subscriptions with the domain each is allotted to.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xml.response",
+      "params": {
+        "command": {
+          "in": "query",
+          "required": true,
+          "description": "API command. Always namecheap.whoisguard.getList for this call.",
+          "example": "namecheap.whoisguard.getList",
+          "enum": [
+            "namecheap.whoisguard.getList"
+          ],
+          "wire_name": "Command"
+        },
+        "ListType": {
+          "in": "query",
+          "description": "ALL (default), ALLOTED, FREE or DISCARD.",
+          "enum": [
+            "ALL",
+            "ALLOTED",
+            "FREE",
+            "DISCARD"
+          ]
+        },
+        "Page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page to return, default 1."
+        },
+        "PageSize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page, max 100."
+        }
+      },
+      "docs_url": "https://www.namecheap.com/support/api/methods/domainprivacy/getlist/",
+      "verified": {
+        "docs": "https://www.namecheap.com/support/api/methods/domainprivacy/getlist/"
+      }
+    }
+  ]
+}

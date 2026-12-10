@@ -1,0 +1,616 @@
+{
+  "vendor": "deps-dev",
+  "name": "deps.dev (Open Source Insights)",
+  "category": "developer",
+  "summary": "Keyless open source package intelligence across npm, PyPI, Maven, Go, Cargo, NuGet and RubyGems: versions, licenses, resolved dependency graphs, advisories, OpenSSF Scorecard projects and malicious-package findings.",
+  "docs_url": "https://docs.deps.dev/api/v3/",
+  "base_url": "https://api.deps.dev",
+  "notes": [
+    "Keyless. Names, versions and hashes go in the path and are percent-encoded for you (@colors/colors, github.com/facebook/react).",
+    "Endpoints under /v3alpha are early versions of features that may change; /v3 is stable."
+  ],
+  "sources": [
+    "https://docs.deps.dev/api/v3/",
+    "https://docs.deps.dev/api/v3alpha/",
+    "https://docs.deps.dev/api/"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "deps-dev.package.get",
+      "name": "Get a package",
+      "summary": "A package's versions, with publish dates, default-version flag and deprecation.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/systems/{system}/packages/{name}",
+      "params": {
+        "system": {
+          "in": "path",
+          "required": true,
+          "description": "Ecosystem: GO, RUBYGEMS, NPM, CARGO, MAVEN, PYPI or NUGET.",
+          "example": "NPM"
+        },
+        "name": {
+          "in": "path",
+          "required": true,
+          "description": "Package name. Maven: <group ID>:<artifact ID>; PyPI names are normalized per PEP 503; NuGet lowercased.",
+          "example": "react"
+        }
+      },
+      "job": "package.info",
+      "docs_url": "https://docs.deps.dev/api/v3/",
+      "verified": {
+        "docs": "https://docs.deps.dev/api/v3/"
+      }
+    },
+    {
+      "id": "deps-dev.version.get",
+      "name": "Get a package version",
+      "summary": "A version's licenses, advisories, links, related projects, SLSA provenance and attestations.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/systems/{system}/packages/{name}/versions/{version}",
+      "params": {
+        "system": {
+          "in": "path",
+          "required": true,
+          "description": "Ecosystem: GO, RUBYGEMS, NPM, CARGO, MAVEN, PYPI or NUGET.",
+          "example": "NPM"
+        },
+        "name": {
+          "in": "path",
+          "required": true,
+          "description": "Package name. Maven: <group ID>:<artifact ID>; PyPI names are normalized per PEP 503; NuGet lowercased.",
+          "example": "react"
+        },
+        "version": {
+          "in": "path",
+          "required": true,
+          "description": "Version string.",
+          "example": "18.2.0"
+        }
+      },
+      "job": "package.version",
+      "docs_url": "https://docs.deps.dev/api/v3/",
+      "verified": {
+        "docs": "https://docs.deps.dev/api/v3/"
+      }
+    },
+    {
+      "id": "deps-dev.version.requirements",
+      "name": "Get a version's declared requirements",
+      "summary": "The dependency requirements as the package manifest declares them, in the ecosystem's own format.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/systems/{system}/packages/{name}/versions/{version}:requirements",
+      "params": {
+        "system": {
+          "in": "path",
+          "required": true,
+          "description": "Ecosystem: GO, RUBYGEMS, NPM, CARGO, MAVEN, PYPI or NUGET.",
+          "example": "NPM"
+        },
+        "name": {
+          "in": "path",
+          "required": true,
+          "description": "Package name. Maven: <group ID>:<artifact ID>; PyPI names are normalized per PEP 503; NuGet lowercased.",
+          "example": "react"
+        },
+        "version": {
+          "in": "path",
+          "required": true,
+          "description": "Version string.",
+          "example": "18.2.0"
+        }
+      },
+      "notes": [
+        "Supported for Cargo, Go, Maven, npm, NuGet, PyPI and RubyGems."
+      ],
+      "docs_url": "https://docs.deps.dev/api/v3/",
+      "verified": {
+        "docs": "https://docs.deps.dev/api/v3/"
+      }
+    },
+    {
+      "id": "deps-dev.version.dependencies",
+      "name": "Get a version's resolved dependency graph",
+      "summary": "The resolved dependency graph: nodes with version and relation (self, direct, indirect), and edges with requirements.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/systems/{system}/packages/{name}/versions/{version}:dependencies",
+      "params": {
+        "system": {
+          "in": "path",
+          "required": true,
+          "description": "Ecosystem: GO, RUBYGEMS, NPM, CARGO, MAVEN, PYPI or NUGET.",
+          "example": "NPM"
+        },
+        "name": {
+          "in": "path",
+          "required": true,
+          "description": "Package name. Maven: <group ID>:<artifact ID>; PyPI names are normalized per PEP 503; NuGet lowercased.",
+          "example": "react"
+        },
+        "version": {
+          "in": "path",
+          "required": true,
+          "description": "Version string.",
+          "example": "18.2.0"
+        }
+      },
+      "notes": [
+        "Supported for npm, Cargo, Maven and PyPI."
+      ],
+      "job": "package.dependencies",
+      "docs_url": "https://docs.deps.dev/api/v3/",
+      "verified": {
+        "docs": "https://docs.deps.dev/api/v3/"
+      }
+    },
+    {
+      "id": "deps-dev.project.get",
+      "name": "Get a project",
+      "summary": "A source repository's stars, forks, open issues, license, description, homepage and OpenSSF Scorecard.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/projects/{project_id}",
+      "params": {
+        "project_id": {
+          "in": "path",
+          "required": true,
+          "description": "Project id, e.g. github.com/facebook/react.",
+          "example": "github.com/facebook/react"
+        }
+      },
+      "job": "repo.info",
+      "docs_url": "https://docs.deps.dev/api/v3/",
+      "verified": {
+        "docs": "https://docs.deps.dev/api/v3/"
+      }
+    },
+    {
+      "id": "deps-dev.project.package_versions",
+      "name": "List a project's package versions",
+      "summary": "Package versions built from the project, with how each relation was established.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/projects/{project_id}:packageversions",
+      "params": {
+        "project_id": {
+          "in": "path",
+          "required": true,
+          "description": "Project id, e.g. github.com/facebook/react.",
+          "example": "github.com/facebook/react"
+        }
+      },
+      "docs_url": "https://docs.deps.dev/api/v3/",
+      "verified": {
+        "docs": "https://docs.deps.dev/api/v3/"
+      }
+    },
+    {
+      "id": "deps-dev.advisory.get",
+      "name": "Get a security advisory",
+      "summary": "An OSV advisory: URL, title, aliases and CVSS v3 score and vector.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/advisories/{advisory_id}",
+      "params": {
+        "advisory_id": {
+          "in": "path",
+          "required": true,
+          "description": "OSV advisory id, e.g. GHSA-2qrg-x229-3v8q.",
+          "example": "GHSA-2qrg-x229-3v8q"
+        }
+      },
+      "job": "vulnerability.advisory",
+      "docs_url": "https://docs.deps.dev/api/v3/",
+      "verified": {
+        "docs": "https://docs.deps.dev/api/v3/"
+      }
+    },
+    {
+      "id": "deps-dev.versions.query",
+      "name": "Find versions by content hash or key",
+      "summary": "Package versions whose artifact matches a file hash, or that match a version key.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/query",
+      "params": {
+        "hash_type": {
+          "in": "query",
+          "description": "Hash algorithm: MD5, SHA1, SHA256 or SHA512.",
+          "enum": [
+            "MD5",
+            "SHA1",
+            "SHA256",
+            "SHA512"
+          ],
+          "wire_name": "hash.type"
+        },
+        "hash_value": {
+          "in": "query",
+          "description": "Base64-encoded hash.",
+          "wire_name": "hash.value"
+        },
+        "system": {
+          "in": "query",
+          "description": "Ecosystem: GO, RUBYGEMS, NPM, CARGO, MAVEN, PYPI or NUGET.",
+          "wire_name": "versionKey.system"
+        },
+        "name": {
+          "in": "query",
+          "description": "Package name.",
+          "wire_name": "versionKey.name"
+        },
+        "version": {
+          "in": "query",
+          "description": "Version string.",
+          "wire_name": "versionKey.version"
+        }
+      },
+      "notes": [
+        "At most 1000 versions. Hash queries cover npm, Cargo, Maven, NuGet, PyPI and RubyGems."
+      ],
+      "docs_url": "https://docs.deps.dev/api/v3/",
+      "verified": {
+        "docs": "https://docs.deps.dev/api/v3/"
+      }
+    },
+    {
+      "id": "deps-dev.purl.lookup",
+      "name": "Look up a package URL",
+      "summary": "The package (no version in the purl) or version (with @version) a purl names, shaped like package.get or version.get.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3alpha/purl/{purl}",
+      "params": {
+        "purl": {
+          "in": "path",
+          "required": true,
+          "description": "Package URL with no subpath or qualifiers, e.g. pkg:npm/react@18.2.0. Types: cargo, gem, golang, maven, npm, nuget, pypi.",
+          "example": "pkg:npm/react@18.2.0"
+        }
+      },
+      "notes": [
+        "A v3alpha call: it may change without notice."
+      ],
+      "docs_url": "https://docs.deps.dev/api/v3alpha/",
+      "verified": {
+        "docs": "https://docs.deps.dev/api/v3alpha/"
+      }
+    },
+    {
+      "id": "deps-dev.package.findings",
+      "name": "Get a package's risk findings",
+      "summary": "Package-level findings (malicious, deprecated, low usage, vulnerable...) with risk levels, plus recommended and default versions.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3alpha/systems/{system}/packages/{name}:findings",
+      "params": {
+        "system": {
+          "in": "path",
+          "required": true,
+          "description": "Ecosystem: GO, RUBYGEMS, NPM, CARGO, MAVEN, PYPI or NUGET.",
+          "example": "NPM"
+        },
+        "name": {
+          "in": "path",
+          "required": true,
+          "description": "Package name. Maven: <group ID>:<artifact ID>; PyPI names are normalized per PEP 503; NuGet lowercased.",
+          "example": "react"
+        }
+      },
+      "notes": [
+        "A v3alpha call: it may change without notice."
+      ],
+      "docs_url": "https://docs.deps.dev/api/v3alpha/",
+      "verified": {
+        "docs": "https://docs.deps.dev/api/v3alpha/"
+      }
+    },
+    {
+      "id": "deps-dev.version.findings",
+      "name": "Get a version's risk findings",
+      "summary": "Findings for one version (malicious, deprecated, cooldown, vulnerable, remediation...) with risk levels and recommended versions.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3alpha/systems/{system}/packages/{name}/versions/{version}:findings",
+      "params": {
+        "system": {
+          "in": "path",
+          "required": true,
+          "description": "Ecosystem: GO, RUBYGEMS, NPM, CARGO, MAVEN, PYPI or NUGET.",
+          "example": "NPM"
+        },
+        "name": {
+          "in": "path",
+          "required": true,
+          "description": "Package name. Maven: <group ID>:<artifact ID>; PyPI names are normalized per PEP 503; NuGet lowercased.",
+          "example": "react"
+        },
+        "version": {
+          "in": "path",
+          "required": true,
+          "description": "Version string.",
+          "example": "18.2.0"
+        }
+      },
+      "notes": [
+        "A v3alpha call: it may change without notice."
+      ],
+      "job": "package.risk",
+      "docs_url": "https://docs.deps.dev/api/v3alpha/",
+      "verified": {
+        "docs": "https://docs.deps.dev/api/v3alpha/"
+      }
+    },
+    {
+      "id": "deps-dev.package.similar_names",
+      "name": "List similarly named packages",
+      "summary": "Packages whose names are close to this one, a sign of possible typosquatting.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3alpha/systems/{system}/packages/{name}:similarlyNamedPackages",
+      "params": {
+        "system": {
+          "in": "path",
+          "required": true,
+          "description": "Ecosystem: GO, RUBYGEMS, NPM, CARGO, MAVEN, PYPI or NUGET.",
+          "example": "NPM"
+        },
+        "name": {
+          "in": "path",
+          "required": true,
+          "description": "Package name. Maven: <group ID>:<artifact ID>; PyPI names are normalized per PEP 503; NuGet lowercased.",
+          "example": "react"
+        }
+      },
+      "notes": [
+        "A v3alpha call: it may change without notice.",
+        "Not symmetric: popularity is taken into account."
+      ],
+      "docs_url": "https://docs.deps.dev/api/v3alpha/",
+      "verified": {
+        "docs": "https://docs.deps.dev/api/v3alpha/"
+      }
+    },
+    {
+      "id": "deps-dev.version.capabilities",
+      "name": "Get a Go version's capabilities",
+      "summary": "Capabilities (network, file system, exec...) a Go module version uses, with direct and indirect call counts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3alpha/systems/{system}/packages/{name}/versions/{version}:capabilities",
+      "params": {
+        "system": {
+          "in": "path",
+          "required": true,
+          "description": "Ecosystem: GO, RUBYGEMS, NPM, CARGO, MAVEN, PYPI or NUGET.",
+          "example": "NPM"
+        },
+        "name": {
+          "in": "path",
+          "required": true,
+          "description": "Package name. Maven: <group ID>:<artifact ID>; PyPI names are normalized per PEP 503; NuGet lowercased.",
+          "example": "react"
+        },
+        "version": {
+          "in": "path",
+          "required": true,
+          "description": "Version string.",
+          "example": "18.2.0"
+        }
+      },
+      "notes": [
+        "A v3alpha call: it may change without notice.",
+        "Go only."
+      ],
+      "docs_url": "https://docs.deps.dev/api/v3alpha/",
+      "verified": {
+        "docs": "https://docs.deps.dev/api/v3alpha/"
+      }
+    },
+    {
+      "id": "deps-dev.version.dependents",
+      "name": "Count a version's dependents",
+      "summary": "Total, direct and indirect counts of public packages that depend on this version.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3alpha/systems/{system}/packages/{name}/versions/{version}:dependents",
+      "params": {
+        "system": {
+          "in": "path",
+          "required": true,
+          "description": "Ecosystem: GO, RUBYGEMS, NPM, CARGO, MAVEN, PYPI or NUGET.",
+          "example": "NPM"
+        },
+        "name": {
+          "in": "path",
+          "required": true,
+          "description": "Package name. Maven: <group ID>:<artifact ID>; PyPI names are normalized per PEP 503; NuGet lowercased.",
+          "example": "react"
+        },
+        "version": {
+          "in": "path",
+          "required": true,
+          "description": "Version string.",
+          "example": "18.2.0"
+        }
+      },
+      "notes": [
+        "A v3alpha call: it may change without notice.",
+        "npm, Cargo, Maven and PyPI. Counts are indicative: only public dependents are counted."
+      ],
+      "docs_url": "https://docs.deps.dev/api/v3alpha/",
+      "verified": {
+        "docs": "https://docs.deps.dev/api/v3alpha/"
+      }
+    },
+    {
+      "id": "deps-dev.container_images.query",
+      "name": "Find container images by layer chain id",
+      "summary": "Image repositories whose layers match an OCI chain id, with DockerHub stars, pulls and official flag.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3alpha/querycontainerimages/{chain_id}",
+      "params": {
+        "chain_id": {
+          "in": "path",
+          "required": true,
+          "description": "OCI chain id of the image layers."
+        }
+      },
+      "notes": [
+        "A v3alpha call: it may change without notice.",
+        "At most 1000 repositories."
+      ],
+      "docs_url": "https://docs.deps.dev/api/v3alpha/",
+      "verified": {
+        "docs": "https://docs.deps.dev/api/v3alpha/"
+      }
+    },
+    {
+      "id": "deps-dev.versions.batch",
+      "name": "Get many package versions",
+      "summary": "GetVersion for up to 5000 version keys in one call.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v3alpha/versionbatch",
+      "params": {
+        "requests": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "Up to 5000 items, each {\"versionKey\": {\"system\", \"name\", \"version\"}}.",
+          "example": [
+            {
+              "versionKey": {
+                "system": "NPM",
+                "name": "react",
+                "version": "18.2.0"
+              }
+            }
+          ]
+        },
+        "pageToken": {
+          "in": "body",
+          "description": "Next-page token from a previous answer; the other fields must match the first request."
+        }
+      },
+      "notes": [
+        "A v3alpha call: it may change without notice.",
+        "A read over POST. Answers page with nextPageToken."
+      ],
+      "docs_url": "https://docs.deps.dev/api/v3alpha/",
+      "verified": {
+        "docs": "https://docs.deps.dev/api/v3alpha/"
+      }
+    },
+    {
+      "id": "deps-dev.projects.batch",
+      "name": "Get many projects",
+      "summary": "GetProject for up to 5000 project ids in one call.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v3alpha/projectbatch",
+      "params": {
+        "requests": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "Up to 5000 items, each {\"projectKey\": {\"id\": ...}}.",
+          "example": [
+            {
+              "projectKey": {
+                "id": "github.com/facebook/react"
+              }
+            }
+          ]
+        },
+        "pageToken": {
+          "in": "body",
+          "description": "Next-page token from a previous answer; the other fields must match the first request."
+        }
+      },
+      "notes": [
+        "A v3alpha call: it may change without notice.",
+        "A read over POST. Answers page with nextPageToken."
+      ],
+      "docs_url": "https://docs.deps.dev/api/v3alpha/",
+      "verified": {
+        "docs": "https://docs.deps.dev/api/v3alpha/"
+      }
+    },
+    {
+      "id": "deps-dev.purls.batch",
+      "name": "Look up many package URLs",
+      "summary": "PurlLookup for up to 5000 versioned purls in one call.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v3alpha/purlbatch",
+      "params": {
+        "requests": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "Up to 5000 items, each {\"purl\": ...}; every purl must carry a version.",
+          "example": [
+            {
+              "purl": "pkg:npm/react@18.2.0"
+            }
+          ]
+        },
+        "pageToken": {
+          "in": "body",
+          "description": "Next-page token from a previous answer; the other fields must match the first request."
+        }
+      },
+      "notes": [
+        "A v3alpha call: it may change without notice.",
+        "A read over POST. Answers page with nextPageToken."
+      ],
+      "docs_url": "https://docs.deps.dev/api/v3alpha/",
+      "verified": {
+        "docs": "https://docs.deps.dev/api/v3alpha/"
+      }
+    },
+    {
+      "id": "deps-dev.findings.batch",
+      "name": "Get findings for many packages",
+      "summary": "GetFindings for up to 5000 package or version keys in one call.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v3alpha/findingsbatch",
+      "params": {
+        "requests": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "Up to 5000 items, each with a packageKey {system, name} and/or a versionKey {system, name, version}.",
+          "example": [
+            {
+              "versionKey": {
+                "system": "NPM",
+                "name": "react",
+                "version": "18.2.0"
+              }
+            }
+          ]
+        },
+        "pageToken": {
+          "in": "body",
+          "description": "Next-page token from a previous answer; the other fields must match the first request."
+        }
+      },
+      "notes": [
+        "A v3alpha call: it may change without notice.",
+        "A read over POST. Answers page with nextPageToken."
+      ],
+      "docs_url": "https://docs.deps.dev/api/v3alpha/",
+      "verified": {
+        "docs": "https://docs.deps.dev/api/v3alpha/"
+      }
+    }
+  ]
+}

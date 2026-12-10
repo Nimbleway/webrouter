@@ -1,0 +1,1 @@
+Data APIs: 9 more vendors, all read endpoints, written from each vendor's own documentation: Cloudflare Radar, APIVoid, MalShare, HSTS Preload List (hstspreload.org), Cert Spotter (SSLMate), SIDN RDAP (.nl), MDN HTTP Observatory, deps.dev (Open Source Insights), Namecheap.

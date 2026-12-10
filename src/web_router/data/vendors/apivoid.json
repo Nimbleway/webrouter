@@ -1,0 +1,1057 @@
+{
+  "vendor": "apivoid",
+  "name": "APIVoid",
+  "category": "security",
+  "summary": "Threat intelligence and web checks: IP, domain and URL reputation, DNS and email-authentication records, SSL/TLS and security headers, domain age and registration, reverse IP, email and phone validation, and reachability tests.",
+  "docs_url": "https://docs.apivoid.com/",
+  "pricing_url": "https://www.apivoid.com/pricing/",
+  "base_url": "https://api.apivoid.com",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "APIVOID_API_KEY"
+        ],
+        "description": "An APIVoid API key (dashboard). Sent in the X-API-Key header."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "X-API-Key",
+        "value": "{api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Every call is a POST with a JSON body, even the pure lookups. Each costs a fixed number of credits per successful call; the X-Service-Quota response header shows what is left.",
+    "The page-capture and conversion APIs (Screenshot, URL to PDF, HTML to PDF, HTML to PNG) are not in this entry."
+  ],
+  "sources": [
+    "https://docs.apivoid.com/",
+    "https://docs.apivoid.com/ip-reputation-api/",
+    "https://docs.apivoid.com/url-status-api/",
+    "https://docs.apivoid.com/reverse-ip-api/"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "apivoid.account.info",
+      "name": "Get account info",
+      "summary": "Plan, credits left and usage of the API key.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/account-info",
+      "notes": [
+        "Free: uses no credits. Limited to 1 request a second. A read over POST with a JSON body. No body."
+      ],
+      "job": "account.usage",
+      "docs_url": "https://docs.apivoid.com/account-info-api/",
+      "verified": {
+        "docs": "https://docs.apivoid.com/account-info-api/"
+      }
+    },
+    {
+      "id": "apivoid.ip.reputation",
+      "name": "Check an IP's reputation",
+      "summary": "Blocklist detections across many engines and a risk score for an IP, with details about the address.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/ip-reputation",
+      "params": {
+        "ip": {
+          "in": "body",
+          "required": true,
+          "description": "Public IPv4 or IPv6 address.",
+          "example": "8.8.8.8"
+        },
+        "exclude_engines": {
+          "in": "body",
+          "description": "Comma-separated engine names to skip."
+        },
+        "spamhaus_key": {
+          "in": "body",
+          "description": "Your Spamhaus DQS key, to add the Spamhaus engine."
+        },
+        "disable_reverse_dns": {
+          "in": "body",
+          "type": "boolean",
+          "description": "true to skip the reverse DNS lookup for a faster answer."
+        }
+      },
+      "notes": [
+        "Costs 1 credit per successful call; failed calls are not charged. A read over POST with a JSON body."
+      ],
+      "job": "ip.reputation",
+      "docs_url": "https://docs.apivoid.com/ip-reputation-api/",
+      "verified": {
+        "docs": "https://docs.apivoid.com/ip-reputation-api/"
+      }
+    },
+    {
+      "id": "apivoid.domain.reputation",
+      "name": "Check a domain's reputation",
+      "summary": "Blocklist detections and a risk score for a domain, optionally weighing its age.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/domain-reputation",
+      "params": {
+        "host": {
+          "in": "body",
+          "required": true,
+          "description": "Host name, e.g. google.com.",
+          "example": "google.com"
+        },
+        "exclude_engines": {
+          "in": "body",
+          "description": "Comma-separated engine names to skip."
+        },
+        "spamhaus_key": {
+          "in": "body",
+          "description": "Your Spamhaus DQS key, to add the Spamhaus engine."
+        },
+        "include_domain_age": {
+          "in": "body",
+          "type": "boolean",
+          "description": "true to add domain age as a risk factor (+1 credit)."
+        },
+        "domain_age_cache_only": {
+          "in": "body",
+          "type": "boolean",
+          "description": "true to use cached domain age only; needs include_domain_age."
+        }
+      },
+      "notes": [
+        "Costs 1 credit (2 with include_domain_age) per successful call; failed calls are not charged. A read over POST with a JSON body."
+      ],
+      "job": "domain.reputation",
+      "docs_url": "https://docs.apivoid.com/domain-reputation-api/",
+      "verified": {
+        "docs": "https://docs.apivoid.com/domain-reputation-api/"
+      }
+    },
+    {
+      "id": "apivoid.url.reputation",
+      "name": "Check a URL's reputation",
+      "summary": "Risk score and detections for a URL.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/url-reputation",
+      "params": {
+        "url": {
+          "in": "body",
+          "required": true,
+          "description": "URL to check.",
+          "example": "https://www.example.com/index.html"
+        }
+      },
+      "notes": [
+        "Costs 5 credits per successful call; failed calls are not charged. A read over POST with a JSON body."
+      ],
+      "job": "url.reputation",
+      "docs_url": "https://docs.apivoid.com/url-reputation-api/",
+      "verified": {
+        "docs": "https://docs.apivoid.com/url-reputation-api/"
+      }
+    },
+    {
+      "id": "apivoid.asn.info",
+      "name": "Get an AS's details",
+      "summary": "Details of an autonomous system by its number.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/asn-info",
+      "params": {
+        "asn": {
+          "in": "body",
+          "required": true,
+          "description": "AS number, e.g. AS14061.",
+          "example": "AS14061"
+        }
+      },
+      "notes": [
+        "Costs 1 credit per successful call; failed calls are not charged. A read over POST with a JSON body."
+      ],
+      "job": "ip.asn",
+      "docs_url": "https://docs.apivoid.com/asn-info-api/",
+      "verified": {
+        "docs": "https://docs.apivoid.com/asn-info-api/"
+      }
+    },
+    {
+      "id": "apivoid.dns.lookup",
+      "name": "Look up DNS records",
+      "summary": "DNS records of the requested types for a host.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/dns-lookup",
+      "params": {
+        "host": {
+          "in": "body",
+          "required": true,
+          "description": "Host name to resolve.",
+          "example": "google.com"
+        },
+        "dns_types": {
+          "in": "body",
+          "required": true,
+          "description": "Comma-separated record types, no spaces: A, AAAA, MX, NS, TXT, SOA, DMARC, BIMI, MTA-STS, TLS-RPT, ACME, HTTPS, TLSA, CAA, SRV, DNSKEY, DS, RRSIG.",
+          "example": "A,MX"
+        }
+      },
+      "notes": [
+        "Costs 1 credit per successful call; failed calls are not charged. A read over POST with a JSON body."
+      ],
+      "job": "domain.dns",
+      "docs_url": "https://docs.apivoid.com/dns-lookup-api/",
+      "verified": {
+        "docs": "https://docs.apivoid.com/dns-lookup-api/"
+      }
+    },
+    {
+      "id": "apivoid.dns.lookup_bulk",
+      "name": "Look up DNS records for several hosts",
+      "summary": "DNS records of the requested types for each host.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/dns-lookup/bulk",
+      "params": {
+        "hosts": {
+          "in": "body",
+          "required": true,
+          "description": "Comma-separated host names, no spaces; the maximum count depends on the plan.",
+          "example": "google.com,example.com"
+        },
+        "dns_types": {
+          "in": "body",
+          "required": true,
+          "description": "Comma-separated record types, no spaces.",
+          "example": "A,MX"
+        }
+      },
+      "notes": [
+        "Costs 1 credit per host per successful call; failed calls are not charged. A read over POST with a JSON body."
+      ],
+      "docs_url": "https://docs.apivoid.com/dns-lookup-api/",
+      "verified": {
+        "docs": "https://docs.apivoid.com/dns-lookup-api/"
+      }
+    },
+    {
+      "id": "apivoid.dns.propagation",
+      "name": "Check DNS propagation",
+      "summary": "Answers for the requested record types from DNS resolvers around the world.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/dns-propagation",
+      "params": {
+        "host": {
+          "in": "body",
+          "required": true,
+          "description": "Host name, e.g. google.com.",
+          "example": "google.com"
+        },
+        "dns_types": {
+          "in": "body",
+          "required": true,
+          "description": "Comma-separated record types, no spaces, e.g. A,AAAA,MX,NS,TXT,SOA,SRV,CAA.",
+          "example": "A"
+        }
+      },
+      "notes": [
+        "Costs 5 credits per successful call; failed calls are not charged. A read over POST with a JSON body."
+      ],
+      "docs_url": "https://docs.apivoid.com/dns-propagation-api/",
+      "verified": {
+        "docs": "https://docs.apivoid.com/dns-propagation-api/"
+      }
+    },
+    {
+      "id": "apivoid.dnssec.status",
+      "name": "Check DNSSEC status",
+      "summary": "Whether DNSSEC is enabled and validates for a host and record type.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/dnssec-status",
+      "params": {
+        "host": {
+          "in": "body",
+          "required": true,
+          "description": "Host name, e.g. google.com.",
+          "example": "google.com"
+        },
+        "dns_type": {
+          "in": "body",
+          "description": "Record type to query, default A.",
+          "enum": [
+            "A",
+            "AAAA",
+            "MX",
+            "NS",
+            "TXT",
+            "SOA",
+            "CAA",
+            "CNAME",
+            "SRV"
+          ]
+        }
+      },
+      "notes": [
+        "Costs 1 credit per successful call; failed calls are not charged. A read over POST with a JSON body."
+      ],
+      "docs_url": "https://docs.apivoid.com/dnssec-status-api/",
+      "verified": {
+        "docs": "https://docs.apivoid.com/dnssec-status-api/"
+      }
+    },
+    {
+      "id": "apivoid.domain.age",
+      "name": "Get a domain's age",
+      "summary": "When a domain was registered and how old it is.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/domain-age",
+      "params": {
+        "host": {
+          "in": "body",
+          "required": true,
+          "description": "Host name, e.g. google.com.",
+          "example": "google.com"
+        },
+        "timeout": {
+          "in": "body",
+          "type": "integer",
+          "description": "Timeout in seconds, 5-30, default 25."
+        },
+        "cache_only": {
+          "in": "body",
+          "type": "boolean",
+          "description": "true to answer from cached data only, faster."
+        }
+      },
+      "notes": [
+        "Costs 1 credit per successful call; failed calls are not charged. A read over POST with a JSON body."
+      ],
+      "job": "domain.age",
+      "docs_url": "https://docs.apivoid.com/domain-age-api/",
+      "verified": {
+        "docs": "https://docs.apivoid.com/domain-age-api/"
+      }
+    },
+    {
+      "id": "apivoid.domain.info",
+      "name": "Get a domain's registration info",
+      "summary": "Registration details of a domain.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/domain-info",
+      "params": {
+        "host": {
+          "in": "body",
+          "required": true,
+          "description": "Host name, e.g. google.com.",
+          "example": "google.com"
+        },
+        "timeout": {
+          "in": "body",
+          "type": "integer",
+          "description": "Timeout in seconds, 5-30, default 25."
+        },
+        "cache_only": {
+          "in": "body",
+          "type": "boolean",
+          "description": "true to answer from cached data only, faster."
+        }
+      },
+      "notes": [
+        "Costs 2 credits per successful call; failed calls are not charged. A read over POST with a JSON body."
+      ],
+      "job": "domain.whois",
+      "docs_url": "https://docs.apivoid.com/domain-info-api/",
+      "verified": {
+        "docs": "https://docs.apivoid.com/domain-info-api/"
+      }
+    },
+    {
+      "id": "apivoid.domain.parked",
+      "name": "Detect a parked domain",
+      "summary": "Whether a domain is parked.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/parked-domain",
+      "params": {
+        "host": {
+          "in": "body",
+          "required": true,
+          "description": "Host name, e.g. google.com.",
+          "example": "google.com"
+        }
+      },
+      "notes": [
+        "Costs 2 credits per successful call; failed calls are not charged. A read over POST with a JSON body."
+      ],
+      "docs_url": "https://docs.apivoid.com/parked-domain-api/",
+      "verified": {
+        "docs": "https://docs.apivoid.com/parked-domain-api/"
+      }
+    },
+    {
+      "id": "apivoid.site.trustworthiness",
+      "name": "Assess a site's trustworthiness",
+      "summary": "A trustworthiness assessment of a domain.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/site-trust",
+      "params": {
+        "host": {
+          "in": "body",
+          "required": true,
+          "description": "Domain without www, e.g. amazon.com. Government and educational domains are refused.",
+          "example": "amazon.com"
+        }
+      },
+      "notes": [
+        "Costs 10 credits per successful call; failed calls are not charged. A read over POST with a JSON body."
+      ],
+      "docs_url": "https://docs.apivoid.com/site-trustworthiness-api/",
+      "verified": {
+        "docs": "https://docs.apivoid.com/site-trustworthiness-api/"
+      }
+    },
+    {
+      "id": "apivoid.email.verify",
+      "name": "Verify an email address",
+      "summary": "Whether an email address looks valid and deliverable, with the checks behind the verdict.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/email-verify",
+      "params": {
+        "email": {
+          "in": "body",
+          "required": true,
+          "description": "Email address to verify.",
+          "example": "info@apivoid.com"
+        }
+      },
+      "notes": [
+        "Costs 1 credit per successful call; failed calls are not charged. A read over POST with a JSON body."
+      ],
+      "job": "email.verify",
+      "docs_url": "https://docs.apivoid.com/email-verify-api/",
+      "verified": {
+        "docs": "https://docs.apivoid.com/email-verify-api/"
+      }
+    },
+    {
+      "id": "apivoid.phone.validate",
+      "name": "Validate a phone number",
+      "summary": "Whether a phone number is valid, with details about it.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/phone-validator",
+      "params": {
+        "number": {
+          "in": "body",
+          "required": true,
+          "description": "Phone number, with or without the country prefix.",
+          "example": "+12024746243"
+        },
+        "country_code": {
+          "in": "body",
+          "description": "Two-letter country code, needed when the number has no prefix."
+        }
+      },
+      "notes": [
+        "Costs 1 credit per successful call; failed calls are not charged. A read over POST with a JSON body."
+      ],
+      "job": "phone.validate",
+      "docs_url": "https://docs.apivoid.com/phone-validator-api/",
+      "verified": {
+        "docs": "https://docs.apivoid.com/phone-validator-api/"
+      }
+    },
+    {
+      "id": "apivoid.email.eml_insights",
+      "name": "Analyze an EML email file",
+      "summary": "Insights extracted from an email message file.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/eml-insights",
+      "params": {
+        "eml_base64": {
+          "in": "body",
+          "required": true,
+          "description": "Base64 of the .eml file, max 5 MB."
+        }
+      },
+      "notes": [
+        "Costs 2 credits per successful call; failed calls are not charged. A read over POST with a JSON body.",
+        "Can take up to 60 seconds."
+      ],
+      "docs_url": "https://docs.apivoid.com/eml-insights-api/",
+      "verified": {
+        "docs": "https://docs.apivoid.com/eml-insights-api/"
+      }
+    },
+    {
+      "id": "apivoid.email.spf",
+      "name": "Validate a domain's SPF record",
+      "summary": "The domain's SPF record and validation results, optionally testing whether an IP may send its mail.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/spf-validator",
+      "params": {
+        "host": {
+          "in": "body",
+          "required": true,
+          "description": "Domain, e.g. gmail.com.",
+          "example": "gmail.com"
+        },
+        "iptest": {
+          "in": "body",
+          "description": "IPv4 or IPv6 address to test against the policy."
+        }
+      },
+      "notes": [
+        "Costs 5 credits per successful call; failed calls are not charged. A read over POST with a JSON body."
+      ],
+      "docs_url": "https://docs.apivoid.com/spf-validator-api/",
+      "verified": {
+        "docs": "https://docs.apivoid.com/spf-validator-api/"
+      }
+    },
+    {
+      "id": "apivoid.email.dkim",
+      "name": "Validate a domain's DKIM record",
+      "summary": "The DKIM record for a selector, or the first found among 500+ known selectors.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/dkim-validator",
+      "params": {
+        "host": {
+          "in": "body",
+          "required": true,
+          "description": "Host name, e.g. google.com.",
+          "example": "google.com"
+        },
+        "selector": {
+          "in": "body",
+          "description": "DKIM selector; default auto, which tries known selectors."
+        }
+      },
+      "notes": [
+        "Costs 5 credits per successful call; failed calls are not charged. A read over POST with a JSON body."
+      ],
+      "docs_url": "https://docs.apivoid.com/dkim-validator-api/",
+      "verified": {
+        "docs": "https://docs.apivoid.com/dkim-validator-api/"
+      }
+    },
+    {
+      "id": "apivoid.email.dmarc",
+      "name": "Validate a domain's DMARC record",
+      "summary": "The domain's DMARC record and validation results.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/dmarc-validator",
+      "params": {
+        "host": {
+          "in": "body",
+          "required": true,
+          "description": "Host name, e.g. google.com.",
+          "example": "google.com"
+        }
+      },
+      "notes": [
+        "Costs 5 credits per successful call; failed calls are not charged. A read over POST with a JSON body."
+      ],
+      "docs_url": "https://docs.apivoid.com/dmarc-validator-api/",
+      "verified": {
+        "docs": "https://docs.apivoid.com/dmarc-validator-api/"
+      }
+    },
+    {
+      "id": "apivoid.email.bimi",
+      "name": "Validate a domain's BIMI record",
+      "summary": "The domain's BIMI record for a selector and validation results.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/bimi-validator",
+      "params": {
+        "host": {
+          "in": "body",
+          "required": true,
+          "description": "Host name, e.g. google.com.",
+          "example": "google.com"
+        },
+        "selector": {
+          "in": "body",
+          "description": "BIMI selector; default default."
+        }
+      },
+      "notes": [
+        "Costs 5 credits per successful call; failed calls are not charged. A read over POST with a JSON body."
+      ],
+      "docs_url": "https://docs.apivoid.com/bimi-validator-api/",
+      "verified": {
+        "docs": "https://docs.apivoid.com/bimi-validator-api/"
+      }
+    },
+    {
+      "id": "apivoid.ssl.info",
+      "name": "Get a site's SSL certificate",
+      "summary": "Details and validity checks of a host's SSL certificate.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/ssl-info",
+      "params": {
+        "host": {
+          "in": "body",
+          "required": true,
+          "description": "Host name, e.g. google.com.",
+          "example": "google.com"
+        },
+        "port": {
+          "in": "body",
+          "type": "integer",
+          "description": "Port, 443 (default) to 65535."
+        }
+      },
+      "notes": [
+        "Costs 1 credit per successful call; failed calls are not charged. A read over POST with a JSON body."
+      ],
+      "job": "domain.certificates",
+      "docs_url": "https://docs.apivoid.com/ssl-info-api/",
+      "verified": {
+        "docs": "https://docs.apivoid.com/ssl-info-api/"
+      }
+    },
+    {
+      "id": "apivoid.tls.check",
+      "name": "Check a server's TLS setup",
+      "summary": "TLS protocol support of a host and port, optionally with cipher suites.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/tls-check",
+      "params": {
+        "host": {
+          "in": "body",
+          "required": true,
+          "description": "Host name, e.g. google.com.",
+          "example": "google.com"
+        },
+        "port": {
+          "in": "body",
+          "type": "integer",
+          "description": "Port, 443 (default) to 65535."
+        },
+        "scan_ciphers": {
+          "in": "body",
+          "type": "boolean",
+          "description": "true to scan cipher suites (+1 credit; Growth plan or above)."
+        }
+      },
+      "notes": [
+        "Costs 4 credits (5 with scan_ciphers) per successful call; failed calls are not charged. A read over POST with a JSON body."
+      ],
+      "docs_url": "https://docs.apivoid.com/tls-check-api/",
+      "verified": {
+        "docs": "https://docs.apivoid.com/tls-check-api/"
+      }
+    },
+    {
+      "id": "apivoid.http.security_headers",
+      "name": "Check a site's security headers",
+      "summary": "Which HTTP security headers a URL sends and how they are set.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/security-headers",
+      "params": {
+        "url": {
+          "in": "body",
+          "required": true,
+          "description": "URL to check.",
+          "example": "https://stripe.com/"
+        }
+      },
+      "notes": [
+        "Costs 2 credits per successful call; failed calls are not charged. A read over POST with a JSON body."
+      ],
+      "job": "website.security_headers",
+      "docs_url": "https://docs.apivoid.com/security-headers-api/",
+      "verified": {
+        "docs": "https://docs.apivoid.com/security-headers-api/"
+      }
+    },
+    {
+      "id": "apivoid.http.http3",
+      "name": "Check HTTP/3 support",
+      "summary": "Whether a URL is served over HTTP/3 (QUIC).",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/http3-status",
+      "params": {
+        "url": {
+          "in": "body",
+          "required": true,
+          "description": "URL to check.",
+          "example": "https://www.google.com/"
+        }
+      },
+      "notes": [
+        "Costs 1 credit per successful call; failed calls are not charged. A read over POST with a JSON body."
+      ],
+      "docs_url": "https://docs.apivoid.com/http3-status-api/",
+      "verified": {
+        "docs": "https://docs.apivoid.com/http3-status-api/"
+      }
+    },
+    {
+      "id": "apivoid.http.url_status",
+      "name": "Check a URL's status",
+      "summary": "HTTP status, redirect chain, final URL and page details of a URL, with options for how it is fetched.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/url-status",
+      "params": {
+        "url": {
+          "in": "body",
+          "required": true,
+          "description": "URL to check.",
+          "example": "https://wikipedia.com"
+        },
+        "follow_redirects": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Follow redirects, default true."
+        },
+        "follow_external_redirects": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Follow redirects to other domains, default true."
+        },
+        "follow_meta_redirects": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Follow meta refresh redirects, default false."
+        },
+        "follow_header_redirects": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Follow Refresh header redirects, default false."
+        },
+        "follow_custom_redirects": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Follow site-specific custom redirects, default false."
+        },
+        "max_redirects": {
+          "in": "body",
+          "type": "integer",
+          "description": "Redirects to follow, default and max 10."
+        },
+        "verify_ssl": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Verify certificates, default true."
+        },
+        "check_ssl_revocation": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Check certificate revocation; needs verify_ssl."
+        },
+        "user_agent": {
+          "in": "body",
+          "description": "desktop (default), desktop-firefox, desktop-chrome, desktop-edge or mobile.",
+          "enum": [
+            "desktop",
+            "desktop-firefox",
+            "desktop-chrome",
+            "desktop-edge",
+            "mobile"
+          ]
+        },
+        "referer": {
+          "in": "body",
+          "description": "Referer to send.",
+          "enum": [
+            "origin",
+            "google",
+            "yahoo",
+            "duckduckgo",
+            "bing"
+          ]
+        },
+        "accept_language": {
+          "in": "body",
+          "description": "Accept-Language value, default en-US."
+        },
+        "connect_timeout": {
+          "in": "body",
+          "type": "integer",
+          "description": "Connect timeout per URL in seconds, default 10, max 15."
+        },
+        "include_response_headers": {
+          "in": "body",
+          "type": "boolean",
+          "description": "true to return the response headers."
+        },
+        "include_favicon_details": {
+          "in": "body",
+          "type": "boolean",
+          "description": "true to return favicon details."
+        },
+        "include_og_image_details": {
+          "in": "body",
+          "type": "boolean",
+          "description": "true to return og:image details."
+        },
+        "include_links": {
+          "in": "body",
+          "type": "boolean",
+          "description": "true to return internal and external links."
+        },
+        "include_forms": {
+          "in": "body",
+          "type": "boolean",
+          "description": "true to return parsed forms."
+        },
+        "use_http2": {
+          "in": "body",
+          "type": "boolean",
+          "description": "true to use HTTP/2."
+        }
+      },
+      "notes": [
+        "Costs 2 credits per successful call; failed calls are not charged. A read over POST with a JSON body.",
+        "Can take up to 60 seconds."
+      ],
+      "docs_url": "https://docs.apivoid.com/url-status-api/",
+      "verified": {
+        "docs": "https://docs.apivoid.com/url-status-api/"
+      }
+    },
+    {
+      "id": "apivoid.http.tracker",
+      "name": "Track a page's network requests",
+      "summary": "Every request a page makes when loaded: URLs, status, type, size and timing, with hosts, IPs and totals.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/http-tracker",
+      "params": {
+        "url": {
+          "in": "body",
+          "required": true,
+          "description": "URL to check. Government and educational domains are refused.",
+          "example": "https://www.apivoid.com/"
+        },
+        "user_agent": {
+          "in": "body",
+          "description": "desktop (default) or mobile.",
+          "enum": [
+            "desktop",
+            "mobile"
+          ]
+        },
+        "accept_language": {
+          "in": "body",
+          "description": "Accept-Language value, default en-US."
+        }
+      },
+      "notes": [
+        "Costs 20 credits per successful call; failed calls are not charged. A read over POST with a JSON body.",
+        "Can take up to 150 seconds."
+      ],
+      "docs_url": "https://docs.apivoid.com/http-tracker-api/",
+      "verified": {
+        "docs": "https://docs.apivoid.com/http-tracker-api/"
+      }
+    },
+    {
+      "id": "apivoid.http.geo_request",
+      "name": "Request a URL from several countries",
+      "summary": "The HTTP answer for a URL as seen from multiple locations around the world.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/geo-request",
+      "params": {
+        "url": {
+          "in": "body",
+          "required": true,
+          "description": "URL to check. Government and educational domains are refused.",
+          "example": "https://www.yahoo.com/"
+        },
+        "use_ipv6": {
+          "in": "body",
+          "type": "boolean",
+          "description": "true to request over IPv6."
+        }
+      },
+      "notes": [
+        "Costs 5 credits per successful call; failed calls are not charged. A read over POST with a JSON body."
+      ],
+      "docs_url": "https://docs.apivoid.com/geo-request-api/",
+      "verified": {
+        "docs": "https://docs.apivoid.com/geo-request-api/"
+      }
+    },
+    {
+      "id": "apivoid.http.tor_test",
+      "name": "Test a site through Tor",
+      "summary": "Whether a URL is reachable from a Tor exit node: status, headers and page title as Tor visitors see them.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/tor-test",
+      "params": {
+        "url": {
+          "in": "body",
+          "required": true,
+          "description": "URL to check. Government and educational domains are refused.",
+          "example": "https://www.nvidia.com/"
+        }
+      },
+      "notes": [
+        "Costs 10 credits per successful call; failed calls are not charged. A read over POST with a JSON body."
+      ],
+      "docs_url": "https://docs.apivoid.com/tor-test-api/",
+      "verified": {
+        "docs": "https://docs.apivoid.com/tor-test-api/"
+      }
+    },
+    {
+      "id": "apivoid.http.vpn_test",
+      "name": "Test a site through a VPN",
+      "summary": "Whether a URL is reachable from a VPN address: status, headers and page title as VPN visitors see them.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/vpn-test",
+      "params": {
+        "url": {
+          "in": "body",
+          "required": true,
+          "description": "URL to check. Government and educational domains are refused.",
+          "example": "https://www.patreon.com/"
+        }
+      },
+      "notes": [
+        "Costs 10 credits per successful call; failed calls are not charged. A read over POST with a JSON body."
+      ],
+      "docs_url": "https://docs.apivoid.com/vpn-test-api/",
+      "verified": {
+        "docs": "https://docs.apivoid.com/vpn-test-api/"
+      }
+    },
+    {
+      "id": "apivoid.network.ping",
+      "name": "Ping a host",
+      "summary": "Ping results for a host.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/ping-test",
+      "params": {
+        "host": {
+          "in": "body",
+          "required": true,
+          "description": "Host to ping. Government and educational domains are refused.",
+          "example": "google.com"
+        }
+      },
+      "notes": [
+        "Costs 5 credits per successful call; failed calls are not charged. A read over POST with a JSON body."
+      ],
+      "docs_url": "https://docs.apivoid.com/ping-test-api/",
+      "verified": {
+        "docs": "https://docs.apivoid.com/ping-test-api/"
+      }
+    },
+    {
+      "id": "apivoid.network.port_scan",
+      "name": "Scan an IP's open ports",
+      "summary": "Which of the most common ports, or the ports you list, are open on an IP.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/port-scan",
+      "params": {
+        "ip": {
+          "in": "body",
+          "required": true,
+          "description": "IPv4 or IPv6 address to scan.",
+          "example": "8.8.8.8"
+        },
+        "top_ports": {
+          "in": "body",
+          "type": "integer",
+          "description": "Scan the 20 (default) or 100 most common ports.",
+          "enum": [
+            20,
+            100
+          ]
+        },
+        "custom_ports": {
+          "in": "body",
+          "description": "Comma-separated ports to scan instead, no spaces."
+        }
+      },
+      "notes": [
+        "Costs 5 credits per successful call; failed calls are not charged. A read over POST with a JSON body.",
+        "Probes the target from APIVoid's servers: scan only hosts you may scan."
+      ],
+      "docs_url": "https://docs.apivoid.com/port-scan-api/",
+      "verified": {
+        "docs": "https://docs.apivoid.com/port-scan-api/"
+      }
+    },
+    {
+      "id": "apivoid.ip.reverse",
+      "name": "List domains hosted on an IP",
+      "summary": "Domains seen on an IPv4 address with when each was last seen, 500 per page.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/reverse-ip",
+      "params": {
+        "ip": {
+          "in": "body",
+          "required": true,
+          "description": "IPv4 address.",
+          "example": "46.105.204.23"
+        },
+        "page_num": {
+          "in": "body",
+          "type": "integer",
+          "description": "Page, default 1."
+        }
+      },
+      "notes": [
+        "Costs 50 credits per successful call; failed calls are not charged. A read over POST with a JSON body.",
+        "Paging: a page with records_num of 500 may have a next page_num; fewer means the last page."
+      ],
+      "job": "ip.reverse_dns",
+      "docs_url": "https://docs.apivoid.com/reverse-ip-api/",
+      "verified": {
+        "docs": "https://docs.apivoid.com/reverse-ip-api/"
+      }
+    },
+    {
+      "id": "apivoid.image.qr_scan",
+      "name": "Decode a QR code image",
+      "summary": "The content decoded from a QR code image.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/qr-scan",
+      "params": {
+        "image_base64": {
+          "in": "body",
+          "required": true,
+          "description": "Base64 of the image, max 2.5 MB."
+        }
+      },
+      "notes": [
+        "Costs 2 credits per successful call; failed calls are not charged. A read over POST with a JSON body."
+      ],
+      "docs_url": "https://docs.apivoid.com/qr-scan-api/",
+      "verified": {
+        "docs": "https://docs.apivoid.com/qr-scan-api/"
+      }
+    }
+  ]
+}

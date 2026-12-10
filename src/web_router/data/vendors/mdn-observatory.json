@@ -1,0 +1,44 @@
+{
+  "vendor": "mdn-observatory",
+  "name": "MDN HTTP Observatory",
+  "category": "security",
+  "summary": "Keyless scan of a website's HTTP security headers and settings (CSP, HSTS, cookies, redirects), with a letter grade, score and passed/failed test counts.",
+  "docs_url": "https://github.com/mdn/mdn-http-observatory/blob/main/README.md",
+  "base_url": "https://observatory-api.mdn.mozilla.net",
+  "notes": [
+    "Keyless. Built for websites, not API endpoints."
+  ],
+  "sources": [
+    "https://github.com/mdn/mdn-http-observatory/blob/main/README.md",
+    "https://developer.mozilla.org/en-US/observatory/docs/faq"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "mdn-observatory.scan.run",
+      "name": "Scan a site's security headers",
+      "summary": "Grade, score, HTTP status, tests passed/failed/total, scan time and a details_url to the full report for a host.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v2/scan",
+      "params": {
+        "host": {
+          "in": "query",
+          "required": true,
+          "description": "Host name to scan, without scheme or path.",
+          "example": "mdn.dev"
+        }
+      },
+      "notes": [
+        "Starts a scan of the host (free). A read over POST: the host goes in the query string, with no body.",
+        "One scan per host per cooldown (one minute by default); within it the cached result is returned.",
+        "422 means the host cannot be scanned: invalid, unresolvable, unreachable or an unexpected status."
+      ],
+      "job": "website.security_headers",
+      "docs_url": "https://github.com/mdn/mdn-http-observatory/blob/main/README.md",
+      "verified": {
+        "docs": "https://github.com/mdn/mdn-http-observatory/blob/main/README.md"
+      }
+    }
+  ]
+}
