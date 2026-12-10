@@ -28,9 +28,9 @@ log = router.log_spend("spend.jsonl")  # every call from now on, one line each
 log.report()  # summed by day, backend and method
 ```
 
-Costs are estimates from the list prices shipped in
-[`web_router.prices`](#estimated-prices), not your bill, except where a
-backend's response states its own cost.
+Before a call, WebRouter estimates its cost from the [price list](#estimated-prices).
+A router can supply a measured price for a tier the list cannot price.
+When a backend reports its cost, the budget counts that amount.
 
 ### What is counted
 
@@ -60,11 +60,10 @@ with or without a budget:
 - `cost_usd`: what the backend that answered charged, in US dollars, or `None`
   when that is not known.
 - `cost_source`: `reported` when the backend's response stated it (Perplexity's
-  `usage.cost.total_cost`, Exa's `costDollars.total`), `estimated` when it is
-  the list price for this request -- its depth, result count and URLs -- or,
-  for a backend billed by tokens, the mean its own responses stated over the
-  published benchmark (Perplexity's answer, about $0.0012), and `keyless` when
-  the call ran on a backend's keyless tier, which bills nothing (`cost_usd` is 0).
+  `usage.cost.total_cost`, Exa's `costDollars.total`).
+  An `estimated` cost uses this request's price for its depth, result count and URLs.
+  For token billing, it can use the backend's mean reported cost in the published benchmark (about $0.0012 for Perplexity's answer).
+  A `keyless` call has `cost_usd` 0.
 
 Attempts that failed before the answer are not in `cost_usd`; with a budget or
 a router, `response.decision` lists each with its estimate and seconds, and
@@ -79,7 +78,7 @@ a router, `response.decision` lists each with its estimate and seconds, and
 | `extract` | none | `deepseek`, $0.00075 a page | Keyless Nimble, Tavily, Firecrawl and Keenable report $0, but a cost cap checks them at their keyed price, $0.001, $0.008, $0.005 and $0.004 a page; keyless Jina is free at 20 requests a minute but billed by tokens with a key, so a cost cap skips it |
 | `answer` | none | `perplexity`, about $0.0012 (measured) | Then Brave ($0.004 plus tokens, a floor a cap skips), Exa and You.com ($0.005) |
 | `research` | none | `parallel`, $0.005 a run at `effort="low"` | Nimble at its default and at `max`, and You.com, have no known price; Perplexity is billed by tokens |
-| `browse` | none | `browser-use`, $0.01 a task plus steps | Its price is a floor, so a cost cap skips it |
+| `browse` | none | `browser-use`, $0.01 a task plus steps | A direct call with the data-driven router sees only the list-price floor. A data-driven plan can use the [measured cost per run](#cheapest-first-under-a-cost-cap) |
 | `open_browser` | `local` (your own Chromium) | `steel` and `hyperbrowser`, $0.10 an hour | Per minute of the session's `timeout`; Anchor's $0.05 is a floor ($0.01 a browser on top), so a cost cap skips it |
 | `live_data` | none | `nimble`, $0.003 a run | Never routed or capped by a budget |
 
@@ -95,28 +94,25 @@ lists every row with its source.
 limit that is not a finite number of 0 or more raises `InvalidParameterError`. Before
 each attempt WebRouter checks its estimate against what is left and skips it
 if it does not fit; when nothing fits, it raises `BudgetExceededError`, naming
-each skip. Costs are estimates from the list prices in
-[`web_router.prices`](#estimated-prices), settled as [What is counted](#what-is-counted)
-says: a backend's stated cost replaces its estimate, and an attempt refused
-before it started counts nothing.
+each skip. The [pricing rules below](#cheapest-first-under-a-cost-cap) determine which estimate applies.
+[What is counted](#what-is-counted) explains how a backend's stated cost replaces
+its estimate and when a refused attempt counts nothing.
 
 - **Unknown price.** Under a cost cap, a backend whose price is unknown never
-  runs: it is skipped, and the record says why. A price marked as a floor
-  (Brave's answer, Browser Use's browse, Anchor's browser) counts as unknown,
-  and so does a search asking for more results than its price assumes
-  (Nimble's and You.com's deep search, Exa's search), and any request with
-  `provider_options` or a search `effort` other than `medium`, either of which
-  can change what is billed. With no cost cap it
+  runs. The decision records the skip. A list-price floor alone gives no estimate
+  (Brave's answer, Browser Use's browse, Anchor's browser).
+  A search that asks for more results than the price assumes also has an unknown cost
+  (Nimble's and You.com's deep search, Exa's search).
+  A request with `provider_options` or a search `effort` other than `medium` can change
+  what the vendor bills, so its cost is unknown. With no cost cap it
   runs. A backend billed by tokens is priced at the mean cost its own
   responses stated over the published benchmark where one was measured
   (Perplexity's answer), and is unknown otherwise (Perplexity's research).
 - **Free tiers.** The keyless MCP search endpoints (`you-mcp`, `exa-mcp`,
   `parallel-mcp`) are priced $0, so a cost cap does not skip them. Keyless
   Nimble, Tavily, Firecrawl and Keenable answer with `cost_usd` 0 and
-  `cost_source="keyless"`, and a budget settles them to $0. Before the call a
-  budget cannot tell the tier, so a cost cap checks them at their keyed price
-  -- a search $0.005, $0.008 and $0.004, a page $0.001, $0.008, $0.005 and
-  $0.004 -- and can skip one that does not fit.
+  `cost_source="keyless"`, and a budget settles them to $0. Before the call a budget checks the keyed price and skips a backend that does not fit.
+  Search costs $0.005, $0.008 or $0.004. A page costs $0.001, $0.008, $0.005 or $0.004.
 - **Unknown p90.** Under a time cap, a backend with no measured p90 runs
   within the time left; `strict=True` skips it instead. Research's p90 comes
   from the effort table first, then the price list.
@@ -127,13 +123,10 @@ before it started counts nothing.
   job: they wait at most `min(timeout, time left)`, then raise
   `ResearchTimeoutError` or `BrowseTimeoutError` with the job id, the job
   still running.
-- **Research effort.** Under a cost or time cap, a research call with no
-  `effort` set runs at the cheapest measured effort whose accuracy is within
-  the noise floor of the best measured effort that fits the budget left. It is
-  chosen once, before the router is asked, to fit every backend it may try and
-  to be one each of them takes for the request (Nimble refuses `low` on an
-  enrichment, so a $0.10 cap runs it at `medium`); its candidates are priced
-  at it. That holds on `auto` or a named backend, routed or not, for
+- **Research effort.** Under a cost or time cap, WebRouter chooses an unset research `effort` before it asks the router.
+  It picks the cheapest measured effort within the accuracy noise floor of the best effort that fits the remaining budget.
+  Each candidate must accept that effort for the request and fit at its price.
+  Nimble refuses `low` on an enrichment, so a $0.10 cap runs it at `medium`. That holds on `auto` or a named backend, routed or not, for
   `plan()`/`run()` and for `submit_research`. With no effort that fits and
   that a backend takes, it runs at its default, which the budget checks like
   any other. An effort you or the router set is kept.
@@ -159,9 +152,8 @@ Each attempt reserves its estimate before it starts, so parallel threads and
 tasks cannot reserve past the cap together. When the call ends, each attempt
 settles as [What is counted](#what-is-counted) says, so `status().spent_usd`
 holds a backend's stated cost where it gave one and estimates elsewhere. A call a backend makes inside a budgeted call, on its own router or
-another, is reserved once, by the call it is made in; it settles in the shared budget
-even when it runs in another thread or task, or after the call that started it
-has ended. An outer call's own `budget=` counts every nested call's attempts
+another, is reserved once by the enclosing call. It settles in the shared budget
+even when it runs in another thread or task, or after the enclosing call ends. An outer call's own `budget=` counts every nested call's attempts
 too, `auto` or a named backend, with or without a `budget=` of its own. A thread started inside the block calls through `b`. On
 `AsyncWebRouter`, every method here is awaited and the scope is
 `async with awr.budget(...)`.
@@ -170,10 +162,18 @@ too, `auto` or a named backend, with or without a `budget=` of its own. A thread
 
 With a cost cap, `auto` tries search's and answer's backends in cost order
 among those the benchmark cannot tell apart, unless a router ranks them itself.
-The `data-driven` router, when attached, orders measured candidates in `plan()`,
-`run()` and the MCP server's `web_run`, using its
-[provider and method tables](/smart-routing#which-search-backend). Budget eligibility still uses
-the price list below. Where no router orders the backends, the static order is
+The `data-driven` router orders candidates in `plan()`, `run()` and the MCP server's
+`web_run` using its [provider and method tables](/smart-routing#which-search-backend).
+A usable list price takes precedence. Where the list cannot price a tier, the
+budget check can use the router's [measured price for that tier](/smart-routing#estimated-prices).
+
+For example, with `browse=True` and $0.25 left, a data-driven plan can admit the
+Browser Use tier whose 90th-percentile cost per run is $0.12. The $0.33 tier exceeds the cap.
+Direct method calls bypass the data-driven router. On the same client, a direct
+`browse()` checks Browser Use at its list price alone. That price is only a floor,
+so the same cap skips Browser Use.
+
+Where no router orders the backends, the static order is
 ranked by measured accuracy, and backends within the method's noise floor of
 each other -- a gap smaller than a rerun's spread -- form one tier. Under a cost
 cap each tier runs cheapest first, priced for this request: its depth, result
@@ -209,9 +209,8 @@ with router.budget(Budget(max_cost_usd=0.05, time_limit_s=90)) as b:
 ```
 
 A `chain` in `provider_config` fixes one order for every call, the backends
-you list and no others; `router=` decides the order per call from the
-candidates, their prices and the budget, so use `chain` to say *which* backends,
-and a router to say *in what order* for each call.
+you list and no others. With `router=`, the router decides their order for each call
+from the candidates, their prices and the budget.
 
 ## When the budget runs out
 
@@ -251,9 +250,8 @@ log.entries()  # every SpendEntry, oldest first
 ```
 
 An entry holds when the call answered, the method, the backend, `cost_usd` and
-`cost_source`, `elapsed_s`, the decision's id, and `call_estimate_usd`: under a
-budget or a router, the decision record's estimate for the whole call, failed
-attempts included. It holds no prompt, query or URL. A call that raised logs
+`cost_source`, `elapsed_s`, the decision's id, and `call_estimate_usd`. Under a budget or a router,
+`call_estimate_usd` gives the decision record's estimate for the whole call, failed attempts included. It holds no prompt, query or URL. A call that raised logs
 nothing, and a submitted research or browse job logs once, when its answer is
 first seen. `SpendRow` splits each group's `cost_usd` into `reported_usd` and
 `estimated_usd`, and counts the calls with no known cost in `unpriced_calls`.
@@ -268,10 +266,8 @@ it quick and hand slow writes to a queue or thread of your own.
 
 `web_router.prices` is the price list the library ships: the published list
 price of every (provider, method, mode) WebRouter calls, each with the vendor
-page it comes from and the date it was checked. The figures are estimates --
-pay-as-you-go list prices, not your plan's or a negotiated rate, and a call can
-bill more than its row (content add-ons, tokens) -- and a response that carries
-one says so in `cost_source`.
+page it comes from and the date it was checked. The figures use pay-as-you-go list prices. Your plan or negotiated rate can differ,
+and content add-ons or tokens can raise the bill. A response marks an estimate in `cost_source`.
 
 ```python
 from web_router import prices
@@ -283,7 +279,7 @@ prices.estimate("perplexity", "research")  # None: billed by tokens
 row = prices.price("exa", "search")  # the whole row: unit, note, source_url, checked
 ```
 
-`estimate()` is the cost of one request, page, run or browser-minute, and
+`estimate()` gives the cost of one request, page, run or browser-minute. It returns
 `None` when the vendor publishes no price (`unit="unknown"`), bills by tokens
 (`unit="token_billed"`), or the list has no row for that mode -- never another
 mode's price. A mode is WebRouter's own `search_depth` or `effort` value, or a
@@ -296,8 +292,8 @@ release, with a `DeprecationWarning`.
 with the notes behind each figure.
 
 A search or answer row also carries measured latency, from the committed
-benchmark results in `benchmarks/providers/frozen/`: the median and
-90th-percentile seconds of the calls that succeeded, how many there were
+benchmark results in `benchmarks/providers/frozen/`. The row gives the median and
+90th-percentile seconds of successful calls, how many there were
 (`latency_n`), the runs pooled (`latency_runs`) and the newest one's date
 (`latency_measured`).
 
