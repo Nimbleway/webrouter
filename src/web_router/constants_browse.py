@@ -8,6 +8,7 @@ from __future__ import annotations
 from web_router.types import Provider
 
 BUILTIN_BROWSE_PROVIDERS: dict[str, tuple[str, str, str]] = {
+    Provider.ANCHOR.value: ("web_router.providers.anchor", "AnchorBrowseProvider", "all"),
     Provider.BROWSER_USE.value: ("web_router.providers.browser_use", "BrowserUseBrowseProvider", "all"),
     Provider.BROWSERBASE.value: ("web_router.providers.browserbase", "BrowserbaseBrowseProvider", "all"),
     Provider.SKYVERN.value: ("web_router.providers.skyvern", "SkyvernBrowseProvider", "all"),
