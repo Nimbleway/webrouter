@@ -90,9 +90,10 @@ model to read it.
 
 ## Teach the agent to use it
 
-Two texts tell an agent how to use the MCP tools well -- which method is
-cheapest, what bills, how to check a result before trusting it. Both use the
-MCP server's tool names, with a table mapping each to its Python method:
+These texts tell an agent how to use the MCP tools well -- which method is
+cheapest, what bills, how to check a result before trusting it. All use the
+MCP server's tool names; the skill and the prompt add a table mapping each to
+its Python method:
 
 - [skills/web-router/SKILL.md](skills/web-router/SKILL.md): a Claude Code
   skill. Install it for every project by linking it into the user's skills
@@ -103,6 +104,9 @@ MCP server's tool names, with a table mapping each to its Python method:
   ```
 
   For one project only, link it into that project's `.claude/skills/` instead.
+- [rules/web-router.mdc](rules/web-router.mdc): the same method ladder, in
+  short, as a Cursor rule. Cursor plugin directories that auto-detect
+  `rules/*.mdc` in this repository pick it up.
 - The [agent system prompt](https://docs.webrouter.net/agent-prompt) (source: `docs/agent-prompt.mdx`): the same guidance as a system
   prompt, for an agent built on the Claude API, the Agent SDK or another
   framework.
