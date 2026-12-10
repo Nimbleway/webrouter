@@ -1,0 +1,747 @@
+{
+  "vendor": "football-data",
+  "name": "football-data.org",
+  "category": "sports",
+  "summary": "Football (soccer) data: competitions, standings, top scorers, fixtures and results, teams and squads, players' match records, head-to-heads and form trends.",
+  "docs_url": "https://docs.football-data.org/general/v4/index.html",
+  "pricing_url": "https://www.football-data.org/pricing",
+  "base_url": "https://api.football-data.org/v4",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "FOOTBALL_DATA_API_KEY"
+        ],
+        "required": false,
+        "description": "A football-data.org API token (register at football-data.org/client/register), sent in the X-Auth-Token header. Without one only the area and competition lists answer."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "X-Auth-Token",
+        "value": "{api_key}",
+        "optional": true
+      }
+    ]
+  },
+  "notes": [
+    "Rate limits: without a token 100 requests a day (area and competition lists only); with one 10 a minute on the free plan, 30 on Standard, 60 above. X-RequestsAvailable and X-RequestCounter-Reset report what is left.",
+    "Which competitions you can read depends on the plan; a competition outside it is refused.",
+    "Dates are UTC; dateTo is exclusive. Competitions can be named by id or league code (PL, BL1, SA, PD, FL1, CL...).",
+    "Match lists fold lineups, bookings, substitutions and goals; set the unfold header params to include them.",
+    "Do not crawl id ranges or poll too often: the docs warn that clients doing so get banned."
+  ],
+  "sources": [
+    "https://docs.football-data.org/general/v4/index.html",
+    "https://docs.football-data.org/general/v4/resources.html",
+    "https://docs.football-data.org/general/v4/area.html",
+    "https://docs.football-data.org/general/v4/competition.html",
+    "https://docs.football-data.org/general/v4/match.html",
+    "https://docs.football-data.org/general/v4/team.html",
+    "https://docs.football-data.org/general/v4/person.html",
+    "https://docs.football-data.org/general/v4/trend.html",
+    "https://docs.football-data.org/general/v4/policies.html",
+    "https://docs.football-data.org/general/v4/lookup_tables.html"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "football-data.areas.list",
+      "name": "List areas",
+      "summary": "Every area (country or continent) with its id, code, flag and parent area.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/areas",
+      "notes": [
+        "Works without a token."
+      ],
+      "docs_url": "https://docs.football-data.org/general/v4/area.html",
+      "verified": {
+        "docs": "https://docs.football-data.org/general/v4/area.html"
+      }
+    },
+    {
+      "id": "football-data.areas.get",
+      "name": "Get an area",
+      "summary": "One area with its parent and child areas.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/areas/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "type": "integer",
+          "description": "Area id.",
+          "example": 2077
+        }
+      },
+      "docs_url": "https://docs.football-data.org/general/v4/area.html",
+      "verified": {
+        "docs": "https://docs.football-data.org/general/v4/area.html"
+      }
+    },
+    {
+      "id": "football-data.competitions.list",
+      "name": "List competitions",
+      "summary": "Competitions with id, code, type, emblem, area and current season.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/competitions",
+      "params": {
+        "areas": {
+          "in": "query",
+          "description": "Comma-separated area ids, e.g. 2016,2023."
+        }
+      },
+      "notes": [
+        "Works without a token, listing every competition; with a token, only those the plan covers."
+      ],
+      "docs_url": "https://docs.football-data.org/general/v4/competition.html",
+      "verified": {
+        "docs": "https://docs.football-data.org/general/v4/competition.html"
+      }
+    },
+    {
+      "id": "football-data.competitions.get",
+      "name": "Get a competition",
+      "summary": "One competition with its current season and every past season held.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/competitions/{code}",
+      "params": {
+        "code": {
+          "in": "path",
+          "required": true,
+          "description": "Competition id or league code (e.g. PL, BL1, CL).",
+          "example": "PL"
+        }
+      },
+      "docs_url": "https://docs.football-data.org/general/v4/competition.html",
+      "verified": {
+        "docs": "https://docs.football-data.org/general/v4/competition.html"
+      }
+    },
+    {
+      "id": "football-data.competitions.standings",
+      "name": "Get standings",
+      "summary": "League tables for a season: TOTAL, HOME and AWAY for leagues, one per group for league cups.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/competitions/{code}/standings",
+      "params": {
+        "code": {
+          "in": "path",
+          "required": true,
+          "description": "Competition id or league code (e.g. PL, BL1, CL).",
+          "example": "PL"
+        },
+        "season": {
+          "in": "query",
+          "type": "integer",
+          "description": "Starting year of the season, 4 digits; defaults to the current season."
+        },
+        "matchday": {
+          "in": "query",
+          "type": "integer",
+          "description": "Matchday number."
+        },
+        "date": {
+          "in": "query",
+          "description": "yyyy-MM-dd: the standing as of that date."
+        }
+      },
+      "notes": [
+        "404 for CUP and PLAYOFFS competitions. With season or matchday, standings are computed from matches only and lack point deductions; past seasons also drop deductions."
+      ],
+      "docs_url": "https://docs.football-data.org/general/v4/competition.html#_standings",
+      "verified": {
+        "docs": "https://docs.football-data.org/general/v4/competition.html#_standings"
+      }
+    },
+    {
+      "id": "football-data.competitions.scorers",
+      "name": "Get top scorers",
+      "summary": "Goals and assists by player for a competition's season.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/competitions/{code}/scorers",
+      "params": {
+        "code": {
+          "in": "path",
+          "required": true,
+          "description": "Competition id or league code (e.g. PL, BL1, CL).",
+          "example": "PL"
+        },
+        "season": {
+          "in": "query",
+          "type": "integer",
+          "description": "Starting year of the season, 4 digits; defaults to the current season."
+        },
+        "matchday": {
+          "in": "query",
+          "type": "integer",
+          "description": "Matchday number."
+        }
+      },
+      "docs_url": "https://docs.football-data.org/general/v4/competition.html#_top_scorers",
+      "verified": {
+        "docs": "https://docs.football-data.org/general/v4/competition.html#_top_scorers"
+      }
+    },
+    {
+      "id": "football-data.competitions.matches",
+      "name": "List a competition's matches",
+      "summary": "Matches of a competition's season with scores, status, stage and teams.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/competitions/{code}/matches",
+      "params": {
+        "code": {
+          "in": "path",
+          "required": true,
+          "description": "Competition id or league code (e.g. PL, BL1, CL).",
+          "example": "PL"
+        },
+        "season": {
+          "in": "query",
+          "type": "integer",
+          "description": "Starting year of the season, 4 digits; defaults to the current season."
+        },
+        "matchday": {
+          "in": "query",
+          "type": "integer",
+          "description": "Matchday number."
+        },
+        "status": {
+          "in": "query",
+          "description": "Match status; LIVE means IN_PLAY or PAUSED. A comma-separated list also works."
+        },
+        "dateFrom": {
+          "in": "query",
+          "description": "Start date, yyyy-MM-dd; use with dateTo."
+        },
+        "dateTo": {
+          "in": "query",
+          "description": "End date, yyyy-MM-dd, exclusive; use with dateFrom."
+        },
+        "stage": {
+          "in": "query",
+          "description": "Stage, e.g. QUARTER_FINALS.",
+          "enum": [
+            "FINAL",
+            "THIRD_PLACE",
+            "SEMI_FINALS",
+            "QUARTER_FINALS",
+            "LAST_16",
+            "LAST_32",
+            "LAST_64",
+            "ROUND_4",
+            "ROUND_3",
+            "ROUND_2",
+            "ROUND_1",
+            "GROUP_STAGE",
+            "PRELIMINARY_ROUND",
+            "QUALIFICATION",
+            "QUALIFICATION_ROUND_1",
+            "QUALIFICATION_ROUND_2",
+            "QUALIFICATION_ROUND_3",
+            "PLAYOFF_ROUND_1",
+            "PLAYOFF_ROUND_2",
+            "PLAYOFFS",
+            "REGULAR_SEASON",
+            "CLAUSURA",
+            "APERTURA",
+            "CHAMPIONSHIP",
+            "RELEGATION",
+            "RELEGATION_ROUND"
+          ]
+        },
+        "group": {
+          "in": "query",
+          "description": "Group, e.g. GROUP_F.",
+          "enum": [
+            "GROUP_A",
+            "GROUP_B",
+            "GROUP_C",
+            "GROUP_D",
+            "GROUP_E",
+            "GROUP_F",
+            "GROUP_G",
+            "GROUP_H",
+            "GROUP_I",
+            "GROUP_J",
+            "GROUP_K",
+            "GROUP_L"
+          ]
+        },
+        "unfold_lineups": {
+          "in": "header",
+          "wire_name": "X-Unfold-Lineups",
+          "description": "true to include lineups in each match (folded by default in match lists).",
+          "enum": [
+            "true",
+            "false"
+          ]
+        },
+        "unfold_bookings": {
+          "in": "header",
+          "wire_name": "X-Unfold-Bookings",
+          "description": "true to include bookings in each match (folded by default in match lists).",
+          "enum": [
+            "true",
+            "false"
+          ]
+        },
+        "unfold_subs": {
+          "in": "header",
+          "wire_name": "X-Unfold-Subs",
+          "description": "true to include subs in each match (folded by default in match lists).",
+          "enum": [
+            "true",
+            "false"
+          ]
+        },
+        "unfold_goals": {
+          "in": "header",
+          "wire_name": "X-Unfold-Goals",
+          "description": "true to include goals in each match (folded by default in match lists).",
+          "enum": [
+            "true",
+            "false"
+          ]
+        }
+      },
+      "docs_url": "https://docs.football-data.org/general/v4/competition.html#_matches",
+      "verified": {
+        "docs": "https://docs.football-data.org/general/v4/competition.html#_matches"
+      }
+    },
+    {
+      "id": "football-data.competitions.teams",
+      "name": "List a competition's teams",
+      "summary": "Teams in a competition's season, with squads and staff.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/competitions/{code}/teams",
+      "params": {
+        "code": {
+          "in": "path",
+          "required": true,
+          "description": "Competition id or league code (e.g. PL, BL1, CL).",
+          "example": "PL"
+        },
+        "season": {
+          "in": "query",
+          "type": "integer",
+          "description": "Starting year of the season, 4 digits; defaults to the current season."
+        }
+      },
+      "docs_url": "https://docs.football-data.org/general/v4/competition.html#_teams",
+      "verified": {
+        "docs": "https://docs.football-data.org/general/v4/competition.html#_teams"
+      }
+    },
+    {
+      "id": "football-data.matches.list",
+      "name": "List matches",
+      "summary": "Matches across the competitions your plan covers; today's by default.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/matches",
+      "params": {
+        "ids": {
+          "in": "query",
+          "description": "Comma-separated match ids."
+        },
+        "date": {
+          "in": "query",
+          "description": "yyyy-MM-dd, or YESTERDAY, TODAY, TOMORROW."
+        },
+        "dateFrom": {
+          "in": "query",
+          "description": "Start date, yyyy-MM-dd; use with dateTo."
+        },
+        "dateTo": {
+          "in": "query",
+          "description": "End date, yyyy-MM-dd, exclusive; use with dateFrom."
+        },
+        "status": {
+          "in": "query",
+          "description": "Match status; LIVE means IN_PLAY or PAUSED. A comma-separated list also works."
+        },
+        "unfold_lineups": {
+          "in": "header",
+          "wire_name": "X-Unfold-Lineups",
+          "description": "true to include lineups in each match (folded by default in match lists).",
+          "enum": [
+            "true",
+            "false"
+          ]
+        },
+        "unfold_bookings": {
+          "in": "header",
+          "wire_name": "X-Unfold-Bookings",
+          "description": "true to include bookings in each match (folded by default in match lists).",
+          "enum": [
+            "true",
+            "false"
+          ]
+        },
+        "unfold_subs": {
+          "in": "header",
+          "wire_name": "X-Unfold-Subs",
+          "description": "true to include subs in each match (folded by default in match lists).",
+          "enum": [
+            "true",
+            "false"
+          ]
+        },
+        "unfold_goals": {
+          "in": "header",
+          "wire_name": "X-Unfold-Goals",
+          "description": "true to include goals in each match (folded by default in match lists).",
+          "enum": [
+            "true",
+            "false"
+          ]
+        }
+      },
+      "docs_url": "https://docs.football-data.org/general/v4/match.html",
+      "verified": {
+        "docs": "https://docs.football-data.org/general/v4/match.html"
+      }
+    },
+    {
+      "id": "football-data.matches.get",
+      "name": "Get a match",
+      "summary": "One match with score, referees, and, when available, lineups, goals, bookings and substitutions.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/matches/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "type": "integer",
+          "description": "Match id.",
+          "example": 330299
+        }
+      },
+      "docs_url": "https://docs.football-data.org/general/v4/match.html",
+      "verified": {
+        "docs": "https://docs.football-data.org/general/v4/match.html"
+      }
+    },
+    {
+      "id": "football-data.matches.head2head",
+      "name": "Get head-to-head",
+      "summary": "Former encounters between the two teams of a match, with aggregate wins, draws and losses.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/matches/{id}/head2head",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "type": "integer",
+          "description": "Match id.",
+          "example": 330299
+        }
+      },
+      "docs_url": "https://docs.football-data.org/general/v4/match.html",
+      "verified": {
+        "docs": "https://docs.football-data.org/general/v4/match.html"
+      }
+    },
+    {
+      "id": "football-data.teams.list",
+      "name": "List teams",
+      "summary": "Every team available, paged.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/teams",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Teams per page; default 100."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Offset to use with limit."
+        }
+      },
+      "docs_url": "https://docs.football-data.org/general/v4/team.html",
+      "verified": {
+        "docs": "https://docs.football-data.org/general/v4/team.html"
+      }
+    },
+    {
+      "id": "football-data.teams.get",
+      "name": "Get a team",
+      "summary": "One team with its venue, colours, coach, squad and running competitions.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/teams/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "type": "integer",
+          "description": "Team id.",
+          "example": 90
+        }
+      },
+      "docs_url": "https://docs.football-data.org/general/v4/team.html",
+      "verified": {
+        "docs": "https://docs.football-data.org/general/v4/team.html"
+      }
+    },
+    {
+      "id": "football-data.teams.matches",
+      "name": "List a team's matches",
+      "summary": "Matches of one team, filtered by dates, season, status and venue.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/teams/{id}/matches",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "type": "integer",
+          "description": "Team id.",
+          "example": 5
+        },
+        "dateFrom": {
+          "in": "query",
+          "description": "Start date, yyyy-MM-dd; use with dateTo."
+        },
+        "dateTo": {
+          "in": "query",
+          "description": "End date, yyyy-MM-dd, exclusive; use with dateFrom."
+        },
+        "season": {
+          "in": "query",
+          "type": "integer",
+          "description": "Starting year of the season, 4 digits; defaults to the current season."
+        },
+        "status": {
+          "in": "query",
+          "description": "Match status; LIVE means IN_PLAY or PAUSED. A comma-separated list also works."
+        },
+        "venue": {
+          "in": "query",
+          "description": "HOME or AWAY.",
+          "enum": [
+            "HOME",
+            "AWAY"
+          ]
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Matches to return, 1-500; default 100."
+        },
+        "unfold_lineups": {
+          "in": "header",
+          "wire_name": "X-Unfold-Lineups",
+          "description": "true to include lineups in each match (folded by default in match lists).",
+          "enum": [
+            "true",
+            "false"
+          ]
+        },
+        "unfold_bookings": {
+          "in": "header",
+          "wire_name": "X-Unfold-Bookings",
+          "description": "true to include bookings in each match (folded by default in match lists).",
+          "enum": [
+            "true",
+            "false"
+          ]
+        },
+        "unfold_subs": {
+          "in": "header",
+          "wire_name": "X-Unfold-Subs",
+          "description": "true to include subs in each match (folded by default in match lists).",
+          "enum": [
+            "true",
+            "false"
+          ]
+        },
+        "unfold_goals": {
+          "in": "header",
+          "wire_name": "X-Unfold-Goals",
+          "description": "true to include goals in each match (folded by default in match lists).",
+          "enum": [
+            "true",
+            "false"
+          ]
+        }
+      },
+      "docs_url": "https://docs.football-data.org/general/v4/team.html#_matches",
+      "verified": {
+        "docs": "https://docs.football-data.org/general/v4/team.html#_matches"
+      }
+    },
+    {
+      "id": "football-data.persons.get",
+      "name": "Get a person",
+      "summary": "One player, coach or referee with nationality, position, current team and contract.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/persons/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "type": "integer",
+          "description": "Person id.",
+          "example": 16275
+        }
+      },
+      "docs_url": "https://docs.football-data.org/general/v4/person.html",
+      "verified": {
+        "docs": "https://docs.football-data.org/general/v4/person.html"
+      }
+    },
+    {
+      "id": "football-data.persons.matches",
+      "name": "List a person's matches",
+      "summary": "Matches a player took part in, newest first, filtered by lineup role or event, with aggregates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/persons/{id}/matches",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "type": "integer",
+          "description": "Person id.",
+          "example": 16275
+        },
+        "lineup": {
+          "in": "query",
+          "description": "STARTING or BENCH.",
+          "enum": [
+            "STARTING",
+            "BENCH"
+          ]
+        },
+        "e": {
+          "in": "query",
+          "description": "Only matches with this event for the person.",
+          "enum": [
+            "GOAL",
+            "ASSIST",
+            "SUB_IN",
+            "SUB_OUT"
+          ]
+        },
+        "dateFrom": {
+          "in": "query",
+          "description": "Start date, yyyy-MM-dd; use with dateTo."
+        },
+        "dateTo": {
+          "in": "query",
+          "description": "End date, yyyy-MM-dd, exclusive; use with dateFrom."
+        },
+        "competitions": {
+          "in": "query",
+          "description": "Comma-separated competition codes, e.g. PL,FAC."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Matches to return, 1-100; default 15."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Offset, 1-100."
+        },
+        "unfold_lineups": {
+          "in": "header",
+          "wire_name": "X-Unfold-Lineups",
+          "description": "true to include lineups in each match (folded by default in match lists).",
+          "enum": [
+            "true",
+            "false"
+          ]
+        },
+        "unfold_bookings": {
+          "in": "header",
+          "wire_name": "X-Unfold-Bookings",
+          "description": "true to include bookings in each match (folded by default in match lists).",
+          "enum": [
+            "true",
+            "false"
+          ]
+        },
+        "unfold_subs": {
+          "in": "header",
+          "wire_name": "X-Unfold-Subs",
+          "description": "true to include subs in each match (folded by default in match lists).",
+          "enum": [
+            "true",
+            "false"
+          ]
+        },
+        "unfold_goals": {
+          "in": "header",
+          "wire_name": "X-Unfold-Goals",
+          "description": "true to include goals in each match (folded by default in match lists).",
+          "enum": [
+            "true",
+            "false"
+          ]
+        }
+      },
+      "docs_url": "https://docs.football-data.org/general/v4/person.html#_matches",
+      "verified": {
+        "docs": "https://docs.football-data.org/general/v4/person.html#_matches"
+      }
+    },
+    {
+      "id": "football-data.trends.list",
+      "name": "Get team form trends",
+      "summary": "Per-match form data for both teams: average goals and points, W/D/L form string and over/under percentages over their last matches.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/trends/",
+      "params": {
+        "date": {
+          "in": "query",
+          "description": "yyyy-MM-dd; default today. Takes precedence over dateFrom/dateTo."
+        },
+        "dateFrom": {
+          "in": "query",
+          "description": "Start date, yyyy-MM-dd; use with dateTo."
+        },
+        "dateTo": {
+          "in": "query",
+          "description": "End date, yyyy-MM-dd, exclusive; use with dateFrom."
+        },
+        "competitions": {
+          "in": "query",
+          "description": "Comma-separated competition codes, e.g. PL,DED."
+        },
+        "window": {
+          "in": "query",
+          "type": "integer",
+          "description": "Matches each trend is built over, 1-15; default 5."
+        }
+      },
+      "notes": [
+        "avg_ values are per-match averages; pct_ values are shares from 0 to 1. The consider_side flag (a bare query key) cannot be sent through this entry."
+      ],
+      "docs_url": "https://docs.football-data.org/general/v4/trend.html",
+      "verified": {
+        "docs": "https://docs.football-data.org/general/v4/trend.html"
+      }
+    }
+  ]
+}

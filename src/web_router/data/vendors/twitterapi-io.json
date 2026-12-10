@@ -1,0 +1,1045 @@
+{
+  "vendor": "twitterapi-io",
+  "name": "twitterapi.io",
+  "category": "social",
+  "summary": "Public X (Twitter) data without an X developer account: users, tweets, advanced search, replies, quotes, followers, lists, communities, Spaces and trends.",
+  "docs_url": "https://docs.twitterapi.io/introduction",
+  "pricing_url": "https://docs.twitterapi.io/pricing",
+  "base_url": "https://api.twitterapi.io",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "TWITTERAPI_IO_API_KEY"
+        ],
+        "description": "A twitterapi.io API key from the dashboard (twitterapi.io/dashboard). Sent in the X-API-Key header."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "X-API-Key",
+        "value": "{api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Pay as you go: 100,000 credits = $1. Tweets cost 15 credits each, profiles 18 (1 each in batches of 100+), followers 1-3 per user by page size; every successful call costs at least 15 credits, even when empty.",
+    "Rate limit per key: one request every 5 seconds until the account has topped up, then 20 a second (more on subscriptions); 429 when exceeded.",
+    "Lists page with cursor: pass next_cursor back as cursor (first page is empty) until has_next_page is false.",
+    "Posting, liking, following, DMs and other actions as an X account need that account's login and are not in this entry, nor are the stream-rule and monitoring writes."
+  ],
+  "sources": [
+    "https://docs.twitterapi.io/introduction",
+    "https://docs.twitterapi.io/authentication",
+    "https://docs.twitterapi.io/pricing",
+    "https://docs.twitterapi.io/rate-limits",
+    "https://docs.twitterapi.io/pagination",
+    "https://docs.twitterapi.io/api-reference/openapi.json"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "twitterapi-io.users.get",
+      "name": "Get a user by username",
+      "summary": "Profile of an X user: bio, followers and following counts, verification, pinned tweet; suspended accounts are flagged.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/twitter/user/info",
+      "params": {
+        "userName": {
+          "in": "query",
+          "type": "string",
+          "description": "Screen name, without @.",
+          "required": true,
+          "example": "NASA"
+        }
+      },
+      "job": "social.profile",
+      "docs_url": "https://docs.twitterapi.io/api-reference/endpoint/get_user_by_username",
+      "verified": {
+        "docs": "https://docs.twitterapi.io/api-reference/endpoint/get_user_by_username"
+      }
+    },
+    {
+      "id": "twitterapi-io.users.about",
+      "name": "Get a profile's About section",
+      "summary": "Account country, how the account was created, username change history and verification details.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/twitter/user_about",
+      "params": {
+        "userName": {
+          "in": "query",
+          "type": "string",
+          "description": "Screen name, without @.",
+          "required": true,
+          "example": "NASA"
+        }
+      },
+      "docs_url": "https://docs.twitterapi.io/api-reference/endpoint/get_user_about",
+      "verified": {
+        "docs": "https://docs.twitterapi.io/api-reference/endpoint/get_user_about"
+      },
+      "notes": [
+        "30 credits per call."
+      ]
+    },
+    {
+      "id": "twitterapi-io.users.batch",
+      "name": "Get users by ids",
+      "summary": "Profiles for many user ids in one call.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/twitter/user/batch_info_by_ids",
+      "params": {
+        "userIds": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Comma-separated user ids.",
+          "example": "11348282"
+        }
+      },
+      "notes": [
+        "1-99 users returned cost 18 credits each, 100 or more cost 1 each: batch 100+ ids."
+      ],
+      "job": "social.profile",
+      "docs_url": "https://docs.twitterapi.io/api-reference/endpoint/batch_get_user_by_userids",
+      "verified": {
+        "docs": "https://docs.twitterapi.io/api-reference/endpoint/batch_get_user_by_userids"
+      }
+    },
+    {
+      "id": "twitterapi-io.users.search",
+      "name": "Search users",
+      "summary": "Accounts matching a keyword, with full profiles.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/twitter/user/search",
+      "params": {
+        "query": {
+          "in": "query",
+          "type": "string",
+          "description": "Keyword to search for.",
+          "required": true,
+          "example": "space agency"
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "next_cursor from the previous page; empty for the first."
+        }
+      },
+      "job": "social.search",
+      "docs_url": "https://docs.twitterapi.io/api-reference/endpoint/search_user",
+      "verified": {
+        "docs": "https://docs.twitterapi.io/api-reference/endpoint/search_user"
+      }
+    },
+    {
+      "id": "twitterapi-io.users.last_tweets",
+      "name": "Get a user's latest tweets",
+      "summary": "A user's tweets, newest first, 20 per page.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/twitter/user/last_tweets",
+      "params": {
+        "userId": {
+          "in": "query",
+          "type": "string",
+          "description": "Numeric user id."
+        },
+        "userName": {
+          "in": "query",
+          "type": "string",
+          "description": "Screen name; userId wins when both are given."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "next_cursor from the previous page; empty for the first."
+        },
+        "includeReplies": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include replies; false by default."
+        }
+      },
+      "job": "social.posts",
+      "docs_url": "https://docs.twitterapi.io/api-reference/endpoint/get_user_last_tweets",
+      "verified": {
+        "docs": "https://docs.twitterapi.io/api-reference/endpoint/get_user_last_tweets"
+      },
+      "notes": [
+        "Give userName or userId (userId wins and is stable)."
+      ]
+    },
+    {
+      "id": "twitterapi-io.users.timeline",
+      "name": "Get a user's timeline",
+      "summary": "A user's tweets in profile order, 20 per page.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/twitter/user/tweet_timeline",
+      "params": {
+        "userId": {
+          "in": "query",
+          "type": "string",
+          "description": "Numeric user id."
+        },
+        "includeReplies": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include replies; false by default."
+        },
+        "includeParentTweet": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include the parent tweet of replies; false by default."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "next_cursor from the previous page; empty for the first."
+        }
+      },
+      "job": "social.posts",
+      "docs_url": "https://docs.twitterapi.io/api-reference/endpoint/get_user_timeline",
+      "verified": {
+        "docs": "https://docs.twitterapi.io/api-reference/endpoint/get_user_timeline"
+      }
+    },
+    {
+      "id": "twitterapi-io.users.mentions",
+      "name": "Get tweets mentioning a user",
+      "summary": "Tweets that mention a user, newest first, 20 per page.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/twitter/user/mentions",
+      "params": {
+        "userName": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Screen name, without @.",
+          "example": "NASA"
+        },
+        "sinceTime": {
+          "in": "query",
+          "type": "integer",
+          "description": "Only items on or after this Unix time in seconds."
+        },
+        "untilTime": {
+          "in": "query",
+          "type": "integer",
+          "description": "Only items before this Unix time in seconds."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "next_cursor from the previous page; empty for the first."
+        }
+      },
+      "docs_url": "https://docs.twitterapi.io/api-reference/endpoint/get_user_mention",
+      "verified": {
+        "docs": "https://docs.twitterapi.io/api-reference/endpoint/get_user_mention"
+      },
+      "notes": [
+        "Times are Unix seconds (milliseconds return 400)."
+      ]
+    },
+    {
+      "id": "twitterapi-io.users.followers",
+      "name": "Get a user's followers",
+      "summary": "Followers with full profiles, newest first, up to 200 per page.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/twitter/user/followers",
+      "params": {
+        "userName": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Screen name, without @.",
+          "example": "NASA"
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "next_cursor from the previous page; empty for the first."
+        },
+        "pageSize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Users per page, 20 to 200 (default)."
+        }
+      },
+      "job": "social.followers",
+      "docs_url": "https://docs.twitterapi.io/api-reference/endpoint/get_user_followers",
+      "verified": {
+        "docs": "https://docs.twitterapi.io/api-reference/endpoint/get_user_followers"
+      },
+      "notes": [
+        "1 to 3 credits per follower by page size: use pageSize 200."
+      ]
+    },
+    {
+      "id": "twitterapi-io.users.follower_ids",
+      "name": "Get a user's follower ids",
+      "summary": "Follower ids only, up to 5,000 per page.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/twitter/user/followers_ids",
+      "params": {
+        "userName": {
+          "in": "query",
+          "type": "string",
+          "description": "Screen name; give userName or userId."
+        },
+        "userId": {
+          "in": "query",
+          "type": "string",
+          "description": "Numeric user id; give userName or userId."
+        },
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "Ids per page, 50 to 5000 (default)."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "next_cursor from the previous page; empty for the first."
+        }
+      },
+      "job": "social.followers",
+      "docs_url": "https://docs.twitterapi.io/api-reference/endpoint/get_user_followers_ids",
+      "verified": {
+        "docs": "https://docs.twitterapi.io/api-reference/endpoint/get_user_followers_ids"
+      },
+      "notes": [
+        "0.45 to 2 credits per id by page size: use count 5000. Give userName or userId."
+      ]
+    },
+    {
+      "id": "twitterapi-io.users.verified_followers",
+      "name": "Get a user's verified followers",
+      "summary": "Verified followers, newest first, 20 per page.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/twitter/user/verifiedFollowers",
+      "params": {
+        "user_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Numeric user id.",
+          "example": "11348282"
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "next_cursor from the previous page; empty for the first."
+        }
+      },
+      "notes": [
+        "3 credits per follower returned."
+      ],
+      "job": "social.followers",
+      "docs_url": "https://docs.twitterapi.io/api-reference/endpoint/get_user_verified_followers",
+      "verified": {
+        "docs": "https://docs.twitterapi.io/api-reference/endpoint/get_user_verified_followers"
+      }
+    },
+    {
+      "id": "twitterapi-io.users.followings",
+      "name": "Get accounts a user follows",
+      "summary": "Followed accounts with full profiles, newest first, up to 200 per page.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/twitter/user/followings",
+      "params": {
+        "userName": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Screen name, without @.",
+          "example": "NASA"
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "next_cursor from the previous page; empty for the first."
+        },
+        "pageSize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Users per page, 20 to 200 (default)."
+        }
+      },
+      "docs_url": "https://docs.twitterapi.io/api-reference/endpoint/get_user_followings",
+      "verified": {
+        "docs": "https://docs.twitterapi.io/api-reference/endpoint/get_user_followings"
+      },
+      "notes": [
+        "1 to 3 credits per user by page size: use pageSize 200."
+      ]
+    },
+    {
+      "id": "twitterapi-io.users.subscriptions",
+      "name": "Get creators a user subscribes to",
+      "summary": "The accounts a user pays to support with Creator Subscriptions.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/twitter/user/subscriptions",
+      "params": {
+        "userId": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Numeric user id (usernames are not accepted).",
+          "example": "11348282"
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "next_cursor from the previous page; empty for the first."
+        }
+      },
+      "notes": [
+        "15 credits per creator returned, at least 15 per call. Takes the numeric user id only."
+      ],
+      "docs_url": "https://docs.twitterapi.io/api-reference/endpoint/get_user_subscriptions",
+      "verified": {
+        "docs": "https://docs.twitterapi.io/api-reference/endpoint/get_user_subscriptions"
+      }
+    },
+    {
+      "id": "twitterapi-io.users.follow_relationship",
+      "name": "Check a follow relationship",
+      "summary": "Whether one user follows, or is followed by, another.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/twitter/user/check_follow_relationship",
+      "params": {
+        "source_user_name": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Screen name of the first user.",
+          "example": "NASA"
+        },
+        "target_user_name": {
+          "in": "query",
+          "type": "string",
+          "description": "Screen name of the second user."
+        }
+      },
+      "notes": [
+        "100 credits per call."
+      ],
+      "docs_url": "https://docs.twitterapi.io/api-reference/endpoint/check_follow_relationship",
+      "verified": {
+        "docs": "https://docs.twitterapi.io/api-reference/endpoint/check_follow_relationship"
+      }
+    },
+    {
+      "id": "twitterapi-io.tweets.get",
+      "name": "Get tweets by id",
+      "summary": "Full data for up to 50 tweets: text, author, media, metrics, quoted and retweeted tweets.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/twitter/tweets",
+      "params": {
+        "tweet_ids": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Comma-separated tweet ids, at most 50 (more returns 400); deleted or private ones are left out.",
+          "example": "1846987139428634858"
+        }
+      },
+      "job": "social.post",
+      "docs_url": "https://docs.twitterapi.io/api-reference/endpoint/get_tweet_by_ids",
+      "verified": {
+        "docs": "https://docs.twitterapi.io/api-reference/endpoint/get_tweet_by_ids"
+      }
+    },
+    {
+      "id": "twitterapi-io.tweets.search",
+      "name": "Search tweets",
+      "summary": "Tweets matching an X advanced-search query (from:, since_time:, min_faves: ...), latest or top, 20 per page.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/twitter/tweet/advanced_search",
+      "params": {
+        "query": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "X advanced-search query, e.g. \"AI\" from:NASA since_time:1776045662 until_time:1776081762. Use since_time/until_time (Unix seconds), not since:/until: dates.",
+          "example": "from:NASA"
+        },
+        "queryType": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Latest or Top.",
+          "enum": [
+            "Latest",
+            "Top"
+          ],
+          "example": "Latest"
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "next_cursor from the previous page; empty for the first."
+        }
+      },
+      "job": "social.search",
+      "docs_url": "https://docs.twitterapi.io/api-reference/endpoint/tweet_advanced_search",
+      "verified": {
+        "docs": "https://docs.twitterapi.io/api-reference/endpoint/tweet_advanced_search"
+      }
+    },
+    {
+      "id": "twitterapi-io.tweets.replies",
+      "name": "Get replies to a tweet",
+      "summary": "Replies to an original tweet, newest first, 20 per page, optionally in a time window.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/twitter/tweet/replies",
+      "params": {
+        "tweetId": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Id of the original tweet that starts the thread.",
+          "example": "1846987139428634858"
+        },
+        "sinceTime": {
+          "in": "query",
+          "type": "integer",
+          "description": "Only items on or after this Unix time in seconds."
+        },
+        "untilTime": {
+          "in": "query",
+          "type": "integer",
+          "description": "Only items before this Unix time in seconds."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "next_cursor from the previous page; empty for the first."
+        }
+      },
+      "job": "social.comments",
+      "docs_url": "https://docs.twitterapi.io/api-reference/endpoint/get_tweet_reply",
+      "verified": {
+        "docs": "https://docs.twitterapi.io/api-reference/endpoint/get_tweet_reply"
+      },
+      "notes": [
+        "tweetId must be the original tweet at the start of a thread. Times are Unix seconds (milliseconds return 400)."
+      ]
+    },
+    {
+      "id": "twitterapi-io.tweets.replies_v2",
+      "name": "Get replies to a tweet, sorted",
+      "summary": "Replies to a tweet sorted by relevance, latest or likes, 20 per page.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/twitter/tweet/replies/v2",
+      "params": {
+        "tweetId": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Tweet id.",
+          "example": "1846987139428634858"
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "next_cursor from the previous page; empty for the first."
+        },
+        "queryType": {
+          "in": "query",
+          "type": "string",
+          "description": "Relevance (default), Latest or Likes.",
+          "enum": [
+            "Relevance",
+            "Latest",
+            "Likes"
+          ]
+        }
+      },
+      "job": "social.comments",
+      "docs_url": "https://docs.twitterapi.io/api-reference/endpoint/get_tweet_replies_v2",
+      "verified": {
+        "docs": "https://docs.twitterapi.io/api-reference/endpoint/get_tweet_replies_v2"
+      }
+    },
+    {
+      "id": "twitterapi-io.tweets.quotes",
+      "name": "Get quotes of a tweet",
+      "summary": "Tweets quoting a tweet, newest first, 20 per page.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/twitter/tweet/quotes",
+      "params": {
+        "tweetId": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Tweet id.",
+          "example": "1846987139428634858"
+        },
+        "sinceTime": {
+          "in": "query",
+          "type": "integer",
+          "description": "Only items on or after this Unix time in seconds."
+        },
+        "untilTime": {
+          "in": "query",
+          "type": "integer",
+          "description": "Only items before this Unix time in seconds."
+        },
+        "includeReplies": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include replies; true by default. Applies only with sinceTime or untilTime."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "next_cursor from the previous page; empty for the first."
+        }
+      },
+      "docs_url": "https://docs.twitterapi.io/api-reference/endpoint/get_tweet_quote",
+      "verified": {
+        "docs": "https://docs.twitterapi.io/api-reference/endpoint/get_tweet_quote"
+      },
+      "notes": [
+        "A page can be partial; rerun for a complete list. Send the same sinceTime/untilTime with a cursor that came from them."
+      ]
+    },
+    {
+      "id": "twitterapi-io.tweets.retweeters",
+      "name": "Get a tweet's retweeters",
+      "summary": "Users who retweeted a tweet, about 20 per page.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/twitter/tweet/retweeters",
+      "params": {
+        "tweetId": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Tweet id.",
+          "example": "1846987139428634858"
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "next_cursor from the previous page; empty for the first."
+        }
+      },
+      "docs_url": "https://docs.twitterapi.io/api-reference/endpoint/get_tweet_retweeter",
+      "verified": {
+        "docs": "https://docs.twitterapi.io/api-reference/endpoint/get_tweet_retweeter"
+      }
+    },
+    {
+      "id": "twitterapi-io.tweets.thread",
+      "name": "Get a tweet's thread",
+      "summary": "The tweets a tweet replies to and the replies below it.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/twitter/tweet/thread_context",
+      "params": {
+        "tweetId": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Any tweet in the thread, reply or original.",
+          "example": "1846987139428634858"
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "next_cursor from the previous page; empty for the first."
+        }
+      },
+      "docs_url": "https://docs.twitterapi.io/api-reference/endpoint/get_tweet_thread_context",
+      "verified": {
+        "docs": "https://docs.twitterapi.io/api-reference/endpoint/get_tweet_thread_context"
+      }
+    },
+    {
+      "id": "twitterapi-io.tweets.article",
+      "name": "Get an X Article",
+      "summary": "Title and full body of a long-form X Article, by the tweet that shares it.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/twitter/article",
+      "params": {
+        "tweet_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Id of the tweet that shares the article.",
+          "example": "1905545699552375179"
+        }
+      },
+      "notes": [
+        "100 credits per article."
+      ],
+      "docs_url": "https://docs.twitterapi.io/api-reference/endpoint/get_article",
+      "verified": {
+        "docs": "https://docs.twitterapi.io/api-reference/endpoint/get_article"
+      }
+    },
+    {
+      "id": "twitterapi-io.lists.tweets",
+      "name": "Get a list's tweets",
+      "summary": "Tweets from an X List, newest first, 20 per page, optionally in a time window.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/twitter/list/tweets",
+      "params": {
+        "listId": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "List id."
+        },
+        "sinceTime": {
+          "in": "query",
+          "type": "integer",
+          "description": "Only items on or after this Unix time in seconds."
+        },
+        "untilTime": {
+          "in": "query",
+          "type": "integer",
+          "description": "Only items before this Unix time in seconds."
+        },
+        "includeReplies": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include replies; true by default."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "next_cursor from the previous page; empty for the first."
+        }
+      },
+      "docs_url": "https://docs.twitterapi.io/api-reference/endpoint/list_timeline",
+      "verified": {
+        "docs": "https://docs.twitterapi.io/api-reference/endpoint/list_timeline"
+      }
+    },
+    {
+      "id": "twitterapi-io.lists.timeline",
+      "name": "Get a list's timeline",
+      "summary": "The timeline of an X List, with cursor paging.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/twitter/list/tweets_timeline",
+      "params": {
+        "listId": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "List id."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "next_cursor from the previous page; empty for the first."
+        }
+      },
+      "docs_url": "https://docs.twitterapi.io/api-reference/endpoint/list_timeline",
+      "verified": {
+        "docs": "https://docs.twitterapi.io/api-reference/endpoint/list_timeline"
+      }
+    },
+    {
+      "id": "twitterapi-io.lists.members",
+      "name": "Get a list's members",
+      "summary": "Members of an X List with full profiles, 20 per page.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/twitter/list/members",
+      "params": {
+        "list_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "List id."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "next_cursor from the previous page; empty for the first."
+        }
+      },
+      "docs_url": "https://docs.twitterapi.io/api-reference/endpoint/get_list_members",
+      "verified": {
+        "docs": "https://docs.twitterapi.io/api-reference/endpoint/get_list_members"
+      }
+    },
+    {
+      "id": "twitterapi-io.lists.followers",
+      "name": "Get a list's followers",
+      "summary": "Followers of an X List with full profiles, 20 per page.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/twitter/list/followers",
+      "params": {
+        "list_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "List id."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "next_cursor from the previous page; empty for the first."
+        }
+      },
+      "docs_url": "https://docs.twitterapi.io/api-reference/endpoint/get_list_followers",
+      "verified": {
+        "docs": "https://docs.twitterapi.io/api-reference/endpoint/get_list_followers"
+      }
+    },
+    {
+      "id": "twitterapi-io.communities.get",
+      "name": "Get a community",
+      "summary": "Details of an X Community.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/twitter/community/info",
+      "params": {
+        "community_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Community id."
+        }
+      },
+      "notes": [
+        "20 credits per call; slow."
+      ],
+      "docs_url": "https://docs.twitterapi.io/api-reference/endpoint/get_community_by_id",
+      "verified": {
+        "docs": "https://docs.twitterapi.io/api-reference/endpoint/get_community_by_id"
+      }
+    },
+    {
+      "id": "twitterapi-io.communities.members",
+      "name": "Get a community's members",
+      "summary": "Members of an X Community with full profiles, 20 per page.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/twitter/community/members",
+      "params": {
+        "community_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Community id."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "next_cursor from the previous page; empty for the first."
+        }
+      },
+      "docs_url": "https://docs.twitterapi.io/api-reference/endpoint/get_community_members",
+      "verified": {
+        "docs": "https://docs.twitterapi.io/api-reference/endpoint/get_community_members"
+      }
+    },
+    {
+      "id": "twitterapi-io.communities.moderators",
+      "name": "Get a community's moderators",
+      "summary": "Moderators of an X Community, 20 per page.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/twitter/community/moderators",
+      "params": {
+        "community_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Community id."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "next_cursor from the previous page; empty for the first."
+        }
+      },
+      "docs_url": "https://docs.twitterapi.io/api-reference/endpoint/get_community_moderators",
+      "verified": {
+        "docs": "https://docs.twitterapi.io/api-reference/endpoint/get_community_moderators"
+      }
+    },
+    {
+      "id": "twitterapi-io.communities.tweets",
+      "name": "Get a community's tweets",
+      "summary": "Tweets posted in an X Community, newest first, 20 per page.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/twitter/community/tweets",
+      "params": {
+        "community_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Community id."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "next_cursor from the previous page; empty for the first."
+        }
+      },
+      "docs_url": "https://docs.twitterapi.io/api-reference/endpoint/get_community_tweets",
+      "verified": {
+        "docs": "https://docs.twitterapi.io/api-reference/endpoint/get_community_tweets"
+      }
+    },
+    {
+      "id": "twitterapi-io.communities.search",
+      "name": "Search tweets across communities",
+      "summary": "Tweets matching a keyword across all X Communities, about 20 per page.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/twitter/community/get_tweets_from_all_community",
+      "params": {
+        "query": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Keyword to search for.",
+          "example": "space"
+        },
+        "queryType": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Latest or Top.",
+          "enum": [
+            "Latest",
+            "Top"
+          ],
+          "example": "Latest"
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "next_cursor from the previous page; empty for the first."
+        }
+      },
+      "docs_url": "https://docs.twitterapi.io/api-reference/endpoint/get_all_community_tweets",
+      "verified": {
+        "docs": "https://docs.twitterapi.io/api-reference/endpoint/get_all_community_tweets"
+      }
+    },
+    {
+      "id": "twitterapi-io.trends.get",
+      "name": "Get trends",
+      "summary": "Trending topics for a location by WOEID (1 is worldwide).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/twitter/trends",
+      "params": {
+        "woeid": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "Where On Earth id of the location: 1 worldwide, 2418046 for example.",
+          "example": 1
+        },
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "Trends to return, at least 10; 30 by default. Billed per trend."
+        }
+      },
+      "job": "social.trends",
+      "docs_url": "https://docs.twitterapi.io/api-reference/endpoint/get_trends",
+      "verified": {
+        "docs": "https://docs.twitterapi.io/api-reference/endpoint/get_trends"
+      }
+    },
+    {
+      "id": "twitterapi-io.spaces.get",
+      "name": "Get a Space",
+      "summary": "Title, state, creator, participants and stats of an X Space.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/twitter/spaces/detail",
+      "params": {
+        "space_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Space id.",
+          "required": true
+        }
+      },
+      "docs_url": "https://docs.twitterapi.io/api-reference/endpoint/get_space_detail",
+      "verified": {
+        "docs": "https://docs.twitterapi.io/api-reference/endpoint/get_space_detail"
+      },
+      "notes": [
+        "30 credits per call."
+      ]
+    },
+    {
+      "id": "twitterapi-io.rules.list",
+      "name": "List tweet filter rules",
+      "summary": "Your tweet filter rules for the webhook and WebSocket stream.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/oapi/tweet_filter/get_rules",
+      "docs_url": "https://docs.twitterapi.io/api-reference/endpoint/get_webhook_rules",
+      "verified": {
+        "docs": "https://docs.twitterapi.io/api-reference/endpoint/get_webhook_rules"
+      }
+    },
+    {
+      "id": "twitterapi-io.monitor.list",
+      "name": "List monitored users",
+      "summary": "The X accounts you added to real-time tweet monitoring.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/oapi/x_user_stream/get_user_to_monitor_tweet",
+      "docs_url": "https://docs.twitterapi.io/api-reference/endpoint/get_user_to_monitor_tweet",
+      "verified": {
+        "docs": "https://docs.twitterapi.io/api-reference/endpoint/get_user_to_monitor_tweet"
+      }
+    },
+    {
+      "id": "twitterapi-io.account.get",
+      "name": "Get account credits",
+      "summary": "The remaining credit balance of your account.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/oapi/my/info",
+      "job": "account.usage",
+      "docs_url": "https://docs.twitterapi.io/api-reference/endpoint/get_my_info",
+      "verified": {
+        "docs": "https://docs.twitterapi.io/api-reference/endpoint/get_my_info"
+      },
+      "notes": [
+        "Free."
+      ]
+    }
+  ]
+}

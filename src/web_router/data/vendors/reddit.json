@@ -1,0 +1,2685 @@
+{
+  "vendor": "reddit",
+  "name": "Reddit",
+  "category": "social",
+  "summary": "Reddit's Data API with an app-only token: subreddit listings (hot, new, top), posts with their comment trees, search across Reddit or one subreddit, subreddit details, rules and wikis, public user profiles and histories, custom feeds and live threads.",
+  "docs_url": "https://www.reddit.com/dev/api/",
+  "pricing_url": "https://support.reddithelp.com/hc/en-us/articles/16160319875092-Reddit-Data-API-Wiki",
+  "base_url": "https://oauth.reddit.com",
+  "settings": {
+    "user_agent": {
+      "env": [
+        "REDDIT_USER_AGENT"
+      ],
+      "default": "WebRouter/1.0 (+https://github.com/Nimbleway/webrouter)",
+      "description": "The unique, descriptive User-Agent Reddit requires, as <platform>:<app ID>:<version> (by /u/<reddit username>); set your own, since generic agents are throttled or blocked."
+    }
+  },
+  "auth": {
+    "credentials": {
+      "client_id": {
+        "env": [
+          "REDDIT_CLIENT_ID"
+        ],
+        "description": "The client ID of a Reddit app (reddit.com/prefs/apps), approved for Data API access."
+      },
+      "client_secret": {
+        "env": [
+          "REDDIT_CLIENT_SECRET"
+        ],
+        "description": "That app's secret."
+      }
+    },
+    "oauth2": {
+      "grant": "client_credentials",
+      "token_url": "https://www.reddit.com/api/v1/access_token",
+      "client_id": "{client_id}",
+      "client_secret": "{client_secret}",
+      "client_auth": "basic"
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Authorization",
+        "value": "Bearer {access_token}"
+      }
+    ]
+  },
+  "headers": {
+    "User-Agent": "{user_agent}"
+  },
+  "notes": [
+    "Access needs a registered app that Reddit has approved for the Data API under its Data API Terms; commercial use needs a separate agreement with Reddit.",
+    "Free tier: 100 queries per minute per OAuth client id, averaged over 10 minutes; older docs say 60. Read X-Ratelimit-Used, X-Ratelimit-Remaining and X-Ratelimit-Reset.",
+    "Calls use an application-only token (client credentials), so only public data is reachable. Reads that need a signed-in user are left out: your account, prefs, karma and trophies, messages, saved and voted items, your subscriptions and custom feeds, flair you can set, submit rules, modmail, mod notes, mod logs and queues, traffic, stylesheet and wiki settings.",
+    "Listings page with after or before (a fullname such as t3_abc123 from the previous answer), plus count; limit is 25 by default and 100 at most.",
+    "Fullnames are a type prefix plus an ID36: t1_ comment, t2_ account, t3_ post, t4_ message, t5_ subreddit.",
+    "Text fields escape <, > and & as HTML entities; add raw_json=1 to any call to get them unescaped."
+  ],
+  "sites": [
+    "reddit.com"
+  ],
+  "sources": [
+    "https://www.reddit.com/dev/api/",
+    "https://github.com/reddit-archive/reddit/wiki/OAuth2",
+    "https://github.com/reddit-archive/reddit/wiki/API",
+    "https://support.reddithelp.com/hc/en-us/articles/16160319875092-Reddit-Data-API-Wiki"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "reddit.listings.hot",
+      "name": "List a subreddit's hot posts",
+      "summary": "Hot posts in a subreddit, as a listing.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/r/{subreddit}/hot",
+      "params": {
+        "subreddit": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Subreddit name without r/; all and popular also work for listings.",
+          "example": "python"
+        },
+        "g": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "GLOBAL",
+            "US",
+            "AR",
+            "AU",
+            "BG",
+            "CA",
+            "CL",
+            "CO",
+            "HR",
+            "CZ",
+            "FI",
+            "FR",
+            "DE",
+            "GR",
+            "HU",
+            "IS",
+            "IN",
+            "IE",
+            "IT",
+            "JP",
+            "MY",
+            "MX",
+            "NZ",
+            "PH",
+            "PL",
+            "PT",
+            "PR",
+            "RO",
+            "RS",
+            "SG",
+            "ES",
+            "SE",
+            "TW",
+            "TH",
+            "TR",
+            "GB",
+            "US_WA",
+            "US_DE",
+            "US_DC",
+            "US_WI",
+            "US_WV",
+            "US_HI",
+            "US_FL",
+            "US_WY",
+            "US_NH",
+            "US_NJ",
+            "US_NM",
+            "US_TX",
+            "US_LA",
+            "US_NC",
+            "US_ND",
+            "US_NE",
+            "US_TN",
+            "US_NY",
+            "US_PA",
+            "US_CA",
+            "US_NV",
+            "US_VA",
+            "US_CO",
+            "US_AK",
+            "US_AL",
+            "US_AR",
+            "US_VT",
+            "US_IL",
+            "US_GA",
+            "US_IN",
+            "US_IA",
+            "US_OK",
+            "US_AZ",
+            "US_ID",
+            "US_CT",
+            "US_ME",
+            "US_MD",
+            "US_MA",
+            "US_OH",
+            "US_UT",
+            "US_MO",
+            "US_MN",
+            "US_MI",
+            "US_RI",
+            "US_KS",
+            "US_MT",
+            "US_MS",
+            "US_SC",
+            "US_KY",
+            "US_OR",
+            "US_SD"
+          ],
+          "description": "One of (GLOBAL, US, AR, AU, BG, CA, CL, CO, HR, CZ, FI, FR, DE, GR, HU, IS, IN, IE, IT, JP, MY, MX, NZ, PH, PL, PT, PR, RO, RS, SG, ES, SE, TW, TH, TR, GB, US_WA, US_DE, US_DC, US_WI, US_WV, US_HI, US_FL, US_WY, US_NH, US_NJ, US_NM, US_TX, US_LA, US_NC, US_ND, US_NE, US_TN, US_NY, US_PA, US_CA, US_NV, US_VA, US_CO, US_AK, US_AL, US_AR, US_VT, US_IL, US_GA, US_IN, US_IA, US_OK, US_AZ, US_ID, US_CT, US_ME, US_MD, US_MA, US_OH, US_UT, US_MO, US_MN, US_MI, US_RI, US_KS, US_MT, US_MS, US_SC, US_KY, US_OR, US_SD)"
+        },
+        "after": {
+          "in": "query",
+          "type": "string",
+          "description": "Fullname of a thing"
+        },
+        "before": {
+          "in": "query",
+          "type": "string",
+          "description": "Fullname of a thing"
+        },
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "A positive integer (default: 0)"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The maximum number of items desired (default: 25, maximum: 100)"
+        },
+        "show": {
+          "in": "query",
+          "type": "string",
+          "description": "All: show items the user's filters would hide."
+        },
+        "sr_detail": {
+          "in": "query",
+          "type": "string",
+          "description": "(optional) expand subreddits"
+        }
+      },
+      "docs_url": "https://www.reddit.com/dev/api/#GET_hot",
+      "verified": {
+        "docs": "https://www.reddit.com/dev/api/#GET_hot"
+      }
+    },
+    {
+      "id": "reddit.listings.new",
+      "name": "List a subreddit's new posts",
+      "summary": "Newest posts in a subreddit, as a listing.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/r/{subreddit}/new",
+      "params": {
+        "subreddit": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Subreddit name without r/; all and popular also work for listings.",
+          "example": "python"
+        },
+        "after": {
+          "in": "query",
+          "type": "string",
+          "description": "Fullname of a thing"
+        },
+        "before": {
+          "in": "query",
+          "type": "string",
+          "description": "Fullname of a thing"
+        },
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "A positive integer (default: 0)"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The maximum number of items desired (default: 25, maximum: 100)"
+        },
+        "show": {
+          "in": "query",
+          "type": "string",
+          "description": "All: show items the user's filters would hide."
+        },
+        "sr_detail": {
+          "in": "query",
+          "type": "string",
+          "description": "(optional) expand subreddits"
+        }
+      },
+      "docs_url": "https://www.reddit.com/dev/api/#GET_new",
+      "verified": {
+        "docs": "https://www.reddit.com/dev/api/#GET_new"
+      }
+    },
+    {
+      "id": "reddit.listings.rising",
+      "name": "List a subreddit's rising posts",
+      "summary": "Rising posts in a subreddit, as a listing.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/r/{subreddit}/rising",
+      "params": {
+        "subreddit": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Subreddit name without r/; all and popular also work for listings.",
+          "example": "python"
+        },
+        "after": {
+          "in": "query",
+          "type": "string",
+          "description": "Fullname of a thing"
+        },
+        "before": {
+          "in": "query",
+          "type": "string",
+          "description": "Fullname of a thing"
+        },
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "A positive integer (default: 0)"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The maximum number of items desired (default: 25, maximum: 100)"
+        },
+        "show": {
+          "in": "query",
+          "type": "string",
+          "description": "All: show items the user's filters would hide."
+        },
+        "sr_detail": {
+          "in": "query",
+          "type": "string",
+          "description": "(optional) expand subreddits"
+        }
+      },
+      "docs_url": "https://www.reddit.com/dev/api/#GET_rising",
+      "verified": {
+        "docs": "https://www.reddit.com/dev/api/#GET_rising"
+      }
+    },
+    {
+      "id": "reddit.listings.top",
+      "name": "List a subreddit's top posts",
+      "summary": "Top posts in a subreddit over a time window, as a listing.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/r/{subreddit}/top",
+      "params": {
+        "subreddit": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Subreddit name without r/; all and popular also work for listings.",
+          "example": "python"
+        },
+        "t": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "hour",
+            "day",
+            "week",
+            "month",
+            "year",
+            "all"
+          ],
+          "description": "One of (hour, day, week, month, year, all)"
+        },
+        "after": {
+          "in": "query",
+          "type": "string",
+          "description": "Fullname of a thing"
+        },
+        "before": {
+          "in": "query",
+          "type": "string",
+          "description": "Fullname of a thing"
+        },
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "A positive integer (default: 0)"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The maximum number of items desired (default: 25, maximum: 100)"
+        },
+        "show": {
+          "in": "query",
+          "type": "string",
+          "description": "All: show items the user's filters would hide."
+        },
+        "sr_detail": {
+          "in": "query",
+          "type": "string",
+          "description": "(optional) expand subreddits"
+        }
+      },
+      "docs_url": "https://www.reddit.com/dev/api/#GET_{sort}",
+      "verified": {
+        "docs": "https://www.reddit.com/dev/api/#GET_{sort}"
+      }
+    },
+    {
+      "id": "reddit.listings.controversial",
+      "name": "List a subreddit's controversial posts",
+      "summary": "Most controversial posts in a subreddit over a time window, as a listing.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/r/{subreddit}/controversial",
+      "params": {
+        "subreddit": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Subreddit name without r/; all and popular also work for listings.",
+          "example": "python"
+        },
+        "t": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "hour",
+            "day",
+            "week",
+            "month",
+            "year",
+            "all"
+          ],
+          "description": "One of (hour, day, week, month, year, all)"
+        },
+        "after": {
+          "in": "query",
+          "type": "string",
+          "description": "Fullname of a thing"
+        },
+        "before": {
+          "in": "query",
+          "type": "string",
+          "description": "Fullname of a thing"
+        },
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "A positive integer (default: 0)"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The maximum number of items desired (default: 25, maximum: 100)"
+        },
+        "show": {
+          "in": "query",
+          "type": "string",
+          "description": "All: show items the user's filters would hide."
+        },
+        "sr_detail": {
+          "in": "query",
+          "type": "string",
+          "description": "(optional) expand subreddits"
+        }
+      },
+      "docs_url": "https://www.reddit.com/dev/api/#GET_{sort}",
+      "verified": {
+        "docs": "https://www.reddit.com/dev/api/#GET_{sort}"
+      }
+    },
+    {
+      "id": "reddit.listings.by_id",
+      "name": "Get posts by fullname",
+      "summary": "A listing of posts (links) by their fullnames (t3_...).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/by_id/{names}",
+      "params": {
+        "names": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Comma-separated fullnames."
+        }
+      },
+      "docs_url": "https://www.reddit.com/dev/api/#GET_by_id_{names}",
+      "verified": {
+        "docs": "https://www.reddit.com/dev/api/#GET_by_id_{names}"
+      }
+    },
+    {
+      "id": "reddit.comments.get",
+      "name": "Get a post and its comment tree",
+      "summary": "Get the comment tree for a given Link article.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/comments/{article}",
+      "params": {
+        "article": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "ID36 of a post (the part after t3_)."
+        },
+        "comment": {
+          "in": "query",
+          "type": "string",
+          "description": "(optional) ID36 of a comment"
+        },
+        "context": {
+          "in": "query",
+          "type": "integer",
+          "description": "An integer between 0 and 8"
+        },
+        "depth": {
+          "in": "query",
+          "type": "integer",
+          "description": "(optional) an integer"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "(optional) an integer"
+        },
+        "showedits": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Boolean value"
+        },
+        "showmedia": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Boolean value"
+        },
+        "showmore": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Boolean value"
+        },
+        "showtitle": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Boolean value"
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "confidence",
+            "top",
+            "new",
+            "controversial",
+            "old",
+            "random",
+            "qa",
+            "live"
+          ],
+          "description": "One of (confidence, top, new, controversial, old, random, qa, live)"
+        },
+        "sr_detail": {
+          "in": "query",
+          "type": "string",
+          "description": "(optional) expand subreddits"
+        },
+        "theme": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "default",
+            "dark"
+          ],
+          "description": "One of (default, dark)"
+        },
+        "threaded": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Boolean value"
+        },
+        "truncate": {
+          "in": "query",
+          "type": "integer",
+          "description": "An integer between 0 and 50"
+        }
+      },
+      "notes": [
+        "Answers an array of two listings: the post, then its comments. Collapsed branches come as 'more' stubs; expand them with comments.more."
+      ],
+      "job": "social.post",
+      "docs_url": "https://www.reddit.com/dev/api/#GET_comments_{article}",
+      "verified": {
+        "docs": "https://www.reddit.com/dev/api/#GET_comments_{article}"
+      }
+    },
+    {
+      "id": "reddit.comments.more",
+      "name": "Expand collapsed comments",
+      "summary": "Retrieve additional comments omitted from a base comment tree.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/morechildren",
+      "params": {
+        "api_type": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Must be json.",
+          "example": "json",
+          "enum": [
+            "json"
+          ]
+        },
+        "children": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Comma-delimited ID36s of the comments to expand, from a 'more' stub."
+        },
+        "depth": {
+          "in": "query",
+          "type": "integer",
+          "description": "(optional) an integer"
+        },
+        "id": {
+          "in": "query",
+          "type": "string",
+          "description": "(optional) id of the associated MoreChildren object"
+        },
+        "limit_children": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Boolean value"
+        },
+        "link_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Fullname of a link"
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "confidence",
+            "top",
+            "new",
+            "controversial",
+            "old",
+            "random",
+            "qa",
+            "live"
+          ],
+          "description": "One of (confidence, top, new, controversial, old, random, qa, live)"
+        }
+      },
+      "notes": [
+        "Ask for at most 100 children per call; only one call at a time per client is allowed."
+      ],
+      "docs_url": "https://www.reddit.com/dev/api/#GET_api_morechildren",
+      "verified": {
+        "docs": "https://www.reddit.com/dev/api/#GET_api_morechildren"
+      }
+    },
+    {
+      "id": "reddit.listings.duplicates",
+      "name": "List other submissions of a link",
+      "summary": "Return a list of other submissions of the same URL",
+      "kind": "read",
+      "method": "GET",
+      "path": "/duplicates/{article}",
+      "params": {
+        "article": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "ID36 of a post (the part after t3_)."
+        },
+        "after": {
+          "in": "query",
+          "type": "string",
+          "description": "Fullname of a thing"
+        },
+        "before": {
+          "in": "query",
+          "type": "string",
+          "description": "Fullname of a thing"
+        },
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "A positive integer (default: 0)"
+        },
+        "crossposts_only": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Boolean value"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The maximum number of items desired (default: 25, maximum: 100)"
+        },
+        "show": {
+          "in": "query",
+          "type": "string",
+          "description": "All: show items the user's filters would hide."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "num_comments",
+            "new"
+          ],
+          "description": "One of (num_comments, new)"
+        },
+        "sr": {
+          "in": "query",
+          "type": "string",
+          "description": "Subreddit name"
+        },
+        "sr_detail": {
+          "in": "query",
+          "type": "string",
+          "description": "(optional) expand subreddits"
+        }
+      },
+      "docs_url": "https://www.reddit.com/dev/api/#GET_duplicates_{article}",
+      "verified": {
+        "docs": "https://www.reddit.com/dev/api/#GET_duplicates_{article}"
+      }
+    },
+    {
+      "id": "reddit.things.info",
+      "name": "Get things by fullname or URL",
+      "summary": "Return a listing of things specified by their fullnames.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/info",
+      "params": {
+        "id": {
+          "in": "query",
+          "type": "string",
+          "description": "A comma-separated list of thing fullnames"
+        },
+        "sr_name": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-delimited list of subreddit names"
+        },
+        "url": {
+          "in": "query",
+          "type": "string",
+          "description": "A valid URL"
+        }
+      },
+      "notes": [
+        "Pass one of id (fullnames, up to 100), sr_name or url; url finds the posts that link to it."
+      ],
+      "docs_url": "https://www.reddit.com/dev/api/#GET_api_info",
+      "verified": {
+        "docs": "https://www.reddit.com/dev/api/#GET_api_info"
+      }
+    },
+    {
+      "id": "reddit.search.all",
+      "name": "Search posts across Reddit",
+      "summary": "Posts (or subreddits and users, with type) matching a query, as a listing.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/search",
+      "params": {
+        "after": {
+          "in": "query",
+          "type": "string",
+          "description": "Fullname of a thing"
+        },
+        "before": {
+          "in": "query",
+          "type": "string",
+          "description": "Fullname of a thing"
+        },
+        "category": {
+          "in": "query",
+          "type": "string",
+          "description": "A string no longer than 5 characters"
+        },
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "A positive integer (default: 0)"
+        },
+        "include_facets": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Boolean value"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The maximum number of items desired (default: 25, maximum: 100)"
+        },
+        "q": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A string no longer than 512 characters",
+          "example": "web scraping"
+        },
+        "restrict_sr": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Boolean value"
+        },
+        "show": {
+          "in": "query",
+          "type": "string",
+          "description": "All: show items the user's filters would hide."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "relevance",
+            "hot",
+            "top",
+            "new",
+            "comments"
+          ],
+          "description": "One of (relevance, hot, top, new, comments)"
+        },
+        "sr_detail": {
+          "in": "query",
+          "type": "string",
+          "description": "(optional) expand subreddits"
+        },
+        "t": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "hour",
+            "day",
+            "week",
+            "month",
+            "year",
+            "all"
+          ],
+          "description": "One of (hour, day, week, month, year, all)"
+        },
+        "type": {
+          "in": "query",
+          "type": "string",
+          "description": "(optional) comma-delimited list of result types (sr, link, user)"
+        }
+      },
+      "job": "social.search",
+      "docs_url": "https://www.reddit.com/dev/api/#GET_search",
+      "verified": {
+        "docs": "https://www.reddit.com/dev/api/#GET_search"
+      }
+    },
+    {
+      "id": "reddit.search.subreddit",
+      "name": "Search posts in a subreddit",
+      "summary": "Posts in one subreddit matching a query (set restrict_sr=true), as a listing.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/r/{subreddit}/search",
+      "params": {
+        "subreddit": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Subreddit name without r/; all and popular also work for listings.",
+          "example": "python"
+        },
+        "after": {
+          "in": "query",
+          "type": "string",
+          "description": "Fullname of a thing"
+        },
+        "before": {
+          "in": "query",
+          "type": "string",
+          "description": "Fullname of a thing"
+        },
+        "category": {
+          "in": "query",
+          "type": "string",
+          "description": "A string no longer than 5 characters"
+        },
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "A positive integer (default: 0)"
+        },
+        "include_facets": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Boolean value"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The maximum number of items desired (default: 25, maximum: 100)"
+        },
+        "q": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A string no longer than 512 characters",
+          "example": "web scraping"
+        },
+        "restrict_sr": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Boolean value",
+          "example": true
+        },
+        "show": {
+          "in": "query",
+          "type": "string",
+          "description": "All: show items the user's filters would hide."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "relevance",
+            "hot",
+            "top",
+            "new",
+            "comments"
+          ],
+          "description": "One of (relevance, hot, top, new, comments)"
+        },
+        "sr_detail": {
+          "in": "query",
+          "type": "string",
+          "description": "(optional) expand subreddits"
+        },
+        "t": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "hour",
+            "day",
+            "week",
+            "month",
+            "year",
+            "all"
+          ],
+          "description": "One of (hour, day, week, month, year, all)"
+        },
+        "type": {
+          "in": "query",
+          "type": "string",
+          "description": "(optional) comma-delimited list of result types (sr, link, user)"
+        }
+      },
+      "notes": [
+        "Without restrict_sr=true the search runs across all of Reddit."
+      ],
+      "docs_url": "https://www.reddit.com/dev/api/#GET_search",
+      "verified": {
+        "docs": "https://www.reddit.com/dev/api/#GET_search"
+      }
+    },
+    {
+      "id": "reddit.subreddits.about",
+      "name": "Get a subreddit's details",
+      "summary": "Return information about the subreddit.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/r/{subreddit}/about",
+      "params": {
+        "subreddit": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Subreddit name without r/; all and popular also work for listings.",
+          "example": "python"
+        }
+      },
+      "job": "social.community",
+      "docs_url": "https://www.reddit.com/dev/api/#GET_r_{subreddit}_about",
+      "verified": {
+        "docs": "https://www.reddit.com/dev/api/#GET_r_{subreddit}_about"
+      }
+    },
+    {
+      "id": "reddit.subreddits.rules",
+      "name": "Get a subreddit's rules",
+      "summary": "Get the rules for the current subreddit",
+      "kind": "read",
+      "method": "GET",
+      "path": "/r/{subreddit}/about/rules",
+      "params": {
+        "subreddit": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Subreddit name without r/; all and popular also work for listings.",
+          "example": "python"
+        }
+      },
+      "docs_url": "https://www.reddit.com/dev/api/#GET_r_{subreddit}_about_rules",
+      "verified": {
+        "docs": "https://www.reddit.com/dev/api/#GET_r_{subreddit}_about_rules"
+      }
+    },
+    {
+      "id": "reddit.subreddits.sidebar",
+      "name": "Get a subreddit's sidebar",
+      "summary": "Get the sidebar for the current subreddit",
+      "kind": "read",
+      "method": "GET",
+      "path": "/r/{subreddit}/sidebar",
+      "params": {
+        "subreddit": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Subreddit name without r/; all and popular also work for listings.",
+          "example": "python"
+        }
+      },
+      "docs_url": "https://www.reddit.com/dev/api/#GET_sidebar",
+      "verified": {
+        "docs": "https://www.reddit.com/dev/api/#GET_sidebar"
+      }
+    },
+    {
+      "id": "reddit.subreddits.sticky",
+      "name": "Get a subreddit's pinned post",
+      "summary": "Redirect to one of the posts stickied in the current subreddit The \"num\" argument can be used to select a specific sticky, and will default to 1 (the top sticky) if not specified.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/r/{subreddit}/sticky",
+      "params": {
+        "subreddit": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Subreddit name without r/; all and popular also work for listings.",
+          "example": "python"
+        },
+        "num": {
+          "in": "query",
+          "type": "integer",
+          "description": "An integer between 1 and 2 (default: 1)"
+        }
+      },
+      "docs_url": "https://www.reddit.com/dev/api/#GET_sticky",
+      "verified": {
+        "docs": "https://www.reddit.com/dev/api/#GET_sticky"
+      }
+    },
+    {
+      "id": "reddit.subreddits.moderators",
+      "name": "List a subreddit's moderators",
+      "summary": "The moderators of a subreddit. The other about/ lists (banned, muted, contributors) are for moderators only.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/r/{subreddit}/about/moderators",
+      "params": {
+        "subreddit": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Subreddit name without r/; all and popular also work for listings.",
+          "example": "python"
+        },
+        "after": {
+          "in": "query",
+          "type": "string",
+          "description": "Fullname of a thing"
+        },
+        "before": {
+          "in": "query",
+          "type": "string",
+          "description": "Fullname of a thing"
+        },
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "A positive integer (default: 0)"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The maximum number of items desired (default: 25, maximum: 100)"
+        },
+        "show": {
+          "in": "query",
+          "type": "string",
+          "description": "All: show items the user's filters would hide."
+        },
+        "sr_detail": {
+          "in": "query",
+          "type": "string",
+          "description": "(optional) expand subreddits"
+        },
+        "user": {
+          "in": "query",
+          "type": "string",
+          "description": "A valid, existing reddit username"
+        }
+      },
+      "docs_url": "https://www.reddit.com/dev/api/#GET_about_{where}",
+      "verified": {
+        "docs": "https://www.reddit.com/dev/api/#GET_about_{where}"
+      }
+    },
+    {
+      "id": "reddit.subreddits.widgets",
+      "name": "Get a subreddit's widgets",
+      "summary": "Return all widgets for the given subreddit",
+      "kind": "read",
+      "method": "GET",
+      "path": "/r/{subreddit}/api/widgets",
+      "params": {
+        "subreddit": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Subreddit name without r/; all and popular also work for listings.",
+          "example": "python"
+        },
+        "progressive_images": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Boolean value"
+        }
+      },
+      "docs_url": "https://www.reddit.com/dev/api/#GET_api_widgets",
+      "verified": {
+        "docs": "https://www.reddit.com/dev/api/#GET_api_widgets"
+      }
+    },
+    {
+      "id": "reddit.subreddits.emojis",
+      "name": "List a subreddit's emojis",
+      "summary": "Get all emojis for a SR.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/{subreddit}/emojis/all",
+      "params": {
+        "subreddit": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Subreddit name without r/; all and popular also work for listings.",
+          "example": "python"
+        }
+      },
+      "docs_url": "https://www.reddit.com/dev/api/#GET_api_v1_{subreddit}_emojis_all",
+      "verified": {
+        "docs": "https://www.reddit.com/dev/api/#GET_api_v1_{subreddit}_emojis_all"
+      }
+    },
+    {
+      "id": "reddit.subreddits.search",
+      "name": "Search subreddits",
+      "summary": "Search subreddits by title and description.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/subreddits/search",
+      "params": {
+        "after": {
+          "in": "query",
+          "type": "string",
+          "description": "Fullname of a thing"
+        },
+        "before": {
+          "in": "query",
+          "type": "string",
+          "description": "Fullname of a thing"
+        },
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "A positive integer (default: 0)"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The maximum number of items desired (default: 25, maximum: 100)"
+        },
+        "q": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A search query",
+          "example": "web scraping"
+        },
+        "search_query_id": {
+          "in": "query",
+          "type": "string",
+          "description": "A uuid"
+        },
+        "show": {
+          "in": "query",
+          "type": "string",
+          "description": "All: show items the user's filters would hide."
+        },
+        "show_users": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Boolean value"
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "relevance",
+            "activity"
+          ],
+          "description": "One of (relevance, activity)"
+        },
+        "sr_detail": {
+          "in": "query",
+          "type": "string",
+          "description": "(optional) expand subreddits"
+        },
+        "typeahead_active": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Boolean value or None"
+        }
+      },
+      "docs_url": "https://www.reddit.com/dev/api/#GET_subreddits_search",
+      "verified": {
+        "docs": "https://www.reddit.com/dev/api/#GET_subreddits_search"
+      }
+    },
+    {
+      "id": "reddit.subreddits.popular",
+      "name": "List popular subreddits",
+      "summary": "Subreddits by activity, as a listing.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/subreddits/popular",
+      "params": {
+        "after": {
+          "in": "query",
+          "type": "string",
+          "description": "Fullname of a thing"
+        },
+        "before": {
+          "in": "query",
+          "type": "string",
+          "description": "Fullname of a thing"
+        },
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "A positive integer (default: 0)"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The maximum number of items desired (default: 25, maximum: 100)"
+        },
+        "show": {
+          "in": "query",
+          "type": "string",
+          "description": "All: show items the user's filters would hide."
+        },
+        "sr_detail": {
+          "in": "query",
+          "type": "string",
+          "description": "(optional) expand subreddits"
+        }
+      },
+      "docs_url": "https://www.reddit.com/dev/api/#GET_subreddits_{where}",
+      "verified": {
+        "docs": "https://www.reddit.com/dev/api/#GET_subreddits_{where}"
+      }
+    },
+    {
+      "id": "reddit.subreddits.new",
+      "name": "List new subreddits",
+      "summary": "Newest subreddits, as a listing.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/subreddits/new",
+      "params": {
+        "after": {
+          "in": "query",
+          "type": "string",
+          "description": "Fullname of a thing"
+        },
+        "before": {
+          "in": "query",
+          "type": "string",
+          "description": "Fullname of a thing"
+        },
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "A positive integer (default: 0)"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The maximum number of items desired (default: 25, maximum: 100)"
+        },
+        "show": {
+          "in": "query",
+          "type": "string",
+          "description": "All: show items the user's filters would hide."
+        },
+        "sr_detail": {
+          "in": "query",
+          "type": "string",
+          "description": "(optional) expand subreddits"
+        }
+      },
+      "docs_url": "https://www.reddit.com/dev/api/#GET_subreddits_{where}",
+      "verified": {
+        "docs": "https://www.reddit.com/dev/api/#GET_subreddits_{where}"
+      }
+    },
+    {
+      "id": "reddit.subreddits.gold",
+      "name": "List premium-only subreddits",
+      "summary": "Subreddits for premium members, as a listing.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/subreddits/gold",
+      "params": {
+        "after": {
+          "in": "query",
+          "type": "string",
+          "description": "Fullname of a thing"
+        },
+        "before": {
+          "in": "query",
+          "type": "string",
+          "description": "Fullname of a thing"
+        },
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "A positive integer (default: 0)"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The maximum number of items desired (default: 25, maximum: 100)"
+        },
+        "show": {
+          "in": "query",
+          "type": "string",
+          "description": "All: show items the user's filters would hide."
+        },
+        "sr_detail": {
+          "in": "query",
+          "type": "string",
+          "description": "(optional) expand subreddits"
+        }
+      },
+      "docs_url": "https://www.reddit.com/dev/api/#GET_subreddits_{where}",
+      "verified": {
+        "docs": "https://www.reddit.com/dev/api/#GET_subreddits_{where}"
+      }
+    },
+    {
+      "id": "reddit.subreddits.default",
+      "name": "List default subreddits",
+      "summary": "The default subreddits, as a listing.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/subreddits/default",
+      "params": {
+        "after": {
+          "in": "query",
+          "type": "string",
+          "description": "Fullname of a thing"
+        },
+        "before": {
+          "in": "query",
+          "type": "string",
+          "description": "Fullname of a thing"
+        },
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "A positive integer (default: 0)"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The maximum number of items desired (default: 25, maximum: 100)"
+        },
+        "show": {
+          "in": "query",
+          "type": "string",
+          "description": "All: show items the user's filters would hide."
+        },
+        "sr_detail": {
+          "in": "query",
+          "type": "string",
+          "description": "(optional) expand subreddits"
+        }
+      },
+      "docs_url": "https://www.reddit.com/dev/api/#GET_subreddits_{where}",
+      "verified": {
+        "docs": "https://www.reddit.com/dev/api/#GET_subreddits_{where}"
+      }
+    },
+    {
+      "id": "reddit.subreddits.names",
+      "name": "Find subreddit names",
+      "summary": "List subreddit names that begin with a query string.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/search_reddit_names",
+      "params": {
+        "exact": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Boolean value"
+        },
+        "include_over_18": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Boolean value"
+        },
+        "include_unadvertisable": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Boolean value"
+        },
+        "query": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A string up to 50 characters long, consisting of printable characters.",
+          "example": "pyth"
+        },
+        "search_query_id": {
+          "in": "query",
+          "type": "string",
+          "description": "A uuid"
+        },
+        "typeahead_active": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Boolean value or None"
+        }
+      },
+      "notes": [
+        "Documented as GET and POST; this entry uses GET."
+      ],
+      "docs_url": "https://www.reddit.com/dev/api/#GET_api_search_reddit_names",
+      "verified": {
+        "docs": "https://www.reddit.com/dev/api/#GET_api_search_reddit_names"
+      }
+    },
+    {
+      "id": "reddit.subreddits.autocomplete",
+      "name": "Autocomplete subreddit names",
+      "summary": "Subreddit names (and optionally profiles) starting with a query.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/subreddit_autocomplete",
+      "params": {
+        "include_over_18": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Boolean value"
+        },
+        "include_profiles": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Boolean value"
+        },
+        "query": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A string up to 25 characters long, consisting of printable characters.",
+          "example": "pyth"
+        }
+      },
+      "docs_url": "https://www.reddit.com/dev/api/#GET_api_subreddit_autocomplete",
+      "verified": {
+        "docs": "https://www.reddit.com/dev/api/#GET_api_subreddit_autocomplete"
+      }
+    },
+    {
+      "id": "reddit.subreddits.autocomplete_v2",
+      "name": "Autocomplete subreddits (v2)",
+      "summary": "Subreddits (and optionally profiles) matching a typed prefix, as a listing.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/subreddit_autocomplete_v2",
+      "params": {
+        "include_over_18": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Boolean value"
+        },
+        "include_profiles": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Boolean value"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "An integer between 1 and 10 (default: 5)"
+        },
+        "query": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A string up to 25 characters long, consisting of printable characters.",
+          "example": "pyth"
+        },
+        "search_query_id": {
+          "in": "query",
+          "type": "string",
+          "description": "A uuid"
+        },
+        "typeahead_active": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Boolean value or None"
+        }
+      },
+      "docs_url": "https://www.reddit.com/dev/api/#GET_api_subreddit_autocomplete_v2",
+      "verified": {
+        "docs": "https://www.reddit.com/dev/api/#GET_api_subreddit_autocomplete_v2"
+      }
+    },
+    {
+      "id": "reddit.subreddits.recommend",
+      "name": "Recommend related subreddits",
+      "summary": "Return subreddits recommended for the given subreddit(s).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/recommend/sr/{srnames}",
+      "params": {
+        "srnames": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Comma-delimited subreddit names.",
+          "example": "python"
+        },
+        "omit": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-delimited list of subreddit names"
+        },
+        "over_18": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Boolean value"
+        }
+      },
+      "docs_url": "https://www.reddit.com/dev/api/#GET_api_recommend_sr_{srnames}",
+      "verified": {
+        "docs": "https://www.reddit.com/dev/api/#GET_api_recommend_sr_{srnames}"
+      }
+    },
+    {
+      "id": "reddit.users.search",
+      "name": "Search user profiles",
+      "summary": "Search user profiles by title and description.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/users/search",
+      "params": {
+        "after": {
+          "in": "query",
+          "type": "string",
+          "description": "Fullname of a thing"
+        },
+        "before": {
+          "in": "query",
+          "type": "string",
+          "description": "Fullname of a thing"
+        },
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "A positive integer (default: 0)"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The maximum number of items desired (default: 25, maximum: 100)"
+        },
+        "q": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A search query",
+          "example": "web scraping"
+        },
+        "search_query_id": {
+          "in": "query",
+          "type": "string",
+          "description": "A uuid"
+        },
+        "show": {
+          "in": "query",
+          "type": "string",
+          "description": "All: show items the user's filters would hide."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "relevance",
+            "activity"
+          ],
+          "description": "One of (relevance, activity)"
+        },
+        "sr_detail": {
+          "in": "query",
+          "type": "string",
+          "description": "(optional) expand subreddits"
+        },
+        "typeahead_active": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Boolean value or None"
+        }
+      },
+      "docs_url": "https://www.reddit.com/dev/api/#GET_users_search",
+      "verified": {
+        "docs": "https://www.reddit.com/dev/api/#GET_users_search"
+      }
+    },
+    {
+      "id": "reddit.users.popular",
+      "name": "List popular user profiles",
+      "summary": "Popular user profiles, as a listing.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/users/popular",
+      "params": {
+        "after": {
+          "in": "query",
+          "type": "string",
+          "description": "Fullname of a thing"
+        },
+        "before": {
+          "in": "query",
+          "type": "string",
+          "description": "Fullname of a thing"
+        },
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "A positive integer (default: 0)"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The maximum number of items desired (default: 25, maximum: 100)"
+        },
+        "show": {
+          "in": "query",
+          "type": "string",
+          "description": "All: show items the user's filters would hide."
+        },
+        "sr_detail": {
+          "in": "query",
+          "type": "string",
+          "description": "(optional) expand subreddits"
+        }
+      },
+      "docs_url": "https://www.reddit.com/dev/api/#GET_users_{where}",
+      "verified": {
+        "docs": "https://www.reddit.com/dev/api/#GET_users_{where}"
+      }
+    },
+    {
+      "id": "reddit.users.new",
+      "name": "List new user profiles",
+      "summary": "Newest user profiles, as a listing.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/users/new",
+      "params": {
+        "after": {
+          "in": "query",
+          "type": "string",
+          "description": "Fullname of a thing"
+        },
+        "before": {
+          "in": "query",
+          "type": "string",
+          "description": "Fullname of a thing"
+        },
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "A positive integer (default: 0)"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The maximum number of items desired (default: 25, maximum: 100)"
+        },
+        "show": {
+          "in": "query",
+          "type": "string",
+          "description": "All: show items the user's filters would hide."
+        },
+        "sr_detail": {
+          "in": "query",
+          "type": "string",
+          "description": "(optional) expand subreddits"
+        }
+      },
+      "docs_url": "https://www.reddit.com/dev/api/#GET_users_{where}",
+      "verified": {
+        "docs": "https://www.reddit.com/dev/api/#GET_users_{where}"
+      }
+    },
+    {
+      "id": "reddit.users.about",
+      "name": "Get a user's profile",
+      "summary": "Return information about the user, including karma and gold status.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/user/{username}/about",
+      "params": {
+        "username": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Username without u/.",
+          "example": "reddit"
+        }
+      },
+      "job": "social.profile",
+      "docs_url": "https://www.reddit.com/dev/api/#GET_user_{username}_about",
+      "verified": {
+        "docs": "https://www.reddit.com/dev/api/#GET_user_{username}_about"
+      }
+    },
+    {
+      "id": "reddit.users.trophies",
+      "name": "List a user's trophies",
+      "summary": "Return a list of trophies for the a given user.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/user/{username}/trophies",
+      "params": {
+        "username": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Username without u/.",
+          "example": "reddit"
+        },
+        "id": {
+          "in": "query",
+          "type": "string",
+          "description": "A valid, existing reddit username"
+        }
+      },
+      "docs_url": "https://www.reddit.com/dev/api/#GET_api_v1_user_{username}_trophies",
+      "verified": {
+        "docs": "https://www.reddit.com/dev/api/#GET_api_v1_user_{username}_trophies"
+      }
+    },
+    {
+      "id": "reddit.users.overview",
+      "name": "List a user's posts and comments",
+      "summary": "A user's public posts and comments, newest first by default, as a listing.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/user/{username}/overview",
+      "params": {
+        "username": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Username without u/.",
+          "example": "reddit"
+        },
+        "context": {
+          "in": "query",
+          "type": "integer",
+          "description": "An integer between 2 and 10"
+        },
+        "show": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "given"
+          ],
+          "description": "One of (given)"
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "hot",
+            "new",
+            "top",
+            "controversial"
+          ],
+          "description": "One of (hot, new, top, controversial)"
+        },
+        "t": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "hour",
+            "day",
+            "week",
+            "month",
+            "year",
+            "all"
+          ],
+          "description": "One of (hour, day, week, month, year, all)"
+        },
+        "type": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "links",
+            "comments"
+          ],
+          "description": "One of (links, comments)"
+        },
+        "after": {
+          "in": "query",
+          "type": "string",
+          "description": "Fullname of a thing"
+        },
+        "before": {
+          "in": "query",
+          "type": "string",
+          "description": "Fullname of a thing"
+        },
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "A positive integer (default: 0)"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The maximum number of items desired (default: 25, maximum: 100)"
+        },
+        "sr_detail": {
+          "in": "query",
+          "type": "string",
+          "description": "(optional) expand subreddits"
+        }
+      },
+      "docs_url": "https://www.reddit.com/dev/api/#GET_user_{username}_{where}",
+      "verified": {
+        "docs": "https://www.reddit.com/dev/api/#GET_user_{username}_{where}"
+      }
+    },
+    {
+      "id": "reddit.users.submitted",
+      "name": "List a user's posts",
+      "summary": "A user's public posts, as a listing.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/user/{username}/submitted",
+      "params": {
+        "username": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Username without u/.",
+          "example": "reddit"
+        },
+        "context": {
+          "in": "query",
+          "type": "integer",
+          "description": "An integer between 2 and 10"
+        },
+        "show": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "given"
+          ],
+          "description": "One of (given)"
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "hot",
+            "new",
+            "top",
+            "controversial"
+          ],
+          "description": "One of (hot, new, top, controversial)"
+        },
+        "t": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "hour",
+            "day",
+            "week",
+            "month",
+            "year",
+            "all"
+          ],
+          "description": "One of (hour, day, week, month, year, all)"
+        },
+        "type": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "links",
+            "comments"
+          ],
+          "description": "One of (links, comments)"
+        },
+        "after": {
+          "in": "query",
+          "type": "string",
+          "description": "Fullname of a thing"
+        },
+        "before": {
+          "in": "query",
+          "type": "string",
+          "description": "Fullname of a thing"
+        },
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "A positive integer (default: 0)"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The maximum number of items desired (default: 25, maximum: 100)"
+        },
+        "sr_detail": {
+          "in": "query",
+          "type": "string",
+          "description": "(optional) expand subreddits"
+        }
+      },
+      "job": "social.posts",
+      "docs_url": "https://www.reddit.com/dev/api/#GET_user_{username}_{where}",
+      "verified": {
+        "docs": "https://www.reddit.com/dev/api/#GET_user_{username}_{where}"
+      }
+    },
+    {
+      "id": "reddit.users.comments",
+      "name": "List a user's comments",
+      "summary": "A user's public comments, as a listing.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/user/{username}/comments",
+      "params": {
+        "username": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Username without u/.",
+          "example": "reddit"
+        },
+        "context": {
+          "in": "query",
+          "type": "integer",
+          "description": "An integer between 2 and 10"
+        },
+        "show": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "given"
+          ],
+          "description": "One of (given)"
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "hot",
+            "new",
+            "top",
+            "controversial"
+          ],
+          "description": "One of (hot, new, top, controversial)"
+        },
+        "t": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "hour",
+            "day",
+            "week",
+            "month",
+            "year",
+            "all"
+          ],
+          "description": "One of (hour, day, week, month, year, all)"
+        },
+        "type": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "links",
+            "comments"
+          ],
+          "description": "One of (links, comments)"
+        },
+        "after": {
+          "in": "query",
+          "type": "string",
+          "description": "Fullname of a thing"
+        },
+        "before": {
+          "in": "query",
+          "type": "string",
+          "description": "Fullname of a thing"
+        },
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "A positive integer (default: 0)"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The maximum number of items desired (default: 25, maximum: 100)"
+        },
+        "sr_detail": {
+          "in": "query",
+          "type": "string",
+          "description": "(optional) expand subreddits"
+        }
+      },
+      "docs_url": "https://www.reddit.com/dev/api/#GET_user_{username}_{where}",
+      "verified": {
+        "docs": "https://www.reddit.com/dev/api/#GET_user_{username}_{where}"
+      }
+    },
+    {
+      "id": "reddit.users.gilded",
+      "name": "List a user's awarded items",
+      "summary": "A user's posts and comments that received awards, as a listing.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/user/{username}/gilded",
+      "params": {
+        "username": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Username without u/.",
+          "example": "reddit"
+        },
+        "context": {
+          "in": "query",
+          "type": "integer",
+          "description": "An integer between 2 and 10"
+        },
+        "show": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "given"
+          ],
+          "description": "One of (given)"
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "hot",
+            "new",
+            "top",
+            "controversial"
+          ],
+          "description": "One of (hot, new, top, controversial)"
+        },
+        "t": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "hour",
+            "day",
+            "week",
+            "month",
+            "year",
+            "all"
+          ],
+          "description": "One of (hour, day, week, month, year, all)"
+        },
+        "type": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "links",
+            "comments"
+          ],
+          "description": "One of (links, comments)"
+        },
+        "after": {
+          "in": "query",
+          "type": "string",
+          "description": "Fullname of a thing"
+        },
+        "before": {
+          "in": "query",
+          "type": "string",
+          "description": "Fullname of a thing"
+        },
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "A positive integer (default: 0)"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The maximum number of items desired (default: 25, maximum: 100)"
+        },
+        "sr_detail": {
+          "in": "query",
+          "type": "string",
+          "description": "(optional) expand subreddits"
+        }
+      },
+      "docs_url": "https://www.reddit.com/dev/api/#GET_user_{username}_{where}",
+      "verified": {
+        "docs": "https://www.reddit.com/dev/api/#GET_user_{username}_{where}"
+      }
+    },
+    {
+      "id": "reddit.users.available",
+      "name": "Check a username is free",
+      "summary": "Check whether a username is available for registration.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/username_available",
+      "params": {
+        "user": {
+          "in": "query",
+          "type": "string",
+          "description": "A valid, unused, username"
+        }
+      },
+      "docs_url": "https://www.reddit.com/dev/api/#GET_api_username_available",
+      "verified": {
+        "docs": "https://www.reddit.com/dev/api/#GET_api_username_available"
+      }
+    },
+    {
+      "id": "reddit.multis.by_user",
+      "name": "List a user's public custom feeds",
+      "summary": "Fetch a list of public multis belonging to username",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/multi/user/{username}",
+      "params": {
+        "username": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Username without u/.",
+          "example": "reddit"
+        },
+        "expand_srs": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Boolean value"
+        }
+      },
+      "docs_url": "https://www.reddit.com/dev/api/#GET_api_multi_user_{username}",
+      "verified": {
+        "docs": "https://www.reddit.com/dev/api/#GET_api_multi_user_{username}"
+      }
+    },
+    {
+      "id": "reddit.multis.get",
+      "name": "Get a custom feed",
+      "summary": "Fetch a multi's data and subreddit list by name.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/multi/{multipath}",
+      "params": {
+        "multipath": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Custom feed path, as user/{username}/m/{name}."
+        },
+        "expand_srs": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Boolean value"
+        }
+      },
+      "docs_url": "https://www.reddit.com/dev/api/#GET_api_multi_{multipath}",
+      "verified": {
+        "docs": "https://www.reddit.com/dev/api/#GET_api_multi_{multipath}"
+      }
+    },
+    {
+      "id": "reddit.multis.description",
+      "name": "Get a custom feed's description",
+      "summary": "Get a multi's description.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/multi/{multipath}/description",
+      "params": {
+        "multipath": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Custom feed path, as user/{username}/m/{name}."
+        }
+      },
+      "docs_url": "https://www.reddit.com/dev/api/#GET_api_multi_{multipath}_description",
+      "verified": {
+        "docs": "https://www.reddit.com/dev/api/#GET_api_multi_{multipath}_description"
+      }
+    },
+    {
+      "id": "reddit.multis.subreddit",
+      "name": "Get a subreddit's entry in a custom feed",
+      "summary": "Get data about a subreddit in a multi.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/multi/{multipath}/r/{srname}",
+      "params": {
+        "multipath": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Custom feed path, as user/{username}/m/{name}."
+        },
+        "srname": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Subreddit name."
+        }
+      },
+      "docs_url": "https://www.reddit.com/dev/api/#GET_api_multi_{multipath}_r_{srname}",
+      "verified": {
+        "docs": "https://www.reddit.com/dev/api/#GET_api_multi_{multipath}_r_{srname}"
+      }
+    },
+    {
+      "id": "reddit.wiki.pages",
+      "name": "List a subreddit's wiki pages",
+      "summary": "Retrieve a list of wiki pages in this subreddit",
+      "kind": "read",
+      "method": "GET",
+      "path": "/r/{subreddit}/wiki/pages",
+      "params": {
+        "subreddit": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Subreddit name without r/; all and popular also work for listings.",
+          "example": "python"
+        }
+      },
+      "docs_url": "https://www.reddit.com/dev/api/#GET_wiki_pages",
+      "verified": {
+        "docs": "https://www.reddit.com/dev/api/#GET_wiki_pages"
+      }
+    },
+    {
+      "id": "reddit.wiki.page",
+      "name": "Get a wiki page",
+      "summary": "Return the content of a wiki page If v is given, show the wiki page as it was at that version If both v and v2 are given, show a diff of the two",
+      "kind": "read",
+      "method": "GET",
+      "path": "/r/{subreddit}/wiki/{page}",
+      "params": {
+        "subreddit": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Subreddit name without r/; all and popular also work for listings.",
+          "example": "python"
+        },
+        "page": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Name of an existing wiki page.",
+          "example": "index"
+        },
+        "v": {
+          "in": "query",
+          "type": "string",
+          "description": "A wiki revision ID"
+        },
+        "v2": {
+          "in": "query",
+          "type": "string",
+          "description": "A wiki revision ID"
+        }
+      },
+      "docs_url": "https://www.reddit.com/dev/api/#GET_wiki_{page}",
+      "verified": {
+        "docs": "https://www.reddit.com/dev/api/#GET_wiki_{page}"
+      }
+    },
+    {
+      "id": "reddit.wiki.revisions",
+      "name": "List recent wiki revisions",
+      "summary": "Retrieve a list of recently changed wiki pages in this subreddit",
+      "kind": "read",
+      "method": "GET",
+      "path": "/r/{subreddit}/wiki/revisions",
+      "params": {
+        "subreddit": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Subreddit name without r/; all and popular also work for listings.",
+          "example": "python"
+        },
+        "after": {
+          "in": "query",
+          "type": "string",
+          "description": "Fullname of a thing"
+        },
+        "before": {
+          "in": "query",
+          "type": "string",
+          "description": "Fullname of a thing"
+        },
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "A positive integer (default: 0)"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The maximum number of items desired (default: 25, maximum: 100)"
+        },
+        "show": {
+          "in": "query",
+          "type": "string",
+          "description": "All: show items the user's filters would hide."
+        },
+        "sr_detail": {
+          "in": "query",
+          "type": "string",
+          "description": "(optional) expand subreddits"
+        }
+      },
+      "docs_url": "https://www.reddit.com/dev/api/#GET_wiki_revisions",
+      "verified": {
+        "docs": "https://www.reddit.com/dev/api/#GET_wiki_revisions"
+      }
+    },
+    {
+      "id": "reddit.wiki.page_revisions",
+      "name": "List a wiki page's revisions",
+      "summary": "Retrieve a list of revisions of this wiki page",
+      "kind": "read",
+      "method": "GET",
+      "path": "/r/{subreddit}/wiki/revisions/{page}",
+      "params": {
+        "subreddit": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Subreddit name without r/; all and popular also work for listings.",
+          "example": "python"
+        },
+        "page": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Name of an existing wiki page.",
+          "example": "index"
+        },
+        "after": {
+          "in": "query",
+          "type": "string",
+          "description": "Fullname of a thing"
+        },
+        "before": {
+          "in": "query",
+          "type": "string",
+          "description": "Fullname of a thing"
+        },
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "A positive integer (default: 0)"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The maximum number of items desired (default: 25, maximum: 100)"
+        },
+        "show": {
+          "in": "query",
+          "type": "string",
+          "description": "All: show items the user's filters would hide."
+        },
+        "sr_detail": {
+          "in": "query",
+          "type": "string",
+          "description": "(optional) expand subreddits"
+        }
+      },
+      "docs_url": "https://www.reddit.com/dev/api/#GET_wiki_revisions_{page}",
+      "verified": {
+        "docs": "https://www.reddit.com/dev/api/#GET_wiki_revisions_{page}"
+      }
+    },
+    {
+      "id": "reddit.wiki.discussions",
+      "name": "List discussions of a wiki page",
+      "summary": "Retrieve a list of discussions about this wiki page",
+      "kind": "read",
+      "method": "GET",
+      "path": "/r/{subreddit}/wiki/discussions/{page}",
+      "params": {
+        "subreddit": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Subreddit name without r/; all and popular also work for listings.",
+          "example": "python"
+        },
+        "page": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Name of an existing wiki page.",
+          "example": "index"
+        },
+        "after": {
+          "in": "query",
+          "type": "string",
+          "description": "Fullname of a thing"
+        },
+        "before": {
+          "in": "query",
+          "type": "string",
+          "description": "Fullname of a thing"
+        },
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "A positive integer (default: 0)"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The maximum number of items desired (default: 25, maximum: 100)"
+        },
+        "show": {
+          "in": "query",
+          "type": "string",
+          "description": "All: show items the user's filters would hide."
+        },
+        "sr_detail": {
+          "in": "query",
+          "type": "string",
+          "description": "(optional) expand subreddits"
+        }
+      },
+      "docs_url": "https://www.reddit.com/dev/api/#GET_wiki_discussions_{page}",
+      "verified": {
+        "docs": "https://www.reddit.com/dev/api/#GET_wiki_discussions_{page}"
+      }
+    },
+    {
+      "id": "reddit.live.happening_now",
+      "name": "Get the featured live thread",
+      "summary": "Get some basic information about the currently featured live thread.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/live/happening_now",
+      "params": {
+        "show_announcements": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Boolean value"
+        }
+      },
+      "docs_url": "https://www.reddit.com/dev/api/#GET_api_live_happening_now",
+      "verified": {
+        "docs": "https://www.reddit.com/dev/api/#GET_api_live_happening_now"
+      }
+    },
+    {
+      "id": "reddit.live.by_id",
+      "name": "Get live threads by id",
+      "summary": "Get a listing of live events by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/live/by_id/{names}",
+      "params": {
+        "names": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Comma-separated fullnames."
+        }
+      },
+      "docs_url": "https://www.reddit.com/dev/api/#GET_api_live_by_id_{names}",
+      "verified": {
+        "docs": "https://www.reddit.com/dev/api/#GET_api_live_by_id_{names}"
+      }
+    },
+    {
+      "id": "reddit.live.updates",
+      "name": "List a live thread's updates",
+      "summary": "Get a list of updates posted in this thread.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/live/{thread}",
+      "params": {
+        "thread": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Live thread id."
+        },
+        "after": {
+          "in": "query",
+          "type": "string",
+          "description": "The ID of a single update. e.g. LiveUpdate_ff87068e-a126-11e3-9f93-12313b0b3603"
+        },
+        "before": {
+          "in": "query",
+          "type": "string",
+          "description": "The ID of a single update. e.g. LiveUpdate_ff87068e-a126-11e3-9f93-12313b0b3603"
+        },
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "A positive integer (default: 0)"
+        },
+        "is_embed": {
+          "in": "query",
+          "type": "string",
+          "description": "(internal use only)"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The maximum number of items desired (default: 25, maximum: 100)"
+        },
+        "stylesr": {
+          "in": "query",
+          "type": "string",
+          "description": "Subreddit name"
+        }
+      },
+      "docs_url": "https://www.reddit.com/dev/api/#GET_live_{thread}",
+      "verified": {
+        "docs": "https://www.reddit.com/dev/api/#GET_live_{thread}"
+      }
+    },
+    {
+      "id": "reddit.live.about",
+      "name": "Get a live thread's details",
+      "summary": "Get some basic information about the live thread.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/live/{thread}/about",
+      "params": {
+        "thread": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Live thread id."
+        }
+      },
+      "docs_url": "https://www.reddit.com/dev/api/#GET_live_{thread}_about",
+      "verified": {
+        "docs": "https://www.reddit.com/dev/api/#GET_live_{thread}_about"
+      }
+    },
+    {
+      "id": "reddit.live.contributors",
+      "name": "List a live thread's contributors",
+      "summary": "Get a list of users that contribute to this thread.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/live/{thread}/contributors",
+      "params": {
+        "thread": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Live thread id."
+        }
+      },
+      "docs_url": "https://www.reddit.com/dev/api/#GET_live_{thread}_contributors",
+      "verified": {
+        "docs": "https://www.reddit.com/dev/api/#GET_live_{thread}_contributors"
+      }
+    },
+    {
+      "id": "reddit.live.discussions",
+      "name": "List discussions of a live thread",
+      "summary": "Get a list of reddit submissions linking to this thread.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/live/{thread}/discussions",
+      "params": {
+        "thread": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Live thread id."
+        },
+        "after": {
+          "in": "query",
+          "type": "string",
+          "description": "Fullname of a thing"
+        },
+        "before": {
+          "in": "query",
+          "type": "string",
+          "description": "Fullname of a thing"
+        },
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "A positive integer (default: 0)"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The maximum number of items desired (default: 25, maximum: 100)"
+        },
+        "show": {
+          "in": "query",
+          "type": "string",
+          "description": "All: show items the user's filters would hide."
+        },
+        "sr_detail": {
+          "in": "query",
+          "type": "string",
+          "description": "(optional) expand subreddits"
+        }
+      },
+      "docs_url": "https://www.reddit.com/dev/api/#GET_live_{thread}_discussions",
+      "verified": {
+        "docs": "https://www.reddit.com/dev/api/#GET_live_{thread}_discussions"
+      }
+    },
+    {
+      "id": "reddit.live.update",
+      "name": "Get one live thread update",
+      "summary": "Get details about a specific update in a live thread.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/live/{thread}/updates/{update_id}",
+      "params": {
+        "thread": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Live thread id."
+        },
+        "update_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Live update id (a UUID)."
+        }
+      },
+      "docs_url": "https://www.reddit.com/dev/api/#GET_live_{thread}_updates_{update_id}",
+      "verified": {
+        "docs": "https://www.reddit.com/dev/api/#GET_live_{thread}_updates_{update_id}"
+      }
+    },
+    {
+      "id": "reddit.oauth.scopes",
+      "name": "Describe OAuth scopes",
+      "summary": "Retrieve descriptions of reddit's OAuth2 scopes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/scopes",
+      "params": {
+        "scopes": {
+          "in": "query",
+          "type": "string",
+          "description": "(optional) An OAuth2 scope string"
+        }
+      },
+      "docs_url": "https://www.reddit.com/dev/api/#GET_api_v1_scopes",
+      "verified": {
+        "docs": "https://www.reddit.com/dev/api/#GET_api_v1_scopes"
+      }
+    }
+  ]
+}

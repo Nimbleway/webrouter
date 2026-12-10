@@ -1,0 +1,1482 @@
+{
+  "vendor": "bluesky",
+  "name": "Bluesky",
+  "category": "social",
+  "summary": "Keyless reads of the Bluesky social network through its public AppView: profiles, posts, threads, author feeds, custom feeds, followers, lists, starter packs, likes, reposts and quotes, plus handle resolution, raw records and the relay's repository listings.",
+  "docs_url": "https://docs.bsky.app/docs/category/http-reference",
+  "base_url": "https://public.api.bsky.app",
+  "hosts": {
+    "relay": "https://bsky.network"
+  },
+  "notes": [
+    "Keyless: the public AppView at public.api.bsky.app serves unauthenticated app.bsky reads. Endpoints that need a signed-in account (timeline, notifications, preferences, bookmarks, mutes, blocks, known followers, an account's own likes) and every write are not in this entry.",
+    "Accounts are named by handle (bsky.app) or DID (did:plc:...); posts, feeds, lists and starter packs by AT-URI, e.g. at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.post/3l6oveex3ii2l. A post's web URL bsky.app/profile/<handle>/post/<rkey> maps to at://<did>/app.bsky.feed.post/<rkey>.",
+    "Lists page by cursor: pass the cursor from the previous answer; limit is the page size. Array inputs repeat the key (actors=a&actors=b).",
+    "public.api.bsky.app is cached, so very fresh data can lag; Bluesky asks developers to use it for public-web reads. A call over a limit gets HTTP 429; the rate-limit headers say when to retry.",
+    "The sync calls go to the Bluesky relay (bsky.network), which lists repositories and hosts across the network; per-account blobs and records live on each account's own PDS and are not in this entry."
+  ],
+  "sites": [
+    "bsky.app"
+  ],
+  "sources": [
+    "https://docs.bsky.app/docs/category/http-reference",
+    "https://endpoints.bsky.app/",
+    "https://endpoints.bsky.app/openapi.bluesky-app.json",
+    "https://docs.bsky.app/docs/advanced-guides/api-directory",
+    "https://docs.bsky.app/docs/advanced-guides/rate-limits"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "bluesky.actor.get_profile",
+      "name": "Get a profile",
+      "summary": "Get detailed profile view of an actor.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xrpc/app.bsky.actor.getProfile",
+      "params": {
+        "actor": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Handle or DID of account to fetch profile of. At-identifier.",
+          "example": "bsky.app"
+        }
+      },
+      "docs_url": "https://endpoints.bsky.app/#tag/appbskyactor/GET/xrpc/app.bsky.actor.getProfile",
+      "verified": {
+        "docs": "https://endpoints.bsky.app/#tag/appbskyactor/GET/xrpc/app.bsky.actor.getProfile"
+      }
+    },
+    {
+      "id": "bluesky.actor.get_profiles",
+      "name": "Get several profiles",
+      "summary": "Get detailed profile views of multiple actors.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xrpc/app.bsky.actor.getProfiles",
+      "params": {
+        "actors": {
+          "in": "query",
+          "type": "array",
+          "required": true,
+          "description": "Repeat the key for each value, up to 25; each an at-identifier.",
+          "example": [
+            "bsky.app",
+            "atproto.com"
+          ]
+        }
+      },
+      "docs_url": "https://endpoints.bsky.app/#tag/appbskyactor/GET/xrpc/app.bsky.actor.getProfiles",
+      "verified": {
+        "docs": "https://endpoints.bsky.app/#tag/appbskyactor/GET/xrpc/app.bsky.actor.getProfiles"
+      }
+    },
+    {
+      "id": "bluesky.actor.get_suggestions",
+      "name": "Suggest accounts to follow",
+      "summary": "Get a list of suggested actors. Expected use is discovery of accounts to follow during new account onboarding.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xrpc/app.bsky.actor.getSuggestions",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "1-100; default 50."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string"
+        }
+      },
+      "notes": [
+        "Personalized only for a signed-in viewer; anonymous calls may return an empty list."
+      ],
+      "docs_url": "https://endpoints.bsky.app/#tag/appbskyactor/GET/xrpc/app.bsky.actor.getSuggestions",
+      "verified": {
+        "docs": "https://endpoints.bsky.app/#tag/appbskyactor/GET/xrpc/app.bsky.actor.getSuggestions"
+      }
+    },
+    {
+      "id": "bluesky.actor.search_actors",
+      "name": "Search accounts",
+      "summary": "Find actors (profiles) matching search criteria.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xrpc/app.bsky.actor.searchActors",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Search query string. Syntax, phrase, boolean, and faceting is unspecified, but Lucene query syntax is recommended."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "1-100; default 25."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string"
+        }
+      },
+      "docs_url": "https://endpoints.bsky.app/#tag/appbskyactor/GET/xrpc/app.bsky.actor.searchActors",
+      "verified": {
+        "docs": "https://endpoints.bsky.app/#tag/appbskyactor/GET/xrpc/app.bsky.actor.searchActors"
+      }
+    },
+    {
+      "id": "bluesky.actor.search_actors_typeahead",
+      "name": "Autocomplete account names",
+      "summary": "Find actor suggestions for a prefix search term. Expected use is for auto-completion during text field entry.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xrpc/app.bsky.actor.searchActorsTypeahead",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Search query prefix; not a full query string."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "1-100; default 10."
+        }
+      },
+      "docs_url": "https://endpoints.bsky.app/#tag/appbskyactor/GET/xrpc/app.bsky.actor.searchActorsTypeahead",
+      "verified": {
+        "docs": "https://endpoints.bsky.app/#tag/appbskyactor/GET/xrpc/app.bsky.actor.searchActorsTypeahead"
+      }
+    },
+    {
+      "id": "bluesky.ageassurance.get_config",
+      "name": "Get age-assurance rules by region",
+      "summary": "Returns Age Assurance configuration for use on the client.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xrpc/app.bsky.ageassurance.getConfig",
+      "docs_url": "https://endpoints.bsky.app/#tag/appbskyageassurance/GET/xrpc/app.bsky.ageassurance.getConfig",
+      "verified": {
+        "docs": "https://endpoints.bsky.app/#tag/appbskyageassurance/GET/xrpc/app.bsky.ageassurance.getConfig"
+      }
+    },
+    {
+      "id": "bluesky.embed.get_embed_external_view",
+      "name": "Resolve a web page's atproto record for an embed",
+      "summary": "Resolve one AT-URI record into the data needed to render an enhanced external embed. The records are validated against the requested `url` before any view is built. When validation passes, returns `data`, `associatedRefs` (strongRefs to embed into a post's external.associatedRefs) and the raw `associatedRecords`, plus a legacy `view` for Standard.site records only. When validation fails, only `unverifiedAssociatedRefs` and `unverifiedAssociatedRecords` are returned and no view or data is built. The response is empty (`{}`) when no record URI was usable or the record could not be resolved; clients should fall back to their own link-card rendering in that case and skip writing strongRefs to the post.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xrpc/app.bsky.embed.getEmbedExternalView",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The canonical web URL the embed represents (typically the URL the user pasted into the composer). Used as the returned view's `uri`, and validated against the resolved records. Uri.",
+          "example": "https://atproto.com"
+        },
+        "uris": {
+          "in": "query",
+          "type": "array",
+          "description": "Legacy input for Standard.site callers, ignored when `canonicalUri` is provided. A single record is selected from it: the first site.standard.document URI, otherwise the first site.standard.publication URI. Other entries are ignored; a document's publication is discovered from the document itself. Repeat the key for each value, up to 4; each an at-uri."
+        },
+        "canonicalUri": {
+          "in": "query",
+          "type": "string",
+          "description": "The canonical AT URI of the atproto record found on the webpage. When provided, takes precedence over `uris`, which is then ignored. At-uri."
+        }
+      },
+      "docs_url": "https://endpoints.bsky.app/#tag/appbskyembed/GET/xrpc/app.bsky.embed.getEmbedExternalView",
+      "verified": {
+        "docs": "https://endpoints.bsky.app/#tag/appbskyembed/GET/xrpc/app.bsky.embed.getEmbedExternalView"
+      }
+    },
+    {
+      "id": "bluesky.feed.get_actor_feeds",
+      "name": "List an account's custom feeds",
+      "summary": "Get a list of feeds (feed generator records) created by the actor (in the actor's repo).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xrpc/app.bsky.feed.getActorFeeds",
+      "params": {
+        "actor": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "At-identifier.",
+          "example": "bsky.app"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "1-100; default 50."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string"
+        }
+      },
+      "docs_url": "https://endpoints.bsky.app/#tag/appbskyfeed/GET/xrpc/app.bsky.feed.getActorFeeds",
+      "verified": {
+        "docs": "https://endpoints.bsky.app/#tag/appbskyfeed/GET/xrpc/app.bsky.feed.getActorFeeds"
+      }
+    },
+    {
+      "id": "bluesky.feed.get_author_feed",
+      "name": "Get an account's posts",
+      "summary": "Get a view of an actor's 'author feed' (post and reposts by the author).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xrpc/app.bsky.feed.getAuthorFeed",
+      "params": {
+        "actor": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "At-identifier.",
+          "example": "bsky.app"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "1-100; default 50."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string"
+        },
+        "filter": {
+          "in": "query",
+          "type": "string",
+          "description": "Combinations of post/repost types to include in response. The posts_and_replies_only filter includes authored top-level posts and replies, but excludes reposts. Default \"posts_with_replies\".",
+          "enum": [
+            "posts_with_replies",
+            "posts_and_replies_only",
+            "posts_no_replies",
+            "posts_with_media",
+            "posts_and_author_threads",
+            "posts_with_video"
+          ]
+        },
+        "includePins": {
+          "in": "query",
+          "type": "boolean"
+        }
+      },
+      "docs_url": "https://endpoints.bsky.app/#tag/appbskyfeed/GET/xrpc/app.bsky.feed.getAuthorFeed",
+      "verified": {
+        "docs": "https://endpoints.bsky.app/#tag/appbskyfeed/GET/xrpc/app.bsky.feed.getAuthorFeed"
+      }
+    },
+    {
+      "id": "bluesky.feed.get_feed",
+      "name": "Get a custom feed's posts",
+      "summary": "Get a hydrated feed from an actor's selected feed generator. Implemented by App View.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xrpc/app.bsky.feed.getFeed",
+      "params": {
+        "feed": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "At-uri.",
+          "example": "at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.generator/whats-hot"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "1-100; default 50."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string"
+        }
+      },
+      "docs_url": "https://endpoints.bsky.app/#tag/appbskyfeed/GET/xrpc/app.bsky.feed.getFeed",
+      "verified": {
+        "docs": "https://endpoints.bsky.app/#tag/appbskyfeed/GET/xrpc/app.bsky.feed.getFeed"
+      }
+    },
+    {
+      "id": "bluesky.feed.get_feed_generator",
+      "name": "Get a custom feed's details",
+      "summary": "Get information about a feed generator. Implemented by AppView.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xrpc/app.bsky.feed.getFeedGenerator",
+      "params": {
+        "feed": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "AT-URI of the feed generator record. At-uri.",
+          "example": "at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.generator/whats-hot"
+        }
+      },
+      "docs_url": "https://endpoints.bsky.app/#tag/appbskyfeed/GET/xrpc/app.bsky.feed.getFeedGenerator",
+      "verified": {
+        "docs": "https://endpoints.bsky.app/#tag/appbskyfeed/GET/xrpc/app.bsky.feed.getFeedGenerator"
+      }
+    },
+    {
+      "id": "bluesky.feed.get_feed_generators",
+      "name": "Get several custom feeds' details",
+      "summary": "Get information about a list of feed generators.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xrpc/app.bsky.feed.getFeedGenerators",
+      "params": {
+        "feeds": {
+          "in": "query",
+          "type": "array",
+          "required": true,
+          "description": "Repeat the key for each value; each an at-uri.",
+          "example": [
+            "at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.generator/whats-hot"
+          ]
+        }
+      },
+      "docs_url": "https://endpoints.bsky.app/#tag/appbskyfeed/GET/xrpc/app.bsky.feed.getFeedGenerators",
+      "verified": {
+        "docs": "https://endpoints.bsky.app/#tag/appbskyfeed/GET/xrpc/app.bsky.feed.getFeedGenerators"
+      }
+    },
+    {
+      "id": "bluesky.feed.get_likes",
+      "name": "List who liked a post",
+      "summary": "Get like records which reference a subject (by AT-URI and CID).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xrpc/app.bsky.feed.getLikes",
+      "params": {
+        "cid": {
+          "in": "query",
+          "type": "string",
+          "description": "CID of the subject record (aka, specific version of record), to filter likes. Cid."
+        },
+        "uri": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "AT-URI of the subject (eg, a post record). At-uri.",
+          "example": "at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.post/3l6oveex3ii2l"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "1-100; default 50."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string"
+        }
+      },
+      "docs_url": "https://endpoints.bsky.app/#tag/appbskyfeed/GET/xrpc/app.bsky.feed.getLikes",
+      "verified": {
+        "docs": "https://endpoints.bsky.app/#tag/appbskyfeed/GET/xrpc/app.bsky.feed.getLikes"
+      }
+    },
+    {
+      "id": "bluesky.feed.get_list_feed",
+      "name": "Get posts from a list's members",
+      "summary": "Get a feed of recent posts from a list (posts and reposts from any actors on the list).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xrpc/app.bsky.feed.getListFeed",
+      "params": {
+        "list": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Reference (AT-URI) to the list record. At-uri.",
+          "example": "at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.graph.list/3lvpca43j5z26"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "1-100; default 50."
+        },
+        "since": {
+          "in": "query",
+          "type": "string",
+          "description": "Return only items newer than the position identified by this cursor value, newest first. Use the startCursor from a previous response. The item at that position is not returned because the caller already holds it. When the bounded range is exhausted, the returned cursor equals this value so that pagination continues below the boundary."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string"
+        }
+      },
+      "docs_url": "https://endpoints.bsky.app/#tag/appbskyfeed/GET/xrpc/app.bsky.feed.getListFeed",
+      "verified": {
+        "docs": "https://endpoints.bsky.app/#tag/appbskyfeed/GET/xrpc/app.bsky.feed.getListFeed"
+      }
+    },
+    {
+      "id": "bluesky.feed.get_post_thread",
+      "name": "Get a post thread",
+      "summary": "Get posts in a thread.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xrpc/app.bsky.feed.getPostThread",
+      "params": {
+        "uri": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Reference (AT-URI) to post record. At-uri.",
+          "example": "at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.post/3l6oveex3ii2l"
+        },
+        "depth": {
+          "in": "query",
+          "type": "integer",
+          "description": "How many levels of reply depth should be included in response. 0-1000; default 6."
+        },
+        "parentHeight": {
+          "in": "query",
+          "type": "integer",
+          "description": "How many levels of parent (and grandparent, etc) post to include. 0-1000; default 80."
+        }
+      },
+      "docs_url": "https://endpoints.bsky.app/#tag/appbskyfeed/GET/xrpc/app.bsky.feed.getPostThread",
+      "verified": {
+        "docs": "https://endpoints.bsky.app/#tag/appbskyfeed/GET/xrpc/app.bsky.feed.getPostThread"
+      }
+    },
+    {
+      "id": "bluesky.feed.get_post_versions",
+      "name": "Get a post's edit history",
+      "summary": "Get the version history of a post. Only versions the AppView accepted as valid edits are included.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xrpc/app.bsky.feed.getPostVersions",
+      "params": {
+        "uri": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Reference (AT-URI) of post record. At-uri.",
+          "example": "at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.post/3l6oveex3ii2l"
+        }
+      },
+      "docs_url": "https://endpoints.bsky.app/#tag/appbskyfeed/GET/xrpc/app.bsky.feed.getPostVersions",
+      "verified": {
+        "docs": "https://endpoints.bsky.app/#tag/appbskyfeed/GET/xrpc/app.bsky.feed.getPostVersions"
+      }
+    },
+    {
+      "id": "bluesky.feed.get_posts",
+      "name": "Get several posts",
+      "summary": "Gets post views for a specified list of posts (by AT-URI). This is sometimes referred to as 'hydrating' a 'feed skeleton'.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xrpc/app.bsky.feed.getPosts",
+      "params": {
+        "uris": {
+          "in": "query",
+          "type": "array",
+          "required": true,
+          "description": "List of post AT-URIs to return hydrated views for. Repeat the key for each value, up to 25; each an at-uri.",
+          "example": [
+            "at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.post/3l6oveex3ii2l"
+          ]
+        }
+      },
+      "docs_url": "https://endpoints.bsky.app/#tag/appbskyfeed/GET/xrpc/app.bsky.feed.getPosts",
+      "verified": {
+        "docs": "https://endpoints.bsky.app/#tag/appbskyfeed/GET/xrpc/app.bsky.feed.getPosts"
+      }
+    },
+    {
+      "id": "bluesky.feed.get_quotes",
+      "name": "List a post's quote posts",
+      "summary": "Get a list of quotes for a given post.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xrpc/app.bsky.feed.getQuotes",
+      "params": {
+        "cid": {
+          "in": "query",
+          "type": "string",
+          "description": "If supplied, filters to quotes of specific version (by CID) of the post record. Cid."
+        },
+        "uri": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Reference (AT-URI) of post record. At-uri.",
+          "example": "at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.post/3l6oveex3ii2l"
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Ordering of results. 'latest' (default when unset) is newest first; 'top' orders quotes by their like count.",
+          "enum": [
+            "latest",
+            "top"
+          ]
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "1-100; default 50."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string"
+        }
+      },
+      "docs_url": "https://endpoints.bsky.app/#tag/appbskyfeed/GET/xrpc/app.bsky.feed.getQuotes",
+      "verified": {
+        "docs": "https://endpoints.bsky.app/#tag/appbskyfeed/GET/xrpc/app.bsky.feed.getQuotes"
+      }
+    },
+    {
+      "id": "bluesky.feed.get_reposted_by",
+      "name": "List who reposted a post",
+      "summary": "Get a list of reposts for a given post.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xrpc/app.bsky.feed.getRepostedBy",
+      "params": {
+        "cid": {
+          "in": "query",
+          "type": "string",
+          "description": "If supplied, filters to reposts of specific version (by CID) of the post record. Cid."
+        },
+        "uri": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Reference (AT-URI) of post record. At-uri.",
+          "example": "at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.post/3l6oveex3ii2l"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "1-100; default 50."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string"
+        }
+      },
+      "docs_url": "https://endpoints.bsky.app/#tag/appbskyfeed/GET/xrpc/app.bsky.feed.getRepostedBy",
+      "verified": {
+        "docs": "https://endpoints.bsky.app/#tag/appbskyfeed/GET/xrpc/app.bsky.feed.getRepostedBy"
+      }
+    },
+    {
+      "id": "bluesky.feed.get_suggested_feeds",
+      "name": "Suggest custom feeds",
+      "summary": "Get a list of suggested feeds (feed generators) for the requesting account.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xrpc/app.bsky.feed.getSuggestedFeeds",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "1-100; default 50."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string"
+        }
+      },
+      "notes": [
+        "Unpersonalized without a signed-in viewer."
+      ],
+      "docs_url": "https://endpoints.bsky.app/#tag/appbskyfeed/GET/xrpc/app.bsky.feed.getSuggestedFeeds",
+      "verified": {
+        "docs": "https://endpoints.bsky.app/#tag/appbskyfeed/GET/xrpc/app.bsky.feed.getSuggestedFeeds"
+      }
+    },
+    {
+      "id": "bluesky.feed.search_posts",
+      "name": "Search posts",
+      "summary": "Find posts matching search criteria, returning views of those posts. Note that this API endpoint may require authentication (eg, not public) for some service providers and implementations.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xrpc/app.bsky.feed.searchPosts",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Search query string; syntax, phrase, boolean, and faceting is unspecified, but Lucene query syntax is recommended.",
+          "example": "atproto"
+        },
+        "tag": {
+          "in": "query",
+          "type": "array",
+          "description": "Filter to posts with the given tag (hashtag), based on rich-text facet or tag field. Do not include the hash (#) prefix. Multiple tags can be specified, with 'AND' matching. Repeat the key for each value."
+        },
+        "url": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter to posts with links (facet links or embeds) pointing to this URL. Server may apply URL normalization or fuzzy matching. Uri."
+        },
+        "lang": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter to posts in the given language. Expected to be based on post language field, though server may override language detection. Language."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Specifies the ranking order of results. Default \"latest\".",
+          "enum": [
+            "top",
+            "latest"
+          ]
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "1-100; default 25."
+        },
+        "since": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter results for posts after the indicated datetime (inclusive). Expected to use 'sortAt' timestamp, which may not match 'createdAt'. Can be a datetime, or just an ISO date (YYYY-MM-DD)."
+        },
+        "until": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter results for posts before the indicated datetime (not inclusive). Expected to use 'sortAt' timestamp, which may not match 'createdAt'. Can be a datetime, or just an ISO date (YYY-MM-DD)."
+        },
+        "author": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter to posts by the given account. Handles are resolved to DID before query-time. At-identifier."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "Optional pagination mechanism; may not necessarily allow scrolling through entire result set."
+        },
+        "domain": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter to posts with URLs (facet links or embeds) linking to the given domain (hostname). Server may apply hostname normalization."
+        },
+        "mentions": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter to posts which mention the given account. Handles are resolved to DID before query-time. Only matches rich-text facet mentions. At-identifier."
+        }
+      },
+      "notes": [
+        "The public host currently answers anonymous post search with 403 Forbidden; it may only work with an authenticated session, which this entry does not carry."
+      ],
+      "docs_url": "https://endpoints.bsky.app/#tag/appbskyfeed/GET/xrpc/app.bsky.feed.searchPosts",
+      "verified": {
+        "docs": "https://endpoints.bsky.app/#tag/appbskyfeed/GET/xrpc/app.bsky.feed.searchPosts"
+      }
+    },
+    {
+      "id": "bluesky.feed.search_posts_v2",
+      "name": "Search posts (v2)",
+      "summary": "Find posts matching a search query or filters, returning search hits for matching post records.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xrpc/app.bsky.feed.searchPostsV2",
+      "params": {
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Ranking order for results. 'recent' sorts by recency; 'top' uses search ranking.",
+          "enum": [
+            "recent",
+            "top"
+          ]
+        },
+        "urls": {
+          "in": "query",
+          "type": "array",
+          "description": "Include posts that link to any of these URLs. Repeat the key for each value; each a uri."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum number of results to return. 1-100; default 25."
+        },
+        "query": {
+          "in": "query",
+          "type": "string",
+          "description": "Search query string. A query or at least one filter is required."
+        },
+        "since": {
+          "in": "query",
+          "type": "string",
+          "description": "Include posts indexed at or after this timestamp. Can be a datetime, or just an ISO date (YYYY-MM-DD)."
+        },
+        "until": {
+          "in": "query",
+          "type": "string",
+          "description": "Include posts indexed before this timestamp. Defaults to the current time. Can be a datetime, or just an ISO date (YYYY-MM-DD)."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "Optional pagination cursor."
+        },
+        "allTime": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Search the full index instead of the recent-post window."
+        },
+        "authors": {
+          "in": "query",
+          "type": "array",
+          "description": "Include posts by any of these authors. Handles are resolved to DIDs before searching. Repeat the key for each value; each an at-identifier."
+        },
+        "domains": {
+          "in": "query",
+          "type": "array",
+          "description": "Include posts that link to any of these domains. Repeat the key for each value."
+        },
+        "hasMedia": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include only posts with media."
+        },
+        "hasVideo": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include only posts with video."
+        },
+        "hashtags": {
+          "in": "query",
+          "type": "array",
+          "description": "Include posts tagged with any of these hashtags. Do not include the hash (#) prefix. Repeat the key for each value."
+        },
+        "mentions": {
+          "in": "query",
+          "type": "array",
+          "description": "Include posts that mention any of these accounts. Handles are resolved to DIDs before searching. Repeat the key for each value; each an at-identifier."
+        },
+        "following": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include only posts from accounts followed by the viewer."
+        },
+        "languages": {
+          "in": "query",
+          "type": "array",
+          "description": "Include posts whose language matches any of these language codes. Repeat the key for each value; each a language."
+        },
+        "excludeUrls": {
+          "in": "query",
+          "type": "array",
+          "description": "Exclude posts that link to any of these URLs. Repeat the key for each value; each a uri."
+        },
+        "repliesOnly": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include only replies. Mutually exclusive with excludeReplies."
+        },
+        "queryLanguage": {
+          "in": "query",
+          "type": "string",
+          "description": "Language analyzer hint for the query text. If unset, the server auto-detects when possible.",
+          "enum": [
+            "ja",
+            "zh",
+            "ko",
+            "th",
+            "ar"
+          ]
+        },
+        "threadRootUri": {
+          "in": "query",
+          "type": "string",
+          "description": "Include only posts in the thread rooted at this post URI. At-uri."
+        },
+        "embeddedAtUris": {
+          "in": "query",
+          "type": "array",
+          "description": "Include posts that embed any of these AT URIs. Repeat the key for each value; each an at-uri."
+        },
+        "excludeAuthors": {
+          "in": "query",
+          "type": "array",
+          "description": "Exclude posts by any of these authors. Handles are resolved to DIDs before searching. Repeat the key for each value; each an at-identifier."
+        },
+        "excludeDomains": {
+          "in": "query",
+          "type": "array",
+          "description": "Exclude posts that link to any of these domains. Repeat the key for each value."
+        },
+        "excludeReplies": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Exclude replies from results. Mutually exclusive with repliesOnly."
+        },
+        "replyParentUri": {
+          "in": "query",
+          "type": "string",
+          "description": "Include only direct replies to this parent post URI. At-uri."
+        },
+        "excludeHashtags": {
+          "in": "query",
+          "type": "array",
+          "description": "Exclude posts tagged with any of these hashtags. Do not include the hash (#) prefix. Repeat the key for each value."
+        },
+        "excludeMentions": {
+          "in": "query",
+          "type": "array",
+          "description": "Exclude posts that mention any of these accounts. Handles are resolved to DIDs before searching. Repeat the key for each value; each an at-identifier."
+        },
+        "excludeLanguages": {
+          "in": "query",
+          "type": "array",
+          "description": "Exclude posts whose language matches any of these language codes. Repeat the key for each value; each a language."
+        },
+        "excludeEmbeddedAtUris": {
+          "in": "query",
+          "type": "array",
+          "description": "Exclude posts that embed any of these AT URIs. Repeat the key for each value; each an at-uri."
+        }
+      },
+      "notes": [
+        "The public host currently answers anonymous post search with 403 Forbidden; it may only work with an authenticated session, which this entry does not carry.",
+        "following needs a signed-in viewer and is ignored without one."
+      ],
+      "docs_url": "https://endpoints.bsky.app/#tag/appbskyfeed/GET/xrpc/app.bsky.feed.searchPostsV2",
+      "verified": {
+        "docs": "https://endpoints.bsky.app/#tag/appbskyfeed/GET/xrpc/app.bsky.feed.searchPostsV2"
+      }
+    },
+    {
+      "id": "bluesky.graph.get_actor_starter_packs",
+      "name": "List an account's starter packs",
+      "summary": "Get a list of starter packs created by the actor.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xrpc/app.bsky.graph.getActorStarterPacks",
+      "params": {
+        "actor": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "At-identifier.",
+          "example": "bsky.app"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "1-100; default 50."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string"
+        }
+      },
+      "docs_url": "https://endpoints.bsky.app/#tag/appbskygraph/GET/xrpc/app.bsky.graph.getActorStarterPacks",
+      "verified": {
+        "docs": "https://endpoints.bsky.app/#tag/appbskygraph/GET/xrpc/app.bsky.graph.getActorStarterPacks"
+      }
+    },
+    {
+      "id": "bluesky.graph.get_followers",
+      "name": "List an account's followers",
+      "summary": "Enumerates accounts which follow a specified account (actor).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xrpc/app.bsky.graph.getFollowers",
+      "params": {
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort order of the returned followers.",
+          "enum": [
+            "latest",
+            "top"
+          ]
+        },
+        "actor": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "At-identifier.",
+          "example": "bsky.app"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "1-100; default 50."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string"
+        }
+      },
+      "docs_url": "https://endpoints.bsky.app/#tag/appbskygraph/GET/xrpc/app.bsky.graph.getFollowers",
+      "verified": {
+        "docs": "https://endpoints.bsky.app/#tag/appbskygraph/GET/xrpc/app.bsky.graph.getFollowers"
+      }
+    },
+    {
+      "id": "bluesky.graph.get_follows",
+      "name": "List the accounts an account follows",
+      "summary": "Enumerates accounts which a specified account (actor) follows.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xrpc/app.bsky.graph.getFollows",
+      "params": {
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort order of the returned follows.",
+          "enum": [
+            "latest",
+            "top"
+          ]
+        },
+        "actor": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "At-identifier.",
+          "example": "bsky.app"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "1-100; default 50."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string"
+        }
+      },
+      "docs_url": "https://endpoints.bsky.app/#tag/appbskygraph/GET/xrpc/app.bsky.graph.getFollows",
+      "verified": {
+        "docs": "https://endpoints.bsky.app/#tag/appbskygraph/GET/xrpc/app.bsky.graph.getFollows"
+      }
+    },
+    {
+      "id": "bluesky.graph.get_list",
+      "name": "Get a list and its members",
+      "summary": "Gets a 'view' (with additional context) of a specified list.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xrpc/app.bsky.graph.getList",
+      "params": {
+        "list": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Reference (AT-URI) of the list record to hydrate. At-uri.",
+          "example": "at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.graph.list/3lvpca43j5z26"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "1-100; default 50."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string"
+        }
+      },
+      "docs_url": "https://endpoints.bsky.app/#tag/appbskygraph/GET/xrpc/app.bsky.graph.getList",
+      "verified": {
+        "docs": "https://endpoints.bsky.app/#tag/appbskygraph/GET/xrpc/app.bsky.graph.getList"
+      }
+    },
+    {
+      "id": "bluesky.graph.get_lists",
+      "name": "List an account's lists",
+      "summary": "Enumerates the lists created by a specified account (actor).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xrpc/app.bsky.graph.getLists",
+      "params": {
+        "actor": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The account (actor) to enumerate lists from. At-identifier.",
+          "example": "bsky.app"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "1-100; default 50."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string"
+        },
+        "purposes": {
+          "in": "query",
+          "type": "array",
+          "description": "Optional filter by list purpose. If not specified, all supported types are returned. Repeat the key for each value. Values: modlist, curatelist."
+        }
+      },
+      "docs_url": "https://endpoints.bsky.app/#tag/appbskygraph/GET/xrpc/app.bsky.graph.getLists",
+      "verified": {
+        "docs": "https://endpoints.bsky.app/#tag/appbskygraph/GET/xrpc/app.bsky.graph.getLists"
+      }
+    },
+    {
+      "id": "bluesky.graph.get_relationships",
+      "name": "Get follow and block relationships between accounts",
+      "summary": "Enumerates public relationships between one account, and a list of other accounts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xrpc/app.bsky.graph.getRelationships",
+      "params": {
+        "actor": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Primary account requesting relationships for. At-identifier.",
+          "example": "bsky.app"
+        },
+        "others": {
+          "in": "query",
+          "type": "array",
+          "description": "List of 'other' accounts to be related back to the primary. Repeat the key for each value, up to 30; each an at-identifier."
+        }
+      },
+      "docs_url": "https://endpoints.bsky.app/#tag/appbskygraph/GET/xrpc/app.bsky.graph.getRelationships",
+      "verified": {
+        "docs": "https://endpoints.bsky.app/#tag/appbskygraph/GET/xrpc/app.bsky.graph.getRelationships"
+      }
+    },
+    {
+      "id": "bluesky.graph.get_starter_pack",
+      "name": "Get a starter pack",
+      "summary": "Gets a view of a starter pack.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xrpc/app.bsky.graph.getStarterPack",
+      "params": {
+        "starterPack": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Reference (AT-URI) of the starter pack record. At-uri.",
+          "example": "at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.graph.starterpack/3mzdvli2fkq23"
+        }
+      },
+      "docs_url": "https://endpoints.bsky.app/#tag/appbskygraph/GET/xrpc/app.bsky.graph.getStarterPack",
+      "verified": {
+        "docs": "https://endpoints.bsky.app/#tag/appbskygraph/GET/xrpc/app.bsky.graph.getStarterPack"
+      }
+    },
+    {
+      "id": "bluesky.graph.get_starter_packs",
+      "name": "Get several starter packs",
+      "summary": "Get views for a list of starter packs.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xrpc/app.bsky.graph.getStarterPacks",
+      "params": {
+        "uris": {
+          "in": "query",
+          "type": "array",
+          "required": true,
+          "description": "Repeat the key for each value, up to 25; each an at-uri.",
+          "example": [
+            "at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.post/3l6oveex3ii2l"
+          ]
+        }
+      },
+      "docs_url": "https://endpoints.bsky.app/#tag/appbskygraph/GET/xrpc/app.bsky.graph.getStarterPacks",
+      "verified": {
+        "docs": "https://endpoints.bsky.app/#tag/appbskygraph/GET/xrpc/app.bsky.graph.getStarterPacks"
+      }
+    },
+    {
+      "id": "bluesky.graph.get_suggested_follows_by_actor",
+      "name": "Suggest accounts similar to one",
+      "summary": "Enumerates follows similar to a given account (actor). Expected use is to recommend additional accounts immediately after following one account.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xrpc/app.bsky.graph.getSuggestedFollowsByActor",
+      "params": {
+        "actor": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "At-identifier.",
+          "example": "bsky.app"
+        }
+      },
+      "docs_url": "https://endpoints.bsky.app/#tag/appbskygraph/GET/xrpc/app.bsky.graph.getSuggestedFollowsByActor",
+      "verified": {
+        "docs": "https://endpoints.bsky.app/#tag/appbskygraph/GET/xrpc/app.bsky.graph.getSuggestedFollowsByActor"
+      }
+    },
+    {
+      "id": "bluesky.graph.search_starter_packs",
+      "name": "Search starter packs",
+      "summary": "Find starter packs matching search criteria.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xrpc/app.bsky.graph.searchStarterPacks",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Search query string. Syntax, phrase, boolean, and faceting is unspecified, but Lucene query syntax is recommended.",
+          "example": "atproto"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "1-100; default 25."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string"
+        }
+      },
+      "docs_url": "https://endpoints.bsky.app/#tag/appbskygraph/GET/xrpc/app.bsky.graph.searchStarterPacks",
+      "verified": {
+        "docs": "https://endpoints.bsky.app/#tag/appbskygraph/GET/xrpc/app.bsky.graph.searchStarterPacks"
+      }
+    },
+    {
+      "id": "bluesky.graph.search_starter_packs_v2",
+      "name": "Search starter packs (v2)",
+      "summary": "Find starter packs matching search criteria.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xrpc/app.bsky.graph.searchStarterPacksV2",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Search query string. Syntax, phrase, boolean, and faceting is unspecified, but Lucene query syntax is recommended.",
+          "example": "atproto"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "1-100; default 25."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string"
+        }
+      },
+      "docs_url": "https://endpoints.bsky.app/#tag/appbskygraph/GET/xrpc/app.bsky.graph.searchStarterPacksV2",
+      "verified": {
+        "docs": "https://endpoints.bsky.app/#tag/appbskygraph/GET/xrpc/app.bsky.graph.searchStarterPacksV2"
+      }
+    },
+    {
+      "id": "bluesky.labeler.get_services",
+      "name": "Get labeler services",
+      "summary": "Get information about a list of labeler services.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xrpc/app.bsky.labeler.getServices",
+      "params": {
+        "dids": {
+          "in": "query",
+          "type": "array",
+          "required": true,
+          "description": "Repeat the key for each value; each a did.",
+          "example": [
+            "did:plc:z72i7hdynmk6r22z27h6tvur"
+          ]
+        },
+        "detailed": {
+          "in": "query",
+          "type": "boolean"
+        }
+      },
+      "docs_url": "https://endpoints.bsky.app/#tag/appbskylabeler/GET/xrpc/app.bsky.labeler.getServices",
+      "verified": {
+        "docs": "https://endpoints.bsky.app/#tag/appbskylabeler/GET/xrpc/app.bsky.labeler.getServices"
+      }
+    },
+    {
+      "id": "bluesky.identity.resolve_handle",
+      "name": "Resolve a handle to a DID",
+      "summary": "Resolves an atproto handle (hostname) to a DID. Does not necessarily bi-directionally verify against the the DID document.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xrpc/com.atproto.identity.resolveHandle",
+      "params": {
+        "handle": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The handle to resolve. Handle.",
+          "example": "bsky.app"
+        }
+      },
+      "docs_url": "https://endpoints.bsky.app/#tag/comatprotoidentity/GET/xrpc/com.atproto.identity.resolveHandle",
+      "verified": {
+        "docs": "https://endpoints.bsky.app/#tag/comatprotoidentity/GET/xrpc/com.atproto.identity.resolveHandle"
+      }
+    },
+    {
+      "id": "bluesky.label.query_labels",
+      "name": "Query moderation labels",
+      "summary": "Find labels relevant to the provided AT-URI patterns. Public endpoint for moderation services, though may return different or additional results with auth.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xrpc/com.atproto.label.queryLabels",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "1-250; default 50."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string"
+        },
+        "sources": {
+          "in": "query",
+          "type": "array",
+          "description": "Optional list of label sources (DIDs) to filter on. Repeat the key for each value; each a did."
+        },
+        "uriPatterns": {
+          "in": "query",
+          "type": "array",
+          "required": true,
+          "description": "List of AT URI patterns to match (boolean 'OR'). Each may be a prefix (ending with '*'; will match inclusive of the string leading to '*'), or a full URI. Repeat the key for each value.",
+          "example": [
+            "at://did:plc:z72i7hdynmk6r22z27h6tvur/*"
+          ]
+        }
+      },
+      "notes": [
+        "The public AppView refuses a call without sources: pass at least one labeler DID (Bluesky's own moderation service is did:plc:ar7c4by46qjdydhdevvrndac)."
+      ],
+      "docs_url": "https://endpoints.bsky.app/#tag/comatprotolabel/GET/xrpc/com.atproto.label.queryLabels",
+      "verified": {
+        "docs": "https://endpoints.bsky.app/#tag/comatprotolabel/GET/xrpc/com.atproto.label.queryLabels"
+      }
+    },
+    {
+      "id": "bluesky.repo.get_record",
+      "name": "Get a raw record from a repository",
+      "summary": "Get a single record from a repository.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xrpc/com.atproto.repo.getRecord",
+      "params": {
+        "cid": {
+          "in": "query",
+          "type": "string",
+          "description": "The CID of the version of the record. If not specified, then return the most recent version. Cid."
+        },
+        "repo": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The handle or DID of the repo. At-identifier.",
+          "example": "did:plc:z72i7hdynmk6r22z27h6tvur"
+        },
+        "rkey": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Record Key. Record-key.",
+          "example": "self"
+        },
+        "collection": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The NSID of the record collection. Nsid.",
+          "example": "app.bsky.actor.profile"
+        }
+      },
+      "docs_url": "https://endpoints.bsky.app/#tag/comatprotorepo/GET/xrpc/com.atproto.repo.getRecord",
+      "verified": {
+        "docs": "https://endpoints.bsky.app/#tag/comatprotorepo/GET/xrpc/com.atproto.repo.getRecord"
+      }
+    },
+    {
+      "id": "bluesky.sync.list_repos",
+      "name": "List repositories on the network",
+      "summary": "Enumerates all the DID, rev, and commit CID for all repos hosted by this service.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xrpc/com.atproto.sync.listRepos",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "1-1000; default 500."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string"
+        }
+      },
+      "host": "relay",
+      "docs_url": "https://endpoints.bsky.app/#tag/comatprotosync/GET/xrpc/com.atproto.sync.listRepos",
+      "verified": {
+        "docs": "https://endpoints.bsky.app/#tag/comatprotosync/GET/xrpc/com.atproto.sync.listRepos"
+      }
+    },
+    {
+      "id": "bluesky.sync.get_repo",
+      "name": "Download a repository as a CAR file",
+      "summary": "Download a repository export as CAR file. Optionally only a 'diff' since a previous revision.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xrpc/com.atproto.sync.getRepo",
+      "params": {
+        "did": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The DID of the repo. Did.",
+          "example": "did:plc:z72i7hdynmk6r22z27h6tvur"
+        },
+        "since": {
+          "in": "query",
+          "type": "string",
+          "description": "The revision ('rev') of the repo to create a diff from. Tid."
+        }
+      },
+      "notes": [
+        "Answers a binary CAR file, not JSON; the relay may redirect to the account's PDS."
+      ],
+      "host": "relay",
+      "docs_url": "https://endpoints.bsky.app/#tag/comatprotosync/GET/xrpc/com.atproto.sync.getRepo",
+      "verified": {
+        "docs": "https://endpoints.bsky.app/#tag/comatprotosync/GET/xrpc/com.atproto.sync.getRepo"
+      }
+    },
+    {
+      "id": "bluesky.sync.list_repos_by_collection",
+      "name": "List accounts with records in a collection",
+      "summary": "Enumerates all the DIDs which have records with the given collection NSID.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xrpc/com.atproto.sync.listReposByCollection",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum size of response set. Recommend setting a large maximum (1000+) when enumerating large DID lists. 1-2000; default 500."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string"
+        },
+        "collection": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Nsid.",
+          "example": "app.bsky.feed.post"
+        }
+      },
+      "host": "relay",
+      "docs_url": "https://endpoints.bsky.app/#tag/comatprotosync/GET/xrpc/com.atproto.sync.listReposByCollection",
+      "verified": {
+        "docs": "https://endpoints.bsky.app/#tag/comatprotosync/GET/xrpc/com.atproto.sync.listReposByCollection"
+      }
+    },
+    {
+      "id": "bluesky.sync.get_latest_commit",
+      "name": "Get a repository's latest commit",
+      "summary": "Get the current commit CID & revision of the specified repo.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xrpc/com.atproto.sync.getLatestCommit",
+      "params": {
+        "did": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The DID of the repo. Did.",
+          "example": "did:plc:z72i7hdynmk6r22z27h6tvur"
+        }
+      },
+      "host": "relay",
+      "docs_url": "https://endpoints.bsky.app/#tag/comatprotosync/GET/xrpc/com.atproto.sync.getLatestCommit",
+      "verified": {
+        "docs": "https://endpoints.bsky.app/#tag/comatprotosync/GET/xrpc/com.atproto.sync.getLatestCommit"
+      }
+    },
+    {
+      "id": "bluesky.sync.get_repo_status",
+      "name": "Get a repository's hosting status",
+      "summary": "Get the hosting status for a repository, on this server. Expected to be implemented by PDS and Relay.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xrpc/com.atproto.sync.getRepoStatus",
+      "params": {
+        "did": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The DID of the repo. Did.",
+          "example": "did:plc:z72i7hdynmk6r22z27h6tvur"
+        }
+      },
+      "host": "relay",
+      "docs_url": "https://endpoints.bsky.app/#tag/comatprotosync/GET/xrpc/com.atproto.sync.getRepoStatus",
+      "verified": {
+        "docs": "https://endpoints.bsky.app/#tag/comatprotosync/GET/xrpc/com.atproto.sync.getRepoStatus"
+      }
+    },
+    {
+      "id": "bluesky.sync.list_hosts",
+      "name": "List PDS hosts the relay crawls",
+      "summary": "Enumerates upstream hosts (eg, PDS or relay instances) that this service consumes from. Implemented by relays.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xrpc/com.atproto.sync.listHosts",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "1-1000; default 200."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string"
+        }
+      },
+      "host": "relay",
+      "docs_url": "https://endpoints.bsky.app/#tag/comatprotosync/GET/xrpc/com.atproto.sync.listHosts",
+      "verified": {
+        "docs": "https://endpoints.bsky.app/#tag/comatprotosync/GET/xrpc/com.atproto.sync.listHosts"
+      }
+    },
+    {
+      "id": "bluesky.sync.get_host_status",
+      "name": "Get a PDS host's status at the relay",
+      "summary": "Returns information about a specified upstream host, as consumed by the server. Implemented by relays.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/xrpc/com.atproto.sync.getHostStatus",
+      "params": {
+        "hostname": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Hostname of the host (eg, PDS or relay) being queried.",
+          "example": "morel.us-east.host.bsky.network"
+        }
+      },
+      "host": "relay",
+      "docs_url": "https://endpoints.bsky.app/#tag/comatprotosync/GET/xrpc/com.atproto.sync.getHostStatus",
+      "verified": {
+        "docs": "https://endpoints.bsky.app/#tag/comatprotosync/GET/xrpc/com.atproto.sync.getHostStatus"
+      }
+    }
+  ]
+}

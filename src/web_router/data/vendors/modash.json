@@ -1,0 +1,3085 @@
+{
+  "vendor": "modash",
+  "name": "Modash",
+  "category": "social",
+  "summary": "Instagram, TikTok and YouTube creator search, audience reports, brand collaborations, AI creator search and live profile, post and comment data.",
+  "docs_url": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery",
+  "pricing_url": "https://www.modash.io/pricing",
+  "base_url": "https://api.modash.io/v1",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "MODASH_API_KEY"
+        ],
+        "description": "A Modash API token (Modash developer dashboard). Sent as a Bearer token."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Authorization",
+        "value": "Bearer {api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Discovery calls spend credits: a creator report 1, a search 0.01 per result (15 a page), AI search 0.025 per profile, email search 0.02 per match, collaborations 0.2. Dictionary lookups (interests, locations, brands, languages, users) are free and give the ids search filters take.",
+    "Free tests: a search with an empty filter, and the report for userId instagram.",
+    "The /raw routes return live, unfiltered platform data (profiles, feeds, comments, hashtags) and page with the after cursor.",
+    "Creating, deleting and filling AI search lists is not in this entry."
+  ],
+  "sources": [
+    "https://docs.modash.io/_bundle/products/discovery_api/openapi_doc/discovery.yaml",
+    "https://docs.modash.io/_bundle/products/raw_api/openapi_doc/raw.yaml",
+    "https://docs.modash.io/products/discovery_api/openapi_doc/discovery",
+    "https://docs.modash.io/products/raw_api/openapi_doc/raw"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "modash.system.health",
+      "name": "Check API health",
+      "summary": "Whether the Discovery API is healthy, degraded or unhealthy.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/health",
+      "docs_url": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/System/paths/~1health/get",
+      "verified": {
+        "docs": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/System/paths/~1health/get"
+      }
+    },
+    {
+      "id": "modash.instagram.search",
+      "name": "Search Instagram creators",
+      "summary": "Instagram creators matching influencer and audience filters, 15 per page.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/instagram/search",
+      "params": {
+        "page": {
+          "in": "body",
+          "type": "number",
+          "description": "Page number Default 0."
+        },
+        "calculationMethod": {
+          "in": "body",
+          "type": "string",
+          "description": "If specified, this indicates the method used to compute average-based metrics, such as average number of likes, comments, shares, etc. Default \"median\".",
+          "enum": [
+            "median",
+            "average"
+          ],
+          "example": "median"
+        },
+        "sort": {
+          "in": "body",
+          "type": "object",
+          "description": "Sorting: {field, direction}, e.g. {\"field\": \"followers\", \"direction\": \"desc\"}."
+        },
+        "filter": {
+          "in": "body",
+          "type": "object",
+          "example": {
+            "influencer": {
+              "followers": {
+                "min": 20000
+              },
+              "engagementRate": 0.02,
+              "location": [
+                148838,
+                62149,
+                80500,
+                1428125,
+                304716
+              ],
+              "language": "en",
+              "lastposted": 90,
+              "gender": "MALE",
+              "age": {
+                "min": 18
+              },
+              "followersGrowthRate": {
+                "interval": "i6months",
+                "value": 0.01,
+                "operator": "gt"
+              },
+              "hasContactDetails": [
+                {
+                  "contactType": "email",
+                  "filterAction": "must"
+                }
+              ],
+              "interests": [
+                3,
+                21,
+                1,
+                13,
+                11,
+                1708,
+                7,
+                1826
+              ],
+              "keywords": "supercars",
+              "reelsPlays": {
+                "min": 20000
+              },
+              "engagements": {
+                "min": 5000
+              }
+            },
+            "audience": {
+              "location": [
+                {
+                  "id": 148838,
+                  "weight": 0.2
+                },
+                {
+                  "id": 62149,
+                  "weight": 0.2
+                },
+                {
+                  "id": 80500,
+                  "weight": 0.2
+                },
+                {
+                  "id": 1428125,
+                  "weight": 0.2
+                },
+                {
+                  "id": 304716,
+                  "weight": 0.2
+                }
+              ],
+              "language": {
+                "id": "en",
+                "weight": 0.2
+              },
+              "gender": {
+                "id": "MALE",
+                "weight": 0.5
+              },
+              "age": [
+                {
+                  "id": "18-24",
+                  "weight": 0.3
+                },
+                {
+                  "id": "65-",
+                  "weight": 0.3
+                }
+              ],
+              "interests": [
+                {
+                  "id": 1708,
+                  "weight": 0.2
+                },
+                {
+                  "id": 13,
+                  "weight": 0.2
+                },
+                {
+                  "id": 3,
+                  "weight": 0.2
+                },
+                {
+                  "id": 21,
+                  "weight": 0.2
+                },
+                {
+                  "id": 1,
+                  "weight": 0.2
+                },
+                {
+                  "id": 11,
+                  "weight": 0.2
+                },
+                {
+                  "id": 7,
+                  "weight": 0.2
+                },
+                {
+                  "id": 1826,
+                  "weight": 0.2
+                }
+              ],
+              "credibility": 0.75
+            }
+          },
+          "description": "Filters: {influencer: {...}, audience: {...}}; audience filters take weights. An empty object is a free test."
+        }
+      },
+      "notes": [
+        "Read over POST. 0.01 credits per result (about 0.15 a page); an empty filter is a free test. page starts at 0."
+      ],
+      "docs_url": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/Instagram/paths/~1instagram~1search/post",
+      "verified": {
+        "docs": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/Instagram/paths/~1instagram~1search/post"
+      }
+    },
+    {
+      "id": "modash.instagram.profile_report",
+      "name": "Get a Instagram creator report",
+      "summary": "Full report on a Instagram creator: audience demographics, performance, sponsored posts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/instagram/profile/{userId}/report",
+      "params": {
+        "userId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "User's Instagram handle or user ID from Instagram",
+          "example": "mrbeast"
+        },
+        "calculationMethod": {
+          "in": "query",
+          "type": "string",
+          "description": "If specified, this indicates the method used to compute average-based metrics, such as average number of likes, comments, shares, etc. Default \"median\".",
+          "enum": [
+            "median",
+            "average"
+          ]
+        }
+      },
+      "notes": [
+        "1 credit per call."
+      ],
+      "docs_url": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/Instagram/paths/~1instagram~1profile~1%7BuserId%7D~1report/get",
+      "verified": {
+        "docs": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/Instagram/paths/~1instagram~1profile~1%7BuserId%7D~1report/get"
+      }
+    },
+    {
+      "id": "modash.instagram.reports_audience_overlap",
+      "name": "Compare Instagram audience overlap",
+      "summary": "Audience overlap between the first Instagram creator sent and each of the others.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/instagram/reports/audience/overlap",
+      "params": {
+        "influencers": {
+          "in": "body",
+          "type": "array",
+          "description": "List of usernames or user ids",
+          "example": [
+            "MrBeast",
+            "cristiano"
+          ]
+        }
+      },
+      "notes": [
+        "Read over POST. 1 credit per call."
+      ],
+      "docs_url": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/Instagram/paths/~1instagram~1reports~1audience~1overlap/post",
+      "verified": {
+        "docs": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/Instagram/paths/~1instagram~1reports~1audience~1overlap/post"
+      }
+    },
+    {
+      "id": "modash.instagram.brands",
+      "name": "Look up Instagram brands",
+      "summary": "Brands for Instagram search filters.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/instagram/brands",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "number",
+          "description": "Max items to get",
+          "example": 1000
+        },
+        "query": {
+          "in": "query",
+          "type": "string",
+          "description": "String to search by",
+          "example": "ita"
+        }
+      },
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/Instagram/paths/~1instagram~1brands/get",
+      "verified": {
+        "docs": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/Instagram/paths/~1instagram~1brands/get"
+      }
+    },
+    {
+      "id": "modash.instagram.interests",
+      "name": "Look up Instagram interests",
+      "summary": "Interests for Instagram search filters.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/instagram/interests",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "number",
+          "description": "Max items to get",
+          "example": 1000
+        },
+        "query": {
+          "in": "query",
+          "type": "string",
+          "description": "String to search by",
+          "example": "ita"
+        }
+      },
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/Instagram/paths/~1instagram~1interests/get",
+      "verified": {
+        "docs": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/Instagram/paths/~1instagram~1interests/get"
+      }
+    },
+    {
+      "id": "modash.instagram.topics",
+      "name": "Look up Instagram topics",
+      "summary": "Topics for Instagram search filters.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/instagram/topics",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "number",
+          "description": "Max items to get",
+          "example": 1000
+        },
+        "query": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "String to search by",
+          "example": "travel"
+        }
+      },
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/Instagram/paths/~1instagram~1topics/get",
+      "verified": {
+        "docs": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/Instagram/paths/~1instagram~1topics/get"
+      }
+    },
+    {
+      "id": "modash.instagram.languages",
+      "name": "Look up Instagram languages",
+      "summary": "Language codes for Instagram search filters.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/instagram/languages",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "number",
+          "description": "Max items to get",
+          "example": 1000
+        },
+        "query": {
+          "in": "query",
+          "type": "string",
+          "description": "String to search by",
+          "example": "ita"
+        }
+      },
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/Instagram/paths/~1instagram~1languages/get",
+      "verified": {
+        "docs": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/Instagram/paths/~1instagram~1languages/get"
+      }
+    },
+    {
+      "id": "modash.instagram.locations",
+      "name": "Look up Instagram locations",
+      "summary": "Location ids for Instagram search filters.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/instagram/locations",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "number",
+          "description": "Max items to get",
+          "example": 1000
+        },
+        "query": {
+          "in": "query",
+          "type": "string",
+          "description": "String to search by",
+          "example": "ita"
+        }
+      },
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/Instagram/paths/~1instagram~1locations/get",
+      "verified": {
+        "docs": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/Instagram/paths/~1instagram~1locations/get"
+      }
+    },
+    {
+      "id": "modash.instagram.users",
+      "name": "Look up Instagram creators",
+      "summary": "Instagram creators by handle or name, for search filters.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/instagram/users",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "number",
+          "description": "Max items to get",
+          "example": 1000
+        },
+        "query": {
+          "in": "query",
+          "type": "string",
+          "description": "String to search by",
+          "example": "mrbeast"
+        }
+      },
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/Instagram/paths/~1instagram~1users/get",
+      "verified": {
+        "docs": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/Instagram/paths/~1instagram~1users/get"
+      }
+    },
+    {
+      "id": "modash.instagram.hashtags",
+      "name": "Look up Instagram hashtags",
+      "summary": "Hashtags for Instagram search filters.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/instagram/hashtags",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "number",
+          "description": "Max items to get",
+          "example": 1000
+        },
+        "query": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "String to search by",
+          "example": "travel"
+        }
+      },
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/Instagram/paths/~1instagram~1hashtags/get",
+      "verified": {
+        "docs": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/Instagram/paths/~1instagram~1hashtags/get"
+      }
+    },
+    {
+      "id": "modash.tiktok.search",
+      "name": "Search TikTok creators",
+      "summary": "TikTok creators matching influencer and audience filters, 15 per page.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/tiktok/search",
+      "params": {
+        "page": {
+          "in": "body",
+          "type": "number",
+          "description": "Page number Default 0."
+        },
+        "calculationMethod": {
+          "in": "body",
+          "type": "string",
+          "description": "If specified, this indicates the method used to compute average-based metrics, such as average number of likes, comments, shares, etc. Default \"median\".",
+          "enum": [
+            "median",
+            "average"
+          ],
+          "example": "median"
+        },
+        "sort": {
+          "in": "body",
+          "type": "object",
+          "description": "Sorting: {field, direction}, e.g. {\"field\": \"followers\", \"direction\": \"desc\"}.",
+          "example": {
+            "field": "followers",
+            "direction": "desc"
+          }
+        },
+        "filter": {
+          "in": "body",
+          "type": "object",
+          "example": {
+            "influencer": {
+              "followers": {
+                "min": 20000
+              },
+              "engagementRate": 0.02,
+              "location": [
+                148838,
+                62149,
+                80500,
+                1428125,
+                304716
+              ],
+              "language": "en",
+              "lastposted": 90,
+              "gender": "MALE",
+              "followersGrowthRate": {
+                "interval": "i6months",
+                "value": 0.01,
+                "operator": "gt"
+              },
+              "views": {
+                "min": 5000,
+                "max": 10000
+              },
+              "hasContactDetails": [
+                {
+                  "contactType": "email",
+                  "filterAction": "must"
+                }
+              ],
+              "likesGrowthRate": {
+                "interval": "i1month",
+                "value": 0.2,
+                "operator": "gt"
+              },
+              "filterOperations": [
+                {
+                  "operator": "and",
+                  "filter": "followers"
+                }
+              ]
+            },
+            "audience": {
+              "location": [
+                {
+                  "id": 148838,
+                  "weight": 0.2
+                },
+                {
+                  "id": 62149,
+                  "weight": 0.2
+                },
+                {
+                  "id": 80500,
+                  "weight": 0.2
+                },
+                {
+                  "id": 1428125,
+                  "weight": 0.2
+                },
+                {
+                  "id": 304716,
+                  "weight": 0.2
+                }
+              ],
+              "language": {
+                "id": "en",
+                "weight": 0.2
+              },
+              "gender": {
+                "id": "MALE",
+                "weight": 0.3
+              },
+              "age": [
+                {
+                  "id": "18-24",
+                  "weight": 0.3
+                },
+                {
+                  "id": "65-",
+                  "weight": 0.3
+                }
+              ]
+            }
+          },
+          "description": "Filters: {influencer: {...}, audience: {...}}; audience filters take weights. An empty object is a free test."
+        }
+      },
+      "notes": [
+        "Read over POST. 0.01 credits per result (about 0.15 a page); an empty filter is a free test. page starts at 0."
+      ],
+      "docs_url": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/TikTok/paths/~1tiktok~1search/post",
+      "verified": {
+        "docs": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/TikTok/paths/~1tiktok~1search/post"
+      }
+    },
+    {
+      "id": "modash.tiktok.profile_report",
+      "name": "Get a TikTok creator report",
+      "summary": "Full report on a TikTok creator: audience demographics, performance, sponsored posts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/tiktok/profile/{userId}/report",
+      "params": {
+        "userId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "User's TikTok handle or user ID from TikTok",
+          "example": "khaby.lame"
+        },
+        "calculationMethod": {
+          "in": "query",
+          "type": "string",
+          "description": "If specified, this indicates the method used to compute average-based metrics, such as average number of likes, comments, shares, etc. Default \"median\".",
+          "enum": [
+            "median",
+            "average"
+          ]
+        }
+      },
+      "notes": [
+        "1 credit per call."
+      ],
+      "docs_url": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/TikTok/paths/~1tiktok~1profile~1%7BuserId%7D~1report/get",
+      "verified": {
+        "docs": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/TikTok/paths/~1tiktok~1profile~1%7BuserId%7D~1report/get"
+      }
+    },
+    {
+      "id": "modash.tiktok.languages",
+      "name": "Look up TikTok languages",
+      "summary": "Language codes for TikTok search filters.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/tiktok/languages",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "number",
+          "description": "Max items to get",
+          "example": 1000
+        },
+        "query": {
+          "in": "query",
+          "type": "string",
+          "description": "String to search by",
+          "example": "ita"
+        }
+      },
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/TikTok/paths/~1tiktok~1languages/get",
+      "verified": {
+        "docs": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/TikTok/paths/~1tiktok~1languages/get"
+      }
+    },
+    {
+      "id": "modash.tiktok.locations",
+      "name": "Look up TikTok locations",
+      "summary": "Location ids for TikTok search filters.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/tiktok/locations",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "number",
+          "description": "Max items to get",
+          "example": 1000
+        },
+        "query": {
+          "in": "query",
+          "type": "string",
+          "description": "String to search by",
+          "example": "ita"
+        }
+      },
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/TikTok/paths/~1tiktok~1locations/get",
+      "verified": {
+        "docs": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/TikTok/paths/~1tiktok~1locations/get"
+      }
+    },
+    {
+      "id": "modash.tiktok.users",
+      "name": "Look up TikTok creators",
+      "summary": "TikTok creators by handle or name, for search filters.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/tiktok/users",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "number",
+          "description": "Max items to get",
+          "example": 1000
+        },
+        "query": {
+          "in": "query",
+          "type": "string",
+          "description": "String to search by",
+          "example": "mrbeast"
+        }
+      },
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/TikTok/paths/~1tiktok~1users/get",
+      "verified": {
+        "docs": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/TikTok/paths/~1tiktok~1users/get"
+      }
+    },
+    {
+      "id": "modash.tiktok.topics",
+      "name": "Look up TikTok topics",
+      "summary": "Topics for TikTok search filters.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/tiktok/topics",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "number",
+          "description": "Max items to get",
+          "example": 1000
+        },
+        "query": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "String to search by",
+          "example": "travel"
+        }
+      },
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/TikTok/paths/~1tiktok~1topics/get",
+      "verified": {
+        "docs": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/TikTok/paths/~1tiktok~1topics/get"
+      }
+    },
+    {
+      "id": "modash.tiktok.hashtags",
+      "name": "Look up TikTok hashtags",
+      "summary": "Hashtags for TikTok search filters.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/tiktok/hashtags",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "number",
+          "description": "Max items to get",
+          "example": 1000
+        },
+        "query": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "String to search by",
+          "example": "travel"
+        }
+      },
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/TikTok/paths/~1tiktok~1hashtags/get",
+      "verified": {
+        "docs": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/TikTok/paths/~1tiktok~1hashtags/get"
+      }
+    },
+    {
+      "id": "modash.youtube.search",
+      "name": "Search YouTube creators",
+      "summary": "YouTube creators matching influencer and audience filters, 15 per page.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/youtube/search",
+      "params": {
+        "page": {
+          "in": "body",
+          "type": "number",
+          "description": "Page number Default 0."
+        },
+        "calculationMethod": {
+          "in": "body",
+          "type": "string",
+          "description": "If specified, this indicates the method used to compute average-based metrics, such as average number of likes, comments, shares, etc. Default \"median\".",
+          "enum": [
+            "median",
+            "average"
+          ],
+          "example": "median"
+        },
+        "sort": {
+          "in": "body",
+          "type": "object",
+          "description": "Sorting: {field, direction}, e.g. {\"field\": \"followers\", \"direction\": \"desc\"}.",
+          "example": {
+            "field": "followers",
+            "direction": "desc"
+          }
+        },
+        "filter": {
+          "in": "body",
+          "type": "object",
+          "example": {
+            "audience": {
+              "location": [
+                {
+                  "weight": 0.2,
+                  "id": 148838
+                }
+              ]
+            },
+            "influencer": {
+              "relevance": [
+                "#beauty_tips",
+                "#beauty_hacks",
+                "#beauty_products",
+                "#beauty_of_nature",
+                "#beautytips",
+                "#beauty_haul",
+                "#beauty_secrets",
+                "#beauty_vlogger"
+              ],
+              "location": [
+                148838
+              ],
+              "gender": "FEMALE",
+              "age": {
+                "min": 25,
+                "max": 45
+              },
+              "engagementRate": 0.02
+            }
+          },
+          "description": "Filters: {influencer: {...}, audience: {...}}; audience filters take weights. An empty object is a free test."
+        }
+      },
+      "notes": [
+        "Read over POST. 0.01 credits per result (about 0.15 a page); an empty filter is a free test. page starts at 0."
+      ],
+      "docs_url": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/YouTube/paths/~1youtube~1search/post",
+      "verified": {
+        "docs": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/YouTube/paths/~1youtube~1search/post"
+      }
+    },
+    {
+      "id": "modash.youtube.profile_report",
+      "name": "Get a YouTube creator report",
+      "summary": "Full report on a YouTube creator: audience demographics, performance, sponsored posts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/youtube/profile/{userId}/report",
+      "params": {
+        "userId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "User's YouTube handle or user ID from YouTube",
+          "example": "@MrBeast"
+        },
+        "calculationMethod": {
+          "in": "query",
+          "type": "string",
+          "description": "If specified, this indicates the method used to compute average-based metrics, such as average number of likes, comments, shares, etc. Default \"median\".",
+          "enum": [
+            "median",
+            "average"
+          ]
+        }
+      },
+      "notes": [
+        "1 credit per call."
+      ],
+      "docs_url": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/YouTube/paths/~1youtube~1profile~1%7BuserId%7D~1report/get",
+      "verified": {
+        "docs": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/YouTube/paths/~1youtube~1profile~1%7BuserId%7D~1report/get"
+      }
+    },
+    {
+      "id": "modash.youtube.languages",
+      "name": "Look up YouTube languages",
+      "summary": "Language codes for YouTube search filters.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/youtube/languages",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "number",
+          "description": "Max items to get",
+          "example": 1000
+        },
+        "query": {
+          "in": "query",
+          "type": "string",
+          "description": "String to search by",
+          "example": "ita"
+        }
+      },
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/YouTube/paths/~1youtube~1languages/get",
+      "verified": {
+        "docs": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/YouTube/paths/~1youtube~1languages/get"
+      }
+    },
+    {
+      "id": "modash.youtube.locations",
+      "name": "Look up YouTube locations",
+      "summary": "Location ids for YouTube search filters.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/youtube/locations",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "number",
+          "description": "Max items to get",
+          "example": 1000
+        },
+        "query": {
+          "in": "query",
+          "type": "string",
+          "description": "String to search by",
+          "example": "ita"
+        }
+      },
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/YouTube/paths/~1youtube~1locations/get",
+      "verified": {
+        "docs": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/YouTube/paths/~1youtube~1locations/get"
+      }
+    },
+    {
+      "id": "modash.youtube.reports_audience_overlap",
+      "name": "Compare YouTube audience overlap",
+      "summary": "Audience overlap between the first YouTube creator sent and each of the others.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/youtube/reports/audience/overlap",
+      "params": {
+        "influencers": {
+          "in": "body",
+          "type": "array",
+          "description": "List of usernames or user ids",
+          "example": [
+            "MrBeast",
+            "cristiano"
+          ]
+        }
+      },
+      "notes": [
+        "Read over POST. 1 credit per call."
+      ],
+      "docs_url": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/YouTube/paths/~1youtube~1reports~1audience~1overlap/post",
+      "verified": {
+        "docs": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/YouTube/paths/~1youtube~1reports~1audience~1overlap/post"
+      }
+    },
+    {
+      "id": "modash.youtube.users",
+      "name": "Look up YouTube creators",
+      "summary": "YouTube creators by handle or name, for search filters.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/youtube/users",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "number",
+          "description": "Max items to get",
+          "example": 1000
+        },
+        "query": {
+          "in": "query",
+          "type": "string",
+          "description": "String to search by",
+          "example": "mrbeast"
+        }
+      },
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/YouTube/paths/~1youtube~1users/get",
+      "verified": {
+        "docs": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/YouTube/paths/~1youtube~1users/get"
+      }
+    },
+    {
+      "id": "modash.youtube.topics",
+      "name": "Look up YouTube topics",
+      "summary": "Topics for YouTube search filters.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/youtube/topics",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "number",
+          "description": "Max items to get",
+          "example": 1000
+        },
+        "query": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "String to search by",
+          "example": "travel"
+        }
+      },
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/YouTube/paths/~1youtube~1topics/get",
+      "verified": {
+        "docs": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/YouTube/paths/~1youtube~1topics/get"
+      }
+    },
+    {
+      "id": "modash.youtube.hashtags",
+      "name": "Look up YouTube hashtags",
+      "summary": "Hashtags for YouTube search filters.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/youtube/hashtags",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "number",
+          "description": "Max items to get",
+          "example": 1000
+        },
+        "query": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "String to search by",
+          "example": "travel"
+        }
+      },
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/YouTube/paths/~1youtube~1hashtags/get",
+      "verified": {
+        "docs": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/YouTube/paths/~1youtube~1hashtags/get"
+      }
+    },
+    {
+      "id": "modash.account.info",
+      "name": "Get account info",
+      "summary": "Plan, credits and rate limits of the account.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/user/info",
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/User-Account/paths/~1user~1info/get",
+      "verified": {
+        "docs": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/User-Account/paths/~1user~1info/get"
+      }
+    },
+    {
+      "id": "modash.email_search.get",
+      "name": "Find creators by email",
+      "summary": "Instagram, YouTube or TikTok accounts that list each email in their bio or contacts.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/email-search",
+      "params": {
+        "emails": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "List of emails to search",
+          "example": [
+            "hello@modash.io",
+            "non-existent@modash.io"
+          ]
+        }
+      },
+      "notes": [
+        "Read over POST. 0.02 credits per matched email; the account needs 0.02 x the emails sent or the call fails with not_enough_credits."
+      ],
+      "docs_url": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag//paths/~1email-search/post",
+      "verified": {
+        "docs": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag//paths/~1email-search/post"
+      }
+    },
+    {
+      "id": "modash.collaborations.posts",
+      "name": "Get brand collaboration posts",
+      "summary": "Posts and stories where creators mention brands or brands mention creators.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/collaborations/posts",
+      "params": {
+        "id": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "User ID / Username / Profile URL, User ID is preferred. For brand collaborations, you can also use the brand ID from <a target=\"_blank\"...",
+          "example": "cristiano"
+        },
+        "platform": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "enum": [
+            "instagram",
+            "tiktok",
+            "youtube"
+          ],
+          "example": "instagram"
+        },
+        "collaboratorId": {
+          "in": "body",
+          "type": "string",
+          "description": "If provided, only returns the collaboration posts between the specified influencer and brand."
+        },
+        "postCreationTimestampMs": {
+          "in": "body",
+          "type": "string",
+          "description": "Filter the posts by creation timestamp in milliseconds",
+          "example": {
+            "gte": 1716835200000
+          }
+        },
+        "locations": {
+          "in": "body",
+          "type": "array",
+          "description": "Filter brand collaboration posts by influencer location IDs (up to 50 IDs, from the <a target=\"_blank\" href=\"/products/discovery_api/openapi_doc/discovery/ai-search/aisearchcontroller_locationsdictionary\">Locations...",
+          "example": [
+            51477
+          ]
+        },
+        "followers": {
+          "in": "body",
+          "type": "string",
+          "description": "Filter brand collaboration posts by influencer’s follower count (inclusive range). Send `min`, `max`, or both. Brand collaborations only; returns 400 (`followers_filter_brand_only`) for creator profiles.",
+          "example": {
+            "min": 50000,
+            "max": 200000
+          }
+        },
+        "cursor": {
+          "in": "body",
+          "type": "string",
+          "description": "Cursor for pagination (only valid for 2 days)",
+          "example": ""
+        },
+        "limit": {
+          "in": "body",
+          "type": "number",
+          "description": "Number of collaboration posts per page Default 30.",
+          "example": 10
+        },
+        "groupBrandCollaborations": {
+          "in": "body",
+          "type": "boolean",
+          "description": "If true, brand collaborations will be grouped across all platforms. This provides insights about the brand across all its social accounts. Default true."
+        },
+        "returnLocations": {
+          "in": "body",
+          "type": "boolean",
+          "description": "If true, each post in `brand.posts` includes `user_location_ids` with the influencer's location IDs. Brand collaborations only; returns 400 (`return_locations_brand_only`) for creator profiles. Default false."
+        },
+        "returnFollowerCount": {
+          "in": "body",
+          "type": "boolean",
+          "description": "If true, each post in `brand.posts` includes `user_follower_count` with the influencer's follower count. Brand collaborations only; returns 400 (`return_follower_count_brand_only`) for creator profiles. Default false."
+        }
+      },
+      "notes": [
+        "Read over POST. 0.2 credits per call."
+      ],
+      "docs_url": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/Collaborations/paths/~1collaborations~1posts/post",
+      "verified": {
+        "docs": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/Collaborations/paths/~1collaborations~1posts/post"
+      }
+    },
+    {
+      "id": "modash.collaborations.summary",
+      "name": "Get brand collaboration summary",
+      "summary": "Totals per brand or creator across collaboration posts: likes, shares, views, plays.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/collaborations/summary",
+      "params": {
+        "id": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "User ID / Username / Profile URL, User ID is preferred. Note: We do not support brand ID in this endpoint yet.",
+          "example": "cristiano"
+        },
+        "platform": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "enum": [
+            "instagram",
+            "tiktok",
+            "youtube"
+          ],
+          "example": "instagram"
+        },
+        "collaboratorId": {
+          "in": "body",
+          "type": "string",
+          "description": "If provided, only returns the collaboration summary between the specified influencer and brand.",
+          "example": ""
+        },
+        "locations": {
+          "in": "body",
+          "type": "array",
+          "description": "Filter brand collaboration summaries by influencer location IDs (up to 50 IDs, from the <a target=\"_blank\" href=\"/products/discovery_api/openapi_doc/discovery/ai-search/aisearchcontroller_locationsdictionary\">Locations...",
+          "example": [
+            51477
+          ]
+        },
+        "followers": {
+          "in": "body",
+          "type": "string",
+          "description": "Filter brand collaboration summaries by creator follower count (inclusive range). Send `min`, `max`, or both. Brand collaborations only; returns 400 (`followers_filter_brand_only`) for creator profiles.",
+          "example": {
+            "min": 50000,
+            "max": 200000
+          }
+        },
+        "cursor": {
+          "in": "body",
+          "type": "string",
+          "description": "Cursor for pagination (only valid for 2 days)"
+        },
+        "limit": {
+          "in": "body",
+          "type": "number",
+          "description": "Number of collaboration summaries per page Default 10."
+        },
+        "groupBrandCollaborations": {
+          "in": "body",
+          "type": "boolean",
+          "description": "If true, brand collaborations summaries will be grouped across all platforms. This provides insights about the brand across all its social accounts. Default true."
+        },
+        "returnLocations": {
+          "in": "body",
+          "type": "boolean",
+          "description": "If true, each item in `brand.per_influencer_summary` includes `influencer.location_ids` with the influencer's location IDs. Brand collaborations only; returns 400 (`return_locations_brand_only`) for creator profiles. Default false."
+        }
+      },
+      "notes": [
+        "Read over POST. 0.2 credits per call."
+      ],
+      "docs_url": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/Collaborations/paths/~1collaborations~1summary/post",
+      "verified": {
+        "docs": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/Collaborations/paths/~1collaborations~1summary/post"
+      }
+    },
+    {
+      "id": "modash.ai.instagram_text_search",
+      "name": "Search Instagram creators by text",
+      "summary": "Instagram creators whose posts match a text description, with filters.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/ai/instagram/text-search",
+      "params": {
+        "page": {
+          "in": "body",
+          "type": "number",
+          "description": "Page number (0-indexed). The offset is calculated as page * pageSize, so changing pageSize between pages will shift the window and may cause duplicate or missed results. Default 0."
+        },
+        "pageSize": {
+          "in": "body",
+          "type": "number",
+          "description": "Number of results per page. Each result costs 0.025 credits. The maximum total depth of results (page * pageSize + pageSize) is 1500. For example, with pageSize 50 you can paginate up to page 29. Default 6."
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Additional filters to refine the search results",
+          "example": {
+            "followersCount": {
+              "min": 10000
+            },
+            "gender": "MALE",
+            "lastPostedInDays": 90,
+            "accountType": "creator",
+            "language": "es",
+            "age": {
+              "min": "18"
+            },
+            "engagementRate": {
+              "min": 0.01
+            },
+            "postingFrequency": {
+              "min": 2
+            },
+            "followersGrowthRate": {
+              "interval": "i6months",
+              "min": 0.01
+            },
+            "hasEmail": true,
+            "hasCustomDomainEmail": true,
+            "maxPostAgeMonths": 3
+          }
+        },
+        "query": {
+          "in": "body",
+          "type": "string",
+          "description": "Natural-language text describing the creator and/or the type of content. Use this for querying **content semantics** (what appears in photos and videos).",
+          "example": "Sporty stay at home mom sharing kids gut health tips and family wellness"
+        },
+        "autoQueryOptimization": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Optimize `query` before searching. Every optimization is on by default. Pass a boolean to turn every optimization on or off, or an object to turn single optimizations on or off.",
+          "example": {
+            "autoDetectFilters": false
+          }
+        }
+      },
+      "notes": [
+        "Read over POST. 0.025 credits per profile returned; 1 request a second by default. Unknown body fields answer 400."
+      ],
+      "docs_url": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/AI-Search/paths/~1ai~1instagram~1text-search/post",
+      "verified": {
+        "docs": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/AI-Search/paths/~1ai~1instagram~1text-search/post"
+      }
+    },
+    {
+      "id": "modash.ai.instagram_image_search",
+      "name": "Search Instagram creators by image",
+      "summary": "Instagram creators who posted content like an image.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/ai/instagram/image-search",
+      "params": {
+        "page": {
+          "in": "body",
+          "type": "number",
+          "description": "Page number (0-indexed). The offset is calculated as page * pageSize, so changing pageSize between pages will shift the window and may cause duplicate or missed results. Default 0."
+        },
+        "pageSize": {
+          "in": "body",
+          "type": "number",
+          "description": "Number of results per page. Each result costs 0.025 credits. The maximum total depth of results (page * pageSize + pageSize) is 1500. For example, with pageSize 50 you can paginate up to page 29. Default 6."
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Additional filters to refine the search results",
+          "example": {
+            "followersCount": {
+              "min": 10000
+            },
+            "gender": "MALE",
+            "lastPostedInDays": 90,
+            "accountType": "creator",
+            "language": "es",
+            "age": {
+              "min": "18"
+            },
+            "engagementRate": {
+              "min": 0.01
+            },
+            "postingFrequency": {
+              "min": 2
+            },
+            "followersGrowthRate": {
+              "interval": "i6months",
+              "min": 0.01
+            },
+            "hasEmail": true,
+            "hasCustomDomainEmail": true,
+            "maxPostAgeMonths": 3
+          }
+        },
+        "imageType": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Image type",
+          "enum": [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ]
+        },
+        "base64Image": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Image (base64 encoded), max size 5MB"
+        }
+      },
+      "notes": [
+        "Read over POST. 0.025 credits per profile returned; 1 request a second by default. Unknown body fields answer 400."
+      ],
+      "docs_url": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/AI-Search/paths/~1ai~1instagram~1image-search/post",
+      "verified": {
+        "docs": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/AI-Search/paths/~1ai~1instagram~1image-search/post"
+      }
+    },
+    {
+      "id": "modash.ai.tiktok_text_search",
+      "name": "Search TikTok creators by text",
+      "summary": "TikTok creators whose posts match a text description, with filters.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/ai/tiktok/text-search",
+      "params": {
+        "page": {
+          "in": "body",
+          "type": "number",
+          "description": "Page number (0-indexed). The offset is calculated as page * pageSize, so changing pageSize between pages will shift the window and may cause duplicate or missed results. Default 0."
+        },
+        "pageSize": {
+          "in": "body",
+          "type": "number",
+          "description": "Number of results per page. Each result costs 0.025 credits. The maximum total depth of results (page * pageSize + pageSize) is 1500. For example, with pageSize 50 you can paginate up to page 29. Default 6."
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Additional filters to refine the search results",
+          "example": {
+            "followersCount": {
+              "min": 13000
+            },
+            "gender": "FEMALE",
+            "lastPostedInDays": 90,
+            "accountType": "creator",
+            "language": "en",
+            "age": {
+              "min": "18"
+            },
+            "engagementRate": {
+              "min": 0.04
+            },
+            "postingFrequency": {
+              "min": 4,
+              "max": 20
+            },
+            "viewsCount": {
+              "min": 10000,
+              "calculationMethod": "median"
+            },
+            "followersGrowthRate": {
+              "interval": "i3months",
+              "min": 0.05
+            },
+            "hasEmail": true,
+            "hasCustomDomainEmail": true,
+            "maxPostAgeMonths": 3
+          }
+        },
+        "query": {
+          "in": "body",
+          "type": "string",
+          "description": "Natural-language text describing the creator and/or the type of content. Use this for querying **content semantics** (what appears in photos and videos).",
+          "example": "Sporty stay at home mom sharing kids gut health tips and family wellness"
+        },
+        "autoQueryOptimization": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Optimize `query` before searching. Every optimization is on by default. Pass a boolean to turn every optimization on or off, or an object to turn single optimizations on or off.",
+          "example": {
+            "autoDetectFilters": false
+          }
+        }
+      },
+      "notes": [
+        "Read over POST. 0.025 credits per profile returned; 1 request a second by default. Unknown body fields answer 400."
+      ],
+      "docs_url": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/AI-Search/paths/~1ai~1tiktok~1text-search/post",
+      "verified": {
+        "docs": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/AI-Search/paths/~1ai~1tiktok~1text-search/post"
+      }
+    },
+    {
+      "id": "modash.ai.tiktok_image_search",
+      "name": "Search TikTok creators by image",
+      "summary": "TikTok creators who posted content like an image.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/ai/tiktok/image-search",
+      "params": {
+        "page": {
+          "in": "body",
+          "type": "number",
+          "description": "Page number (0-indexed). The offset is calculated as page * pageSize, so changing pageSize between pages will shift the window and may cause duplicate or missed results. Default 0."
+        },
+        "pageSize": {
+          "in": "body",
+          "type": "number",
+          "description": "Number of results per page. Each result costs 0.025 credits. The maximum total depth of results (page * pageSize + pageSize) is 1500. For example, with pageSize 50 you can paginate up to page 29. Default 6."
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Additional filters to refine the search results",
+          "example": {
+            "followersCount": {
+              "min": 13000
+            },
+            "gender": "FEMALE",
+            "lastPostedInDays": 90,
+            "accountType": "creator",
+            "language": "en",
+            "age": {
+              "min": "18"
+            },
+            "engagementRate": {
+              "min": 0.04
+            },
+            "postingFrequency": {
+              "min": 4,
+              "max": 20
+            },
+            "viewsCount": {
+              "min": 10000,
+              "calculationMethod": "median"
+            },
+            "followersGrowthRate": {
+              "interval": "i3months",
+              "min": 0.05
+            },
+            "hasEmail": true,
+            "hasCustomDomainEmail": true,
+            "maxPostAgeMonths": 3
+          }
+        },
+        "imageType": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Image type",
+          "enum": [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ]
+        },
+        "base64Image": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Image (base64 encoded), max size 5MB"
+        }
+      },
+      "notes": [
+        "Read over POST. 0.025 credits per profile returned; 1 request a second by default. Unknown body fields answer 400."
+      ],
+      "docs_url": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/AI-Search/paths/~1ai~1tiktok~1image-search/post",
+      "verified": {
+        "docs": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/AI-Search/paths/~1ai~1tiktok~1image-search/post"
+      }
+    },
+    {
+      "id": "modash.ai.youtube_text_search",
+      "name": "Search YouTube creators by text",
+      "summary": "YouTube creators whose posts match a text description, with filters.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/ai/youtube/text-search",
+      "params": {
+        "page": {
+          "in": "body",
+          "type": "number",
+          "description": "Page number (0-indexed). The offset is calculated as page * pageSize, so changing pageSize between pages will shift the window and may cause duplicate or missed results. Default 0."
+        },
+        "pageSize": {
+          "in": "body",
+          "type": "number",
+          "description": "Number of results per page. Each result costs 0.025 credits. The maximum total depth of results (page * pageSize + pageSize) is 1500. For example, with pageSize 50 you can paginate up to page 29. Default 6."
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Additional filters to refine the search results",
+          "example": {
+            "followersCount": {
+              "min": 13000
+            },
+            "gender": "FEMALE",
+            "lastPostedInDays": 90,
+            "accountType": "creator",
+            "language": "en",
+            "age": {
+              "min": "18"
+            },
+            "engagementRate": {
+              "min": 0.04
+            },
+            "postingFrequency": {
+              "min": 4,
+              "max": 20
+            },
+            "viewsCount": {
+              "min": 10000,
+              "calculationMethod": "median"
+            },
+            "followersGrowthRate": {
+              "interval": "i3months",
+              "min": 0.05
+            },
+            "hasEmail": true,
+            "hasCustomDomainEmail": true,
+            "maxPostAgeMonths": 3
+          }
+        },
+        "query": {
+          "in": "body",
+          "type": "string",
+          "description": "Natural-language text describing the creator and/or the type of content. Use this for querying **content semantics** (what appears in photos and videos).",
+          "example": "Sporty stay at home mom sharing kids gut health tips and family wellness"
+        },
+        "autoQueryOptimization": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Optimize `query` before searching. Every optimization is on by default. Pass a boolean to turn every optimization on or off, or an object to turn single optimizations on or off.",
+          "example": {
+            "autoDetectFilters": false
+          }
+        }
+      },
+      "notes": [
+        "Read over POST. 0.025 credits per profile returned; 1 request a second by default. Unknown body fields answer 400."
+      ],
+      "docs_url": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/AI-Search/paths/~1ai~1youtube~1text-search/post",
+      "verified": {
+        "docs": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/AI-Search/paths/~1ai~1youtube~1text-search/post"
+      }
+    },
+    {
+      "id": "modash.ai.youtube_image_search",
+      "name": "Search YouTube creators by image",
+      "summary": "YouTube creators who posted content like an image.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/ai/youtube/image-search",
+      "params": {
+        "page": {
+          "in": "body",
+          "type": "number",
+          "description": "Page number (0-indexed). The offset is calculated as page * pageSize, so changing pageSize between pages will shift the window and may cause duplicate or missed results. Default 0."
+        },
+        "pageSize": {
+          "in": "body",
+          "type": "number",
+          "description": "Number of results per page. Each result costs 0.025 credits. The maximum total depth of results (page * pageSize + pageSize) is 1500. For example, with pageSize 50 you can paginate up to page 29. Default 6."
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Additional filters to refine the search results",
+          "example": {
+            "followersCount": {
+              "min": 13000
+            },
+            "gender": "FEMALE",
+            "lastPostedInDays": 90,
+            "accountType": "creator",
+            "language": "en",
+            "age": {
+              "min": "18"
+            },
+            "engagementRate": {
+              "min": 0.04
+            },
+            "postingFrequency": {
+              "min": 4,
+              "max": 20
+            },
+            "viewsCount": {
+              "min": 10000,
+              "calculationMethod": "median"
+            },
+            "followersGrowthRate": {
+              "interval": "i3months",
+              "min": 0.05
+            },
+            "hasEmail": true,
+            "hasCustomDomainEmail": true,
+            "maxPostAgeMonths": 3
+          }
+        },
+        "imageType": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Image type",
+          "enum": [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ]
+        },
+        "base64Image": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Image (base64 encoded), max size 5MB"
+        }
+      },
+      "notes": [
+        "Read over POST. 0.025 credits per profile returned; 1 request a second by default. Unknown body fields answer 400."
+      ],
+      "docs_url": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/AI-Search/paths/~1ai~1youtube~1image-search/post",
+      "verified": {
+        "docs": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/AI-Search/paths/~1ai~1youtube~1image-search/post"
+      }
+    },
+    {
+      "id": "modash.ai.instagram_lookalikes",
+      "name": "Find Instagram creator lookalikes",
+      "summary": "Creators similar to 1 to 5 Instagram creators, on a target platform.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/ai/instagram/lookalikes",
+      "params": {
+        "page": {
+          "in": "body",
+          "type": "number",
+          "description": "Page number (0-indexed). The offset is calculated as page * pageSize, so changing pageSize between pages will shift the window and may cause duplicate or missed results. Default 0."
+        },
+        "pageSize": {
+          "in": "body",
+          "type": "number",
+          "description": "Number of results per page. Each result costs 0.025 credits. The maximum total depth of results (page * pageSize + pageSize) is 1500. For example, with pageSize 50 you can paginate up to page 29. Default 6."
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Additional filters to refine the search results",
+          "example": {
+            "followersCount": {
+              "min": 10000
+            },
+            "gender": "MALE",
+            "lastPostedInDays": 90,
+            "accountType": "creator",
+            "language": "es",
+            "age": {
+              "min": "18"
+            },
+            "engagementRate": {
+              "min": 0.01
+            },
+            "postingFrequency": {
+              "min": 2
+            },
+            "followersGrowthRate": {
+              "interval": "i6months",
+              "min": 0.01
+            },
+            "hasEmail": true,
+            "hasCustomDomainEmail": true,
+            "maxPostAgeMonths": 3
+          }
+        },
+        "userId": {
+          "in": "body",
+          "type": "string",
+          "description": "Deprecated. Use userIds instead.",
+          "example": "173560420"
+        },
+        "userIds": {
+          "in": "body",
+          "type": "array",
+          "description": "Instagram user IDs or usernames of 1 to 5 source creators.",
+          "example": [
+            "173560420",
+            "25025320"
+          ]
+        },
+        "targetPlatform": {
+          "in": "body",
+          "type": "string",
+          "description": "Target platform to find lookalikes on. Can be the same as the source platform (same-platform) or different (cross-platform). Default \"instagram\".",
+          "enum": [
+            "instagram",
+            "tiktok",
+            "youtube"
+          ]
+        }
+      },
+      "notes": [
+        "Read over POST. 0.025 credits per profile returned; 1 request a second by default. Unknown body fields answer 400."
+      ],
+      "docs_url": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/AI-Search/paths/~1ai~1instagram~1lookalikes/post",
+      "verified": {
+        "docs": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/AI-Search/paths/~1ai~1instagram~1lookalikes/post"
+      }
+    },
+    {
+      "id": "modash.ai.tiktok_lookalikes",
+      "name": "Find TikTok creator lookalikes",
+      "summary": "Creators similar to 1 to 5 TikTok creators, on a target platform.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/ai/tiktok/lookalikes",
+      "params": {
+        "page": {
+          "in": "body",
+          "type": "number",
+          "description": "Page number (0-indexed). The offset is calculated as page * pageSize, so changing pageSize between pages will shift the window and may cause duplicate or missed results. Default 0."
+        },
+        "pageSize": {
+          "in": "body",
+          "type": "number",
+          "description": "Number of results per page. Each result costs 0.025 credits. The maximum total depth of results (page * pageSize + pageSize) is 1500. For example, with pageSize 50 you can paginate up to page 29. Default 6."
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Additional filters to refine the search results",
+          "example": {
+            "followersCount": {
+              "min": 13000
+            },
+            "gender": "FEMALE",
+            "lastPostedInDays": 90,
+            "accountType": "creator",
+            "language": "en",
+            "age": {
+              "min": "18"
+            },
+            "engagementRate": {
+              "min": 0.04
+            },
+            "postingFrequency": {
+              "min": 4,
+              "max": 20
+            },
+            "viewsCount": {
+              "min": 10000,
+              "calculationMethod": "median"
+            },
+            "followersGrowthRate": {
+              "interval": "i3months",
+              "min": 0.05
+            },
+            "hasEmail": true,
+            "hasCustomDomainEmail": true,
+            "maxPostAgeMonths": 3
+          }
+        },
+        "userId": {
+          "in": "body",
+          "type": "string",
+          "description": "Deprecated. Use userIds instead.",
+          "example": "107955"
+        },
+        "userIds": {
+          "in": "body",
+          "type": "array",
+          "description": "TikTok user IDs or usernames of 1 to 5 source creators.",
+          "example": [
+            "107955",
+            "6806000720485401605"
+          ]
+        },
+        "targetPlatform": {
+          "in": "body",
+          "type": "string",
+          "description": "Target platform to find lookalikes on. Can be the same as the source platform (same-platform) or different (cross-platform). Default \"tiktok\".",
+          "enum": [
+            "instagram",
+            "tiktok",
+            "youtube"
+          ]
+        }
+      },
+      "notes": [
+        "Read over POST. 0.025 credits per profile returned; 1 request a second by default. Unknown body fields answer 400."
+      ],
+      "docs_url": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/AI-Search/paths/~1ai~1tiktok~1lookalikes/post",
+      "verified": {
+        "docs": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/AI-Search/paths/~1ai~1tiktok~1lookalikes/post"
+      }
+    },
+    {
+      "id": "modash.ai.youtube_lookalikes",
+      "name": "Find YouTube creator lookalikes",
+      "summary": "Creators similar to 1 to 5 YouTube creators, on a target platform.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/ai/youtube/lookalikes",
+      "params": {
+        "page": {
+          "in": "body",
+          "type": "number",
+          "description": "Page number (0-indexed). The offset is calculated as page * pageSize, so changing pageSize between pages will shift the window and may cause duplicate or missed results. Default 0."
+        },
+        "pageSize": {
+          "in": "body",
+          "type": "number",
+          "description": "Number of results per page. Each result costs 0.025 credits. The maximum total depth of results (page * pageSize + pageSize) is 1500. For example, with pageSize 50 you can paginate up to page 29. Default 6."
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Additional filters to refine the search results",
+          "example": {
+            "followersCount": {
+              "min": 13000
+            },
+            "gender": "FEMALE",
+            "lastPostedInDays": 90,
+            "accountType": "creator",
+            "language": "en",
+            "age": {
+              "min": "18"
+            },
+            "engagementRate": {
+              "min": 0.04
+            },
+            "postingFrequency": {
+              "min": 4,
+              "max": 20
+            },
+            "viewsCount": {
+              "min": 10000,
+              "calculationMethod": "median"
+            },
+            "followersGrowthRate": {
+              "interval": "i3months",
+              "min": 0.05
+            },
+            "hasEmail": true,
+            "hasCustomDomainEmail": true,
+            "maxPostAgeMonths": 3
+          }
+        },
+        "userId": {
+          "in": "body",
+          "type": "string",
+          "description": "Deprecated. Use userIds instead.",
+          "example": "UCHnyfMqiRRG1u-2MsSQLbXA"
+        },
+        "userIds": {
+          "in": "body",
+          "type": "array",
+          "description": "YouTube channel IDs or usernames of 1 to 5 source creators.",
+          "example": [
+            "UCHnyfMqiRRG1u-2MsSQLbXA",
+            "UCX6OQ3DkcsbYNE6H8uQQuVA"
+          ]
+        },
+        "targetPlatform": {
+          "in": "body",
+          "type": "string",
+          "description": "Target platform to find lookalikes on. Can be the same as the source platform (same-platform) or different (cross-platform). Default \"youtube\".",
+          "enum": [
+            "instagram",
+            "tiktok",
+            "youtube"
+          ]
+        }
+      },
+      "notes": [
+        "Read over POST. 0.025 credits per profile returned; 1 request a second by default. Unknown body fields answer 400."
+      ],
+      "docs_url": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/AI-Search/paths/~1ai~1youtube~1lookalikes/post",
+      "verified": {
+        "docs": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/AI-Search/paths/~1ai~1youtube~1lookalikes/post"
+      }
+    },
+    {
+      "id": "modash.ai.brands",
+      "name": "Look up brands for AI search",
+      "summary": "Brands matching a query, for AI search filters.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ai/brands",
+      "params": {
+        "query": {
+          "in": "query",
+          "type": "string",
+          "description": "Fuzzy search based on brand's name",
+          "example": "coca cola"
+        },
+        "domain": {
+          "in": "query",
+          "type": "string",
+          "description": "Exact match based on brand's domain"
+        },
+        "platform": {
+          "in": "query",
+          "type": "string",
+          "description": "Platform (specify if you want to filter the results by platform)",
+          "enum": [
+            "instagram",
+            "tiktok",
+            "youtube"
+          ],
+          "example": "instagram"
+        },
+        "userId": {
+          "in": "query",
+          "type": "string",
+          "description": "Exact match based on brand's user ID (Instagram,Tiktok,Youtube) or domain"
+        },
+        "brandId": {
+          "in": "query",
+          "type": "string",
+          "description": "Exact match based on brand ID (brand identity hash)"
+        }
+      },
+      "notes": [
+        "Free; ids are valid only in AI search filters."
+      ],
+      "docs_url": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/AI-Search/paths/~1ai~1brands/get",
+      "verified": {
+        "docs": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/AI-Search/paths/~1ai~1brands/get"
+      }
+    },
+    {
+      "id": "modash.ai.hashtags",
+      "name": "Look up hashtags for AI search",
+      "summary": "Popular hashtags matching a prefix on a platform.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ai/hashtags",
+      "params": {
+        "query": {
+          "in": "query",
+          "type": "string",
+          "description": "Prefix to search for (e.g. \"cars\" will match \"carsofinstagram\", \"carshow\", etc.)"
+        },
+        "platform": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Platform to search in",
+          "enum": [
+            "instagram",
+            "tiktok",
+            "youtube"
+          ]
+        }
+      },
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/AI-Search/paths/~1ai~1hashtags/get",
+      "verified": {
+        "docs": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/AI-Search/paths/~1ai~1hashtags/get"
+      }
+    },
+    {
+      "id": "modash.ai.mentions",
+      "name": "Look up mentions for AI search",
+      "summary": "Popular mentions matching a prefix on a platform; not for YouTube.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ai/mentions",
+      "params": {
+        "query": {
+          "in": "query",
+          "type": "string",
+          "description": "Prefix to search for (e.g. \"cars\" will match \"carsofinstagram\", \"carshow\", etc.)"
+        },
+        "platform": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Platform to search in",
+          "enum": [
+            "instagram",
+            "tiktok",
+            "youtube"
+          ]
+        }
+      },
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/AI-Search/paths/~1ai~1mentions/get",
+      "verified": {
+        "docs": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/AI-Search/paths/~1ai~1mentions/get"
+      }
+    },
+    {
+      "id": "modash.ai.locations",
+      "name": "Look up locations for AI search",
+      "summary": "Locations matching a query, for AI search location filters.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ai/locations",
+      "params": {
+        "query": {
+          "in": "query",
+          "type": "string",
+          "description": "Fuzzy search based on location name",
+          "example": "london"
+        },
+        "limit": {
+          "in": "query",
+          "type": "number",
+          "description": "Max items to get Default 20."
+        },
+        "countryCode": {
+          "in": "query",
+          "type": "string",
+          "description": "Limit results to a specific country (ISO 3166-1 alpha-2 code)",
+          "example": "GB"
+        },
+        "platform": {
+          "in": "query",
+          "type": "string",
+          "description": "Platform (specify to use the platform-specific location dictionary)",
+          "enum": [
+            "instagram",
+            "tiktok",
+            "youtube"
+          ],
+          "example": "instagram"
+        }
+      },
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/AI-Search/paths/~1ai~1locations/get",
+      "verified": {
+        "docs": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/AI-Search/paths/~1ai~1locations/get"
+      }
+    },
+    {
+      "id": "modash.ai.lists",
+      "name": "List AI search lists",
+      "summary": "Your AI search include/exclude lists.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ai/lists",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "number",
+          "description": "Page size Default 20."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "Pagination cursor from a previous response (`nextCursor`)"
+        }
+      },
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/AI-Search/paths/~1ai~1lists/get",
+      "verified": {
+        "docs": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/AI-Search/paths/~1ai~1lists/get"
+      }
+    },
+    {
+      "id": "modash.ai.list",
+      "name": "Get an AI search list",
+      "summary": "Metadata of one AI search list.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ai/lists/{listId}",
+      "params": {
+        "listId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "List id (32-char hex)"
+        }
+      },
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/AI-Search/paths/~1ai~1lists~1%7BlistId%7D/get",
+      "verified": {
+        "docs": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/AI-Search/paths/~1ai~1lists~1%7BlistId%7D/get"
+      }
+    },
+    {
+      "id": "modash.ai.list_members",
+      "name": "List AI search list members",
+      "summary": "Platform user ids in an AI search list.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ai/lists/{listId}/members",
+      "params": {
+        "listId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "List id (32-char hex)"
+        },
+        "limit": {
+          "in": "query",
+          "type": "number",
+          "description": "Page size Default 1000."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "Pagination cursor from a previous response (`nextCursor`)"
+        }
+      },
+      "notes": [
+        "Free. Page size 1000 by default, max 5000; sum the pages for an exact count."
+      ],
+      "docs_url": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/AI-Search/paths/~1ai~1lists~1%7BlistId%7D~1members/get",
+      "verified": {
+        "docs": "https://docs.modash.io/products/discovery_api/openapi_doc/discovery#tag/AI-Search/paths/~1ai~1lists~1%7BlistId%7D~1members/get"
+      }
+    },
+    {
+      "id": "modash.raw_instagram.search",
+      "name": "Search Instagram users and hashtags",
+      "summary": "Search for users and hashtags.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/raw/ig/search",
+      "params": {
+        "keyword": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "example": "cristiano"
+        }
+      },
+      "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/Instagram-Raw-Data/paths/~1raw~1ig~1search/get",
+      "verified": {
+        "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/Instagram-Raw-Data/paths/~1raw~1ig~1search/get"
+      }
+    },
+    {
+      "id": "modash.raw_instagram.search_hashtags",
+      "name": "Search Instagram hashtags",
+      "summary": "Search for hashtags.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/raw/ig/search-hashtags",
+      "params": {
+        "keyword": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "example": "history"
+        }
+      },
+      "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/Instagram-Raw-Data/paths/~1raw~1ig~1search-hashtags/get",
+      "verified": {
+        "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/Instagram-Raw-Data/paths/~1raw~1ig~1search-hashtags/get"
+      }
+    },
+    {
+      "id": "modash.raw_instagram.user_info",
+      "name": "Get Instagram user info",
+      "summary": "Get details about the user profile.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/raw/ig/user-info",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Username (@handle) or user id",
+          "example": "selenagomez"
+        }
+      },
+      "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/Instagram-Raw-Data/paths/~1raw~1ig~1user-info/get",
+      "verified": {
+        "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/Instagram-Raw-Data/paths/~1raw~1ig~1user-info/get"
+      }
+    },
+    {
+      "id": "modash.raw_instagram.user_feed",
+      "name": "Get Instagram user feed",
+      "summary": "Get users media feed in a paginated manner.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/raw/ig/user-feed",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Username (@handle) or user id",
+          "example": "cristiano"
+        },
+        "after": {
+          "in": "query",
+          "type": "string",
+          "description": "Use `end_cursor` from the last page to get the next page",
+          "example": ""
+        }
+      },
+      "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/Instagram-Raw-Data/paths/~1raw~1ig~1user-feed/get",
+      "verified": {
+        "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/Instagram-Raw-Data/paths/~1raw~1ig~1user-feed/get"
+      }
+    },
+    {
+      "id": "modash.raw_instagram.user_reels",
+      "name": "Get Instagram user reels",
+      "summary": "Get users reels.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/raw/ig/user-reels",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Username (@handle) or user id",
+          "example": "cristiano"
+        },
+        "after": {
+          "in": "query",
+          "type": "string",
+          "description": "Use `end_cursor` from the last page to get the next page",
+          "example": ""
+        }
+      },
+      "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/Instagram-Raw-Data/paths/~1raw~1ig~1user-reels/get",
+      "verified": {
+        "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/Instagram-Raw-Data/paths/~1raw~1ig~1user-reels/get"
+      }
+    },
+    {
+      "id": "modash.raw_instagram.user_tags_feed",
+      "name": "Get Instagram user tags feed",
+      "summary": "Get users tags feed.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/raw/ig/user-tags-feed",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Username (@handle) or user id",
+          "example": "cristiano"
+        },
+        "after": {
+          "in": "query",
+          "type": "string",
+          "description": "Use `end_cursor` from the last page to get the next page",
+          "example": ""
+        }
+      },
+      "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/Instagram-Raw-Data/paths/~1raw~1ig~1user-tags-feed/get",
+      "verified": {
+        "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/Instagram-Raw-Data/paths/~1raw~1ig~1user-tags-feed/get"
+      }
+    },
+    {
+      "id": "modash.raw_instagram.hashtag_feed",
+      "name": "Get Instagram hashtag feed",
+      "summary": "Get posts for a hashtag.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/raw/ig/hashtag-feed",
+      "params": {
+        "hashtag": {
+          "in": "query",
+          "type": "string",
+          "required": true
+        },
+        "type": {
+          "in": "query",
+          "type": "string",
+          "description": "Feed variant. `top` = featured hashtag posts (default; live ranking, may reshuffle). `recent` = no longer supported; falls back to `top`.",
+          "enum": [
+            "recent",
+            "top"
+          ]
+        },
+        "after": {
+          "in": "query",
+          "type": "string",
+          "description": "Use `end_cursor` from the previous response to fetch the next page. Cursors are session-bound and not stable for later replay; prefer continuous pagination.",
+          "example": ""
+        }
+      },
+      "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/Instagram-Raw-Data/paths/~1raw~1ig~1hashtag-feed/get",
+      "verified": {
+        "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/Instagram-Raw-Data/paths/~1raw~1ig~1hashtag-feed/get"
+      }
+    },
+    {
+      "id": "modash.raw_instagram.media_info",
+      "name": "Get Instagram media info",
+      "summary": "Get media info.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/raw/ig/media-info",
+      "params": {
+        "code": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Instagram post shortcode (digits and letters after https://www.instagram.com/p/)",
+          "example": "DKsBCXrpQTr"
+        }
+      },
+      "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/Instagram-Raw-Data/paths/~1raw~1ig~1media-info/get",
+      "verified": {
+        "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/Instagram-Raw-Data/paths/~1raw~1ig~1media-info/get"
+      }
+    },
+    {
+      "id": "modash.raw_instagram.media_comments",
+      "name": "Get Instagram media comments",
+      "summary": "Get media comments.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/raw/ig/media-comments",
+      "params": {
+        "code": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Instagram post shortcode (digits and letters after https://www.instagram.com/p/)",
+          "example": "DKsBCXrpQTr"
+        },
+        "after": {
+          "in": "query",
+          "type": "string",
+          "description": "Use `end_cursor` from the last page to get the next page",
+          "example": ""
+        }
+      },
+      "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/Instagram-Raw-Data/paths/~1raw~1ig~1media-comments/get",
+      "verified": {
+        "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/Instagram-Raw-Data/paths/~1raw~1ig~1media-comments/get"
+      }
+    },
+    {
+      "id": "modash.raw_instagram.media_comment_replies",
+      "name": "Get Instagram media comment replies",
+      "summary": "Get comment replies.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/raw/ig/media-comment-replies",
+      "params": {
+        "code": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Instagram post shortcode (digits and letters after https://www.instagram.com/p/)",
+          "example": "DKsBCXrpQTr"
+        },
+        "comment_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "example": "17854693086610041"
+        },
+        "after": {
+          "in": "query",
+          "type": "string",
+          "description": "Use `end_cursor` from the last page to get the next page",
+          "example": ""
+        }
+      },
+      "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/Instagram-Raw-Data/paths/~1raw~1ig~1media-comment-replies/get",
+      "verified": {
+        "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/Instagram-Raw-Data/paths/~1raw~1ig~1media-comment-replies/get"
+      }
+    },
+    {
+      "id": "modash.raw_instagram.audio_info",
+      "name": "Get Instagram audio info",
+      "summary": "Get audio info and feed.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/raw/ig/audio-info",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Instagram reel audio full url or identifier (digits and letters after https://www.instagram.com/reels/audio/)",
+          "example": "https://www.instagram.com/reels/audio/25616600234665399/"
+        },
+        "after": {
+          "in": "query",
+          "type": "string",
+          "description": "Use `end_cursor` from the last page to get the next page",
+          "example": ""
+        }
+      },
+      "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/Instagram-Raw-Data/paths/~1raw~1ig~1audio-info/get",
+      "verified": {
+        "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/Instagram-Raw-Data/paths/~1raw~1ig~1audio-info/get"
+      }
+    },
+    {
+      "id": "modash.raw_youtube.channel_info",
+      "name": "Get YouTube channel info",
+      "summary": "Returns details about the YouTube channel.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/raw/youtube/channel-info",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "YouTube url to channel's page, i.e. https://www.youtube.com/@{channelName}",
+          "example": "https://www.youtube.com/@MrBeast"
+        }
+      },
+      "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/YouTube-Raw-Data/paths/~1raw~1youtube~1channel-info/get",
+      "verified": {
+        "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/YouTube-Raw-Data/paths/~1raw~1youtube~1channel-info/get"
+      }
+    },
+    {
+      "id": "modash.raw_youtube.uploaded_videos",
+      "name": "Get YouTube uploaded videos",
+      "summary": "Returns a list of 30 uploaded YouTube videos to the channel with a limited list of details.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/raw/youtube/uploaded-videos",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "YouTube url to channel's page, i.e. https://www.youtube.com/@{channelName}",
+          "example": "https://www.youtube.com/@MrBeast"
+        },
+        "sorted_by": {
+          "in": "query",
+          "type": "string",
+          "description": "Sorted by a passed parameter: `\"dd\"` by Date in descending order (default) or `\"p\"` by Popularity"
+        },
+        "after": {
+          "in": "query",
+          "type": "string",
+          "description": "Use `cursor` from the last page to get the next page"
+        }
+      },
+      "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/YouTube-Raw-Data/paths/~1raw~1youtube~1uploaded-videos/get",
+      "verified": {
+        "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/YouTube-Raw-Data/paths/~1raw~1youtube~1uploaded-videos/get"
+      }
+    },
+    {
+      "id": "modash.raw_youtube.uploaded_shorts",
+      "name": "Get YouTube uploaded shorts",
+      "summary": "Returns a list of 30 uploaded YouTube shorts to the channel with a limited list of details.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/raw/youtube/uploaded-shorts",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "YouTube url to channel's page, i.e. https://www.youtube.com/@{channelName}",
+          "example": "https://www.youtube.com/@MrBeast"
+        },
+        "sorted_by": {
+          "in": "query",
+          "type": "string",
+          "description": "Sorted by a passed parameter: `\"dd\"` by Date in descending order (default) or `\"p\"` by Popularity"
+        },
+        "after": {
+          "in": "query",
+          "type": "string",
+          "description": "Use `cursor` from the last page to get the next page"
+        }
+      },
+      "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/YouTube-Raw-Data/paths/~1raw~1youtube~1uploaded-shorts/get",
+      "verified": {
+        "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/YouTube-Raw-Data/paths/~1raw~1youtube~1uploaded-shorts/get"
+      }
+    },
+    {
+      "id": "modash.raw_youtube.uploaded_lives",
+      "name": "Get YouTube uploaded lives",
+      "summary": "Returns a list of 30 uploaded YouTube lives to the channel with a limited list of details.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/raw/youtube/uploaded-lives",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "YouTube url to channel's page, i.e. https://www.youtube.com/@{channelName}",
+          "example": "https://www.youtube.com/@joerogan"
+        },
+        "sorted_by": {
+          "in": "query",
+          "type": "string",
+          "description": "Sorted by a passed parameter: `\"dd\"` by Date in descending order (default) or `\"p\"` by Popularity"
+        },
+        "after": {
+          "in": "query",
+          "type": "string",
+          "description": "Use `cursor` from the last page to get the next page"
+        }
+      },
+      "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/YouTube-Raw-Data/paths/~1raw~1youtube~1uploaded-lives/get",
+      "verified": {
+        "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/YouTube-Raw-Data/paths/~1raw~1youtube~1uploaded-lives/get"
+      }
+    },
+    {
+      "id": "modash.raw_youtube.playlist_videos",
+      "name": "Get YouTube playlist videos",
+      "summary": "Returns a list of 100 videos from a YouTube playlist.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/raw/youtube/playlist-videos",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "YouTube url to playlist's page, i.e. https://www.youtube.com/playlist?list={playlistId}",
+          "example": "https://www.youtube.com/playlist?list=PLoSWVnSA9vG9qV0CVCpg5WwEy3LiP7udY"
+        },
+        "after": {
+          "in": "query",
+          "type": "string",
+          "description": "Use `cursor` from the last page to get the next page"
+        }
+      },
+      "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/YouTube-Raw-Data/paths/~1raw~1youtube~1playlist-videos/get",
+      "verified": {
+        "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/YouTube-Raw-Data/paths/~1raw~1youtube~1playlist-videos/get"
+      }
+    },
+    {
+      "id": "modash.raw_youtube.video_info",
+      "name": "Get YouTube video info",
+      "summary": "Returns a YouTube video or live information.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/raw/youtube/video-info",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "YouTube video page url i.e. https://www.youtube.com/watch?v={videoId}",
+          "example": "https://www.youtube.com/watch?v=4SNThp0YiU4"
+        }
+      },
+      "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/YouTube-Raw-Data/paths/~1raw~1youtube~1video-info/get",
+      "verified": {
+        "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/YouTube-Raw-Data/paths/~1raw~1youtube~1video-info/get"
+      }
+    },
+    {
+      "id": "modash.raw_youtube.video_subtitles",
+      "name": "Get YouTube video subtitles",
+      "summary": "Returns a YouTube video subtitles.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/raw/youtube/video-subtitles",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "YouTube video page url i.e. https://www.youtube.com/watch?v={videoId}",
+          "example": "https://www.youtube.com/watch?v=4SNThp0YiU4"
+        }
+      },
+      "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/YouTube-Raw-Data/paths/~1raw~1youtube~1video-subtitles/get",
+      "verified": {
+        "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/YouTube-Raw-Data/paths/~1raw~1youtube~1video-subtitles/get"
+      }
+    },
+    {
+      "id": "modash.raw_youtube.short_info",
+      "name": "Get YouTube short info",
+      "summary": "Returns a YouTube short information.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/raw/youtube/short-info",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "YouTube short page url i.e. https://www.youtube.com/shorts/{shortId}",
+          "example": "https://www.youtube.com/shorts/lkCRPp7cnP8"
+        }
+      },
+      "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/YouTube-Raw-Data/paths/~1raw~1youtube~1short-info/get",
+      "verified": {
+        "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/YouTube-Raw-Data/paths/~1raw~1youtube~1short-info/get"
+      }
+    },
+    {
+      "id": "modash.raw_youtube.video_comments",
+      "name": "Get YouTube video comments",
+      "summary": "Returns a list of 20 YouTube video or live comments.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/raw/youtube/video-comments",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "YouTube video page url i.e. https://www.youtube.com/watch?v={videoId}",
+          "example": "https://www.youtube.com/watch?v=4SNThp0YiU4"
+        },
+        "after": {
+          "in": "query",
+          "type": "string",
+          "description": "Use `cursor` from the last page to get the next page"
+        },
+        "sorted_by": {
+          "in": "query",
+          "type": "string",
+          "description": "Comment order. `top` (default) returns approximately 1,000 top comments. `newest` returns all comments, newest first. Applies when starting the list. A later `after` cursor keeps the order it was created with.",
+          "enum": [
+            "top",
+            "newest"
+          ]
+        }
+      },
+      "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/YouTube-Raw-Data/paths/~1raw~1youtube~1video-comments/get",
+      "verified": {
+        "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/YouTube-Raw-Data/paths/~1raw~1youtube~1video-comments/get"
+      }
+    },
+    {
+      "id": "modash.raw_youtube.video_comment_replies",
+      "name": "Get YouTube video comment replies",
+      "summary": "Returns a list of 20 YouTube video or live comment replies.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/raw/youtube/video-comment-replies",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "YouTube video page url i.e. https://www.youtube.com/watch?v={videoId}",
+          "example": "https://www.youtube.com/watch?v=4SNThp0YiU4"
+        },
+        "after": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Use `cursor` from the last page to get the next page",
+          "example": "Eg0SCzRTTlRocDBZaVU0GAYygwEaUBIaVWd6OXV5ZXMzNFM0eFBaVXFwVjRBYUFCQWciAggAKhhVQ1g2T1EzRGtjc2JZTkU2SDh1UVF1VkEyCzRTTlRocDBZaVU0QABICoIBAggBQi9jb21tZW50LXJlcGxpZXMtaXRlbS1VZ3o5dXllczM0UzR4UFpVcXBWNEFhQUJBZw"
+        }
+      },
+      "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/YouTube-Raw-Data/paths/~1raw~1youtube~1video-comment-replies/get",
+      "verified": {
+        "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/YouTube-Raw-Data/paths/~1raw~1youtube~1video-comment-replies/get"
+      }
+    },
+    {
+      "id": "modash.raw_tiktok.user_info",
+      "name": "Get TikTok user info",
+      "summary": "Returns details about the TikTok user profile.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/raw/tiktok/user-info",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Username (@handle) or user id, or url",
+          "example": "@MrBeast"
+        }
+      },
+      "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/TikTok-Raw-Data/paths/~1raw~1tiktok~1user-info/get",
+      "verified": {
+        "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/TikTok-Raw-Data/paths/~1raw~1tiktok~1user-info/get"
+      }
+    },
+    {
+      "id": "modash.raw_tiktok.user_feed",
+      "name": "Get TikTok user feed",
+      "summary": "Returns user feed information of a TikTok user by userId or username.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/raw/tiktok/user-feed",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Username (@handle) or user id, or url",
+          "example": "@MrBeast"
+        },
+        "after": {
+          "in": "query",
+          "type": "string",
+          "description": "Use `maxCursor` from the last page to get the next page"
+        }
+      },
+      "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/TikTok-Raw-Data/paths/~1raw~1tiktok~1user-feed/get",
+      "verified": {
+        "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/TikTok-Raw-Data/paths/~1raw~1tiktok~1user-feed/get"
+      }
+    },
+    {
+      "id": "modash.raw_tiktok.challenge_feed",
+      "name": "Get TikTok challenge feed",
+      "summary": "Returns the TikTok challenge (tag) feed for a given challenge ID or hashtag.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/raw/tiktok/challenge-feed",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "TikTok challengeId or challenge hashtag",
+          "example": "5424"
+        },
+        "after": {
+          "in": "query",
+          "type": "string",
+          "description": "Use `maxCursor` from the last page to get the next page"
+        }
+      },
+      "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/TikTok-Raw-Data/paths/~1raw~1tiktok~1challenge-feed/get",
+      "verified": {
+        "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/TikTok-Raw-Data/paths/~1raw~1tiktok~1challenge-feed/get"
+      }
+    },
+    {
+      "id": "modash.raw_tiktok.challenge_info",
+      "name": "Get TikTok challenge info",
+      "summary": "Returns TikTok challenge info based on challenge id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/raw/tiktok/challenge-info",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "TikTok challengeId or challenge hashtag",
+          "example": "funny"
+        }
+      },
+      "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/TikTok-Raw-Data/paths/~1raw~1tiktok~1challenge-info/get",
+      "verified": {
+        "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/TikTok-Raw-Data/paths/~1raw~1tiktok~1challenge-info/get"
+      }
+    },
+    {
+      "id": "modash.raw_tiktok.comments",
+      "name": "Get TikTok comments",
+      "summary": "Returns TikTok comments list based on media id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/raw/tiktok/comments",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "TikTok media ID",
+          "example": "7364804047850884398"
+        },
+        "after": {
+          "in": "query",
+          "type": "string",
+          "description": "Use `maxCursor` from the last page to get the next page"
+        }
+      },
+      "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/TikTok-Raw-Data/paths/~1raw~1tiktok~1comments/get",
+      "verified": {
+        "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/TikTok-Raw-Data/paths/~1raw~1tiktok~1comments/get"
+      }
+    },
+    {
+      "id": "modash.raw_tiktok.comments_replies",
+      "name": "Get TikTok comments replies",
+      "summary": "Returns TikTok comment replies list based on comment id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/raw/tiktok/comments-replies",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "TikTok media ID",
+          "example": "7364804047850884398"
+        },
+        "comment_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "TikTok comment ID (cid)",
+          "example": "7391817435723612934"
+        },
+        "after": {
+          "in": "query",
+          "type": "string",
+          "description": "Use `maxCursor` from the last page to get the next page"
+        }
+      },
+      "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/TikTok-Raw-Data/paths/~1raw~1tiktok~1comments-replies/get",
+      "verified": {
+        "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/TikTok-Raw-Data/paths/~1raw~1tiktok~1comments-replies/get"
+      }
+    },
+    {
+      "id": "modash.raw_tiktok.music_info",
+      "name": "Get TikTok music info",
+      "summary": "Returns music info by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/raw/tiktok/music-info",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "TikTok music ID",
+          "example": "7362317730454308880"
+        },
+        "after": {
+          "in": "query",
+          "type": "string",
+          "description": "Use `maxCursor` from the last page to get the next page"
+        }
+      },
+      "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/TikTok-Raw-Data/paths/~1raw~1tiktok~1music-info/get",
+      "verified": {
+        "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/TikTok-Raw-Data/paths/~1raw~1tiktok~1music-info/get"
+      }
+    },
+    {
+      "id": "modash.raw_tiktok.music_feed",
+      "name": "Get TikTok music feed",
+      "summary": "Returns TikTok music feed by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/raw/tiktok/music-feed",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "TikTok music ID",
+          "example": "7362317730454308880"
+        },
+        "after": {
+          "in": "query",
+          "type": "string",
+          "description": "Use `maxCursor` from the last page to get the next page"
+        }
+      },
+      "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/TikTok-Raw-Data/paths/~1raw~1tiktok~1music-feed/get",
+      "verified": {
+        "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/TikTok-Raw-Data/paths/~1raw~1tiktok~1music-feed/get"
+      }
+    },
+    {
+      "id": "modash.raw_tiktok.search_users",
+      "name": "Search TikTok users",
+      "summary": "Returns TikTok users' search result by a given keyword.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/raw/tiktok/search-users",
+      "params": {
+        "keyword": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Search keyword",
+          "example": "mrbeast"
+        }
+      },
+      "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/TikTok-Raw-Data/paths/~1raw~1tiktok~1search-users/get",
+      "verified": {
+        "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/TikTok-Raw-Data/paths/~1raw~1tiktok~1search-users/get"
+      }
+    },
+    {
+      "id": "modash.raw_tiktok.search_challenges",
+      "name": "Search TikTok challenges",
+      "summary": "Returns TikTok hashtag/challenge search results by keyword, including view count and video count for each challenge.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/raw/tiktok/search-challenges",
+      "params": {
+        "keyword": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Search keyword",
+          "example": "lululemon"
+        }
+      },
+      "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/TikTok-Raw-Data/paths/~1raw~1tiktok~1search-challenges/get",
+      "verified": {
+        "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/TikTok-Raw-Data/paths/~1raw~1tiktok~1search-challenges/get"
+      }
+    },
+    {
+      "id": "modash.raw_tiktok.media_info",
+      "name": "Get TikTok media info",
+      "summary": "Returns TikTok media info by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/raw/tiktok/media-info",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "TikTok media/post ID",
+          "example": "7364804047850884398"
+        }
+      },
+      "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/TikTok-Raw-Data/paths/~1raw~1tiktok~1media-info/get",
+      "verified": {
+        "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/TikTok-Raw-Data/paths/~1raw~1tiktok~1media-info/get"
+      }
+    },
+    {
+      "id": "modash.raw_tiktok.media_download_url",
+      "name": "Get TikTok media download URL",
+      "summary": "Returns an URL to download the TikTok media video by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/raw/tiktok/media-download-url",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "TikTok media/post ID",
+          "example": "7364804047850884398"
+        }
+      },
+      "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/TikTok-Raw-Data/paths/~1raw~1tiktok~1media-download-url/get",
+      "verified": {
+        "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/TikTok-Raw-Data/paths/~1raw~1tiktok~1media-download-url/get"
+      }
+    }
+  ]
+}
