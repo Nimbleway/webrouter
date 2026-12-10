@@ -1,0 +1,779 @@
+{
+  "vendor": "unhcr",
+  "name": "UNHCR Refugee Statistics",
+  "category": "government",
+  "summary": "Keyless API over UNHCR's refugee statistics: forcibly displaced and stateless people by year and country of origin and asylum, demographics, asylum applications and decisions, durable solutions, plus IDMC and UNRWA figures.",
+  "docs_url": "https://api.unhcr.org/docs/refugee-statistics.html",
+  "base_url": "https://api.unhcr.org/population/v1",
+  "notes": [
+    "Free and keyless.",
+    "Answers are paged JSON (page, limit); download=true returns CSV instead.",
+    "Countries default to UNHCR's three-letter codes, which differ from ISO3 for some countries; cf_type=ISO switches coo and coa to ISO3.",
+    "Without coo, coa, coo_all or coa_all, figures are summed into one row per year: set coo_all or coa_all to get a row per country.",
+    "Several values in a filter go comma-separated (coo=AFG,PAK) or in array notation (coo[]=AFG&coo[]=PAK)."
+  ],
+  "sources": [
+    "https://api.unhcr.org/docs/refugee-statistics.html"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "unhcr.population.get",
+      "name": "Get end-year displacement figures",
+      "summary": "Refugees, asylum-seekers, IDPs, stateless and other people of concern at the end of each year, by country of origin and asylum.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/population/",
+      "params": {
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number to fetch."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page."
+        },
+        "yearFrom": {
+          "in": "query",
+          "type": "integer",
+          "description": "First year, inclusive.",
+          "example": 2020
+        },
+        "yearTo": {
+          "in": "query",
+          "type": "integer",
+          "description": "Last year, inclusive."
+        },
+        "year": {
+          "in": "query",
+          "type": "array",
+          "description": "Specific years to return."
+        },
+        "download": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Return the result as a CSV file."
+        },
+        "coo": {
+          "in": "query",
+          "description": "Countries of origin: three-letter UNHCR codes, comma-separated (AFG,PAK). Unset sums over all origins into one row.",
+          "example": "SYR"
+        },
+        "coa": {
+          "in": "query",
+          "description": "Countries of asylum: three-letter UNHCR codes, comma-separated. Unset sums over all countries of asylum."
+        },
+        "coo_all": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true breaks the result down by every country of origin; overrides coo."
+        },
+        "coa_all": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true breaks the result down by every country of asylum; overrides coa.",
+          "example": true
+        },
+        "cf_type": {
+          "in": "query",
+          "enum": [
+            "ISO"
+          ],
+          "description": "ISO makes coo and coa take ISO3 codes instead of UNHCR codes."
+        }
+      },
+      "job": "statistics.series",
+      "docs_url": "https://api.unhcr.org/docs/refugee-statistics.html",
+      "verified": {
+        "docs": "https://api.unhcr.org/docs/refugee-statistics.html"
+      }
+    },
+    {
+      "id": "unhcr.demographics.get",
+      "name": "Get demographic breakdowns",
+      "summary": "Population figures by sex and age group and sub-national location, where disaggregation exists; also for IDMC and UNRWA data.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/demographics/",
+      "params": {
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number to fetch."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page."
+        },
+        "yearFrom": {
+          "in": "query",
+          "type": "integer",
+          "description": "First year, inclusive."
+        },
+        "yearTo": {
+          "in": "query",
+          "type": "integer",
+          "description": "Last year, inclusive."
+        },
+        "year": {
+          "in": "query",
+          "type": "array",
+          "description": "Specific years to return.",
+          "example": [
+            2015
+          ]
+        },
+        "download": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Return the result as a CSV file."
+        },
+        "coo": {
+          "in": "query",
+          "description": "Countries of origin: three-letter UNHCR codes, comma-separated (AFG,PAK). Unset sums over all origins into one row.",
+          "example": "SYR"
+        },
+        "coa": {
+          "in": "query",
+          "description": "Countries of asylum: three-letter UNHCR codes, comma-separated. Unset sums over all countries of asylum."
+        },
+        "coo_all": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true breaks the result down by every country of origin; overrides coo."
+        },
+        "coa_all": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true breaks the result down by every country of asylum; overrides coa.",
+          "example": true
+        },
+        "cf_type": {
+          "in": "query",
+          "enum": [
+            "ISO"
+          ],
+          "description": "ISO makes coo and coa take ISO3 codes instead of UNHCR codes."
+        },
+        "columns": {
+          "in": "query",
+          "enum": [
+            "refugees",
+            "asylum_seekers",
+            "idps",
+            "oip",
+            "stateless",
+            "ooc"
+          ],
+          "description": "Population type to return; several with the columns[] array notation."
+        },
+        "ptype_show": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Break the data down by population type, with a column for it."
+        }
+      },
+      "job": "statistics.series",
+      "docs_url": "https://api.unhcr.org/docs/refugee-statistics.html",
+      "verified": {
+        "docs": "https://api.unhcr.org/docs/refugee-statistics.html"
+      }
+    },
+    {
+      "id": "unhcr.asylum_applications.get",
+      "name": "Get asylum applications",
+      "summary": "Asylum claims submitted, by year and country of asylum and origin.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/asylum-applications/",
+      "params": {
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number to fetch."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page."
+        },
+        "yearFrom": {
+          "in": "query",
+          "type": "integer",
+          "description": "First year, inclusive.",
+          "example": 2020
+        },
+        "yearTo": {
+          "in": "query",
+          "type": "integer",
+          "description": "Last year, inclusive."
+        },
+        "year": {
+          "in": "query",
+          "type": "array",
+          "description": "Specific years to return."
+        },
+        "download": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Return the result as a CSV file."
+        },
+        "coo": {
+          "in": "query",
+          "description": "Countries of origin: three-letter UNHCR codes, comma-separated (AFG,PAK). Unset sums over all origins into one row."
+        },
+        "coa": {
+          "in": "query",
+          "description": "Countries of asylum: three-letter UNHCR codes, comma-separated. Unset sums over all countries of asylum.",
+          "example": "DEU"
+        },
+        "coo_all": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true breaks the result down by every country of origin; overrides coo.",
+          "example": true
+        },
+        "coa_all": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true breaks the result down by every country of asylum; overrides coa."
+        },
+        "cf_type": {
+          "in": "query",
+          "enum": [
+            "ISO"
+          ],
+          "description": "ISO makes coo and coa take ISO3 codes instead of UNHCR codes."
+        }
+      },
+      "job": "statistics.series",
+      "docs_url": "https://api.unhcr.org/docs/refugee-statistics.html",
+      "verified": {
+        "docs": "https://api.unhcr.org/docs/refugee-statistics.html"
+      }
+    },
+    {
+      "id": "unhcr.asylum_decisions.get",
+      "name": "Get asylum decisions",
+      "summary": "Decisions on asylum claims (recognised, rejected, otherwise closed), by year and country of asylum and origin.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/asylum-decisions/",
+      "params": {
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number to fetch."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page."
+        },
+        "yearFrom": {
+          "in": "query",
+          "type": "integer",
+          "description": "First year, inclusive.",
+          "example": 2020
+        },
+        "yearTo": {
+          "in": "query",
+          "type": "integer",
+          "description": "Last year, inclusive."
+        },
+        "year": {
+          "in": "query",
+          "type": "array",
+          "description": "Specific years to return."
+        },
+        "download": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Return the result as a CSV file."
+        },
+        "coo": {
+          "in": "query",
+          "description": "Countries of origin: three-letter UNHCR codes, comma-separated (AFG,PAK). Unset sums over all origins into one row."
+        },
+        "coa": {
+          "in": "query",
+          "description": "Countries of asylum: three-letter UNHCR codes, comma-separated. Unset sums over all countries of asylum.",
+          "example": "DEU"
+        },
+        "coo_all": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true breaks the result down by every country of origin; overrides coo.",
+          "example": true
+        },
+        "coa_all": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true breaks the result down by every country of asylum; overrides coa."
+        },
+        "cf_type": {
+          "in": "query",
+          "enum": [
+            "ISO"
+          ],
+          "description": "ISO makes coo and coa take ISO3 codes instead of UNHCR codes."
+        }
+      },
+      "job": "statistics.series",
+      "docs_url": "https://api.unhcr.org/docs/refugee-statistics.html",
+      "verified": {
+        "docs": "https://api.unhcr.org/docs/refugee-statistics.html"
+      }
+    },
+    {
+      "id": "unhcr.solutions.get",
+      "name": "Get durable solutions",
+      "summary": "Refugees and IDPs who returned, resettled or were naturalised, by year and country.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/solutions/",
+      "params": {
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number to fetch."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page."
+        },
+        "yearFrom": {
+          "in": "query",
+          "type": "integer",
+          "description": "First year, inclusive.",
+          "example": 2020
+        },
+        "yearTo": {
+          "in": "query",
+          "type": "integer",
+          "description": "Last year, inclusive."
+        },
+        "year": {
+          "in": "query",
+          "type": "array",
+          "description": "Specific years to return."
+        },
+        "download": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Return the result as a CSV file."
+        },
+        "coo": {
+          "in": "query",
+          "description": "Countries of origin: three-letter UNHCR codes, comma-separated (AFG,PAK). Unset sums over all origins into one row.",
+          "example": "SYR"
+        },
+        "coa": {
+          "in": "query",
+          "description": "Countries of asylum: three-letter UNHCR codes, comma-separated. Unset sums over all countries of asylum."
+        },
+        "coo_all": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true breaks the result down by every country of origin; overrides coo."
+        },
+        "coa_all": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true breaks the result down by every country of asylum; overrides coa."
+        },
+        "cf_type": {
+          "in": "query",
+          "enum": [
+            "ISO"
+          ],
+          "description": "ISO makes coo and coa take ISO3 codes instead of UNHCR codes."
+        }
+      },
+      "job": "statistics.series",
+      "docs_url": "https://api.unhcr.org/docs/refugee-statistics.html",
+      "verified": {
+        "docs": "https://api.unhcr.org/docs/refugee-statistics.html"
+      }
+    },
+    {
+      "id": "unhcr.idmc.get",
+      "name": "Get IDMC internal displacement data",
+      "summary": "People internally displaced by conflict and violence, as produced by the Internal Displacement Monitoring Centre.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/idmc/",
+      "params": {
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number to fetch."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page."
+        },
+        "yearFrom": {
+          "in": "query",
+          "type": "integer",
+          "description": "First year, inclusive.",
+          "example": 2020
+        },
+        "yearTo": {
+          "in": "query",
+          "type": "integer",
+          "description": "Last year, inclusive."
+        },
+        "year": {
+          "in": "query",
+          "type": "array",
+          "description": "Specific years to return."
+        },
+        "download": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Return the result as a CSV file."
+        },
+        "coo": {
+          "in": "query",
+          "description": "Countries of origin: three-letter UNHCR codes, comma-separated (AFG,PAK). Unset sums over all origins into one row.",
+          "example": "SDN"
+        },
+        "coa": {
+          "in": "query",
+          "description": "Countries of asylum: three-letter UNHCR codes, comma-separated. Unset sums over all countries of asylum."
+        },
+        "coo_all": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true breaks the result down by every country of origin; overrides coo."
+        },
+        "coa_all": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true breaks the result down by every country of asylum; overrides coa."
+        },
+        "cf_type": {
+          "in": "query",
+          "enum": [
+            "ISO"
+          ],
+          "description": "ISO makes coo and coa take ISO3 codes instead of UNHCR codes."
+        }
+      },
+      "job": "statistics.series",
+      "docs_url": "https://api.unhcr.org/docs/refugee-statistics.html",
+      "verified": {
+        "docs": "https://api.unhcr.org/docs/refugee-statistics.html"
+      }
+    },
+    {
+      "id": "unhcr.unrwa.get",
+      "name": "Get UNRWA Palestine refugee data",
+      "summary": "Palestine refugees registered under UNRWA's mandate, by year and country.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/unrwa/",
+      "params": {
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number to fetch."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page."
+        },
+        "yearFrom": {
+          "in": "query",
+          "type": "integer",
+          "description": "First year, inclusive.",
+          "example": 2020
+        },
+        "yearTo": {
+          "in": "query",
+          "type": "integer",
+          "description": "Last year, inclusive."
+        },
+        "year": {
+          "in": "query",
+          "type": "array",
+          "description": "Specific years to return."
+        },
+        "download": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Return the result as a CSV file."
+        },
+        "coo": {
+          "in": "query",
+          "description": "Countries of origin: three-letter UNHCR codes, comma-separated (AFG,PAK). Unset sums over all origins into one row."
+        },
+        "coa": {
+          "in": "query",
+          "description": "Countries of asylum: three-letter UNHCR codes, comma-separated. Unset sums over all countries of asylum."
+        },
+        "coo_all": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true breaks the result down by every country of origin; overrides coo."
+        },
+        "coa_all": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true breaks the result down by every country of asylum; overrides coa."
+        },
+        "cf_type": {
+          "in": "query",
+          "enum": [
+            "ISO"
+          ],
+          "description": "ISO makes coo and coa take ISO3 codes instead of UNHCR codes."
+        }
+      },
+      "job": "statistics.series",
+      "docs_url": "https://api.unhcr.org/docs/refugee-statistics.html",
+      "verified": {
+        "docs": "https://api.unhcr.org/docs/refugee-statistics.html"
+      }
+    },
+    {
+      "id": "unhcr.nowcasting.get",
+      "name": "Get nowcast figures",
+      "summary": "Nowcast estimates of the current year's figures, with the historical data the nowcast was made from.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/nowcasting/",
+      "params": {
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number to fetch."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page."
+        },
+        "yearFrom": {
+          "in": "query",
+          "type": "integer",
+          "description": "First year, inclusive."
+        },
+        "yearTo": {
+          "in": "query",
+          "type": "integer",
+          "description": "Last year, inclusive."
+        },
+        "year": {
+          "in": "query",
+          "type": "array",
+          "description": "Specific years to return."
+        },
+        "download": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Return the result as a CSV file."
+        },
+        "coo": {
+          "in": "query",
+          "description": "Countries of origin: three-letter UNHCR codes, comma-separated (AFG,PAK). Unset sums over all origins into one row.",
+          "example": "UKR"
+        },
+        "coa": {
+          "in": "query",
+          "description": "Countries of asylum: three-letter UNHCR codes, comma-separated. Unset sums over all countries of asylum."
+        },
+        "coo_all": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true breaks the result down by every country of origin; overrides coo."
+        },
+        "coa_all": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true breaks the result down by every country of asylum; overrides coa."
+        }
+      },
+      "job": "statistics.series",
+      "docs_url": "https://api.unhcr.org/docs/refugee-statistics.html",
+      "verified": {
+        "docs": "https://api.unhcr.org/docs/refugee-statistics.html"
+      }
+    },
+    {
+      "id": "unhcr.footnotes.get",
+      "name": "Get footnotes for a query",
+      "summary": "The footnotes (data collection issues and qualifications) that apply to the data a given query returns.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/footnotes/",
+      "params": {
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number to fetch."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page."
+        },
+        "yearFrom": {
+          "in": "query",
+          "type": "integer",
+          "description": "First year, inclusive.",
+          "example": 2020
+        },
+        "yearTo": {
+          "in": "query",
+          "type": "integer",
+          "description": "Last year, inclusive."
+        },
+        "year": {
+          "in": "query",
+          "type": "array",
+          "description": "Specific years to return."
+        },
+        "download": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Return the result as a CSV file."
+        },
+        "coo": {
+          "in": "query",
+          "description": "Countries of origin: three-letter UNHCR codes, comma-separated (AFG,PAK). Unset sums over all origins into one row.",
+          "example": "SYR"
+        },
+        "coa": {
+          "in": "query",
+          "description": "Countries of asylum: three-letter UNHCR codes, comma-separated. Unset sums over all countries of asylum."
+        },
+        "coo_all": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true breaks the result down by every country of origin; overrides coo."
+        },
+        "coa_all": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true breaks the result down by every country of asylum; overrides coa."
+        },
+        "cf_type": {
+          "in": "query",
+          "enum": [
+            "ISO"
+          ],
+          "description": "ISO makes coo and coa take ISO3 codes instead of UNHCR codes."
+        }
+      },
+      "notes": [
+        "Send the same filters as the dataset query whose footnotes you want."
+      ],
+      "docs_url": "https://api.unhcr.org/docs/refugee-statistics.html",
+      "verified": {
+        "docs": "https://api.unhcr.org/docs/refugee-statistics.html"
+      }
+    },
+    {
+      "id": "unhcr.countries.list",
+      "name": "List countries",
+      "summary": "Countries with their UNHCR and ISO codes, names, UNHCR region and UNSD region.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/countries/",
+      "params": {
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number to fetch."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page."
+        },
+        "region": {
+          "in": "query",
+          "description": "UNSD sub-region name; several with region[] array notation.",
+          "example": "Middle Africa"
+        },
+        "unhcr_region": {
+          "in": "query",
+          "type": "integer",
+          "description": "UNHCR region id from unhcr.regions.list; several with unhcr_region[] notation."
+        }
+      },
+      "job": "reference.geo",
+      "docs_url": "https://api.unhcr.org/docs/refugee-statistics.html",
+      "verified": {
+        "docs": "https://api.unhcr.org/docs/refugee-statistics.html"
+      }
+    },
+    {
+      "id": "unhcr.regions.list",
+      "name": "List UNHCR regions",
+      "summary": "The UNHCR regions with their ids.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/regions/",
+      "params": {
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number to fetch."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page."
+        },
+        "region": {
+          "in": "query",
+          "description": "UNSD sub-region name."
+        },
+        "id": {
+          "in": "query",
+          "type": "integer",
+          "description": "UNHCR region id, 1 to 7."
+        }
+      },
+      "job": "reference.geo",
+      "docs_url": "https://api.unhcr.org/docs/refugee-statistics.html",
+      "verified": {
+        "docs": "https://api.unhcr.org/docs/refugee-statistics.html"
+      }
+    },
+    {
+      "id": "unhcr.years.list",
+      "name": "List available years",
+      "summary": "Years with data, and which population types, solutions, demographic breakdowns and countries of asylum each covers.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/years/",
+      "params": {
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number to fetch."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page."
+        }
+      },
+      "job": "coverage.list",
+      "docs_url": "https://api.unhcr.org/docs/refugee-statistics.html",
+      "verified": {
+        "docs": "https://api.unhcr.org/docs/refugee-statistics.html"
+      }
+    }
+  ]
+}
