@@ -1,0 +1,965 @@
+{
+  "vendor": "affiliate",
+  "name": "Affiliate.com",
+  "category": "commerce",
+  "summary": "Normalized product, price, stock and commission data from 30+ affiliate networks, with merchant and network lookup and barcode, SKU and ASIN conversion.",
+  "docs_url": "https://guides.affiliate.com/introduction",
+  "pricing_url": "https://affiliate.com/api-pricing",
+  "base_url": "https://api.affiliate.com",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "AFFILIATE_API_KEY"
+        ],
+        "description": "An Affiliate.com team API token (app.affiliate.com > Settings > API Keys), sent as a bearer token."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Authorization",
+        "value": "Bearer {api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Each request counts against the plan's quota; 429 means the per-minute limit, 422 the plan total. Some endpoints can be off for an account (403 endpoint_not_enabled).",
+    "Creating, changing or deleting watches, lists and pools is not in this entry, nor the metadata-filtered watch history."
+  ],
+  "sources": [
+    "https://guides.affiliate.com/llms.txt",
+    "https://guides.affiliate.com/authentication"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "affiliate.products.search",
+      "name": "Search products",
+      "summary": "Affiliate network products by name, brand, barcode, price, merchant, network and 40+ fields, with facets and cursor paging.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/products",
+      "params": {
+        "search": {
+          "in": "body",
+          "type": "array",
+          "description": "Search criteria: a plain string, or a list of {field, value, operator} objects. Use this or query.",
+          "example": [
+            {
+              "field": "name",
+              "value": "laptop",
+              "operator": "like"
+            }
+          ]
+        },
+        "query": {
+          "in": "body",
+          "type": "object",
+          "description": "Structured rule-based query builder. Mutually exclusive with search — use one or the other. Allows grouping conditions with AND/OR logic across multiple rule sets. See [Query builder..."
+        },
+        "fields": {
+          "in": "body",
+          "type": "array",
+          "description": "Limit which fields are returned. Pass an array of field name strings or a comma-separated string. When omitted, all fields are returned. identifiers is not a valid field name (it returns 422); request barcode..."
+        },
+        "per_page": {
+          "in": "body",
+          "type": "integer",
+          "description": "Number of results per page. Minimum is 1; maximum depends on your subscription plan. Default 100."
+        },
+        "page": {
+          "in": "body",
+          "type": "integer",
+          "description": "Page number for pagination. Minimum is 1; maximum depends on your subscription plan."
+        },
+        "after": {
+          "in": "body",
+          "type": "string",
+          "description": "Cursor-based pagination token for accessing results beyond 10,000. Available on plans that support deep pagination. Use the after value returned in meta to fetch the next page."
+        },
+        "exact_total": {
+          "in": "body",
+          "type": "boolean",
+          "description": "By default, meta.total does not count past 10,000 matches — if there are more, it reports 10000. Set to true for the precise count instead; this runs an extra query, so expect a bit of added latency. Default false."
+        },
+        "sort_by": {
+          "in": "body",
+          "type": "string",
+          "description": "Field to sort results by. Accepted values: relevance, id, barcode, ean, gtin, upc, isbn, asin, name, currency, regular_price, final_price, sale_discount, stock_quantity, commissionable_status, brand, category, color,..."
+        },
+        "sort_order": {
+          "in": "body",
+          "type": "string",
+          "description": "Sort direction. Accepted values: asc, desc. Text sorts (color, gender, size, author, brand, category, name) order by the raw merchant-supplied value and are case-sensitive, so they suit stable..."
+        },
+        "networks": {
+          "in": "body",
+          "type": "object",
+          "description": "Network-specific configurations for affiliate link generation. When you omit this parameter, commission_url values contain @@@ and ### as placeholders that you replace with your affiliate ID and sub-ID manually. When..."
+        },
+        "config": {
+          "in": "body",
+          "type": "object",
+          "description": "Optional configurations for supported third-party services. Each key is a service identifier and maps to a service-specific config object. Shopnomix — pass your campaign_id to have the API populate urls.shopnomix..."
+        },
+        "pool_id": {
+          "in": "body",
+          "type": "string",
+          "description": "ID of a pool belonging to the authenticated team, with or without the pool_ prefix. The pool's networks and merchants are searched together with any network_ids or merchant_ids you pass, so those add merchants to the..."
+        },
+        "exclude_flags": {
+          "in": "body",
+          "type": "string",
+          "description": "Leave out products that carry restricted content. Pass one value, a comma-separated list (\"sexual,alcohol\"), or an array. Values are flag names (sexual, adult_media, alcohol, weapons, tobacco, cannabis, drugs) or a..."
+        },
+        "search_all": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Platform accounts only, and only when enabled for your account. Searches the whole catalog instead of a pool; any pool_id is ignored. Returns 422 if your account isn't allowed to use it."
+        },
+        "facets": {
+          "in": "body",
+          "type": "string",
+          "description": "Array of facets to include in the response. Returns aggregated network and merchant statistics alongside your results. Supports dot notation for specific sub-fields. Must be an array of strings (max 20 items)...."
+        },
+        "duplicate_fields_to_exclude": {
+          "in": "body",
+          "type": "string",
+          "description": "Remove duplicate results based on field values. Two syntaxes are available: Comma syntax — fields are applied independently. Append [N] to cap results per unique value. This keeps up to 10 products per merchant and..."
+        },
+        "balanced_mix": {
+          "in": "body",
+          "type": "object",
+          "description": "Advanced result balancing with round-robin interleaving and optional weighting. Use this to prevent high-volume merchants from dominating results. balanced_mix and duplicate_fields_to_exclude cannot..."
+        },
+        "click_tracking": {
+          "in": "body",
+          "type": "boolean",
+          "description": "When true, replaces your sub-ID with a click_id to enable consolidated click reporting. Default false."
+        }
+      },
+      "notes": [
+        "Read over POST."
+      ],
+      "job": "product.search",
+      "docs_url": "https://guides.affiliate.com/api-reference/products/search.md",
+      "verified": {
+        "docs": "https://guides.affiliate.com/api-reference/products/search.md"
+      }
+    },
+    {
+      "id": "affiliate.products.omni",
+      "name": "Omni product search",
+      "summary": "One search across affiliate inventory and large merchant catalogs by ASIN, URL, barcode or keyword, optionally grouped by criterion.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/products/omni",
+      "params": {
+        "criteria": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "An array of search criteria objects. Each object specifies a field and value. Only one criteria type is permitted per query. Supported fields: asin, url, barcode, keyword, any. See [Criteria fields](#criteria-fields)..."
+        },
+        "networks": {
+          "in": "body",
+          "type": "object",
+          "description": "Network-specific configurations. When omitted, commission_url values contain @@@ and ### placeholders. When provided, the API substitutes your IDs automatically. For Amazon results, provide your Creator API..."
+        },
+        "filter": {
+          "in": "body",
+          "type": "array",
+          "description": "Advanced filtering applied on top of the criteria search. Each filter object requires field, operator, and value. See [Filter fields and operators](#filter-fields-and-operators) for all supported fields."
+        },
+        "fields": {
+          "in": "body",
+          "type": "array",
+          "description": "Fields to include in each product object. Pass an array of strings or a comma-separated string."
+        },
+        "per_page": {
+          "in": "body",
+          "type": "integer",
+          "description": "Results per page. Minimum 1; maximum depends on your subscription plan. Default 100."
+        },
+        "page": {
+          "in": "body",
+          "type": "integer",
+          "description": "Page number for pagination. Minimum 1."
+        },
+        "after": {
+          "in": "body",
+          "type": "string",
+          "description": "Cursor for deep pagination beyond 10,000 results. Use the after value from the previous response's meta object."
+        },
+        "exact_total": {
+          "in": "body",
+          "type": "boolean",
+          "description": "By default, meta.total does not count past 10,000 matches — if there are more, it reports 10000. Set to true for the precise count instead; this runs an extra query, so expect a bit of added latency. Default false."
+        },
+        "sort_by": {
+          "in": "body",
+          "type": "string",
+          "description": "Sort field. Accepted values: relevance, criteria_url, barcode, ean, gtin, name, currency, regular_price, final_price, sale_discount, stock_quantity, brand, category, network.name, merchant.name. Any other value..."
+        },
+        "sort_order": {
+          "in": "body",
+          "type": "string",
+          "description": "Sort direction: asc or desc."
+        },
+        "group_by": {
+          "in": "body",
+          "type": "string",
+          "description": "Group results by a criteria index. Use \"criteria.0\" to group by the first (and typically only) criteria item — useful when searching multiple ASINs and wanting results organized per ASIN. Use \"none\" (default) for a..."
+        },
+        "network_ids": {
+          "in": "body",
+          "type": "string",
+          "description": "Explicit list of network IDs to include in results."
+        },
+        "merchant_ids": {
+          "in": "body",
+          "type": "string",
+          "description": "Explicit list of merchant IDs to include in results."
+        },
+        "exclude_network_ids": {
+          "in": "body",
+          "type": "string",
+          "description": "Network IDs to exclude from results."
+        },
+        "exclude_merchant_ids": {
+          "in": "body",
+          "type": "string",
+          "description": "Merchant IDs to exclude from results."
+        },
+        "config": {
+          "in": "body",
+          "type": "object",
+          "description": "Optional configurations for supported third-party services. Each key is a service identifier and maps to a service-specific config object. Shopnomix — pass your campaign_id to have the API populate urls.shopnomix..."
+        },
+        "pool_id": {
+          "in": "body",
+          "type": "string",
+          "description": "ID of a pool belonging to the authenticated team, with or without the pool_ prefix. The pool's networks and merchants are combined with any explicitly passed filter values. Only one pool_id may be passed per request...."
+        },
+        "duplicate_fields_to_exclude": {
+          "in": "body",
+          "type": "string",
+          "description": "Remove duplicate results based on field values. Two syntaxes: Comma (AND) — each field is applied independently; [N] caps results per unique value. OR — drop a result if either field has already appeared. At most 2..."
+        },
+        "facets": {
+          "in": "body",
+          "type": "array",
+          "description": "Retrieve aggregated statistics about the result set. Supported values: final_price, network, merchant."
+        },
+        "click_tracking": {
+          "in": "body",
+          "type": "boolean",
+          "description": "When true, replaces your sub-ID with a click_id for consolidated reporting. Default false."
+        }
+      },
+      "notes": [
+        "Read over POST."
+      ],
+      "docs_url": "https://guides.affiliate.com/api-reference/products/omni.md",
+      "verified": {
+        "docs": "https://guides.affiliate.com/api-reference/products/omni.md"
+      }
+    },
+    {
+      "id": "affiliate.networks.groups",
+      "name": "List network groups",
+      "summary": "Affiliate network groups with their regional networks.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/network-groups",
+      "params": {
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated list of fields to return in each network group object. For example, fields=id,name. When omitted, all available fields are returned."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "The page number to retrieve. Defaults to 1."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of network groups to return per page. Defaults to 100."
+        }
+      },
+      "docs_url": "https://guides.affiliate.com/api-reference/networks/list-network-groups.md",
+      "verified": {
+        "docs": "https://guides.affiliate.com/api-reference/networks/list-network-groups.md"
+      }
+    },
+    {
+      "id": "affiliate.networks.list",
+      "name": "List networks",
+      "summary": "Regional affiliate networks, searchable and filterable.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/networks",
+      "params": {
+        "extended": {
+          "in": "query",
+          "type": "integer",
+          "description": "Set to 1 to return the extended network object (see [Extended response](#extended-response)). Some accounts get the extended response by default."
+        },
+        "type": {
+          "in": "query",
+          "type": "string",
+          "description": "products, coupons or all (default)."
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated list of fields to return for each network (e.g. fields=name,logo_url). When omitted, all fields are returned."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "The page number to retrieve. Defaults to 1."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of networks to return per page. Defaults to 100."
+        },
+        "search": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter networks by name. For example, ?search=impact returns all networks whose name contains \"impact\"."
+        }
+      },
+      "docs_url": "https://guides.affiliate.com/api-reference/networks/list-networks.md",
+      "verified": {
+        "docs": "https://guides.affiliate.com/api-reference/networks/list-networks.md"
+      }
+    },
+    {
+      "id": "affiliate.networks.get",
+      "name": "Get a network",
+      "summary": "One affiliate network by numeric id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/networks/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The unique identifier of the network to retrieve (the integer id, or its rnet_… ID). You can find network IDs in the response from [GET /v1/networks](https://guides.affiliate.com/api-reference/networks/list-networks.md)."
+        },
+        "extended": {
+          "in": "query",
+          "type": "integer",
+          "description": "Set to 1 to return the extended network object (see [Extended response](#extended-response)). Some accounts get the extended response by default."
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated list of fields to return (e.g. fields=name,logo_url). When omitted, all fields are returned."
+        }
+      },
+      "docs_url": "https://guides.affiliate.com/api-reference/networks/get-network.md",
+      "verified": {
+        "docs": "https://guides.affiliate.com/api-reference/networks/get-network.md"
+      }
+    },
+    {
+      "id": "affiliate.merchants.list",
+      "name": "List merchants",
+      "summary": "Merchants across networks by name or domain, network, country, category, relationship status and product count.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/merchants",
+      "params": {
+        "extended": {
+          "in": "query",
+          "type": "integer",
+          "description": "Set to 1 to return the extended merchant object — providers, canonical, categories, countries, currencies, supports, supports_deeplinking, cookie_duration, home_url, object_id, and slug. Use the integer 1, not true...."
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated list of fields to include in each merchant object. Omit to return all fields."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number. Defaults to 1."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page. Defaults to 100."
+        },
+        "search": {
+          "in": "query",
+          "type": "string",
+          "description": "Partial, case-insensitive match on merchant name or website URL (home_url), e.g. Walmart or walmart.com. Does not match nmer_/mer_ object IDs, the internal numeric id, or origin_id — use origin_ids for an exact...",
+          "example": "walmart.com"
+        },
+        "network_ids": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated numeric network IDs to filter results."
+        },
+        "origin_ids": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated origin IDs from the source network."
+        },
+        "type": {
+          "in": "query",
+          "type": "string",
+          "description": "Record types to filter by (array form, e.g. type[]=service&type[]=products). Values: products, service, promotions (alias coupons), plus special values all, none. A merchant matches if it has any of them."
+        },
+        "country_ids": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated country codes to filter by."
+        },
+        "product_count_min": {
+          "in": "query",
+          "type": "integer",
+          "description": "Return only merchants with at least this many products."
+        },
+        "product_count_max": {
+          "in": "query",
+          "type": "integer",
+          "description": "Return only merchants with at most this many products."
+        },
+        "relationship_status": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by the workspace's relationship status with the merchant. Values: approved, pending, rejected, terminated, available, unavailable, unknown. Requires extended=1 and a valid API key. ..."
+        },
+        "credential_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Network credential ULID. When combined with relationship_status, restricts the approval lookup to that specific credential. Requires extended=1."
+        },
+        "pool_id": {
+          "in": "query",
+          "type": "string",
+          "description": "ID of a pool belonging to your team, with or without the pool_ prefix. Restricts the merchant list to only the merchants collected into that pool, and resolves providers[] approvals/links against that pool's own..."
+        },
+        "canonical_ids": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated canonical merchant IDs (mer_ ULID format)."
+        },
+        "category_ids": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated category IDs (cat_ ULID format)."
+        },
+        "category_name": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by category name. Max 255 characters."
+        },
+        "countries": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated ISO 3166-1 alpha-2 country codes the merchant operates in."
+        },
+        "countries_origin": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated country codes for the merchant's origin country."
+        },
+        "countries_market": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated country codes for the merchant's market countries."
+        },
+        "currencies": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated ISO 4217 currency codes (3-character)."
+        },
+        "feed_languages": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated ISO 639-1 language codes (2-character)."
+        },
+        "merchant_types": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated merchant types. Values: standard, asn."
+        },
+        "promotion_count_min": {
+          "in": "query",
+          "type": "integer",
+          "description": "Return only merchants with at least this many promotions."
+        },
+        "promotion_count_max": {
+          "in": "query",
+          "type": "integer",
+          "description": "Return only merchants with at most this many promotions."
+        },
+        "has_commissionable_url": {
+          "in": "query",
+          "type": "integer",
+          "description": "Set to 1 to return only merchants with a stored commissionable_url template. This is not a \"merchants I can link\" filter. A link built from a synced approval's tracking URL needs no template, so this excludes..."
+        }
+      },
+      "notes": [
+        "Pass extended=1 to get providers, canonical record, categories and countries."
+      ],
+      "docs_url": "https://guides.affiliate.com/api-reference/merchants/list-merchants.md",
+      "verified": {
+        "docs": "https://guides.affiliate.com/api-reference/merchants/list-merchants.md"
+      }
+    },
+    {
+      "id": "affiliate.merchants.get",
+      "name": "Get a merchant",
+      "summary": "One merchant by numeric id, nmer_ or mer_ id, or slug.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/merchants/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Merchant identifier — accepts an integer ID, nmer_ ULID, mer_ canonical ULID, short slug, or a human-readable slug set in Merchant Manager.",
+          "example": "71655"
+        },
+        "extended": {
+          "in": "query",
+          "type": "integer",
+          "description": "Set to 1 to return the extended merchant object — providers, canonical, categories, countries, currencies, supports, supports_deeplinking, cookie_duration, home_url, object_id, and slug. Use the integer 1, not true...."
+        }
+      },
+      "notes": [
+        "Pass extended=1 for the full object."
+      ],
+      "docs_url": "https://guides.affiliate.com/api-reference/merchants/get-merchant-by-id.md",
+      "verified": {
+        "docs": "https://guides.affiliate.com/api-reference/merchants/get-merchant-by-id.md"
+      }
+    },
+    {
+      "id": "affiliate.tools.url_to_barcode",
+      "name": "Convert product URLs to barcodes",
+      "summary": "Barcodes for retailer product page URLs.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/tools/convert/url-to-barcode",
+      "params": {
+        "data": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "Full product page URLs from Amazon, Target, Walmart, Home Depot, Best Buy and other major retailers."
+        }
+      },
+      "notes": [
+        "Read over POST."
+      ],
+      "docs_url": "https://guides.affiliate.com/api-reference/tools/url-to-barcode.md",
+      "verified": {
+        "docs": "https://guides.affiliate.com/api-reference/tools/url-to-barcode.md"
+      }
+    },
+    {
+      "id": "affiliate.tools.barcode_to_sku",
+      "name": "Convert barcodes to merchant SKUs",
+      "summary": "A merchant's SKUs for barcodes.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/tools/convert/barcode-to-sku",
+      "params": {
+        "data": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "The barcodes to convert. Each element must be a valid numeric barcode string."
+        },
+        "config": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "Target merchant: {merchant: {name}} or {merchant: {url}}."
+        }
+      },
+      "notes": [
+        "Read over POST."
+      ],
+      "docs_url": "https://guides.affiliate.com/api-reference/tools/barcode-to-sku.md",
+      "verified": {
+        "docs": "https://guides.affiliate.com/api-reference/tools/barcode-to-sku.md"
+      }
+    },
+    {
+      "id": "affiliate.tools.sku_to_barcode",
+      "name": "Convert merchant SKUs to barcodes",
+      "summary": "Barcodes for a merchant's SKUs.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/tools/convert/sku-to-barcode",
+      "params": {
+        "data": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "The merchant SKUs to convert."
+        },
+        "config": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "Source merchant: {merchant: {name}} (e.g. walmart) or {merchant: {url}} (e.g. walmart.com)."
+        }
+      },
+      "notes": [
+        "Read over POST."
+      ],
+      "docs_url": "https://guides.affiliate.com/api-reference/tools/sku-to-barcode.md",
+      "verified": {
+        "docs": "https://guides.affiliate.com/api-reference/tools/sku-to-barcode.md"
+      }
+    },
+    {
+      "id": "affiliate.tools.asin_to_barcode",
+      "name": "Convert ASINs to barcodes",
+      "summary": "Barcodes for Amazon ASINs for one Amazon locale.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/tools/convert/ASIN-to-barcode",
+      "params": {
+        "data": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "The ASINs to convert. Maximum 10 per request.",
+          "example": [
+            "B0C792QRW6"
+          ]
+        },
+        "config": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "Amazon locale: {asin: {locale}}, e.g. {\"asin\": {\"locale\": \"US\"}}. Up to 10 ASINs a call.",
+          "example": {
+            "asin": {
+              "locale": "US"
+            }
+          }
+        }
+      },
+      "notes": [
+        "Read over POST."
+      ],
+      "docs_url": "https://guides.affiliate.com/api-reference/tools/asin-to-barcode.md",
+      "verified": {
+        "docs": "https://guides.affiliate.com/api-reference/tools/asin-to-barcode.md"
+      }
+    },
+    {
+      "id": "affiliate.tools.barcode_to_asin",
+      "name": "Convert barcodes to ASINs",
+      "summary": "Amazon ASINs for barcodes.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/tools/convert/barcode-to-asin",
+      "params": {
+        "data": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "The barcodes to convert. Each element must be a valid numeric barcode string."
+        }
+      },
+      "notes": [
+        "Read over POST."
+      ],
+      "docs_url": "https://guides.affiliate.com/api-reference/tools/barcode-to-asin.md",
+      "verified": {
+        "docs": "https://guides.affiliate.com/api-reference/tools/barcode-to-asin.md"
+      }
+    },
+    {
+      "id": "affiliate.watches.list",
+      "name": "List product watches",
+      "summary": "The team's price and stock watches.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/products/watches",
+      "params": {
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "The page number to return. Default 1."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of watches to return per page. Default 100."
+        }
+      },
+      "notes": [
+        "Filtering by metadata[key] is not modelled here."
+      ],
+      "docs_url": "https://guides.affiliate.com/api-reference/watches/list-watches.md",
+      "verified": {
+        "docs": "https://guides.affiliate.com/api-reference/watches/list-watches.md"
+      }
+    },
+    {
+      "id": "affiliate.watches.get",
+      "name": "Get a product watch",
+      "summary": "One price and stock watch.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/products/watches/{watch_id}",
+      "params": {
+        "watch_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Watch id."
+        }
+      },
+      "docs_url": "https://guides.affiliate.com/api-reference/watches/get-watch.md",
+      "verified": {
+        "docs": "https://guides.affiliate.com/api-reference/watches/get-watch.md"
+      }
+    },
+    {
+      "id": "affiliate.watches.history",
+      "name": "Get a watch's notifications",
+      "summary": "Notifications sent for one watch.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/products/watches/{watch_id}/histories",
+      "params": {
+        "watch_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Watch id."
+        }
+      },
+      "docs_url": "https://guides.affiliate.com/api-reference/watches/notification-history.md",
+      "verified": {
+        "docs": "https://guides.affiliate.com/api-reference/watches/notification-history.md"
+      }
+    },
+    {
+      "id": "affiliate.lists.list",
+      "name": "List product lists",
+      "summary": "The team's saved product lists.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/products/lists",
+      "params": {
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number for paginating through results. Default 1."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of lists to return per page. Default 100."
+        }
+      },
+      "docs_url": "https://guides.affiliate.com/api-reference/lists/get-lists.md",
+      "verified": {
+        "docs": "https://guides.affiliate.com/api-reference/lists/get-lists.md"
+      }
+    },
+    {
+      "id": "affiliate.lists.get",
+      "name": "Get a product list",
+      "summary": "One saved product list with its products.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/products/lists/{list_id}",
+      "params": {
+        "list_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "List id."
+        }
+      },
+      "docs_url": "https://guides.affiliate.com/api-reference/lists/get-list.md",
+      "verified": {
+        "docs": "https://guides.affiliate.com/api-reference/lists/get-list.md"
+      }
+    },
+    {
+      "id": "affiliate.pools.list",
+      "name": "List pools",
+      "summary": "The team's saved network and merchant scopes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/pools",
+      "params": {
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number. Default 1."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page. Default 25."
+        }
+      },
+      "docs_url": "https://guides.affiliate.com/api-reference/pools/manage-pools.md",
+      "verified": {
+        "docs": "https://guides.affiliate.com/api-reference/pools/manage-pools.md"
+      }
+    },
+    {
+      "id": "affiliate.pools.get",
+      "name": "Get a pool",
+      "summary": "One pool with its networks and merchants.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/pools/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Pool id."
+        }
+      },
+      "docs_url": "https://guides.affiliate.com/api-reference/pools/manage-pools.md",
+      "verified": {
+        "docs": "https://guides.affiliate.com/api-reference/pools/manage-pools.md"
+      }
+    },
+    {
+      "id": "affiliate.pools.settings",
+      "name": "Get pool settings",
+      "summary": "Link service and outclick settings of a pool.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/pools/{id}/settings",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Pool id."
+        }
+      },
+      "docs_url": "https://guides.affiliate.com/api-reference/pools/pool-settings.md",
+      "verified": {
+        "docs": "https://guides.affiliate.com/api-reference/pools/pool-settings.md"
+      }
+    },
+    {
+      "id": "affiliate.account.get",
+      "name": "Get the account",
+      "summary": "Rate limit, search limits and per-product usage and billing cycle.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/account",
+      "job": "account.usage",
+      "docs_url": "https://guides.affiliate.com/api-reference/account/get-account.md",
+      "verified": {
+        "docs": "https://guides.affiliate.com/api-reference/account/get-account.md"
+      }
+    },
+    {
+      "id": "affiliate.reports.outclick",
+      "name": "Get the outclick report",
+      "summary": "Clicks on the team's tracked links by date, merchant, network, product and sub id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/reports/outclick",
+      "params": {
+        "start_at": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Inclusive start of the window. Accepts an RFC 3339 timestamp (e.g. 2026-07-23T00:00:00Z) or a UTC date (2026-07-23). A bare date resolves to midnight UTC. Maximum 64 characters."
+        },
+        "end_at": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Exclusive end of the window. Accepts an RFC 3339 timestamp or a UTC date. A bare date resolves to midnight UTC of the next day, so passing the same bare date as start_at requests the full UTC day. Must be after..."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "The page number to return. Integer, at least 1. Default 1."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of events to return per page. Integer from 1 through 1000. Default 100."
+        },
+        "offer_type": {
+          "in": "query",
+          "type": "string",
+          "description": "product or merchant. Selects which kind of outclick to return. See [Merchant outclicks](#merchant-outclicks). Default product."
+        },
+        "sub_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Exact sub ID match. Maximum 1,024 characters."
+        },
+        "product_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Exact product ID match. Maximum 1,024 characters."
+        },
+        "merchant_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Exact provider (network merchant) ID match. Maximum 255 characters."
+        },
+        "merchant_object_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Exact Affiliate.com merchant object ID. Requires the nmer_ prefix (e.g. nmer_01khfmtj1vpvy6345xfhwepz9t)."
+        },
+        "network_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Exact provider (network) ID match. Maximum 255 characters."
+        },
+        "network_object_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Exact Affiliate.com network object ID. Requires the rnet_ prefix (e.g. rnet_01kkgbyq466tn06cgev3b1dnaa)."
+        },
+        "country": {
+          "in": "query",
+          "type": "string",
+          "description": "Two-letter client country code. Normalized to uppercase."
+        },
+        "include_robots": {
+          "in": "query",
+          "type": "boolean",
+          "description": "When true, includes both robot and non-robot clicks. Defaults to false (non-robot clicks only). Default false."
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated string or fields[] array selecting which fields to return. Between 1 and 50 fields. Omitting it returns all fields. Accepts any leaf field path listed under [Response fields](#response-fields), plus..."
+        }
+      },
+      "docs_url": "https://guides.affiliate.com/api-reference/reports/outclick.md",
+      "verified": {
+        "docs": "https://guides.affiliate.com/api-reference/reports/outclick.md"
+      }
+    }
+  ]
+}

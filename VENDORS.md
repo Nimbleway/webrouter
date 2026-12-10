@@ -19,7 +19,7 @@ The tables below are generated from `src/web_router/data/vendors/` by
 `make vendors`; edit the JSON files, never the tables.
 
 <!-- vendors -->
-685 vendors, 9651 endpoints.
+693 vendors, 9835 endpoints.
 
 ### advertising
 
@@ -567,6 +567,7 @@ Products, prices, travel, tickets, property and shipping.
 
 | Vendor | What it holds | Endpoints | Auth | Variables | Checked |
 |---|---|---|---|---|---|
+| [Affiliate.com](https://guides.affiliate.com/introduction) `affiliate` | Normalized product, price, stock and commission data from 30+ affiliate networks, with merchant and network lookup and barcode, SKU and ASIN conversion. | 22 read | key in header | `AFFILIATE_API_KEY` | docs 2026-12-09 |
 | [ATTOM Property API](https://api.developer.attomdata.com/docs) `attom` | US property data from public records for over 160 million properties: characteristics, owners, assessments and taxes, sales history, building permits, automated valuations, rent and equity estimates. | 12 read | key in header | `ATTOM_API_KEY` | docs 2026-11-16 |
 | [Best Buy](https://bestbuyapis.github.io/api-documentation/) `bestbuy` | Best Buy US products: search and details with prices, stores and in-store availability, categories, trending and most-viewed products, and open-box offers. | 9 read | key in query | `BESTBUY_API_KEY` | docs 2026-11-09 |
 | [CarsXE](https://docs.carsxe.com/docs) `carsxe` | Vehicle data: VIN decoding, license plate lookup in 50+ countries, market value, history, recalls, lien and theft checks, and year/make/model search. | 9 read | key in query | `CARSXE_API_KEY` | docs 2026-11-09 |
@@ -577,7 +578,11 @@ Products, prices, travel, tickets, property and shipping.
 | [FlightAware AeroAPI](https://www.flightaware.com/aeroapi/portal/documentation) `flightaware` | FlightAware's flight-tracking API: live and recent flight status, tracks and positions, airport arrivals, departures, delays and weather, airline schedules and operator details. | 13 read | key in header | `FLIGHTAWARE_API_KEY` | docs 2026-11-16 |
 | [Jinko](https://docs.gojinko.com/api-reference/introduction) `jinko` | Travel data: flight search demand by destination, market and audience, with trends; cached and live flight fares, observed schedules and book-or-wait price advice; hotel rates, details and reviews; car rental offers. | 20 read | key in header | `JINKO_API_KEY` | docs 2026-12-09 |
 | [Keepa](https://github.com/keepacom/api_backend) `keepa` | Amazon product price and sales-rank history, product search, best-seller lists, categories and seller data across 11 Amazon marketplaces. | 8 read | key in query | `KEEPA_API_KEY` | docs 2026-11-09 |
+| [Kroger](https://developer.kroger.com/api-products/) `kroger` | Kroger's public catalog: product search and details with store-level price, availability and aisle, plus store locations, chains and departments of The Kroger Co. | 8 read | OAuth client credentials | `KROGER_CLIENT_ID`, `KROGER_CLIENT_SECRET` | docs 2026-12-09 |
 | [Mercado Libre](https://developers.mercadolibre.com.ar/en_us/api-docs) `mercadolibre` | Mercado Libre marketplace data across Latin America: listings, item descriptions and reviews, catalog products, best sellers, search trends, categories, seller profiles and currency conversion. | 37 read | key in header | `MERCADOLIBRE_API_KEY` | docs 2026-12-09 |
+| [Open Beauty Facts](https://world.openbeautyfacts.org/data) `openbeautyfacts` | Keyless open database of cosmetics and personal-care products: ingredients, brands, categories, labels, packaging and images by barcode, plus filtered product search and taxonomies. | 4 read | none | none | docs 2026-12-09 |
+| [Open Prices](https://prices.openfoodfacts.org/api/docs) `openprices` | Keyless open database of crowdsourced shop prices for food and other products, with the shops (OpenStreetMap locations), receipts and price-tag proofs behind them, price statistics and location comparison. | 31 read | none | none | docs 2026-12-09 |
+| [PSA (Professional Sports Authenticator)](https://www.psacard.com/publicapi/documentation) `psa` | Verify PSA-graded trading cards and collectibles by cert number, get cert images and PSA population counts by spec, and track your own grading orders. | 6 read | key in header | `PSA_API_KEY` | docs 2026-12-09 |
 | [Rainforest API](https://docs.trajectdata.com/rainforestapi/product-data-api/overview) `rainforest` | Real-time Amazon product data from Traject Data's Rainforest API: product pages, search results, seller offers, bestseller lists and search suggestions on every Amazon domain, as structured JSON. | 5 read | key in query | `RAINFOREST_API_KEY` | docs 2026-11-16 |
 | [RentCast](https://developers.rentcast.io/reference/introduction) `rentcast` | US property records, automated value and rent estimates with comparables, active sale and rental listings, and ZIP-level market statistics. | 7 read | key in header | `RENTCAST_API_KEY` | docs 2026-11-09 |
 | [Recreation.gov RIDB](https://ridb.recreation.gov/docs) `ridb` | The Recreation Information Database behind Recreation.gov: US federal recreation areas, facilities (campgrounds, trails, ranger stations), campsites, permits, tours, activities and events. | 9 read | key in header | `RIDB_API_KEY` | docs 2026-11-09 |
@@ -585,8 +590,11 @@ Products, prices, travel, tickets, property and shipping.
 | [Shippo](https://docs.goshippo.com/shippoapi/public-api/) `shippo` | Multi-carrier shipping: rate quotes across 40+ carriers, purchased labels, package tracking and carrier accounts. | 7 read | key in header | `SHIPPO_API_TOKEN` | docs 2026-11-09 |
 | [Steam Web API](https://steamcommunity.com/dev) `steam` | Every Steam app id, game news, live player counts, achievement stats and public player profiles. | 7 read | key in query | `STEAM_API_KEY` | docs 2026-11-09 |
 | [SteamSpy](https://steamspy.com/api.php) `steamspy` | Keyless estimates of Steam games' owners, players and playtime, with price, tags and genres, per game, by genre or tag, and as top-100 lists. | 7 read | none | none | docs 2026-12-09 |
+| [Store Leads](https://storeleads.app/api) `storeleads` | Ecommerce store intelligence: stores by platform, apps, technologies, location, products and traffic rank, plus app store apps, reviews, technologies and themes. | 18 read | key in header | `STORELEADS_API_KEY` | docs 2026-12-09 |
 | [Ticketmaster](https://developer.ticketmaster.com/products-and-docs/apis/discovery-api/v2/) `ticketmaster` | Events, attractions (artists, teams, shows) and venues on Ticketmaster, Universe, FrontGate and Ticketmaster Resale, from the Discovery API. | 7 read | key in query | `TICKETMASTER_API_KEY` | docs 2026-11-09 |
+| [Tripadvisor (Terra)](https://docs.terra.tripadvisor.com/) `tripadvisor` | Tripadvisor hotels, restaurants and attractions: search by name or area, details, ratings, traveler reviews, photos, destinations and place recommendations. | 15 read | key in header | `TRIPADVISOR_API_KEY` | docs 2026-12-09 |
 | [WA FuelWatch](https://www.fuelwatch.wa.gov.au/tools/rss) `wafuelwatch` | Western Australian retail fuel prices by suburb, region, brand and fuel type, today's and tomorrow's, from the WA Government's FuelWatch feed. | 1 read | none | none | docs 2026-11-09 |
+| [Yotpo](https://docs.yotpo.com/) `yotpo` | Read a Yotpo store's product reviews, ratings, Q&A, visual UGC, loyalty programs, customers, orders and catalog, plus the public storefront review and loyalty feeds. | 80 read | key in header | `YOTPO_ACCESS_TOKEN`, `YOTPO_LOYALTY_GUID`, `YOTPO_LOYALTY_API_KEY` | docs 2026-12-09 |
 
 ### maps
 

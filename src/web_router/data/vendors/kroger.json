@@ -1,0 +1,277 @@
+{
+  "vendor": "kroger",
+  "name": "Kroger",
+  "category": "commerce",
+  "summary": "Kroger's public catalog: product search and details with store-level price, availability and aisle, plus store locations, chains and departments of The Kroger Co.",
+  "docs_url": "https://developer.kroger.com/api-products/",
+  "base_url": "https://api.kroger.com",
+  "auth": {
+    "credentials": {
+      "client_id": {
+        "env": [
+          "KROGER_CLIENT_ID"
+        ],
+        "description": "Client id of a Kroger Developers application (developer.kroger.com > My Apps)."
+      },
+      "client_secret": {
+        "env": [
+          "KROGER_CLIENT_SECRET"
+        ],
+        "description": "The application's client secret."
+      }
+    },
+    "oauth2": {
+      "grant": "client_credentials",
+      "token_url": "https://api.kroger.com/v1/connect/oauth2/token",
+      "client_id": "{client_id}",
+      "client_secret": "{client_secret}",
+      "scope": "product.compact",
+      "client_auth": "basic"
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Authorization",
+        "value": "Bearer {access_token}"
+      }
+    ]
+  },
+  "notes": [
+    "Daily limits: 10,000 calls across the /products endpoint; 1,600 calls for each of /locations, /chains and /departments.",
+    "Cart and customer identity calls need a shopper's consent and are not in this entry."
+  ],
+  "sources": [
+    "https://developer.kroger.com/api-products/",
+    "https://developer.kroger.com/api-products/api/product-api-public",
+    "https://developer.kroger.com/api-products/api/location-api-public",
+    "https://developer.kroger.com/api-products/api/authorization-endpoints-public"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "kroger.products.search",
+      "name": "Search products",
+      "summary": "Products matching a term, brand or product ids: description, brand, UPC, images, sizes, categories and, with a locationId, price, stock and aisle.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/products",
+      "params": {
+        "term": {
+          "in": "query",
+          "description": "Search term, up to 8 words; fuzzy, so result order can vary. A term or productId is required.",
+          "example": "milk",
+          "wire_name": "filter.term"
+        },
+        "location_id": {
+          "in": "query",
+          "description": "Store locationId; only products sold there are returned.",
+          "wire_name": "filter.locationId"
+        },
+        "product_id": {
+          "in": "query",
+          "description": "Up to 50 comma-separated product ids; other filters are then ignored.",
+          "wire_name": "filter.productId"
+        },
+        "brand": {
+          "in": "query",
+          "description": "Brand name, case-sensitive; pipe-separate several.",
+          "wire_name": "filter.brand"
+        },
+        "fulfillment": {
+          "in": "query",
+          "description": "Comma-separated fulfillment types: ais (in store), csp (curbside), dth (delivery to home), sth (ship to home).",
+          "wire_name": "filter.fulfillment"
+        },
+        "start": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results to skip, max 250.",
+          "wire_name": "filter.start"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results to return, default 10, max 50.",
+          "wire_name": "filter.limit"
+        }
+      },
+      "job": "product.search",
+      "docs_url": "https://developer.kroger.com/api-products/api/product-api-public",
+      "verified": {
+        "docs": "https://developer.kroger.com/api-products/api/product-api-public"
+      }
+    },
+    {
+      "id": "kroger.products.get",
+      "name": "Get a product",
+      "summary": "One product by its 13-digit productId (a UPC without the check digit), with price, availability and aisle when a locationId is given.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/products/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "13-digit productId.",
+          "example": "0001111060903"
+        },
+        "location_id": {
+          "in": "query",
+          "description": "Store locationId, needed for price, availability and aisle.",
+          "wire_name": "filter.locationId"
+        }
+      },
+      "docs_url": "https://developer.kroger.com/api-products/api/product-api-public",
+      "verified": {
+        "docs": "https://developer.kroger.com/api-products/api/product-api-public"
+      }
+    },
+    {
+      "id": "kroger.locations.search",
+      "name": "Search store locations",
+      "summary": "Stores near a ZIP code or coordinates, or by chain, department or ids: address, phone, hours, geolocation and departments.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/locations",
+      "params": {
+        "zip_code": {
+          "in": "query",
+          "description": "ZIP code to search near.",
+          "example": "45044",
+          "wire_name": "filter.zipCode.near"
+        },
+        "lat_long": {
+          "in": "query",
+          "description": "\"lat,long\" to search near.",
+          "wire_name": "filter.latLong.near"
+        },
+        "lat": {
+          "in": "query",
+          "description": "Latitude to search near, with lon.",
+          "wire_name": "filter.lat.near"
+        },
+        "lon": {
+          "in": "query",
+          "description": "Longitude to search near, with lat.",
+          "wire_name": "filter.lon.near"
+        },
+        "radius_miles": {
+          "in": "query",
+          "type": "integer",
+          "description": "Radius in miles, default 10, max 100; needs a starting point.",
+          "wire_name": "filter.radiusInMiles"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results to return, default 10, max 200.",
+          "wire_name": "filter.limit"
+        },
+        "chain": {
+          "in": "query",
+          "description": "Chain name, e.g. Kroger.",
+          "wire_name": "filter.chain"
+        },
+        "department": {
+          "in": "query",
+          "description": "Comma-separated departmentIds; stores must have all of them.",
+          "wire_name": "filter.department"
+        },
+        "location_id": {
+          "in": "query",
+          "description": "Comma-separated locationIds.",
+          "wire_name": "filter.locationId"
+        }
+      },
+      "job": "store.locations",
+      "docs_url": "https://developer.kroger.com/api-products/api/location-api-public",
+      "verified": {
+        "docs": "https://developer.kroger.com/api-products/api/location-api-public"
+      }
+    },
+    {
+      "id": "kroger.locations.get",
+      "name": "Get a store location",
+      "summary": "One store's address, phone, hours, geolocation, chain and departments.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/locations/{locationId}",
+      "params": {
+        "locationId": {
+          "in": "path",
+          "required": true,
+          "description": "Store locationId.",
+          "example": "01400943"
+        }
+      },
+      "docs_url": "https://developer.kroger.com/api-products/api/location-api-public",
+      "verified": {
+        "docs": "https://developer.kroger.com/api-products/api/location-api-public"
+      }
+    },
+    {
+      "id": "kroger.chains.list",
+      "name": "List chains",
+      "summary": "Every chain owned by The Kroger Co.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/chains",
+      "docs_url": "https://developer.kroger.com/api-products/api/location-api-public",
+      "verified": {
+        "docs": "https://developer.kroger.com/api-products/api/location-api-public"
+      }
+    },
+    {
+      "id": "kroger.chains.get",
+      "name": "Get a chain",
+      "summary": "One chain by name.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/chains/{name}",
+      "params": {
+        "name": {
+          "in": "path",
+          "required": true,
+          "description": "Chain name as /chains or a location's chain field gives it.",
+          "example": "Kroger"
+        }
+      },
+      "docs_url": "https://developer.kroger.com/api-products/api/location-api-public",
+      "verified": {
+        "docs": "https://developer.kroger.com/api-products/api/location-api-public"
+      }
+    },
+    {
+      "id": "kroger.departments.list",
+      "name": "List departments",
+      "summary": "Every department across Kroger's chains.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/departments",
+      "docs_url": "https://developer.kroger.com/api-products/api/location-api-public",
+      "verified": {
+        "docs": "https://developer.kroger.com/api-products/api/location-api-public"
+      }
+    },
+    {
+      "id": "kroger.departments.get",
+      "name": "Get a department",
+      "summary": "One department by its departmentId.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/departments/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "departmentId.",
+          "example": "13"
+        }
+      },
+      "docs_url": "https://developer.kroger.com/api-products/api/location-api-public",
+      "verified": {
+        "docs": "https://developer.kroger.com/api-products/api/location-api-public"
+      }
+    }
+  ]
+}

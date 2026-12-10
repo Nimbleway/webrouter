@@ -1,0 +1,3137 @@
+{
+  "vendor": "yotpo",
+  "name": "Yotpo",
+  "category": "commerce",
+  "summary": "Read a Yotpo store's product reviews, ratings, Q&A, visual UGC, loyalty programs, customers, orders and catalog, plus the public storefront review and loyalty feeds.",
+  "docs_url": "https://docs.yotpo.com/",
+  "base_url": "https://api.yotpo.com",
+  "hosts": {
+    "cdn": "https://api-cdn.yotpo.com",
+    "storefront": "https://storefront.yotpo.com",
+    "loyalty": "https://loyalty.yotpo.com"
+  },
+  "auth": {
+    "credentials": {
+      "api_token": {
+        "env": [
+          "YOTPO_ACCESS_TOKEN"
+        ],
+        "required": false,
+        "description": "A store access token: POST your API secret to /core/v3/stores/{store_id}/access_tokens. It has no fixed expiry; one token covers V3, Reviews V1 and Core V1."
+      },
+      "loyalty_guid": {
+        "env": [
+          "YOTPO_LOYALTY_GUID"
+        ],
+        "required": false,
+        "description": "Loyalty GUID, from the Loyalty settings page (loyalty-app.yotpo.com/settings), for the Loyalty V2 API."
+      },
+      "loyalty_api_key": {
+        "env": [
+          "YOTPO_LOYALTY_API_KEY"
+        ],
+        "required": false,
+        "description": "Loyalty API key, from the same settings page."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "X-Yotpo-Token",
+        "value": "{api_token}",
+        "optional": true
+      },
+      {
+        "in": "header",
+        "name": "X-GUID",
+        "value": "{loyalty_guid}",
+        "optional": true
+      },
+      {
+        "in": "header",
+        "name": "X-API-KEY",
+        "value": "{loyalty_api_key}",
+        "optional": true
+      }
+    ]
+  },
+  "notes": [
+    "Most calls take the store ID (app key) as store_id or storeId in the path; storefront calls on the CDN and the public loyalty calls need no token.",
+    "api.yotpo.com allows 5 requests per second per store, shared by every integration on it; 429 carries Retry-After.",
+    "V3 lists page with limit (1-100) and page_info: pass pagination.next_page_info back. Older endpoints use page and count.",
+    "There is no sandbox: every call reaches the live store.",
+    "Left out: writes, the privacy export and delete requests, the shopper-login loyalty views (they need the shopper's token) and the app-partner API (approved partners only)."
+  ],
+  "sites": [
+    "yotpo.com"
+  ],
+  "sources": [
+    "https://docs.yotpo.com/llms.txt",
+    "https://docs.yotpo.com/reference/authentication"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "yotpo.orders.list",
+      "name": "Retrieve orders",
+      "summary": "Retrieves a list of orders for your Yotpo store.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/core/v3/stores/{store_id}/orders",
+      "credentials": [
+        "api_token"
+      ],
+      "params": {
+        "store_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The store ID (app_key)."
+        },
+        "page_info": {
+          "in": "query",
+          "type": "string",
+          "description": "Encoded page info."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of results per page, from 1 to 100. Defaults to 100."
+        },
+        "external_ids": {
+          "in": "query",
+          "type": "string",
+          "description": "Return only entities specified by a comma-separated (without spaces) list of external IDs. The argument must be URL encoded. Max 100 IDs. Can't come with page_info or limit."
+        },
+        "order_date_min": {
+          "in": "query",
+          "type": "string",
+          "description": "Show orders created on or after this date and time, in ISO 8601 date-time format (for example 2024-01-01T00:00:00Z). A date without a time is rejected. Can be used alone or with order_date_max."
+        },
+        "order_date_max": {
+          "in": "query",
+          "type": "string",
+          "description": "Show orders created on or before this date and time, in ISO 8601 date-time format (for example 2024-01-01T00:00:00Z). A date without a time is rejected. Can be used alone or with order_date_min."
+        }
+      },
+      "docs_url": "https://docs.yotpo.com/reference/retrieve-orders",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/retrieve-orders"
+      }
+    },
+    {
+      "id": "yotpo.orders.get",
+      "name": "Retrieve order by ID",
+      "summary": "Retrieves all of the details of a specific order using its Yotpo ID.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/core/v3/stores/{store_id}/orders/{yotpo_order_id}",
+      "credentials": [
+        "api_token"
+      ],
+      "params": {
+        "store_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The store ID (app_key)."
+        },
+        "yotpo_order_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The Yotpo ID for the order. This ID is created automatically upon creation of the order. You can find it by using the Retrieve endpoint."
+        }
+      },
+      "docs_url": "https://docs.yotpo.com/reference/retrieve-order-by-id",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/retrieve-order-by-id"
+      }
+    },
+    {
+      "id": "yotpo.orders.fulfillments",
+      "name": "Retrieve order fulfillments",
+      "summary": "Retrieves a list of fulfillments for an order in your Yotpo store.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/core/v3/stores/{store_id}/orders/{yotpo_order_id}/fulfillments",
+      "credentials": [
+        "api_token"
+      ],
+      "params": {
+        "store_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The store ID (app_key)."
+        },
+        "yotpo_order_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The Yotpo ID for the order. This ID is created automatically upon creation of the order. You can find it by using the Retrieve endpoint."
+        },
+        "page_info": {
+          "in": "query",
+          "type": "string",
+          "description": "Encoded page info."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of results per page, from 1 to 100. Defaults to 100."
+        },
+        "external_ids": {
+          "in": "query",
+          "type": "string",
+          "description": "Return only entities specified by a comma-separated (without spaces) list of external IDs. The argument must be URL encoded. Max 100 IDs. Can't come with page_info or limit."
+        }
+      },
+      "docs_url": "https://docs.yotpo.com/reference/retrieve-order-fulfillments",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/retrieve-order-fulfillments"
+      }
+    },
+    {
+      "id": "yotpo.orders.fulfillment",
+      "name": "Retrieve fulfillment by ID",
+      "summary": "Retrieves all fulfillments for a specific order using its Yotpo ID.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/core/v3/stores/{store_id}/orders/{yotpo_order_id}/fulfillments/{yotpo_fulfillment_id}",
+      "credentials": [
+        "api_token"
+      ],
+      "params": {
+        "store_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The store ID (app_key)."
+        },
+        "yotpo_order_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The Yotpo ID for the order. This ID is created automatically upon creation of the order. You can find it by using the Retrieve endpoint."
+        },
+        "yotpo_fulfillment_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The Yotpo ID for the order fulfillment. This ID is created automatically upon creation of the fulfillment. You can find it by using the Retrieve endpoint."
+        }
+      },
+      "docs_url": "https://docs.yotpo.com/reference/retrieve-fulfillment-by-id",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/retrieve-fulfillment-by-id"
+      }
+    },
+    {
+      "id": "yotpo.products.list",
+      "name": "Retrieve products",
+      "summary": "Retrieves a list of all of your store's products. You can use this endpoint to resolve the Yotpo product ID in order to update it.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/core/v3/stores/{store_id}/products",
+      "credentials": [
+        "api_token"
+      ],
+      "params": {
+        "store_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The store ID (app_key)."
+        },
+        "page_info": {
+          "in": "query",
+          "type": "string",
+          "description": "Encoded page info."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of results per page, from 1 to 100. Defaults to 100."
+        },
+        "external_ids": {
+          "in": "query",
+          "type": "string",
+          "description": "Return only entities specified by a comma-separated (without spaces) list of external IDs. The argument must be URL encoded. Max 100 IDs. Can't come with page_info or limit."
+        },
+        "handles": {
+          "in": "query",
+          "type": "string",
+          "description": "Return only products with these handles, as a comma-separated list (no spaces). Can't be combined with page_info or limit."
+        }
+      },
+      "docs_url": "https://docs.yotpo.com/reference/retrieve-products",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/retrieve-products"
+      }
+    },
+    {
+      "id": "yotpo.products.get",
+      "name": "Retrieve product by ID",
+      "summary": "Retrieves all product information for a specific product using its Yotpo ID.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/core/v3/stores/{store_id}/products/{yotpo_product_id}",
+      "credentials": [
+        "api_token"
+      ],
+      "params": {
+        "store_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The store ID (app_key)."
+        },
+        "yotpo_product_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The Yotpo ID for the product. This ID is created automatically upon creation of the product. You can find it by using the Retrieve endpoint."
+        }
+      },
+      "docs_url": "https://docs.yotpo.com/reference/retrieve-product-by-id",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/retrieve-product-by-id"
+      }
+    },
+    {
+      "id": "yotpo.products.variants",
+      "name": "Retrieve product variants",
+      "summary": "Retrieves a list of product variants within your product catalog.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/core/v3/stores/{store_id}/products/{yotpo_product_id}/variants",
+      "credentials": [
+        "api_token"
+      ],
+      "params": {
+        "store_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The store ID (app_key)."
+        },
+        "yotpo_product_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The Yotpo ID for the product. This ID is created automatically upon creation of the product. You can find it by using the Retrieve endpoint."
+        },
+        "page_info": {
+          "in": "query",
+          "type": "string",
+          "description": "Encoded page info."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of results per page, from 1 to 100. Defaults to 100."
+        },
+        "external_ids": {
+          "in": "query",
+          "type": "string",
+          "description": "Return only entities specified by a comma-separated (without spaces) list of external IDs. The argument must be URL encoded. Max 100 IDs. Can't come with page_info or limit."
+        }
+      },
+      "docs_url": "https://docs.yotpo.com/reference/retrieve-product-variants",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/retrieve-product-variants"
+      }
+    },
+    {
+      "id": "yotpo.products.variant",
+      "name": "Retrieve product variant by ID",
+      "summary": "Retrieves a product variant by store ID, product ID, and product variant ID.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/core/v3/stores/{store_id}/products/{yotpo_product_id}/variants/{yotpo_variant_id}",
+      "credentials": [
+        "api_token"
+      ],
+      "params": {
+        "store_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The store ID (app_key)."
+        },
+        "yotpo_product_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The Yotpo ID for the product. This ID is created automatically upon creation of the product. You can find it by using the Retrieve endpoint."
+        },
+        "yotpo_variant_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The Yotpo ID for the product variant. This ID is created automatically upon creation of the variant. You can find it by using the Retrieve endpoint."
+        }
+      },
+      "docs_url": "https://docs.yotpo.com/reference/retrieve-product-variant-by-id",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/retrieve-product-variant-by-id"
+      }
+    },
+    {
+      "id": "yotpo.collections.list",
+      "name": "Retrieve collections",
+      "summary": "Retrieves a list of all of your store's collections.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/core/v3/stores/{store_id}/collections",
+      "credentials": [
+        "api_token"
+      ],
+      "params": {
+        "store_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The store ID (app_key)."
+        },
+        "page_info": {
+          "in": "query",
+          "type": "string",
+          "description": "Encoded page info."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of results per page, from 1 to 100. Defaults to 100."
+        },
+        "external_ids": {
+          "in": "query",
+          "type": "string",
+          "description": "Return only entities specified by a comma-separated (without spaces) list of external IDs. The argument must be URL encoded. Max 100 IDs. Can't come with page_info or limit."
+        },
+        "names": {
+          "in": "query",
+          "type": "string",
+          "description": "Return only entities specified by a comma-separated (without spaces) list of names."
+        }
+      },
+      "docs_url": "https://docs.yotpo.com/reference/retrieve-collections",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/retrieve-collections"
+      }
+    },
+    {
+      "id": "yotpo.collections.products",
+      "name": "Retrieve products in collection",
+      "summary": "Retrieves a paginated list of products from a collection in your product catalog.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/core/v3/stores/{store_id}/collections/{yotpo_collection_id}/products",
+      "credentials": [
+        "api_token"
+      ],
+      "params": {
+        "store_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The store ID (app_key)."
+        },
+        "yotpo_collection_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The Yotpo ID for the collection. This ID is created automatically upon creation of the collection. You can find it by using the Retrieve endpoint."
+        },
+        "page_info": {
+          "in": "query",
+          "type": "string",
+          "description": "Encoded page info."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of results per page, from 1 to 100. Defaults to 100."
+        }
+      },
+      "docs_url": "https://docs.yotpo.com/reference/retrieve-products-in-collection",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/retrieve-products-in-collection"
+      }
+    },
+    {
+      "id": "yotpo.products.collections",
+      "name": "Retrieve list of collections for product",
+      "summary": "Retrieves a paginated list of collections within your product catalog that a product belongs to.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/core/v3/stores/{store_id}/products/{yotpo_product_id}/collections",
+      "credentials": [
+        "api_token"
+      ],
+      "params": {
+        "store_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The store ID (app_key)."
+        },
+        "yotpo_product_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The Yotpo ID for the product. This ID is created automatically upon creation of the product. You can find it by using the Retrieve endpoint."
+        },
+        "page_info": {
+          "in": "query",
+          "type": "string",
+          "description": "Encoded page info."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of results per page, from 1 to 100. Defaults to 100."
+        }
+      },
+      "docs_url": "https://docs.yotpo.com/reference/retrieve-list-of-collections-for-product",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/retrieve-list-of-collections-for-product"
+      }
+    },
+    {
+      "id": "yotpo.customers.list",
+      "name": "Retrieve customers",
+      "summary": "Retrieves a list of past and existing customers from your Yotpo store. Use this endpoint to check if a customer was registered successfully with Yotpo.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/core/v3/stores/{store_id}/customers",
+      "credentials": [
+        "api_token"
+      ],
+      "params": {
+        "page_info": {
+          "in": "query",
+          "type": "string",
+          "description": "Encoded page info."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of results per page, from 1 to 100. Defaults to 100."
+        },
+        "external_ids": {
+          "in": "query",
+          "type": "string",
+          "description": "Return only entities specified by a comma-separated (without spaces) list of external IDs. The argument must be URL encoded. Max 100 IDs. Can't come with page_info or limit."
+        },
+        "store_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The store ID (app_key)."
+        },
+        "expand": {
+          "in": "query",
+          "type": "string",
+          "description": "Flag for Yotpo product information to be included in the response. Choose one or several of the following: reviews, loyalty, or all. For example \"loyalty\". Defaults to \"all\"."
+        },
+        "email": {
+          "in": "query",
+          "type": "string",
+          "description": "The customer’s email address. Special characters should be encoded."
+        },
+        "phone_number": {
+          "in": "query",
+          "type": "string",
+          "description": "The customer’s phone number. Should be E.164 format, for example +11231234567. Phone number is not a unique identifier — multiple customers may share a phone number."
+        },
+        "updated_at_min": {
+          "in": "query",
+          "type": "string",
+          "description": "Retrieve all customer details updated from this date. The date format is YYYY-MM-DD"
+        }
+      },
+      "docs_url": "https://docs.yotpo.com/reference/retrieve-customers",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/retrieve-customers"
+      }
+    },
+    {
+      "id": "yotpo.segments.list",
+      "name": "List Customer Segments",
+      "summary": "Returns the store's customer segments and imported lists: the audiences merchants build in Yotpo and target with SMS, email and Loyalty campaigns. Use it to show segment names and rules in your app, or to look up a segment ID. The list isn't paginated and has no set order.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/core/v3/stores/{store_id}/profile_groups",
+      "credentials": [
+        "api_token"
+      ],
+      "params": {
+        "store_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Your Yotpo store ID (app key). It must match the store of your X-Yotpo-Token; see [Yotpo Authentication](ref:yotpo-authentication)."
+        },
+        "include_profile_groups": {
+          "in": "query",
+          "type": "array",
+          "description": "IDs of Specific customers groups to add to the result, for example include_profile_groups=10586632. It doesn't narrow the list: every other segment is still returned."
+        }
+      },
+      "docs_url": "https://docs.yotpo.com/reference/list-customer-segments",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/list-customer-segments"
+      }
+    },
+    {
+      "id": "yotpo.segments.get",
+      "name": "Get a Customer Segment",
+      "summary": "Returns one customer segment by ID, with its size in statistics. Unlike the list, it also returns deleted and draft segments, so check status. Get IDs from [List customer segments](ref:list-customer-segments).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/core/v3/stores/{store_id}/profile_groups/{profile_group_id}",
+      "credentials": [
+        "api_token"
+      ],
+      "params": {
+        "store_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Your Yotpo store ID (app key). It must match the store of your X-Yotpo-Token; see [Yotpo Authentication](ref:yotpo-authentication)."
+        },
+        "profile_group_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The segment id from List customer segments, for example 9256919.",
+          "example": 9256919
+        }
+      },
+      "docs_url": "https://docs.yotpo.com/reference/get-customer-segment",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/get-customer-segment"
+      }
+    },
+    {
+      "id": "yotpo.storefront.product_reviews",
+      "name": "Retrieve product reviews",
+      "summary": "Retrieves storefront reviews for a specific product.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/storefront/store/{storeId}/product/{productId}/reviews",
+      "host": "cdn",
+      "credentials": [],
+      "params": {
+        "storeId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Store identifier"
+        },
+        "productId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Product identifier"
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, starting from 1. Default: 1."
+        },
+        "perPage": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results per page. Default: 5. Values above 150 are capped at 150 without an error; pagination.perPage in the response shows the value used."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort order for reviews: smart, date, rating, images, votes_up, votes_down, badge. Unrecognized values are ignored.",
+          "enum": [
+            "smart",
+            "date",
+            "rating",
+            "images",
+            "votes_up",
+            "votes_down",
+            "badge"
+          ]
+        },
+        "direction": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort direction: asc or desc. Unrecognized values are ignored.",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        },
+        "prefilterFields": {
+          "in": "query",
+          "type": "string",
+          "description": "Used by Yotpo's own widgets: a JSON array of pre-filter rules. Not supported for custom integrations, so leave it out. A value that isn't valid JSON is ignored."
+        },
+        "presortingFields": {
+          "in": "query",
+          "type": "string",
+          "description": "Used by Yotpo's own widgets: a JSON array of pre-sorting rules. Not supported for custom integrations, so leave it out. A value that isn't valid JSON is ignored."
+        },
+        "lang": {
+          "in": "query",
+          "type": "string",
+          "description": "Language code (for example fr) to translate review content into. Each translated review's translatedLanguage is the language it was originally written in."
+        }
+      },
+      "notes": [
+        "Public: no token needed."
+      ],
+      "docs_url": "https://docs.yotpo.com/reference/storefront-product-reviews",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/storefront-product-reviews"
+      }
+    },
+    {
+      "id": "yotpo.storefront.search_product_reviews",
+      "name": "Search product reviews",
+      "summary": "Search or filter storefront reviews for a specific product.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v3/storefront/store/{storeId}/product/{productId}/reviews",
+      "host": "cdn",
+      "credentials": [],
+      "params": {
+        "storeId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Store identifier"
+        },
+        "productId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Product identifier"
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, starting from 1. Default: 1."
+        },
+        "perPage": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results per page. Default: 5. Values above 150 are capped at 150 without an error; pagination.perPage in the response shows the value used."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort order for reviews: smart, date, rating, images, votes_up, votes_down, badge. Unrecognized values are ignored.",
+          "enum": [
+            "smart",
+            "date",
+            "rating",
+            "images",
+            "votes_up",
+            "votes_down",
+            "badge"
+          ]
+        },
+        "direction": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort direction: asc or desc. Unrecognized values are ignored.",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        },
+        "lang": {
+          "in": "query",
+          "type": "string",
+          "description": "Language code (for example fr) to translate review content into. Each translated review's translatedLanguage is the language it was originally written in."
+        },
+        "ids": {
+          "in": "body",
+          "type": "array",
+          "description": "Review IDs to return."
+        },
+        "scores": {
+          "in": "body",
+          "type": "array",
+          "description": "Star ratings to include, for example [4, 5]."
+        },
+        "topicNames": {
+          "in": "body",
+          "type": "array",
+          "description": "Topics mentioned in the review. Get available topics from Retrieve product data with include=topics."
+        },
+        "freeTextSearch": {
+          "in": "body",
+          "type": "string",
+          "description": "Free-text search across review content."
+        },
+        "pictured": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Set to true to return only reviews with images or videos."
+        },
+        "picturesPerReview": {
+          "in": "body",
+          "type": "integer",
+          "description": "Maximum number of images returned per review. Does not filter reviews."
+        },
+        "country": {
+          "in": "body",
+          "type": "string",
+          "description": "Two-letter reviewer country code, for example US. Get available countries from Retrieve product data with include=countries."
+        },
+        "sortings": {
+          "in": "body",
+          "type": "array",
+          "description": "Sort order, applied before the sort query parameter (which then breaks ties). An unsupported sortBy value is an invalid request and returns an error (currently 500)."
+        },
+        "crfs": {
+          "in": "body",
+          "type": "array",
+          "description": "Custom question (custom review form) answers to filter by."
+        },
+        "orders": {
+          "in": "body",
+          "type": "array",
+          "description": "Order metadata filters."
+        },
+        "metadata": {
+          "in": "body",
+          "type": "array",
+          "description": "Review metadata filters."
+        },
+        "productVariants": {
+          "in": "body",
+          "type": "object",
+          "description": "Variant attributes to filter by, as name/value pairs."
+        }
+      },
+      "notes": [
+        "Public: no token needed.",
+        "A read over POST."
+      ],
+      "docs_url": "https://docs.yotpo.com/reference/storefront-product-reviews-search",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/storefront-product-reviews-search"
+      }
+    },
+    {
+      "id": "yotpo.storefront.product_filters",
+      "name": "Retrieve product filters",
+      "summary": "Retrieves product-level filters used for storefront review experiences.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/storefront/store/{storeId}/product/{productId}/productFilters",
+      "host": "cdn",
+      "credentials": [],
+      "params": {
+        "storeId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Store identifier"
+        },
+        "productId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Product identifier"
+        },
+        "lang": {
+          "in": "query",
+          "type": "string",
+          "description": "Language code (for example fr, de or pt-BR) to translate the AI-generated review content into: topics, paragraphSummary, summaryTopics (displayTopic, summary and, for some languages, topic) and summaryHighlights[].highli..."
+        }
+      },
+      "notes": [
+        "Public: no token needed."
+      ],
+      "docs_url": "https://docs.yotpo.com/reference/storefront-product-filters",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/storefront-product-filters"
+      }
+    },
+    {
+      "id": "yotpo.storefront.product_data",
+      "name": "Retrieve product data",
+      "summary": "Retrieves product-level data used for storefront review experiences.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/storefront/stores/{storeId}/products/{productId}/productData",
+      "host": "cdn",
+      "credentials": [],
+      "params": {
+        "storeId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Your store ID (app key)."
+        },
+        "productId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The product's ID in your store (the external_id you sent in Create product)."
+        },
+        "include": {
+          "in": "query",
+          "type": "array",
+          "required": true,
+          "description": "Data blocks to include in the response. Required: requests without include return 400.",
+          "example": [
+            "topics",
+            "reviewsSummary"
+          ]
+        },
+        "lang": {
+          "in": "query",
+          "type": "string",
+          "description": "Language code (for example fr, de or pt-BR) to translate the AI-generated review content into: topics, paragraphSummary, summaryTopics (displayTopic, summary and, for some languages, topic) and summaryHighlights[].highli..."
+        }
+      },
+      "notes": [
+        "Public: no token needed."
+      ],
+      "docs_url": "https://docs.yotpo.com/reference/storefront-product-data",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/storefront-product-data"
+      }
+    },
+    {
+      "id": "yotpo.storefront.rich_snippet",
+      "name": "Generate a rich snippet for a product",
+      "summary": "Returns schema.org Product structured data (JSON-LD) for a product page, with the product's star rating and review count from Yotpo. Search engines can use it to show star ratings in search results. Yotpo adds only aggregateRating.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v3/rich_snippets/store_id/{storeId}/product_id/{productId}",
+      "host": "cdn",
+      "credentials": [],
+      "params": {
+        "storeId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Your Yotpo store ID (app key)."
+        },
+        "productId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Your product ID: the same ID your e-commerce platform sends to Yotpo."
+        },
+        "name": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The product name. Can't be blank.",
+          "example": "Classic T-Shirt"
+        },
+        "image": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The product image URL. Can't be blank.",
+          "example": "https://example.com/images/classic-t-shirt.jpg"
+        },
+        "price": {
+          "in": "body",
+          "type": "number",
+          "description": "The product price. Used only together with currency."
+        },
+        "currency": {
+          "in": "body",
+          "type": "string",
+          "description": "The ISO 4217 currency code, for example USD. Used only together with price."
+        }
+      },
+      "notes": [
+        "Public: no token needed.",
+        "A read over POST."
+      ],
+      "docs_url": "https://docs.yotpo.com/reference/storefront-rich-snippet",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/storefront-rich-snippet"
+      }
+    },
+    {
+      "id": "yotpo.storefront.ai_snippet",
+      "name": "Retrieve the crawlable AI snippet",
+      "summary": "Returns the crawlable AI snippet set for your store: a JSON-LD object that Yotpo configures for stores using the Crawlable AI Snippet feature. It isn't generated from your reviews. When no snippet is set, the response is an empty object ({}).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/storefront/stores/{storeId}/crawlableAiSnippet/snippetOverride",
+      "host": "cdn",
+      "credentials": [],
+      "params": {
+        "storeId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Your Yotpo store ID (app key)."
+        }
+      },
+      "notes": [
+        "Public: no token needed."
+      ],
+      "docs_url": "https://docs.yotpo.com/reference/storefront-ai-snippet-override",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/storefront-ai-snippet-override"
+      }
+    },
+    {
+      "id": "yotpo.storefront.ai_snippet_script",
+      "name": "Retrieve the crawlable AI snippet script",
+      "summary": "Returns a JavaScript file that adds your store's [crawlable AI snippet](ref:storefront-ai-snippet-override) to the page as a tag. Load it on your pages with a tag. When no snippet is set, it adds an empty object.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/storefront/stores/{storeId}/crawlableAiSnippet/snippet.js",
+      "host": "cdn",
+      "credentials": [],
+      "params": {
+        "storeId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Your Yotpo store ID (app key)."
+        }
+      },
+      "notes": [
+        "Public: no token needed."
+      ],
+      "docs_url": "https://docs.yotpo.com/reference/storefront-ai-snippet-js",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/storefront-ai-snippet-js"
+      }
+    },
+    {
+      "id": "yotpo.storefront.reviews_media",
+      "name": "Retrieve reviews media",
+      "summary": "Retrieve media assets associated with product reviews.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/storefront/stores/{storeId}/products/{productId}/reviewsMedia",
+      "host": "cdn",
+      "credentials": [],
+      "params": {
+        "storeId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Store identifier"
+        },
+        "productId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Product identifier"
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, starting from 1. Default: 1."
+        },
+        "perPage": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results per page. Default: 5. Values above 150 are capped at 150 without an error; pagination.perPage in the response shows the value used."
+        }
+      },
+      "notes": [
+        "Public: no token needed."
+      ],
+      "docs_url": "https://docs.yotpo.com/reference/storefront-reviews-media",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/storefront-reviews-media"
+      }
+    },
+    {
+      "id": "yotpo.storefront.product_top_reviews",
+      "name": "Retrieve top product reviews",
+      "summary": "Retrieves top reviews for a product.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/storefront/store/{storeId}/product/{productId}/top_reviews",
+      "host": "cdn",
+      "credentials": [],
+      "params": {
+        "storeId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Store identifier"
+        },
+        "productId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Product identifier"
+        },
+        "reviewType": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Which reviews to return: product, site (store reviews) or both. Required.",
+          "enum": [
+            "site",
+            "product",
+            "both"
+          ]
+        }
+      },
+      "notes": [
+        "Public: no token needed."
+      ],
+      "docs_url": "https://docs.yotpo.com/reference/storefront-top-reviews",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/storefront-top-reviews"
+      }
+    },
+    {
+      "id": "yotpo.storefront.store_top_reviews",
+      "name": "Retrieve top store reviews",
+      "summary": "Retrieves top reviews for a store.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/storefront/store/{storeId}/top_reviews",
+      "host": "cdn",
+      "credentials": [],
+      "params": {
+        "storeId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Store identifier"
+        },
+        "reviewType": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Which reviews to return: product, site (store reviews) or both. Required.",
+          "enum": [
+            "site",
+            "product",
+            "both"
+          ]
+        }
+      },
+      "notes": [
+        "Public: no token needed."
+      ],
+      "docs_url": "https://docs.yotpo.com/reference/storefront-store-top-reviews",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/storefront-store-top-reviews"
+      }
+    },
+    {
+      "id": "yotpo.storefront.store_reviews",
+      "name": "Retrieve store reviews",
+      "summary": "Retrieves every review in the store, across all products, one page at a time. Review objects here use snake_case field names (votes_up, created_at), unlike the product reviews endpoint.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/storefront/store/{storeId}/reviews",
+      "host": "cdn",
+      "credentials": [],
+      "params": {
+        "storeId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Store identifier"
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, starting from 1. Default: 1."
+        },
+        "perPage": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results per page. Default: 5. Values above 150 are capped at 150 without an error; pagination.perPage in the response shows the value used."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort order for reviews: smart, date, rating, images, votes_up, votes_down, badge. Unrecognized values are ignored.",
+          "enum": [
+            "smart",
+            "date",
+            "rating",
+            "images",
+            "votes_up",
+            "votes_down",
+            "badge"
+          ]
+        },
+        "direction": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort direction: asc or desc. Unrecognized values are ignored.",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        },
+        "lang": {
+          "in": "query",
+          "type": "string",
+          "description": "Language code (for example fr) to translate review content into. Each translated review's translatedLanguage is the language it was originally written in."
+        }
+      },
+      "notes": [
+        "Public: no token needed."
+      ],
+      "docs_url": "https://docs.yotpo.com/reference/storefront-store-reviews",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/storefront-store-reviews"
+      }
+    },
+    {
+      "id": "yotpo.storefront.search_store_reviews",
+      "name": "Search store reviews",
+      "summary": "Search or filter storefront reviews for a specific store.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v3/storefront/store/{storeId}/reviews",
+      "host": "cdn",
+      "credentials": [],
+      "params": {
+        "storeId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Store identifier"
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, starting from 1. Default: 1."
+        },
+        "perPage": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results per page. Default: 5. Values above 150 are capped at 150 without an error; pagination.perPage in the response shows the value used."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort order for reviews: smart, date, rating, images, votes_up, votes_down, badge. Unrecognized values are ignored.",
+          "enum": [
+            "smart",
+            "date",
+            "rating",
+            "images",
+            "votes_up",
+            "votes_down",
+            "badge"
+          ]
+        },
+        "direction": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort direction: asc or desc. Unrecognized values are ignored.",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        },
+        "lang": {
+          "in": "query",
+          "type": "string",
+          "description": "Language code (for example fr) to translate review content into. Each translated review's translatedLanguage is the language it was originally written in."
+        },
+        "ids": {
+          "in": "body",
+          "type": "array",
+          "description": "Review IDs to return."
+        },
+        "scores": {
+          "in": "body",
+          "type": "array",
+          "description": "Star ratings to include, for example [4, 5]."
+        },
+        "topicNames": {
+          "in": "body",
+          "type": "array",
+          "description": "Topics mentioned in the review. Get available topics from Retrieve product data with include=topics."
+        },
+        "freeTextSearch": {
+          "in": "body",
+          "type": "string",
+          "description": "Free-text search across review content."
+        },
+        "pictured": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Set to true to return only reviews with images or videos."
+        },
+        "picturesPerReview": {
+          "in": "body",
+          "type": "integer",
+          "description": "Maximum number of images returned per review. Does not filter reviews."
+        },
+        "country": {
+          "in": "body",
+          "type": "string",
+          "description": "Two-letter reviewer country code, for example US. Get available countries from Retrieve product data with include=countries."
+        },
+        "sortings": {
+          "in": "body",
+          "type": "array",
+          "description": "Sort order, applied before the sort query parameter (which then breaks ties). An unsupported sortBy value is an invalid request and returns an error (currently 500)."
+        },
+        "crfs": {
+          "in": "body",
+          "type": "array",
+          "description": "Custom question (custom review form) answers to filter by."
+        },
+        "orders": {
+          "in": "body",
+          "type": "array",
+          "description": "Order metadata filters."
+        },
+        "metadata": {
+          "in": "body",
+          "type": "array",
+          "description": "Review metadata filters."
+        },
+        "productVariants": {
+          "in": "body",
+          "type": "object",
+          "description": "Variant attributes to filter by, as name/value pairs."
+        }
+      },
+      "notes": [
+        "Public: no token needed.",
+        "A read over POST."
+      ],
+      "docs_url": "https://docs.yotpo.com/reference/storefront-store-reviews-search",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/storefront-store-reviews-search"
+      }
+    },
+    {
+      "id": "yotpo.storefront.ratings",
+      "name": "Retrieve bottomline scores",
+      "summary": "Retrieve bottomline scores for each product in a store.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/storefront/stores/{storeId}/ratings",
+      "host": "cdn",
+      "credentials": [],
+      "params": {
+        "storeId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Store identifier"
+        },
+        "perPage": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "Number of products per page. Required. Maximum: 10."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "Page number, starting from 1. Required."
+        }
+      },
+      "notes": [
+        "Public: no token needed."
+      ],
+      "docs_url": "https://docs.yotpo.com/reference/storefront-all-bottomlines",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/storefront-all-bottomlines"
+      }
+    },
+    {
+      "id": "yotpo.storefront.product_rating",
+      "name": "Retrieve product rating bottomline",
+      "summary": "Retrieves rating bottomline information for a specific product. The same data is also served at /v3/storefront/stores/{storeId}/products/{productId}/ratings.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/storefront/store/{storeId}/product/{productId}/ratings",
+      "host": "cdn",
+      "credentials": [],
+      "params": {
+        "storeId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Store identifier"
+        },
+        "productId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Product identifier"
+        }
+      },
+      "notes": [
+        "Public: no token needed."
+      ],
+      "docs_url": "https://docs.yotpo.com/reference/storefront-product-ratings",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/storefront-product-ratings"
+      }
+    },
+    {
+      "id": "yotpo.storefront.promoted_products",
+      "name": "Retrieve promoted products for a store",
+      "summary": "Returns the products the store promotes in the Promoted Products widget, in display order. No access token is needed. Data is cached on Yotpo's CDN, so changes can take time to appear.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/storefront/store/{storeId}/promoted_products",
+      "host": "cdn",
+      "credentials": [],
+      "params": {
+        "storeId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Your Yotpo store ID (app key).",
+          "example": "5v4XMHMoY4VH2kxpdkgy7O6HNfJ2Ezam9XO88bx1"
+        }
+      },
+      "notes": [
+        "Public: no token needed."
+      ],
+      "docs_url": "https://docs.yotpo.com/reference/storefront-store-promoted-products",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/storefront-store-promoted-products"
+      }
+    },
+    {
+      "id": "yotpo.storefront.product_promoted_products",
+      "name": "Retrieve promoted products for a product page",
+      "summary": "Returns the products to promote on a given product page, in display order. An unknown product ID returns the store-level list. No access token is needed. Data is cached on Yotpo's CDN, so changes can take time to appear.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/storefront/store/{storeId}/product/{productId}/promoted_products",
+      "host": "cdn",
+      "credentials": [],
+      "params": {
+        "storeId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Your Yotpo store ID (app key).",
+          "example": "5v4XMHMoY4VH2kxpdkgy7O6HNfJ2Ezam9XO88bx1"
+        },
+        "productId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The product's ID in your store (the domain key / external product ID).",
+          "example": "2063374417974"
+        },
+        "algoType": {
+          "in": "query",
+          "type": "string",
+          "description": "Set to ensemble to use smart recommendations instead of the merchant's manual selection. Leave it out for the manual selection."
+        }
+      },
+      "notes": [
+        "Public: no token needed."
+      ],
+      "docs_url": "https://docs.yotpo.com/reference/storefront-product-promoted-products",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/storefront-product-promoted-products"
+      }
+    },
+    {
+      "id": "yotpo.storefront.gallery_media",
+      "name": "Retrieve gallery media",
+      "summary": "Returns the media in a Visual UGC gallery, in the order the merchant set. Send source_album_id for a custom gallery, or external_product_id for a product gallery. No access token is needed.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/storefront/stores/{storeId}/widget_instance_id/{widgetInstanceId}/sorted_media",
+      "host": "cdn",
+      "credentials": [],
+      "params": {
+        "storeId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Your Yotpo store ID (app key).",
+          "example": "5v4XMHMoY4VH2kxpdkgy7O6HNfJ2Ezam9XO88bx1"
+        },
+        "widgetInstanceId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "ID of the gallery widget. It's the data-yotpo-instance-id value in the gallery's install code in the Yotpo admin.",
+          "example": "1037364"
+        },
+        "source_album_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Album the gallery shows (custom galleries). Required unless you send external_product_id."
+        },
+        "external_product_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Product whose media the gallery shows (product galleries). Required unless you send source_album_id."
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "Number of items to return. Maximum 99.",
+          "example": 20
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "Number of items to skip, for paging. Start at 0.",
+          "example": 0
+        }
+      },
+      "notes": [
+        "Public: no token needed."
+      ],
+      "docs_url": "https://docs.yotpo.com/reference/storefront-gallery-media",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/storefront-gallery-media"
+      }
+    },
+    {
+      "id": "yotpo.storefront.gallery_media_item",
+      "name": "Retrieve a gallery media item",
+      "summary": "Returns one media item from a Visual UGC gallery, with its caption, author and votes. Get the albumMediaId from [Retrieve gallery media](ref:storefront-gallery-media). No access token is needed.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/storefront/stores/{storeId}/album_media/{albumMediaId}",
+      "host": "cdn",
+      "credentials": [],
+      "params": {
+        "storeId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Your Yotpo store ID (app key).",
+          "example": "5v4XMHMoY4VH2kxpdkgy7O6HNfJ2Ezam9XO88bx1"
+        },
+        "albumMediaId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "ID of the media item (albumMediaId from Retrieve gallery media).",
+          "example": "1466451"
+        }
+      },
+      "notes": [
+        "Public: no token needed."
+      ],
+      "docs_url": "https://docs.yotpo.com/reference/storefront-gallery-media-item",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/storefront-gallery-media-item"
+      }
+    },
+    {
+      "id": "yotpo.reviews.ai_summary",
+      "name": "Retrieve AI review summary",
+      "summary": "Returns the AI-written summary of a product's reviews: a one-paragraph summary, a summary per topic, and supporting quotes. Needs an access token. A product with no summary, or an unknown product ID, returns 200 with empty fields.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/reviews/v3/stores/{storeId}/products/{productId}/reviews_summary",
+      "credentials": [
+        "api_token"
+      ],
+      "params": {
+        "storeId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Your Yotpo store ID (app key).",
+          "example": "5v4XMHMoY4VH2kxpdkgy7O6HNfJ2Ezam9XO88bx1"
+        },
+        "productId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The product's ID in your store (the domain key / external product ID).",
+          "example": "2063374417974"
+        }
+      },
+      "docs_url": "https://docs.yotpo.com/reference/reviews-ai-summary",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/reviews-ai-summary"
+      }
+    },
+    {
+      "id": "yotpo.reviews.syndicated_retailers",
+      "name": "List Syndicated Retailers",
+      "summary": "Returns the retailers and channels the store's reviews are syndicated to, such as Target, Walmart or Google, with each one's opt-in status and start date. Only reviews created on or after integrationStartDate are syndicated, and only while accountStatus is opted_in_send_content.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/stores/{store_id}/retailer-syndication/syndicated-accounts",
+      "credentials": [
+        "api_token"
+      ],
+      "params": {
+        "store_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Your Yotpo store ID (app key). It must match the store of your X-Yotpo-Token; see [Yotpo Authentication](ref:yotpo-authentication)."
+        }
+      },
+      "docs_url": "https://docs.yotpo.com/reference/list-syndicated-retailers",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/list-syndicated-retailers"
+      }
+    },
+    {
+      "id": "yotpo.loyalty.vip_program",
+      "name": "Get VIP Tiers Program",
+      "summary": "Returns the store's current VIP tiers program: its general settings and every tier with its criteria, rewards, and benefits. Use the tier id values returned here when pushing a customer to a tier.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/loyalty/v3/stores/{store_id}/vip_tiers/programs/current",
+      "credentials": [
+        "api_token"
+      ],
+      "params": {
+        "store_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The unique identifier of the store (app_key)."
+        }
+      },
+      "docs_url": "https://docs.yotpo.com/reference/get-vip-tiers-program",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/get-vip-tiers-program"
+      }
+    },
+    {
+      "id": "yotpo.loyalty.vip_program_status",
+      "name": "Get VIP Tiers Program Status",
+      "summary": "Returns the status of the store's current VIP tiers program. Check that the program is ACTIVE before pushing customers to a tier.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/loyalty/v3/stores/{store_id}/vip_tiers/programs/current:status",
+      "credentials": [
+        "api_token"
+      ],
+      "params": {
+        "store_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The unique identifier of the store (app_key)."
+        }
+      },
+      "docs_url": "https://docs.yotpo.com/reference/get-vip-tiers-program-status",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/get-vip-tiers-program-status"
+      }
+    },
+    {
+      "id": "yotpo.loyalty.reward_instances",
+      "name": "Reward Instances API",
+      "summary": "The Reward Instances API allows merchants to retrieve details of coupon-based rewards issued to their customers. This API supports querying reward instances based on discount type, expiration, and usage status.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/stores/{store_id}/reward_instances",
+      "host": "loyalty",
+      "credentials": [
+        "api_token"
+      ],
+      "params": {
+        "store_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Your Yotpo store ID (app key)."
+        },
+        "discount_type": {
+          "in": "query",
+          "type": "array",
+          "required": true,
+          "description": "The coupon types to return, comma-separated. Required on the first request; omit it when you pass page_info. Requests without either return 400.",
+          "example": [
+            "fixed_amount"
+          ]
+        },
+        "expiration_days": {
+          "in": "query",
+          "type": "integer",
+          "description": "Filters coupons expiring within the specified number of days. Only available for Shopify."
+        },
+        "used": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true returns only used coupons, false only unused ones. Omit it to return both. Must be true or false (1/0 return 400)."
+        },
+        "page_info": {
+          "in": "query",
+          "type": "string",
+          "description": "The pagination.next_page_info cursor from the previous response. Send it on its own: the cursor already carries your filters, and combining it with other filters returns 400."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of records per page (default: 20, max: 500)."
+        },
+        "customer_email": {
+          "in": "query",
+          "type": "string",
+          "description": "Use to filter only for the rewards relevant for this customer's Email"
+        }
+      },
+      "docs_url": "https://docs.yotpo.com/reference/retrieve-reward-instances",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/retrieve-reward-instances"
+      }
+    },
+    {
+      "id": "yotpo.loyalty.points_campaigns",
+      "name": "List Points Campaigns",
+      "summary": "Returns the store's limited-time points campaigns: points drops, which give bonus points to an uploaded customer list, and points multipliers, such as double points on one earning rule.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/loyalty/v3/stores/{store_id}/campaigns",
+      "credentials": [
+        "api_token"
+      ],
+      "params": {
+        "store_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Your Yotpo store ID (app key). It must match the store of your X-Yotpo-Token; see [Yotpo Authentication](ref:yotpo-authentication)."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Zero-based page number, for example 0 for the first page."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Campaigns per page, from 1 to 100. Values over 100 return 400."
+        },
+        "status": {
+          "in": "query",
+          "type": "array",
+          "description": "Return only campaigns with these statuses. Repeat the parameter for several, for example status=ACTIVE&status=SCHEDULED. If omitted, every status except DELETED is returned."
+        },
+        "name": {
+          "in": "query",
+          "type": "string",
+          "description": "Case-insensitive part of the campaign name, for example double. Applied before paging, so total_elements counts only matches."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Field to sort by. Campaigns without a value for it come last. Ties are broken by newest id first.",
+          "enum": [
+            "NAME",
+            "STATUS",
+            "START_AT",
+            "END_AT"
+          ]
+        },
+        "order": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort direction for sort: ASC or DESC.",
+          "enum": [
+            "ASC",
+            "DESC"
+          ]
+        }
+      },
+      "docs_url": "https://docs.yotpo.com/reference/list-points-campaigns",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/list-points-campaigns"
+      }
+    },
+    {
+      "id": "yotpo.loyalty.points_campaign",
+      "name": "Get a Points Campaign",
+      "summary": "Returns one points drop or points multiplier campaign by ID, including its audience import progress and, for a failed campaign, the reason. Deleted campaigns are returned with status DELETED. Get IDs from [List points campaigns](ref:list-points-campaigns).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/loyalty/v3/stores/{store_id}/campaigns/{campaign_id}",
+      "credentials": [
+        "api_token"
+      ],
+      "params": {
+        "store_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Your Yotpo store ID (app key). It must match the store of your X-Yotpo-Token; see [Yotpo Authentication](ref:yotpo-authentication)."
+        },
+        "campaign_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The campaign ID from List points campaigns, for example 1583.",
+          "example": 1583
+        }
+      },
+      "docs_url": "https://docs.yotpo.com/reference/get-points-campaign",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/get-points-campaign"
+      }
+    },
+    {
+      "id": "yotpo.loyalty.product_potential_points",
+      "name": "Product Potential Points",
+      "summary": "Calculates the potential points a customer can earn for a product and its variants. Does not require customer authentication. Returns points based on general earning rules.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/loyalty/v3/stores/{store_id}/product_potential_points",
+      "host": "storefront",
+      "credentials": [],
+      "params": {
+        "store_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The unique identifier of the store."
+        },
+        "product_potential_points": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The product to calculate points for."
+        }
+      },
+      "notes": [
+        "Public: no token needed.",
+        "A read over POST."
+      ],
+      "docs_url": "https://docs.yotpo.com/reference/get-product-potential-points",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/get-product-potential-points"
+      }
+    },
+    {
+      "id": "yotpo.loyalty.product_potential_earnings",
+      "name": "Get product potential earnings",
+      "summary": "Returns how many points a shopper would earn by buying a product at a given price, for \"Earn X points\" messages on product pages. No shopper login or access token is needed.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/loyalty/v3/stores/{store_id}/product_potential_earnings",
+      "host": "storefront",
+      "credentials": [],
+      "params": {
+        "store_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Your Yotpo store ID (app key)."
+        },
+        "product_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The product's ID in your ecommerce platform.",
+          "example": "8450839609542"
+        },
+        "price_in_cents": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "The price to calculate points for, in cents of the store currency.",
+          "example": 5000
+        }
+      },
+      "notes": [
+        "Public: no token needed."
+      ],
+      "docs_url": "https://docs.yotpo.com/reference/get-product-potential-earnings",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/get-product-potential-earnings"
+      }
+    },
+    {
+      "id": "yotpo.loyalty.referral_programs",
+      "name": "Retrieve referral programs",
+      "summary": "Returns the store's referral programs: rewards for the friend and the advocate, landing pages and validation rules. The referral widgets use it. No access token is needed. An unknown store ID returns 200 with an empty list.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/loyalty/v3/stores/{store_id}/referrals/programs",
+      "host": "storefront",
+      "credentials": [],
+      "params": {
+        "store_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Your Yotpo store ID (app key).",
+          "example": "5v4XMHMoY4VH2kxpdkgy7O6HNfJ2Ezam9XO88bx1"
+        }
+      },
+      "notes": [
+        "Public: no token needed."
+      ],
+      "docs_url": "https://docs.yotpo.com/reference/loyalty-referral-programs",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/loyalty-referral-programs"
+      }
+    },
+    {
+      "id": "yotpo.privacy.reviews_data_exists",
+      "name": "Data exists",
+      "summary": "A synchronous request that checks whether Yotpo has Reviews and Visual UGC data (reviews, Q&A, orders and media) for an email address. It doesn't check Loyalty: use [Data exists (Loyalty)](ref:loyalty-data-exists) for that.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/privacy/data/exists",
+      "credentials": [
+        "api_token"
+      ],
+      "params": {
+        "email": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Check if data exists for the user associated with this email address. URL-encode the value (for example + as %2B).",
+          "example": "john@example.com"
+        }
+      },
+      "docs_url": "https://docs.yotpo.com/reference/data-exists",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/data-exists"
+      }
+    },
+    {
+      "id": "yotpo.webhooks.targets",
+      "name": "Retrieve targets",
+      "summary": "Retrieves a list of all of your webhook targets.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/core/v3/stores/{store_id}/webhooks/targets",
+      "credentials": [
+        "api_token"
+      ],
+      "params": {
+        "store_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The store ID (app_key)"
+        }
+      },
+      "docs_url": "https://docs.yotpo.com/reference/retrieve-targets",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/retrieve-targets"
+      }
+    },
+    {
+      "id": "yotpo.webhooks.target",
+      "name": "Retrieve target by ID",
+      "summary": "Retrieves a webhook target using its Yotpo ID.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/core/v3/stores/{store_id}/webhooks/targets/{yotpo_target_id}",
+      "credentials": [
+        "api_token"
+      ],
+      "params": {
+        "store_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The store ID (app_key)"
+        },
+        "yotpo_target_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ID of the target to get"
+        }
+      },
+      "docs_url": "https://docs.yotpo.com/reference/retrieve-target-by-id",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/retrieve-target-by-id"
+      }
+    },
+    {
+      "id": "yotpo.webhooks.filters",
+      "name": "Retrieve filters",
+      "summary": "Retrieves a list of all of your webhook filters.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/core/v3/stores/{store_id}/webhooks/filters",
+      "credentials": [
+        "api_token"
+      ],
+      "params": {
+        "store_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The store ID (app_key)"
+        }
+      },
+      "docs_url": "https://docs.yotpo.com/reference/retrieve-filters",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/retrieve-filters"
+      }
+    },
+    {
+      "id": "yotpo.webhooks.filter",
+      "name": "Retrieve filter by ID",
+      "summary": "Retrieves a webhook filter using its Yotpo ID.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/core/v3/stores/{store_id}/webhooks/filters/{yotpo_filter_id}",
+      "credentials": [
+        "api_token"
+      ],
+      "params": {
+        "store_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The store ID (app_key)"
+        },
+        "yotpo_filter_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ID of the filter to get"
+        }
+      },
+      "docs_url": "https://docs.yotpo.com/reference/retrieve-filter-by-id",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/retrieve-filter-by-id"
+      }
+    },
+    {
+      "id": "yotpo.webhooks.subscriptions",
+      "name": "Retrieve subscriptions",
+      "summary": "Retrieves a list of all of your webhook subscriptions.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/core/v3/stores/{store_id}/webhooks/subscriptions",
+      "credentials": [
+        "api_token"
+      ],
+      "params": {
+        "store_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The store ID (app_key)"
+        }
+      },
+      "docs_url": "https://docs.yotpo.com/reference/retrieve-subscriptions",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/retrieve-subscriptions"
+      }
+    },
+    {
+      "id": "yotpo.webhooks.subscription",
+      "name": "Retrieve subscription by ID",
+      "summary": "Retrieves a webhook subscription using its Yotpo ID.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/core/v3/stores/{store_id}/webhooks/subscriptions/{yotpo_subscription_id}",
+      "credentials": [
+        "api_token"
+      ],
+      "params": {
+        "store_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The store ID (app_key)"
+        },
+        "yotpo_subscription_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ID of the subscription to get"
+        }
+      },
+      "docs_url": "https://docs.yotpo.com/reference/retrieve-subscription-by-id",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/retrieve-subscription-by-id"
+      }
+    },
+    {
+      "id": "yotpo.loyalty_v2.customer_anniversary",
+      "name": "Get Customer Anniversary",
+      "summary": "Retrieves the customer's stored anniversary date, if one has been set. Pass an optional campaign_id to get the anniversary data as resolved for a specific anniversary campaign.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v2/customer_anniversary",
+      "host": "loyalty",
+      "credentials": [
+        "loyalty_guid",
+        "loyalty_api_key"
+      ],
+      "params": {
+        "customer_email": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The customer's email address.",
+          "example": "john@example.com"
+        },
+        "campaign_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Optional. Scope the result to a specific anniversary campaign."
+        }
+      },
+      "docs_url": "https://docs.yotpo.com/reference/get-customer-anniversary",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/get-customer-anniversary"
+      }
+    },
+    {
+      "id": "yotpo.loyalty_v2.customer",
+      "name": "Fetch Customer Details",
+      "summary": "This endpoint returns a customer record. Most commonly used to fetch a customer’s point balance and unique referral link.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v2/customers",
+      "host": "loyalty",
+      "credentials": [
+        "loyalty_guid",
+        "loyalty_api_key"
+      ],
+      "params": {
+        "customer_email": {
+          "in": "query",
+          "type": "string",
+          "description": "The customer's email address. Required if no pos_account_id, customer_id or phone_number is passed."
+        },
+        "customer_id": {
+          "in": "query",
+          "type": "string",
+          "description": "The identifier used to uniquely identify the customer in your system. Required if no customer_email, pos_account_id or phone_number is passed."
+        },
+        "pos_account_id": {
+          "in": "query",
+          "type": "string",
+          "description": "The identifier used to uniquely identify the customer in your POS system. Required if no customer_email, customer_id or phone_number is passed."
+        },
+        "phone_number": {
+          "in": "query",
+          "type": "string",
+          "description": "The customer's phone number in E.164 format. e.g +14155552671. Must be an exact match. Required if no customer_email, pos_account_id or customer_id or is passed."
+        },
+        "country_iso_code": {
+          "in": "query",
+          "type": "string",
+          "description": "Only use if unable to send phone_number in full E.164 format. If phone_number is passed in full E.164 format with country_iso_code, this string will be ignored. Example: \"US\", \"GB\", i.e."
+        },
+        "with_referral_code": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Defaults to false. If you'd like information about the customers referral code you can set this to true."
+        },
+        "with_history": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Defaults to false. If you'd like information about the customers point earning and redemption history you can set this to true."
+        }
+      },
+      "docs_url": "https://docs.yotpo.com/reference/fetch-customer-details",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/fetch-customer-details"
+      }
+    },
+    {
+      "id": "yotpo.loyalty_v2.recent_customers",
+      "name": "Fetch All Recently Updated Customers",
+      "summary": "Fetches a list of all the customers who were updated in the last 7 days, and their customer data registered in the Yotpo Loyalty database",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v2/customers/recent",
+      "host": "loyalty",
+      "credentials": [
+        "loyalty_guid",
+        "loyalty_api_key"
+      ],
+      "params": {
+        "page_info": {
+          "in": "query",
+          "type": "string",
+          "description": "Used to fetch the next page (taken from the response of the previous call)"
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "The amount of customers to return per page. Maximum of 500 per page."
+        }
+      },
+      "docs_url": "https://docs.yotpo.com/reference/fetch-all-recently-updated-customers",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/fetch-all-recently-updated-customers"
+      }
+    },
+    {
+      "id": "yotpo.loyalty_v2.customer_tags",
+      "name": "Get Customer Tags",
+      "summary": "Retrieves the list of tags currently assigned to a customer. Identify the customer with either customer_email or customer_id — one of the two is required; a 422 is returned when neither is provided.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v2/customer_tags",
+      "host": "loyalty",
+      "credentials": [
+        "loyalty_guid",
+        "loyalty_api_key"
+      ],
+      "params": {
+        "customer_email": {
+          "in": "query",
+          "type": "string",
+          "description": "The customer's email address. Required if no customer_id is passed."
+        },
+        "customer_id": {
+          "in": "query",
+          "type": "string",
+          "description": "The identifier used to uniquely identify the customer in your system. Required if no customer_email is passed."
+        }
+      },
+      "docs_url": "https://docs.yotpo.com/reference/get-customer-tags",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/get-customer-tags"
+      }
+    },
+    {
+      "id": "yotpo.loyalty_v2.campaigns",
+      "name": "Get Active Campaigns",
+      "summary": "This endpoint returns a list of campaigns available for customers to participate in. If you provide a particular customer we can return their current status and eligibility on each of the campaigns.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v2/campaigns",
+      "host": "loyalty",
+      "credentials": [
+        "loyalty_guid",
+        "loyalty_api_key"
+      ],
+      "params": {
+        "with_status": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Defaults to false. Enable to get a particular customer's status for each campaign. Either customer_id or customer_email are required for this to work. Requires customer_email or customer_id."
+        },
+        "customer_email": {
+          "in": "query",
+          "type": "string",
+          "description": "The email address used to identify the customer. Required if no customer_id is passed."
+        },
+        "customer_id": {
+          "in": "query",
+          "type": "string",
+          "description": "The unique id used to identify the customer. Required if no customer_email is passed."
+        }
+      },
+      "docs_url": "https://docs.yotpo.com/reference/get-active-campaigns",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/get-active-campaigns"
+      }
+    },
+    {
+      "id": "yotpo.loyalty_v2.redemption_options",
+      "name": "Get Active Redemption Options",
+      "summary": "This endpoint returns a list of redemption options available for customers to redeem.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v2/redemption_options",
+      "host": "loyalty",
+      "credentials": [
+        "loyalty_guid",
+        "loyalty_api_key"
+      ],
+      "params": {
+        "is_offline": {
+          "in": "query",
+          "type": "string",
+          "description": "By default, all redemption options will be returned. If set to true, only offline redemption options will be returned."
+        },
+        "customer_email": {
+          "in": "query",
+          "type": "string",
+          "description": "The customer's email address. Use this param to fetch only the redemptions a specific customer is qualified for."
+        },
+        "customer_id": {
+          "in": "query",
+          "type": "string",
+          "description": "The identifier used to uniquely identify the customer in your system."
+        },
+        "phone_number": {
+          "in": "query",
+          "type": "string",
+          "description": "The customer's phone number in E.164 format. e.g +14155552671. Must be an exact match. Use this param to fetch only the redemptions a specific customer is qualified for."
+        },
+        "discount_type": {
+          "in": "query",
+          "type": "string",
+          "description": "By default, all redemption options will be returned. If a value is passed, only redemption options of that discount type will be returned."
+        }
+      },
+      "docs_url": "https://docs.yotpo.com/reference/fetch-active-redemption-options",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/fetch-active-redemption-options"
+      }
+    },
+    {
+      "id": "yotpo.loyalty_v2.redemption_code",
+      "name": "Get Redemption Code Data",
+      "summary": "This endpoint lets you fetch the email address of a customer who redeemed a discount by providing a third party_id or the discount code. This enables merchants to validate (at checkout) if the shopper placing the order is different than the shopper who redeemed and used the discount.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v2/redemption_codes",
+      "host": "loyalty",
+      "credentials": [
+        "loyalty_guid",
+        "loyalty_api_key"
+      ],
+      "params": {
+        "third_party_id": {
+          "in": "query",
+          "type": "string",
+          "description": "The third-party unique identifier. **Required** if you're not passing a code!"
+        },
+        "code": {
+          "in": "query",
+          "type": "string",
+          "description": "The discount code. **Required** if you're not passing a third_party_id!"
+        }
+      },
+      "docs_url": "https://docs.yotpo.com/reference/get-redemption-code-data",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/get-redemption-code-data"
+      }
+    },
+    {
+      "id": "yotpo.loyalty_v2.vip_tiers",
+      "name": "Fetch VIP Tiers",
+      "summary": "Returns your program's configured VIP tiers, including each tier's ID — use it to display tier structure to customers or to look up the tier IDs other endpoints reference.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v2/vip_tiers",
+      "host": "loyalty",
+      "credentials": [
+        "loyalty_guid",
+        "loyalty_api_key"
+      ],
+      "docs_url": "https://docs.yotpo.com/reference/fetch-vip-tiers",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/fetch-vip-tiers"
+      }
+    },
+    {
+      "id": "yotpo.privacy.loyalty_data_exists",
+      "name": "Data exists (Loyalty)",
+      "summary": "A synchronous request that checks for existing account data (true/false) in the Yotpo loyalty system.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v2/privacy/data/exists",
+      "host": "loyalty",
+      "credentials": [
+        "loyalty_guid",
+        "loyalty_api_key"
+      ],
+      "params": {
+        "email": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The email address of the user you want to retrieve data about.",
+          "example": "john@example.com"
+        }
+      },
+      "docs_url": "https://docs.yotpo.com/reference/loyalty-data-exists",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/loyalty-data-exists"
+      }
+    },
+    {
+      "id": "yotpo.loyalty_public.store_settings",
+      "name": "Retrieve public store settings",
+      "summary": "Returns the public settings the Loyalty widgets need to render: the store name, its account login and registration URLs, the Facebook app ID for sharing, and the store currency. No authentication.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/public/v1/merchants/{guid}",
+      "host": "loyalty",
+      "credentials": [],
+      "params": {
+        "guid": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Your Loyalty GUID, from the Settings page of the Loyalty admin. It's public: the widgets send it from the browser."
+        }
+      },
+      "notes": [
+        "Public: no token needed."
+      ],
+      "docs_url": "https://docs.yotpo.com/reference/loyalty-widget-merchant",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/loyalty-widget-merchant"
+      }
+    },
+    {
+      "id": "yotpo.loyalty_public.currencies",
+      "name": "List currency exchange rates",
+      "summary": "Lists the currencies set up for multi-currency in Loyalty, each with the exchange rate the widgets use to convert reward values from the store's main currency. No authentication.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/public/v1/merchant_currencies",
+      "host": "loyalty",
+      "credentials": [],
+      "params": {
+        "guid": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Your Loyalty GUID, from the Settings page of the Loyalty admin. It's public: the widgets send it from the browser."
+        }
+      },
+      "notes": [
+        "Public: no token needed."
+      ],
+      "docs_url": "https://docs.yotpo.com/reference/loyalty-widget-merchant-currencies",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/loyalty-widget-merchant-currencies"
+      }
+    },
+    {
+      "id": "yotpo.loyalty_public.rewards",
+      "name": "List rewards (storefront)",
+      "summary": "Returns the rewards shoppers can redeem points for, for a rewards page or a redemption widget. It needs only your public Loyalty GUID, so you can call it from the browser. The server-side equivalent is [Get Active Redemption Options](ref:fetch-active-redemption-options), which needs your API key.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/public/v1/redemption_options",
+      "host": "loyalty",
+      "credentials": [],
+      "params": {
+        "guid": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Your Loyalty GUID. Find it in the Loyalty admin under Settings > General. It is public and safe to use in the browser."
+        },
+        "discount_types": {
+          "in": "query",
+          "type": "string",
+          "description": "Return only rewards of these discount types, as a comma-separated list, for example fixed_amount,percentage."
+        },
+        "is_offline": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true returns only in-store (point of sale) rewards. Omit it for the rewards shown online."
+        },
+        "include_gift_cards": {
+          "in": "query",
+          "type": "boolean",
+          "description": "false returns only coupons. true returns coupons and gift cards. Omit it to return every reward type."
+        },
+        "display_in_popup": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Return only rewards that are (true) or aren't (false) set to show in the rewards widget."
+        }
+      },
+      "notes": [
+        "Public: no token needed."
+      ],
+      "docs_url": "https://docs.yotpo.com/reference/loyalty-storefront-redemption-options",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/loyalty-storefront-redemption-options"
+      }
+    },
+    {
+      "id": "yotpo.loyalty_public.vip_tiers",
+      "name": "List VIP tiers (storefront)",
+      "summary": "Returns your VIP tiers, lowest first, with what a shopper must do to enter, keep and regain each one. It needs only your public Loyalty GUID, so you can call it from the browser. The server-side equivalent is [Fetch VIP Tiers](ref:fetch-vip-tiers), which needs your API key.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/public/v1/tiers",
+      "host": "loyalty",
+      "credentials": [],
+      "params": {
+        "guid": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Your Loyalty GUID. Find it in the Loyalty admin under Settings > General. It is public and safe to use in the browser."
+        }
+      },
+      "notes": [
+        "Public: no token needed."
+      ],
+      "docs_url": "https://docs.yotpo.com/reference/loyalty-storefront-vip-tiers",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/loyalty-storefront-vip-tiers"
+      }
+    },
+    {
+      "id": "yotpo.loyalty_public.ways_to_earn",
+      "name": "List ways to earn (storefront)",
+      "summary": "Returns your live earning campaigns, for a \"ways to earn\" section. It needs only your public Loyalty GUID, so you can call it from the browser. The server-side equivalent is [Get Active Campaigns](ref:get-active-campaigns), which needs your API key and can also return a customer's progress.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/public/v1/campaigns",
+      "host": "loyalty",
+      "credentials": [],
+      "params": {
+        "guid": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Your Loyalty GUID. Find it in the Loyalty admin under Settings > General. It is public and safe to use in the browser."
+        },
+        "campaign_types__": {
+          "in": "query",
+          "type": "array",
+          "description": "Return only these campaign types. Repeat the parameter for each type, for example campaign_types[]=PointsForPurchasesCampaign&campaign_types[]=ReferralCampaign. A plain campaign_types=... value returns 422.",
+          "wire_name": "campaign_types[]"
+        },
+        "customer_id": {
+          "in": "query",
+          "type": "integer",
+          "description": "A Yotpo Loyalty customer ID. When campaigns are targeted to customer segments, returns only the campaigns this customer's segments can see. Ignored otherwise."
+        }
+      },
+      "notes": [
+        "Public: no token needed."
+      ],
+      "docs_url": "https://docs.yotpo.com/reference/loyalty-storefront-campaigns",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/loyalty-storefront-campaigns"
+      }
+    },
+    {
+      "id": "yotpo.reviews.list",
+      "name": "Retrieve all reviews",
+      "summary": "Retrieves all reviews for your store (product and site reviews), with filters for date, review ID, user reference, source (native or syndicated) and deleted reviews. Returns up to 100 reviews per page (count); data can lag by about an hour.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/apps/{store_id}/reviews",
+      "credentials": [
+        "api_token"
+      ],
+      "params": {
+        "store_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The store ID"
+        },
+        "since_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Lowest ID of the returned reviews"
+        },
+        "since_date": {
+          "in": "query",
+          "type": "string",
+          "description": "Earliest creation date of returned reviews"
+        },
+        "since_updated_at": {
+          "in": "query",
+          "type": "string",
+          "description": "Earliest update date of returned reviews"
+        },
+        "count": {
+          "in": "query",
+          "type": "string",
+          "description": "Number of reviews to return"
+        },
+        "page": {
+          "in": "query",
+          "type": "string",
+          "description": "Page number to return reviews for"
+        },
+        "deleted": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Set to true to also return unpublished reviews (pending, rejected or escalated). By default, only published reviews are returned."
+        },
+        "source": {
+          "in": "query",
+          "type": "string",
+          "description": "Return reviews from one source only: syndicated (copied to your store from another store by review syndication) or native (every other review, including imported ones). Lowercase. Omit to return both.",
+          "enum": [
+            "native",
+            "syndicated"
+          ]
+        },
+        "user_reference": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by user reference"
+        },
+        "id": {
+          "in": "query",
+          "type": "string",
+          "description": "The ID of the review in Yotpo"
+        }
+      },
+      "docs_url": "https://docs.yotpo.com/reference/retrieve-all-reviews",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/retrieve-all-reviews"
+      }
+    },
+    {
+      "id": "yotpo.reviews.get",
+      "name": "Retrieve a review by review ID",
+      "summary": "Retrieves a single review by its ID. Public: no access token needed. Deleted reviews return 401.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/reviews/{review_id}",
+      "credentials": [],
+      "params": {
+        "review_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The review id"
+        }
+      },
+      "notes": [
+        "Public: no token needed."
+      ],
+      "docs_url": "https://docs.yotpo.com/reference/retrieve-a-review-by-review-id",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/retrieve-a-review-by-review-id"
+      }
+    },
+    {
+      "id": "yotpo.reviews.by_user",
+      "name": "Retrieve reviews for a user using external user reference ID",
+      "summary": "This endpoint requires a Yotpo premium plan.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/products/{store_id}/yotpo_global_reviews/reviews.json",
+      "credentials": [],
+      "params": {
+        "store_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The store ID"
+        },
+        "user_reference": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "External User ID for which to return the reviews."
+        },
+        "since_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Minimum ID of the returned reviews"
+        },
+        "since_date": {
+          "in": "query",
+          "type": "string",
+          "description": "Earliest creation date of returned reviews"
+        },
+        "since_updated_at": {
+          "in": "query",
+          "type": "string",
+          "description": "Earliest update date of returned reviews"
+        },
+        "count": {
+          "in": "query",
+          "type": "string",
+          "description": "Number of reviews to return"
+        },
+        "page": {
+          "in": "query",
+          "type": "string",
+          "description": "Page number to return reviews for"
+        }
+      },
+      "notes": [
+        "Public: no token needed.",
+        "Needs a Yotpo premium plan."
+      ],
+      "docs_url": "https://docs.yotpo.com/reference/retrieve-reviews-for-a-specific-user",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/retrieve-reviews-for-a-specific-user"
+      }
+    },
+    {
+      "id": "yotpo.reviews.subdomain_check",
+      "name": "Find if your yotpo.me Subdomain is available",
+      "summary": "> 📘 The path segment is spelled subomain_check. This is the real route; subdomain_check returns 404.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/apps/{store_id}/subomain_check/{subdomain}",
+      "credentials": [
+        "api_token"
+      ],
+      "params": {
+        "store_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Your store ID (app key)."
+        },
+        "subdomain": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The subdomain to check. Letters, digits, ., - and _ are allowed; any other character returns 404. A trailing .json is treated as the response format, not part of the subdomain.",
+          "example": "mystore"
+        }
+      },
+      "docs_url": "https://docs.yotpo.com/reference/find-if-the-xxxxyotpome-subdomain-is-valid",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/find-if-the-xxxxyotpome-subdomain-is-valid"
+      }
+    },
+    {
+      "id": "yotpo.reviews.reviews_me_url",
+      "name": "Retrieve your reviews.me URL",
+      "summary": "Reviews.me generates SEO friendly pages to be used in various SEO features, such as Rich Snippets",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/reviews_me/url/{store_id}/{product_id}",
+      "credentials": [],
+      "params": {
+        "store_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The store ID"
+        },
+        "product_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The product id you want to get the URL for (leave blank for site reviews)"
+        }
+      },
+      "notes": [
+        "Public: no token needed."
+      ],
+      "docs_url": "https://docs.yotpo.com/reference/retrieve-your-reviewsme-url",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/retrieve-your-reviewsme-url"
+      }
+    },
+    {
+      "id": "yotpo.reviews.top_five_star",
+      "name": "Top Three 5-Star Reviews",
+      "summary": "Retrieve the top three 5-star reviews per account. This endpoint will return the top three 5-star reviews (including unpublished reviews) based on Yotpo's smart algorithm in JSON or HTML format.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/apps/{store_id}/top_reviews",
+      "credentials": [],
+      "params": {
+        "store_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The store ID"
+        }
+      },
+      "notes": [
+        "Public: no token needed."
+      ],
+      "docs_url": "https://docs.yotpo.com/reference/recent-5-star-reviews",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/recent-5-star-reviews"
+      }
+    },
+    {
+      "id": "yotpo.reviews.top_topics",
+      "name": "Top mentioned topics",
+      "summary": "Retrieves top mentioned topics for a given product by product ID (domain_key). These topics are displayed as smart filters within your reviews widget.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/topic/{store_id}/topics.json",
+      "host": "cdn",
+      "credentials": [],
+      "params": {
+        "store_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The store ID"
+        },
+        "domain_key": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The unique product identifier (Product ID)"
+        }
+      },
+      "notes": [
+        "Public: no token needed.",
+        "A read over POST."
+      ],
+      "docs_url": "https://docs.yotpo.com/reference/top-mentioned-topics",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/top-mentioned-topics"
+      }
+    },
+    {
+      "id": "yotpo.reviews.llm_schema",
+      "name": "Retrieve LLM schema HTML for a product",
+      "summary": "Retrieve a product's user-generated content as markup for server-side embedding on Product Detail Pages, so LLM crawlers can index review content from the page source.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/stores/{store_id}/products/{product_id}/llm-schema",
+      "host": "cdn",
+      "credentials": [],
+      "params": {
+        "store_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Your Yotpo store ID (formerly called the app key). An unknown ID returns 200 with no reviews, not an error."
+        },
+        "product_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The product ID your store sends to Yotpo, for example the Shopify product ID, SKU or external ID. An unknown ID returns 200 with no reviews, not an error."
+        }
+      },
+      "notes": [
+        "Public: no token needed."
+      ],
+      "docs_url": "https://docs.yotpo.com/reference/retrieve-llm-schema",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/retrieve-llm-schema"
+      }
+    },
+    {
+      "id": "yotpo.reviews.star_distribution",
+      "name": "Retrieve star distribution for a product",
+      "summary": "Returns how many published reviews a product has at each star rating, from 1 to 5. The V3 reviews widget uses it for its rating breakdown. An unknown product ID returns zeros. No access token is needed.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/star_distribution/store/{storeId}/product/{productId}",
+      "host": "cdn",
+      "credentials": [],
+      "params": {
+        "storeId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Your Yotpo store ID (app key).",
+          "example": "5v4XMHMoY4VH2kxpdkgy7O6HNfJ2Ezam9XO88bx1"
+        },
+        "productId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The product's ID in your store (the domain key / external product ID).",
+          "example": "2063374417974"
+        }
+      },
+      "notes": [
+        "Public: no token needed."
+      ],
+      "docs_url": "https://docs.yotpo.com/reference/storefront-star-distribution",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/storefront-star-distribution"
+      }
+    },
+    {
+      "id": "yotpo.reviews.filter_values",
+      "name": "Retrieve review filters and values",
+      "summary": "Retrieves the values shoppers can filter reviews by for a product, based on the order metadata you collect. For example, hair_type with the values straight and curly. List the properties you want in the order_metadata_fields query parameter.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/order/{store_id}/{product_id}/orders.json",
+      "credentials": [],
+      "params": {
+        "store_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The store ID"
+        },
+        "product_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The product’s unique identifier e.g. product ID"
+        },
+        "order_metadata_fields": {
+          "in": "query",
+          "type": "string",
+          "description": "The properties to return, as a URL-encoded JSON object. Each key is a property group and each value is an array of property names."
+        }
+      },
+      "notes": [
+        "Public: no token needed."
+      ],
+      "docs_url": "https://docs.yotpo.com/reference/get-filters-and-values",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/get-filters-and-values"
+      }
+    },
+    {
+      "id": "yotpo.qna.product_questions",
+      "name": "Retrieve Q&A for a product",
+      "summary": "Retrieve questions and public answers for a given product using the product SKU number.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/products/{store_id}/{sku}/questions",
+      "credentials": [],
+      "params": {
+        "store_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The store ID"
+        },
+        "sku": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The unique ID of the product on your site (does not have to be the SKU)"
+        }
+      },
+      "notes": [
+        "Public: no token needed."
+      ],
+      "docs_url": "https://docs.yotpo.com/reference/reviews-retrieve-questions-and-answers-for-a-product",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/reviews-retrieve-questions-and-answers-for-a-product"
+      }
+    },
+    {
+      "id": "yotpo.qna.bottomline",
+      "name": "Retrieve the bottom line for Q&A",
+      "summary": "Retrieve the Bottom Line for a given product using the product SKU number. The Bottom Line will return the total questions and total answers for the desired product.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/products/{store_id}/{sku}/qna_bottomline",
+      "credentials": [],
+      "params": {
+        "store_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The store ID"
+        },
+        "sku": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ID of the product on your site"
+        }
+      },
+      "notes": [
+        "Public: no token needed."
+      ],
+      "docs_url": "https://docs.yotpo.com/reference/reviews-retrieve-the-bottom-line-for-questions-and-answers",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/reviews-retrieve-the-bottom-line-for-questions-and-answers"
+      }
+    },
+    {
+      "id": "yotpo.qna.answered_questions",
+      "name": "Retrieve answered questions for a product",
+      "summary": "Returns a product's questions that have at least one published answer, newest first, with their answers and vote counts. This is what the V3 Q&A widget shows. No access token is needed. An unknown product ID returns 200 with no questions.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/widget/{store_id}/products/{product_id}/questions",
+      "host": "cdn",
+      "credentials": [],
+      "params": {
+        "store_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Your Yotpo store ID (app key).",
+          "example": "5v4XMHMoY4VH2kxpdkgy7O6HNfJ2Ezam9XO88bx1"
+        },
+        "product_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The product's ID in your store (domain key).",
+          "example": "2063374417974"
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, starting from 1. Default: 1."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page. Values above 150 are capped at 150."
+        }
+      },
+      "notes": [
+        "Public: no token needed."
+      ],
+      "docs_url": "https://docs.yotpo.com/reference/retrieve-product-questions-storefront",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/retrieve-product-questions-storefront"
+      }
+    },
+    {
+      "id": "yotpo.ugc.album_by_name",
+      "name": "Photos by album",
+      "summary": "Fetches the custom album payload including album images, tags, names, and ID's of all existing custom albums per account store_id. For Instagram media, the post object includes post_id and post_link. Use post_id to group media from the same Instagram post.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/widget/{store_id}/albums/by_name",
+      "credentials": [],
+      "params": {
+        "album_name": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The name of your custom album. The album name can be found by using the Custom albums endpoint."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "The page number of a paginated response. Must be greater than zero. Default: 1"
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of results to return per page. Maximum 56 per page."
+        },
+        "store_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The store ID"
+        },
+        "favorite": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Set to true to return only starred images or false for only unstarred images. Omit to return both. If the album has no starred images, true returns 404 Album not found."
+        }
+      },
+      "notes": [
+        "Public: no token needed."
+      ],
+      "docs_url": "https://docs.yotpo.com/reference/photos-by-album",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/photos-by-album"
+      }
+    },
+    {
+      "id": "yotpo.ugc.product_album",
+      "name": "Product images",
+      "summary": "Use this endpoint to retrieve images curated to product albums. For Instagram media, the post object includes post_id and post_link. Use post_id to group media from the same Instagram post. For older media, post_id is null, so use post_link for grouping instead.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/widget/{store_id}/albums/product/{product_id}",
+      "credentials": [],
+      "params": {
+        "store_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The store ID"
+        },
+        "product_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The unique product identifier."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "The page number of a paginated response. Must be greater than zero. Default: 1"
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of results to return per page. Maximum 100 per page."
+        },
+        "from_date": {
+          "in": "query",
+          "type": "string",
+          "description": "Optional. Filter images updated on or after this date. Format: 2022-01-01 or 2022-01-01T00:00:00. Results are sorted by updated_at ascending. Can be used alone, with to_date, or omitted."
+        },
+        "to_date": {
+          "in": "query",
+          "type": "string",
+          "description": "Optional. Filter images updated on or before this date. Format: 2022-01-01 or 2022-01-01T00:00:00. Results are sorted by updated_at ascending. Can be used alone, with from_date, or omitted."
+        },
+        "favorite": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Set to true to return only starred images or false for only unstarred images. Omit to return both. If the album has no starred images, true returns 404 Album not found."
+        }
+      },
+      "notes": [
+        "Public: no token needed."
+      ],
+      "docs_url": "https://docs.yotpo.com/reference/product-images",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/product-images"
+      }
+    },
+    {
+      "id": "yotpo.insights.store_metrics",
+      "name": "Get Reviews Store Metrics",
+      "summary": "Returns the store's reviews scores and metrics: an overall performance score with quality, authenticity and recency scores, then review counts, ratings and content metrics for the last 30, 90 and 365 days and all time, each with a benchmark range for comparable stores.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/atlas/stores/{store_id}/store_metrics",
+      "credentials": [
+        "api_token"
+      ],
+      "params": {
+        "store_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Your Yotpo store ID (app key). It must match the store of your X-Yotpo-Token; see [Yotpo Authentication](ref:yotpo-authentication)."
+        }
+      },
+      "docs_url": "https://docs.yotpo.com/reference/get-reviews-store-metrics",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/get-reviews-store-metrics"
+      }
+    },
+    {
+      "id": "yotpo.insights.opportunities",
+      "name": "List Reviews Opportunities",
+      "summary": "Returns Yotpo's recommended actions for improving the store's reviews scores, such as turning on video collection or SMS review requests, and whether the merchant marked each one done. Every action is always returned, in a fixed display order.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/atlas/stores/{store_id}/opportunities",
+      "credentials": [
+        "api_token"
+      ],
+      "params": {
+        "store_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Your Yotpo store ID (app key). It must match the store of your X-Yotpo-Token; see [Yotpo Authentication](ref:yotpo-authentication)."
+        }
+      },
+      "docs_url": "https://docs.yotpo.com/reference/list-reviews-opportunities",
+      "verified": {
+        "docs": "https://docs.yotpo.com/reference/list-reviews-opportunities"
+      }
+    }
+  ]
+}
