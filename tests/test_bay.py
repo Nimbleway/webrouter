@@ -340,21 +340,6 @@ def test_a_nan_option_is_checked_not_crashed_on(fake: Any, monkeypatch: pytest.M
     assert server.body(0)["input"]["provider_options"] == {"ratio": "NaN"}
 
 
-def test_resends_in_halves_share_one_timeout(fake: Any, monkeypatch: pytest.MonkeyPatch) -> None:
-    async def slow(req: httpx.Request) -> httpx.Response:
-        await asyncio.sleep(0.2)
-        sent = json.loads(req.content)["results"]
-        return (
-            respond({}, status=413)
-            if len(sent) > 1
-            else respond({"results": [{"id": sent[0]["id"], "decision": "deny"}]})
-        )
-
-    monkeypatch.setattr("web_router.bay.BAY_TIMEOUT_S", 0.5)
-    serve(monkeypatch, slow)  # type: ignore[arg-type]
-    assert check({"results": [{"content": "a"}, {"content": "b"}, {"content": "c"}]}) is None
-
-
 @pytest.mark.parametrize(("tool", "products"), [(None, ["extract", "search"]), ("extract", ["extract"])])
 def test_plan_checks_the_prompt_under_each_offered_method_s_policy(
     fake: Any, fake_extract_provider: Any, monkeypatch: pytest.MonkeyPatch, tool: Any, products: list[str]

@@ -96,6 +96,8 @@ async def call_tool(tools: WebRouterTools, name: str, arguments: Mapping[str, An
             try:  # the error text can quote a backend's reply, so Bay checks it like a result
                 await checked_output(name, bay_id, json.dumps({"error": error_text(exc)}), None)
             except WebRouterError as blocked:
+                if isinstance(blocked, BayPolicyError):
+                    _forget(tools.store.get(str(arguments.get("handle", ""))))  # a blocked poll's job is done
                 failed = failure_result(blocked)
         return with_renamed_note(failed, renamed_note)
     output = tool_output(name, payload)

@@ -212,17 +212,18 @@ def _without(data: dict[str, Any], lists: dict[str, list[Any]], denied: dict[str
 async def _ask(bay: Bay, check: str, product: str, request_id: str, sent: dict[str, Any]) -> list[Any]:
     """Bay's verdict on each result, empty when it gave none and the call goes through; a whole deny raises."""
     head = {"check": check, "requestId": request_id, "product": product, "caller": bay.caller}
+    got: list[Any] = []
     try:
         # One deadline for the check, resends included; never the call's time left, so a late page is still checked.
         async with asyncio.timeout(bay.target.timeout_s):
-            return await _post(bay, head, sent)
+            await _post(bay, head, sent, got)
     except TimeoutError:
-        _LOG.warning(LOG_BAY_FAIL_OPEN, BAY_NO_ANSWER)
-        return []
+        _LOG.warning(LOG_BAY_FAIL_OPEN, BAY_NO_ANSWER)  # verdicts already received still count
+    return got
 
 
-async def _post(bay: Bay, head: dict[str, Any], sent: dict[str, Any]) -> list[Any]:
-    """:func:`_ask`'s POST, sent again in halves when Bay answers 413; one it cannot halve is blocked."""
+async def _post(bay: Bay, head: dict[str, Any], sent: dict[str, Any], got: list[Any]) -> None:
+    """:func:`_ask`'s POST, its verdicts added to ``got``; sent again in halves on a 413, blocked if it cannot halve."""
     # Half a surrogate pair, NaN, or an object JSON cannot hold must not fail the call or skip its check.
     text = json.dumps({**head, **sent}, ensure_ascii=False, default=str).encode(errors="replace")
     body = json.loads(text, parse_constant=str)
@@ -233,22 +234,26 @@ async def _post(bay: Bay, head: dict[str, Any], sent: dict[str, Any]) -> list[An
             raise ConfigurationError(MSG_BAY_REFUSED.format(status=exc.status)) from None
         if exc.status != BAY_TOO_BIG:
             _LOG.warning(LOG_BAY_FAIL_OPEN, exc.why)
-            return []
+            return
         results = sent.get("results", [])
         if not (middle := len(results) // 2):
             raise BayPolicyError(BAY_TOO_BIG_REASON) from None  # padding a call must not skip its check
-        halves = [{"results": results[:middle]}, {"results": results[middle:]}]
-        first, second = await asyncio.gather(*(_post(bay, head, half) for half in halves))
-        return first + second
+        parts = (results[:middle], results[middle:])
+        halves = [asyncio.create_task(_post(bay, head, {"results": part}, got)) for part in parts]
+        try:
+            await asyncio.gather(*halves)
+        finally:
+            for half in halves:
+                half.cancel()  # a block or a refusal in one half stops the other
+        return
     if not isinstance(answer, dict):
         answer = {"failOpenReason": REMOTE_WHY_NOT_JSON}
     found = answer.get("results")
     _mask_reasons([answer, *(found if isinstance(found, list) else [])], bay.key)
     if found and isinstance(found, list) and not answer.get("failOpenReason") and answer.get("decision") != BAY_DENY:
-        return found
-    if _denied(answer):
+        got.extend(found)
+    elif _denied(answer):
         raise BayPolicyError(answer.get("reason"))
-    return []
 
 
 def _mask_reasons(verdicts: list[Any], key: str) -> None:
