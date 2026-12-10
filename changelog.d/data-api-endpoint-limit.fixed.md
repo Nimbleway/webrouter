@@ -1,0 +1,1 @@
+`find_data_api_endpoints()` and the MCP `data_apis` tool refuse a `limit` that is not a whole number of 1 or more. The matches were cut as a slice, so `limit=-1` returned every match but the last and `limit=0` returned none, which read as nothing matching. The library raises `InvalidParameterError`; the tool answers with an error that names `limit`.
