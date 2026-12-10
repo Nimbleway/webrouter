@@ -1,0 +1,2075 @@
+{
+  "vendor": "adobe-cja",
+  "name": "Adobe Customer Journey Analytics",
+  "category": "analytics",
+  "summary": "Reports and components from your Adobe Customer Journey Analytics: data views, dimensions, metrics, segments, projects, connections and audit logs.",
+  "docs_url": "https://developer.adobe.com/cja-apis/docs/",
+  "base_url": "https://cja.adobe.io",
+  "settings": {
+    "org_id": {
+      "env": [
+        "ADOBE_CJA_ORG_ID"
+      ],
+      "description": "IMS organization id (…@AdobeOrg) of the Developer Console project, sent as x-gw-ims-org-id."
+    }
+  },
+  "auth": {
+    "credentials": {
+      "client_id": {
+        "env": [
+          "ADOBE_CJA_CLIENT_ID"
+        ],
+        "description": "Client ID of an OAuth Server-to-Server credential with the Customer Journey Analytics API (console.adobe.io); also sent as x-api-key."
+      },
+      "client_secret": {
+        "env": [
+          "ADOBE_CJA_CLIENT_SECRET"
+        ],
+        "description": "That credential's client secret."
+      }
+    },
+    "oauth2": {
+      "grant": "client_credentials",
+      "token_url": "https://ims-na1.adobelogin.com/ims/token/v3",
+      "client_id": "{client_id}",
+      "client_secret": "{client_secret}"
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Authorization",
+        "value": "Bearer {access_token}"
+      },
+      {
+        "in": "header",
+        "name": "x-api-key",
+        "value": "{client_id}"
+      },
+      {
+        "in": "header",
+        "name": "x-gw-ims-org-id",
+        "value": "{org_id}"
+      }
+    ]
+  },
+  "notes": [
+    "Own-account API: the technical account sees what its CJA product profile allows.",
+    "The token request sends no scope; Adobe lists the scopes a credential needs in its Developer Console project.",
+    "Lists page from 0 and return 10 items by default.",
+    "Most list calls return only ids unless expansion names more fields."
+  ],
+  "sources": [
+    "https://developer.adobe.com/cja-apis/docs/getting-started/",
+    "https://developer.adobe.com/cja-apis/docs/api/",
+    "https://github.com/AdobeDocs/cja-apis/blob/main/static/swagger.json",
+    "https://developer.adobe.com/cja-apis/docs/endpoints/reporting/",
+    "https://developer.adobe.com/cja-apis/docs/endpoints/reporting/recurring/",
+    "https://developer.adobe.com/cja-apis/docs/endpoints/reporting/topitems/",
+    "https://developer.adobe.com/cja-apis/docs/endpoints/dataviews/",
+    "https://developer.adobe.com/cja-apis/docs/endpoints/dimensions/",
+    "https://developer.adobe.com/cja-apis/docs/endpoints/metrics/",
+    "https://developer.adobe.com/cja-apis/docs/endpoints/calculatedmetrics/",
+    "https://developer.adobe.com/cja-apis/docs/endpoints/segments/",
+    "https://developer.adobe.com/cja-apis/docs/endpoints/dateranges/",
+    "https://developer.adobe.com/cja-apis/docs/endpoints/annotations/",
+    "https://developer.adobe.com/cja-apis/docs/endpoints/projects/",
+    "https://developer.adobe.com/cja-apis/docs/endpoints/connections/",
+    "https://developer.adobe.com/cja-apis/docs/endpoints/componentmetadata/tags/",
+    "https://developer.adobe.com/cja-apis/docs/endpoints/componentmetadata/shares/",
+    "https://developer.adobe.com/cja-apis/docs/endpoints/asset-management/",
+    "https://developer.adobe.com/cja-apis/docs/endpoints/auditlogs/"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "adobe-cja.users.me",
+      "name": "Get the current user",
+      "summary": "The calling user or technical account, optionally with admin status.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/configuration/users/me",
+      "params": {
+        "expansion": {
+          "in": "query",
+          "type": "string",
+          "description": "admin: add whether the user is an admin.",
+          "enum": [
+            "admin"
+          ]
+        }
+      },
+      "job": "account.validate",
+      "docs_url": "https://developer.adobe.com/cja-apis/docs/api/",
+      "verified": {
+        "docs": "https://developer.adobe.com/cja-apis/docs/api/"
+      }
+    },
+    {
+      "id": "adobe-cja.users.list",
+      "name": "List users",
+      "summary": "Users of the organization.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/configuration/orgs/users",
+      "params": {
+        "expansion": {
+          "in": "query",
+          "type": "string",
+          "description": "images: add user images.",
+          "enum": [
+            "images"
+          ]
+        },
+        "useCache": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Use cached results; default true."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page; default 10."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, first page 0."
+        }
+      },
+      "docs_url": "https://developer.adobe.com/cja-apis/docs/api/",
+      "verified": {
+        "docs": "https://developer.adobe.com/cja-apis/docs/api/"
+      }
+    },
+    {
+      "id": "adobe-cja.dataviews.list",
+      "name": "List data views",
+      "summary": "Data views of the organization, with the fields asked for in expansion.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/dataviews",
+      "params": {
+        "expansion": {
+          "in": "query",
+          "type": "string",
+          "description": "Extra fields, comma-separated: name, description, owner, isDeleted, parentDataGroupId, segmentList, currentTimezoneOffset, timezoneDesignator, modified, createdDate, organization, curationEnabled, recentRecordedAccess, sessionDefinition, externalData, containerNames."
+        },
+        "parentDataGroupId": {
+          "in": "query",
+          "type": "string",
+          "description": "Only data views of this connection."
+        },
+        "externalIds": {
+          "in": "query",
+          "type": "string",
+          "description": "External ids, comma-separated."
+        },
+        "externalParentIds": {
+          "in": "query",
+          "type": "string",
+          "description": "External parent ids, comma-separated."
+        },
+        "dataViewIds": {
+          "in": "query",
+          "type": "string",
+          "description": "Data view ids, comma-separated."
+        },
+        "includeType": {
+          "in": "query",
+          "type": "string",
+          "description": "deleted: include deleted data views.",
+          "enum": [
+            "deleted"
+          ]
+        },
+        "cached": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Return cached results; default true."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page; default 10."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, first page 0."
+        },
+        "sortDirection": {
+          "in": "query",
+          "type": "string",
+          "description": "ASC (default) or DESC.",
+          "enum": [
+            "ASC",
+            "DESC"
+          ]
+        },
+        "sortProperty": {
+          "in": "query",
+          "type": "string",
+          "description": "id (default) or modifiedDate."
+        }
+      },
+      "notes": [
+        "Only id comes back unless expansion names more fields, e.g. name,description."
+      ],
+      "job": "analytics.accounts.list",
+      "docs_url": "https://developer.adobe.com/cja-apis/docs/endpoints/dataviews/",
+      "verified": {
+        "docs": "https://developer.adobe.com/cja-apis/docs/endpoints/dataviews/"
+      }
+    },
+    {
+      "id": "adobe-cja.dataviews.get",
+      "name": "Get a data view",
+      "summary": "One data view's settings.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/dataviews/{dataViewId}",
+      "params": {
+        "dataViewId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Data view id (dv_...), from adobe-cja.dataviews.list.",
+          "example": "dv_150a049f5d02785bacxxxxxx"
+        },
+        "expansion": {
+          "in": "query",
+          "type": "string",
+          "description": "Extra fields, comma-separated: name, description, owner, isDeleted, parentDataGroupId, segmentList, currentTimezoneOffset, timezoneDesignator, modified, createdDate, organization, curationEnabled, recentRecordedAccess, sessionDefinition, externalData, containerNames."
+        }
+      },
+      "docs_url": "https://developer.adobe.com/cja-apis/docs/endpoints/dataviews/",
+      "verified": {
+        "docs": "https://developer.adobe.com/cja-apis/docs/endpoints/dataviews/"
+      }
+    },
+    {
+      "id": "adobe-cja.dataviews.validate",
+      "name": "Validate a data view",
+      "summary": "Checks a data view definition without saving it.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/data/dataviews/validate",
+      "params": {
+        "name": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Data view name.",
+          "example": "Test data view"
+        },
+        "parentDataGroupId": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Connection id (dg_...) the data view reads.",
+          "example": "dg_b008fd39-2437-4d00-88fd-392437XXXXXX"
+        },
+        "description": {
+          "in": "body",
+          "type": "string"
+        },
+        "timezoneDesignator": {
+          "in": "body",
+          "type": "string",
+          "description": "Time zone, e.g. US/Mountain."
+        },
+        "sessionDefinition": {
+          "in": "body",
+          "type": "array",
+          "description": "Session timeout and other session rules."
+        },
+        "containerNames": {
+          "in": "body",
+          "type": "object",
+          "description": "Names for the event, session and person containers."
+        },
+        "owner": {
+          "in": "body",
+          "type": "object",
+          "description": "{imsUserId} of the owner."
+        }
+      },
+      "notes": [
+        "A read over POST: nothing is saved."
+      ],
+      "docs_url": "https://developer.adobe.com/cja-apis/docs/endpoints/dataviews/",
+      "verified": {
+        "docs": "https://developer.adobe.com/cja-apis/docs/endpoints/dataviews/"
+      }
+    },
+    {
+      "id": "adobe-cja.dimensions.list",
+      "name": "List dimensions",
+      "summary": "Dimensions of a data view, for report requests.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/dataviews/{dataviewId}/dimensions",
+      "params": {
+        "dataviewId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Data view id (dv_...), from adobe-cja.dataviews.list.",
+          "example": "dv_150a049f5d02785bacxxxxxx"
+        },
+        "includeType": {
+          "in": "query",
+          "type": "string",
+          "description": "hidden: include hidden dimensions.",
+          "enum": [
+            "hidden"
+          ]
+        },
+        "locale": {
+          "in": "query",
+          "type": "string",
+          "description": "Response language, e.g. en_US (default), fr_FR, ja_JP, de_DE."
+        },
+        "expansion": {
+          "in": "query",
+          "type": "string",
+          "description": "Extra fields, comma-separated: approved, favorite, tags, usageSummary, description, sourceFieldId, segmentable, required, hideFromReporting, hidden, includeExcludeSetting, fieldDefinition."
+        }
+      },
+      "job": "analytics.metadata",
+      "docs_url": "https://developer.adobe.com/cja-apis/docs/endpoints/dimensions/",
+      "verified": {
+        "docs": "https://developer.adobe.com/cja-apis/docs/endpoints/dimensions/"
+      }
+    },
+    {
+      "id": "adobe-cja.dimensions.get",
+      "name": "Get a dimension",
+      "summary": "One dimension of a data view.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/dataviews/{dataviewId}/dimensions/{dimensionId}",
+      "params": {
+        "dataviewId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Data view id (dv_...), from adobe-cja.dataviews.list.",
+          "example": "dv_150a049f5d02785bacxxxxxx"
+        },
+        "dimensionId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Dimension id without the 'variables/' prefix.",
+          "example": "daterangeday"
+        },
+        "locale": {
+          "in": "query",
+          "type": "string",
+          "description": "Response language, e.g. en_US (default), fr_FR, ja_JP, de_DE."
+        },
+        "expansion": {
+          "in": "query",
+          "type": "string",
+          "description": "Extra fields, comma-separated: approved, favorite, tags, usageSummary, description, sourceFieldId, segmentable, required, hideFromReporting, hidden, includeExcludeSetting, fieldDefinition."
+        }
+      },
+      "docs_url": "https://developer.adobe.com/cja-apis/docs/endpoints/dimensions/",
+      "verified": {
+        "docs": "https://developer.adobe.com/cja-apis/docs/endpoints/dimensions/"
+      }
+    },
+    {
+      "id": "adobe-cja.metrics.list",
+      "name": "List metrics",
+      "summary": "Metrics of a data view, for report requests.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/dataviews/{dataviewId}/metrics",
+      "params": {
+        "dataviewId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Data view id (dv_...), from adobe-cja.dataviews.list.",
+          "example": "dv_150a049f5d02785bacxxxxxx"
+        },
+        "includeType": {
+          "in": "query",
+          "type": "string",
+          "description": "hidden: include hidden metrics.",
+          "enum": [
+            "hidden"
+          ]
+        },
+        "locale": {
+          "in": "query",
+          "type": "string",
+          "description": "Response language, e.g. en_US (default), fr_FR, ja_JP, de_DE."
+        },
+        "expansion": {
+          "in": "query",
+          "type": "string",
+          "description": "Extra fields, comma-separated: approved, favorite, tags, usageSummary, description, sourceFieldId, segmentable, required, hideFromReporting, hidden, includeExcludeSetting, fieldDefinition, countType, formatSetting, attributionSetting."
+        }
+      },
+      "job": "analytics.metadata",
+      "docs_url": "https://developer.adobe.com/cja-apis/docs/endpoints/metrics/",
+      "verified": {
+        "docs": "https://developer.adobe.com/cja-apis/docs/endpoints/metrics/"
+      }
+    },
+    {
+      "id": "adobe-cja.metrics.get",
+      "name": "Get a metric",
+      "summary": "One metric of a data view.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/dataviews/{dataviewId}/metrics/{metricId}",
+      "params": {
+        "dataviewId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Data view id (dv_...), from adobe-cja.dataviews.list.",
+          "example": "dv_150a049f5d02785bacxxxxxx"
+        },
+        "metricId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Metric id without the 'metrics/' prefix.",
+          "example": "visitors"
+        },
+        "locale": {
+          "in": "query",
+          "type": "string",
+          "description": "Response language, e.g. en_US (default), fr_FR, ja_JP, de_DE."
+        },
+        "expansion": {
+          "in": "query",
+          "type": "string",
+          "description": "Extra fields, comma-separated: approved, favorite, tags, usageSummary, description, sourceFieldId, segmentable, required, hideFromReporting, hidden, includeExcludeSetting, fieldDefinition, countType, formatSetting, attributionSetting."
+        }
+      },
+      "docs_url": "https://developer.adobe.com/cja-apis/docs/endpoints/metrics/",
+      "verified": {
+        "docs": "https://developer.adobe.com/cja-apis/docs/endpoints/metrics/"
+      }
+    },
+    {
+      "id": "adobe-cja.reports.run",
+      "name": "Run a report",
+      "summary": "Metrics for one dimension's items over a date range, with segments, search, sorting and paging.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/reports",
+      "params": {
+        "rsid": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Data view id to report on (this field is named rsid).",
+          "example": "dv_150a049f5d02785bacxxxxxx"
+        },
+        "dimension": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Dimension id with prefix, e.g. variables/page or variables/daterangeday.",
+          "example": "variables/daterangeday"
+        },
+        "globalFilters": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "[{type: 'DATE_RANGE', dateRange: 'start/end'}] in ISO 8601; also SEGMENT (segmentId), BREAKDOWN and EXCLUDE_ITEM_IDS filters.",
+          "example": [
+            {
+              "type": "DATE_RANGE",
+              "dateRange": "2026-11-01T00:00:00.000/2026-12-01T00:00:00.000"
+            }
+          ]
+        },
+        "metricContainer": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "{metrics: [{columnId, id: 'metrics/visits'}], metricFilters: [...]}.",
+          "example": {
+            "metrics": [
+              {
+                "columnId": "0",
+                "id": "metrics/visits"
+              }
+            ]
+          }
+        },
+        "settings": {
+          "in": "body",
+          "type": "object",
+          "description": "{limit, page, dimensionSort, countRepeatInstances, includeAnomalyDetection, includeForecasting, ...}.",
+          "example": {
+            "limit": 10,
+            "page": 0
+          }
+        },
+        "search": {
+          "in": "body",
+          "type": "object",
+          "description": "Filter the dimension's items: {clause, itemIds, excludeItemIds}."
+        },
+        "rowContainer": {
+          "in": "body",
+          "type": "object",
+          "description": "Row-level filters."
+        },
+        "statistics": {
+          "in": "body",
+          "type": "object",
+          "description": "Statistic functions to add to columns."
+        },
+        "locale": {
+          "in": "body",
+          "type": "string",
+          "description": "Response language."
+        },
+        "anchorDate": {
+          "in": "body",
+          "type": "string",
+          "description": "Anchor for relative date formulas."
+        }
+      },
+      "notes": [
+        "A read over POST: nothing is saved.",
+        "60 requests a minute and 6 concurrent requests per organization.",
+        "At most 18 months of data, 1000 items and 20 metrics per request; reports time out after 300 seconds."
+      ],
+      "job": "analytics.report",
+      "docs_url": "https://developer.adobe.com/cja-apis/docs/endpoints/reporting/",
+      "verified": {
+        "docs": "https://developer.adobe.com/cja-apis/docs/endpoints/reporting/"
+      }
+    },
+    {
+      "id": "adobe-cja.reports.top_items",
+      "name": "Get top items of a dimension",
+      "summary": "The top items of a dimension by occurrences, searchable; the last 90 days by default.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/reports/topItems",
+      "params": {
+        "dataId": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Data view id.",
+          "example": "dv_150a049f5d02785bacxxxxxx"
+        },
+        "dimension": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Dimension id with prefix.",
+          "example": "variables/page"
+        },
+        "locale": {
+          "in": "query",
+          "type": "string",
+          "description": "Response language, e.g. en_US (default), fr_FR, ja_JP, de_DE."
+        },
+        "dateRange": {
+          "in": "query",
+          "type": "string",
+          "description": "YYYY-MM-DD/YYYY-MM-DD."
+        },
+        "startDate": {
+          "in": "query",
+          "type": "string",
+          "description": "YYYY-MM-DD."
+        },
+        "endDate": {
+          "in": "query",
+          "type": "string",
+          "description": "YYYY-MM-DD."
+        },
+        "search_clause": {
+          "in": "query",
+          "type": "string",
+          "description": "Search clause with single-quoted terms, AND, OR, NOT: 'test' AND NOT ('test1' OR 'test2').",
+          "wire_name": "search-clause"
+        },
+        "searchAnd": {
+          "in": "query",
+          "type": "string",
+          "description": "Space-separated terms that must all match."
+        },
+        "searchOr": {
+          "in": "query",
+          "type": "string",
+          "description": "Space-separated terms, any may match."
+        },
+        "searchNot": {
+          "in": "query",
+          "type": "string",
+          "description": "Space-separated terms to exclude."
+        },
+        "searchPhrase": {
+          "in": "query",
+          "type": "string",
+          "description": "A full phrase to match."
+        },
+        "lookupNoneValues": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include the None item; default true."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page; default 10."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, first page 0."
+        }
+      },
+      "job": "analytics.report",
+      "docs_url": "https://developer.adobe.com/cja-apis/docs/endpoints/reporting/topitems/",
+      "verified": {
+        "docs": "https://developer.adobe.com/cja-apis/docs/endpoints/reporting/topitems/"
+      }
+    },
+    {
+      "id": "adobe-cja.calculatedmetrics.list",
+      "name": "List calculated metrics",
+      "summary": "Calculated metrics the user owns or can see, filterable by data view, owner, ids and status.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/calculatedmetrics",
+      "params": {
+        "expansion": {
+          "in": "query",
+          "type": "string",
+          "description": "Extra fields, comma-separated: approved, favorite, shares, tags, usedIn, sharesFullName, usageSummary, ownerFullName, modified, isDeleted, definition, authorization, compatibility, legacyId, internal, dataGroup, categories, siteTitle, migratedIds, dataName."
+        },
+        "includeType": {
+          "in": "query",
+          "type": "string",
+          "description": "More metrics, comma-separated: all, shared, templates, unauthorized, deleted, internal, curatedItem."
+        },
+        "dataIds": {
+          "in": "query",
+          "type": "string",
+          "description": "Data view ids, comma-separated."
+        },
+        "ownerId": {
+          "in": "query",
+          "type": "string",
+          "description": "Only metrics of this owner login id."
+        },
+        "filterByIds": {
+          "in": "query",
+          "type": "string",
+          "description": "Calculated metric ids, comma-separated."
+        },
+        "toBeUsedInRsid": {
+          "in": "query",
+          "type": "string",
+          "description": "Data view used to work out compatibility and permissions."
+        },
+        "locale": {
+          "in": "query",
+          "type": "string",
+          "description": "Response language, e.g. en_US (default), fr_FR, ja_JP, de_DE."
+        },
+        "favorite": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only favorites."
+        },
+        "approved": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only approved metrics."
+        },
+        "pagination": {
+          "in": "query",
+          "type": "string",
+          "description": "Paginate results; default true.",
+          "enum": [
+            "true",
+            "false"
+          ]
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page; default 10."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, first page 0."
+        },
+        "sortDirection": {
+          "in": "query",
+          "type": "string",
+          "description": "ASC (default) or DESC.",
+          "enum": [
+            "ASC",
+            "DESC"
+          ]
+        },
+        "sortProperty": {
+          "in": "query",
+          "type": "string",
+          "description": "id (default), name or modified_date."
+        }
+      },
+      "docs_url": "https://developer.adobe.com/cja-apis/docs/endpoints/calculatedmetrics/",
+      "verified": {
+        "docs": "https://developer.adobe.com/cja-apis/docs/endpoints/calculatedmetrics/"
+      }
+    },
+    {
+      "id": "adobe-cja.calculatedmetrics.get",
+      "name": "Get a calculated metric",
+      "summary": "One calculated metric, with its definition when expansion asks for it.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/calculatedmetrics/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Calculated metric id.",
+          "example": "a5066209"
+        },
+        "expansion": {
+          "in": "query",
+          "type": "string",
+          "description": "Extra fields, comma-separated: approved, favorite, shares, tags, usedIn, sharesFullName, usageSummary, ownerFullName, modified, isDeleted, definition, authorization, compatibility, legacyId, internal, dataGroup, categories, siteTitle, migratedIds, dataName."
+        },
+        "includeHidden": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include variables hidden in the UI or not permitted; default false."
+        },
+        "toBeUsedInRsid": {
+          "in": "query",
+          "type": "string",
+          "description": "Data view used to work out compatibility and permissions."
+        },
+        "locale": {
+          "in": "query",
+          "type": "string",
+          "description": "Response language, e.g. en_US (default), fr_FR, ja_JP, de_DE."
+        }
+      },
+      "docs_url": "https://developer.adobe.com/cja-apis/docs/endpoints/calculatedmetrics/",
+      "verified": {
+        "docs": "https://developer.adobe.com/cja-apis/docs/endpoints/calculatedmetrics/"
+      }
+    },
+    {
+      "id": "adobe-cja.calculatedmetrics.functions",
+      "name": "List calculated metric functions",
+      "summary": "Functions available in calculated metric formulas.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/calculatedmetrics/functions",
+      "params": {
+        "locale": {
+          "in": "query",
+          "type": "string",
+          "description": "Response language, e.g. en_US (default), fr_FR, ja_JP, de_DE."
+        }
+      },
+      "docs_url": "https://developer.adobe.com/cja-apis/docs/endpoints/calculatedmetrics/functions/",
+      "verified": {
+        "docs": "https://developer.adobe.com/cja-apis/docs/endpoints/calculatedmetrics/functions/"
+      }
+    },
+    {
+      "id": "adobe-cja.calculatedmetrics.function",
+      "name": "Get a calculated metric function",
+      "summary": "One formula function by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/calculatedmetrics/functions/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Function id.",
+          "example": "divide"
+        },
+        "locale": {
+          "in": "query",
+          "type": "string",
+          "description": "Response language, e.g. en_US (default), fr_FR, ja_JP, de_DE."
+        }
+      },
+      "docs_url": "https://developer.adobe.com/cja-apis/docs/endpoints/calculatedmetrics/functions/",
+      "verified": {
+        "docs": "https://developer.adobe.com/cja-apis/docs/endpoints/calculatedmetrics/functions/"
+      }
+    },
+    {
+      "id": "adobe-cja.calculatedmetrics.validate",
+      "name": "Validate a calculated metric",
+      "summary": "Checks a calculated metric definition against a data view without saving it.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/calculatedmetrics/validate",
+      "params": {
+        "dataId": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Data view id.",
+          "example": "dv_150a049f5d02785bacxxxxxx"
+        },
+        "definition": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "{func: 'calc-metric', formula: {...}}.",
+          "example": {
+            "func": "calc-metric",
+            "formula": {
+              "func": "divide",
+              "col1": {
+                "func": "metric",
+                "name": "metrics/visits"
+              },
+              "col2": {
+                "func": "metric",
+                "name": "metrics/visitors"
+              }
+            }
+          }
+        },
+        "name": {
+          "in": "body",
+          "type": "string"
+        },
+        "description": {
+          "in": "body",
+          "type": "string"
+        },
+        "type": {
+          "in": "body",
+          "type": "string",
+          "description": "Metric type: DECIMAL, TIME, PERCENT or CURRENCY."
+        },
+        "locale": {
+          "in": "query",
+          "type": "string",
+          "description": "Response language; default en_US."
+        },
+        "migrating": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include migration functions; default false."
+        }
+      },
+      "notes": [
+        "A read over POST: nothing is saved."
+      ],
+      "docs_url": "https://developer.adobe.com/cja-apis/docs/endpoints/calculatedmetrics/validate/",
+      "verified": {
+        "docs": "https://developer.adobe.com/cja-apis/docs/endpoints/calculatedmetrics/validate/"
+      }
+    },
+    {
+      "id": "adobe-cja.segments.list",
+      "name": "List segments (filters)",
+      "summary": "Segments the user owns or can see, filterable by data view, owner, name and date.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/segments",
+      "params": {
+        "expansion": {
+          "in": "query",
+          "type": "string",
+          "description": "Extra fields, comma-separated: compatibility, definition, usedIn, internal, modified, isDeleted, definitionLastModified, createdDate, recentRecordedAccess, performanceScore, owner, dataId, ownerFullName, dataName, sharesFullName, approved, favorite, shares, tags, usageSummary, name, description."
+        },
+        "includeType": {
+          "in": "query",
+          "type": "string",
+          "description": "More segments, comma-separated: shared, templates, deleted, internal."
+        },
+        "dataIds": {
+          "in": "query",
+          "type": "string",
+          "description": "Data view ids, comma-separated."
+        },
+        "ownerId": {
+          "in": "query",
+          "type": "string",
+          "description": "Only segments of this imsUserId."
+        },
+        "filterByIds": {
+          "in": "query",
+          "type": "string",
+          "description": "Segment ids, comma-separated."
+        },
+        "toBeUsedInRsid": {
+          "in": "query",
+          "type": "string",
+          "description": "Data view used to work out compatibility and permissions."
+        },
+        "locale": {
+          "in": "query",
+          "type": "string",
+          "description": "Response language, e.g. en_US (default), fr_FR, ja_JP, de_DE."
+        },
+        "name": {
+          "in": "query",
+          "type": "string",
+          "description": "Only segments whose name contains this."
+        },
+        "filterByModifiedAfter": {
+          "in": "query",
+          "type": "string",
+          "description": "Only segments modified since this ISO 8601 date."
+        },
+        "cached": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Return cached results; default true."
+        },
+        "pagination": {
+          "in": "query",
+          "type": "string",
+          "description": "Paginate results; default true.",
+          "enum": [
+            "true",
+            "false"
+          ]
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page; default 10."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, first page 0."
+        },
+        "sortDirection": {
+          "in": "query",
+          "type": "string",
+          "description": "ASC (default) or DESC.",
+          "enum": [
+            "ASC",
+            "DESC"
+          ]
+        },
+        "sortProperty": {
+          "in": "query",
+          "type": "string",
+          "description": "id (default), name, modified_date or performanceScore."
+        }
+      },
+      "notes": [
+        "Only id comes back unless expansion names more fields.",
+        "Segments are called filters in the CJA interface."
+      ],
+      "job": "analytics.segments",
+      "docs_url": "https://developer.adobe.com/cja-apis/docs/endpoints/segments/",
+      "verified": {
+        "docs": "https://developer.adobe.com/cja-apis/docs/endpoints/segments/"
+      }
+    },
+    {
+      "id": "adobe-cja.segments.get",
+      "name": "Get a segment",
+      "summary": "One segment, with its definition when expansion asks for it.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/segments/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Segment id.",
+          "example": "s300000022_5bb7c94e80f0073611afb35c"
+        },
+        "toBeUsedInRsid": {
+          "in": "query",
+          "type": "string",
+          "description": "Data view used to work out compatibility and permissions."
+        },
+        "locale": {
+          "in": "query",
+          "type": "string",
+          "description": "Response language, e.g. en_US (default), fr_FR, ja_JP, de_DE."
+        },
+        "expansion": {
+          "in": "query",
+          "type": "string",
+          "description": "Extra fields, comma-separated: compatibility, definition, usedIn, internal, modified, isDeleted, definitionLastModified, createdDate, recentRecordedAccess, performanceScore, owner, dataId, ownerFullName, dataName, sharesFullName, approved, favorite, shares, tags, usageSummary, name, description."
+        }
+      },
+      "docs_url": "https://developer.adobe.com/cja-apis/docs/endpoints/segments/",
+      "verified": {
+        "docs": "https://developer.adobe.com/cja-apis/docs/endpoints/segments/"
+      }
+    },
+    {
+      "id": "adobe-cja.segments.validate",
+      "name": "Validate a segment",
+      "summary": "Checks a segment definition against a data view without saving it.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/segments/validate",
+      "params": {
+        "dataId": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Data view id.",
+          "example": "dv_150a049f5d02785bacxxxxxx"
+        },
+        "definition": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "{func: 'segment', version: [1,0,0], container: {...}}.",
+          "example": {
+            "func": "segment",
+            "version": [
+              1,
+              0,
+              0
+            ],
+            "container": {
+              "func": "container",
+              "context": "hits",
+              "pred": {
+                "func": "event-exists",
+                "evt": {
+                  "func": "event",
+                  "name": "metrics/visits"
+                }
+              }
+            }
+          }
+        },
+        "name": {
+          "in": "body",
+          "type": "string"
+        },
+        "description": {
+          "in": "body",
+          "type": "string"
+        }
+      },
+      "notes": [
+        "A read over POST: nothing is saved."
+      ],
+      "docs_url": "https://developer.adobe.com/cja-apis/docs/endpoints/segments/validate/",
+      "verified": {
+        "docs": "https://developer.adobe.com/cja-apis/docs/endpoints/segments/validate/"
+      }
+    },
+    {
+      "id": "adobe-cja.dateranges.list",
+      "name": "List date ranges",
+      "summary": "Saved date ranges of the user.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/dateranges",
+      "params": {
+        "locale": {
+          "in": "query",
+          "type": "string",
+          "description": "Response language, e.g. en_US (default), fr_FR, ja_JP, de_DE."
+        },
+        "filterByIds": {
+          "in": "query",
+          "type": "string",
+          "description": "Date range ids, comma-separated."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page; default 10."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, first page 0."
+        },
+        "expansion": {
+          "in": "query",
+          "type": "string",
+          "description": "Extra fields, comma-separated: definition, modified, ownerFullName, sharesFullName, shares, tags."
+        },
+        "includeType": {
+          "in": "query",
+          "type": "string",
+          "description": "More date ranges, comma-separated: shared, templates."
+        }
+      },
+      "docs_url": "https://developer.adobe.com/cja-apis/docs/endpoints/dateranges/",
+      "verified": {
+        "docs": "https://developer.adobe.com/cja-apis/docs/endpoints/dateranges/"
+      }
+    },
+    {
+      "id": "adobe-cja.dateranges.get",
+      "name": "Get a date range",
+      "summary": "One saved date range.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/dateranges/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Date range id.",
+          "example": "5a5e294452faff002119a986"
+        },
+        "locale": {
+          "in": "query",
+          "type": "string",
+          "description": "Response language, e.g. en_US (default), fr_FR, ja_JP, de_DE."
+        },
+        "expansion": {
+          "in": "query",
+          "type": "string",
+          "description": "Extra fields, comma-separated: definition, modified, ownerFullName, sharesFullName, shares, tags."
+        }
+      },
+      "docs_url": "https://developer.adobe.com/cja-apis/docs/endpoints/dateranges/",
+      "verified": {
+        "docs": "https://developer.adobe.com/cja-apis/docs/endpoints/dateranges/"
+      }
+    },
+    {
+      "id": "adobe-cja.annotations.list",
+      "name": "List annotations",
+      "summary": "Annotations the user owns or can see, filterable by date.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/annotations",
+      "params": {
+        "expansion": {
+          "in": "query",
+          "type": "string",
+          "description": "Extra fields, comma-separated: name, description, dateRange, color, applyToAllReports, scope, createdDate, modifiedDate, modifiedById, tags, shares, approved, favorite, usageSummary, owner, imsOrgId, dataName, dataId."
+        },
+        "includeType": {
+          "in": "query",
+          "type": "string",
+          "description": "More annotations, comma-separated: all, shared."
+        },
+        "locale": {
+          "in": "query",
+          "type": "string",
+          "description": "Response language, e.g. en_US (default), fr_FR, ja_JP, de_DE."
+        },
+        "filterByModifiedAfter": {
+          "in": "query",
+          "type": "string",
+          "description": "Only annotations modified after this ISO 8601 time."
+        },
+        "filterByDateRange": {
+          "in": "query",
+          "type": "string",
+          "description": "Two ISO 8601 times joined with '/'; only annotations fully inside."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, first page 0; at most 1000 pages."
+        }
+      },
+      "docs_url": "https://developer.adobe.com/cja-apis/docs/endpoints/annotations/",
+      "verified": {
+        "docs": "https://developer.adobe.com/cja-apis/docs/endpoints/annotations/"
+      }
+    },
+    {
+      "id": "adobe-cja.annotations.get",
+      "name": "Get an annotation",
+      "summary": "One annotation.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/annotations/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Annotation id.",
+          "example": "62437d"
+        },
+        "expansion": {
+          "in": "query",
+          "type": "string",
+          "description": "Extra fields, comma-separated: name, description, dateRange, color, applyToAllReports, scope, createdDate, modifiedDate, modifiedById, tags, shares, approved, favorite, usageSummary, owner, imsOrgId, dataName, dataId."
+        },
+        "locale": {
+          "in": "query",
+          "type": "string",
+          "description": "Response language, e.g. en_US (default), fr_FR, ja_JP, de_DE."
+        }
+      },
+      "docs_url": "https://developer.adobe.com/cja-apis/docs/endpoints/annotations/",
+      "verified": {
+        "docs": "https://developer.adobe.com/cja-apis/docs/endpoints/annotations/"
+      }
+    },
+    {
+      "id": "adobe-cja.projects.list",
+      "name": "List projects",
+      "summary": "Workspace projects of the user, or shared with them.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/projects",
+      "params": {
+        "includeType": {
+          "in": "query",
+          "type": "string",
+          "description": "More projects, comma-separated: all, shared."
+        },
+        "expansion": {
+          "in": "query",
+          "type": "string",
+          "description": "Extra fields, comma-separated: shares, tags, accessLevel, modified, externalReferences, definition."
+        },
+        "locale": {
+          "in": "query",
+          "type": "string",
+          "description": "Response language, e.g. en_US (default), fr_FR, ja_JP, de_DE."
+        },
+        "filterByIds": {
+          "in": "query",
+          "type": "string",
+          "description": "Project ids, comma-separated."
+        },
+        "pagination": {
+          "in": "query",
+          "type": "string",
+          "description": "Paginate results; default true.",
+          "enum": [
+            "true",
+            "false"
+          ]
+        },
+        "ownerId": {
+          "in": "query",
+          "type": "string",
+          "description": "Only projects of this imsUserId."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page; default 10."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, first page 0."
+        }
+      },
+      "docs_url": "https://developer.adobe.com/cja-apis/docs/endpoints/projects/",
+      "verified": {
+        "docs": "https://developer.adobe.com/cja-apis/docs/endpoints/projects/"
+      }
+    },
+    {
+      "id": "adobe-cja.projects.get",
+      "name": "Get a project",
+      "summary": "One Workspace project, with its definition when expansion asks for it.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/projects/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Project id.",
+          "example": "6091a10005c7706c0acdd751"
+        },
+        "expansion": {
+          "in": "query",
+          "type": "string",
+          "description": "Extra fields, comma-separated: shares, tags, accessLevel, modified, externalReferences, definition."
+        },
+        "locale": {
+          "in": "query",
+          "type": "string",
+          "description": "Response language, e.g. en_US (default), fr_FR, ja_JP, de_DE."
+        }
+      },
+      "docs_url": "https://developer.adobe.com/cja-apis/docs/endpoints/projects/",
+      "verified": {
+        "docs": "https://developer.adobe.com/cja-apis/docs/endpoints/projects/"
+      }
+    },
+    {
+      "id": "adobe-cja.projects.validate",
+      "name": "Validate a project",
+      "summary": "Checks a project definition without saving it.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/projects/validate",
+      "params": {
+        "project": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The project: {name, rsid (data view id), type, definition, ...}.",
+          "example": {
+            "name": "Validation check",
+            "rsid": "dv_150a049f5d02785bacxxxxxx",
+            "type": "project",
+            "definition": {}
+          }
+        },
+        "locale": {
+          "in": "query",
+          "type": "string",
+          "description": "Response language; default en_US."
+        }
+      },
+      "notes": [
+        "A read over POST: nothing is saved."
+      ],
+      "docs_url": "https://developer.adobe.com/cja-apis/docs/endpoints/projects/",
+      "verified": {
+        "docs": "https://developer.adobe.com/cja-apis/docs/endpoints/projects/"
+      }
+    },
+    {
+      "id": "adobe-cja.connections.list",
+      "name": "List connections",
+      "summary": "Connections (data groups) of the organization, with their datasets when expansion asks.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/connections",
+      "params": {
+        "dataSetIds": {
+          "in": "query",
+          "type": "string",
+          "description": "Dataset ids, comma-separated."
+        },
+        "connectionIds": {
+          "in": "query",
+          "type": "string",
+          "description": "Connection ids, comma-separated."
+        },
+        "sandboxId": {
+          "in": "query",
+          "type": "string"
+        },
+        "sandboxName": {
+          "in": "query",
+          "type": "string"
+        },
+        "expansion": {
+          "in": "query",
+          "type": "string",
+          "description": "Extra fields, comma-separated: name, primaryIdType, configuredContainers, description, owner, isDeleted, isDisabled, dataSets, createdDate, modified, caseSensitive, organization, components, numDailyEvents, externalData, backfillEnabled, granularBackfills, granularStreaming, backfillsSummaryConnection, backfillsSummaryDataSets, dataSetLastIngested, sandboxName, sandboxId, fieldsId, floatPrecision, dataRetentionMonths, validationErrors, resolveIdentityNamespace, stitchedDataSets, ownerFullName, schemaInfo, tags."
+        },
+        "includeType": {
+          "in": "query",
+          "type": "string",
+          "description": "More connections, comma-separated: systemUserOwned, disabled."
+        },
+        "filterByModifiedAfter": {
+          "in": "query",
+          "type": "string",
+          "description": "Only connections modified since this ISO 8601 date."
+        },
+        "cached": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Return cached results; default true."
+        },
+        "locale": {
+          "in": "query",
+          "type": "string",
+          "description": "Response language, e.g. en_US (default), fr_FR, ja_JP, de_DE."
+        },
+        "includeHiddenDataSets": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include hidden datasets; default false."
+        },
+        "internalLabel": {
+          "in": "query",
+          "type": "string"
+        },
+        "internalLabelNamespace": {
+          "in": "query",
+          "type": "string"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page; default 10."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, first page 0."
+        },
+        "sortDirection": {
+          "in": "query",
+          "type": "string",
+          "description": "ASC (default) or DESC.",
+          "enum": [
+            "ASC",
+            "DESC"
+          ]
+        },
+        "sortProperty": {
+          "in": "query",
+          "type": "string",
+          "description": "id (default) or modifiedDate."
+        }
+      },
+      "docs_url": "https://developer.adobe.com/cja-apis/docs/endpoints/connections/",
+      "verified": {
+        "docs": "https://developer.adobe.com/cja-apis/docs/endpoints/connections/"
+      }
+    },
+    {
+      "id": "adobe-cja.connections.get",
+      "name": "Get a connection",
+      "summary": "One connection with its datasets, schemas and backfill summary.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/connections/{connectionId}",
+      "params": {
+        "connectionId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Connection id (dg_...).",
+          "example": "dg_b008fd39-2437-4d00-88fd-392437XXXXXX"
+        },
+        "expansion": {
+          "in": "query",
+          "type": "string",
+          "description": "Extra fields, comma-separated: name, primaryIdType, configuredContainers, description, owner, isDeleted, isDisabled, dataSets, createdDate, modified, caseSensitive, organization, components, numDailyEvents, externalData, backfillEnabled, granularBackfills, granularStreaming, backfillsSummaryConnection, backfillsSummaryDataSets, dataSetLastIngested, sandboxName, sandboxId, fieldsId, floatPrecision, dataRetentionMonths, validationErrors, resolveIdentityNamespace, stitchedDataSets, ownerFullName, schemaInfo, tags."
+        },
+        "locale": {
+          "in": "query",
+          "type": "string",
+          "description": "Response language, e.g. en_US (default), fr_FR, ja_JP, de_DE."
+        },
+        "includeHiddenDataSets": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include hidden datasets; default false."
+        }
+      },
+      "docs_url": "https://developer.adobe.com/cja-apis/docs/endpoints/connections/",
+      "verified": {
+        "docs": "https://developer.adobe.com/cja-apis/docs/endpoints/connections/"
+      }
+    },
+    {
+      "id": "adobe-cja.connections.search",
+      "name": "Search connections",
+      "summary": "Connections whose name or id matches.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/connections/search",
+      "params": {
+        "query": {
+          "in": "query",
+          "type": "string",
+          "description": "Connection name or id.",
+          "example": "web"
+        },
+        "expansion": {
+          "in": "query",
+          "type": "string",
+          "description": "Extra fields, comma-separated: name, primaryIdType, configuredContainers, description, owner, isDeleted, isDisabled, dataSets, createdDate, modified, caseSensitive, organization, components, numDailyEvents, externalData, backfillEnabled, granularBackfills, granularStreaming, backfillsSummaryConnection, backfillsSummaryDataSets, dataSetLastIngested, sandboxName, sandboxId, fieldsId, floatPrecision, dataRetentionMonths, validationErrors, resolveIdentityNamespace, stitchedDataSets, ownerFullName, schemaInfo, tags."
+        },
+        "locale": {
+          "in": "query",
+          "type": "string",
+          "description": "Response language, e.g. en_US (default), fr_FR, ja_JP, de_DE."
+        },
+        "includeHiddenDataSets": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include hidden datasets; default false."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page; default 10."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, first page 0."
+        }
+      },
+      "docs_url": "https://developer.adobe.com/cja-apis/docs/api/",
+      "verified": {
+        "docs": "https://developer.adobe.com/cja-apis/docs/api/"
+      }
+    },
+    {
+      "id": "adobe-cja.connections.backfills",
+      "name": "List backfills",
+      "summary": "Backfills of one dataset in a connection, with status and dates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/connections/{connectionId}/datasets/{datasetId}/backfills",
+      "params": {
+        "connectionId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Connection id.",
+          "example": "dg_b008fd39-2437-4d00-88fd-392437XXXXXX"
+        },
+        "datasetId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Dataset id.",
+          "example": "5f24c4f6ecffd11638XXXXXX"
+        },
+        "includeStatus": {
+          "in": "query",
+          "type": "string",
+          "description": "Statuses, comma-separated: inProgress, completed, failed."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, first page 0."
+        },
+        "sortDirection": {
+          "in": "query",
+          "type": "string",
+          "description": "ASC (default) or DESC.",
+          "enum": [
+            "ASC",
+            "DESC"
+          ]
+        },
+        "sortProperty": {
+          "in": "query",
+          "type": "string",
+          "description": "Default createdDate."
+        }
+      },
+      "docs_url": "https://developer.adobe.com/cja-apis/docs/endpoints/connections/",
+      "verified": {
+        "docs": "https://developer.adobe.com/cja-apis/docs/endpoints/connections/"
+      }
+    },
+    {
+      "id": "adobe-cja.connections.data_source_types",
+      "name": "List data source types",
+      "summary": "Data source types used by the organization.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/connections/configurationSettings",
+      "params": {
+        "locale": {
+          "in": "query",
+          "type": "string",
+          "description": "Response language, e.g. en_US (default), fr_FR, ja_JP, de_DE."
+        }
+      },
+      "docs_url": "https://developer.adobe.com/cja-apis/docs/endpoints/connections/",
+      "verified": {
+        "docs": "https://developer.adobe.com/cja-apis/docs/endpoints/connections/"
+      }
+    },
+    {
+      "id": "adobe-cja.tags.list",
+      "name": "List tags",
+      "summary": "Tags of the organization.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/componentmetadata/tags",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page; default 10."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, first page 0."
+        }
+      },
+      "docs_url": "https://developer.adobe.com/cja-apis/docs/endpoints/componentmetadata/tags/",
+      "verified": {
+        "docs": "https://developer.adobe.com/cja-apis/docs/endpoints/componentmetadata/tags/"
+      }
+    },
+    {
+      "id": "adobe-cja.tags.get",
+      "name": "Get a tag",
+      "summary": "One tag by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/componentmetadata/tags/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Tag id.",
+          "example": 35632
+        }
+      },
+      "docs_url": "https://developer.adobe.com/cja-apis/docs/endpoints/componentmetadata/tags/",
+      "verified": {
+        "docs": "https://developer.adobe.com/cja-apis/docs/endpoints/componentmetadata/tags/"
+      }
+    },
+    {
+      "id": "adobe-cja.tags.for_component",
+      "name": "Get a component's tags",
+      "summary": "Tags on one component.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/componentmetadata/tags/search",
+      "params": {
+        "componentId": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Component id.",
+          "example": "s300000022_5bb7c94e80f0073611afb35c"
+        },
+        "componentType": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "example": "segment",
+          "enum": [
+            "segment",
+            "dashboard",
+            "bookmark",
+            "calculatedMetric",
+            "project",
+            "dateRange",
+            "metric",
+            "dimension",
+            "virtualReportSuite",
+            "scheduledJob",
+            "alert",
+            "classificationSet",
+            "dataView"
+          ]
+        }
+      },
+      "docs_url": "https://developer.adobe.com/cja-apis/docs/endpoints/componentmetadata/tags/",
+      "verified": {
+        "docs": "https://developer.adobe.com/cja-apis/docs/endpoints/componentmetadata/tags/"
+      }
+    },
+    {
+      "id": "adobe-cja.tags.components",
+      "name": "Find components by tag",
+      "summary": "Component ids carrying any of the given tag names.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/componentmetadata/tags/tagnames",
+      "params": {
+        "tagNames": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Tag names, comma-separated.",
+          "example": "Marketing"
+        },
+        "componentType": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "example": "segment",
+          "enum": [
+            "segment",
+            "dashboard",
+            "bookmark",
+            "calculatedMetric",
+            "project",
+            "dateRange",
+            "metric",
+            "dimension",
+            "virtualReportSuite",
+            "scheduledJob",
+            "alert",
+            "classificationSet",
+            "dataView"
+          ]
+        }
+      },
+      "docs_url": "https://developer.adobe.com/cja-apis/docs/endpoints/componentmetadata/tags/",
+      "verified": {
+        "docs": "https://developer.adobe.com/cja-apis/docs/endpoints/componentmetadata/tags/"
+      }
+    },
+    {
+      "id": "adobe-cja.tags.search",
+      "name": "Get tags of several components",
+      "summary": "Tags on many components of one type in one request.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/componentmetadata/tags/component/search",
+      "params": {
+        "componentType": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Component type, e.g. segment, calculatedMetric, project, dateRange, dataView.",
+          "example": "segment"
+        },
+        "componentIds": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "Component ids to look up.",
+          "example": [
+            "s300000022_5bb7c94e80f0073611afb35c"
+          ]
+        },
+        "dataId": {
+          "in": "body",
+          "type": "string",
+          "description": "Data view id the components belong to."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page; default 10."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, first page 0."
+        }
+      },
+      "notes": [
+        "A read over POST: nothing is saved."
+      ],
+      "docs_url": "https://developer.adobe.com/cja-apis/docs/endpoints/componentmetadata/tags/",
+      "verified": {
+        "docs": "https://developer.adobe.com/cja-apis/docs/endpoints/componentmetadata/tags/"
+      }
+    },
+    {
+      "id": "adobe-cja.shares.list",
+      "name": "List shares by the user",
+      "summary": "Components the current user has shared.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/componentmetadata/shares",
+      "params": {
+        "includeType": {
+          "in": "query",
+          "type": "string",
+          "description": "sharedTo: include shares not owned by the user.",
+          "enum": [
+            "sharedTo"
+          ]
+        },
+        "userid": {
+          "in": "query",
+          "type": "string",
+          "description": "Another user's id; admins only."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page; default 10."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, first page 0."
+        }
+      },
+      "docs_url": "https://developer.adobe.com/cja-apis/docs/endpoints/componentmetadata/shares/",
+      "verified": {
+        "docs": "https://developer.adobe.com/cja-apis/docs/endpoints/componentmetadata/shares/"
+      }
+    },
+    {
+      "id": "adobe-cja.shares.get",
+      "name": "Get a share",
+      "summary": "One share by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/componentmetadata/shares/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Share id.",
+          "example": 12345
+        }
+      },
+      "docs_url": "https://developer.adobe.com/cja-apis/docs/endpoints/componentmetadata/shares/",
+      "verified": {
+        "docs": "https://developer.adobe.com/cja-apis/docs/endpoints/componentmetadata/shares/"
+      }
+    },
+    {
+      "id": "adobe-cja.shares.shared_with_me",
+      "name": "List components shared with the user",
+      "summary": "Ids of components of one type shared with the current user.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/componentmetadata/shares/sharedto/me",
+      "params": {
+        "componentType": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Component type, e.g. segment, calculatedMetric, project.",
+          "example": "project"
+        }
+      },
+      "docs_url": "https://developer.adobe.com/cja-apis/docs/endpoints/componentmetadata/shares/",
+      "verified": {
+        "docs": "https://developer.adobe.com/cja-apis/docs/endpoints/componentmetadata/shares/"
+      }
+    },
+    {
+      "id": "adobe-cja.shares.search",
+      "name": "Get shares of several components",
+      "summary": "Shares of many components of one type in one request.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/componentmetadata/shares/component/search",
+      "params": {
+        "componentType": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Component type, e.g. segment, calculatedMetric, project, dateRange, dataView.",
+          "example": "segment"
+        },
+        "componentIds": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "Component ids to look up.",
+          "example": [
+            "s300000022_5bb7c94e80f0073611afb35c"
+          ]
+        },
+        "dataId": {
+          "in": "body",
+          "type": "string",
+          "description": "Data view id the components belong to."
+        },
+        "locale": {
+          "in": "query",
+          "type": "string",
+          "description": "Response language, e.g. en_US (default), fr_FR, ja_JP, de_DE."
+        },
+        "expansion": {
+          "in": "query",
+          "type": "string",
+          "description": "sharesFullName: add names of share recipients.",
+          "enum": [
+            "sharesFullName"
+          ]
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page; default 10."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, first page 0."
+        }
+      },
+      "notes": [
+        "A read over POST: nothing is saved."
+      ],
+      "docs_url": "https://developer.adobe.com/cja-apis/docs/endpoints/componentmetadata/shares/",
+      "verified": {
+        "docs": "https://developer.adobe.com/cja-apis/docs/endpoints/componentmetadata/shares/"
+      }
+    },
+    {
+      "id": "adobe-cja.assets.counts",
+      "name": "Count a user's assets",
+      "summary": "Number and type of CJA components a user owns, e.g. before transferring them.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/componentmetadata/assets/{imsUserId}/counts",
+      "params": {
+        "imsUserId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "IMS user id of the owner, from adobe-cja.users.list.",
+          "example": "exampleImsUserId.e"
+        }
+      },
+      "notes": [
+        "Admins only."
+      ],
+      "docs_url": "https://developer.adobe.com/cja-apis/docs/endpoints/asset-management/",
+      "verified": {
+        "docs": "https://developer.adobe.com/cja-apis/docs/endpoints/asset-management/"
+      }
+    },
+    {
+      "id": "adobe-cja.auditlogs.list",
+      "name": "List audit logs",
+      "summary": "Audit records filtered by date, action, component and user.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/auditlogs/api/v1/auditlogs",
+      "params": {
+        "startDate": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601; with endDate. Default 3 months ago."
+        },
+        "endDate": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601; with startDate. Default today."
+        },
+        "action": {
+          "in": "query",
+          "type": "string",
+          "description": "API_REQUEST, APPROVE, CREATE, DELETE, EDIT, EXPORT, ORG_CHANGE, REFRESH, SHARE, TRANSFER, UNAPPROVE, UNSHARE."
+        },
+        "component": {
+          "in": "query",
+          "type": "string",
+          "description": "ANNOTATION, AUDIENCE, CALCULATED_METRIC, CONNECTION, DATA_GROUP, DATA_VIEW, DATASET_STITCHING, DATE_RANGE, FEATURE_ACCESS, FILTER, IMS_ORG, MOBILE, PROJECT, REPORT, SCHEDULED_PROJECT, USER, USER_GROUP."
+        },
+        "componentId": {
+          "in": "query",
+          "type": "string"
+        },
+        "userType": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "IMS",
+            "OKTA"
+          ]
+        },
+        "userId": {
+          "in": "query",
+          "type": "string"
+        },
+        "userEmail": {
+          "in": "query",
+          "type": "string"
+        },
+        "description": {
+          "in": "query",
+          "type": "string",
+          "description": "Text in the log description."
+        },
+        "pageSize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page; default 100."
+        },
+        "pageNumber": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, first page 0."
+        }
+      },
+      "notes": [
+        "Filters are combined with AND; use adobe-cja.auditlogs.search for OR."
+      ],
+      "docs_url": "https://developer.adobe.com/cja-apis/docs/endpoints/auditlogs/",
+      "verified": {
+        "docs": "https://developer.adobe.com/cja-apis/docs/endpoints/auditlogs/"
+      }
+    },
+    {
+      "id": "adobe-cja.auditlogs.search",
+      "name": "Search audit logs",
+      "summary": "Audit records matching AND/OR criteria on component, user, action, description and dates.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/auditlogs/api/v1/auditlogs/search",
+      "params": {
+        "criteria": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "{fieldOperator: AND|OR, fields: [{fieldType, operator: EQUALS|NOT_EQUALS|CONTAINS|IN, value: [...]}], subCriteriaOperator, subCriteria}. fieldType: COMPONENT, COMPONENT_ID, USER, USER_ID, USER_EMAIL, BEGIN_DATE_RANGE, END_DATE_RANGE, ACTION, DESCRIPTION.",
+          "example": {
+            "fieldOperator": "AND",
+            "fields": [
+              {
+                "fieldType": "ACTION",
+                "operator": "IN",
+                "value": [
+                  "CREATE",
+                  "EDIT"
+                ]
+              }
+            ]
+          }
+        },
+        "pageSize": {
+          "in": "body",
+          "type": "integer",
+          "description": "Results per page; default 100."
+        },
+        "pageNumber": {
+          "in": "body",
+          "type": "integer",
+          "description": "Page number, first page 0."
+        }
+      },
+      "notes": [
+        "A read over POST: nothing is saved.",
+        "BEGIN_DATE_RANGE needs END_DATE_RANGE too, both with operator EQUALS."
+      ],
+      "docs_url": "https://developer.adobe.com/cja-apis/docs/endpoints/auditlogs/",
+      "verified": {
+        "docs": "https://developer.adobe.com/cja-apis/docs/endpoints/auditlogs/"
+      }
+    }
+  ]
+}

@@ -1,0 +1,2079 @@
+{
+  "vendor": "demandbase",
+  "name": "Demandbase",
+  "category": "company-data",
+  "summary": "Search and enrich B2B companies and contacts, read company intent and news, and export your Demandbase account, people and activity data.",
+  "docs_url": "https://developer.demandbase.com/docs/demandbase-api-overview",
+  "base_url": "https://uapi.demandbase.com",
+  "auth": {
+    "credentials": {
+      "token": {
+        "env": [
+          "DEMANDBASE_ACCESS_TOKEN"
+        ],
+        "description": "A Demandbase JWT bearer token from POST https://uapi.demandbase.com/auth/v1/token (grantType client_credentials with your API key set's clientId and clientSecret); valid 8 hours."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Authorization",
+        "value": "Bearer {token}"
+      }
+    ]
+  },
+  "notes": [
+    "For Demandbase customers: the B2B, Data Export and Intent APIs need their own license or trial, and public docs do not grant access. Usage, admin and custom-source reads are included with a subscription.",
+    "Tokens come from a JSON client_credentials call and last 8 hours (expiresIn 28800); mint a new one and update DEMANDBASE_ACCESS_TOKEN when calls return 401.",
+    "Searches are reads over POST. Bulk CSV match uploads, imports, subscriptions, keyword-set, user and custom-source changes are writes or file uploads and are not in this entry."
+  ],
+  "sources": [
+    "https://developer.demandbase.com/docs/demandbase-api-overview",
+    "https://developer.demandbase.com/docs/understanding-demandbase-api-access-and-licensing",
+    "https://developer.demandbase.com/docs/b2b-authentication",
+    "https://developer.demandbase.com/docs/b2b-available-endpoints",
+    "https://developer.demandbase.com/docs/available-endpoints",
+    "https://developer.demandbase.com/openapi/B2B_API.yaml",
+    "https://developer.demandbase.com/openapi/Export_API.yaml"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "demandbase.companies.search",
+      "name": "Search companies",
+      "summary": "Use this endpoint to search for companies based on a variety of attributes.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/data/b2b/v1/companies",
+      "params": {
+        "name": {
+          "in": "body",
+          "type": "string",
+          "description": "Company name.",
+          "example": "Demandbase"
+        },
+        "website": {
+          "in": "body",
+          "type": "string",
+          "description": "Company website domain.",
+          "example": "demandbase.com"
+        },
+        "ticker": {
+          "in": "body",
+          "type": "string",
+          "description": "Stock ticker symbol.",
+          "example": "MSFT"
+        },
+        "state": {
+          "in": "body",
+          "type": "string",
+          "description": "State or province of the company's address.",
+          "example": "CA"
+        },
+        "areaCodes": {
+          "in": "body",
+          "type": "array",
+          "description": "Phone area codes.",
+          "example": [
+            "415",
+            "628"
+          ]
+        },
+        "cities": {
+          "in": "body",
+          "type": "string",
+          "description": "Cities, as one comma-separated string.",
+          "example": "San Francisco,New York"
+        },
+        "businessTypes": {
+          "in": "body",
+          "type": "array",
+          "description": "Business types: public, private, school, government, organization, or all.",
+          "example": [
+            "public",
+            "private"
+          ]
+        },
+        "country": {
+          "in": "body",
+          "type": "string",
+          "description": "Country ID.",
+          "example": "1"
+        },
+        "companyStatus": {
+          "in": "body",
+          "type": "array",
+          "description": "Operating status: unassigned, operating, non-operating, acquired, liquidating, or outOfBusiness.",
+          "example": [
+            "unassigned",
+            "operating"
+          ]
+        },
+        "fiscalYearEnd": {
+          "in": "body",
+          "type": "string",
+          "description": "Month the company's fiscal year ends, such as january.",
+          "example": "january"
+        },
+        "fortuneRanking": {
+          "in": "body",
+          "type": "string",
+          "description": "Fortune list: fortune500 or fortune1000.",
+          "enum": [
+            "fortune500",
+            "fortune1000"
+          ],
+          "example": "fortune500"
+        },
+        "industries": {
+          "in": "body",
+          "type": "array",
+          "description": "Industry IDs.",
+          "example": [
+            "1",
+            "2"
+          ]
+        },
+        "subIndustries": {
+          "in": "body",
+          "type": "array",
+          "description": "Sub-industry IDs, such as 1_1.",
+          "example": [
+            "1_1",
+            "2_1"
+          ]
+        },
+        "keywords": {
+          "in": "body",
+          "type": "array",
+          "description": "Keywords to match.",
+          "example": [
+            "keyword1",
+            "keyword2"
+          ]
+        },
+        "minEmployees": {
+          "in": "body",
+          "type": "string",
+          "description": "Minimum employee count.",
+          "example": "10"
+        },
+        "maxEmployees": {
+          "in": "body",
+          "type": "string",
+          "description": "Maximum employee count.",
+          "example": "1000"
+        },
+        "minRevenue": {
+          "in": "body",
+          "type": "string",
+          "description": "Minimum annual revenue in millions.",
+          "example": "1"
+        },
+        "maxRevenue": {
+          "in": "body",
+          "type": "string",
+          "description": "Maximum annual revenue in millions.",
+          "example": "50"
+        },
+        "naics": {
+          "in": "body",
+          "type": "array",
+          "description": "NAICS industry codes.",
+          "example": [
+            "511210",
+            "5415*"
+          ]
+        },
+        "sicCodes": {
+          "in": "body",
+          "type": "array",
+          "description": "SIC industry codes.",
+          "example": [
+            "7375",
+            "5678"
+          ]
+        },
+        "regions": {
+          "in": "body",
+          "type": "array",
+          "description": "Regions: asia, africa, europe, middleeast, northamerica, oceania, or southamerica.",
+          "example": [
+            "asia",
+            "africa"
+          ]
+        },
+        "street": {
+          "in": "body",
+          "type": "array",
+          "description": "Street addresses.",
+          "example": [
+            "123 Main St",
+            "456 Elm St"
+          ]
+        },
+        "companyType": {
+          "in": "body",
+          "type": "array",
+          "description": "Company types: unknown, public, private, government, or organization.",
+          "example": [
+            "public",
+            "private"
+          ]
+        },
+        "businessStructure": {
+          "in": "body",
+          "type": "string",
+          "description": "Position in the corporate family: uncategorized, globalParent, subsidiary, group, branch, or independent.",
+          "enum": [
+            "uncategorized",
+            "globalParent",
+            "subsidiary",
+            "group",
+            "branch",
+            "independent"
+          ],
+          "example": "globalParent"
+        },
+        "zipCodes": {
+          "in": "body",
+          "type": "array",
+          "description": "Postal codes.",
+          "example": [
+            "500001",
+            "500002"
+          ]
+        },
+        "sortBy": {
+          "in": "body",
+          "type": "string",
+          "description": "Field to sort results by: employeeCount, businessType, companyRevenue, or location.",
+          "example": "companyRevenue"
+        },
+        "sortOrder": {
+          "in": "body",
+          "type": "string",
+          "description": "Sort direction for sortBy: asc (default) or desc.",
+          "enum": [
+            "asc",
+            "desc"
+          ],
+          "example": "asc"
+        },
+        "primaryIndustryOnly": {
+          "in": "body",
+          "type": "string",
+          "description": "true matches industries and subIndustries against the company's primary industry only."
+        },
+        "primarySICOnly": {
+          "in": "body",
+          "type": "string",
+          "description": "true matches sicCodes against the company's primary SIC code only."
+        },
+        "gender": {
+          "in": "body",
+          "type": "string",
+          "description": "Gender of the company's owner, for diversity filters: male or female.",
+          "enum": [
+            "male",
+            "female"
+          ],
+          "example": "male"
+        },
+        "ethnicity": {
+          "in": "body",
+          "type": "array",
+          "description": "Owner ethnicity IDs: 1 Asian-Indian, 2 Non-Ethnic, 3 Asian-Pacific, 4 Hispanic, 5 African American, 6 Native American, 7 Asian.",
+          "example": [
+            "1",
+            "2"
+          ]
+        },
+        "wbe": {
+          "in": "body",
+          "type": "string",
+          "description": "true returns women-owned businesses.",
+          "example": "true"
+        },
+        "vbe": {
+          "in": "body",
+          "type": "string",
+          "description": "true returns veteran-owned businesses.",
+          "example": "true"
+        },
+        "dbe": {
+          "in": "body",
+          "type": "string",
+          "description": "true returns disadvantaged business enterprises.",
+          "example": "true"
+        },
+        "mbe": {
+          "in": "body",
+          "type": "string",
+          "description": "true returns minority-owned businesses.",
+          "example": "true"
+        },
+        "lgbt": {
+          "in": "body",
+          "type": "string",
+          "description": "true returns LGBT-owned businesses.",
+          "example": "true"
+        },
+        "disabled": {
+          "in": "body",
+          "type": "string",
+          "description": "true returns disability-owned businesses.",
+          "example": "true"
+        },
+        "companyIdsToExclude": {
+          "in": "body",
+          "type": "array",
+          "description": "Demandbase company IDs to leave out of the results.",
+          "example": [
+            "726263",
+            "726256"
+          ]
+        },
+        "page": {
+          "in": "body",
+          "type": "string",
+          "description": "Page number, starting at 1.",
+          "example": "1"
+        },
+        "perPage": {
+          "in": "body",
+          "type": "string",
+          "description": "Results per page, 1-50.",
+          "example": "10"
+        }
+      },
+      "notes": [
+        "Consumes B2B API credits per the account's credit model (per record returned or per request); see the credit consumption model.",
+        "A read over POST."
+      ],
+      "job": "companies.search",
+      "docs_url": "https://developer.demandbase.com/reference/companysearch_1",
+      "verified": {
+        "docs": "https://developer.demandbase.com/reference/companysearch_1"
+      }
+    },
+    {
+      "id": "demandbase.companies.get",
+      "name": "Fetch company details",
+      "summary": "Use this endpoint to fetch detailed information about a single company, including name, location, phone number, revenue, employee count, industry classification, and social media links.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/b2b/v1/company/{companyId}",
+      "params": {
+        "fields": {
+          "in": "query",
+          "type": "array",
+          "description": "Comma-separated related-data expansions."
+        },
+        "sortBy": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort order for family tree results."
+        },
+        "companyFields": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated company fields to retrieve."
+        },
+        "companyId": {
+          "in": "path",
+          "type": "string",
+          "description": "Company ID",
+          "required": true,
+          "example": "725771"
+        }
+      },
+      "notes": [
+        "Consumes B2B API credits per the account's credit model (per record returned or per request); see the credit consumption model."
+      ],
+      "job": "companies.enrich",
+      "docs_url": "https://developer.demandbase.com/reference/companyfetch",
+      "verified": {
+        "docs": "https://developer.demandbase.com/reference/companyfetch"
+      }
+    },
+    {
+      "id": "demandbase.companies.news",
+      "name": "Fetch company news by category",
+      "summary": "Use this endpoint to fetch recent news articles related to a specific company.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/b2b/v1/company/{companyId}/news",
+      "params": {
+        "newsCategories": {
+          "in": "query",
+          "type": "string",
+          "description": "Allowed Values",
+          "required": true,
+          "example": "LEADERSHIP_CHANGES"
+        },
+        "page": {
+          "in": "query",
+          "type": "string",
+          "description": "Page number"
+        },
+        "perPage": {
+          "in": "query",
+          "type": "string",
+          "description": "Results per page"
+        },
+        "companyId": {
+          "in": "path",
+          "type": "string",
+          "description": "Company ID",
+          "required": true,
+          "example": "725771"
+        }
+      },
+      "notes": [
+        "Consumes B2B API credits per the account's credit model (per record returned or per request); see the credit consumption model."
+      ],
+      "job": "companies.news",
+      "docs_url": "https://developer.demandbase.com/reference/companynewscategoryfetch",
+      "verified": {
+        "docs": "https://developer.demandbase.com/reference/companynewscategoryfetch"
+      }
+    },
+    {
+      "id": "demandbase.companies.news_feed",
+      "name": "Fetch company news feed",
+      "summary": "Use this endpoint to return a paginated list of recent news articles for a specific company.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/b2b/v1/company/{companyId}/newsFeed",
+      "params": {
+        "page": {
+          "in": "query",
+          "type": "string",
+          "description": "Page number"
+        },
+        "perPage": {
+          "in": "query",
+          "type": "string",
+          "description": "Results per page"
+        },
+        "companyId": {
+          "in": "path",
+          "type": "string",
+          "description": "Company ID",
+          "required": true,
+          "example": "725771"
+        }
+      },
+      "notes": [
+        "Consumes B2B API credits per the account's credit model (per record returned or per request); see the credit consumption model."
+      ],
+      "job": "companies.news",
+      "docs_url": "https://developer.demandbase.com/reference/companynewsfetch",
+      "verified": {
+        "docs": "https://developer.demandbase.com/reference/companynewsfetch"
+      }
+    },
+    {
+      "id": "demandbase.companies.logo",
+      "name": "Fetch company logo",
+      "summary": "Use this endpoint to fetch a company's logo in PNG format at the requested size.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/b2b/v1/company/{companyId}/logos/{logoSize}",
+      "params": {
+        "companyId": {
+          "in": "path",
+          "type": "string",
+          "description": "Company ID",
+          "required": true,
+          "example": "725771"
+        },
+        "logoSize": {
+          "in": "path",
+          "type": "string",
+          "description": "Logo Size",
+          "required": true,
+          "example": "100"
+        }
+      },
+      "notes": [
+        "Returns a PNG image; sizes 100, 200 or 400."
+      ],
+      "docs_url": "https://developer.demandbase.com/reference/companylogofetch",
+      "verified": {
+        "docs": "https://developer.demandbase.com/reference/companylogofetch"
+      }
+    },
+    {
+      "id": "demandbase.contacts.search",
+      "name": "Search contacts",
+      "summary": "Use this endpoint to search for individuals at specific companies.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/data/b2b/v1/contacts",
+      "params": {
+        "firstName": {
+          "in": "body",
+          "type": "string",
+          "description": "Contact first name.",
+          "example": "John"
+        },
+        "lastName": {
+          "in": "body",
+          "type": "string",
+          "description": "Contact last name.",
+          "example": "Doe"
+        },
+        "email": {
+          "in": "body",
+          "type": "string",
+          "description": "Contact email address.",
+          "example": "john.doe@example.com"
+        },
+        "contactCity": {
+          "in": "body",
+          "type": "string",
+          "description": "City where the contact is based.",
+          "example": "New York"
+        },
+        "contactState": {
+          "in": "body",
+          "type": "string",
+          "description": "State or province where the contact is based.",
+          "example": "NY"
+        },
+        "contactCountry": {
+          "in": "body",
+          "type": "string",
+          "description": "Country ID.",
+          "example": "1"
+        },
+        "titles": {
+          "in": "body",
+          "type": "array",
+          "description": "Job titles to match.",
+          "example": [
+            "Manager",
+            "Director"
+          ]
+        },
+        "companyName": {
+          "in": "body",
+          "type": "string",
+          "description": "Name of the contact's company.",
+          "example": "Microsoft"
+        },
+        "companyCity": {
+          "in": "body",
+          "type": "string",
+          "description": "City of the contact's company.",
+          "example": "San Francisco"
+        },
+        "companyState": {
+          "in": "body",
+          "type": "string",
+          "description": "State or province of the contact's company.",
+          "example": "CA"
+        },
+        "companyCountry": {
+          "in": "body",
+          "type": "string",
+          "description": "Country ID.",
+          "example": "1"
+        },
+        "companyWebsite": {
+          "in": "body",
+          "type": "string",
+          "description": "Website domain of the contact's company.",
+          "example": "demandbase.com"
+        },
+        "jobLevels": {
+          "in": "body",
+          "type": "array",
+          "description": "Job level IDs.",
+          "example": [
+            "1",
+            "2"
+          ]
+        },
+        "jobFunctions": {
+          "in": "body",
+          "type": "array",
+          "description": "Job function IDs.",
+          "example": [
+            "1",
+            "2"
+          ]
+        },
+        "active": {
+          "in": "body",
+          "type": "string",
+          "description": "true returns contacts currently at the company; false returns contacts who have left it."
+        },
+        "emailRequired": {
+          "in": "body",
+          "type": "string",
+          "description": "true returns only contacts that have an email address."
+        },
+        "phoneRequired": {
+          "in": "body",
+          "type": "string",
+          "description": "true returns only contacts that have a phone number."
+        },
+        "phoneType": {
+          "in": "body",
+          "type": "string",
+          "description": "Phone type to filter by: direct, corp, mobile, or any.",
+          "enum": [
+            "direct",
+            "corp",
+            "mobile",
+            "any"
+          ],
+          "example": "mobile"
+        },
+        "emailValidationStatus": {
+          "in": "body",
+          "type": "string",
+          "description": "Email validation status: ValidEmail or ValidDomain.",
+          "example": "ValidEmail"
+        },
+        "minContactQualityScore": {
+          "in": "body",
+          "type": "string",
+          "description": "Minimum contact quality grade, such as A.",
+          "example": "A"
+        },
+        "companyIdsToInclude": {
+          "in": "body",
+          "type": "array",
+          "description": "Limit the search to contacts at these Demandbase company IDs.",
+          "example": [
+            "726263",
+            "726256"
+          ]
+        },
+        "contactIdsToInclude": {
+          "in": "body",
+          "type": "array",
+          "description": "Limit the search to these Demandbase contact IDs.",
+          "example": [
+            "726263",
+            "726256"
+          ]
+        },
+        "contactIdsToExclude": {
+          "in": "body",
+          "type": "array",
+          "description": "Demandbase contact IDs to leave out of the results.",
+          "example": [
+            "726263",
+            "726256"
+          ]
+        },
+        "primaryIndustryOnly": {
+          "in": "body",
+          "type": "string",
+          "description": "true matches industries and subIndustries against the company's primary industry only."
+        },
+        "sortBy": {
+          "in": "body",
+          "type": "string",
+          "description": "Field to sort results by: active, title, companyName, or confidenceScore (case-insensitive).",
+          "example": "companyName"
+        },
+        "sortOrder": {
+          "in": "body",
+          "type": "string",
+          "description": "Sort direction for sortBy: asc (default) or desc.",
+          "enum": [
+            "asc",
+            "desc"
+          ],
+          "example": "asc"
+        },
+        "maxEmployees": {
+          "in": "body",
+          "type": "string",
+          "description": "Maximum employee count of the contact's company.",
+          "example": "100"
+        },
+        "minEmployees": {
+          "in": "body",
+          "type": "string",
+          "description": "Minimum employee count of the contact's company.",
+          "example": "10"
+        },
+        "industries": {
+          "in": "body",
+          "type": "array",
+          "description": "Industry IDs of the contact's company.",
+          "example": [
+            "1",
+            "2"
+          ]
+        },
+        "subIndustries": {
+          "in": "body",
+          "type": "array",
+          "description": "Sub-industry IDs of the contact's company, such as 1_1.",
+          "example": [
+            "1_1",
+            "2_1"
+          ]
+        },
+        "page": {
+          "in": "body",
+          "type": "string",
+          "description": "Page number, starting at 1.",
+          "example": "1"
+        },
+        "perPage": {
+          "in": "body",
+          "type": "string",
+          "description": "Results per page, 1-50.",
+          "example": "10"
+        }
+      },
+      "notes": [
+        "Consumes B2B API credits per the account's credit model (per record returned or per request); see the credit consumption model.",
+        "At least one filter besides sorting and paging is required; perPage max 50.",
+        "A read over POST."
+      ],
+      "job": "people.search",
+      "docs_url": "https://developer.demandbase.com/reference/contactsearch_1",
+      "verified": {
+        "docs": "https://developer.demandbase.com/reference/contactsearch_1"
+      }
+    },
+    {
+      "id": "demandbase.contacts.get",
+      "name": "Fetch contact details",
+      "summary": "Use this endpoint to fetch detailed employment and personal information for a specific contact.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/b2b/v1/contact/{contactId}",
+      "params": {
+        "include": {
+          "in": "query",
+          "type": "string",
+          "description": "Additional data to include in the response, e.g., other employment"
+        },
+        "contactId": {
+          "in": "path",
+          "type": "string",
+          "description": "Contact ID",
+          "required": true,
+          "example": "725771"
+        },
+        "contactFields": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated contact fields to return."
+        },
+        "peopleFields": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated person fields to return."
+        }
+      },
+      "notes": [
+        "Consumes B2B API credits per the account's credit model (per record returned or per request); see the credit consumption model."
+      ],
+      "job": "people.enrich",
+      "docs_url": "https://developer.demandbase.com/reference/contactfetch",
+      "verified": {
+        "docs": "https://developer.demandbase.com/reference/contactfetch"
+      }
+    },
+    {
+      "id": "demandbase.match.records",
+      "name": "Match companies and contact",
+      "summary": "This endpoint matches companies and contacts against Demandbase's database based on provided firmographic and contact details.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/data/b2b/v1/match",
+      "params": {
+        "requests": {
+          "in": "body",
+          "type": "array",
+          "description": "The records to match.",
+          "required": true,
+          "example": [
+            {
+              "id": "lead-001",
+              "name": "Microsoft",
+              "websites": [
+                "microsoft.com"
+              ],
+              "country": "United States",
+              "firstName": "Satya",
+              "lastName": "Nadella",
+              "title": "Chief Executive Officer",
+              "contactMatching": "active",
+              "contactStatus": "current"
+            }
+          ]
+        },
+        "limitResults": {
+          "in": "body",
+          "type": "string",
+          "description": "Maximum number of matches to return for each request, from 1 to 20.",
+          "example": "10"
+        },
+        "matchBranch": {
+          "in": "body",
+          "type": "string",
+          "description": "",
+          "example": "false"
+        },
+        "minContactQualityScore": {
+          "in": "body",
+          "type": "string",
+          "description": "",
+          "example": "A"
+        }
+      },
+      "notes": [
+        "Consumes B2B API credits per the account's credit model (per record returned or per request); see the credit consumption model.",
+        "Batch of match requests, each with a unique id and at least a name, website, email or executive LinkedIn handle.",
+        "A read over POST."
+      ],
+      "job": "companies.match",
+      "docs_url": "https://developer.demandbase.com/reference/match_1",
+      "verified": {
+        "docs": "https://developer.demandbase.com/reference/match_1"
+      }
+    },
+    {
+      "id": "demandbase.bulk.create_job",
+      "name": "Create a Bulk Data Retrieval Job",
+      "summary": "# Overview Create and run asynchronous bulk jobs to retrieve company or contact data using entity IDs or search filters.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/data/b2b/v1/job",
+      "params": {
+        "jobType": {
+          "in": "body",
+          "type": "string",
+          "description": "There are four supported job types: | Job Type | Description | | --------------- | ------------------------------------------------------------ | | companyFetch | Retrieve companies by companyId.",
+          "required": true,
+          "example": "companyFetch"
+        },
+        "jobName": {
+          "in": "body",
+          "type": "string",
+          "description": "Descriptive name, max 50 characters.",
+          "required": true,
+          "example": "Company Fetch Bulk Job"
+        },
+        "fields": {
+          "in": "body",
+          "type": "array",
+          "description": "List of fields to include in the output.",
+          "required": true,
+          "example": [
+            "companyId",
+            "name"
+          ]
+        },
+        "filters": {
+          "in": "body",
+          "type": "array",
+          "description": "",
+          "required": true,
+          "example": [
+            {
+              "field": "companyId",
+              "values": [
+                "1",
+                "2",
+                "3"
+              ]
+            }
+          ]
+        },
+        "sortOrder": {
+          "in": "body",
+          "type": "string",
+          "description": ""
+        },
+        "sortBy": {
+          "in": "body",
+          "type": "string",
+          "description": ""
+        }
+      },
+      "notes": [
+        "Starts a billed job: up to 10,000 entity ids or a search; poll bulk.job_status, then download the CSV from resultsUrl.",
+        "A read over POST."
+      ],
+      "docs_url": "https://developer.demandbase.com/reference/createbulkjob",
+      "verified": {
+        "docs": "https://developer.demandbase.com/reference/createbulkjob"
+      }
+    },
+    {
+      "id": "demandbase.bulk.job_status",
+      "name": "Get Bulk Job Status",
+      "summary": "Check the status of a bulk job using its unique job ID.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/b2b/v1/job/{jobId}",
+      "params": {
+        "jobId": {
+          "in": "path",
+          "type": "string",
+          "description": "Unique identifier of the bulk job.",
+          "required": true
+        }
+      },
+      "docs_url": "https://developer.demandbase.com/reference/getbulkjobstatus",
+      "verified": {
+        "docs": "https://developer.demandbase.com/reference/getbulkjobstatus"
+      }
+    },
+    {
+      "id": "demandbase.reference.get",
+      "name": "Get reference data for an object",
+      "summary": "Returns tenant-specific reference values for the requested object.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/b2b/v1/reference/{object}",
+      "params": {
+        "object": {
+          "in": "path",
+          "type": "string",
+          "description": "Reference object to retrieve.",
+          "required": true,
+          "enum": [
+            "IdealBuyingGroup",
+            "IdealBuyingGroupPersonaRole",
+            "BuyerRole",
+            "Persona",
+            "KeywordSet",
+            "KeywordSetMember",
+            "JobLevel",
+            "JobFunction",
+            "TopLevelIndustry",
+            "SubIndustry"
+          ],
+          "example": "JobLevel"
+        }
+      },
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://developer.demandbase.com/reference/getreferencedata",
+      "verified": {
+        "docs": "https://developer.demandbase.com/reference/getreferencedata"
+      }
+    },
+    {
+      "id": "demandbase.subscriptions.list",
+      "name": "List Subscriptions",
+      "summary": "Retrieve a list of all subscriptions associated with your tenant.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/b2b/v1/subscriptions",
+      "params": {
+        "subscriptionType": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated list of subscription types to filter the results."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number for pagination."
+        },
+        "perPage": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results per page."
+        }
+      },
+      "docs_url": "https://developer.demandbase.com/reference/getallsubscriptionsbyclientid",
+      "verified": {
+        "docs": "https://developer.demandbase.com/reference/getallsubscriptionsbyclientid"
+      }
+    },
+    {
+      "id": "demandbase.subscriptions.get",
+      "name": "Retrieve Subscription Details",
+      "summary": "Fetch detailed information for a specific subscription using its subscription ID.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/b2b/v1/subscriptions/{subscriptionId}",
+      "params": {
+        "subscriptionId": {
+          "in": "path",
+          "type": "string",
+          "description": "Unique identifier for the subscription",
+          "required": true,
+          "example": "287ea0c8-99de-4f0c-addc-097f78b48ba6"
+        }
+      },
+      "docs_url": "https://developer.demandbase.com/reference/getsubscriptiondetails",
+      "verified": {
+        "docs": "https://developer.demandbase.com/reference/getsubscriptiondetails"
+      }
+    },
+    {
+      "id": "demandbase.subscriptions.entity_ids",
+      "name": "Get Subscription Entity IDs",
+      "summary": "Retrieve all entity IDs (company or dbPerson) associated with a given subscription.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/b2b/v1/subscriptions/{subscriptionId}/entityIds",
+      "params": {
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number for pagination."
+        },
+        "perPage": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results per page."
+        },
+        "subscriptionId": {
+          "in": "path",
+          "type": "string",
+          "description": "Unique identifier for the subscription",
+          "required": true,
+          "example": "287ea0c8-99de-4f0c-addc-097f78b48ba6"
+        }
+      },
+      "docs_url": "https://developer.demandbase.com/reference/getsubscriptionentitydetails",
+      "verified": {
+        "docs": "https://developer.demandbase.com/reference/getsubscriptionentitydetails"
+      }
+    },
+    {
+      "id": "demandbase.subscriptions.alerts",
+      "name": "List Subscription Alerts",
+      "summary": "Retrieve a paginated list of alerts generated for the specified subscription ID.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/b2b/v1/subscriptions/{subscriptionId}/alerts",
+      "params": {
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number for pagination."
+        },
+        "perPage": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results per page."
+        },
+        "subscriptionId": {
+          "in": "path",
+          "type": "string",
+          "description": "Unique identifier for the subscription",
+          "required": true,
+          "example": "287ea0c8-99de-4f0c-addc-097f78b48ba6"
+        }
+      },
+      "docs_url": "https://developer.demandbase.com/reference/getsubscriptionalertslist",
+      "verified": {
+        "docs": "https://developer.demandbase.com/reference/getsubscriptionalertslist"
+      }
+    },
+    {
+      "id": "demandbase.subscriptions.alert",
+      "name": "Retrieve a Specific Subscription Alert",
+      "summary": "Retrieve detailed alert updates for a specific subscription using its subscription ID and alert ID.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/b2b/v1/subscriptions/{subscriptionId}/alerts/{alertId}",
+      "params": {
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number for pagination."
+        },
+        "perPage": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results per page."
+        },
+        "subscriptionId": {
+          "in": "path",
+          "type": "string",
+          "description": "Unique identifier for the subscription",
+          "required": true
+        },
+        "alertId": {
+          "in": "path",
+          "type": "string",
+          "description": "Unique identifier for the alert",
+          "required": true
+        }
+      },
+      "docs_url": "https://developer.demandbase.com/reference/getsubscriptionalertdetails",
+      "verified": {
+        "docs": "https://developer.demandbase.com/reference/getsubscriptionalertdetails"
+      }
+    },
+    {
+      "id": "demandbase.subscriptions.jobs",
+      "name": "List Subscription Jobs",
+      "summary": "Retrieve a paginated list of all subscription jobs created by your tenant.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/b2b/v1/subscriptions/jobs",
+      "params": {
+        "period": {
+          "in": "query",
+          "type": "string",
+          "description": "The time period type you want to filter jobs by.",
+          "enum": [
+            "day",
+            "month",
+            "year"
+          ]
+        },
+        "start": {
+          "in": "query",
+          "type": "string",
+          "description": "Start day/month/year(inclusive) for the selected period."
+        },
+        "end": {
+          "in": "query",
+          "type": "string",
+          "description": "End day/month/year(inclusive) for the selected period."
+        },
+        "jobStatus": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter jobs by their status.",
+          "enum": [
+            "failed",
+            "accepted",
+            "processing",
+            "finished"
+          ]
+        },
+        "jobType": {
+          "in": "query",
+          "type": "string",
+          "description": "Type of subscription job to filter by.",
+          "enum": [
+            "notificationSubscriptionCreate",
+            "notificationSubscriptionUpdate"
+          ]
+        },
+        "page": {
+          "in": "query",
+          "type": "string",
+          "description": "Page number to retrieve."
+        },
+        "perPage": {
+          "in": "query",
+          "type": "string",
+          "description": "Number of results per page (max 50)."
+        }
+      },
+      "docs_url": "https://developer.demandbase.com/reference/subscriptionjobslistfetch",
+      "verified": {
+        "docs": "https://developer.demandbase.com/reference/subscriptionjobslistfetch"
+      }
+    },
+    {
+      "id": "demandbase.subscriptions.job_status",
+      "name": "Check Subscription Job Status",
+      "summary": "Retrieve the current status of a bulk subscription job using its unique job ID.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/b2b/v1/subscriptions/job/{jobId}",
+      "params": {
+        "jobId": {
+          "in": "path",
+          "type": "string",
+          "description": "Job ID",
+          "required": true,
+          "example": "ln63a2kv6k2cm09cubar"
+        }
+      },
+      "docs_url": "https://developer.demandbase.com/reference/getsubscriptionjobstatus",
+      "verified": {
+        "docs": "https://developer.demandbase.com/reference/getsubscriptionjobstatus"
+      }
+    },
+    {
+      "id": "demandbase.intent.companies",
+      "name": "Retrieve company intent data",
+      "summary": "Returns company intent signals filtered by company IDs, keyword set IDs, or keywords within a specified date range.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/data/intent/v1/companies/intent/query",
+      "params": {
+        "companyIds": {
+          "in": "body",
+          "type": "array",
+          "description": "Demandbase company IDs, as numeric strings.",
+          "example": [
+            "123456",
+            "789012"
+          ]
+        },
+        "keywordSetIds": {
+          "in": "body",
+          "type": "array",
+          "description": "Keyword-set identifiers to filter by — create and manage these through the Keyword Sets endpoints.",
+          "example": [
+            9190,
+            9191
+          ]
+        },
+        "keywords": {
+          "in": "body",
+          "type": "array",
+          "description": "Keywords to filter intent signals by.",
+          "example": [
+            "Zero Trust",
+            "SASE"
+          ]
+        },
+        "startDate": {
+          "in": "body",
+          "type": "string",
+          "description": "Inclusive start of the measurement window, as yyyy-MM-dd.",
+          "required": true,
+          "example": "2026-01-01"
+        },
+        "endDate": {
+          "in": "body",
+          "type": "string",
+          "description": "Inclusive end of the measurement window, as yyyy-MM-dd.",
+          "required": true,
+          "example": "2026-03-31"
+        },
+        "intentStrength": {
+          "in": "body",
+          "type": "string",
+          "description": "Restricts results to one intent-strength band.",
+          "enum": [
+            "LOW",
+            "MED",
+            "HIGH"
+          ],
+          "example": "HIGH"
+        },
+        "minNumPeopleResearching": {
+          "in": "body",
+          "type": "integer",
+          "description": "Minimum number of people researching the keyword.",
+          "example": 2
+        },
+        "maxNumPeopleResearching": {
+          "in": "body",
+          "type": "integer",
+          "description": "Maximum number of people researching the keyword.",
+          "example": 10
+        },
+        "pageSize": {
+          "in": "body",
+          "type": "integer",
+          "description": "Number of results to return.",
+          "example": 25
+        },
+        "pageToken": {
+          "in": "body",
+          "type": "string",
+          "description": "Not supported during the beta."
+        },
+        "sortBy": {
+          "in": "body",
+          "type": "string",
+          "description": "Field to sort results by.",
+          "enum": [
+            "startDate",
+            "endDate",
+            "intentStrength",
+            "numPeopleResearching",
+            "trendingScore"
+          ],
+          "example": "startDate"
+        },
+        "sortOrder": {
+          "in": "body",
+          "type": "string",
+          "description": "Sort direction.",
+          "enum": [
+            "ASC",
+            "DESC"
+          ],
+          "example": "DESC"
+        }
+      },
+      "notes": [
+        "Needs at least one of companyIds, keywordSetIds or keywords; filters combine with AND. Beta.",
+        "A read over POST."
+      ],
+      "job": "companies.intent",
+      "docs_url": "https://developer.demandbase.com/reference/companyintent-1",
+      "verified": {
+        "docs": "https://developer.demandbase.com/reference/companyintent-1"
+      }
+    },
+    {
+      "id": "demandbase.intent.keyword_sets",
+      "name": "List keyword sets",
+      "summary": "Returns one page of keyword-set metadata for your tenant, optionally filtered, sorted and paginated.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/intent/v1/keyword-sets",
+      "params": {
+        "id": {
+          "in": "query",
+          "type": "integer",
+          "description": "Exact keyword-set identifier."
+        },
+        "name": {
+          "in": "query",
+          "type": "string",
+          "description": "Case-insensitive partial match on the keyword-set name."
+        },
+        "sortBy": {
+          "in": "query",
+          "type": "string",
+          "description": "Field to sort by.",
+          "enum": [
+            "name",
+            "createdAt",
+            "updatedAt"
+          ]
+        },
+        "sortOrder": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort direction.",
+          "enum": [
+            "ASC",
+            "DESC"
+          ]
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, 1-based."
+        },
+        "perPage": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results per page."
+        }
+      },
+      "docs_url": "https://developer.demandbase.com/reference/listkeywordsets",
+      "verified": {
+        "docs": "https://developer.demandbase.com/reference/listkeywordsets"
+      }
+    },
+    {
+      "id": "demandbase.intent.keyword_set_keywords",
+      "name": "List the keywords of a keyword set",
+      "summary": "Returns one page of the keywords belonging to the given keyword set.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/intent/v1/keyword-sets/{keywordSetId}/keywords",
+      "params": {
+        "keywordSetId": {
+          "in": "path",
+          "type": "integer",
+          "description": "Identifier of the keyword set.",
+          "required": true,
+          "example": 9427
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, 1-based."
+        },
+        "perPage": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results per page."
+        }
+      },
+      "docs_url": "https://developer.demandbase.com/reference/listkeywordsetkeywords",
+      "verified": {
+        "docs": "https://developer.demandbase.com/reference/listkeywordsetkeywords"
+      }
+    },
+    {
+      "id": "demandbase.intent.keyword_set_seed_urls",
+      "name": "List the seed URLs of a keyword set",
+      "summary": "Returns one page of the seed URLs belonging to the given keyword set.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/intent/v1/keyword-sets/{keywordSetId}/seed-urls",
+      "params": {
+        "keywordSetId": {
+          "in": "path",
+          "type": "integer",
+          "description": "Identifier of the keyword set.",
+          "required": true,
+          "example": 9427
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, 1-based."
+        },
+        "perPage": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results per page."
+        }
+      },
+      "docs_url": "https://developer.demandbase.com/reference/listkeywordsetseedurls",
+      "verified": {
+        "docs": "https://developer.demandbase.com/reference/listkeywordsetseedurls"
+      }
+    },
+    {
+      "id": "demandbase.export.fields",
+      "name": "Export fields",
+      "summary": "The Fields endpoint returns a list of all fields available for specific data export jobs.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/export/v1/fields",
+      "params": {
+        "entityType": {
+          "in": "query",
+          "type": "string",
+          "description": "Specifies the entity for which to retrieve available export fields.",
+          "required": true,
+          "enum": [
+            "account",
+            "campaign",
+            "creative",
+            "opportunity",
+            "person",
+            "activity",
+            "accountBuyingGroup",
+            "personBuyingGroupMember",
+            "sourceAccount",
+            "sourcePerson"
+          ],
+          "example": "account"
+        },
+        "adReportType": {
+          "in": "query",
+          "type": "string",
+          "description": "Specifies the adReportType for which to retrieve available export fields."
+        }
+      },
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://developer.demandbase.com/reference/fetchfields",
+      "verified": {
+        "docs": "https://developer.demandbase.com/reference/fetchfields"
+      }
+    },
+    {
+      "id": "demandbase.export.create_job",
+      "name": "Create export job (Account, Opportunity, Person, Activity, Campaign, Creative, Buying Groups, Source Account, and Source Person)",
+      "summary": "Creates a data export job for any supported entity type.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/data/export/v1/job",
+      "params": {
+        "entityType": {
+          "in": "body",
+          "type": "string",
+          "description": "Type of entity to export.",
+          "required": true,
+          "enum": [
+            "account",
+            "accountBuyingGroup",
+            "personBuyingGroupMember",
+            "opportunity",
+            "person",
+            "activity",
+            "campaign",
+            "creative",
+            "sourceAccount",
+            "sourcePerson"
+          ],
+          "example": "account"
+        },
+        "jobName": {
+          "in": "body",
+          "type": "string",
+          "description": "",
+          "required": true,
+          "example": "AccountExportJob"
+        },
+        "fromDate": {
+          "in": "body",
+          "type": "string",
+          "description": "Start of the date range, in UTC.",
+          "example": "2023-01-01"
+        },
+        "toDate": {
+          "in": "body",
+          "type": "string",
+          "description": "End of the date range, in UTC, inclusive to the second.",
+          "example": "2023-01-31T23:59:59Z"
+        },
+        "fields": {
+          "in": "body",
+          "type": "array",
+          "description": "Fields to include in the export.",
+          "required": true,
+          "example": [
+            "{Account}.name",
+            "{Account}.industry"
+          ]
+        },
+        "filters": {
+          "in": "body",
+          "type": "array",
+          "description": "Filters are combined using AND logic."
+        },
+        "source": {
+          "in": "body",
+          "type": "array",
+          "description": "Required for campaign_summary and creative_performance_lifetime."
+        },
+        "adReportType": {
+          "in": "body",
+          "type": "string",
+          "description": "Required when entityType is campaign or creative.",
+          "enum": [
+            "campaign_summary",
+            "campaign_performance_rollup",
+            "campaign_account_lifetime",
+            "campaign_account_rollup",
+            "creative_performance_rollup",
+            "creative_performance_lifetime"
+          ]
+        },
+        "accountListIds": {
+          "in": "body",
+          "type": "array",
+          "description": "Account list IDs used to restrict an account export."
+        },
+        "personListIds": {
+          "in": "body",
+          "type": "array",
+          "description": "Person list IDs used to restrict a person export."
+        },
+        "accountIds": {
+          "in": "body",
+          "type": "array",
+          "description": "Required for accountBuyingGroup and personBuyingGroupMember exports."
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Maximum number of records to export."
+        },
+        "format": {
+          "in": "body",
+          "type": "string",
+          "description": "",
+          "enum": [
+            "CSV",
+            "JSON"
+          ],
+          "example": "CSV"
+        }
+      },
+      "notes": [
+        "Starts an export job over your Demandbase data (accounts, people, opportunities, activities, campaigns and more); counts against the daily request and 24-hour export-volume quotas. Poll export.job_status for the download.",
+        "A read over POST."
+      ],
+      "docs_url": "https://developer.demandbase.com/reference/createexportjob",
+      "verified": {
+        "docs": "https://developer.demandbase.com/reference/createexportjob"
+      }
+    },
+    {
+      "id": "demandbase.export.account_lists_job",
+      "name": "Create account list export job",
+      "summary": "Create a job to export all account lists or the account members of one or more specified account lists.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/data/export/v1/accountList/job",
+      "params": {
+        "jobName": {
+          "in": "body",
+          "type": "string",
+          "description": "",
+          "required": true,
+          "example": "AccountListExport"
+        },
+        "accountListId": {
+          "in": "body",
+          "type": "integer",
+          "description": "A single account list to export."
+        },
+        "accountListIds": {
+          "in": "body",
+          "type": "array",
+          "description": "Account lists to export."
+        }
+      },
+      "notes": [
+        "Starts an export job of account lists or their members; poll export.job_status.",
+        "A read over POST."
+      ],
+      "docs_url": "https://developer.demandbase.com/reference/fetchaccountlistjob",
+      "verified": {
+        "docs": "https://developer.demandbase.com/reference/fetchaccountlistjob"
+      }
+    },
+    {
+      "id": "demandbase.export.person_lists_job",
+      "name": "Create person list export job",
+      "summary": "Create a job to export all person lists or the person members of one or more specified person lists.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/data/export/v1/personList/job",
+      "params": {
+        "jobName": {
+          "in": "body",
+          "type": "string",
+          "description": "",
+          "required": true,
+          "example": "PersonListExport"
+        },
+        "personListIds": {
+          "in": "body",
+          "type": "array",
+          "description": "Person lists whose members should be exported."
+        }
+      },
+      "notes": [
+        "Starts an export job of person lists or their members; poll export.job_status.",
+        "A read over POST."
+      ],
+      "docs_url": "https://developer.demandbase.com/reference/fetchpersonlistjob",
+      "verified": {
+        "docs": "https://developer.demandbase.com/reference/fetchpersonlistjob"
+      }
+    },
+    {
+      "id": "demandbase.export.job_status",
+      "name": "Check status of a data export job",
+      "summary": "Returns the current job status.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/export/v1/job/{jobId}",
+      "params": {
+        "jobId": {
+          "in": "path",
+          "type": "string",
+          "description": "The jobId returned in the response when you created the export job.",
+          "required": true,
+          "example": "dcb34525-2baa-4f54-8c11-9e6175ecbc74"
+        }
+      },
+      "docs_url": "https://developer.demandbase.com/reference/checkexportjobstatus",
+      "verified": {
+        "docs": "https://developer.demandbase.com/reference/checkexportjobstatus"
+      }
+    },
+    {
+      "id": "demandbase.export.jobs",
+      "name": "Returns a list of submitted export jobs.",
+      "summary": "Returns export jobs submitted for the authenticated tenant.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/export/v1/jobs",
+      "params": {
+        "entityType": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by export entity type.",
+          "enum": [
+            "All",
+            "account",
+            "opportunity",
+            "activity",
+            "person",
+            "accountList",
+            "campaign",
+            "creative",
+            "accountBuyingGroup",
+            "personBuyingGroupMember",
+            "sourceAccount",
+            "sourcePerson"
+          ]
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "One-based page number."
+        },
+        "perPage": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of jobs to return on each page."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort direction based on job creation time.",
+          "enum": [
+            "ascending",
+            "descending"
+          ]
+        },
+        "jobStatus": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by job status.",
+          "enum": [
+            "All",
+            "accepted",
+            "processing",
+            "finished",
+            "failed"
+          ]
+        }
+      },
+      "docs_url": "https://developer.demandbase.com/reference/fetchexportjobsinfo",
+      "verified": {
+        "docs": "https://developer.demandbase.com/reference/fetchexportjobsinfo"
+      }
+    },
+    {
+      "id": "demandbase.export.references",
+      "name": "Get available reference objects",
+      "summary": "Returns the reference objects available through the Export API, including the endpoint for retrieving each object's data.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/export/v1/references",
+      "docs_url": "https://developer.demandbase.com/reference/get-reference",
+      "verified": {
+        "docs": "https://developer.demandbase.com/reference/get-reference"
+      }
+    },
+    {
+      "id": "demandbase.export.reference",
+      "name": "Get reference data fields for an object",
+      "summary": "Returns the records for one supported reference object.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/export/v1/reference/{object}",
+      "params": {
+        "object": {
+          "in": "path",
+          "type": "string",
+          "description": "Reference object to retrieve.",
+          "required": true,
+          "enum": [
+            "IdealBuyingGroup",
+            "IdealBuyingGroupPersonaRole",
+            "BuyerRole",
+            "Persona",
+            "KeywordSet",
+            "KeywordSetMember",
+            "JobLevel",
+            "JobFunction",
+            "TopLevelIndustry",
+            "SubIndustry"
+          ],
+          "example": "JobLevel"
+        }
+      },
+      "docs_url": "https://developer.demandbase.com/reference/get-support-object",
+      "verified": {
+        "docs": "https://developer.demandbase.com/reference/get-support-object"
+      }
+    },
+    {
+      "id": "demandbase.import.activity_types",
+      "name": "List Activity Types",
+      "summary": "Get all activity types currently configured on your Demandbase tenant",
+      "kind": "read",
+      "method": "GET",
+      "path": "/import/v1/activity_type",
+      "docs_url": "https://developer.demandbase.com/reference/get_activity-type",
+      "verified": {
+        "docs": "https://developer.demandbase.com/reference/get_activity-type"
+      }
+    },
+    {
+      "id": "demandbase.import.activity_type",
+      "name": "Activity Type Lookup",
+      "summary": "Retrieve details of an activity type for data import.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/import/v1/activity_type/{identifier}",
+      "params": {
+        "identifier": {
+          "in": "path",
+          "type": "string",
+          "description": "The unique identifier for the activity type.",
+          "required": true
+        }
+      },
+      "docs_url": "https://developer.demandbase.com/reference/get_activity-type-identifier",
+      "verified": {
+        "docs": "https://developer.demandbase.com/reference/get_activity-type-identifier"
+      }
+    },
+    {
+      "id": "demandbase.import.job_status",
+      "name": "Job status",
+      "summary": "Use this endpoint to retrieve the current status and relevant details of a specific data import job.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/import/v1/job/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "description": "",
+          "required": true
+        }
+      },
+      "docs_url": "https://developer.demandbase.com/reference/get_job-id",
+      "verified": {
+        "docs": "https://developer.demandbase.com/reference/get_job-id"
+      }
+    },
+    {
+      "id": "demandbase.import.jobs",
+      "name": "Jobs list",
+      "summary": "Returns a list of import jobs.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/import/v1/jobs",
+      "params": {
+        "entityType": {
+          "in": "query",
+          "type": "string",
+          "description": "One of 'Account', 'Opportunity', 'Person' or 'Activity', case insensitive"
+        },
+        "state": {
+          "in": "query",
+          "type": "string",
+          "description": "One of 'new', 'processing', 'completed', 'failed'"
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": ""
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": ""
+        },
+        "perPage": {
+          "in": "query",
+          "type": "integer",
+          "description": ""
+        }
+      },
+      "docs_url": "https://developer.demandbase.com/reference/get_jobs",
+      "verified": {
+        "docs": "https://developer.demandbase.com/reference/get_jobs"
+      }
+    },
+    {
+      "id": "demandbase.import.sources",
+      "name": "Sources",
+      "summary": "Returns a list of eligible sources.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/import/v1/{entityType}/sources",
+      "params": {
+        "entityType": {
+          "in": "path",
+          "type": "string",
+          "description": "One of 'Account', 'Opportunity', 'Person' or 'Activity'",
+          "required": true,
+          "example": "Account"
+        }
+      },
+      "docs_url": "https://developer.demandbase.com/reference/get_entitytype-sources",
+      "verified": {
+        "docs": "https://developer.demandbase.com/reference/get_entitytype-sources"
+      }
+    },
+    {
+      "id": "demandbase.admin.users",
+      "name": "Get list of users",
+      "summary": "Overview This endpoint allows you to retrieve users with pagination (max pageSize 100) and filters for departments, views, permissionSets, and workspaces.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/admin/v1/users",
+      "params": {
+        "departments": {
+          "in": "query",
+          "type": "string",
+          "description": "comma separated list of departmentsExample: Marketing,Sales"
+        },
+        "views": {
+          "in": "query",
+          "type": "string",
+          "description": "comma separated list of viewsExample: Standard View,Marketing View"
+        },
+        "permissionSets": {
+          "in": "query",
+          "type": "string",
+          "description": "comma separated list of permission setsExample: General User,Admin"
+        },
+        "workspaces": {
+          "in": "query",
+          "type": "string",
+          "description": "comma separated list of workspaces (if enabled)Example: global workspace"
+        },
+        "pageNo": {
+          "in": "query",
+          "type": "integer",
+          "description": "Default: 1Example: 5"
+        },
+        "pageSize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Default: 25Example: 25Max: 100"
+        }
+      },
+      "docs_url": "https://developer.demandbase.com/reference/get_admin-v1-users",
+      "verified": {
+        "docs": "https://developer.demandbase.com/reference/get_admin-v1-users"
+      }
+    },
+    {
+      "id": "demandbase.admin.user",
+      "name": "Get a user by external id",
+      "summary": "Overview The Get Users By External ID API allows you to retrieve a specific user's data.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/admin/v1/user/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "description": "An external client defined identifier for the user (set when creating the user)Example: dcb34525-2baa-4f54-8c11-9e6175ecbc74",
+          "required": true
+        }
+      },
+      "docs_url": "https://developer.demandbase.com/reference/get_admin-v1-user-id",
+      "verified": {
+        "docs": "https://developer.demandbase.com/reference/get_admin-v1-user-id"
+      }
+    },
+    {
+      "id": "demandbase.custom_sources.list",
+      "name": "List custom sources",
+      "summary": "Returns a paginated list of sources, optionally filtered by source group.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/integration/v1/custom-sources",
+      "params": {
+        "group": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter sources by source group.",
+          "enum": [
+            "custom",
+            "standard",
+            "all"
+          ]
+        },
+        "perPage": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of items per page."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number (1-indexed)."
+        }
+      },
+      "docs_url": "https://developer.demandbase.com/reference/get_integration-v1-custom-sources",
+      "verified": {
+        "docs": "https://developer.demandbase.com/reference/get_integration-v1-custom-sources"
+      }
+    },
+    {
+      "id": "demandbase.custom_sources.get",
+      "name": "Get a custom source",
+      "summary": "Returns a single source by its ID.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/integration/v1/custom-sources/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "description": "The unique ID of the source.",
+          "required": true
+        }
+      },
+      "docs_url": "https://developer.demandbase.com/reference/get_integration-v1-custom-sources-id",
+      "verified": {
+        "docs": "https://developer.demandbase.com/reference/get_integration-v1-custom-sources-id"
+      }
+    },
+    {
+      "id": "demandbase.custom_sources.field_mappings",
+      "name": "Get field mappings",
+      "summary": "Returns the field mappings configured for the given source and object type.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/integration/v1/custom-sources/{source_id}/field-mappings/{object_type}",
+      "params": {
+        "source_id": {
+          "in": "path",
+          "type": "integer",
+          "description": "The unique ID of the source.",
+          "required": true
+        },
+        "object_type": {
+          "in": "path",
+          "type": "string",
+          "description": "The object type for which field mappings are configured.",
+          "required": true,
+          "enum": [
+            "account",
+            "person"
+          ]
+        }
+      },
+      "docs_url": "https://developer.demandbase.com/reference/get_integration-v1-custom-sources-source-id-field-mappings-object-type",
+      "verified": {
+        "docs": "https://developer.demandbase.com/reference/get_integration-v1-custom-sources-source-id-field-mappings-object-type"
+      }
+    },
+    {
+      "id": "demandbase.usage.credits",
+      "name": "Fetch Credit Usage details",
+      "summary": "Returns a summary of credit usage and entitlements for the specified API category.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/reporting/v1/usage",
+      "params": {
+        "apiProduct": {
+          "in": "query",
+          "type": "string",
+          "description": "API product name (e.g., b2bApi)",
+          "required": true,
+          "example": "b2bApi"
+        }
+      },
+      "notes": [
+        "Free."
+      ],
+      "job": "account.usage",
+      "docs_url": "https://developer.demandbase.com/reference/getcreditusagedetails",
+      "verified": {
+        "docs": "https://developer.demandbase.com/reference/getcreditusagedetails"
+      }
+    }
+  ]
+}

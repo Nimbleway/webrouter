@@ -1,0 +1,1108 @@
+{
+  "vendor": "fullstory",
+  "name": "Fullstory",
+  "category": "analytics",
+  "summary": "Product analytics from Fullstory: users, sessions and their events, segments and segment exports, raw data exports, and recording settings.",
+  "docs_url": "https://developer.fullstory.com/server/getting-started/",
+  "pricing_url": "https://www.fullstory.com/plans/",
+  "base_url": "https://api.fullstory.com",
+  "hosts": {
+    "export": "https://export.fullstory.com"
+  },
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "FULLSTORY_API_KEY"
+        ],
+        "description": "A Fullstory API key (Settings > Integrations > API Keys). Viewing or exporting user data needs an Architect or Admin key; a Standard key reads settings and sessions."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Authorization",
+        "value": "Basic {api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Requests to api.fullstory.com are routed to the account's data center (na1 or eu1) automatically; the key's prefix names it.",
+    "Exports are asynchronous: start one, poll fullstory.operations.get, then fetch the results.",
+    "Session summaries (generative AI) and every write (users, events, annotations, profiles, rules, settings, deletes) are not in this entry."
+  ],
+  "sources": [
+    "https://developer.fullstory.com/server/getting-started/",
+    "https://developer.fullstory.com/server/authentication/",
+    "https://developer.fullstory.com/server/v1/getting-started/",
+    "https://developer.fullstory.com/server/users/introduction/",
+    "https://developer.fullstory.com/server/sessions/introduction/",
+    "https://developer.fullstory.com/server/organization/introduction/",
+    "https://developer.fullstory.com/server/v1/users/introduction/",
+    "https://developer.fullstory.com/server/beta/datasets/introduction/",
+    "https://developer.fullstory.com/server/beta/elementblockrules/introduction/",
+    "https://developer.fullstory.com/server/beta/extractionrules/introduction/"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "fullstory.me.get",
+      "name": "Get the API key's identity",
+      "summary": "This endpoint provides a way to test authentication with an API key.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/me",
+      "docs_url": "https://developer.fullstory.com/server/v1/authentication/me/",
+      "verified": {
+        "docs": "https://developer.fullstory.com/server/v1/authentication/me/"
+      }
+    },
+    {
+      "id": "fullstory.organization.quotas",
+      "name": "Get organization quotas",
+      "summary": "Returns all quota usage for the requesting organization, including session and server event quotas.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/organization/quotas",
+      "job": "account.usage",
+      "docs_url": "https://developer.fullstory.com/server/organization/get-quotas/",
+      "verified": {
+        "docs": "https://developer.fullstory.com/server/organization/get-quotas/"
+      }
+    },
+    {
+      "id": "fullstory.users.list",
+      "name": "List users",
+      "summary": "Retrieve a list of users matching the supplied filter criteria",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/users",
+      "params": {
+        "uid": {
+          "in": "query",
+          "type": "string",
+          "description": "The application-specific ID you've given to a user"
+        },
+        "email": {
+          "in": "query",
+          "type": "string",
+          "description": "The email address associated with a user"
+        },
+        "display_name": {
+          "in": "query",
+          "type": "string",
+          "description": "The nice-looking name for a user"
+        },
+        "is_identified": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Whether or not a user is anonymous or identified"
+        },
+        "page_token": {
+          "in": "query",
+          "type": "string",
+          "description": "The token indicating the page of users to fetch."
+        },
+        "include_schema": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Whether to include schemas in the response."
+        }
+      },
+      "docs_url": "https://developer.fullstory.com/server/users/list-users/",
+      "verified": {
+        "docs": "https://developer.fullstory.com/server/users/list-users/"
+      }
+    },
+    {
+      "id": "fullstory.users.get",
+      "name": "Get a user",
+      "summary": "Retrieve details for a single user",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/users/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The Fullstory assigned user ID"
+        },
+        "include_schema": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Whether to include the schema in the response."
+        }
+      },
+      "docs_url": "https://developer.fullstory.com/server/users/get-user/",
+      "verified": {
+        "docs": "https://developer.fullstory.com/server/users/get-user/"
+      }
+    },
+    {
+      "id": "fullstory.users.v1.get",
+      "name": "Get a user (v1)",
+      "summary": "Get data about users who have been identified in the browser via the FS.identify Browser API function.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/users/v1/individual/{uid}",
+      "params": {
+        "uid": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The application-specific ID you've given to the user."
+        }
+      },
+      "docs_url": "https://developer.fullstory.com/server/v1/users/get-user/",
+      "verified": {
+        "docs": "https://developer.fullstory.com/server/v1/users/get-user/"
+      }
+    },
+    {
+      "id": "fullstory.users.batch_import.get",
+      "name": "Get a user batch import status",
+      "summary": "Get the status for a batch user import job with job details.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/users/batch/{job_id}",
+      "params": {
+        "job_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "ID that can be used to check the status and retrieve results for the batch import"
+        }
+      },
+      "docs_url": "https://developer.fullstory.com/server/users/get-batch-user-import-status/",
+      "verified": {
+        "docs": "https://developer.fullstory.com/server/users/get-batch-user-import-status/"
+      }
+    },
+    {
+      "id": "fullstory.users.batch_import.errors",
+      "name": "List user batch import errors",
+      "summary": "Get the error message and code for any users that failed from a user import job.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/users/batch/{job_id}/errors",
+      "params": {
+        "job_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "ID that can be used to check the status and retrieve results for the batch import"
+        },
+        "page_token": {
+          "in": "query",
+          "type": "string",
+          "description": "The token that can be used in a request to fetch the next page of results"
+        }
+      },
+      "docs_url": "https://developer.fullstory.com/server/users/get-batch-user-import-errors/",
+      "verified": {
+        "docs": "https://developer.fullstory.com/server/users/get-batch-user-import-errors/"
+      }
+    },
+    {
+      "id": "fullstory.users.batch_import.imports",
+      "name": "List users imported by a batch job",
+      "summary": "Get the Fullstory id and user details for successful users imported from a batch user import job.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/users/batch/{job_id}/imports",
+      "params": {
+        "job_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "ID that can be used to check the status and retrieve results for the batch import"
+        },
+        "page_token": {
+          "in": "query",
+          "type": "string",
+          "description": "The token that can be used in a request to fetch the next page of results"
+        },
+        "include_schema": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Whether to include schemas in the response."
+        }
+      },
+      "docs_url": "https://developer.fullstory.com/server/users/get-batch-user-imports/",
+      "verified": {
+        "docs": "https://developer.fullstory.com/server/users/get-batch-user-imports/"
+      }
+    },
+    {
+      "id": "fullstory.users.stream.get",
+      "name": "Get a user stream request status",
+      "summary": "Retrieve ID generated as a result of Create Stream Import request with the provided Request ID.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/users/stream/{request_id}",
+      "params": {
+        "request_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The request ID for this asynchronous operation that can be used to query for status of this operation."
+        }
+      },
+      "docs_url": "https://developer.fullstory.com/server/users/get-create-user-stream-status/",
+      "verified": {
+        "docs": "https://developer.fullstory.com/server/users/get-create-user-stream-status/"
+      }
+    },
+    {
+      "id": "fullstory.events.batch_import.get",
+      "name": "Get an events batch import status",
+      "summary": "Get the status for a batch events import job with job details.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/events/batch/{job_id}",
+      "params": {
+        "job_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "ID that can be used to check the status and retrieve results for the batch import"
+        }
+      },
+      "docs_url": "https://developer.fullstory.com/server/events/get-batch-events-import-status/",
+      "verified": {
+        "docs": "https://developer.fullstory.com/server/events/get-batch-events-import-status/"
+      }
+    },
+    {
+      "id": "fullstory.events.batch_import.errors",
+      "name": "List events batch import errors",
+      "summary": "Get the error message and code for any events that failed from an events import job.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/events/batch/{job_id}/errors",
+      "params": {
+        "job_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "ID that can be used to check the status and retrieve results for the batch import"
+        },
+        "page_token": {
+          "in": "query",
+          "type": "string",
+          "description": "The token that can be used in a request to fetch the next page of results"
+        }
+      },
+      "docs_url": "https://developer.fullstory.com/server/events/get-batch-events-import-errors/",
+      "verified": {
+        "docs": "https://developer.fullstory.com/server/events/get-batch-events-import-errors/"
+      }
+    },
+    {
+      "id": "fullstory.events.batch_import.imports",
+      "name": "List events imported by a batch job",
+      "summary": "Get the event details for successful events imported from a batch events import job.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/events/batch/{job_id}/imports",
+      "params": {
+        "job_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "ID that can be used to check the status and retrieve results for the batch import"
+        },
+        "page_token": {
+          "in": "query",
+          "type": "string",
+          "description": "The token that can be used in a request to fetch the next page of results"
+        },
+        "include_schema": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Whether to include the schema in the response."
+        }
+      },
+      "docs_url": "https://developer.fullstory.com/server/events/get-batch-events-imports/",
+      "verified": {
+        "docs": "https://developer.fullstory.com/server/events/get-batch-events-imports/"
+      }
+    },
+    {
+      "id": "fullstory.sessions.list",
+      "name": "List a user's sessions",
+      "summary": "Return a list of session replay URLs for a user, queried by email address and/or uid.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/sessions/v2",
+      "params": {
+        "uid": {
+          "in": "query",
+          "type": "string",
+          "description": "The uid is your app's user id for the current user set via FS.identify."
+        },
+        "email": {
+          "in": "query",
+          "type": "string",
+          "description": "The email address that you have associated with the user via FS.identify or FS.setUserVars."
+        },
+        "limit": {
+          "in": "query",
+          "type": "string",
+          "description": "The max number of sessions to return (defaults to 20)."
+        }
+      },
+      "docs_url": "https://developer.fullstory.com/server/v1/sessions/list-sessions/",
+      "verified": {
+        "docs": "https://developer.fullstory.com/server/v1/sessions/list-sessions/"
+      }
+    },
+    {
+      "id": "fullstory.sessions.events",
+      "name": "Get session events",
+      "summary": "Return the full set of captured events for a specified Session.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/sessions/{session_id}/events",
+      "params": {
+        "session_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The UTF-8 encoded ID of the session for which to generate context data."
+        }
+      },
+      "job": "analytics.sessions.events",
+      "docs_url": "https://developer.fullstory.com/server/sessions/get-session-events/",
+      "verified": {
+        "docs": "https://developer.fullstory.com/server/sessions/get-session-events/"
+      }
+    },
+    {
+      "id": "fullstory.sessions.context",
+      "name": "Get session context for AI",
+      "summary": "Return the set of events for the specified session formatted for input into a Generative AI.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/sessions/{session_id}/context",
+      "params": {
+        "session_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The UTF-8 encoded ID of the session for which to generate context data."
+        },
+        "slice": {
+          "in": "body",
+          "type": "object",
+          "description": "Window of events to keep: mode (FIRST or LAST), event_limit, duration_limit_ms, start_timestamp, end_timestamp."
+        },
+        "context": {
+          "in": "body",
+          "type": "object",
+          "description": "Context elements to include or exclude: user, org, location, device."
+        },
+        "events": {
+          "in": "body",
+          "type": "object",
+          "description": "Event filters, e.g. exclude_types, include_descriptions."
+        }
+      },
+      "notes": [
+        "A read over POST. Returns the session's events formatted as model input; nothing is generated."
+      ],
+      "docs_url": "https://developer.fullstory.com/server/sessions/generate-context/",
+      "verified": {
+        "docs": "https://developer.fullstory.com/server/sessions/generate-context/"
+      }
+    },
+    {
+      "id": "fullstory.summary_profiles.list",
+      "name": "List summary profiles",
+      "summary": "Returns a list of summarization Profiles which specifies both prompting instructions and session context configuration.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/visit_profile",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Optionally limit the number of profiles returned."
+        },
+        "page_token": {
+          "in": "query",
+          "type": "string",
+          "description": "The token indicating the page of profiles to fetch."
+        }
+      },
+      "docs_url": "https://developer.fullstory.com/server/sessions/list-profiles/",
+      "verified": {
+        "docs": "https://developer.fullstory.com/server/sessions/list-profiles/"
+      }
+    },
+    {
+      "id": "fullstory.summary_profiles.get",
+      "name": "Get a summary profile",
+      "summary": "Return the summarization Profile that specifies both prompting instructions and session context configuration.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/visit_profile/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Client defined ID representing this profile to be used in profile management API calls and to specify when performing session analysis."
+        }
+      },
+      "docs_url": "https://developer.fullstory.com/server/sessions/get/",
+      "verified": {
+        "docs": "https://developer.fullstory.com/server/sessions/get/"
+      }
+    },
+    {
+      "id": "fullstory.segments.list",
+      "name": "List segments",
+      "summary": "Lists segments",
+      "kind": "read",
+      "method": "GET",
+      "path": "/segments/v1",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Optionally limit the number of segments returned."
+        },
+        "paginationToken": {
+          "in": "query",
+          "type": "string",
+          "description": "Optional pagination token for retrieving more results."
+        },
+        "creator": {
+          "in": "query",
+          "type": "string",
+          "description": "If set, filters the returned segments by the provided creator."
+        }
+      },
+      "docs_url": "https://developer.fullstory.com/server/v1/segments/list-segments/",
+      "verified": {
+        "docs": "https://developer.fullstory.com/server/v1/segments/list-segments/"
+      }
+    },
+    {
+      "id": "fullstory.segments.get",
+      "name": "Get a segment",
+      "summary": "Returns segment information for the provided segment ID.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/segments/v1/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ID of the segment to be retrieved"
+        }
+      },
+      "docs_url": "https://developer.fullstory.com/server/v1/segments/get-segment/",
+      "verified": {
+        "docs": "https://developer.fullstory.com/server/v1/segments/get-segment/"
+      }
+    },
+    {
+      "id": "fullstory.segments.export",
+      "name": "Start a segment export",
+      "summary": "Schedules an export based on the provided segment.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/segments/v1/exports",
+      "params": {
+        "segmentId": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "An Id for a segment as returned from the list segments API endpoint or found in the url path of the segment."
+        },
+        "type": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Which kind of data to export.",
+          "enum": [
+            "TYPE_EVENT",
+            "TYPE_INDIVIDUAL"
+          ]
+        },
+        "format": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Determines the data format of the export.",
+          "enum": [
+            "FORMAT_NDJSON",
+            "FORMAT_CSV",
+            "FORMAT_JSON"
+          ]
+        },
+        "timeRange": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "Restricts the exported data to the provided time range."
+        },
+        "segmentTimeRange": {
+          "in": "body",
+          "type": "object",
+          "description": "If provided, this time range overrides the time range for the provided segment."
+        },
+        "now": {
+          "in": "body",
+          "type": "string"
+        },
+        "timezone": {
+          "in": "body",
+          "type": "string",
+          "description": "Timezone will be used for calculating relative dates (defaults to UTC)."
+        },
+        "fields": {
+          "in": "body",
+          "type": "array",
+          "description": "Restricts the set of fields that are included in the export."
+        },
+        "eventDetails": {
+          "in": "body",
+          "type": "object",
+          "description": "If the export type is TYPE_EVENT the scope field specifies \"scope\" of the events to be exported relative to the events matching the segment’s event filters."
+        }
+      },
+      "notes": [
+        "Starts an export job (a read over POST); poll fullstory.operations.get with the returned operation id, then fetch the file with fullstory.search_exports.results. Segment Export is an Enterprise or Advanced add-on."
+      ],
+      "job": "analytics.export",
+      "docs_url": "https://developer.fullstory.com/server/v1/segments/create-segment-export/",
+      "verified": {
+        "docs": "https://developer.fullstory.com/server/v1/segments/create-segment-export/"
+      }
+    },
+    {
+      "id": "fullstory.operations.list",
+      "name": "List operations",
+      "summary": "Returns a paginated list of all operations, ongoing and completed.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/operations/v1",
+      "params": {
+        "paginationToken": {
+          "in": "query",
+          "type": "string",
+          "description": "Optional pagination token for retrieving further results from a known state."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Optional limit to the number of operations returned."
+        },
+        "state": {
+          "in": "query",
+          "type": "string",
+          "description": "If set, filters the returned operations to include only those in the given state.",
+          "enum": [
+            "PENDING",
+            "COMPLETED",
+            "FAILED"
+          ]
+        },
+        "type": {
+          "in": "query",
+          "type": "string",
+          "description": "If set, filters the returned operations to include only those with the given type.",
+          "enum": [
+            "DELETE_USER",
+            "SEARCH_EXPORT",
+            "DELETE_SESSION",
+            "DELETE_SEGMENT_SESSIONS",
+            "DELETE_SEGMENT_USERS"
+          ]
+        }
+      },
+      "docs_url": "https://developer.fullstory.com/server/v1/operations/list-operations/",
+      "verified": {
+        "docs": "https://developer.fullstory.com/server/v1/operations/list-operations/"
+      }
+    },
+    {
+      "id": "fullstory.operations.get",
+      "name": "Get an operation",
+      "summary": "Return the status of one particular operation given the operation ID.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/operations/v1/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ID of the initiated operation"
+        }
+      },
+      "docs_url": "https://developer.fullstory.com/server/v1/operations/get-operation-status/",
+      "verified": {
+        "docs": "https://developer.fullstory.com/server/v1/operations/get-operation-status/"
+      }
+    },
+    {
+      "id": "fullstory.search_exports.results",
+      "name": "Get export results",
+      "summary": "This provides a download link for a completed search export.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/search/v1/exports/{id}/results",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Unique identifier of the search export."
+        }
+      },
+      "docs_url": "https://developer.fullstory.com/server/v1/search/get-search-export-results/",
+      "verified": {
+        "docs": "https://developer.fullstory.com/server/v1/search/get-search-export-results/"
+      }
+    },
+    {
+      "id": "fullstory.data_exports.list",
+      "name": "List data export bundles",
+      "summary": ":::note Please use the Segment Export API to extract data recorded by Fullstory.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/export/list",
+      "params": {
+        "start": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The timestamp at which to start searching for results."
+        }
+      },
+      "host": "export",
+      "docs_url": "https://developer.fullstory.com/server/v1/exports/list-event-exports/",
+      "verified": {
+        "docs": "https://developer.fullstory.com/server/v1/exports/list-event-exports/"
+      }
+    },
+    {
+      "id": "fullstory.data_exports.get",
+      "name": "Download a data export bundle",
+      "summary": ":::note Please use the Segment Export API to extract data recorded by Fullstory.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/export/get",
+      "params": {
+        "id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The id of the data export bundle to download, which was found from the response to a prior LIST request."
+        }
+      },
+      "host": "export",
+      "docs_url": "https://developer.fullstory.com/server/v1/exports/get-event-export/",
+      "verified": {
+        "docs": "https://developer.fullstory.com/server/v1/exports/get-event-export/"
+      }
+    },
+    {
+      "id": "fullstory.data_exports.user_events",
+      "name": "Export a user's events",
+      "summary": "Get a user's recorded events.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/export/userEvents",
+      "params": {
+        "uid": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The application-specific ID you've given to the user."
+        }
+      },
+      "host": "export",
+      "docs_url": "https://developer.fullstory.com/server/v1/exports/get-user-events/",
+      "verified": {
+        "docs": "https://developer.fullstory.com/server/v1/exports/get-user-events/"
+      }
+    },
+    {
+      "id": "fullstory.data_exports.user_pages",
+      "name": "Export a user's pages",
+      "summary": "Get a user's visited pages.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/export/userPages",
+      "params": {
+        "uid": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The application-specific ID you've given to the user."
+        }
+      },
+      "host": "export",
+      "docs_url": "https://developer.fullstory.com/server/v1/exports/get-user-pages/",
+      "verified": {
+        "docs": "https://developer.fullstory.com/server/v1/exports/get-user-pages/"
+      }
+    },
+    {
+      "id": "fullstory.datasets.list",
+      "name": "List datasets",
+      "summary": "Returns the datasets your credentials can read.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2beta/datasets",
+      "docs_url": "https://developer.fullstory.com/server/beta/datasets/list-datasets/",
+      "verified": {
+        "docs": "https://developer.fullstory.com/server/beta/datasets/list-datasets/"
+      }
+    },
+    {
+      "id": "fullstory.element_block_rules.list",
+      "name": "List element block rules",
+      "summary": "Returns all element block rules for the organization, including both custom rules and built-in rules.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2beta/privacy/elements",
+      "params": {
+        "page_token": {
+          "in": "query",
+          "type": "string",
+          "description": "Pagination token returned from a previous list request."
+        }
+      },
+      "docs_url": "https://developer.fullstory.com/server/beta/elementblockrules/list-element-block-rules/",
+      "verified": {
+        "docs": "https://developer.fullstory.com/server/beta/elementblockrules/list-element-block-rules/"
+      }
+    },
+    {
+      "id": "fullstory.element_block_rules.get",
+      "name": "Get an element block rule",
+      "summary": "Retrieves a single element block rule by its unique identifier.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2beta/privacy/elements/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The unique identifier of the element block rule to retrieve."
+        }
+      },
+      "docs_url": "https://developer.fullstory.com/server/beta/elementblockrules/get-element-block-rule/",
+      "verified": {
+        "docs": "https://developer.fullstory.com/server/beta/elementblockrules/get-element-block-rule/"
+      }
+    },
+    {
+      "id": "fullstory.extraction_rules.list",
+      "name": "List extraction rules",
+      "summary": "Lists extraction rules for the organization.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2beta/extraction/rules",
+      "params": {
+        "property_name": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter to rules that target the specified property name."
+        },
+        "include_archived": {
+          "in": "query",
+          "type": "boolean",
+          "description": "If true, include archived rules in the results."
+        },
+        "scope": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Required.",
+          "enum": [
+            "UNSPECIFIED",
+            "PAGE",
+            "USER",
+            "ELEMENT",
+            "REQUEST",
+            "EVENT"
+          ]
+        }
+      },
+      "docs_url": "https://developer.fullstory.com/server/beta/extractionrules/list-extraction-rules/",
+      "verified": {
+        "docs": "https://developer.fullstory.com/server/beta/extractionrules/list-extraction-rules/"
+      }
+    },
+    {
+      "id": "fullstory.extraction_rules.get",
+      "name": "Get an extraction rule",
+      "summary": "Returns the extraction rule with the specified ID.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2beta/extraction/rules/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ID of the rule to retrieve."
+        }
+      },
+      "docs_url": "https://developer.fullstory.com/server/beta/extractionrules/get-extraction-rule/",
+      "verified": {
+        "docs": "https://developer.fullstory.com/server/beta/extractionrules/get-extraction-rule/"
+      }
+    },
+    {
+      "id": "fullstory.settings.domain.get",
+      "name": "Get domain settings",
+      "summary": "Returns the current domain settings for recording.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/settings/recording/v1/domain",
+      "params": {
+        "platform": {
+          "in": "query",
+          "type": "string",
+          "description": "Determines which platform to show settings from - web or mobile."
+        }
+      },
+      "docs_url": "https://developer.fullstory.com/server/v1/settings/get-domain-settings/",
+      "verified": {
+        "docs": "https://developer.fullstory.com/server/v1/settings/get-domain-settings/"
+      }
+    },
+    {
+      "id": "fullstory.settings.domain.history",
+      "name": "Get domain settings history",
+      "summary": "Returns a list of versions, each denoting a set of the Domain Settings.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/settings/recording/v1/domain/history",
+      "params": {
+        "paginationToken": {
+          "in": "query",
+          "type": "string",
+          "description": "The token to start the page at."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The max number of returned versions."
+        },
+        "platform": {
+          "in": "query",
+          "type": "string",
+          "description": "Determines which platform to show settings from - web or mobile."
+        }
+      },
+      "docs_url": "https://developer.fullstory.com/server/v1/settings/get-domain-settings-history/",
+      "verified": {
+        "docs": "https://developer.fullstory.com/server/v1/settings/get-domain-settings-history/"
+      }
+    },
+    {
+      "id": "fullstory.settings.geo.get",
+      "name": "Get geo settings",
+      "summary": "Returns the current geo settings.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/settings/recording/v1/geo",
+      "docs_url": "https://developer.fullstory.com/server/v1/settings/get-geo-settings/",
+      "verified": {
+        "docs": "https://developer.fullstory.com/server/v1/settings/get-geo-settings/"
+      }
+    },
+    {
+      "id": "fullstory.settings.geo.history",
+      "name": "Get geo settings history",
+      "summary": "Returns a list of versions, each denoting a set of the Geo Settings.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/settings/recording/v1/geo/history",
+      "params": {
+        "paginationToken": {
+          "in": "query",
+          "type": "string",
+          "description": "The token to start the page at."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The max number of returned versions."
+        }
+      },
+      "docs_url": "https://developer.fullstory.com/server/v1/settings/get-geo-settings-history/",
+      "verified": {
+        "docs": "https://developer.fullstory.com/server/v1/settings/get-geo-settings-history/"
+      }
+    },
+    {
+      "id": "fullstory.settings.privacy.get",
+      "name": "Get privacy settings",
+      "summary": "Returns the current privacy settings, including element blocks, ajax watches, etc.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/settings/recording/v1/privacy",
+      "docs_url": "https://developer.fullstory.com/server/v1/settings/get-privacy-settings/",
+      "verified": {
+        "docs": "https://developer.fullstory.com/server/v1/settings/get-privacy-settings/"
+      }
+    },
+    {
+      "id": "fullstory.settings.privacy.history",
+      "name": "Get privacy settings history",
+      "summary": "Returns a list of versions, each denoting a set of the Privacy Settings.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/settings/recording/v1/privacy/history",
+      "params": {
+        "paginationToken": {
+          "in": "query",
+          "type": "string",
+          "description": "The token to start the page at."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The max number of returned versions."
+        }
+      },
+      "docs_url": "https://developer.fullstory.com/server/v1/settings/get-privacy-settings-history/",
+      "verified": {
+        "docs": "https://developer.fullstory.com/server/v1/settings/get-privacy-settings-history/"
+      }
+    },
+    {
+      "id": "fullstory.settings.block_rules.get",
+      "name": "Get recording block rules settings",
+      "summary": "Returns the current recording block rules.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/settings/recording/v1/blocking",
+      "docs_url": "https://developer.fullstory.com/server/v1/settings/get-recording-block-rules/",
+      "verified": {
+        "docs": "https://developer.fullstory.com/server/v1/settings/get-recording-block-rules/"
+      }
+    },
+    {
+      "id": "fullstory.settings.block_rules.history",
+      "name": "Get recording block rules settings history",
+      "summary": "Returns a list of versions, each denoting a set of the Block Rules Settings.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/settings/recording/v1/blocking/history",
+      "params": {
+        "paginationToken": {
+          "in": "query",
+          "type": "string",
+          "description": "The token to start the page at."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The max number of returned versions."
+        }
+      },
+      "docs_url": "https://developer.fullstory.com/server/v1/settings/get-recording-block-rules-history/",
+      "verified": {
+        "docs": "https://developer.fullstory.com/server/v1/settings/get-recording-block-rules-history/"
+      }
+    },
+    {
+      "id": "fullstory.settings.features.get",
+      "name": "Get recording features settings",
+      "summary": "Returns the current settings for recording features, such as whether recording is turned on/off.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/settings/recording/v1/features",
+      "params": {
+        "platform": {
+          "in": "query",
+          "type": "string",
+          "description": "Determines which platform to show settings from - web or mobile."
+        }
+      },
+      "docs_url": "https://developer.fullstory.com/server/v1/settings/get-recording-features/",
+      "verified": {
+        "docs": "https://developer.fullstory.com/server/v1/settings/get-recording-features/"
+      }
+    },
+    {
+      "id": "fullstory.settings.features.history",
+      "name": "Get recording features settings history",
+      "summary": "Returns a list of versions, each denoting a set of the Recording Features Settings.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/settings/recording/v1/features/history",
+      "params": {
+        "paginationToken": {
+          "in": "query",
+          "type": "string",
+          "description": "The token to start the page at."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The max number of returned versions."
+        },
+        "platform": {
+          "in": "query",
+          "type": "string",
+          "description": "Determines which platform to show settings from - web or mobile."
+        }
+      },
+      "docs_url": "https://developer.fullstory.com/server/v1/settings/get-recording-features-history/",
+      "verified": {
+        "docs": "https://developer.fullstory.com/server/v1/settings/get-recording-features-history/"
+      }
+    },
+    {
+      "id": "fullstory.settings.targeting.get",
+      "name": "Get targeting settings",
+      "summary": "Returns the current set of targeting rules.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/settings/recording/v1/targeting",
+      "docs_url": "https://developer.fullstory.com/server/v1/settings/get-targeting-settings/",
+      "verified": {
+        "docs": "https://developer.fullstory.com/server/v1/settings/get-targeting-settings/"
+      }
+    },
+    {
+      "id": "fullstory.settings.targeting.history",
+      "name": "Get targeting settings history",
+      "summary": "Returns a list of versions, each denoting a set of the Targeting Settings.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/settings/recording/v1/targeting/history",
+      "params": {
+        "paginationToken": {
+          "in": "query",
+          "type": "string",
+          "description": "The token to start the page at."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The max number of returned versions."
+        }
+      },
+      "docs_url": "https://developer.fullstory.com/server/v1/settings/get-targeting-settings-history/",
+      "verified": {
+        "docs": "https://developer.fullstory.com/server/v1/settings/get-targeting-settings-history/"
+      }
+    }
+  ]
+}

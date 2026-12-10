@@ -1,0 +1,987 @@
+{
+  "vendor": "crossbeam",
+  "name": "Crossbeam",
+  "category": "analytics",
+  "summary": "Read your partner ecosystem: partners, shared populations, account and lead overlaps with partners, and deal signals.",
+  "docs_url": "https://developers.crossbeam.com/",
+  "base_url": "https://api.crossbeam.com",
+  "auth": {
+    "credentials": {
+      "client_id": {
+        "env": [
+          "CROSSBEAM_CLIENT_ID"
+        ],
+        "description": "Client ID of a Crossbeam API integration (Data > API > API Integrations)."
+      },
+      "client_secret": {
+        "env": [
+          "CROSSBEAM_CLIENT_SECRET"
+        ],
+        "description": "Client secret of that API integration."
+      },
+      "refresh_token": {
+        "env": [
+          "CROSSBEAM_REFRESH_TOKEN"
+        ],
+        "description": "A refresh token from an authorization-code sign-in with the offline_access scope."
+      }
+    },
+    "oauth2": {
+      "grant": "refresh_token",
+      "token_url": "https://auth.crossbeam.com/oauth/token",
+      "client_id": "{client_id}",
+      "client_secret": "{client_secret}",
+      "refresh_token": "{refresh_token}"
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Authorization",
+        "value": "Bearer {access_token}"
+      },
+      {
+        "in": "header",
+        "name": "Xbeam-Organization",
+        "value": "{organization}",
+        "optional": true
+      }
+    ]
+  },
+  "settings": {
+    "organization": {
+      "env": [
+        "CROSSBEAM_ORGANIZATION"
+      ],
+      "description": "uuid of the organization to read, from users.me; required by every call except users.me."
+    }
+  },
+  "notes": [
+    "OAuth 2.0: sign in once with scopes openid, read:partnerships, read:populations, read:reports (and read:audit-log) plus offline_access, then the refresh token mints 24-hour access tokens.",
+    "Every call but users.me needs the Xbeam-Organization header; set CROSSBEAM_ORGANIZATION.",
+    "List calls use page/offset or cursor paging; follow pagination.next_href. Activity-timeline writes are not in this entry."
+  ],
+  "sources": [
+    "https://developers.crossbeam.com/"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "crossbeam.users.me",
+      "name": "Get the current user",
+      "summary": "Your profile and the organizations you belong to, with the uuid each needs as Xbeam-Organization.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/users/me",
+      "docs_url": "https://developers.crossbeam.com/",
+      "verified": {
+        "docs": "https://developers.crossbeam.com/"
+      }
+    },
+    {
+      "id": "crossbeam.users.organization",
+      "name": "List an organization's users",
+      "summary": "Users in an organization you belong to.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/users/organization/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "description": "Organization UUID.",
+          "required": true
+        }
+      },
+      "docs_url": "https://developers.crossbeam.com/",
+      "verified": {
+        "docs": "https://developers.crossbeam.com/"
+      }
+    },
+    {
+      "id": "crossbeam.partners.list",
+      "name": "List partners",
+      "summary": "Your partners with their tags, filterable by name, domain or tag.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/partners",
+      "params": {
+        "name": {
+          "in": "query",
+          "type": "string",
+          "description": "Name contains this, case-insensitive, 2+ characters."
+        },
+        "domain": {
+          "in": "query",
+          "type": "string",
+          "description": "Exact partner domain.",
+          "example": "crossbeam.com"
+        },
+        "tag_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Partner tag UUID."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records to return, default 25, max 1000."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page, default 1."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records to skip; used instead of page."
+        }
+      },
+      "docs_url": "https://developers.crossbeam.com/",
+      "verified": {
+        "docs": "https://developers.crossbeam.com/"
+      }
+    },
+    {
+      "id": "crossbeam.partners.get",
+      "name": "Get a partner",
+      "summary": "One partner by uuid, with its tags.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/partners/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "description": "Partner uuid from partners.list.",
+          "required": true
+        }
+      },
+      "docs_url": "https://developers.crossbeam.com/",
+      "verified": {
+        "docs": "https://developers.crossbeam.com/"
+      }
+    },
+    {
+      "id": "crossbeam.partners.tags",
+      "name": "List partner tags",
+      "summary": "Tags your organization uses to label partners.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/partner-tags",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records to return, default 25, max 1000."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page, default 1."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records to skip; used instead of page."
+        }
+      },
+      "docs_url": "https://developers.crossbeam.com/",
+      "verified": {
+        "docs": "https://developers.crossbeam.com/"
+      }
+    },
+    {
+      "id": "crossbeam.populations.list",
+      "name": "List your populations",
+      "summary": "Your own populations (saved segments of CRM records).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/populations",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records to return, default 25, max 1000."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page, default 1."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records to skip; used instead of page."
+        }
+      },
+      "docs_url": "https://developers.crossbeam.com/",
+      "verified": {
+        "docs": "https://developers.crossbeam.com/"
+      }
+    },
+    {
+      "id": "crossbeam.populations.get",
+      "name": "Get a population",
+      "summary": "One of your populations by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/populations/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "description": "Population id.",
+          "required": true
+        }
+      },
+      "docs_url": "https://developers.crossbeam.com/",
+      "verified": {
+        "docs": "https://developers.crossbeam.com/"
+      }
+    },
+    {
+      "id": "crossbeam.partner_populations.list",
+      "name": "List partner populations",
+      "summary": "Populations partners share with you.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/partner-populations",
+      "params": {
+        "partner_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Only this partner's populations."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records to return, default 25, max 1000."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page, default 1."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records to skip; used instead of page."
+        }
+      },
+      "docs_url": "https://developers.crossbeam.com/",
+      "verified": {
+        "docs": "https://developers.crossbeam.com/"
+      }
+    },
+    {
+      "id": "crossbeam.partner_populations.get",
+      "name": "Get a partner population",
+      "summary": "One shared partner population by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/partner-populations/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "description": "Partner population id.",
+          "required": true
+        }
+      },
+      "docs_url": "https://developers.crossbeam.com/",
+      "verified": {
+        "docs": "https://developers.crossbeam.com/"
+      }
+    },
+    {
+      "id": "crossbeam.reports.list",
+      "name": "List reports",
+      "summary": "Reports you have created.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/reports",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records to return, default 25, max 1000."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page, default 1."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records to skip; used instead of page."
+        }
+      },
+      "notes": [
+        "A page can hold fewer than limit even when more exist; follow next_href until a page is empty."
+      ],
+      "docs_url": "https://developers.crossbeam.com/",
+      "verified": {
+        "docs": "https://developers.crossbeam.com/"
+      }
+    },
+    {
+      "id": "crossbeam.records.accounts",
+      "name": "List your account records",
+      "summary": "Account records from your own populations.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/records/accounts",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records to return, default 25, max 1000."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "Cursor from the previous response's pagination (or follow next_href)."
+        }
+      },
+      "notes": [
+        "Cursor paging: stop when has_more is false."
+      ],
+      "docs_url": "https://developers.crossbeam.com/",
+      "verified": {
+        "docs": "https://developers.crossbeam.com/"
+      }
+    },
+    {
+      "id": "crossbeam.records.accounts_search",
+      "name": "Search your account records",
+      "summary": "Your account records matching a term, record id, domain, opportunity or contact.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/records/accounts/search",
+      "params": {
+        "term": {
+          "in": "query",
+          "type": "string",
+          "description": "Fuzzy prefix match on name or domain.",
+          "example": "wayne"
+        },
+        "record_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Exact record id."
+        },
+        "source_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Data source for record_id."
+        },
+        "domain": {
+          "in": "query",
+          "type": "string",
+          "description": "Exact domain."
+        },
+        "opportunity_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Accounts on this opportunity."
+        },
+        "contact_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Accounts of this contact."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records to return, default 50, max 1000."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page, default 1."
+        }
+      },
+      "notes": [
+        "One of term, record_id, domain, opportunity_id or contact_id is required."
+      ],
+      "docs_url": "https://developers.crossbeam.com/",
+      "verified": {
+        "docs": "https://developers.crossbeam.com/"
+      }
+    },
+    {
+      "id": "crossbeam.records.leads",
+      "name": "List your lead records",
+      "summary": "Lead records from your own populations.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/records/leads",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records to return, default 25, max 1000."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "Cursor from the previous response's pagination (or follow next_href)."
+        }
+      },
+      "docs_url": "https://developers.crossbeam.com/",
+      "verified": {
+        "docs": "https://developers.crossbeam.com/"
+      }
+    },
+    {
+      "id": "crossbeam.records.leads_search",
+      "name": "Search your lead records",
+      "summary": "Your lead records matching a term, record id or email.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/records/leads/search",
+      "params": {
+        "term": {
+          "in": "query",
+          "type": "string",
+          "description": "Fuzzy prefix match on email.",
+          "example": "alfred"
+        },
+        "record_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Exact record id."
+        },
+        "email": {
+          "in": "query",
+          "type": "string",
+          "description": "Exact email."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records to return, default 50, max 1000."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page, default 1."
+        }
+      },
+      "notes": [
+        "One of term, record_id or email is required."
+      ],
+      "docs_url": "https://developers.crossbeam.com/",
+      "verified": {
+        "docs": "https://developers.crossbeam.com/"
+      }
+    },
+    {
+      "id": "crossbeam.overlaps.by_filter",
+      "name": "List overlaps for an API filter",
+      "summary": "Overlaps matched by one of your API filters, precomputed and fast.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/overlaps/by-filter/{filter_id}",
+      "params": {
+        "filter_id": {
+          "in": "path",
+          "type": "string",
+          "description": "API filter id.",
+          "required": true
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records to return, default 25, max 1000."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "Cursor from the previous response's pagination (or follow next_href)."
+        },
+        "updated_since": {
+          "in": "query",
+          "type": "string",
+          "description": "Only overlaps added, changed or deleted since this time; first call only, not with cursor."
+        }
+      },
+      "notes": [
+        "Refreshed on a schedule: filter or sharing changes take a few hours to show. Deleted overlaps carry is_deleted true."
+      ],
+      "docs_url": "https://developers.crossbeam.com/",
+      "verified": {
+        "docs": "https://developers.crossbeam.com/"
+      }
+    },
+    {
+      "id": "crossbeam.overlaps.accounts",
+      "name": "List account overlaps",
+      "summary": "Your records that overlap with partners' accounts, with the partner and populations matched.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/overlaps/accounts",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records to return, default 25, max 1000."
+        },
+        "population_ids": {
+          "in": "query",
+          "type": "array",
+          "description": "Your populations to include; not with profile_id.",
+          "wire_name": "population-ids[]"
+        },
+        "partner_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Only overlaps with this partner.",
+          "wire_name": "partner-id"
+        },
+        "profile_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Integration profile UUID; limits to its populations.",
+          "wire_name": "profile-id"
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "Cursor from the previous response's pagination (or follow next_href)."
+        }
+      },
+      "job": "partners.overlaps",
+      "docs_url": "https://developers.crossbeam.com/",
+      "verified": {
+        "docs": "https://developers.crossbeam.com/"
+      }
+    },
+    {
+      "id": "crossbeam.overlaps.accounts_search",
+      "name": "Search account overlaps",
+      "summary": "Partner account overlaps for records matching a term, record id or domain.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/overlaps/accounts/search",
+      "params": {
+        "term": {
+          "in": "query",
+          "type": "string",
+          "description": "Fuzzy prefix match on name or domain.",
+          "example": "Wayne"
+        },
+        "record_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Exact record id."
+        },
+        "domain": {
+          "in": "query",
+          "type": "string",
+          "description": "Exact domain."
+        },
+        "partner_population_ids": {
+          "in": "query",
+          "type": "array",
+          "description": "Partner populations to include.",
+          "wire_name": "partner-population-ids[]"
+        },
+        "partner_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Only overlaps with this partner.",
+          "wire_name": "partner-id"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Cap on overlapping partner records, most recent first."
+        },
+        "use_copilot_config": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Limit to the populations in your Copilot integration profile."
+        },
+        "source_id": {
+          "in": "query",
+          "type": "string",
+          "description": "One of your account sources, for record_id."
+        }
+      },
+      "notes": [
+        "Not paged."
+      ],
+      "docs_url": "https://developers.crossbeam.com/",
+      "verified": {
+        "docs": "https://developers.crossbeam.com/"
+      }
+    },
+    {
+      "id": "crossbeam.overlaps.leads",
+      "name": "List lead overlaps",
+      "summary": "Your records that overlap with partners' leads.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/overlaps/leads",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records to return, default 25, max 1000."
+        },
+        "population_ids": {
+          "in": "query",
+          "type": "array",
+          "description": "Your populations to include; not with profile_id.",
+          "wire_name": "population-ids[]"
+        },
+        "partner_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Only overlaps with this partner.",
+          "wire_name": "partner-id"
+        },
+        "profile_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Integration profile UUID; limits to its populations.",
+          "wire_name": "profile-id"
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "Cursor from the previous response's pagination (or follow next_href)."
+        }
+      },
+      "docs_url": "https://developers.crossbeam.com/",
+      "verified": {
+        "docs": "https://developers.crossbeam.com/"
+      }
+    },
+    {
+      "id": "crossbeam.overlaps.leads_search",
+      "name": "Search lead overlaps",
+      "summary": "Partner lead overlaps for records matching a term, record id or email.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/overlaps/leads/search",
+      "params": {
+        "term": {
+          "in": "query",
+          "type": "string",
+          "description": "Fuzzy prefix match on name or email.",
+          "example": "Wayne"
+        },
+        "record_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Exact record id."
+        },
+        "email": {
+          "in": "query",
+          "type": "string",
+          "description": "Exact email."
+        },
+        "partner_population_ids": {
+          "in": "query",
+          "type": "array",
+          "description": "Partner populations to include.",
+          "wire_name": "partner-population-ids[]"
+        },
+        "partner_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Only overlaps with this partner.",
+          "wire_name": "partner-id"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Cap on overlapping partner records, most recent first."
+        },
+        "use_copilot_config": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Limit to the populations in your Copilot integration profile."
+        }
+      },
+      "notes": [
+        "Not paged."
+      ],
+      "docs_url": "https://developers.crossbeam.com/",
+      "verified": {
+        "docs": "https://developers.crossbeam.com/"
+      }
+    },
+    {
+      "id": "crossbeam.signals.accounts",
+      "name": "List account signals",
+      "summary": "Partner deal opened and won signals on overlaps where your side is an account.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/signals/accounts",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records to return, default 25, max 1000."
+        },
+        "record_id": {
+          "in": "query",
+          "type": "array",
+          "description": "Only signals on these records."
+        },
+        "population_id": {
+          "in": "query",
+          "type": "array",
+          "description": "Only records in these of your populations."
+        },
+        "partner_id": {
+          "in": "query",
+          "type": "array",
+          "description": "Only signals with these partners."
+        },
+        "partner_population_id": {
+          "in": "query",
+          "type": "array",
+          "description": "Only signals involving these partner populations."
+        },
+        "event_type": {
+          "in": "query",
+          "type": "array",
+          "description": "Signal types: partner_deal_opened, partner_deal_closed_won, partner_greenfield_deal_closed_won."
+        },
+        "triggered_at_gt": {
+          "in": "query",
+          "type": "string",
+          "description": "triggered_at gt this ISO datetime, e.g. 2025-10-15T00:00:00.000Z.",
+          "wire_name": "triggered_at[gt]"
+        },
+        "triggered_at_gte": {
+          "in": "query",
+          "type": "string",
+          "description": "triggered_at gte this ISO datetime, e.g. 2025-10-15T00:00:00.000Z.",
+          "wire_name": "triggered_at[gte]"
+        },
+        "triggered_at_lt": {
+          "in": "query",
+          "type": "string",
+          "description": "triggered_at lt this ISO datetime, e.g. 2025-10-15T00:00:00.000Z.",
+          "wire_name": "triggered_at[lt]"
+        },
+        "triggered_at_lte": {
+          "in": "query",
+          "type": "string",
+          "description": "triggered_at lte this ISO datetime, e.g. 2025-10-15T00:00:00.000Z.",
+          "wire_name": "triggered_at[lte]"
+        },
+        "triggered_at_eq": {
+          "in": "query",
+          "type": "string",
+          "description": "triggered_at eq this ISO datetime, e.g. 2025-10-15T00:00:00.000Z.",
+          "wire_name": "triggered_at[eq]"
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "Cursor from the previous response's pagination (or follow next_href)."
+        }
+      },
+      "docs_url": "https://developers.crossbeam.com/",
+      "verified": {
+        "docs": "https://developers.crossbeam.com/"
+      }
+    },
+    {
+      "id": "crossbeam.signals.leads",
+      "name": "List lead signals",
+      "summary": "Partner deal signals on overlaps where your side is a lead.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/signals/leads",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records to return, default 25, max 1000."
+        },
+        "record_id": {
+          "in": "query",
+          "type": "array",
+          "description": "Only signals on these records."
+        },
+        "population_id": {
+          "in": "query",
+          "type": "array",
+          "description": "Only records in these of your populations."
+        },
+        "partner_id": {
+          "in": "query",
+          "type": "array",
+          "description": "Only signals with these partners."
+        },
+        "partner_population_id": {
+          "in": "query",
+          "type": "array",
+          "description": "Only signals involving these partner populations."
+        },
+        "event_type": {
+          "in": "query",
+          "type": "array",
+          "description": "Signal types: partner_deal_opened, partner_deal_closed_won."
+        },
+        "triggered_at_gt": {
+          "in": "query",
+          "type": "string",
+          "description": "triggered_at gt this ISO datetime, e.g. 2025-10-15T00:00:00.000Z.",
+          "wire_name": "triggered_at[gt]"
+        },
+        "triggered_at_gte": {
+          "in": "query",
+          "type": "string",
+          "description": "triggered_at gte this ISO datetime, e.g. 2025-10-15T00:00:00.000Z.",
+          "wire_name": "triggered_at[gte]"
+        },
+        "triggered_at_lt": {
+          "in": "query",
+          "type": "string",
+          "description": "triggered_at lt this ISO datetime, e.g. 2025-10-15T00:00:00.000Z.",
+          "wire_name": "triggered_at[lt]"
+        },
+        "triggered_at_lte": {
+          "in": "query",
+          "type": "string",
+          "description": "triggered_at lte this ISO datetime, e.g. 2025-10-15T00:00:00.000Z.",
+          "wire_name": "triggered_at[lte]"
+        },
+        "triggered_at_eq": {
+          "in": "query",
+          "type": "string",
+          "description": "triggered_at eq this ISO datetime, e.g. 2025-10-15T00:00:00.000Z.",
+          "wire_name": "triggered_at[eq]"
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "Cursor from the previous response's pagination (or follow next_href)."
+        }
+      },
+      "docs_url": "https://developers.crossbeam.com/",
+      "verified": {
+        "docs": "https://developers.crossbeam.com/"
+      }
+    },
+    {
+      "id": "crossbeam.signals.own_deals",
+      "name": "List own-deal signals",
+      "summary": "One row per partner overlap on your own opened or won deals.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/signals/own-deals",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records to return, default 25, max 1000."
+        },
+        "record_id": {
+          "in": "query",
+          "type": "array",
+          "description": "Only signals on these records."
+        },
+        "population_id": {
+          "in": "query",
+          "type": "array",
+          "description": "Only records in these of your populations."
+        },
+        "partner_id": {
+          "in": "query",
+          "type": "array",
+          "description": "Only signals with these partners."
+        },
+        "partner_population_id": {
+          "in": "query",
+          "type": "array",
+          "description": "Only signals involving these partner populations."
+        },
+        "event_type": {
+          "in": "query",
+          "type": "array",
+          "description": "Signal types: own_deal_opened, own_deal_closed_won."
+        },
+        "triggered_at_gt": {
+          "in": "query",
+          "type": "string",
+          "description": "triggered_at gt this ISO datetime, e.g. 2025-10-15T00:00:00.000Z.",
+          "wire_name": "triggered_at[gt]"
+        },
+        "triggered_at_gte": {
+          "in": "query",
+          "type": "string",
+          "description": "triggered_at gte this ISO datetime, e.g. 2025-10-15T00:00:00.000Z.",
+          "wire_name": "triggered_at[gte]"
+        },
+        "triggered_at_lt": {
+          "in": "query",
+          "type": "string",
+          "description": "triggered_at lt this ISO datetime, e.g. 2025-10-15T00:00:00.000Z.",
+          "wire_name": "triggered_at[lt]"
+        },
+        "triggered_at_lte": {
+          "in": "query",
+          "type": "string",
+          "description": "triggered_at lte this ISO datetime, e.g. 2025-10-15T00:00:00.000Z.",
+          "wire_name": "triggered_at[lte]"
+        },
+        "triggered_at_eq": {
+          "in": "query",
+          "type": "string",
+          "description": "triggered_at eq this ISO datetime, e.g. 2025-10-15T00:00:00.000Z.",
+          "wire_name": "triggered_at[eq]"
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "Cursor from the previous response's pagination (or follow next_href)."
+        }
+      },
+      "notes": [
+        "Group by event_id to rebuild one deal's signal."
+      ],
+      "docs_url": "https://developers.crossbeam.com/",
+      "verified": {
+        "docs": "https://developers.crossbeam.com/"
+      }
+    },
+    {
+      "id": "crossbeam.audit_logs.list",
+      "name": "List the audit log",
+      "summary": "User-initiated changes in your organization, oldest first, with who, when and what.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/audit-logs",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records to return, default 1000, max 1000."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "Cursor from the previous response's pagination (or follow next_href)."
+        }
+      },
+      "notes": [
+        "Needs the read:audit-log scope."
+      ],
+      "docs_url": "https://developers.crossbeam.com/",
+      "verified": {
+        "docs": "https://developers.crossbeam.com/"
+      }
+    }
+  ]
+}
