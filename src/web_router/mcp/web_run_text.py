@@ -50,7 +50,7 @@ def eligible(routing: McpRouting, served: Collection[str]) -> tuple[str, ...]:
         return ()
     if routing.router is None or routing.router in (CHEAPEST_ROUTER_NAME, PREFERRED_ROUTER_NAME):
         return (MCP_TOOL_SEARCH,) if MCP_TOOL_SEARCH in served else ()
-    possible = set(REQUEST_OF)
+    possible: set[str] = set(REQUEST_OF)
     if routing.router in (DATA_DRIVEN_ROUTER_NAME, RULES_ROUTER_NAME):
         possible.discard(MCP_TOOL_ANSWER)
         if routing.router == RULES_ROUTER_NAME or not (routing.router_config or {}).get("browse"):
