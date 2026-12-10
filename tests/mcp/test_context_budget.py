@@ -28,7 +28,7 @@ from web_router.mcp.shaping import render, shape_research
 from web_router.mcp.tools import WebRouterTools
 from web_router.types import ResearchResponse
 
-TOOL_LIST_BUDGET = 26_820  # +100: `fetch_raw`'s offset and max_chars, so a client that cuts long results can page
+TOOL_LIST_BUDGET = 26_830  # +100: `fetch_raw`'s offset and max_chars, so a client that cuts long results can page
 """Bytes of compact JSON the whole tool list may take with every backend configured -- about 6.6k tokens.
 
 It was 31,051 (about 7.8k tokens) before descriptions were cut down and the
@@ -39,6 +39,7 @@ SpecStream's name in the ``search`` and ``extract`` provider lists brings it to 
 arguments take it from 26,666 to 26,767, and Apify's name in the ``search`` and ``extract`` provider lists to
 26,783.
 The document parsers ``liteparse`` and ``llamaparse`` in ``extract``'s ``provider`` list bring it to 26,790.
+Anchor's name in ``browse``'s ``provider`` list brings it to 26,823.
 """
 
 TOOL_BUDGET = 2_680

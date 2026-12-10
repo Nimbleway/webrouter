@@ -73,7 +73,7 @@ vendors you hold keys for and then `local`.
 **`browse`** — a hosted browser-agent task: a task goes in, the vendor's agent
 drives one of its own browsers through it, and an answer comes out minutes
 later. It is research's shape on the same job core, with `submit_browse` for
-the job handle. Browser Use, Skyvern, Browserbase, and `auto`. Like research, it
+the job handle. Browser Use, Anchor, Skyvern, Browserbase, and `auto`. Like research, it
 has no keyless tier, because every task bills.
 
 **Data APIs** (`call_data_api`, `data_api_request`, and `data_apis`,
@@ -186,6 +186,8 @@ src/web_router/
 │                       kept apart for the same reason
 ├── constants_browserbase.py Browserbase's host, header, session, browse and Fetch
 │                       settings, kept apart for the same reason
+├── constants_anchor.py Anchor's host, header, session and browse settings,
+│                       kept apart for the same reason
 ├── prices.py           estimated list prices per (provider, method, mode), read
 │                       from data/prices.json; PRICING.md's tables are made from it
 ├── prices_latency.py   the check a row's measured latency passes, apart from
@@ -528,7 +530,8 @@ src/web_router/
     │                   and Fetch APIs; one Context serves `profile` on sessions
     │                   and Fetch (browse tasks do not map it)
     ├── hyperbrowser.py browser, via httpx — stops with a PUT
-    ├── anchor.py       browser, via httpx — timeouts in whole minutes
+    ├── anchor.py       browser and browse, via httpx — timeouts in whole minutes;
+    │                   a task's session is ended when the task is
     ├── kernel.py       browser, via httpx — an idle limit and no lifetime
     ├── local.py        browser, keyless — a Chromium subprocess on this machine
     ├── browser_use.py  browse, via httpx — Browser Use Cloud's v2 tasks

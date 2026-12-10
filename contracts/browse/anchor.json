@@ -1,0 +1,81 @@
+{
+  "provider": "anchor",
+  "method": "browse",
+  "class": "web_router.providers.anchor.AnchorBrowseProvider",
+  "transport": {
+    "kind": "http",
+    "base_url": "https://api.anchorbrowser.io",
+    "paths": {
+      "session_path": "/v1/sessions/{session_id}",
+      "start_path": "/v1/tools/perform-web-task",
+      "status_path": "/v1/tools/perform-web-task/{job_id}/status"
+    },
+    "auth_header": "anchor-api-key"
+  },
+  "credentials": [
+    "ANCHOR_API_KEY"
+  ],
+  "keyless": null,
+  "always_sent": {
+    "body.async": true,
+    "body.prompt": "probe task"
+  },
+  "options": {
+    "start_url": {
+      "sample": {
+        "body.url": "https://example.com"
+      }
+    },
+    "output_schema": {
+      "sample": {
+        "body.output_schema.properties.answer.type": "string",
+        "body.output_schema.type": "object"
+      }
+    },
+    "max_steps": {
+      "sample": {
+        "body.max_steps": 10
+      }
+    }
+  },
+  "not_mapped": [
+    "allowed_domains"
+  ],
+  "source": [
+    "https://docs.anchorbrowser.io/api-reference/ai-tools/perform-web-task",
+    "https://docs.anchorbrowser.io/api-reference/ai-tools/get-perform-web-task-status",
+    "https://docs.anchorbrowser.io/agentic-browser-control/async-perform-web-task",
+    "https://docs.anchorbrowser.io/api-reference/browser-sessions/end-browser-session"
+  ],
+  "verified": {
+    "start_url": "live: tests/providers/test_anchor_browse.py::test_live_browse_answers_a_simple_task",
+    "output_schema": "live: tests/providers/test_anchor_browse.py::test_live_browse_answers_in_the_schema_within_the_step_limit",
+    "max_steps": "live: tests/providers/test_anchor_browse.py::test_live_browse_answers_in_the_schema_within_the_step_limit"
+  },
+  "vendor_options": {
+    "agent": {
+      "status": "passthrough",
+      "note": "The agent framework: browser-use (the default), openai-cua, gemini-computer-use, anthropic-cua and others."
+    },
+    "model": {
+      "status": "passthrough",
+      "note": "The model the agent runs on; the per-step price depends on its tier."
+    },
+    "provider": {
+      "status": "passthrough",
+      "note": "The model's vendor, alongside model."
+    },
+    "tags": {
+      "status": "passthrough",
+      "note": "Labels stored on the task and on the session it creates."
+    },
+    "secret_values": {
+      "status": "passthrough",
+      "note": "Values passed to the agent as environment variables."
+    },
+    "sessionId": {
+      "status": "not_supported",
+      "note": "A query parameter, and provider_options sets body fields; every task runs in a session Anchor opens for it."
+    }
+  }
+}
