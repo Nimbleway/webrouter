@@ -1,0 +1,227 @@
+{
+  "vendor": "icij-offshore-leaks",
+  "name": "ICIJ Offshore Leaks Database",
+  "category": "company-data",
+  "summary": "Keyless matching of names against ICIJ's Offshore Leaks database (Panama, Paradise, Pandora Papers and more): offshore entities, officers, intermediaries and addresses, with node details.",
+  "docs_url": "https://offshoreleaks.icij.org/docs/reconciliation",
+  "base_url": "https://offshoreleaks.icij.org/api/v1",
+  "notes": [
+    "Keyless. Follows the W3C Reconciliation Service API v0.2; answers are JSON.",
+    "A match is a lead, not proof: the database holds names from leaked records and many share names with unrelated people or companies."
+  ],
+  "sources": [
+    "https://offshoreleaks.icij.org/docs/reconciliation"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "icij-offshore-leaks.reconcile.manifest",
+      "name": "Get the service manifest",
+      "summary": "The reconciliation service's manifest: types, identifier and schema spaces, view and preview URLs.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/reconcile",
+      "docs_url": "https://offshoreleaks.icij.org/docs/reconciliation",
+      "verified": {
+        "docs": "https://offshoreleaks.icij.org/docs/reconciliation"
+      }
+    },
+    {
+      "id": "icij-offshore-leaks.reconcile.match",
+      "name": "Match names across all leaks",
+      "summary": "Candidate nodes for a name with id, name, description, score, match flag and type.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/reconcile",
+      "params": {
+        "query": {
+          "in": "body",
+          "description": "Name to match.",
+          "example": "Mossack Fonseca"
+        },
+        "type": {
+          "in": "body",
+          "description": "Restrict to one type: Address, Entity, Intermediary, Node, Officer or Other."
+        },
+        "properties": {
+          "in": "body",
+          "type": "array",
+          "description": "Extra criteria as [{\"pid\": \"country_codes\", \"v\": \"FRA\"}] (three-letter country codes)."
+        },
+        "queries": {
+          "in": "body",
+          "type": "object",
+          "description": "Batch: an object of up to 25 queries keyed by your ids (q0, q1...), each with query and optional type and properties. Send query or queries."
+        }
+      },
+      "notes": [
+        "A read over POST with a JSON body."
+      ],
+      "job": "entity.screening",
+      "docs_url": "https://offshoreleaks.icij.org/docs/reconciliation",
+      "verified": {
+        "docs": "https://offshoreleaks.icij.org/docs/reconciliation"
+      }
+    },
+    {
+      "id": "icij-offshore-leaks.reconcile.match_in_leak",
+      "name": "Match names in one leak",
+      "summary": "The same matching, limited to one investigation's data.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/reconcile/{dataset}",
+      "params": {
+        "dataset": {
+          "in": "path",
+          "required": true,
+          "description": "Investigation to search.",
+          "example": "panama-papers",
+          "enum": [
+            "bahamas-leaks",
+            "offshore-leaks",
+            "panama-papers",
+            "pandora-papers",
+            "paradise-papers"
+          ]
+        },
+        "query": {
+          "in": "body",
+          "description": "Name to match.",
+          "example": "Mossack Fonseca"
+        },
+        "type": {
+          "in": "body",
+          "description": "Restrict to one type: Address, Entity, Intermediary, Node, Officer or Other."
+        },
+        "properties": {
+          "in": "body",
+          "type": "array",
+          "description": "Extra criteria as [{\"pid\": \"country_codes\", \"v\": \"FRA\"}] (three-letter country codes)."
+        },
+        "queries": {
+          "in": "body",
+          "type": "object",
+          "description": "Batch: an object of up to 25 queries keyed by your ids (q0, q1...), each with query and optional type and properties. Send query or queries."
+        }
+      },
+      "notes": [
+        "A read over POST with a JSON body."
+      ],
+      "docs_url": "https://offshoreleaks.icij.org/docs/reconciliation",
+      "verified": {
+        "docs": "https://offshoreleaks.icij.org/docs/reconciliation"
+      }
+    },
+    {
+      "id": "icij-offshore-leaks.reconcile.extend",
+      "name": "Get properties of matched nodes",
+      "summary": "Values of chosen properties (e.g. country_codes) for a list of node ids.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/reconcile",
+      "params": {
+        "extend": {
+          "in": "query",
+          "type": "object",
+          "required": true,
+          "description": "JSON object {\"ids\": [node ids], \"properties\": [{\"id\": \"country_codes\"}]}.",
+          "example": {
+            "ids": [
+              "11011863"
+            ],
+            "properties": [
+              {
+                "id": "country_codes"
+              }
+            ]
+          },
+          "style": "json"
+        }
+      },
+      "docs_url": "https://offshoreleaks.icij.org/docs/reconciliation",
+      "verified": {
+        "docs": "https://offshoreleaks.icij.org/docs/reconciliation"
+      }
+    },
+    {
+      "id": "icij-offshore-leaks.suggest.entity",
+      "name": "Suggest nodes by prefix",
+      "summary": "Nodes whose names start with the prefix, for autocomplete.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/reconcile/suggest/entity",
+      "params": {
+        "prefix": {
+          "in": "query",
+          "required": true,
+          "description": "Name prefix.",
+          "example": "Mossack"
+        }
+      },
+      "docs_url": "https://offshoreleaks.icij.org/docs/reconciliation",
+      "verified": {
+        "docs": "https://offshoreleaks.icij.org/docs/reconciliation"
+      }
+    },
+    {
+      "id": "icij-offshore-leaks.suggest.property",
+      "name": "Suggest properties by prefix",
+      "summary": "Property ids and names starting with the prefix.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/reconcile/suggest/property",
+      "params": {
+        "prefix": {
+          "in": "query",
+          "required": true,
+          "description": "Property name prefix.",
+          "example": "country"
+        }
+      },
+      "docs_url": "https://offshoreleaks.icij.org/docs/reconciliation",
+      "verified": {
+        "docs": "https://offshoreleaks.icij.org/docs/reconciliation"
+      }
+    },
+    {
+      "id": "icij-offshore-leaks.suggest.type",
+      "name": "Suggest types by prefix",
+      "summary": "Node types starting with the prefix.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/reconcile/suggest/type",
+      "params": {
+        "prefix": {
+          "in": "query",
+          "required": true,
+          "description": "Type name prefix.",
+          "example": "Off"
+        }
+      },
+      "docs_url": "https://offshoreleaks.icij.org/docs/reconciliation",
+      "verified": {
+        "docs": "https://offshoreleaks.icij.org/docs/reconciliation"
+      }
+    },
+    {
+      "id": "icij-offshore-leaks.node.get",
+      "name": "Get a node",
+      "summary": "A node's schema type and properties: name, country codes, data source, notes and validity.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/nodes/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Node id from a match.",
+          "example": "11011863"
+        }
+      },
+      "docs_url": "https://offshoreleaks.icij.org/docs/reconciliation",
+      "verified": {
+        "docs": "https://offshoreleaks.icij.org/docs/reconciliation"
+      }
+    }
+  ]
+}

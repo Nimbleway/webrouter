@@ -1,0 +1,290 @@
+{
+  "vendor": "pl-vat-whitelist",
+  "name": "Polish VAT white list",
+  "category": "company-data",
+  "summary": "Poland's Ministry of Finance VAT payer register (white list): a company's VAT status, registry ids, addresses and registered bank accounts, by NIP, REGON or account number, keyless.",
+  "docs_url": "https://wl-api.mf.gov.pl/",
+  "base_url": "https://wl-api.mf.gov.pl",
+  "notes": [
+    "Free and keyless.",
+    "Every search and check takes a required date (YYYY-MM-DD): the day the register is read as of.",
+    "NIP is the 10-digit tax id, REGON the 9- or 14-digit statistical id, bank accounts are 26-digit NRB numbers without spaces.",
+    "Field values are in Polish: statusVat is Czynny (active), Zwolniony (exempt) or Niezarejestrowany (not registered); accountAssigned is TAK (yes) or NIE (no). Errors come as {message, code} with WL-* codes."
+  ],
+  "sources": [
+    "https://wl-api.mf.gov.pl/"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "pl-vat-whitelist.check.nip_account",
+      "name": "Check a bank account against a NIP",
+      "summary": "Whether a bank account is registered to the VAT payer with this NIP on a date.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/check/nip/{nip}/bank-account/{bank-account}",
+      "params": {
+        "nip": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "NIP tax id, 10 digits.",
+          "example": "5260250995"
+        },
+        "bank_account": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Bank account number (26-digit NRB).",
+          "example": "58103015080000000503131332",
+          "wire_name": "bank-account"
+        },
+        "date": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Date the register is read as of, YYYY-MM-DD.",
+          "example": "2026-12-01"
+        }
+      },
+      "job": "company.bank_account.verify",
+      "docs_url": "https://wl-api.mf.gov.pl/",
+      "verified": {
+        "docs": "https://wl-api.mf.gov.pl/"
+      }
+    },
+    {
+      "id": "pl-vat-whitelist.check.regon_account",
+      "name": "Check a bank account against a REGON",
+      "summary": "Whether a bank account is registered to the VAT payer with this REGON on a date.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/check/regon/{regon}/bank-account/{bank-account}",
+      "params": {
+        "regon": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "REGON statistical id, 9 or 14 digits.",
+          "example": "012100784"
+        },
+        "bank_account": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Bank account number (26-digit NRB).",
+          "example": "58103015080000000503131332",
+          "wire_name": "bank-account"
+        },
+        "date": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Date the register is read as of, YYYY-MM-DD.",
+          "example": "2026-12-01"
+        }
+      },
+      "docs_url": "https://wl-api.mf.gov.pl/",
+      "verified": {
+        "docs": "https://wl-api.mf.gov.pl/"
+      }
+    },
+    {
+      "id": "pl-vat-whitelist.search.account",
+      "name": "Find VAT payers by bank account",
+      "summary": "The VAT payers a bank account is registered to, with their full register entries.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/search/bank-account/{bank-account}",
+      "params": {
+        "bank_account": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Bank account number (26-digit NRB).",
+          "example": "58103015080000000503131332",
+          "wire_name": "bank-account"
+        },
+        "date": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Date the register is read as of, YYYY-MM-DD.",
+          "example": "2026-12-01"
+        }
+      },
+      "docs_url": "https://wl-api.mf.gov.pl/",
+      "verified": {
+        "docs": "https://wl-api.mf.gov.pl/"
+      }
+    },
+    {
+      "id": "pl-vat-whitelist.search.accounts",
+      "name": "Find VAT payers by several bank accounts",
+      "summary": "Register entries for up to 30 bank accounts at once.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/search/bank-accounts/{bank-accounts}",
+      "params": {
+        "bank_accounts": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Up to 30 bank account numbers, comma-separated.",
+          "example": "58103015080000000503131332",
+          "wire_name": "bank-accounts"
+        },
+        "date": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Date the register is read as of, YYYY-MM-DD.",
+          "example": "2026-12-01"
+        }
+      },
+      "docs_url": "https://wl-api.mf.gov.pl/",
+      "verified": {
+        "docs": "https://wl-api.mf.gov.pl/"
+      }
+    },
+    {
+      "id": "pl-vat-whitelist.search.nip",
+      "name": "Get a VAT payer by NIP",
+      "summary": "One register entry: name, VAT status, REGON, KRS, addresses, representatives, registration and removal dates, bank accounts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/search/nip/{nip}",
+      "params": {
+        "nip": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "NIP tax id, 10 digits.",
+          "example": "5260250995"
+        },
+        "date": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Date the register is read as of, YYYY-MM-DD.",
+          "example": "2026-12-01"
+        }
+      },
+      "job": "company.tax_id.lookup",
+      "docs_url": "https://wl-api.mf.gov.pl/",
+      "verified": {
+        "docs": "https://wl-api.mf.gov.pl/"
+      }
+    },
+    {
+      "id": "pl-vat-whitelist.search.nips",
+      "name": "Get VAT payers by several NIPs",
+      "summary": "Register entries for up to 30 NIPs at once.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/search/nips/{nips}",
+      "params": {
+        "nips": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Up to 30 NIPs, comma-separated.",
+          "example": "5260250995"
+        },
+        "date": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Date the register is read as of, YYYY-MM-DD.",
+          "example": "2026-12-01"
+        }
+      },
+      "docs_url": "https://wl-api.mf.gov.pl/",
+      "verified": {
+        "docs": "https://wl-api.mf.gov.pl/"
+      }
+    },
+    {
+      "id": "pl-vat-whitelist.search.regon",
+      "name": "Get a VAT payer by REGON",
+      "summary": "One register entry, looked up by REGON.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/search/regon/{regon}",
+      "params": {
+        "regon": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "REGON statistical id, 9 or 14 digits.",
+          "example": "012100784"
+        },
+        "date": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Date the register is read as of, YYYY-MM-DD.",
+          "example": "2026-12-01"
+        }
+      },
+      "docs_url": "https://wl-api.mf.gov.pl/",
+      "verified": {
+        "docs": "https://wl-api.mf.gov.pl/"
+      }
+    },
+    {
+      "id": "pl-vat-whitelist.search.regons",
+      "name": "Get VAT payers by several REGONs",
+      "summary": "Register entries for several REGONs at once.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/search/regons/{regons}",
+      "params": {
+        "regons": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "REGONs, comma-separated.",
+          "example": "012100784"
+        },
+        "date": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Date the register is read as of, YYYY-MM-DD.",
+          "example": "2026-12-01"
+        }
+      },
+      "docs_url": "https://wl-api.mf.gov.pl/",
+      "verified": {
+        "docs": "https://wl-api.mf.gov.pl/"
+      }
+    },
+    {
+      "id": "pl-vat-whitelist.status.nip",
+      "name": "Get a NIP's VAT status",
+      "summary": "Only the VAT registration status of a NIP, as a code: C active, Z exempt, N not registered, B not in the register, I invalid NIP, D date out of range.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api2/status/nip/{nip}",
+      "params": {
+        "nip": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "NIP tax id, 10 digits.",
+          "example": "5260250995"
+        },
+        "date": {
+          "in": "query",
+          "type": "string",
+          "description": "Date the status is read as of, YYYY-MM-DD (optional)."
+        }
+      },
+      "docs_url": "https://wl-api.mf.gov.pl/",
+      "verified": {
+        "docs": "https://wl-api.mf.gov.pl/"
+      }
+    }
+  ]
+}

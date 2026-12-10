@@ -1,0 +1,199 @@
+{
+  "vendor": "corporations-canada",
+  "name": "Corporations Canada",
+  "category": "company-data",
+  "summary": "Canada's federal corporation register: corporations by number with status, registered office, directors, individuals with significant control and filing history, plus bulk downloads.",
+  "docs_url": "https://api.ised-isde.canada.ca/en/docs?api=corporation",
+  "base_url": "https://apigateway-passerelledapi.ised-isde.canada.ca/cc",
+  "auth": {
+    "credentials": {
+      "user_key": {
+        "env": [
+          "CORPORATIONS_CANADA_API_KEY"
+        ],
+        "description": "A User Key from subscribing to the Federal Corporation API in the ISED API Catalog (free sign-in). Sent in the user_key header."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "user_key",
+        "value": "{user_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Free with an ISED API Catalog subscription key.",
+    "Only federally incorporated bodies (CBCA, NFP Act, co-ops...) are covered; provincial companies are not."
+  ],
+  "sources": [
+    "https://api.ised-isde.canada.ca/en/docs?api=corporation",
+    "https://api.ised-isde.canada.ca/swagger/spec/corporation-en.json"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "corporations-canada.corporations.get",
+      "name": "Get a federal corporation",
+      "summary": "One federal corporation by corporation number: names, business number, status, governing act, registered office, and optionally directors, ISC and filing history.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/corporations/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Corporation number."
+        },
+        "include": {
+          "in": "query",
+          "type": "array",
+          "description": "Extra data to include: directors, filings, isc (individuals with significant control). Repeated key."
+        }
+      },
+      "notes": [
+        "annualReturnCompliance, directors, isc and filingHistory may be up to 15 minutes old."
+      ],
+      "job": "company.enrich",
+      "docs_url": "https://api.ised-isde.canada.ca/en/docs?api=corporation",
+      "verified": {
+        "docs": "https://api.ised-isde.canada.ca/en/docs?api=corporation"
+      }
+    },
+    {
+      "id": "corporations-canada.corporations.list",
+      "name": "List federal corporations",
+      "summary": "Federal corporations filtered by governing act, status, province, anniversary date or last update, paged.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/corporations",
+      "params": {
+        "legislation": {
+          "in": "query",
+          "type": "array",
+          "description": "Governing legislation, e.g. cbca, nfp, coop. Repeated key."
+        },
+        "status": {
+          "in": "query",
+          "type": "array",
+          "description": "active, amalgamated, discontinued or dissolved. Repeated key."
+        },
+        "province": {
+          "in": "query",
+          "type": "array",
+          "description": "Registered office province or territory code, e.g. ON. Repeated key."
+        },
+        "anniversaryDateFrom": {
+          "in": "query",
+          "description": "Anniversary date from, YYYY-MM-DD."
+        },
+        "anniversaryDateTo": {
+          "in": "query",
+          "description": "Anniversary date to, YYYY-MM-DD."
+        },
+        "updatedSince": {
+          "in": "query",
+          "description": "Only corporations updated since this date-time."
+        },
+        "include": {
+          "in": "query",
+          "type": "array",
+          "description": "Extra data to include: directors, filings, isc (individuals with significant control). Repeated key."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Zero-based page index."
+        },
+        "pageSize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page, 1-1000; default 20."
+        }
+      },
+      "notes": [
+        "There is no name search; filter by attributes or use updatedSince to track changes. Data may be up to 15 minutes old."
+      ],
+      "job": "company.search",
+      "docs_url": "https://api.ised-isde.canada.ca/en/docs?api=corporation",
+      "verified": {
+        "docs": "https://api.ised-isde.canada.ca/en/docs?api=corporation"
+      }
+    },
+    {
+      "id": "corporations-canada.bulk.metadata",
+      "name": "Get bulk dataset metadata",
+      "summary": "Metadata (size, date) of a bulk download of all federal corporations.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/bulk/corporations/{dataset}",
+      "params": {
+        "dataset": {
+          "in": "path",
+          "required": true,
+          "description": "Dataset variant: summary, summary-history, expanded (adds current directors and ISC) or expanded-history.",
+          "example": "summary",
+          "enum": [
+            "summary",
+            "summary-history",
+            "expanded",
+            "expanded-history"
+          ]
+        }
+      },
+      "docs_url": "https://api.ised-isde.canada.ca/en/docs?api=corporation",
+      "verified": {
+        "docs": "https://api.ised-isde.canada.ca/en/docs?api=corporation"
+      }
+    },
+    {
+      "id": "corporations-canada.bulk.download",
+      "name": "Download a bulk dataset",
+      "summary": "All federal corporations as a gzip-compressed JSON Lines file.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/bulk/corporations/{dataset}/data",
+      "params": {
+        "dataset": {
+          "in": "path",
+          "required": true,
+          "description": "Dataset variant: summary, summary-history, expanded (adds current directors and ISC) or expanded-history.",
+          "example": "summary",
+          "enum": [
+            "summary",
+            "summary-history",
+            "expanded",
+            "expanded-history"
+          ]
+        }
+      },
+      "notes": [
+        "Returns a large gzip file, not JSON."
+      ],
+      "docs_url": "https://api.ised-isde.canada.ca/en/docs?api=corporation",
+      "verified": {
+        "docs": "https://api.ised-isde.canada.ca/en/docs?api=corporation"
+      }
+    },
+    {
+      "id": "corporations-canada.translations.get",
+      "name": "Get localized strings",
+      "summary": "The API's localized labels for a locale (codes for statuses, acts, provinces...).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/translations/{locale}",
+      "params": {
+        "locale": {
+          "in": "path",
+          "required": true,
+          "description": "BCP-47 locale, e.g. en or fr-CA.",
+          "example": "en"
+        }
+      },
+      "docs_url": "https://api.ised-isde.canada.ca/en/docs?api=corporation",
+      "verified": {
+        "docs": "https://api.ised-isde.canada.ca/en/docs?api=corporation"
+      }
+    }
+  ]
+}

@@ -1,0 +1,225 @@
+{
+  "vendor": "vies",
+  "name": "VIES",
+  "category": "verification",
+  "summary": "The European Commission's VIES service: checks whether an EU or Northern Ireland (XI) VAT number is valid and returns the registered name and address, keyless.",
+  "docs_url": "https://ec.europa.eu/taxation_customs/vies/#/technical-information",
+  "base_url": "https://ec.europa.eu/taxation_customs/vies/rest-api",
+  "notes": [
+    "Free and keyless. Each answer comes live from the member state's own VAT database: when that system is down the check fails, so call check-status first in bulk jobs.",
+    "'---' in a field means no value was returned for it.",
+    "GB numbers are no longer covered; Northern Ireland numbers use the XI prefix."
+  ],
+  "sources": [
+    "https://ec.europa.eu/taxation_customs/vies/#/technical-information",
+    "https://ec.europa.eu/assets/taxud/vow-information/swagger_publicVAT.yaml"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "vies.vat.check",
+      "name": "Check a VAT number",
+      "summary": "Whether the VAT number is valid, with the registered name and address, and VALID/INVALID/NOT_PROCESSED match results for any trader details sent.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/check-vat-number",
+      "params": {
+        "countryCode": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Country code of the VAT number: an EU member state code (e.g. FR, DE; EL for Greece) or XI for Northern Ireland.",
+          "example": "FR",
+          "enum": [
+            "AT",
+            "BE",
+            "BG",
+            "CY",
+            "CZ",
+            "DE",
+            "DK",
+            "EE",
+            "EL",
+            "ES",
+            "FI",
+            "FR",
+            "HR",
+            "HU",
+            "IE",
+            "IT",
+            "LT",
+            "LU",
+            "LV",
+            "MT",
+            "NL",
+            "PL",
+            "PT",
+            "RO",
+            "SE",
+            "SI",
+            "SK",
+            "XI"
+          ]
+        },
+        "vatNumber": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The VAT number without its country prefix.",
+          "example": "40303265045"
+        },
+        "requesterMemberStateCode": {
+          "in": "body",
+          "type": "string",
+          "description": "Your own country code; with requesterNumber, the answer carries a requestIdentifier proving the check."
+        },
+        "requesterNumber": {
+          "in": "body",
+          "type": "string",
+          "description": "Your own VAT number, without the prefix."
+        },
+        "traderName": {
+          "in": "body",
+          "type": "string",
+          "description": "Trader name to match against the register (approximate matching)."
+        },
+        "traderStreet": {
+          "in": "body",
+          "type": "string",
+          "description": "Street to match."
+        },
+        "traderPostalCode": {
+          "in": "body",
+          "type": "string",
+          "description": "Postal code to match."
+        },
+        "traderCity": {
+          "in": "body",
+          "type": "string",
+          "description": "City to match."
+        },
+        "traderCompanyType": {
+          "in": "body",
+          "type": "string",
+          "description": "Company type to match."
+        }
+      },
+      "notes": [
+        "A read over POST: nothing is saved on the caller's side, though a requester VAT number makes the check traceable by its requestIdentifier."
+      ],
+      "job": "company.vat.verify",
+      "docs_url": "https://ec.europa.eu/assets/taxud/vow-information/swagger_publicVAT.yaml",
+      "verified": {
+        "docs": "https://ec.europa.eu/assets/taxud/vow-information/swagger_publicVAT.yaml"
+      }
+    },
+    {
+      "id": "vies.vat.check_test",
+      "name": "Check a VAT number on the test service",
+      "summary": "The same request against the test service, for trying an integration without a live member-state lookup.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/check-vat-test-service",
+      "params": {
+        "countryCode": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Country code of the VAT number: an EU member state code (e.g. FR, DE; EL for Greece) or XI for Northern Ireland.",
+          "example": "FR",
+          "enum": [
+            "AT",
+            "BE",
+            "BG",
+            "CY",
+            "CZ",
+            "DE",
+            "DK",
+            "EE",
+            "EL",
+            "ES",
+            "FI",
+            "FR",
+            "HR",
+            "HU",
+            "IE",
+            "IT",
+            "LT",
+            "LU",
+            "LV",
+            "MT",
+            "NL",
+            "PL",
+            "PT",
+            "RO",
+            "SE",
+            "SI",
+            "SK",
+            "XI"
+          ]
+        },
+        "vatNumber": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The VAT number without its country prefix.",
+          "example": "40303265045"
+        },
+        "requesterMemberStateCode": {
+          "in": "body",
+          "type": "string",
+          "description": "Your own country code; with requesterNumber, the answer carries a requestIdentifier proving the check."
+        },
+        "requesterNumber": {
+          "in": "body",
+          "type": "string",
+          "description": "Your own VAT number, without the prefix."
+        },
+        "traderName": {
+          "in": "body",
+          "type": "string",
+          "description": "Trader name to match against the register (approximate matching)."
+        },
+        "traderStreet": {
+          "in": "body",
+          "type": "string",
+          "description": "Street to match."
+        },
+        "traderPostalCode": {
+          "in": "body",
+          "type": "string",
+          "description": "Postal code to match."
+        },
+        "traderCity": {
+          "in": "body",
+          "type": "string",
+          "description": "City to match."
+        },
+        "traderCompanyType": {
+          "in": "body",
+          "type": "string",
+          "description": "Company type to match."
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://ec.europa.eu/assets/taxud/vow-information/swagger_publicVAT.yaml",
+      "verified": {
+        "docs": "https://ec.europa.eu/assets/taxud/vow-information/swagger_publicVAT.yaml"
+      }
+    },
+    {
+      "id": "vies.status.get",
+      "name": "Get member state service availability",
+      "summary": "Whether each member state's VAT validation service is available right now.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/check-status",
+      "docs_url": "https://ec.europa.eu/assets/taxud/vow-information/swagger_publicVAT.yaml",
+      "verified": {
+        "docs": "https://ec.europa.eu/assets/taxud/vow-information/swagger_publicVAT.yaml"
+      }
+    }
+  ]
+}

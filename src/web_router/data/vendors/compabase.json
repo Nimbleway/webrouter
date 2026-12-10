@@ -1,0 +1,2134 @@
+{
+  "vendor": "compabase",
+  "name": "Compabase",
+  "category": "company-data",
+  "summary": "Polish company data from public registries: KRS and CEIDG profiles, financial statements, owners, people, insolvency, sanctions, tenders, grants, licences and news.",
+  "docs_url": "https://compabase.com/docs/",
+  "pricing_url": "https://compabase.com/pricing",
+  "base_url": "https://compabase.com/api/v1",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "COMPABASE_API_KEY"
+        ],
+        "description": "A Compabase REST API key (cb_..., from the integrations page). Sent in the X-API-Key header."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "X-API-Key",
+        "value": "{api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Each call counts against the plan's monthly API request quota; /usage shows it.",
+    "Companies are addressed by KRS number (10 digits); sole proprietors by NIP.",
+    "Adding or removing watchlist companies is not in this entry."
+  ],
+  "sources": [
+    "https://compabase.com/openapi/v1.yaml",
+    "https://compabase.com/llms.txt"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "compabase.api.health",
+      "name": "API v1 health",
+      "summary": "Uptime status of API v1.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/health",
+      "notes": [
+        "Free and needs no key."
+      ],
+      "docs_url": "https://compabase.com/docs/",
+      "verified": {
+        "docs": "https://compabase.com/docs/"
+      }
+    },
+    {
+      "id": "compabase.companies.search",
+      "name": "Search and list companies",
+      "summary": "Polish companies by name, KRS, NIP, industry, region, size, revenue and other filters, one page at a time.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/companies",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Free-text search (company name and identifiers). **Digits** are treated as a possible KRS/NIP/REGON lookup. Whitespace is trimmed.",
+          "example": "orlen"
+        },
+        "keywords": {
+          "in": "query",
+          "type": "string",
+          "description": "Keyword filter with **OR** semantics. Pass a comma-separated list, or repeat the parameter. Each keyword must be at least **2** characters after trimming. Empty tokens are ignored.",
+          "example": "logistics,energy"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page size. **Default:** `20`. `GET /companies` caps at **100** per request. For bulk pulls use `GET /companies/export` (or `limit` &gt; 100 on `/companies` via API key), capped at **500** per page."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Zero-based row offset for classic **offset** pagination. Client contract: use either `offset` or `cursor` (not both). If both are provided, the server returns `400 CONFLICTING_PARAMETERS`. Default 0."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "Optional **cursor** for pagination: `entity_id` of the last row from the previous page. Cursor paging is ordered by `entity_id` ascending. Use it for deep paging/export-style traversal."
+        },
+        "pkd": {
+          "in": "query",
+          "type": "string",
+          "description": "PKD code (Polish business activity classification). **Case-insensitive**; trimmed and uppercased server-side.",
+          "example": "62.01"
+        },
+        "primary_only": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Boolean filter syntax is accepted (`true`/`false`). Semantics: `true` (default) means `pkd` matches `primary_pkd` only. `false` means `pkd` can match any entry in `all_pkd_codes`."
+        },
+        "currency": {
+          "in": "query",
+          "type": "string",
+          "description": "Display/filter currency context for financial threshold filters. Allowed values: `PLN`, `USD`, `EUR` (case-insensitive). Default is `PLN`.",
+          "enum": [
+            "PLN",
+            "USD",
+            "EUR"
+          ]
+        },
+        "voivodeship": {
+          "in": "query",
+          "type": "string",
+          "description": "Voivodeship / region filter. Compared to `company_search.region` **case-insensitively** (lowercased on the server). Use the same spelling as stored in data (e.g.",
+          "example": "mazowieckie"
+        },
+        "postal_code": {
+          "in": "query",
+          "type": "string",
+          "description": "Exact postal code match (trimmed). Format depends on source data (e.g. `00-001`)."
+        },
+        "city": {
+          "in": "query",
+          "type": "string",
+          "description": "City substring filter (case-insensitive **ILIKE** `%city%`).",
+          "example": "Warszawa"
+        },
+        "revenue_min": {
+          "in": "query",
+          "type": "number",
+          "description": "Minimum **total revenue** (`revenue_total`). Currency depends on `currency` query param (`PLN`/`USD`/`EUR`). If `currency` is omitted, PLN is used. Values are in **full currency units** (not thousands), e.g."
+        },
+        "revenue_max": {
+          "in": "query",
+          "type": "number",
+          "description": "Maximum **total revenue** threshold in full units. Currency depends on `currency` query param (`PLN`/`USD`/`EUR`). If `currency` is omitted, PLN is used."
+        },
+        "revenue_operating_min": {
+          "in": "query",
+          "type": "number",
+          "description": "Minimum operating revenue (net sales / operating revenue field from financials)."
+        },
+        "revenue_operating_max": {
+          "in": "query",
+          "type": "number"
+        },
+        "profit_operating_min": {
+          "in": "query",
+          "type": "number"
+        },
+        "profit_operating_max": {
+          "in": "query",
+          "type": "number"
+        },
+        "profit_net_min": {
+          "in": "query",
+          "type": "number"
+        },
+        "profit_net_max": {
+          "in": "query",
+          "type": "number"
+        },
+        "income_tax_min": {
+          "in": "query",
+          "type": "number"
+        },
+        "income_tax_max": {
+          "in": "query",
+          "type": "number"
+        },
+        "cost_wages_min": {
+          "in": "query",
+          "type": "number"
+        },
+        "cost_wages_max": {
+          "in": "query",
+          "type": "number"
+        },
+        "cost_amortization_min": {
+          "in": "query",
+          "type": "number"
+        },
+        "cost_amortization_max": {
+          "in": "query",
+          "type": "number"
+        },
+        "total_assets_min": {
+          "in": "query",
+          "type": "number"
+        },
+        "total_assets_max": {
+          "in": "query",
+          "type": "number"
+        },
+        "ebitda_min": {
+          "in": "query",
+          "type": "number"
+        },
+        "ebitda_max": {
+          "in": "query",
+          "type": "number"
+        },
+        "capital_min": {
+          "in": "query",
+          "type": "number",
+          "description": "Minimum **share capital** (`capital_total`)."
+        },
+        "capital_max": {
+          "in": "query",
+          "type": "number"
+        },
+        "estimated_value_min": {
+          "in": "query",
+          "type": "number",
+          "description": "Minimum **estimated company value** (`estimated_value`), when present in search index."
+        },
+        "estimated_value_max": {
+          "in": "query",
+          "type": "number"
+        },
+        "registration_year_min": {
+          "in": "query",
+          "type": "integer",
+          "description": "Earliest **registration** year (`registration_date` filter): companies registered on or after `YYYY-01-01`.",
+          "example": 2015
+        },
+        "registration_year_max": {
+          "in": "query",
+          "type": "integer",
+          "description": "Latest registration year (`registration_date` on or before `YYYY-12-31`)."
+        },
+        "registration_date_min": {
+          "in": "query",
+          "type": "string",
+          "description": "Earliest exact **registration date** (`registration_date` on or after this day, inclusive), format `YYYY-MM-DD`. Takes precedence over `registration_year_min`.",
+          "example": "2026-10-07"
+        },
+        "registration_date_max": {
+          "in": "query",
+          "type": "string",
+          "description": "Latest exact registration date (`registration_date` on or before this day, inclusive), format `YYYY-MM-DD`. Takes precedence over `registration_year_max`.",
+          "example": "2026-10-07"
+        },
+        "last_report_year_min": {
+          "in": "query",
+          "type": "integer",
+          "description": "Earliest **financial report period** (`financial_period_to` on or after `YYYY-01-01`). When combined with financial metric filters, both are evaluated against the same indexed reporting snapshot."
+        },
+        "last_report_year_max": {
+          "in": "query",
+          "type": "integer",
+          "description": "Latest financial report period (`financial_period_to` on or before `YYYY-12-31`). When combined with financial metric filters, both are evaluated against the same indexed reporting snapshot."
+        },
+        "status_active": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Boolean filter syntax is accepted (`true`/`false`). Semantics: `true` applies positive filter (only active companies). `false` is syntactically valid and treated as no filter."
+        },
+        "legal_form": {
+          "in": "query",
+          "type": "string",
+          "description": "Legal form substring filter (case-insensitive **ILIKE** `%legal_form%`).",
+          "example": "spółka akcyjna"
+        },
+        "has_email": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Boolean filter syntax is accepted (`true`/`false`). Semantics: `true` applies positive filter (only companies with email). `false` is syntactically valid and treated as no filter."
+        },
+        "has_website": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Boolean filter syntax is accepted (`true`/`false`). Semantics: `true` applies positive filter (only companies with website). `false` is syntactically valid and treated as no filter."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort the result set by one column (default: completeness / revenue ranking). Rows without a value in that column are excluded while sorting.",
+          "enum": [
+            "revenue",
+            "profit_net",
+            "estimated_value",
+            "total_assets",
+            "operating_costs_total",
+            "fixed_assets",
+            "current_assets",
+            "equity",
+            "liabilities_and_provisions",
+            "capital",
+            "registration_date",
+            "revenue_growth",
+            "name",
+            "nip",
+            "regon",
+            "city",
+            "region",
+            "postal_code"
+          ],
+          "example": "registration_date"
+        },
+        "dir": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort direction for `sort` (`asc` or `desc`, default `desc`).",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        }
+      },
+      "job": "company.search",
+      "docs_url": "https://compabase.com/docs/",
+      "verified": {
+        "docs": "https://compabase.com/docs/"
+      }
+    },
+    {
+      "id": "compabase.companies.count",
+      "name": "Count companies for current filters",
+      "summary": "Returns how many companies match the same filter set as GET /companies, without returning rows.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/companies/count",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Free-text search (company name and identifiers). **Digits** are treated as a possible KRS/NIP/REGON lookup. Whitespace is trimmed.",
+          "example": "orlen"
+        },
+        "keywords": {
+          "in": "query",
+          "type": "string",
+          "description": "Keyword filter with **OR** semantics. Pass a comma-separated list, or repeat the parameter. Each keyword must be at least **2** characters after trimming. Empty tokens are ignored.",
+          "example": "logistics,energy"
+        },
+        "pkd": {
+          "in": "query",
+          "type": "string",
+          "description": "PKD code (Polish business activity classification). **Case-insensitive**; trimmed and uppercased server-side.",
+          "example": "62.01"
+        },
+        "primary_only": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Boolean filter syntax is accepted (`true`/`false`). Semantics: `true` (default) means `pkd` matches `primary_pkd` only. `false` means `pkd` can match any entry in `all_pkd_codes`."
+        },
+        "currency": {
+          "in": "query",
+          "type": "string",
+          "description": "Display/filter currency context for financial threshold filters. Allowed values: `PLN`, `USD`, `EUR` (case-insensitive). Default is `PLN`.",
+          "enum": [
+            "PLN",
+            "USD",
+            "EUR"
+          ]
+        },
+        "voivodeship": {
+          "in": "query",
+          "type": "string",
+          "description": "Voivodeship / region filter. Compared to `company_search.region` **case-insensitively** (lowercased on the server). Use the same spelling as stored in data (e.g.",
+          "example": "mazowieckie"
+        },
+        "postal_code": {
+          "in": "query",
+          "type": "string",
+          "description": "Exact postal code match (trimmed). Format depends on source data (e.g. `00-001`)."
+        },
+        "city": {
+          "in": "query",
+          "type": "string",
+          "description": "City substring filter (case-insensitive **ILIKE** `%city%`).",
+          "example": "Warszawa"
+        },
+        "revenue_min": {
+          "in": "query",
+          "type": "number",
+          "description": "Minimum **total revenue** (`revenue_total`). Currency depends on `currency` query param (`PLN`/`USD`/`EUR`). If `currency` is omitted, PLN is used. Values are in **full currency units** (not thousands), e.g."
+        },
+        "revenue_max": {
+          "in": "query",
+          "type": "number",
+          "description": "Maximum **total revenue** threshold in full units. Currency depends on `currency` query param (`PLN`/`USD`/`EUR`). If `currency` is omitted, PLN is used."
+        },
+        "revenue_operating_min": {
+          "in": "query",
+          "type": "number",
+          "description": "Minimum operating revenue (net sales / operating revenue field from financials)."
+        },
+        "revenue_operating_max": {
+          "in": "query",
+          "type": "number"
+        },
+        "profit_operating_min": {
+          "in": "query",
+          "type": "number"
+        },
+        "profit_operating_max": {
+          "in": "query",
+          "type": "number"
+        },
+        "profit_net_min": {
+          "in": "query",
+          "type": "number"
+        },
+        "profit_net_max": {
+          "in": "query",
+          "type": "number"
+        },
+        "income_tax_min": {
+          "in": "query",
+          "type": "number"
+        },
+        "income_tax_max": {
+          "in": "query",
+          "type": "number"
+        },
+        "cost_wages_min": {
+          "in": "query",
+          "type": "number"
+        },
+        "cost_wages_max": {
+          "in": "query",
+          "type": "number"
+        },
+        "cost_amortization_min": {
+          "in": "query",
+          "type": "number"
+        },
+        "cost_amortization_max": {
+          "in": "query",
+          "type": "number"
+        },
+        "total_assets_min": {
+          "in": "query",
+          "type": "number"
+        },
+        "total_assets_max": {
+          "in": "query",
+          "type": "number"
+        },
+        "ebitda_min": {
+          "in": "query",
+          "type": "number"
+        },
+        "ebitda_max": {
+          "in": "query",
+          "type": "number"
+        },
+        "capital_min": {
+          "in": "query",
+          "type": "number",
+          "description": "Minimum **share capital** (`capital_total`)."
+        },
+        "capital_max": {
+          "in": "query",
+          "type": "number"
+        },
+        "estimated_value_min": {
+          "in": "query",
+          "type": "number",
+          "description": "Minimum **estimated company value** (`estimated_value`), when present in search index."
+        },
+        "estimated_value_max": {
+          "in": "query",
+          "type": "number"
+        },
+        "registration_year_min": {
+          "in": "query",
+          "type": "integer",
+          "description": "Earliest **registration** year (`registration_date` filter): companies registered on or after `YYYY-01-01`.",
+          "example": 2015
+        },
+        "registration_year_max": {
+          "in": "query",
+          "type": "integer",
+          "description": "Latest registration year (`registration_date` on or before `YYYY-12-31`)."
+        },
+        "registration_date_min": {
+          "in": "query",
+          "type": "string",
+          "description": "Earliest exact **registration date** (`registration_date` on or after this day, inclusive), format `YYYY-MM-DD`. Takes precedence over `registration_year_min`.",
+          "example": "2026-10-07"
+        },
+        "registration_date_max": {
+          "in": "query",
+          "type": "string",
+          "description": "Latest exact registration date (`registration_date` on or before this day, inclusive), format `YYYY-MM-DD`. Takes precedence over `registration_year_max`.",
+          "example": "2026-10-07"
+        },
+        "last_report_year_min": {
+          "in": "query",
+          "type": "integer",
+          "description": "Earliest **financial report period** (`financial_period_to` on or after `YYYY-01-01`). When combined with financial metric filters, both are evaluated against the same indexed reporting snapshot."
+        },
+        "last_report_year_max": {
+          "in": "query",
+          "type": "integer",
+          "description": "Latest financial report period (`financial_period_to` on or before `YYYY-12-31`). When combined with financial metric filters, both are evaluated against the same indexed reporting snapshot."
+        },
+        "status_active": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Boolean filter syntax is accepted (`true`/`false`). Semantics: `true` applies positive filter (only active companies). `false` is syntactically valid and treated as no filter."
+        },
+        "legal_form": {
+          "in": "query",
+          "type": "string",
+          "description": "Legal form substring filter (case-insensitive **ILIKE** `%legal_form%`).",
+          "example": "spółka akcyjna"
+        },
+        "has_email": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Boolean filter syntax is accepted (`true`/`false`). Semantics: `true` applies positive filter (only companies with email). `false` is syntactically valid and treated as no filter."
+        },
+        "has_website": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Boolean filter syntax is accepted (`true`/`false`). Semantics: `true` applies positive filter (only companies with website). `false` is syntactically valid and treated as no filter."
+        }
+      },
+      "docs_url": "https://compabase.com/docs/",
+      "verified": {
+        "docs": "https://compabase.com/docs/"
+      }
+    },
+    {
+      "id": "compabase.company.get",
+      "name": "Full company profile",
+      "summary": "Returns full company profile addressed by KRS (Polish court registry number).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/companies/krs/{krs}",
+      "params": {
+        "krs": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "KRS input is normalized by stripping non-digits and left-padding to 10 digits. After normalization, KRS must contain exactly 10 digits; otherwise request fails with `400 INVALID_KRS`.",
+          "example": "0000028860"
+        },
+        "lang": {
+          "in": "query",
+          "type": "string",
+          "description": "Language of `company_summary`, `companyNiche` and of translated labels (default pl for `company_summary`, en for `companyNiche` and labels).",
+          "enum": [
+            "pl",
+            "en",
+            "de"
+          ]
+        }
+      },
+      "job": "company.enrich",
+      "docs_url": "https://compabase.com/docs/",
+      "verified": {
+        "docs": "https://compabase.com/docs/"
+      }
+    },
+    {
+      "id": "compabase.company.financial_statements",
+      "name": "Financial statements",
+      "summary": "Returns financial metrics only (without company profile or document files), grouped by statement year.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/companies/krs/{krs}/financial-statements",
+      "params": {
+        "krs": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "KRS input is normalized by stripping non-digits and left-padding to 10 digits. After normalization, KRS must contain exactly 10 digits; otherwise request fails with `400 INVALID_KRS`.",
+          "example": "0000028860"
+        },
+        "lang": {
+          "in": "query",
+          "type": "string",
+          "description": "Language of `insights` and `metric_summaries`. Default \"pl\".",
+          "enum": [
+            "pl",
+            "en",
+            "de"
+          ]
+        },
+        "currency": {
+          "in": "query",
+          "type": "string",
+          "description": "Currency of amounts inside `insights` and `metric_summaries` (statement figures keep their PLN/USD/EUR columns). Default \"PLN\".",
+          "enum": [
+            "PLN",
+            "EUR",
+            "USD"
+          ]
+        }
+      },
+      "docs_url": "https://compabase.com/docs/",
+      "verified": {
+        "docs": "https://compabase.com/docs/"
+      }
+    },
+    {
+      "id": "compabase.company.structure_people",
+      "name": "Structure & People",
+      "summary": "Returns ownership and management structure only (without profile or financial data): roles and ownership.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/companies/krs/{krs}/structure-people",
+      "params": {
+        "krs": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "KRS input is normalized by stripping non-digits and left-padding to 10 digits. After normalization, KRS must contain exactly 10 digits; otherwise request fails with `400 INVALID_KRS`.",
+          "example": "0000028860"
+        }
+      },
+      "docs_url": "https://compabase.com/docs/",
+      "verified": {
+        "docs": "https://compabase.com/docs/"
+      }
+    },
+    {
+      "id": "compabase.company.connections",
+      "name": "Company connections",
+      "summary": "Graph of related companies and people linked through shared roles/ownership (same payload as the profile Connections UI).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/companies/krs/{krs}/connections",
+      "params": {
+        "krs": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "KRS input is normalized by stripping non-digits and left-padding to 10 digits.",
+          "example": "0000028860"
+        }
+      },
+      "docs_url": "https://compabase.com/docs/",
+      "verified": {
+        "docs": "https://compabase.com/docs/"
+      }
+    },
+    {
+      "id": "compabase.company.statistics",
+      "name": "Peer statistics & rankings",
+      "summary": "Industry / region / country peer benchmarks and the company's rank positions.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/companies/krs/{krs}/statistics",
+      "params": {
+        "krs": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "example": "0001088645"
+        },
+        "locale": {
+          "in": "query",
+          "type": "string",
+          "description": "Default \"en\"."
+        }
+      },
+      "docs_url": "https://compabase.com/docs/",
+      "verified": {
+        "docs": "https://compabase.com/docs/"
+      }
+    },
+    {
+      "id": "compabase.company.financial_documents",
+      "name": "Financial document inventory",
+      "summary": "Metadata list of financial documents for the company (periods, types, names).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/companies/krs/{krs}/financial-documents",
+      "params": {
+        "krs": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "example": "0000028860"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Default 25."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Default 0."
+        }
+      },
+      "docs_url": "https://compabase.com/docs/",
+      "verified": {
+        "docs": "https://compabase.com/docs/"
+      }
+    },
+    {
+      "id": "compabase.company.news",
+      "name": "Company news & UGC",
+      "summary": "Published news articles and optional claimed description / logo from company UGC.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/companies/krs/{krs}/news",
+      "params": {
+        "krs": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "example": "0000057567"
+        },
+        "locale": {
+          "in": "query",
+          "type": "string",
+          "description": "Default \"en\"."
+        }
+      },
+      "docs_url": "https://compabase.com/docs/",
+      "verified": {
+        "docs": "https://compabase.com/docs/"
+      }
+    },
+    {
+      "id": "compabase.company.media_mentions",
+      "name": "Company in the media",
+      "summary": "Articles about the company in Polish news media: more than 4,000 national, business, trade and local news sites monitored every 15 minutes (archive from January 2026).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/companies/krs/{krs}/media-mentions",
+      "params": {
+        "krs": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "KRS input is normalized by stripping non-digits and left-padding to 10 digits.",
+          "example": "0000028860"
+        },
+        "lang": {
+          "in": "query",
+          "type": "string",
+          "description": "Language of `title`. Default \"pl\".",
+          "enum": [
+            "pl",
+            "en",
+            "de"
+          ]
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Max stories, newest first. Default 20."
+        }
+      },
+      "docs_url": "https://compabase.com/docs/",
+      "verified": {
+        "docs": "https://compabase.com/docs/"
+      }
+    },
+    {
+      "id": "compabase.company.sanctions",
+      "name": "Sanctions and PEP screening",
+      "summary": "Sanctions and PEP screening for a KRS company.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/companies/krs/{krs}/sanctions",
+      "params": {
+        "krs": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "KRS input is normalized by stripping non-digits and left-padding to 10 digits."
+        }
+      },
+      "docs_url": "https://compabase.com/docs/",
+      "verified": {
+        "docs": "https://compabase.com/docs/"
+      }
+    },
+    {
+      "id": "compabase.company.gpw",
+      "name": "Warsaw Stock Exchange (GPW)",
+      "summary": "Listing snapshot for a KRS company matched to GPW Main Market, NewConnect, or GlobalConnect: ticker, ISIN, last close and change, market cap, shares, EPS, P/E, dividend and yield, plus a few recent da",
+      "kind": "read",
+      "method": "GET",
+      "path": "/companies/krs/{krs}/gpw",
+      "params": {
+        "krs": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "KRS input is normalized by stripping non-digits and left-padding to 10 digits.",
+          "example": "0000028860"
+        },
+        "include": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated extras. Supported values `series`, `intraday`.",
+          "example": "series"
+        },
+        "series_limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Daily bars when `include` contains `series`. Ignored otherwise. Default 250."
+        }
+      },
+      "docs_url": "https://compabase.com/docs/",
+      "verified": {
+        "docs": "https://compabase.com/docs/"
+      }
+    },
+    {
+      "id": "compabase.company.status",
+      "name": "Legal status",
+      "summary": "Quick legal-status check (Active, Bankruptcy, Liquidation).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/companies/krs/{krs}/status",
+      "params": {
+        "krs": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "KRS input is normalized by stripping non-digits and left-padding to 10 digits. After normalization, KRS must contain exactly 10 digits; otherwise request fails with `400 INVALID_KRS`.",
+          "example": "0000028860"
+        }
+      },
+      "docs_url": "https://compabase.com/docs/",
+      "verified": {
+        "docs": "https://compabase.com/docs/"
+      }
+    },
+    {
+      "id": "compabase.company.nfz_contracts",
+      "name": "NFZ contracts",
+      "summary": "NFZ (National Health Fund) contracts of a healthcare provider — contract value per year since 2008, types of care with NFZ branch and the largest contracts (PLN).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/companies/krs/{krs}/nfz-contracts",
+      "params": {
+        "krs": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "KRS input is normalized by stripping non-digits and left-padding to 10 digits.",
+          "example": "0000289698"
+        }
+      },
+      "docs_url": "https://compabase.com/docs/",
+      "verified": {
+        "docs": "https://compabase.com/docs/"
+      }
+    },
+    {
+      "id": "compabase.company.group",
+      "name": "Corporate group (GLEIF LEI register and KRS ownership)",
+      "summary": "Corporate group of a Polish company from the global LEI register run by GLEIF, supplemented with foreign corporate shareholders from KRS matched to the LEI register: direct parent and ultimate parent ",
+      "kind": "read",
+      "method": "GET",
+      "path": "/companies/krs/{krs}/group",
+      "params": {
+        "krs": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "KRS input is normalized by stripping non-digits and left-padding to 10 digits.",
+          "example": "0000183975"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Max group companies per list. Default 50."
+        }
+      },
+      "docs_url": "https://compabase.com/docs/",
+      "verified": {
+        "docs": "https://compabase.com/docs/"
+      }
+    },
+    {
+      "id": "compabase.company.nfz_queues",
+      "name": "NFZ waiting lists",
+      "summary": "NFZ (National Health Fund) waiting lists of a healthcare provider from the NFZ \"Terminy leczenia\" API: every NFZ-funded service it runs a waiting list for, per location — NFZ forecast waiting time (st",
+      "kind": "read",
+      "method": "GET",
+      "path": "/companies/krs/{krs}/nfz-queues",
+      "params": {
+        "krs": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "KRS input is normalized by stripping non-digits and left-padding to 10 digits.",
+          "example": "0000446005"
+        },
+        "service": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by a fragment of the service name (diacritics optional), e.g. `okulist`, `ortoped`, `rezonans`."
+        },
+        "town": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by town or district, e.g. `Poznań`."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Default 50."
+        }
+      },
+      "docs_url": "https://compabase.com/docs/",
+      "verified": {
+        "docs": "https://compabase.com/docs/"
+      }
+    },
+    {
+      "id": "compabase.company.beneficiaries",
+      "name": "Beneficial owners (CRBR)",
+      "summary": "Beneficial owners of a KRS company from the Central Register of Beneficial Owners (CRBR) — name, nationality, country of residence and nature/extent of control.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/companies/krs/{krs}/beneficiaries",
+      "params": {
+        "krs": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "KRS input is normalized by stripping non-digits and left-padding to 10 digits.",
+          "example": "0000446005"
+        }
+      },
+      "docs_url": "https://compabase.com/docs/",
+      "verified": {
+        "docs": "https://compabase.com/docs/"
+      }
+    },
+    {
+      "id": "compabase.company.court_gazette",
+      "name": "Court and Commercial Gazette notices (MSiG)",
+      "summary": "Notices about the company published in the Court and Commercial Gazette (Monitor Sądowy i Gospodarczy) — creditor calls, dissolution, mergers, liquidation, transformations — matched by KRS or NIP.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/companies/krs/{krs}/court-gazette",
+      "params": {
+        "krs": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "KRS input is normalized by stripping non-digits and left-padding to 10 digits.",
+          "example": "0000269394"
+        }
+      },
+      "docs_url": "https://compabase.com/docs/",
+      "verified": {
+        "docs": "https://compabase.com/docs/"
+      }
+    },
+    {
+      "id": "compabase.company.energy_licenses",
+      "name": "Energy concessions (URE)",
+      "summary": "Energy Regulatory Office (URE) concessions — electricity, gas, heat and liquid fuels — with validity dates and pending applications.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/companies/krs/{krs}/energy-licenses",
+      "params": {
+        "krs": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "KRS input is normalized by stripping non-digits and left-padding to 10 digits.",
+          "example": "0000028860"
+        }
+      },
+      "docs_url": "https://compabase.com/docs/",
+      "verified": {
+        "docs": "https://compabase.com/docs/"
+      }
+    },
+    {
+      "id": "compabase.company.eu_funds",
+      "name": "European Funds projects (FE)",
+      "summary": "EU cohesion-fund projects (Fundusze Europejskie, official MFiPR project lists) — programme, EU co-financing, total value and dates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/companies/krs/{krs}/eu-funds",
+      "params": {
+        "krs": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "KRS input is normalized by stripping non-digits and left-padding to 10 digits.",
+          "example": "0000028860"
+        }
+      },
+      "docs_url": "https://compabase.com/docs/",
+      "verified": {
+        "docs": "https://compabase.com/docs/"
+      }
+    },
+    {
+      "id": "compabase.company.eu_grants",
+      "name": "European Commission grants (FTS)",
+      "summary": "European Commission Financial Transparency System awards — Horizon, LIFE, Erasmus+ and other direct/indirect management grants and contracts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/companies/krs/{krs}/eu-grants",
+      "params": {
+        "krs": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "KRS input is normalized by stripping non-digits and left-padding to 10 digits.",
+          "example": "0000008820"
+        }
+      },
+      "docs_url": "https://compabase.com/docs/",
+      "verified": {
+        "docs": "https://compabase.com/docs/"
+      }
+    },
+    {
+      "id": "compabase.company.financial_licenses",
+      "name": "Financial supervision entries (KNF)",
+      "summary": "Polish Financial Supervision Authority (KNF) registers — licences and entries of banks, payment / e-money institutions, investment firms, insurers, lending institutions and agents, with KNF number, st",
+      "kind": "read",
+      "method": "GET",
+      "path": "/companies/krs/{krs}/financial-licenses",
+      "params": {
+        "krs": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "KRS input is normalized by stripping non-digits and left-padding to 10 digits.",
+          "example": "0000028860"
+        }
+      },
+      "docs_url": "https://compabase.com/docs/",
+      "verified": {
+        "docs": "https://compabase.com/docs/"
+      }
+    },
+    {
+      "id": "compabase.company.insolvency",
+      "name": "Insolvency and restructuring proceedings (KRZ)",
+      "summary": "Bankruptcy and restructuring proceedings from the National Debtor Register (Krajowy Rejestr Zadłużonych, KRZ): case numbers, court, proceeding type and status, key dates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/companies/krs/{krs}/insolvency",
+      "params": {
+        "krs": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "KRS input is normalized by stripping non-digits and left-padding to 10 digits.",
+          "example": "0000026438"
+        }
+      },
+      "docs_url": "https://compabase.com/docs/",
+      "verified": {
+        "docs": "https://compabase.com/docs/"
+      }
+    },
+    {
+      "id": "compabase.company.public_aid",
+      "name": "Public aid received (SUDOP)",
+      "summary": "Public aid and de minimis aid from SUDOP (UOKiK) — full case list with amount, grantor, aid measure, purpose and date.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/companies/krs/{krs}/public-aid",
+      "params": {
+        "krs": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "KRS input is normalized by stripping non-digits and left-padding to 10 digits.",
+          "example": "0000028860"
+        }
+      },
+      "docs_url": "https://compabase.com/docs/",
+      "verified": {
+        "docs": "https://compabase.com/docs/"
+      }
+    },
+    {
+      "id": "compabase.company.real_estate",
+      "name": "Real estate (financial statements)",
+      "summary": "Company real estate from the latest financial statement (period ending 2025+): land incl.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/companies/krs/{krs}/real-estate",
+      "params": {
+        "krs": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "KRS input is normalized by stripping non-digits and left-padding to 10 digits.",
+          "example": "0000057567"
+        }
+      },
+      "docs_url": "https://compabase.com/docs/",
+      "verified": {
+        "docs": "https://compabase.com/docs/"
+      }
+    },
+    {
+      "id": "compabase.company.corporate_tax",
+      "name": "Corporate income tax (CIT) data",
+      "summary": "Individual CIT data published by the Ministry of Finance for the largest taxpayers (revenue above EUR 50 million) and tax capital groups: revenue, costs, income, loss, tax base and tax due per year (P",
+      "kind": "read",
+      "method": "GET",
+      "path": "/companies/krs/{krs}/corporate-tax",
+      "params": {
+        "krs": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "KRS input is normalized by stripping non-digits and left-padding to 10 digits.",
+          "example": "0000028860"
+        }
+      },
+      "docs_url": "https://compabase.com/docs/",
+      "verified": {
+        "docs": "https://compabase.com/docs/"
+      }
+    },
+    {
+      "id": "compabase.company.agricultural_payments",
+      "name": "EU agricultural payments (CAP)",
+      "summary": "EU Common Agricultural Policy payments received by the company per financial year from the Ministry of Agriculture / ARiMR beneficiary list (legal entities only), converted to PLN/EUR/USD, with year-o",
+      "kind": "read",
+      "method": "GET",
+      "path": "/companies/krs/{krs}/agricultural-payments",
+      "params": {
+        "krs": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "KRS input is normalized by stripping non-digits and left-padding to 10 digits.",
+          "example": "0000059797"
+        }
+      },
+      "docs_url": "https://compabase.com/docs/",
+      "verified": {
+        "docs": "https://compabase.com/docs/"
+      }
+    },
+    {
+      "id": "compabase.company.purchase_inquiries",
+      "name": "Requests for quotation published by the company (Baza Konkurencyjności)",
+      "summary": "Requests for quotation the company published as a buyer in the EU-funds competitiveness database (Baza Konkurencyjności) in the last two years: subject, publication date, offer deadline, state (open /",
+      "kind": "read",
+      "method": "GET",
+      "path": "/companies/krs/{krs}/purchase-inquiries",
+      "params": {
+        "krs": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "KRS input is normalized by stripping non-digits and left-padding to 10 digits.",
+          "example": "0000189762"
+        }
+      },
+      "docs_url": "https://compabase.com/docs/",
+      "verified": {
+        "docs": "https://compabase.com/docs/"
+      }
+    },
+    {
+      "id": "compabase.company.public_benefit",
+      "name": "Public benefit organisation (OPP) and 1.5% of PIT",
+      "summary": "Whether the organisation is on the NIW-CRSO list of public benefit organisations eligible for 1.5% of personal income tax, and the amounts transferred by tax offices per year with approximate number o",
+      "kind": "read",
+      "method": "GET",
+      "path": "/companies/krs/{krs}/public-benefit",
+      "params": {
+        "krs": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "KRS input is normalized by stripping non-digits and left-padding to 10 digits.",
+          "example": "0000037904"
+        }
+      },
+      "docs_url": "https://compabase.com/docs/",
+      "verified": {
+        "docs": "https://compabase.com/docs/"
+      }
+    },
+    {
+      "id": "compabase.company.rail_punctuality",
+      "name": "Train punctuality (rail carriers)",
+      "summary": "Train punctuality of a passenger rail carrier from PKP PLK open rail data (last 30 days): runs, share on time (arrival at the final station under 6 minutes late, as in UTK statistics), average delay, ",
+      "kind": "read",
+      "method": "GET",
+      "path": "/companies/krs/{krs}/rail-punctuality",
+      "params": {
+        "krs": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "KRS input is normalized by stripping non-digits and left-padding to 10 digits.",
+          "example": "0000929422"
+        }
+      },
+      "docs_url": "https://compabase.com/docs/",
+      "verified": {
+        "docs": "https://compabase.com/docs/"
+      }
+    },
+    {
+      "id": "compabase.company.market_environment",
+      "name": "Market environment of the company's industry",
+      "summary": "Market environment of the company's industry, matched by its NAICS classification (else PKD 2007 class) and offer (CPV): a one-sentence summary with tone (favourable, unfavourable, mixed, stable) and ",
+      "kind": "read",
+      "method": "GET",
+      "path": "/companies/krs/{krs}/market-environment",
+      "params": {
+        "krs": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "KRS input is normalized by stripping non-digits and left-padding to 10 digits.",
+          "example": "0000564138"
+        },
+        "lang": {
+          "in": "query",
+          "type": "string",
+          "description": "Language of summary, headlines and observations. Default \"pl\".",
+          "enum": [
+            "pl",
+            "en",
+            "de"
+          ]
+        }
+      },
+      "docs_url": "https://compabase.com/docs/",
+      "verified": {
+        "docs": "https://compabase.com/docs/"
+      }
+    },
+    {
+      "id": "compabase.company.trademarks",
+      "name": "Trademarks",
+      "summary": "Trademarks owned or applied for by the company in the Polish Patent Office (UPRP): counts (total, active, pending), first and last application date and the list with number, name, type, status, dates,",
+      "kind": "read",
+      "method": "GET",
+      "path": "/companies/krs/{krs}/trademarks",
+      "params": {
+        "krs": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "KRS input is normalized by stripping non-digits and left-padding to 10 digits.",
+          "example": "0000300067"
+        }
+      },
+      "docs_url": "https://compabase.com/docs/",
+      "verified": {
+        "docs": "https://compabase.com/docs/"
+      }
+    },
+    {
+      "id": "compabase.company.articles",
+      "name": "Articles of association / statute",
+      "summary": "Full text of the company's latest articles of association or statute (umowa spółki / statut) from the KRS register files (RAR, Repozytorium Akt Rejestrowych), with document metadata.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/companies/krs/{krs}/articles",
+      "params": {
+        "krs": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "KRS input is normalized by stripping non-digits and left-padding to 10 digits.",
+          "example": "0001052309"
+        }
+      },
+      "docs_url": "https://compabase.com/docs/",
+      "verified": {
+        "docs": "https://compabase.com/docs/"
+      }
+    },
+    {
+      "id": "compabase.company.public_contracts",
+      "name": "Public contracts (CRU)",
+      "summary": "Contracts the company signed with public-sector bodies as contractor, from the Central Register of Contracts (CRU, Ministry of Finance): counts, total value in PLN/USD/EUR, number of buyers, top buyer",
+      "kind": "read",
+      "method": "GET",
+      "path": "/companies/krs/{krs}/public-contracts",
+      "params": {
+        "krs": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "KRS input is normalized by stripping non-digits and left-padding to 10 digits.",
+          "example": "0001052309"
+        }
+      },
+      "docs_url": "https://compabase.com/docs/",
+      "verified": {
+        "docs": "https://compabase.com/docs/"
+      }
+    },
+    {
+      "id": "compabase.company.procurement_disputes",
+      "name": "Procurement disputes (KIO)",
+      "summary": "National Appeal Chamber (Krajowa Izba Odwoławcza, KIO) rulings in public procurement disputes involving the company: appeal counts by outcome (upheld, dismissed, discontinued, rejected), cases as part",
+      "kind": "read",
+      "method": "GET",
+      "path": "/companies/krs/{krs}/procurement-disputes",
+      "params": {
+        "krs": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "KRS input is normalized by stripping non-digits and left-padding to 10 digits.",
+          "example": "0001052450"
+        }
+      },
+      "docs_url": "https://compabase.com/docs/",
+      "verified": {
+        "docs": "https://compabase.com/docs/"
+      }
+    },
+    {
+      "id": "compabase.company.facilities",
+      "name": "Pharmacies and educational institutions",
+      "summary": "Pharmacies and pharmacy points from the Pharmacy Register (Centrum e-Zdrowia) and schools, kindergartens and other educational institutions from RSPO run by the company: counts, number of students, nu",
+      "kind": "read",
+      "method": "GET",
+      "path": "/companies/krs/{krs}/facilities",
+      "params": {
+        "krs": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "KRS input is normalized by stripping non-digits and left-padding to 10 digits.",
+          "example": "0000256037"
+        }
+      },
+      "docs_url": "https://compabase.com/docs/",
+      "verified": {
+        "docs": "https://compabase.com/docs/"
+      }
+    },
+    {
+      "id": "compabase.company.competition_decisions",
+      "name": "Decisions of the President of UOKiK",
+      "summary": "Decisions of the President of the Office of Competition and Consumer Protection where the company is a party (merger control, consumer protection, competition), matched by name and seat: counts by are",
+      "kind": "read",
+      "method": "GET",
+      "path": "/companies/krs/{krs}/competition-decisions",
+      "params": {
+        "krs": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "KRS input is normalized by stripping non-digits and left-padding to 10 digits.",
+          "example": "0000222483"
+        }
+      },
+      "docs_url": "https://compabase.com/docs/",
+      "verified": {
+        "docs": "https://compabase.com/docs/"
+      }
+    },
+    {
+      "id": "compabase.company.housing_prices",
+      "name": "Developer asking prices of flats",
+      "summary": "Asking prices of flats and houses that developers publish daily on dane.gov.pl: number of developments and priced units, towns, price per m² (min / median / max) and one item per development with unit",
+      "kind": "read",
+      "method": "GET",
+      "path": "/companies/krs/{krs}/housing-prices",
+      "params": {
+        "krs": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "KRS input is normalized by stripping non-digits and left-padding to 10 digits.",
+          "example": "0000262397"
+        }
+      },
+      "docs_url": "https://compabase.com/docs/",
+      "verified": {
+        "docs": "https://compabase.com/docs/"
+      }
+    },
+    {
+      "id": "compabase.company.website_facts",
+      "name": "Facts from the company website",
+      "summary": "Opening hours, branches, offer (CPV divisions and product/service names in PL/EN/DE), certifications, website technology and clients/partners linked from the site (matched to KRS companies), read from",
+      "kind": "read",
+      "method": "GET",
+      "path": "/companies/krs/{krs}/website-facts",
+      "params": {
+        "krs": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "KRS input is normalized by stripping non-digits and left-padding to 10 digits.",
+          "example": "0000008820"
+        }
+      },
+      "docs_url": "https://compabase.com/docs/",
+      "verified": {
+        "docs": "https://compabase.com/docs/"
+      }
+    },
+    {
+      "id": "compabase.company.procurement_counterparties",
+      "name": "Public procurement counterparties",
+      "summary": "Buyers the company most often wins public contracts from, contractors it most often awards contracts to, and consortium partners — from BZP, TED and CRU.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/companies/krs/{krs}/procurement-counterparties",
+      "params": {
+        "krs": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "KRS input is normalized by stripping non-digits and left-padding to 10 digits.",
+          "example": "0000001764"
+        }
+      },
+      "docs_url": "https://compabase.com/docs/",
+      "verified": {
+        "docs": "https://compabase.com/docs/"
+      }
+    },
+    {
+      "id": "compabase.company.filing_timeliness",
+      "name": "Financial statement filing timeliness",
+      "summary": "For each recent financial year: period end, the date the annual financial statement was filed (KRS register entries and the Financial Document Repository), the statutory deadline (year end + 6 months ",
+      "kind": "read",
+      "method": "GET",
+      "path": "/companies/krs/{krs}/filing-timeliness",
+      "params": {
+        "krs": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "KRS input is normalized by stripping non-digits and left-padding to 10 digits.",
+          "example": "0000057567"
+        }
+      },
+      "docs_url": "https://compabase.com/docs/",
+      "verified": {
+        "docs": "https://compabase.com/docs/"
+      }
+    },
+    {
+      "id": "compabase.company.secured_liabilities",
+      "name": "Secured liabilities (mortgages and pledges)",
+      "summary": "Secured liabilities disclosed in the notes to the latest financial statement (period ending 2025+): mortgages, registered / financial pledges, transfers of ownership, assignments — with creditor, amou",
+      "kind": "read",
+      "method": "GET",
+      "path": "/companies/krs/{krs}/secured-liabilities",
+      "params": {
+        "krs": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "KRS input is normalized by stripping non-digits and left-padding to 10 digits.",
+          "example": "0000759658"
+        }
+      },
+      "docs_url": "https://compabase.com/docs/",
+      "verified": {
+        "docs": "https://compabase.com/docs/"
+      }
+    },
+    {
+      "id": "compabase.company.tenders",
+      "name": "Public procurement of a company (BZP + TED)",
+      "summary": "Public procurement of one company: national tenders from the Public Procurement Bulletin (BZP) and EU-threshold tenders from TED — as contractor (awards won) and as contracting authority.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/companies/krs/{krs}/tenders",
+      "params": {
+        "krs": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "KRS input is normalized by stripping non-digits and left-padding to 10 digits.",
+          "example": "0000028860"
+        }
+      },
+      "docs_url": "https://compabase.com/docs/",
+      "verified": {
+        "docs": "https://compabase.com/docs/"
+      }
+    },
+    {
+      "id": "compabase.company.transport_licenses",
+      "name": "Road transport licences (KREPTD)",
+      "summary": "KREPTD register of road transport undertakings (GITD) — EU community licences (goods over / up to 3.5 t, passengers) and national road carrier permits with number, status (valid, suspended, withdrawn,",
+      "kind": "read",
+      "method": "GET",
+      "path": "/companies/krs/{krs}/transport-licenses",
+      "params": {
+        "krs": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "KRS input is normalized by stripping non-digits and left-padding to 10 digits.",
+          "example": "0000044183"
+        }
+      },
+      "docs_url": "https://compabase.com/docs/",
+      "verified": {
+        "docs": "https://compabase.com/docs/"
+      }
+    },
+    {
+      "id": "compabase.company.waste_registry",
+      "name": "Waste and packaging register (BDO)",
+      "summary": "BDO register (waste, products and packaging) — registration number, number of sites, activity flags and decisions with issue and validity dates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/companies/krs/{krs}/waste-registry",
+      "params": {
+        "krs": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "KRS input is normalized by stripping non-digits and left-padding to 10 digits.",
+          "example": "0000028860"
+        }
+      },
+      "docs_url": "https://compabase.com/docs/",
+      "verified": {
+        "docs": "https://compabase.com/docs/"
+      }
+    },
+    {
+      "id": "compabase.companies.export",
+      "name": "Bulk company search export page",
+      "summary": "Same filters as GET /companies, with page size up to 500 (vs 100 on the standard list).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/companies/export",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Free-text search (company name and identifiers). **Digits** are treated as a possible KRS/NIP/REGON lookup. Whitespace is trimmed.",
+          "example": "orlen"
+        },
+        "keywords": {
+          "in": "query",
+          "type": "string",
+          "description": "Keyword filter with **OR** semantics. Pass a comma-separated list, or repeat the parameter. Each keyword must be at least **2** characters after trimming. Empty tokens are ignored.",
+          "example": "logistics,energy"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page size for bulk export (max 500). Default 100."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Zero-based row offset for classic **offset** pagination. Client contract: use either `offset` or `cursor` (not both). If both are provided, the server returns `400 CONFLICTING_PARAMETERS`. Default 0."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "Optional **cursor** for pagination: `entity_id` of the last row from the previous page. Cursor paging is ordered by `entity_id` ascending. Use it for deep paging/export-style traversal."
+        },
+        "pkd": {
+          "in": "query",
+          "type": "string",
+          "description": "PKD code (Polish business activity classification). **Case-insensitive**; trimmed and uppercased server-side.",
+          "example": "62.01"
+        },
+        "primary_only": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Boolean filter syntax is accepted (`true`/`false`). Semantics: `true` (default) means `pkd` matches `primary_pkd` only. `false` means `pkd` can match any entry in `all_pkd_codes`."
+        },
+        "has_email": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Boolean filter syntax is accepted (`true`/`false`). Semantics: `true` applies positive filter (only companies with email). `false` is syntactically valid and treated as no filter."
+        },
+        "has_website": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Boolean filter syntax is accepted (`true`/`false`). Semantics: `true` applies positive filter (only companies with website). `false` is syntactically valid and treated as no filter."
+        },
+        "status_active": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Boolean filter syntax is accepted (`true`/`false`). Semantics: `true` applies positive filter (only active companies). `false` is syntactically valid and treated as no filter."
+        },
+        "revenue_min": {
+          "in": "query",
+          "type": "number",
+          "description": "Minimum **total revenue** (`revenue_total`). Currency depends on `currency` query param (`PLN`/`USD`/`EUR`). If `currency` is omitted, PLN is used. Values are in **full currency units** (not thousands), e.g."
+        },
+        "revenue_max": {
+          "in": "query",
+          "type": "number",
+          "description": "Maximum **total revenue** threshold in full units. Currency depends on `currency` query param (`PLN`/`USD`/`EUR`). If `currency` is omitted, PLN is used."
+        }
+      },
+      "notes": [
+        "Paid plans only; counts against the export quota."
+      ],
+      "docs_url": "https://compabase.com/docs/",
+      "verified": {
+        "docs": "https://compabase.com/docs/"
+      }
+    },
+    {
+      "id": "compabase.ceidg.get",
+      "name": "CEIDG profile by NIP",
+      "summary": "Sole-proprietor (CEIDG) profile by NIP.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ceidg/nip/{nip}",
+      "params": {
+        "nip": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "NIP normalized to exactly 10 digits."
+        },
+        "locale": {
+          "in": "query",
+          "type": "string",
+          "description": "Language for PKD labels and `companySummary` (one locale key in the response). Default \"en\".",
+          "enum": [
+            "pl",
+            "en",
+            "de"
+          ],
+          "example": "en"
+        }
+      },
+      "docs_url": "https://compabase.com/docs/",
+      "verified": {
+        "docs": "https://compabase.com/docs/"
+      }
+    },
+    {
+      "id": "compabase.ceidg.facilities",
+      "name": "Pharmacies and educational institutions (sole proprietorship)",
+      "summary": "Pharmacies and pharmacy points from the Pharmacy Register (Centrum e-Zdrowia) and schools, kindergartens and other educational institutions from RSPO run by the company: counts, number of students, nu",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ceidg/nip/{nip}/facilities",
+      "params": {
+        "nip": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "10-digit NIP of a sole proprietorship (CEIDG)."
+        }
+      },
+      "docs_url": "https://compabase.com/docs/",
+      "verified": {
+        "docs": "https://compabase.com/docs/"
+      }
+    },
+    {
+      "id": "compabase.ceidg.competition_decisions",
+      "name": "Decisions of the President of UOKiK (sole proprietorship)",
+      "summary": "Decisions of the President of the Office of Competition and Consumer Protection where the company is a party (merger control, consumer protection, competition), matched by name and seat: counts by are",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ceidg/nip/{nip}/competition-decisions",
+      "params": {
+        "nip": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "10-digit NIP of a sole proprietorship (CEIDG)."
+        }
+      },
+      "docs_url": "https://compabase.com/docs/",
+      "verified": {
+        "docs": "https://compabase.com/docs/"
+      }
+    },
+    {
+      "id": "compabase.ceidg.housing_prices",
+      "name": "Developer asking prices of flats (sole proprietorship)",
+      "summary": "Asking prices of flats and houses that developers publish daily on dane.gov.pl: number of developments and priced units, towns, price per m² (min / median / max) and one item per development with unit",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ceidg/nip/{nip}/housing-prices",
+      "params": {
+        "nip": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "10-digit NIP of a sole proprietorship (CEIDG)."
+        }
+      },
+      "docs_url": "https://compabase.com/docs/",
+      "verified": {
+        "docs": "https://compabase.com/docs/"
+      }
+    },
+    {
+      "id": "compabase.ceidg.transport_licenses",
+      "name": "Road transport licences (KREPTD) by NIP",
+      "summary": "Same as /companies/krs/{krs}/transport-licenses for sole proprietors with a public profile (and any company) by NIP.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ceidg/nip/{nip}/transport-licenses",
+      "params": {
+        "nip": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "10-digit NIP (non-digits are stripped)."
+        }
+      },
+      "docs_url": "https://compabase.com/docs/",
+      "verified": {
+        "docs": "https://compabase.com/docs/"
+      }
+    },
+    {
+      "id": "compabase.ceidg.market_environment",
+      "name": "Market environment of a sole proprietor's industry by NIP",
+      "summary": "Same as /companies/krs/{krs}/market-environment for sole proprietors (CEIDG) with a public profile, matched by the main PKD class (PKD 2007 or PKD 2025).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ceidg/nip/{nip}/market-environment",
+      "params": {
+        "nip": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "10-digit NIP (non-digits are stripped)."
+        },
+        "lang": {
+          "in": "query",
+          "type": "string",
+          "description": "Language of summary, headlines and observations. Default \"pl\".",
+          "enum": [
+            "pl",
+            "en",
+            "de"
+          ]
+        }
+      },
+      "docs_url": "https://compabase.com/docs/",
+      "verified": {
+        "docs": "https://compabase.com/docs/"
+      }
+    },
+    {
+      "id": "compabase.ceidg.website_facts",
+      "name": "Facts from the website by NIP",
+      "summary": "Same as /companies/krs/{krs}/website-facts for sole proprietors with a public profile (and any company) by NIP.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ceidg/nip/{nip}/website-facts",
+      "params": {
+        "nip": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "10-digit NIP (non-digits are stripped)."
+        }
+      },
+      "docs_url": "https://compabase.com/docs/",
+      "verified": {
+        "docs": "https://compabase.com/docs/"
+      }
+    },
+    {
+      "id": "compabase.ceidg.news",
+      "name": "Company news by NIP",
+      "summary": "News a sole proprietor with a public profile (or any company) published on its own website, including blog posts that report what the business does.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ceidg/nip/{nip}/news",
+      "params": {
+        "nip": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "10-digit NIP (non-digits are stripped)."
+        },
+        "lang": {
+          "in": "query",
+          "type": "string",
+          "description": "Language of titles (default pl).",
+          "enum": [
+            "pl",
+            "en",
+            "de"
+          ]
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Max news items (default 20, max 50)."
+        }
+      },
+      "docs_url": "https://compabase.com/docs/",
+      "verified": {
+        "docs": "https://compabase.com/docs/"
+      }
+    },
+    {
+      "id": "compabase.ceidg.procurement_counterparties",
+      "name": "Public procurement counterparties by NIP",
+      "summary": "Buyers, contractors and consortium partners of a company or a sole proprietor (public CEIDG profile) by NIP, from BZP, TED and CRU.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ceidg/nip/{nip}/procurement-counterparties",
+      "params": {
+        "nip": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "10-digit NIP (non-digits are stripped)."
+        }
+      },
+      "docs_url": "https://compabase.com/docs/",
+      "verified": {
+        "docs": "https://compabase.com/docs/"
+      }
+    },
+    {
+      "id": "compabase.ceidg.nfz_queues",
+      "name": "NFZ waiting lists by NIP",
+      "summary": "NFZ (National Health Fund) waiting lists of a healthcare provider by NIP (sole proprietors and any other provider) from the NFZ \"Terminy leczenia\" API: every NFZ-funded service it runs a waiting list ",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ceidg/nip/{nip}/nfz-queues",
+      "params": {
+        "nip": {
+          "in": "path",
+          "type": "string",
+          "required": true
+        },
+        "service": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by a fragment of the service name (diacritics optional), e.g. `okulist`, `ortoped`, `rezonans`."
+        },
+        "town": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by town or district, e.g. `Poznań`."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Default 50."
+        }
+      },
+      "docs_url": "https://compabase.com/docs/",
+      "verified": {
+        "docs": "https://compabase.com/docs/"
+      }
+    },
+    {
+      "id": "compabase.news.latest",
+      "name": "Latest company news feed",
+      "summary": "Latest news published by Polish companies on their own websites, newest first, with the company (KRS) attached.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/news",
+      "params": {
+        "since": {
+          "in": "query",
+          "type": "string",
+          "description": "Only news published on or after this date (YYYY-MM-DD)."
+        },
+        "pkd": {
+          "in": "query",
+          "type": "string",
+          "description": "2–5 digit prefix of the company main PKD code (e.g. `62` for IT)."
+        },
+        "city": {
+          "in": "query",
+          "type": "string",
+          "description": "Company seat city."
+        },
+        "locale": {
+          "in": "query",
+          "type": "string",
+          "description": "Language of the returned titles.",
+          "enum": [
+            "en",
+            "pl",
+            "de"
+          ]
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page size, 1–100 (default 50)."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Zero-based offset (max 5000)."
+        }
+      },
+      "docs_url": "https://compabase.com/docs/",
+      "verified": {
+        "docs": "https://compabase.com/docs/"
+      }
+    },
+    {
+      "id": "compabase.tenders.search",
+      "name": "Public tenders in Poland (BZP + TED)",
+      "summary": "Polish public tenders — national notices from the Public Procurement Bulletin (BZP) and EU-threshold notices for Poland from TED — with contracting authority, value, deadlines and (for awarded notices",
+      "kind": "read",
+      "method": "GET",
+      "path": "/tenders",
+      "params": {
+        "status": {
+          "in": "query",
+          "type": "string",
+          "description": "Open tenders or awarded contracts.",
+          "enum": [
+            "open",
+            "awarded"
+          ]
+        },
+        "industry": {
+          "in": "query",
+          "type": "string",
+          "description": "CPV group or 2-digit CPV division."
+        },
+        "source": {
+          "in": "query",
+          "type": "string",
+          "description": "National (BZP) or EU (TED) notices.",
+          "enum": [
+            "national",
+            "eu"
+          ]
+        },
+        "region": {
+          "in": "query",
+          "type": "string",
+          "description": "Voivodeship."
+        },
+        "city": {
+          "in": "query",
+          "type": "string",
+          "description": "City of the contracting authority."
+        },
+        "postal": {
+          "in": "query",
+          "type": "string",
+          "description": "Postal code prefix."
+        },
+        "kind": {
+          "in": "query",
+          "type": "string",
+          "description": "Contract type.",
+          "enum": [
+            "supplies",
+            "services",
+            "works"
+          ]
+        },
+        "value_min": {
+          "in": "query",
+          "type": "number",
+          "description": "Minimum estimated value (in `currency`)."
+        },
+        "value_max": {
+          "in": "query",
+          "type": "number",
+          "description": "Maximum estimated value (in `currency`)."
+        },
+        "currency": {
+          "in": "query",
+          "type": "string",
+          "description": "Currency of value filters and returned values.",
+          "enum": [
+            "PLN",
+            "EUR",
+            "USD"
+          ]
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page size.",
+          "enum": [
+            6,
+            20
+          ]
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Zero-based offset (max 2000)."
+        }
+      },
+      "docs_url": "https://compabase.com/docs/",
+      "verified": {
+        "docs": "https://compabase.com/docs/"
+      }
+    },
+    {
+      "id": "compabase.tenders.awards",
+      "name": "Largest recent contract awards",
+      "summary": "Largest recent public contract awards in Poland with the winning company (KRS when matched).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/tenders/awards",
+      "params": {
+        "industry": {
+          "in": "query",
+          "type": "string",
+          "description": "Industry filter.",
+          "enum": [
+            "it",
+            "construction",
+            "medicine"
+          ]
+        },
+        "min": {
+          "in": "query",
+          "type": "integer",
+          "description": "Minimum contract value in PLN (default 1000000).",
+          "enum": [
+            0,
+            100000,
+            1000000,
+            5000000,
+            10000000
+          ]
+        }
+      },
+      "docs_url": "https://compabase.com/docs/",
+      "verified": {
+        "docs": "https://compabase.com/docs/"
+      }
+    },
+    {
+      "id": "compabase.watchlist.list",
+      "name": "List watchlist",
+      "summary": "Lists companies on the watchlist of the user account linked to the API key.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/watchlist",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Default 20."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Default 0."
+        }
+      },
+      "notes": [
+        "Needs a key linked to a user account. Adding or removing companies is not in this entry."
+      ],
+      "docs_url": "https://compabase.com/docs/",
+      "verified": {
+        "docs": "https://compabase.com/docs/"
+      }
+    },
+    {
+      "id": "compabase.persons.search",
+      "name": "Search persons by name",
+      "summary": "Searches for natural persons by name (first name, last name, or both).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/persons/search",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Name substring to search for (case-insensitive). Must be at least **2 characters**. Matched against the stored display name using `ILIKE %q%`."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum number of persons to return. Capped at **50**. Default 20."
+        }
+      },
+      "docs_url": "https://compabase.com/docs/",
+      "verified": {
+        "docs": "https://compabase.com/docs/"
+      },
+      "notes": [
+        "Searches public registry roles (board members, partners, owners)."
+      ]
+    },
+    {
+      "id": "compabase.persons.connections",
+      "name": "Company connections for a person",
+      "summary": "Returns all companies linked to the given person together with the relationship type and role label for each link.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/persons/{personId}/connections",
+      "params": {
+        "personId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "UUID of the person; obtained from `GET /persons/search`."
+        }
+      },
+      "docs_url": "https://compabase.com/docs/",
+      "verified": {
+        "docs": "https://compabase.com/docs/"
+      }
+    },
+    {
+      "id": "compabase.account.usage",
+      "name": "Monthly quota usage for this API key",
+      "summary": "Returns how many requests this key has used in the current UTC calendar month against its limit.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/usage",
+      "notes": [
+        "Does not use quota."
+      ],
+      "job": "account.usage",
+      "docs_url": "https://compabase.com/docs/",
+      "verified": {
+        "docs": "https://compabase.com/docs/"
+      }
+    }
+  ]
+}
