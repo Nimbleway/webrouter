@@ -1,0 +1,4843 @@
+{
+  "vendor": "data-gouv-fr",
+  "name": "data.gouv.fr",
+  "category": "government",
+  "summary": "France's national open-data portal: search and read datasets with their files, data services (APIs), reuses, organizations, topics and spatial zones, keyless.",
+  "docs_url": "https://guides.data.gouv.fr/guide-data.gouv.fr/api",
+  "base_url": "https://www.data.gouv.fr/api",
+  "notes": [
+    "Free and keyless for reading. Calls that change data or read a user's own account need an X-API-KEY and are not listed here.",
+    "Paths are under /1 (API v1) or /2 (API v2). v2 adds full-text search endpoints and pages a dataset's resources instead of inlining them.",
+    "Lists are paged with page (from 1) and page_size; the answer carries total, next_page and previous_page.",
+    "A dataset's files are its resources: each has a url to download; /1/datasets/r/{id} always redirects to the latest file."
+  ],
+  "sources": [
+    "https://guides.data.gouv.fr/guide-data.gouv.fr/api",
+    "https://www.data.gouv.fr/api/1/swagger.json",
+    "https://www.data.gouv.fr/api/2/swagger.json"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "data-gouv-fr.access_type.reason_categories",
+      "name": "List access-restriction reasons",
+      "summary": "Categories of reasons a dataset's access is restricted.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/access_type/reason_categories/",
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.activity.list",
+      "name": "List site activity",
+      "summary": "Recent activity (creations, updates) on the site, by user, organization, object or key.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/activity/",
+      "params": {
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort field; prefix with - for descending.",
+          "enum": [
+            "created_at",
+            "-created_at"
+          ]
+        },
+        "user": {
+          "in": "query",
+          "type": "string",
+          "description": "User id."
+        },
+        "organization": {
+          "in": "query",
+          "type": "string",
+          "description": "Organization id."
+        },
+        "key": {
+          "in": "query",
+          "type": "string",
+          "description": "Activity keys, e.g. dataset:updated."
+        },
+        "actor_kind": {
+          "in": "query",
+          "type": "string",
+          "description": "Kind of actor behind the activity."
+        },
+        "related_to": {
+          "in": "query",
+          "type": "string",
+          "description": "Id of the object (dataset, reuse...) the activities concern."
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.contacts.roles",
+      "name": "List contact point roles",
+      "summary": "Roles a contact point can have.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/contacts/roles/",
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.contacts.get",
+      "name": "Get a contact point",
+      "summary": "One contact point.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/contacts/{contact_point}/",
+      "params": {
+        "contact_point": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Contact point id."
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.dataservices.list",
+      "name": "List data services",
+      "summary": "APIs referenced on data.gouv.fr, filtered by organization, tag, topic, dataset or access type.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/dataservices/",
+      "params": {
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort field; prefix with - for descending.",
+          "enum": [
+            "followers",
+            "views",
+            "title",
+            "base_api_url",
+            "created",
+            "last_modified",
+            "-followers",
+            "-views",
+            "-title",
+            "-base_api_url",
+            "-created",
+            "-last_modified"
+          ]
+        },
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Search text."
+        },
+        "topic": {
+          "in": "query",
+          "type": "string",
+          "description": "Topic id or slug."
+        },
+        "reuse": {
+          "in": "query",
+          "type": "string",
+          "description": "Reuse id or slug."
+        },
+        "owner": {
+          "in": "query",
+          "type": "string",
+          "description": "Owner user id."
+        },
+        "organization": {
+          "in": "query",
+          "type": "string",
+          "description": "Organization id."
+        },
+        "organization_badge": {
+          "in": "query",
+          "type": "string",
+          "description": "Badge of the owning organization."
+        },
+        "access_type": {
+          "in": "query",
+          "type": "string",
+          "description": "Access type.",
+          "enum": [
+            "open",
+            "open_with_account",
+            "restricted"
+          ]
+        },
+        "tag": {
+          "in": "query",
+          "type": "string",
+          "description": "Tag to filter on."
+        },
+        "featured": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only featured (true) or only not featured (false)."
+        },
+        "contact_point": {
+          "in": "query",
+          "type": "string",
+          "description": "Contact point id."
+        },
+        "dataset": {
+          "in": "query",
+          "type": "string",
+          "description": "Dataset id or slug."
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.dataservices.recent_atom",
+      "name": "Feed of recent data services",
+      "summary": "Recently added data services as an Atom feed.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/dataservices/recent.atom",
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.dataservices.suggest",
+      "name": "Suggest data services",
+      "summary": "Data services whose title matches the start of a text.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/dataservices/suggest/",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Search text.",
+          "example": "adresse"
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Suggestions to return (1 to 20)."
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.dataservices.get",
+      "name": "Get a data service",
+      "summary": "One data service: base URL, documentation, access type, rate limits and linked datasets.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/dataservices/{dataservice}/",
+      "params": {
+        "dataservice": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Data service id or slug.",
+          "example": "api-sirene-open-data"
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.dataservices.rdf",
+      "name": "Get a data service as RDF",
+      "summary": "One data service in DCAT RDF.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/dataservices/{dataservice}/rdf",
+      "params": {
+        "dataservice": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Data service id or slug.",
+          "example": "api-sirene-open-data"
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.dataservices.rdf_format",
+      "name": "Get a data service as RDF in a format",
+      "summary": "One data service in DCAT RDF, in a chosen serialization.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/dataservices/{dataservice}/rdf.{_format}",
+      "params": {
+        "dataservice": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Data service id or slug.",
+          "example": "api-sirene-open-data"
+        },
+        "format": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "RDF serialization: json, jsonld, xml, rdf, ttl, n3 or trig.",
+          "example": "jsonld",
+          "wire_name": "_format"
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.dataservices.followers",
+      "name": "List a data service's followers",
+      "summary": "Users following a data service.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/dataservices/{id}/followers/",
+      "params": {
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page."
+        },
+        "user": {
+          "in": "query",
+          "type": "string",
+          "description": "User id."
+        },
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Object id."
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.datasets.list",
+      "name": "List datasets",
+      "summary": "Datasets filtered by tag, licence, zone, organization, format, schema or topic.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/datasets/",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Search text."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort field; prefix with - for descending.",
+          "enum": [
+            "title",
+            "created",
+            "last_update",
+            "reuses",
+            "followers",
+            "views",
+            "-title",
+            "-created",
+            "-last_update",
+            "-reuses",
+            "-followers",
+            "-views"
+          ]
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page."
+        },
+        "tag": {
+          "in": "query",
+          "type": "string",
+          "description": "Tag to filter on."
+        },
+        "license": {
+          "in": "query",
+          "type": "string",
+          "description": "Licence id (see the licences list)."
+        },
+        "featured": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only featured (true) or only not featured (false)."
+        },
+        "geozone": {
+          "in": "query",
+          "type": "string",
+          "description": "Spatial zone id (see spatial zones), e.g. fr:departement:75."
+        },
+        "granularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Spatial granularity id (see spatial granularities)."
+        },
+        "temporal_coverage": {
+          "in": "query",
+          "type": "string",
+          "description": "Date range covered, YYYY-MM-DD-YYYY-MM-DD."
+        },
+        "access_type": {
+          "in": "query",
+          "type": "string",
+          "description": "Access type.",
+          "enum": [
+            "open",
+            "open_with_account",
+            "restricted"
+          ]
+        },
+        "organization": {
+          "in": "query",
+          "type": "string",
+          "description": "Organization id."
+        },
+        "badge": {
+          "in": "query",
+          "type": "string",
+          "description": "Badge to filter on.",
+          "enum": [
+            "pivotal-data",
+            "spd",
+            "inspire",
+            "hvd",
+            "sl",
+            "sr"
+          ]
+        },
+        "organization_badge": {
+          "in": "query",
+          "type": "string",
+          "description": "Badge of the owning organization.",
+          "enum": [
+            "public-service",
+            "certified",
+            "association",
+            "company",
+            "local-authority"
+          ]
+        },
+        "owner": {
+          "in": "query",
+          "type": "string",
+          "description": "Owner user id."
+        },
+        "followed_by": {
+          "in": "query",
+          "type": "string",
+          "description": "Only objects followed by this user id (beta)."
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "File format of a resource (e.g. csv)."
+        },
+        "schema": {
+          "in": "query",
+          "type": "string",
+          "description": "Data schema id that resources follow."
+        },
+        "schema_version": {
+          "in": "query",
+          "type": "string",
+          "description": "Schema version."
+        },
+        "topic": {
+          "in": "query",
+          "type": "string",
+          "description": "Topic id or slug."
+        },
+        "credit": {
+          "in": "query",
+          "type": "string",
+          "description": "Contributor credit."
+        },
+        "dataservice": {
+          "in": "query",
+          "type": "string",
+          "description": "Data service id or slug."
+        },
+        "reuse": {
+          "in": "query",
+          "type": "string",
+          "description": "Reuse id or slug."
+        },
+        "archived": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only archived (true) or only not archived (false)."
+        },
+        "deleted": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only deleted (true) or only not deleted (false)."
+        },
+        "private": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only private (true) or only public (false); private objects need the owner's key."
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.datasets.badges",
+      "name": "List dataset badges",
+      "summary": "Badges a dataset can carry.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/datasets/badges/",
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.datasets.community_resources",
+      "name": "List community resources",
+      "summary": "Files added to datasets by other users.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/datasets/community_resources/",
+      "params": {
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort field; prefix with - for descending."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page."
+        },
+        "organization": {
+          "in": "query",
+          "type": "string",
+          "description": "Organization id."
+        },
+        "dataset": {
+          "in": "query",
+          "type": "string",
+          "description": "Dataset id or slug."
+        },
+        "owner": {
+          "in": "query",
+          "type": "string",
+          "description": "Owner user id."
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.datasets.community_resource",
+      "name": "Get a community resource",
+      "summary": "One community resource.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/datasets/community_resources/{community}/",
+      "params": {
+        "community": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Community resource id."
+        },
+        "dataset": {
+          "in": "query",
+          "type": "string",
+          "description": "Dataset id or slug."
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.datasets.extensions",
+      "name": "List allowed file extensions",
+      "summary": "File extensions resources may have.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/datasets/extensions/",
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.datasets.frequencies",
+      "name": "List update frequencies",
+      "summary": "Update frequency values of datasets.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/datasets/frequencies/",
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.datasets.licenses",
+      "name": "List licences",
+      "summary": "Licences datasets can be published under.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/datasets/licenses/",
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.datasets.resource_latest",
+      "name": "Download the latest version of a resource",
+      "summary": "Redirects to the current file of a resource.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/datasets/r/{id}",
+      "params": {
+        "dataset": {
+          "in": "query",
+          "type": "string",
+          "description": "Dataset id or slug."
+        },
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Object id."
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.datasets.recent_atom",
+      "name": "Feed of recent datasets",
+      "summary": "Recently added datasets as an Atom feed.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/datasets/recent.atom",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Search text."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort field; prefix with - for descending.",
+          "enum": [
+            "title",
+            "created",
+            "last_update",
+            "reuses",
+            "followers",
+            "views",
+            "-title",
+            "-created",
+            "-last_update",
+            "-reuses",
+            "-followers",
+            "-views"
+          ]
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page."
+        },
+        "tag": {
+          "in": "query",
+          "type": "string",
+          "description": "Tag to filter on."
+        },
+        "license": {
+          "in": "query",
+          "type": "string",
+          "description": "Licence id (see the licences list)."
+        },
+        "featured": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only featured (true) or only not featured (false)."
+        },
+        "geozone": {
+          "in": "query",
+          "type": "string",
+          "description": "Spatial zone id (see spatial zones), e.g. fr:departement:75."
+        },
+        "granularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Spatial granularity id (see spatial granularities)."
+        },
+        "temporal_coverage": {
+          "in": "query",
+          "type": "string",
+          "description": "Date range covered, YYYY-MM-DD-YYYY-MM-DD."
+        },
+        "access_type": {
+          "in": "query",
+          "type": "string",
+          "description": "Access type.",
+          "enum": [
+            "open",
+            "open_with_account",
+            "restricted"
+          ]
+        },
+        "organization": {
+          "in": "query",
+          "type": "string",
+          "description": "Organization id."
+        },
+        "badge": {
+          "in": "query",
+          "type": "string",
+          "description": "Badge to filter on.",
+          "enum": [
+            "pivotal-data",
+            "spd",
+            "inspire",
+            "hvd",
+            "sl",
+            "sr"
+          ]
+        },
+        "organization_badge": {
+          "in": "query",
+          "type": "string",
+          "description": "Badge of the owning organization.",
+          "enum": [
+            "public-service",
+            "certified",
+            "association",
+            "company",
+            "local-authority"
+          ]
+        },
+        "owner": {
+          "in": "query",
+          "type": "string",
+          "description": "Owner user id."
+        },
+        "followed_by": {
+          "in": "query",
+          "type": "string",
+          "description": "Only objects followed by this user id (beta)."
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "File format of a resource (e.g. csv)."
+        },
+        "schema": {
+          "in": "query",
+          "type": "string",
+          "description": "Data schema id that resources follow."
+        },
+        "schema_version": {
+          "in": "query",
+          "type": "string",
+          "description": "Schema version."
+        },
+        "topic": {
+          "in": "query",
+          "type": "string",
+          "description": "Topic id or slug."
+        },
+        "credit": {
+          "in": "query",
+          "type": "string",
+          "description": "Contributor credit."
+        },
+        "dataservice": {
+          "in": "query",
+          "type": "string",
+          "description": "Data service id or slug."
+        },
+        "reuse": {
+          "in": "query",
+          "type": "string",
+          "description": "Reuse id or slug."
+        },
+        "archived": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only archived (true) or only not archived (false)."
+        },
+        "deleted": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only deleted (true) or only not deleted (false)."
+        },
+        "private": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only private (true) or only public (false); private objects need the owner's key."
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.datasets.resource_types",
+      "name": "List resource types",
+      "summary": "Types a resource can have (main, documentation, API...).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/datasets/resource_types/",
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.datasets.schemas",
+      "name": "List data schemas",
+      "summary": "Data schemas resources can follow.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/datasets/schemas/",
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.datasets.suggest",
+      "name": "Suggest datasets",
+      "summary": "Datasets whose title matches the start of a text.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/datasets/suggest/",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Search text.",
+          "example": "adresse"
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Suggestions to return (1 to 20)."
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.datasets.suggest_formats",
+      "name": "Suggest file formats",
+      "summary": "File formats matching a text.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/datasets/suggest/formats/",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Search text.",
+          "example": "adresse"
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Suggestions to return (1 to 20)."
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.datasets.suggest_mime",
+      "name": "Suggest MIME types",
+      "summary": "MIME types matching a text.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/datasets/suggest/mime/",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Search text.",
+          "example": "adresse"
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Suggestions to return (1 to 20)."
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.datasets.get",
+      "name": "Get a dataset",
+      "summary": "One dataset: title, description, organization, licence, frequency, spatial and temporal coverage, and every resource with its download URL.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/datasets/{dataset}/",
+      "params": {
+        "dataset": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Dataset id or slug.",
+          "example": "base-adresse-nationale"
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.datasets.rdf",
+      "name": "Get a dataset as RDF",
+      "summary": "One dataset in DCAT RDF.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/datasets/{dataset}/rdf",
+      "params": {
+        "dataset": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Dataset id or slug.",
+          "example": "base-adresse-nationale"
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.datasets.rdf_format",
+      "name": "Get a dataset as RDF in a format",
+      "summary": "One dataset in DCAT RDF, in a chosen serialization.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/datasets/{dataset}/rdf.{_format}",
+      "params": {
+        "dataset": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Dataset id or slug.",
+          "example": "base-adresse-nationale"
+        },
+        "format": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "RDF serialization: json, jsonld, xml, rdf, ttl, n3 or trig.",
+          "example": "jsonld",
+          "wire_name": "_format"
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.datasets.resource",
+      "name": "Get a dataset resource",
+      "summary": "One file or link of a dataset: URL, format, size, checksum and dates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/datasets/{dataset}/resources/{rid}/",
+      "params": {
+        "rid": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Resource id."
+        },
+        "dataset": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Dataset id or slug."
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.datasets.followers",
+      "name": "List a dataset's followers",
+      "summary": "Users following a dataset.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/datasets/{id}/followers/",
+      "params": {
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page."
+        },
+        "user": {
+          "in": "query",
+          "type": "string",
+          "description": "User id."
+        },
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Object id."
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.discussions.list",
+      "name": "List discussions",
+      "summary": "Discussions on datasets, reuses and other objects.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/discussions/",
+      "params": {
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort field; prefix with - for descending.",
+          "enum": [
+            "discussion.posted_on",
+            "title",
+            "created",
+            "closed",
+            "-discussion.posted_on",
+            "-title",
+            "-created",
+            "-closed"
+          ]
+        },
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Search text."
+        },
+        "closed": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only closed (true) or open (false) discussions."
+        },
+        "org": {
+          "in": "query",
+          "type": "string",
+          "description": "Organization id or slug."
+        },
+        "user": {
+          "in": "query",
+          "type": "string",
+          "description": "User id."
+        },
+        "for_": {
+          "in": "query",
+          "type": "string",
+          "description": "Subject ids the discussions are about.",
+          "wire_name": "for"
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.discussions.get",
+      "name": "Get a discussion",
+      "summary": "One discussion with its messages.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/discussions/{id}/",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Object id."
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.harvest.backends",
+      "name": "List harvest backends",
+      "summary": "Harvester types (CKAN, DCAT...).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/harvest/backends/",
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.harvest.job",
+      "name": "Get a harvest job",
+      "summary": "One harvest run and its result.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/harvest/job/{job}/",
+      "params": {
+        "job": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Harvest job id."
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.harvest.job_items",
+      "name": "List a harvest job's items",
+      "summary": "Items harvested by a run, with their status.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/harvest/job/{job}/items/",
+      "params": {
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page."
+        },
+        "status": {
+          "in": "query",
+          "type": "string",
+          "description": "Item status.",
+          "enum": [
+            "pending",
+            "started",
+            "done",
+            "failed",
+            "skipped",
+            "archived"
+          ]
+        },
+        "job": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Harvest job id."
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.harvest.source",
+      "name": "Get a harvest source",
+      "summary": "One harvest source: the remote catalogue it reads and its schedule.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/harvest/source/{source}/",
+      "params": {
+        "source": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Harvest source id or slug."
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.harvest.source_jobs",
+      "name": "List a harvest source's jobs",
+      "summary": "Runs of a harvest source.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/harvest/source/{source}/jobs/",
+      "params": {
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page."
+        },
+        "source": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Harvest source id or slug."
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.harvest.source_preview",
+      "name": "Preview a harvest source",
+      "summary": "What a harvest source would import now, without importing it.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/harvest/source/{source}/preview/",
+      "params": {
+        "source": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Harvest source id or slug."
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.harvest.sources",
+      "name": "List harvest sources",
+      "summary": "Remote catalogues data.gouv.fr harvests.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/harvest/sources/",
+      "params": {
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page."
+        },
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Search text."
+        },
+        "owner": {
+          "in": "query",
+          "type": "string",
+          "description": "Owner user id."
+        },
+        "organization": {
+          "in": "query",
+          "type": "string",
+          "description": "Organization id."
+        },
+        "deleted": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only deleted (true) or only not deleted (false)."
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.organizations.list",
+      "name": "List organizations",
+      "summary": "Publishing organizations, searchable by name, badge or SIREN number.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/organizations/",
+      "params": {
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort field; prefix with - for descending.",
+          "enum": [
+            "reuses",
+            "datasets",
+            "followers",
+            "views",
+            "created",
+            "last_modified",
+            "name",
+            "-reuses",
+            "-datasets",
+            "-followers",
+            "-views",
+            "-created",
+            "-last_modified",
+            "-name"
+          ]
+        },
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Search text."
+        },
+        "badge": {
+          "in": "query",
+          "type": "string",
+          "description": "Badge to filter on."
+        },
+        "name": {
+          "in": "query",
+          "type": "string",
+          "description": "Organization name."
+        },
+        "business_number_id": {
+          "in": "query",
+          "type": "string",
+          "description": "SIREN number of the organization."
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.organizations.badges",
+      "name": "List organization badges",
+      "summary": "Badges an organization can carry.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/organizations/badges/",
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.organizations.roles",
+      "name": "List organization roles",
+      "summary": "Roles a member can have.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/organizations/roles/",
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.organizations.suggest",
+      "name": "Suggest organizations",
+      "summary": "Organizations whose name matches the start of a text.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/organizations/suggest/",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Search text.",
+          "example": "adresse"
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Suggestions to return (1 to 20)."
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.organizations.followers",
+      "name": "List an organization's followers",
+      "summary": "Users following an organization.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/organizations/{id}/followers/",
+      "params": {
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page."
+        },
+        "user": {
+          "in": "query",
+          "type": "string",
+          "description": "User id."
+        },
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Object id."
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.organizations.get",
+      "name": "Get an organization",
+      "summary": "One organization: name, SIREN, badges, members and metrics.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/organizations/{org}/",
+      "params": {
+        "org": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Organization id or slug.",
+          "example": "534fff75a3a7292c64a77de4"
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.organizations.catalog",
+      "name": "Get an organization's catalogue as RDF",
+      "summary": "An organization's datasets as a DCAT catalogue.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/organizations/{org}/catalog",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Search text."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort field; prefix with - for descending.",
+          "enum": [
+            "title",
+            "created",
+            "last_update",
+            "reuses",
+            "followers",
+            "views",
+            "-title",
+            "-created",
+            "-last_update",
+            "-reuses",
+            "-followers",
+            "-views"
+          ]
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page."
+        },
+        "tag": {
+          "in": "query",
+          "type": "string",
+          "description": "Tag to filter on."
+        },
+        "license": {
+          "in": "query",
+          "type": "string",
+          "description": "Licence id (see the licences list)."
+        },
+        "featured": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only featured (true) or only not featured (false)."
+        },
+        "geozone": {
+          "in": "query",
+          "type": "string",
+          "description": "Spatial zone id (see spatial zones), e.g. fr:departement:75."
+        },
+        "granularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Spatial granularity id (see spatial granularities)."
+        },
+        "temporal_coverage": {
+          "in": "query",
+          "type": "string",
+          "description": "Date range covered, YYYY-MM-DD-YYYY-MM-DD."
+        },
+        "access_type": {
+          "in": "query",
+          "type": "string",
+          "description": "Access type.",
+          "enum": [
+            "open",
+            "open_with_account",
+            "restricted"
+          ]
+        },
+        "organization": {
+          "in": "query",
+          "type": "string",
+          "description": "Organization id."
+        },
+        "badge": {
+          "in": "query",
+          "type": "string",
+          "description": "Badge to filter on.",
+          "enum": [
+            "pivotal-data",
+            "spd",
+            "inspire",
+            "hvd",
+            "sl",
+            "sr"
+          ]
+        },
+        "organization_badge": {
+          "in": "query",
+          "type": "string",
+          "description": "Badge of the owning organization.",
+          "enum": [
+            "public-service",
+            "certified",
+            "association",
+            "company",
+            "local-authority"
+          ]
+        },
+        "owner": {
+          "in": "query",
+          "type": "string",
+          "description": "Owner user id."
+        },
+        "followed_by": {
+          "in": "query",
+          "type": "string",
+          "description": "Only objects followed by this user id (beta)."
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "File format of a resource (e.g. csv)."
+        },
+        "schema": {
+          "in": "query",
+          "type": "string",
+          "description": "Data schema id that resources follow."
+        },
+        "schema_version": {
+          "in": "query",
+          "type": "string",
+          "description": "Schema version."
+        },
+        "topic": {
+          "in": "query",
+          "type": "string",
+          "description": "Topic id or slug."
+        },
+        "credit": {
+          "in": "query",
+          "type": "string",
+          "description": "Contributor credit."
+        },
+        "dataservice": {
+          "in": "query",
+          "type": "string",
+          "description": "Data service id or slug."
+        },
+        "reuse": {
+          "in": "query",
+          "type": "string",
+          "description": "Reuse id or slug."
+        },
+        "archived": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only archived (true) or only not archived (false)."
+        },
+        "deleted": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only deleted (true) or only not deleted (false)."
+        },
+        "private": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only private (true) or only public (false); private objects need the owner's key."
+        },
+        "org": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Organization id or slug.",
+          "example": "534fff75a3a7292c64a77de4"
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.organizations.catalog_format",
+      "name": "Get an organization's catalogue in a format",
+      "summary": "An organization's DCAT catalogue in a chosen serialization.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/organizations/{org}/catalog.{_format}",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Search text."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort field; prefix with - for descending.",
+          "enum": [
+            "title",
+            "created",
+            "last_update",
+            "reuses",
+            "followers",
+            "views",
+            "-title",
+            "-created",
+            "-last_update",
+            "-reuses",
+            "-followers",
+            "-views"
+          ]
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page."
+        },
+        "tag": {
+          "in": "query",
+          "type": "string",
+          "description": "Tag to filter on."
+        },
+        "license": {
+          "in": "query",
+          "type": "string",
+          "description": "Licence id (see the licences list)."
+        },
+        "featured": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only featured (true) or only not featured (false)."
+        },
+        "geozone": {
+          "in": "query",
+          "type": "string",
+          "description": "Spatial zone id (see spatial zones), e.g. fr:departement:75."
+        },
+        "granularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Spatial granularity id (see spatial granularities)."
+        },
+        "temporal_coverage": {
+          "in": "query",
+          "type": "string",
+          "description": "Date range covered, YYYY-MM-DD-YYYY-MM-DD."
+        },
+        "access_type": {
+          "in": "query",
+          "type": "string",
+          "description": "Access type.",
+          "enum": [
+            "open",
+            "open_with_account",
+            "restricted"
+          ]
+        },
+        "organization": {
+          "in": "query",
+          "type": "string",
+          "description": "Organization id."
+        },
+        "badge": {
+          "in": "query",
+          "type": "string",
+          "description": "Badge to filter on.",
+          "enum": [
+            "pivotal-data",
+            "spd",
+            "inspire",
+            "hvd",
+            "sl",
+            "sr"
+          ]
+        },
+        "organization_badge": {
+          "in": "query",
+          "type": "string",
+          "description": "Badge of the owning organization.",
+          "enum": [
+            "public-service",
+            "certified",
+            "association",
+            "company",
+            "local-authority"
+          ]
+        },
+        "owner": {
+          "in": "query",
+          "type": "string",
+          "description": "Owner user id."
+        },
+        "followed_by": {
+          "in": "query",
+          "type": "string",
+          "description": "Only objects followed by this user id (beta)."
+        },
+        "format": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "RDF serialization: json, jsonld, xml, rdf, ttl, n3 or trig.",
+          "example": "jsonld",
+          "wire_name": "_format"
+        },
+        "schema": {
+          "in": "query",
+          "type": "string",
+          "description": "Data schema id that resources follow."
+        },
+        "schema_version": {
+          "in": "query",
+          "type": "string",
+          "description": "Schema version."
+        },
+        "topic": {
+          "in": "query",
+          "type": "string",
+          "description": "Topic id or slug."
+        },
+        "credit": {
+          "in": "query",
+          "type": "string",
+          "description": "Contributor credit."
+        },
+        "dataservice": {
+          "in": "query",
+          "type": "string",
+          "description": "Data service id or slug."
+        },
+        "reuse": {
+          "in": "query",
+          "type": "string",
+          "description": "Reuse id or slug."
+        },
+        "archived": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only archived (true) or only not archived (false)."
+        },
+        "deleted": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only deleted (true) or only not deleted (false)."
+        },
+        "private": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only private (true) or only public (false); private objects need the owner's key."
+        },
+        "org": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Organization id or slug.",
+          "example": "534fff75a3a7292c64a77de4"
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.organizations.contacts",
+      "name": "List an organization's contact points",
+      "summary": "Contact points of an organization.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/organizations/{org}/contacts/",
+      "params": {
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page."
+        },
+        "owner": {
+          "in": "query",
+          "type": "string",
+          "description": "Owner user id."
+        },
+        "organization": {
+          "in": "query",
+          "type": "string",
+          "description": "Organization id."
+        },
+        "org": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Organization id or slug.",
+          "example": "534fff75a3a7292c64a77de4"
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.organizations.contacts_suggest",
+      "name": "Suggest an organization's contact points",
+      "summary": "Contact points of an organization matching a text.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/organizations/{org}/contacts/suggest/",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Search text.",
+          "example": "adresse"
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Suggestions to return (1 to 20)."
+        },
+        "org": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Organization id or slug.",
+          "example": "534fff75a3a7292c64a77de4"
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.organizations.dataservices_csv",
+      "name": "Export an organization's data services",
+      "summary": "An organization's data services as CSV.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/organizations/{org}/dataservices.csv",
+      "params": {
+        "org": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Organization id or slug.",
+          "example": "534fff75a3a7292c64a77de4"
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.organizations.datasets_resources_csv",
+      "name": "Export an organization's resources",
+      "summary": "Every resource of an organization's datasets as CSV.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/organizations/{org}/datasets-resources.csv",
+      "params": {
+        "org": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Organization id or slug.",
+          "example": "534fff75a3a7292c64a77de4"
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.organizations.datasets_csv",
+      "name": "Export an organization's datasets",
+      "summary": "An organization's datasets as CSV.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/organizations/{org}/datasets.csv",
+      "params": {
+        "org": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Organization id or slug.",
+          "example": "534fff75a3a7292c64a77de4"
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.organizations.datasets",
+      "name": "List an organization's datasets",
+      "summary": "Datasets an organization publishes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/organizations/{org}/datasets/",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Search text."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort field; prefix with - for descending.",
+          "enum": [
+            "title",
+            "created",
+            "last_update",
+            "reuses",
+            "followers",
+            "views",
+            "-title",
+            "-created",
+            "-last_update",
+            "-reuses",
+            "-followers",
+            "-views"
+          ]
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page."
+        },
+        "tag": {
+          "in": "query",
+          "type": "string",
+          "description": "Tag to filter on."
+        },
+        "license": {
+          "in": "query",
+          "type": "string",
+          "description": "Licence id (see the licences list)."
+        },
+        "featured": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only featured (true) or only not featured (false)."
+        },
+        "geozone": {
+          "in": "query",
+          "type": "string",
+          "description": "Spatial zone id (see spatial zones), e.g. fr:departement:75."
+        },
+        "granularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Spatial granularity id (see spatial granularities)."
+        },
+        "temporal_coverage": {
+          "in": "query",
+          "type": "string",
+          "description": "Date range covered, YYYY-MM-DD-YYYY-MM-DD."
+        },
+        "access_type": {
+          "in": "query",
+          "type": "string",
+          "description": "Access type.",
+          "enum": [
+            "open",
+            "open_with_account",
+            "restricted"
+          ]
+        },
+        "organization": {
+          "in": "query",
+          "type": "string",
+          "description": "Organization id."
+        },
+        "badge": {
+          "in": "query",
+          "type": "string",
+          "description": "Badge to filter on.",
+          "enum": [
+            "pivotal-data",
+            "spd",
+            "inspire",
+            "hvd",
+            "sl",
+            "sr"
+          ]
+        },
+        "organization_badge": {
+          "in": "query",
+          "type": "string",
+          "description": "Badge of the owning organization.",
+          "enum": [
+            "public-service",
+            "certified",
+            "association",
+            "company",
+            "local-authority"
+          ]
+        },
+        "owner": {
+          "in": "query",
+          "type": "string",
+          "description": "Owner user id."
+        },
+        "followed_by": {
+          "in": "query",
+          "type": "string",
+          "description": "Only objects followed by this user id (beta)."
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "File format of a resource (e.g. csv)."
+        },
+        "schema": {
+          "in": "query",
+          "type": "string",
+          "description": "Data schema id that resources follow."
+        },
+        "schema_version": {
+          "in": "query",
+          "type": "string",
+          "description": "Schema version."
+        },
+        "topic": {
+          "in": "query",
+          "type": "string",
+          "description": "Topic id or slug."
+        },
+        "credit": {
+          "in": "query",
+          "type": "string",
+          "description": "Contributor credit."
+        },
+        "dataservice": {
+          "in": "query",
+          "type": "string",
+          "description": "Data service id or slug."
+        },
+        "reuse": {
+          "in": "query",
+          "type": "string",
+          "description": "Reuse id or slug."
+        },
+        "archived": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only archived (true) or only not archived (false)."
+        },
+        "deleted": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only deleted (true) or only not deleted (false)."
+        },
+        "private": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only private (true) or only public (false); private objects need the owner's key."
+        },
+        "org": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Organization id or slug.",
+          "example": "534fff75a3a7292c64a77de4"
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.organizations.discussions_csv",
+      "name": "Export an organization's discussions",
+      "summary": "Discussions on an organization's objects as CSV.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/organizations/{org}/discussions.csv",
+      "params": {
+        "org": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Organization id or slug.",
+          "example": "534fff75a3a7292c64a77de4"
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.organizations.discussions",
+      "name": "List an organization's discussions",
+      "summary": "Discussions on an organization's objects.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/organizations/{org}/discussions/",
+      "params": {
+        "org": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Organization id or slug.",
+          "example": "534fff75a3a7292c64a77de4"
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.organizations.reuses",
+      "name": "List an organization's reuses",
+      "summary": "Reuses an organization published.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/organizations/{org}/reuses/",
+      "params": {
+        "org": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Organization id or slug.",
+          "example": "534fff75a3a7292c64a77de4"
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.posts.list",
+      "name": "List news posts",
+      "summary": "Editorial posts published on data.gouv.fr.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/posts/",
+      "params": {
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort field; prefix with - for descending.",
+          "enum": [
+            "created_at",
+            "modified",
+            "created",
+            "last_modified",
+            "name",
+            "headline",
+            "published",
+            "-created_at",
+            "-modified",
+            "-created",
+            "-last_modified",
+            "-name",
+            "-headline",
+            "-published"
+          ]
+        },
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Search text."
+        },
+        "kind": {
+          "in": "query",
+          "type": "string",
+          "description": "Post kind.",
+          "enum": [
+            "news",
+            "page"
+          ]
+        },
+        "with_drafts": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Also return unpublished posts (admins only)."
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.posts.recent_atom",
+      "name": "Feed of recent posts",
+      "summary": "Recent posts as an Atom feed.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/posts/recent.atom",
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.posts.get",
+      "name": "Get a post",
+      "summary": "One editorial post.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/posts/{post}/",
+      "params": {
+        "post": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Post id or slug."
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.reports.reasons",
+      "name": "List report reasons",
+      "summary": "Reasons a user can report content for.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/reports/reasons/",
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.reuses.list",
+      "name": "List reuses",
+      "summary": "Reuses (applications, visualizations, articles) of datasets.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/reuses/",
+      "params": {
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort field; prefix with - for descending.",
+          "enum": [
+            "datasets",
+            "followers",
+            "views",
+            "created",
+            "last_modified",
+            "title",
+            "-datasets",
+            "-followers",
+            "-views",
+            "-created",
+            "-last_modified",
+            "-title"
+          ]
+        },
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Search text."
+        },
+        "owner": {
+          "in": "query",
+          "type": "string",
+          "description": "Owner user id."
+        },
+        "organization": {
+          "in": "query",
+          "type": "string",
+          "description": "Organization id."
+        },
+        "organization_badge": {
+          "in": "query",
+          "type": "string",
+          "description": "Badge of the owning organization."
+        },
+        "type": {
+          "in": "query",
+          "type": "string",
+          "description": "Type to filter on.",
+          "enum": [
+            "api",
+            "application",
+            "idea",
+            "news_article",
+            "paper",
+            "post",
+            "visualization",
+            "hardware"
+          ]
+        },
+        "dataset": {
+          "in": "query",
+          "type": "string",
+          "description": "Dataset id or slug."
+        },
+        "dataservice": {
+          "in": "query",
+          "type": "string",
+          "description": "Data service id or slug."
+        },
+        "tag": {
+          "in": "query",
+          "type": "string",
+          "description": "Tag to filter on."
+        },
+        "topic": {
+          "in": "query",
+          "type": "string",
+          "description": "Topic id or slug.",
+          "enum": [
+            "health",
+            "transport_and_mobility",
+            "housing_and_development",
+            "food_and_agriculture",
+            "culture_and_recreation",
+            "economy_and_business",
+            "environment_and_energy",
+            "work_and_training",
+            "politics_and_public_life",
+            "safety_and_security",
+            "education_and_research",
+            "society_and_demography",
+            "law_and_justice",
+            "open_data_tools",
+            "others"
+          ]
+        },
+        "private": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only private (true) or only public (false); private objects need the owner's key."
+        },
+        "featured": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only featured (true) or only not featured (false)."
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.reuses.badges",
+      "name": "List reuse badges",
+      "summary": "Badges a reuse can carry.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/reuses/badges/",
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.reuses.recent_atom",
+      "name": "Feed of recent reuses",
+      "summary": "Recent reuses as an Atom feed.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/reuses/recent.atom",
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.reuses.suggest",
+      "name": "Suggest reuses",
+      "summary": "Reuses whose title matches the start of a text.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/reuses/suggest/",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Search text.",
+          "example": "adresse"
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Suggestions to return (1 to 20)."
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.reuses.topics",
+      "name": "List reuse topics",
+      "summary": "Topics a reuse can belong to.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/reuses/topics/",
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.reuses.types",
+      "name": "List reuse types",
+      "summary": "Types a reuse can be.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/reuses/types/",
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.reuses.followers",
+      "name": "List a reuse's followers",
+      "summary": "Users following a reuse.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/reuses/{id}/followers/",
+      "params": {
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page."
+        },
+        "user": {
+          "in": "query",
+          "type": "string",
+          "description": "User id."
+        },
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Object id."
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.reuses.get",
+      "name": "Get a reuse",
+      "summary": "One reuse with the datasets it uses.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/reuses/{reuse}/",
+      "params": {
+        "reuse": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Reuse id or slug."
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.site.get",
+      "name": "Get site information",
+      "summary": "Site-wide settings and metrics.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/site/",
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.site.catalog",
+      "name": "Get the site catalogue as RDF",
+      "summary": "The whole catalogue as DCAT RDF, paged and filterable.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/site/catalog",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Search text."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort field; prefix with - for descending.",
+          "enum": [
+            "title",
+            "created",
+            "last_update",
+            "reuses",
+            "followers",
+            "views",
+            "-title",
+            "-created",
+            "-last_update",
+            "-reuses",
+            "-followers",
+            "-views"
+          ]
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page."
+        },
+        "tag": {
+          "in": "query",
+          "type": "string",
+          "description": "Tag to filter on."
+        },
+        "license": {
+          "in": "query",
+          "type": "string",
+          "description": "Licence id (see the licences list)."
+        },
+        "featured": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only featured (true) or only not featured (false)."
+        },
+        "geozone": {
+          "in": "query",
+          "type": "string",
+          "description": "Spatial zone id (see spatial zones), e.g. fr:departement:75."
+        },
+        "granularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Spatial granularity id (see spatial granularities)."
+        },
+        "temporal_coverage": {
+          "in": "query",
+          "type": "string",
+          "description": "Date range covered, YYYY-MM-DD-YYYY-MM-DD."
+        },
+        "access_type": {
+          "in": "query",
+          "type": "string",
+          "description": "Access type.",
+          "enum": [
+            "open",
+            "open_with_account",
+            "restricted"
+          ]
+        },
+        "organization": {
+          "in": "query",
+          "type": "string",
+          "description": "Organization id."
+        },
+        "badge": {
+          "in": "query",
+          "type": "string",
+          "description": "Badge to filter on.",
+          "enum": [
+            "pivotal-data",
+            "spd",
+            "inspire",
+            "hvd",
+            "sl",
+            "sr"
+          ]
+        },
+        "organization_badge": {
+          "in": "query",
+          "type": "string",
+          "description": "Badge of the owning organization.",
+          "enum": [
+            "public-service",
+            "certified",
+            "association",
+            "company",
+            "local-authority"
+          ]
+        },
+        "owner": {
+          "in": "query",
+          "type": "string",
+          "description": "Owner user id."
+        },
+        "followed_by": {
+          "in": "query",
+          "type": "string",
+          "description": "Only objects followed by this user id (beta)."
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "File format of a resource (e.g. csv)."
+        },
+        "schema": {
+          "in": "query",
+          "type": "string",
+          "description": "Data schema id that resources follow."
+        },
+        "schema_version": {
+          "in": "query",
+          "type": "string",
+          "description": "Schema version."
+        },
+        "topic": {
+          "in": "query",
+          "type": "string",
+          "description": "Topic id or slug."
+        },
+        "credit": {
+          "in": "query",
+          "type": "string",
+          "description": "Contributor credit."
+        },
+        "dataservice": {
+          "in": "query",
+          "type": "string",
+          "description": "Data service id or slug."
+        },
+        "reuse": {
+          "in": "query",
+          "type": "string",
+          "description": "Reuse id or slug."
+        },
+        "archived": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only archived (true) or only not archived (false)."
+        },
+        "deleted": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only deleted (true) or only not deleted (false)."
+        },
+        "private": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only private (true) or only public (false); private objects need the owner's key."
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.site.catalog_format",
+      "name": "Get the site catalogue in a format",
+      "summary": "The whole DCAT catalogue in a chosen serialization.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/site/catalog.{_format}",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Search text."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort field; prefix with - for descending.",
+          "enum": [
+            "title",
+            "created",
+            "last_update",
+            "reuses",
+            "followers",
+            "views",
+            "-title",
+            "-created",
+            "-last_update",
+            "-reuses",
+            "-followers",
+            "-views"
+          ]
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page."
+        },
+        "tag": {
+          "in": "query",
+          "type": "string",
+          "description": "Tag to filter on."
+        },
+        "license": {
+          "in": "query",
+          "type": "string",
+          "description": "Licence id (see the licences list)."
+        },
+        "featured": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only featured (true) or only not featured (false)."
+        },
+        "geozone": {
+          "in": "query",
+          "type": "string",
+          "description": "Spatial zone id (see spatial zones), e.g. fr:departement:75."
+        },
+        "granularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Spatial granularity id (see spatial granularities)."
+        },
+        "temporal_coverage": {
+          "in": "query",
+          "type": "string",
+          "description": "Date range covered, YYYY-MM-DD-YYYY-MM-DD."
+        },
+        "access_type": {
+          "in": "query",
+          "type": "string",
+          "description": "Access type.",
+          "enum": [
+            "open",
+            "open_with_account",
+            "restricted"
+          ]
+        },
+        "organization": {
+          "in": "query",
+          "type": "string",
+          "description": "Organization id."
+        },
+        "badge": {
+          "in": "query",
+          "type": "string",
+          "description": "Badge to filter on.",
+          "enum": [
+            "pivotal-data",
+            "spd",
+            "inspire",
+            "hvd",
+            "sl",
+            "sr"
+          ]
+        },
+        "organization_badge": {
+          "in": "query",
+          "type": "string",
+          "description": "Badge of the owning organization.",
+          "enum": [
+            "public-service",
+            "certified",
+            "association",
+            "company",
+            "local-authority"
+          ]
+        },
+        "owner": {
+          "in": "query",
+          "type": "string",
+          "description": "Owner user id."
+        },
+        "followed_by": {
+          "in": "query",
+          "type": "string",
+          "description": "Only objects followed by this user id (beta)."
+        },
+        "format": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "RDF serialization: json, jsonld, xml, rdf, ttl, n3 or trig.",
+          "example": "jsonld",
+          "wire_name": "_format"
+        },
+        "schema": {
+          "in": "query",
+          "type": "string",
+          "description": "Data schema id that resources follow."
+        },
+        "schema_version": {
+          "in": "query",
+          "type": "string",
+          "description": "Schema version."
+        },
+        "topic": {
+          "in": "query",
+          "type": "string",
+          "description": "Topic id or slug."
+        },
+        "credit": {
+          "in": "query",
+          "type": "string",
+          "description": "Contributor credit."
+        },
+        "dataservice": {
+          "in": "query",
+          "type": "string",
+          "description": "Data service id or slug."
+        },
+        "reuse": {
+          "in": "query",
+          "type": "string",
+          "description": "Reuse id or slug."
+        },
+        "archived": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only archived (true) or only not archived (false)."
+        },
+        "deleted": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only deleted (true) or only not deleted (false)."
+        },
+        "private": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only private (true) or only public (false); private objects need the owner's key."
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.site.context_jsonld",
+      "name": "Get the JSON-LD context",
+      "summary": "The JSON-LD context the RDF answers use.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/site/context.jsonld",
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.site.data_format",
+      "name": "Get the portal's RDF description",
+      "summary": "The data portal's own DCAT description.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/site/data.{_format}",
+      "params": {
+        "format": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "RDF serialization: json, jsonld, xml, rdf, ttl, n3 or trig.",
+          "example": "jsonld",
+          "wire_name": "_format"
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.site.dataservices_csv",
+      "name": "Export all data services",
+      "summary": "Every data service as CSV.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/site/dataservices.csv",
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.site.datasets_csv",
+      "name": "Export all datasets",
+      "summary": "Every dataset as CSV.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/site/datasets.csv",
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.site.harvests_csv",
+      "name": "Export all harvest sources",
+      "summary": "Every harvest source as CSV.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/site/harvests.csv",
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.site.organizations_csv",
+      "name": "Export all organizations",
+      "summary": "Every organization as CSV.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/site/organizations.csv",
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.site.resources_csv",
+      "name": "Export all resources",
+      "summary": "Every resource of every dataset as CSV.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/site/resources.csv",
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.site.reuses_csv",
+      "name": "Export all reuses",
+      "summary": "Every reuse as CSV.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/site/reuses.csv",
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.site.tags_csv",
+      "name": "Export all tags",
+      "summary": "Every tag with its use count as CSV.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/site/tags.csv",
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.spatial.coverage",
+      "name": "Get dataset coverage by zone",
+      "summary": "Each zone of a level with how many datasets cover it.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/spatial/coverage/{level}/",
+      "params": {
+        "level": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Zone level id (see spatial levels), e.g. fr:commune.",
+          "example": "fr:region"
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.spatial.granularities",
+      "name": "List spatial granularities",
+      "summary": "Granularities a dataset's spatial coverage can have.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/spatial/granularities/",
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.spatial.levels",
+      "name": "List zone levels",
+      "summary": "Administrative levels of spatial zones (country, region, commune...).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/spatial/levels/",
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.spatial.zone",
+      "name": "Get a zone",
+      "summary": "One spatial zone as GeoJSON.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/spatial/zone/{id}/",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Object id.",
+          "example": "fr:departement:75"
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.spatial.zone_datasets",
+      "name": "List a zone's datasets",
+      "summary": "Datasets covering a zone.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/spatial/zone/{id}/datasets/",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Object id.",
+          "example": "fr:departement:75"
+        },
+        "dynamic": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Also return dynamic datasets for the zone."
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Datasets to return."
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.spatial.zones_suggest",
+      "name": "Suggest zones",
+      "summary": "Zones whose name or code matches a text.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/spatial/zones/suggest/",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Search text.",
+          "example": "adresse"
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Suggestions to return (1 to 20)."
+        },
+        "level": {
+          "in": "query",
+          "type": "string",
+          "description": "Zone level id (see spatial levels), e.g. fr:commune."
+        },
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Zone ids to also suggest."
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.spatial.zones",
+      "name": "Get several zones",
+      "summary": "Several zones as a GeoJSON feature collection.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/spatial/zones/{ids}/",
+      "params": {
+        "ids": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Zone ids, comma-separated.",
+          "example": "fr:region:11"
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.tags.suggest",
+      "name": "Suggest tags",
+      "summary": "Tags matching a text.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/tags/suggest/",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Search text.",
+          "example": "adresse"
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Suggestions to return (1 to 20)."
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.users.roles",
+      "name": "List user roles",
+      "summary": "Roles a user can have.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/users/roles/",
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.users.suggest",
+      "name": "Suggest users",
+      "summary": "Users whose name matches a text.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/users/suggest/",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Search text.",
+          "example": "adresse"
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Suggestions to return (1 to 20)."
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.users.followers",
+      "name": "List a user's followers",
+      "summary": "Users following a user.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/users/{id}/followers/",
+      "params": {
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page."
+        },
+        "user": {
+          "in": "query",
+          "type": "string",
+          "description": "User id."
+        },
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Object id."
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.users.get",
+      "name": "Get a user",
+      "summary": "One user's public profile.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/users/{user}/",
+      "params": {
+        "user": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "User id."
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.users.contacts",
+      "name": "List a user's contact points",
+      "summary": "Contact points of a user.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/users/{user}/contacts/",
+      "params": {
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page."
+        },
+        "owner": {
+          "in": "query",
+          "type": "string",
+          "description": "Owner user id."
+        },
+        "organization": {
+          "in": "query",
+          "type": "string",
+          "description": "Organization id."
+        },
+        "user": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "User id."
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.visualizations.list",
+      "name": "List visualizations",
+      "summary": "Visualizations built on datasets.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/visualizations/",
+      "params": {
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort field; prefix with - for descending.",
+          "enum": [
+            "created",
+            "last_modified",
+            "title",
+            "-created",
+            "-last_modified",
+            "-title"
+          ]
+        },
+        "owner": {
+          "in": "query",
+          "type": "string",
+          "description": "Owner user id."
+        },
+        "organization": {
+          "in": "query",
+          "type": "string",
+          "description": "Organization id."
+        },
+        "private": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only private (true) or only public (false); private objects need the owner's key."
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.visualizations.get",
+      "name": "Get a visualization",
+      "summary": "One visualization.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/visualizations/{visualization}/",
+      "params": {
+        "visualization": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Visualization id or slug."
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/1/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/1/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.dataservices.v2_search",
+      "name": "Search data services",
+      "summary": "Full-text search of data services with filters on organization, tag, topic, producer type and freshness.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/2/dataservices/search/",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Search text."
+        },
+        "tag": {
+          "in": "query",
+          "type": "string",
+          "description": "Tag to filter on."
+        },
+        "topic": {
+          "in": "query",
+          "type": "string",
+          "description": "Topic id or slug."
+        },
+        "organization": {
+          "in": "query",
+          "type": "string",
+          "description": "Organization id."
+        },
+        "archived": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only archived (true) or only not archived (false)."
+        },
+        "featured": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only featured (true) or only not featured (false)."
+        },
+        "access_type": {
+          "in": "query",
+          "type": "string",
+          "description": "Access type."
+        },
+        "producer_type": {
+          "in": "query",
+          "type": "string",
+          "description": "Type of producer.",
+          "enum": [
+            "association",
+            "not-specified",
+            "user",
+            "public-service",
+            "local-authority",
+            "company"
+          ]
+        },
+        "last_update_range": {
+          "in": "query",
+          "type": "string",
+          "description": "Only objects updated in this window.",
+          "enum": [
+            "last_30_days",
+            "last_12_months",
+            "last_3_years"
+          ]
+        },
+        "is_restricted": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only restricted (true) or open (false) data services."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort field; prefix with - for descending.",
+          "enum": [
+            "created",
+            "views",
+            "followers",
+            "-created",
+            "-views",
+            "-followers"
+          ]
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page."
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/2/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/2/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.datasets.v2_list",
+      "name": "List datasets (v2)",
+      "summary": "Datasets in the v2 shape, where resources are a paged link rather than inlined.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/2/datasets/",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Search text."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort field; prefix with - for descending.",
+          "enum": [
+            "title",
+            "created",
+            "last_update",
+            "reuses",
+            "followers",
+            "views",
+            "-title",
+            "-created",
+            "-last_update",
+            "-reuses",
+            "-followers",
+            "-views"
+          ]
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page."
+        },
+        "tag": {
+          "in": "query",
+          "type": "string",
+          "description": "Tag to filter on."
+        },
+        "license": {
+          "in": "query",
+          "type": "string",
+          "description": "Licence id (see the licences list)."
+        },
+        "featured": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only featured (true) or only not featured (false)."
+        },
+        "geozone": {
+          "in": "query",
+          "type": "string",
+          "description": "Spatial zone id (see spatial zones), e.g. fr:departement:75."
+        },
+        "granularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Spatial granularity id (see spatial granularities)."
+        },
+        "temporal_coverage": {
+          "in": "query",
+          "type": "string",
+          "description": "Date range covered, YYYY-MM-DD-YYYY-MM-DD."
+        },
+        "access_type": {
+          "in": "query",
+          "type": "string",
+          "description": "Access type.",
+          "enum": [
+            "open",
+            "open_with_account",
+            "restricted"
+          ]
+        },
+        "organization": {
+          "in": "query",
+          "type": "string",
+          "description": "Organization id."
+        },
+        "badge": {
+          "in": "query",
+          "type": "string",
+          "description": "Badge to filter on.",
+          "enum": [
+            "pivotal-data",
+            "spd",
+            "inspire",
+            "hvd",
+            "sl",
+            "sr"
+          ]
+        },
+        "organization_badge": {
+          "in": "query",
+          "type": "string",
+          "description": "Badge of the owning organization.",
+          "enum": [
+            "public-service",
+            "certified",
+            "association",
+            "company",
+            "local-authority"
+          ]
+        },
+        "owner": {
+          "in": "query",
+          "type": "string",
+          "description": "Owner user id."
+        },
+        "followed_by": {
+          "in": "query",
+          "type": "string",
+          "description": "Only objects followed by this user id (beta)."
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "File format of a resource (e.g. csv)."
+        },
+        "schema": {
+          "in": "query",
+          "type": "string",
+          "description": "Data schema id that resources follow."
+        },
+        "schema_version": {
+          "in": "query",
+          "type": "string",
+          "description": "Schema version."
+        },
+        "topic": {
+          "in": "query",
+          "type": "string",
+          "description": "Topic id or slug."
+        },
+        "credit": {
+          "in": "query",
+          "type": "string",
+          "description": "Contributor credit."
+        },
+        "dataservice": {
+          "in": "query",
+          "type": "string",
+          "description": "Data service id or slug."
+        },
+        "reuse": {
+          "in": "query",
+          "type": "string",
+          "description": "Reuse id or slug."
+        },
+        "archived": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only archived (true) or only not archived (false)."
+        },
+        "deleted": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only deleted (true) or only not deleted (false)."
+        },
+        "private": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only private (true) or only public (false); private objects need the owner's key."
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/2/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/2/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.datasets.v2_resource",
+      "name": "Get a resource by id",
+      "summary": "One resource and the dataset it belongs to, from the resource id alone.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/2/datasets/resources/{rid}/",
+      "params": {
+        "rid": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Resource id."
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/2/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/2/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.datasets.v2_search",
+      "name": "Search datasets",
+      "summary": "Full-text dataset search with filters on organization, licence, zone, format, schema, topic, producer type and freshness.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/2/datasets/search/",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Search text."
+        },
+        "tag": {
+          "in": "query",
+          "type": "string",
+          "description": "Tag to filter on."
+        },
+        "badge": {
+          "in": "query",
+          "type": "string",
+          "description": "Badge to filter on.",
+          "enum": [
+            "pivotal-data",
+            "spd",
+            "inspire",
+            "hvd",
+            "sl",
+            "sr"
+          ]
+        },
+        "organization": {
+          "in": "query",
+          "type": "string",
+          "description": "Organization id."
+        },
+        "organization_badge": {
+          "in": "query",
+          "type": "string",
+          "description": "Badge of the owning organization.",
+          "enum": [
+            "public-service",
+            "certified",
+            "association",
+            "company",
+            "local-authority"
+          ]
+        },
+        "organization_name": {
+          "in": "query",
+          "type": "string",
+          "description": "Organization name."
+        },
+        "owner": {
+          "in": "query",
+          "type": "string",
+          "description": "Owner user id."
+        },
+        "license": {
+          "in": "query",
+          "type": "string",
+          "description": "Licence id (see the licences list)."
+        },
+        "geozone": {
+          "in": "query",
+          "type": "string",
+          "description": "Spatial zone id (see spatial zones), e.g. fr:departement:75."
+        },
+        "include_geozone_ancestors": {
+          "in": "query",
+          "type": "boolean",
+          "description": "With geozone, also match datasets of the zone's parent zones."
+        },
+        "include_detected_geozones": {
+          "in": "query",
+          "type": "boolean",
+          "description": "With geozone, also match zones detected from the dataset's geometry."
+        },
+        "granularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Spatial granularity id (see spatial granularities)."
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "File format of a resource (e.g. csv)."
+        },
+        "schema": {
+          "in": "query",
+          "type": "string",
+          "description": "Data schema id that resources follow."
+        },
+        "temporal_coverage": {
+          "in": "query",
+          "type": "string",
+          "description": "Date range covered, YYYY-MM-DD-YYYY-MM-DD."
+        },
+        "featured": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only featured (true) or only not featured (false)."
+        },
+        "topic": {
+          "in": "query",
+          "type": "string",
+          "description": "Topic id or slug."
+        },
+        "access_type": {
+          "in": "query",
+          "type": "string",
+          "description": "Access type."
+        },
+        "format_family": {
+          "in": "query",
+          "type": "string",
+          "description": "Family of formats.",
+          "enum": [
+            "tabular",
+            "machine_readable",
+            "geographical",
+            "documents",
+            "other"
+          ]
+        },
+        "producer_type": {
+          "in": "query",
+          "type": "string",
+          "description": "Type of producer.",
+          "enum": [
+            "association",
+            "not-specified",
+            "user",
+            "public-service",
+            "local-authority",
+            "company"
+          ]
+        },
+        "last_update_range": {
+          "in": "query",
+          "type": "string",
+          "description": "Only objects updated in this window.",
+          "enum": [
+            "last_30_days",
+            "last_12_months",
+            "last_3_years"
+          ]
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort field; prefix with - for descending.",
+          "enum": [
+            "created",
+            "last_update",
+            "reuses",
+            "followers",
+            "views",
+            "-created",
+            "-last_update",
+            "-reuses",
+            "-followers",
+            "-views"
+          ]
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page."
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/2/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/2/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.datasets.v2_get",
+      "name": "Get a dataset (v2)",
+      "summary": "One dataset in the v2 shape, with resources as a paged link.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/2/datasets/{dataset}/",
+      "params": {
+        "dataset": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Dataset id or slug.",
+          "example": "base-adresse-nationale"
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/2/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/2/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.datasets.v2_extras",
+      "name": "Get a dataset's extras",
+      "summary": "Extra key-value metadata of a dataset.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/2/datasets/{dataset}/extras/",
+      "params": {
+        "dataset": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Dataset id or slug.",
+          "example": "base-adresse-nationale"
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/2/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/2/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.datasets.v2_resources",
+      "name": "List a dataset's resources",
+      "summary": "A dataset's resources, paged, filterable by type or text.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/2/datasets/{dataset}/resources/",
+      "params": {
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page."
+        },
+        "type": {
+          "in": "query",
+          "type": "string",
+          "description": "Type to filter on."
+        },
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Search text."
+        },
+        "dataset": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Dataset id or slug.",
+          "example": "base-adresse-nationale"
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/2/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/2/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.datasets.v2_resource_extras",
+      "name": "Get a resource's extras",
+      "summary": "Extra metadata of a resource, such as analysis results.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/2/datasets/{dataset}/resources/{rid}/extras/",
+      "params": {
+        "rid": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Resource id."
+        },
+        "dataset": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Dataset id or slug."
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/2/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/2/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.datasets.v2_schemas",
+      "name": "Get a dataset's schemas",
+      "summary": "The data schemas a dataset's resources follow.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/2/datasets/{dataset}/schemas/",
+      "params": {
+        "dataset": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Dataset id or slug.",
+          "example": "base-adresse-nationale"
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/2/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/2/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.discussions.v2_search",
+      "name": "Search discussions",
+      "summary": "Full-text discussion search.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/2/discussions/search/",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Search text."
+        },
+        "closed": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only closed (true) or open (false) discussions."
+        },
+        "last_update_range": {
+          "in": "query",
+          "type": "string",
+          "description": "Only objects updated in this window.",
+          "enum": [
+            "last_30_days",
+            "last_12_months",
+            "last_3_years"
+          ]
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort field; prefix with - for descending.",
+          "enum": [
+            "created",
+            "closed",
+            "-created",
+            "-closed"
+          ]
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page."
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/2/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/2/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.organizations.v2_search",
+      "name": "Search organizations",
+      "summary": "Full-text organization search with badge and producer-type filters.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/2/organizations/search/",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Search text."
+        },
+        "badge": {
+          "in": "query",
+          "type": "string",
+          "description": "Badge to filter on.",
+          "enum": [
+            "public-service",
+            "certified",
+            "association",
+            "company",
+            "local-authority"
+          ]
+        },
+        "producer_type": {
+          "in": "query",
+          "type": "string",
+          "description": "Type of producer.",
+          "enum": [
+            "association",
+            "public-service",
+            "company",
+            "not-specified",
+            "local-authority"
+          ]
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort field; prefix with - for descending.",
+          "enum": [
+            "reuses",
+            "datasets",
+            "followers",
+            "views",
+            "created",
+            "-reuses",
+            "-datasets",
+            "-followers",
+            "-views",
+            "-created"
+          ]
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page."
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/2/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/2/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.organizations.v2_extras",
+      "name": "Get an organization's extras",
+      "summary": "Extra metadata of an organization.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/2/organizations/{org}/extras/",
+      "params": {
+        "org": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Organization id or slug.",
+          "example": "534fff75a3a7292c64a77de4"
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/2/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/2/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.posts.v2_search",
+      "name": "Search posts",
+      "summary": "Full-text post search.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/2/posts/search/",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Search text."
+        },
+        "tag": {
+          "in": "query",
+          "type": "string",
+          "description": "Tag to filter on."
+        },
+        "last_update_range": {
+          "in": "query",
+          "type": "string",
+          "description": "Only objects updated in this window.",
+          "enum": [
+            "last_30_days",
+            "last_12_months",
+            "last_3_years"
+          ]
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort field; prefix with - for descending.",
+          "enum": [
+            "created",
+            "last_modified",
+            "published",
+            "-created",
+            "-last_modified",
+            "-published"
+          ]
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page."
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/2/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/2/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.reuses.v2_list",
+      "name": "List reuses (v2)",
+      "summary": "Reuses in the v2 shape.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/2/reuses/",
+      "params": {
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort field; prefix with - for descending.",
+          "enum": [
+            "datasets",
+            "followers",
+            "views",
+            "created",
+            "last_modified",
+            "title",
+            "-datasets",
+            "-followers",
+            "-views",
+            "-created",
+            "-last_modified",
+            "-title"
+          ]
+        },
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Search text."
+        },
+        "owner": {
+          "in": "query",
+          "type": "string",
+          "description": "Owner user id."
+        },
+        "organization": {
+          "in": "query",
+          "type": "string",
+          "description": "Organization id."
+        },
+        "organization_badge": {
+          "in": "query",
+          "type": "string",
+          "description": "Badge of the owning organization."
+        },
+        "type": {
+          "in": "query",
+          "type": "string",
+          "description": "Type to filter on.",
+          "enum": [
+            "api",
+            "application",
+            "idea",
+            "news_article",
+            "paper",
+            "post",
+            "visualization",
+            "hardware"
+          ]
+        },
+        "dataset": {
+          "in": "query",
+          "type": "string",
+          "description": "Dataset id or slug."
+        },
+        "dataservice": {
+          "in": "query",
+          "type": "string",
+          "description": "Data service id or slug."
+        },
+        "tag": {
+          "in": "query",
+          "type": "string",
+          "description": "Tag to filter on."
+        },
+        "topic": {
+          "in": "query",
+          "type": "string",
+          "description": "Topic id or slug.",
+          "enum": [
+            "health",
+            "transport_and_mobility",
+            "housing_and_development",
+            "food_and_agriculture",
+            "culture_and_recreation",
+            "economy_and_business",
+            "environment_and_energy",
+            "work_and_training",
+            "politics_and_public_life",
+            "safety_and_security",
+            "education_and_research",
+            "society_and_demography",
+            "law_and_justice",
+            "open_data_tools",
+            "others"
+          ]
+        },
+        "private": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only private (true) or only public (false); private objects need the owner's key."
+        },
+        "featured": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only featured (true) or only not featured (false)."
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/2/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/2/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.reuses.v2_search",
+      "name": "Search reuses",
+      "summary": "Full-text reuse search with filters.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/2/reuses/search/",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Search text."
+        },
+        "tag": {
+          "in": "query",
+          "type": "string",
+          "description": "Tag to filter on."
+        },
+        "organization": {
+          "in": "query",
+          "type": "string",
+          "description": "Organization id."
+        },
+        "organization_badge": {
+          "in": "query",
+          "type": "string",
+          "description": "Badge of the owning organization.",
+          "enum": [
+            "public-service",
+            "certified",
+            "association",
+            "company",
+            "local-authority"
+          ]
+        },
+        "owner": {
+          "in": "query",
+          "type": "string",
+          "description": "Owner user id."
+        },
+        "type": {
+          "in": "query",
+          "type": "string",
+          "description": "Type to filter on."
+        },
+        "badge": {
+          "in": "query",
+          "type": "string",
+          "description": "Badge to filter on."
+        },
+        "featured": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only featured (true) or only not featured (false)."
+        },
+        "topic": {
+          "in": "query",
+          "type": "string",
+          "description": "Topic id or slug."
+        },
+        "archived": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only archived (true) or only not archived (false)."
+        },
+        "producer_type": {
+          "in": "query",
+          "type": "string",
+          "description": "Type of producer.",
+          "enum": [
+            "association",
+            "not-specified",
+            "user",
+            "public-service",
+            "local-authority",
+            "company"
+          ]
+        },
+        "last_update_range": {
+          "in": "query",
+          "type": "string",
+          "description": "Only objects updated in this window.",
+          "enum": [
+            "last_30_days",
+            "last_12_months",
+            "last_3_years"
+          ]
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort field; prefix with - for descending.",
+          "enum": [
+            "created",
+            "datasets",
+            "followers",
+            "views",
+            "-created",
+            "-datasets",
+            "-followers",
+            "-views"
+          ]
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page."
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/2/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/2/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.topics.v2_list",
+      "name": "List topics",
+      "summary": "Topics: curated collections of datasets, reuses and data services.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/2/topics/",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Search text."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort field; prefix with - for descending.",
+          "enum": [
+            "name",
+            "created",
+            "last_modified",
+            "-name",
+            "-created",
+            "-last_modified"
+          ]
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page."
+        },
+        "private": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only private (true) or only public (false); private objects need the owner's key."
+        },
+        "tag": {
+          "in": "query",
+          "type": "string",
+          "description": "Tag to filter on."
+        },
+        "geozone": {
+          "in": "query",
+          "type": "string",
+          "description": "Spatial zone id (see spatial zones), e.g. fr:departement:75."
+        },
+        "granularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Spatial granularity id (see spatial granularities)."
+        },
+        "organization": {
+          "in": "query",
+          "type": "string",
+          "description": "Organization id."
+        },
+        "owner": {
+          "in": "query",
+          "type": "string",
+          "description": "Owner user id."
+        },
+        "featured": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only featured (true) or only not featured (false)."
+        },
+        "dataset": {
+          "in": "query",
+          "type": "string",
+          "description": "Dataset id or slug."
+        },
+        "reuse": {
+          "in": "query",
+          "type": "string",
+          "description": "Reuse id or slug."
+        },
+        "dataservice": {
+          "in": "query",
+          "type": "string",
+          "description": "Data service id or slug."
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/2/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/2/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.topics.v2_search",
+      "name": "Search topics",
+      "summary": "Full-text topic search.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/2/topics/search/",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Search text."
+        },
+        "tag": {
+          "in": "query",
+          "type": "string",
+          "description": "Tag to filter on."
+        },
+        "featured": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only featured (true) or only not featured (false)."
+        },
+        "last_update_range": {
+          "in": "query",
+          "type": "string",
+          "description": "Only objects updated in this window.",
+          "enum": [
+            "last_30_days",
+            "last_12_months",
+            "last_3_years"
+          ]
+        },
+        "organization": {
+          "in": "query",
+          "type": "string",
+          "description": "Organization id."
+        },
+        "producer_type": {
+          "in": "query",
+          "type": "string",
+          "description": "Type of producer.",
+          "enum": [
+            "association",
+            "not-specified",
+            "user",
+            "public-service",
+            "local-authority",
+            "company"
+          ]
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort field; prefix with - for descending.",
+          "enum": [
+            "name",
+            "created",
+            "last_modified",
+            "-name",
+            "-created",
+            "-last_modified"
+          ]
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page."
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/2/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/2/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.topics.v2_get",
+      "name": "Get a topic",
+      "summary": "One topic.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/2/topics/{topic}/",
+      "params": {
+        "topic": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Topic id or slug.",
+          "example": "les-comptes-de-letat"
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/2/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/2/swagger.json"
+      }
+    },
+    {
+      "id": "data-gouv-fr.topics.v2_elements",
+      "name": "List a topic's elements",
+      "summary": "The datasets, reuses and data services in a topic, paged.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/2/topics/{topic}/elements/",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Search text."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort field; prefix with - for descending."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page."
+        },
+        "class_": {
+          "in": "query",
+          "type": "string",
+          "description": "Class of elements, e.g. Dataset or Reuse.",
+          "wire_name": "class"
+        },
+        "tag": {
+          "in": "query",
+          "type": "string",
+          "description": "Tag to filter on."
+        },
+        "topic": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Topic id or slug.",
+          "example": "les-comptes-de-letat"
+        }
+      },
+      "docs_url": "https://www.data.gouv.fr/api/2/swagger.json",
+      "verified": {
+        "docs": "https://www.data.gouv.fr/api/2/swagger.json"
+      }
+    }
+  ]
+}

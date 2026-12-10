@@ -1,0 +1,1963 @@
+{
+  "vendor": "brasilapi",
+  "name": "BrasilAPI",
+  "category": "government",
+  "summary": "Keyless Brazilian public data: CNPJ companies, postal codes, banks and PIX, exchange rates, holidays, FIPE vehicle prices, IBGE, NCM and tax tables, CVM funds, B3 tickers, weather, elections and more.",
+  "docs_url": "https://brasilapi.com.br/docs",
+  "base_url": "https://brasilapi.com.br/api",
+  "notes": [
+    "Free and keyless; a community project that serves data from official and other sources, so availability and freshness vary per endpoint.",
+    "Responses and field names are in Portuguese; codes such as UF are Brazilian state abbreviations."
+  ],
+  "sources": [
+    "https://brasilapi.com.br/docs",
+    "https://brasilapi.com.br/"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "brasilapi.banks.list",
+      "name": "List Brazilian banks",
+      "summary": "Every bank in the Brazilian payment system: ISPB, code, short and full name.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/banks/v1",
+      "docs_url": "https://brasilapi.com.br/docs#tag/BANKS",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/BANKS"
+      }
+    },
+    {
+      "id": "brasilapi.banks.get",
+      "name": "Get a bank",
+      "summary": "One bank by its compensation code.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/banks/v1/{code}",
+      "params": {
+        "code": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Bank code.",
+          "example": 1
+        }
+      },
+      "docs_url": "https://brasilapi.com.br/docs#tag/BANKS",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/BANKS"
+      }
+    },
+    {
+      "id": "brasilapi.exchange.currencies",
+      "name": "List exchange currencies",
+      "summary": "Currencies available for Real exchange-rate queries.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/cambio/v1/moedas",
+      "docs_url": "https://brasilapi.com.br/docs#tag/CAMBIO",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/CAMBIO"
+      }
+    },
+    {
+      "id": "brasilapi.exchange.rate",
+      "name": "Get the Real exchange rate",
+      "summary": "Central Bank exchange rates of the Real against a currency on a date, with the day's bulletins.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/cambio/v1/cotacao/{moeda}/{data}",
+      "params": {
+        "moeda": {
+          "in": "path",
+          "required": true,
+          "description": "Currency: AUD, CAD, CHF, DKK, EUR, GBP, JPY, SEK or USD.",
+          "example": "USD"
+        },
+        "data": {
+          "in": "path",
+          "required": true,
+          "description": "Date YYYY-MM-DD; data from 1984-11-28.",
+          "example": "2025-02-13"
+        }
+      },
+      "job": "finance.fx.rates",
+      "docs_url": "https://brasilapi.com.br/docs#tag/CAMBIO",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/CAMBIO"
+      }
+    },
+    {
+      "id": "brasilapi.cep.v1",
+      "name": "Look up a postal code (CEP)",
+      "summary": "Street, district, city and state of a Brazilian postal code, from several providers with fallback.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/cep/v1/{cep}",
+      "params": {
+        "cep": {
+          "in": "path",
+          "required": true,
+          "description": "8-digit CEP.",
+          "example": "01310930"
+        }
+      },
+      "docs_url": "https://brasilapi.com.br/docs#tag/CEP",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/CEP"
+      }
+    },
+    {
+      "id": "brasilapi.cep.v2",
+      "name": "Look up a postal code with coordinates",
+      "summary": "A CEP's address plus its coordinates from OpenStreetMap.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/cep/v2/{cep}",
+      "params": {
+        "cep": {
+          "in": "path",
+          "required": true,
+          "description": "8-digit CEP, with or without hyphen.",
+          "example": "01310930"
+        }
+      },
+      "notes": [
+        "Coordinates come from OpenStreetMap and can be wrong."
+      ],
+      "job": "geo.geocode",
+      "docs_url": "https://brasilapi.com.br/docs#tag/CEP V2",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/CEP V2"
+      }
+    },
+    {
+      "id": "brasilapi.cep.v3",
+      "name": "Look up a postal code (v3)",
+      "summary": "A CEP's address from several providers, with completion of CEP ranges.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/cep/v3/{cep}",
+      "params": {
+        "cep": {
+          "in": "path",
+          "required": true,
+          "description": "8-digit CEP.",
+          "example": "01310930"
+        }
+      },
+      "docs_url": "https://brasilapi.com.br/docs#tag/CEP",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/CEP"
+      }
+    },
+    {
+      "id": "brasilapi.cid10.list",
+      "name": "List ICD-10 codes",
+      "summary": "Every ICD-10 (CID-10) code.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/oms/cid10/v1",
+      "docs_url": "https://brasilapi.com.br/docs",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs"
+      }
+    },
+    {
+      "id": "brasilapi.cid10.get",
+      "name": "Get an ICD-10 code",
+      "summary": "One ICD-10 (CID-10) code and its description.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/oms/cid10/v1/{code}",
+      "params": {
+        "code": {
+          "in": "path",
+          "required": true,
+          "description": "ICD-10 code, e.g. A00 or B34.2.",
+          "example": "A00"
+        }
+      },
+      "docs_url": "https://brasilapi.com.br/docs",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs"
+      }
+    },
+    {
+      "id": "brasilapi.cnpj.get",
+      "name": "Look up a company by CNPJ",
+      "summary": "A Brazilian company's federal registration: legal and trade name, status, address, CNAE activities, partners and capital.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/cnpj/v1/{cnpj}",
+      "params": {
+        "cnpj": {
+          "in": "path",
+          "required": true,
+          "description": "14-character CNPJ, with or without punctuation.",
+          "example": "19131243000197"
+        }
+      },
+      "job": "company.enrich",
+      "docs_url": "https://brasilapi.com.br/docs#tag/CNPJ",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/CNPJ"
+      }
+    },
+    {
+      "id": "brasilapi.cvm.brokers",
+      "name": "List brokers",
+      "summary": "Active brokerage firms in the CVM files.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/cvm/corretoras/v1",
+      "params": {
+        "uf": {
+          "in": "query",
+          "description": "Filter by state, e.g. SP."
+        }
+      },
+      "docs_url": "https://brasilapi.com.br/docs#tag/Corretoras",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/Corretoras"
+      }
+    },
+    {
+      "id": "brasilapi.cvm.broker",
+      "name": "Get a broker",
+      "summary": "One brokerage firm by CNPJ.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/cvm/corretoras/v1/{cnpj}",
+      "params": {
+        "cnpj": {
+          "in": "path",
+          "required": true,
+          "description": "CNPJ of the broker."
+        }
+      },
+      "docs_url": "https://brasilapi.com.br/docs#tag/Corretoras",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/Corretoras"
+      }
+    },
+    {
+      "id": "brasilapi.cvm.funds",
+      "name": "List investment funds",
+      "summary": "Investment funds registered with the CVM, paged.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/cvm/fundos/v1",
+      "params": {
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number."
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items per page, 1-200."
+        }
+      },
+      "docs_url": "https://brasilapi.com.br/docs#tag/Fundos de investimento",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/Fundos de investimento"
+      }
+    },
+    {
+      "id": "brasilapi.cvm.fund",
+      "name": "Get an investment fund",
+      "summary": "One CVM-registered fund by CNPJ.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/cvm/fundos/v1/{cnpj}",
+      "params": {
+        "cnpj": {
+          "in": "path",
+          "required": true,
+          "description": "CNPJ of the fund."
+        }
+      },
+      "docs_url": "https://brasilapi.com.br/docs#tag/Fundos de investimento",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/Fundos de investimento"
+      }
+    },
+    {
+      "id": "brasilapi.cptec.cities",
+      "name": "List CPTEC cities",
+      "summary": "All localities with CPTEC weather forecasts and their codes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/cptec/v1/cidade",
+      "docs_url": "https://brasilapi.com.br/docs#tag/CPTEC",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/CPTEC"
+      }
+    },
+    {
+      "id": "brasilapi.cptec.cities_search",
+      "name": "Search CPTEC cities",
+      "summary": "Localities whose name contains the text, with their CPTEC codes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/cptec/v1/cidade/{name}",
+      "params": {
+        "name": {
+          "in": "path",
+          "required": true,
+          "description": "City name or part of it.",
+          "example": "Campinas"
+        }
+      },
+      "docs_url": "https://brasilapi.com.br/docs#tag/CPTEC",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/CPTEC"
+      }
+    },
+    {
+      "id": "brasilapi.cptec.capitals_now",
+      "name": "Get current weather in state capitals",
+      "summary": "Current conditions in the state capitals.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/cptec/v1/clima/capital",
+      "job": "weather.current",
+      "docs_url": "https://brasilapi.com.br/docs#tag/CPTEC",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/CPTEC"
+      }
+    },
+    {
+      "id": "brasilapi.cptec.airport_now",
+      "name": "Get current weather at an airport",
+      "summary": "Current conditions at an airport by ICAO code.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/cptec/v1/clima/aeroporto/{airport}",
+      "params": {
+        "airport": {
+          "in": "path",
+          "required": true,
+          "description": "4-letter ICAO airport code.",
+          "example": "SBGR"
+        }
+      },
+      "job": "weather.current",
+      "docs_url": "https://brasilapi.com.br/docs#tag/CPTEC",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/CPTEC"
+      }
+    },
+    {
+      "id": "brasilapi.cptec.forecast",
+      "name": "Get a city forecast",
+      "summary": "Weather forecast for a city.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/cptec/v1/clima/previsao/{cityCode}",
+      "params": {
+        "cityCode": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "CPTEC city code, from cptec.cities.search.",
+          "example": 999
+        }
+      },
+      "job": "weather.forecast",
+      "docs_url": "https://brasilapi.com.br/docs#tag/CPTEC",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/CPTEC"
+      }
+    },
+    {
+      "id": "brasilapi.cptec.forecast_days",
+      "name": "Get a city forecast for N days",
+      "summary": "Weather forecast for a city for up to 6 days.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/cptec/v1/clima/previsao/{cityCode}/{days}",
+      "params": {
+        "cityCode": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "CPTEC city code, from cptec.cities.search.",
+          "example": 999
+        },
+        "days": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Days, up to 6.",
+          "example": 5
+        }
+      },
+      "job": "weather.forecast",
+      "docs_url": "https://brasilapi.com.br/docs#tag/CPTEC",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/CPTEC"
+      }
+    },
+    {
+      "id": "brasilapi.cptec.forecast_by_coords",
+      "name": "Get a week forecast by coordinates",
+      "summary": "Weather forecast for the city at a latitude and longitude.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/cptec/v1/clima/previsao/semana/{lat}/{long}",
+      "params": {
+        "lat": {
+          "in": "path",
+          "type": "number",
+          "required": true,
+          "description": "Latitude.",
+          "example": -21.166666
+        },
+        "long": {
+          "in": "path",
+          "type": "number",
+          "required": true,
+          "description": "Longitude.",
+          "example": -50.184665928
+        }
+      },
+      "job": "weather.forecast",
+      "docs_url": "https://brasilapi.com.br/docs#tag/CPTEC",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/CPTEC"
+      }
+    },
+    {
+      "id": "brasilapi.cptec.waves",
+      "name": "Get an ocean forecast",
+      "summary": "Wave and ocean forecast for a coastal city.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/cptec/v1/ondas/{cityCode}",
+      "params": {
+        "cityCode": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "CPTEC city code, from cptec.cities.search.",
+          "example": 241
+        }
+      },
+      "docs_url": "https://brasilapi.com.br/docs#tag/CPTEC",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/CPTEC"
+      }
+    },
+    {
+      "id": "brasilapi.cptec.waves_days",
+      "name": "Get an ocean forecast for N days",
+      "summary": "Wave and ocean forecast for up to 6 days.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/cptec/v1/ondas/{cityCode}/{days}",
+      "params": {
+        "cityCode": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "CPTEC city code, from cptec.cities.search.",
+          "example": 241
+        },
+        "days": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Days, up to 6.",
+          "example": 2
+        }
+      },
+      "docs_url": "https://brasilapi.com.br/docs#tag/CPTEC",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/CPTEC"
+      }
+    },
+    {
+      "id": "brasilapi.ddd.list",
+      "name": "List area codes",
+      "summary": "States and their DDD telephone area codes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ddd/v1",
+      "docs_url": "https://brasilapi.com.br/docs#tag/DDD",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/DDD"
+      }
+    },
+    {
+      "id": "brasilapi.ddd.get",
+      "name": "Get an area code",
+      "summary": "The state and cities of a DDD telephone area code.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ddd/v1/{ddd}",
+      "params": {
+        "ddd": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "DDD area code.",
+          "example": 11
+        }
+      },
+      "docs_url": "https://brasilapi.com.br/docs#tag/DDD",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/DDD"
+      }
+    },
+    {
+      "id": "brasilapi.ddd.by_state",
+      "name": "List area codes of a state",
+      "summary": "DDD area codes of a state with their cities.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ddd/uf/v1/{uf}",
+      "params": {
+        "uf": {
+          "in": "path",
+          "required": true,
+          "description": "State abbreviation (UF), e.g. SP.",
+          "example": "SP"
+        }
+      },
+      "docs_url": "https://brasilapi.com.br/docs#tag/DDD",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/DDD"
+      }
+    },
+    {
+      "id": "brasilapi.ddd.get_v2",
+      "name": "Get an area code (v2)",
+      "summary": "States and cities of a DDD area code.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ddd/v2/{ddd}",
+      "params": {
+        "ddd": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "DDD area code.",
+          "example": 11
+        }
+      },
+      "docs_url": "https://brasilapi.com.br/docs#tag/DDD",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/DDD"
+      }
+    },
+    {
+      "id": "brasilapi.business_days.list",
+      "name": "List business days",
+      "summary": "Business days between two dates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/diasuteis/v1",
+      "params": {
+        "dataInicial": {
+          "in": "query",
+          "required": true,
+          "description": "Start date YYYY-MM-DD.",
+          "example": "2025-01-01"
+        },
+        "dataFinal": {
+          "in": "query",
+          "required": true,
+          "description": "End date YYYY-MM-DD.",
+          "example": "2025-01-31"
+        },
+        "incluirFeriadosNacionais": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Whether national holidays count as non-business days."
+        }
+      },
+      "docs_url": "https://brasilapi.com.br/docs#tag/Dias Úteis",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/Dias Úteis"
+      }
+    },
+    {
+      "id": "brasilapi.elections.candidacies",
+      "name": "List candidacies",
+      "summary": "Candidacies for an election, year, municipality and office, from the electoral court (TSE).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/eleicoes/candidaturas",
+      "params": {
+        "election": {
+          "in": "query",
+          "required": true,
+          "description": "Election code (elections.ordinary)."
+        },
+        "year": {
+          "in": "query",
+          "required": true,
+          "description": "Election year."
+        },
+        "municipality": {
+          "in": "query",
+          "required": true,
+          "description": "Municipality code."
+        },
+        "position": {
+          "in": "query",
+          "required": true,
+          "description": "Office code (elections.offices)."
+        }
+      },
+      "docs_url": "https://brasilapi.com.br/docs#tag/Eleições",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/Eleições"
+      }
+    },
+    {
+      "id": "brasilapi.elections.candidacy",
+      "name": "Get a candidacy",
+      "summary": "Full details of one candidate in an election.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/eleicoes/candidaturas/{candidato}",
+      "params": {
+        "candidato": {
+          "in": "path",
+          "required": true,
+          "description": "Candidate ID."
+        },
+        "election": {
+          "in": "query",
+          "required": true,
+          "description": "Election code."
+        },
+        "year": {
+          "in": "query",
+          "required": true,
+          "description": "Election year."
+        },
+        "municipality": {
+          "in": "query",
+          "required": true,
+          "description": "Municipality code."
+        }
+      },
+      "docs_url": "https://brasilapi.com.br/docs#tag/Eleições",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/Eleições"
+      }
+    },
+    {
+      "id": "brasilapi.elections.years",
+      "name": "List election years",
+      "summary": "Years with elections in the data.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/eleicoes/anos-eleitorais",
+      "docs_url": "https://brasilapi.com.br/docs#tag/Eleições",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/Eleições"
+      }
+    },
+    {
+      "id": "brasilapi.elections.offices",
+      "name": "List offices in a municipality",
+      "summary": "Offices contested in a municipality for an election.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/eleicoes/cargos-por-municipio",
+      "params": {
+        "election": {
+          "in": "query",
+          "required": true,
+          "description": "Election code."
+        },
+        "municipality": {
+          "in": "query",
+          "required": true,
+          "description": "Municipality code."
+        }
+      },
+      "docs_url": "https://brasilapi.com.br/docs#tag/Eleições",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/Eleições"
+      }
+    },
+    {
+      "id": "brasilapi.elections.ordinary",
+      "name": "List ordinary elections",
+      "summary": "All ordinary elections in the electoral court's base.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/eleicoes/ordinarias",
+      "docs_url": "https://brasilapi.com.br/docs#tag/Eleições",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/Eleições"
+      }
+    },
+    {
+      "id": "brasilapi.fipe.makers_by_type",
+      "name": "List vehicle makers by type",
+      "summary": "Vehicle makers in the FIPE table for one vehicle type.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fipe/marcas/v1/{vehicleType}",
+      "params": {
+        "vehicleType": {
+          "in": "path",
+          "required": true,
+          "description": "Vehicle type: carros, motos or caminhoes.",
+          "example": "carros",
+          "enum": [
+            "carros",
+            "motos",
+            "caminhoes"
+          ]
+        },
+        "tabela_referencia": {
+          "in": "query",
+          "type": "integer",
+          "description": "FIPE reference table code; default the current table."
+        }
+      },
+      "docs_url": "https://brasilapi.com.br/docs#tag/FIPE",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/FIPE"
+      }
+    },
+    {
+      "id": "brasilapi.fipe.makers",
+      "name": "List vehicle makers",
+      "summary": "Vehicle makers of every type in the FIPE table.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fipe/marcas/v1",
+      "params": {
+        "tabela_referencia": {
+          "in": "query",
+          "type": "integer",
+          "description": "FIPE reference table code; default the current table."
+        }
+      },
+      "docs_url": "https://brasilapi.com.br/docs#tag/FIPE",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/FIPE"
+      }
+    },
+    {
+      "id": "brasilapi.fipe.price",
+      "name": "Get a vehicle's FIPE price",
+      "summary": "Used-vehicle prices by FIPE code, per model year and fuel.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fipe/preco/v1/{fipeCode}",
+      "params": {
+        "fipeCode": {
+          "in": "path",
+          "required": true,
+          "description": "FIPE code, e.g. 001004-9.",
+          "example": "001004-9"
+        },
+        "tabela_referencia": {
+          "in": "query",
+          "type": "integer",
+          "description": "FIPE reference table code; default the current table."
+        }
+      },
+      "job": "commerce.prices",
+      "docs_url": "https://brasilapi.com.br/docs#tag/FIPE",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/FIPE"
+      }
+    },
+    {
+      "id": "brasilapi.fipe.tables",
+      "name": "List FIPE reference tables",
+      "summary": "The FIPE reference tables (months) available.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fipe/tabelas/v1",
+      "docs_url": "https://brasilapi.com.br/docs#tag/FIPE",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/FIPE"
+      }
+    },
+    {
+      "id": "brasilapi.fipe.models",
+      "name": "List a maker's vehicles",
+      "summary": "Vehicle models of a maker and type.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fipe/veiculos/v1/{vehicleType}/{makerCode}",
+      "params": {
+        "vehicleType": {
+          "in": "path",
+          "required": true,
+          "description": "Vehicle type: carros, motos or caminhoes.",
+          "example": "carros",
+          "enum": [
+            "carros",
+            "motos",
+            "caminhoes"
+          ]
+        },
+        "makerCode": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Maker code, from fipe.makers.",
+          "example": 21
+        },
+        "tabela_referencia": {
+          "in": "query",
+          "type": "integer",
+          "description": "FIPE reference table code; default the current table."
+        }
+      },
+      "docs_url": "https://brasilapi.com.br/docs#tag/FIPE",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/FIPE"
+      }
+    },
+    {
+      "id": "brasilapi.fipe.years",
+      "name": "List a model's years",
+      "summary": "Model years and fuels available for a vehicle model.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fipe/anos/v1/{vehicleType}/{makerCode}/{modelCode}",
+      "params": {
+        "vehicleType": {
+          "in": "path",
+          "required": true,
+          "description": "Vehicle type: carros, motos or caminhoes.",
+          "example": "carros",
+          "enum": [
+            "carros",
+            "motos",
+            "caminhoes"
+          ]
+        },
+        "makerCode": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Maker code."
+        },
+        "modelCode": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Model code."
+        },
+        "tabela_referencia": {
+          "in": "query",
+          "type": "integer",
+          "description": "FIPE reference table code; default the current table."
+        }
+      },
+      "docs_url": "https://brasilapi.com.br/docs#tag/FIPE",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/FIPE"
+      }
+    },
+    {
+      "id": "brasilapi.fipe.details",
+      "name": "Get a vehicle's details",
+      "summary": "Price and FIPE code of a model year, reached through maker, model and year codes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fipe/detalhes/v1/{vehicleType}/{makerCode}/{modelCode}/{yearCode}",
+      "params": {
+        "vehicleType": {
+          "in": "path",
+          "required": true,
+          "description": "Vehicle type: carros, motos or caminhoes.",
+          "example": "carros",
+          "enum": [
+            "carros",
+            "motos",
+            "caminhoes"
+          ]
+        },
+        "makerCode": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Maker code."
+        },
+        "modelCode": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Model code."
+        },
+        "yearCode": {
+          "in": "path",
+          "required": true,
+          "description": "Year code, e.g. 1998-1."
+        },
+        "tabela_referencia": {
+          "in": "query",
+          "type": "integer",
+          "description": "FIPE reference table code; default the current table."
+        }
+      },
+      "docs_url": "https://brasilapi.com.br/docs#tag/FIPE",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/FIPE"
+      }
+    },
+    {
+      "id": "brasilapi.geolocation.reverse",
+      "name": "Get the city at coordinates",
+      "summary": "City and country at a latitude and longitude.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/geolocation/v1",
+      "params": {
+        "latitude": {
+          "in": "query",
+          "required": true,
+          "description": "Latitude.",
+          "example": "-23.5505"
+        },
+        "longitude": {
+          "in": "query",
+          "required": true,
+          "description": "Longitude.",
+          "example": "-46.6333"
+        }
+      },
+      "job": "geo.reverse",
+      "docs_url": "https://brasilapi.com.br/docs#tag/Geolocalização",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/Geolocalização"
+      }
+    },
+    {
+      "id": "brasilapi.holidays.list",
+      "name": "List holidays of a year",
+      "summary": "National holidays of a year (movable ones computed), plus a state's holidays when uf is given.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/feriados/v1/{ano}",
+      "params": {
+        "ano": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Year, 1900-2199.",
+          "example": 2025
+        },
+        "uf": {
+          "in": "query",
+          "description": "State abbreviation to add state holidays."
+        }
+      },
+      "docs_url": "https://brasilapi.com.br/docs#tag/Feriados Nacionais",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/Feriados Nacionais"
+      }
+    },
+    {
+      "id": "brasilapi.holidays.requires_year",
+      "name": "National holidays (year required)",
+      "summary": "Documented route that needs a year; use holidays.list.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/feriados/v1",
+      "notes": [
+        "Without a year this returns an error; call holidays.list."
+      ],
+      "docs_url": "https://brasilapi.com.br/docs#tag/Feriados Nacionais",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/Feriados Nacionais"
+      }
+    },
+    {
+      "id": "brasilapi.hospitals.search",
+      "name": "Search specialised hospitals",
+      "summary": "Health establishments authorised for antivenom, oncology or rare diseases, by care type, state, municipality or text.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/hospitais/v1",
+      "params": {
+        "vertical": {
+          "in": "query",
+          "description": "Category.",
+          "enum": [
+            "peconhentos",
+            "oncologia",
+            "raras"
+          ]
+        },
+        "uf": {
+          "in": "query",
+          "description": "State abbreviation."
+        },
+        "municipio": {
+          "in": "query",
+          "description": "Municipality name, partial."
+        },
+        "atendimento": {
+          "in": "query",
+          "description": "Care term, e.g. an animal name (escorpiao) or a service; hospitals.options lists them.",
+          "example": "escorpiao"
+        },
+        "q": {
+          "in": "query",
+          "description": "Free text on the establishment's name or address."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Max items, up to 500; default 100."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Paging offset."
+        }
+      },
+      "notes": [
+        "Compiled from Ministry of Health documents by a third party, not an official service. In an emergency call 192."
+      ],
+      "docs_url": "https://brasilapi.com.br/docs#tag/HOSPITAIS",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/HOSPITAIS"
+      }
+    },
+    {
+      "id": "brasilapi.hospitals.nearest",
+      "name": "Find the nearest specialised hospital",
+      "summary": "Authorised hospitals nearest a CEP, coordinates or municipality, within a radius.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/hospitais/v1/proximos",
+      "params": {
+        "cep": {
+          "in": "query",
+          "description": "Origin CEP."
+        },
+        "latitude": {
+          "in": "query",
+          "type": "number",
+          "description": "Origin latitude, with longitude."
+        },
+        "longitude": {
+          "in": "query",
+          "type": "number",
+          "description": "Origin longitude."
+        },
+        "municipio": {
+          "in": "query",
+          "description": "Origin municipality, with uf."
+        },
+        "uf": {
+          "in": "query",
+          "description": "Origin state."
+        },
+        "raio_km": {
+          "in": "query",
+          "type": "number",
+          "description": "Radius in km, 0-200; default 50."
+        },
+        "vertical": {
+          "in": "query",
+          "description": "Category.",
+          "enum": [
+            "peconhentos",
+            "oncologia",
+            "raras"
+          ]
+        },
+        "atendimento": {
+          "in": "query",
+          "description": "Care term (hospitals.options)."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Max items, up to 500; default 50."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Paging offset."
+        }
+      },
+      "docs_url": "https://brasilapi.com.br/docs#tag/HOSPITAIS",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/HOSPITAIS"
+      }
+    },
+    {
+      "id": "brasilapi.hospitals.options",
+      "name": "List searchable care types",
+      "summary": "Antivenoms and oncology and rare-disease authorisations the hospital search accepts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/hospitais/v1/opcoes",
+      "docs_url": "https://brasilapi.com.br/docs#tag/HOSPITAIS",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/HOSPITAIS"
+      }
+    },
+    {
+      "id": "brasilapi.hospitals.ciatox",
+      "name": "List poison control centres",
+      "summary": "CIATOX toxicology information centres.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/hospitais/v1/ciatox",
+      "params": {
+        "uf": {
+          "in": "query",
+          "description": "State abbreviation."
+        }
+      },
+      "docs_url": "https://brasilapi.com.br/docs#tag/HOSPITAIS",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/HOSPITAIS"
+      }
+    },
+    {
+      "id": "brasilapi.hospitals.by_cnes",
+      "name": "Get hospitals by CNES code",
+      "summary": "Hospitals by their CNES establishment code.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/hospitais/v1/cnes/{cnes}",
+      "params": {
+        "cnes": {
+          "in": "path",
+          "required": true,
+          "description": "CNES code, digits only.",
+          "example": "2077485"
+        }
+      },
+      "docs_url": "https://brasilapi.com.br/docs#tag/HOSPITAIS",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/HOSPITAIS"
+      }
+    },
+    {
+      "id": "brasilapi.hospitals.states",
+      "name": "Get data freshness by state",
+      "summary": "Totals and data freshness per state.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/hospitais/v1/estados",
+      "docs_url": "https://brasilapi.com.br/docs#tag/HOSPITAIS",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/HOSPITAIS"
+      }
+    },
+    {
+      "id": "brasilapi.ibge.municipalities",
+      "name": "List a state's municipalities",
+      "summary": "Municipalities of a state with IBGE codes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ibge/municipios/v1/{uf}",
+      "params": {
+        "uf": {
+          "in": "path",
+          "required": true,
+          "description": "State abbreviation (UF), e.g. SP.",
+          "example": "SP"
+        },
+        "providers": {
+          "in": "query",
+          "description": "Comma-separated providers: dados-abertos-br, gov, wikipedia."
+        }
+      },
+      "docs_url": "https://brasilapi.com.br/docs#tag/IBGE",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/IBGE"
+      }
+    },
+    {
+      "id": "brasilapi.ibge.states",
+      "name": "List states",
+      "summary": "All Brazilian states with IBGE codes and regions.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ibge/uf/v1",
+      "docs_url": "https://brasilapi.com.br/docs#tag/IBGE",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/IBGE"
+      }
+    },
+    {
+      "id": "brasilapi.ibge.state",
+      "name": "Get a state",
+      "summary": "One state by abbreviation or IBGE code.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ibge/uf/v1/{code}",
+      "params": {
+        "code": {
+          "in": "path",
+          "required": true,
+          "description": "State abbreviation or IBGE code.",
+          "example": "SP"
+        }
+      },
+      "docs_url": "https://brasilapi.com.br/docs#tag/IBGE",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/IBGE"
+      }
+    },
+    {
+      "id": "brasilapi.ibge.cnae_classes",
+      "name": "List CNAE classes",
+      "summary": "All CNAE economic activity classes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ibge/cnae/v1/classes",
+      "docs_url": "https://brasilapi.com.br/docs#tag/IBGE",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/IBGE"
+      }
+    },
+    {
+      "id": "brasilapi.ibge.cnae_class",
+      "name": "Get a CNAE class",
+      "summary": "A CNAE class by code.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ibge/cnae/v1/classes/{classe}",
+      "params": {
+        "classe": {
+          "in": "path",
+          "required": true,
+          "description": "CNAE class code, e.g. 01113.",
+          "example": "01113"
+        }
+      },
+      "docs_url": "https://brasilapi.com.br/docs#tag/IBGE",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/IBGE"
+      }
+    },
+    {
+      "id": "brasilapi.ibge.cnae_division",
+      "name": "Get CNAE classes of a division",
+      "summary": "CNAE classes in a division.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ibge/cnae/v1/divisoes/{divisao}",
+      "params": {
+        "divisao": {
+          "in": "path",
+          "required": true,
+          "description": "CNAE division code, e.g. 01.",
+          "example": "01"
+        }
+      },
+      "docs_url": "https://brasilapi.com.br/docs#tag/IBGE",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/IBGE"
+      }
+    },
+    {
+      "id": "brasilapi.ibge.cnae_group",
+      "name": "Get CNAE classes of a group",
+      "summary": "CNAE classes in a group.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ibge/cnae/v1/grupos/{grupo}",
+      "params": {
+        "grupo": {
+          "in": "path",
+          "required": true,
+          "description": "CNAE group code, e.g. 239.",
+          "example": "239"
+        }
+      },
+      "docs_url": "https://brasilapi.com.br/docs#tag/IBGE",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/IBGE"
+      }
+    },
+    {
+      "id": "brasilapi.ibge.region",
+      "name": "Get a region",
+      "summary": "One of Brazil's five regions by abbreviation or code.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ibge/regioes/v1/{regionCode}",
+      "params": {
+        "regionCode": {
+          "in": "path",
+          "required": true,
+          "description": "Region abbreviation or code (1-5).",
+          "example": "3"
+        }
+      },
+      "docs_url": "https://brasilapi.com.br/docs#tag/IBGE",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/IBGE"
+      }
+    },
+    {
+      "id": "brasilapi.ibge.regions",
+      "name": "List regions",
+      "summary": "Brazil's five regions.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ibge/regioes/v1",
+      "docs_url": "https://brasilapi.com.br/docs#tag/IBGE",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/IBGE"
+      }
+    },
+    {
+      "id": "brasilapi.ibge.region_states",
+      "name": "List a region's states",
+      "summary": "States in a region.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ibge/uf/v1/regiao/{regionCode}",
+      "params": {
+        "regionCode": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Region code, 1-5.",
+          "example": 3
+        }
+      },
+      "docs_url": "https://brasilapi.com.br/docs#tag/IBGE",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/IBGE"
+      }
+    },
+    {
+      "id": "brasilapi.ibpt.version",
+      "name": "Get the IBPT table version",
+      "summary": "The current version of the IBPT tax-burden table.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ibpt/versao/v1",
+      "docs_url": "https://brasilapi.com.br/docs#tag/IBPT",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/IBPT"
+      }
+    },
+    {
+      "id": "brasilapi.ibpt.ncm_all",
+      "name": "List NCM tax rates of a state",
+      "summary": "Approximate tax rates for every NCM product code in a state.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ibpt/ncm/v1/{uf}",
+      "params": {
+        "uf": {
+          "in": "path",
+          "required": true,
+          "description": "State abbreviation (UF), e.g. SP.",
+          "example": "SP"
+        }
+      },
+      "docs_url": "https://brasilapi.com.br/docs#tag/IBPT",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/IBPT"
+      }
+    },
+    {
+      "id": "brasilapi.ibpt.ncm",
+      "name": "Get an NCM tax rate",
+      "summary": "Approximate tax rates for one NCM code in a state.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ibpt/ncm/v1/{uf}/{codigo}",
+      "params": {
+        "uf": {
+          "in": "path",
+          "required": true,
+          "description": "State abbreviation (UF), e.g. SP.",
+          "example": "SP"
+        },
+        "codigo": {
+          "in": "path",
+          "required": true,
+          "description": "NCM code, e.g. 01012100.",
+          "example": "01012100"
+        },
+        "ex": {
+          "in": "query",
+          "description": "Exception code (ex) applied to the item, e.g. 01."
+        }
+      },
+      "docs_url": "https://brasilapi.com.br/docs#tag/IBPT",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/IBPT"
+      }
+    },
+    {
+      "id": "brasilapi.ibpt.nbs_all",
+      "name": "List NBS tax rates of a state",
+      "summary": "Approximate tax rates for every NBS service code in a state.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ibpt/nbs/v1/{uf}",
+      "params": {
+        "uf": {
+          "in": "path",
+          "required": true,
+          "description": "State abbreviation (UF), e.g. SP.",
+          "example": "SP"
+        }
+      },
+      "docs_url": "https://brasilapi.com.br/docs#tag/IBPT",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/IBPT"
+      }
+    },
+    {
+      "id": "brasilapi.ibpt.nbs",
+      "name": "Get an NBS tax rate",
+      "summary": "Approximate tax rates for one NBS code in a state.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ibpt/nbs/v1/{uf}/{codigo}",
+      "params": {
+        "uf": {
+          "in": "path",
+          "required": true,
+          "description": "State abbreviation (UF), e.g. SP.",
+          "example": "SP"
+        },
+        "codigo": {
+          "in": "path",
+          "required": true,
+          "description": "NBS code, e.g. 101011000.",
+          "example": "101011000"
+        },
+        "ex": {
+          "in": "query",
+          "description": "Exception code (ex) applied to the item, e.g. 01."
+        }
+      },
+      "docs_url": "https://brasilapi.com.br/docs#tag/IBPT",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/IBPT"
+      }
+    },
+    {
+      "id": "brasilapi.ibpt.lc116_all",
+      "name": "List LC 116 tax rates of a state",
+      "summary": "Approximate tax rates for every LC 116 service item in a state.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ibpt/lc116/v1/{uf}",
+      "params": {
+        "uf": {
+          "in": "path",
+          "required": true,
+          "description": "State abbreviation (UF), e.g. SP.",
+          "example": "SP"
+        }
+      },
+      "docs_url": "https://brasilapi.com.br/docs#tag/IBPT",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/IBPT"
+      }
+    },
+    {
+      "id": "brasilapi.ibpt.lc116",
+      "name": "Get an LC 116 tax rate",
+      "summary": "Approximate tax rates for one LC 116 item in a state.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ibpt/lc116/v1/{uf}/{codigo}",
+      "params": {
+        "uf": {
+          "in": "path",
+          "required": true,
+          "description": "State abbreviation (UF), e.g. SP.",
+          "example": "SP"
+        },
+        "codigo": {
+          "in": "path",
+          "required": true,
+          "description": "LC 116 code, e.g. 0101.",
+          "example": "0101"
+        },
+        "ex": {
+          "in": "query",
+          "description": "Exception code (ex) applied to the item, e.g. 01."
+        }
+      },
+      "docs_url": "https://brasilapi.com.br/docs#tag/IBPT",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/IBPT"
+      }
+    },
+    {
+      "id": "brasilapi.indices.igpm",
+      "name": "List IGP-M values",
+      "summary": "All monthly IGP-M inflation index values.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/indices/igpm/v1",
+      "job": "economics.series",
+      "docs_url": "https://brasilapi.com.br/docs#tag/INDICES",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/INDICES"
+      }
+    },
+    {
+      "id": "brasilapi.indices.igpm_latest",
+      "name": "Get the latest IGP-M values",
+      "summary": "The last N months of the IGP-M index.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/indices/igpm/v1/ultimos",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "Number of months.",
+          "example": 12
+        }
+      },
+      "job": "economics.series",
+      "docs_url": "https://brasilapi.com.br/docs#tag/INDICES",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/INDICES"
+      }
+    },
+    {
+      "id": "brasilapi.indices.igpm_range",
+      "name": "Get IGP-M values in a range",
+      "summary": "IGP-M values between two dates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/indices/igpm/v1/intervalo",
+      "params": {
+        "initial_date": {
+          "in": "query",
+          "required": true,
+          "description": "Start date.",
+          "example": "2005-02-10"
+        },
+        "final_date": {
+          "in": "query",
+          "required": true,
+          "description": "End date.",
+          "example": "2005-03-10"
+        }
+      },
+      "job": "economics.series",
+      "docs_url": "https://brasilapi.com.br/docs#tag/INDICES",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/INDICES"
+      }
+    },
+    {
+      "id": "brasilapi.isbn.get",
+      "name": "Look up a book by ISBN",
+      "summary": "Title, authors, publisher, year and more for a Brazilian ISBN (prefix 65 or 85), from several providers.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/isbn/v1/{isbn}",
+      "params": {
+        "isbn": {
+          "in": "path",
+          "required": true,
+          "description": "ISBN-10 or ISBN-13, hyphens optional.",
+          "example": "9788545702870"
+        },
+        "providers": {
+          "in": "query",
+          "description": "Comma-separated providers: cbl, mercado-editorial, open-library, google-books; default all."
+        }
+      },
+      "docs_url": "https://brasilapi.com.br/docs#tag/ISBN",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/ISBN"
+      }
+    },
+    {
+      "id": "brasilapi.ncm.list",
+      "name": "List NCM codes",
+      "summary": "All Mercosur NCM product classification codes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ncm/v1",
+      "docs_url": "https://brasilapi.com.br/docs#tag/NCM",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/NCM"
+      }
+    },
+    {
+      "id": "brasilapi.ncm.search",
+      "name": "Search NCM codes",
+      "summary": "NCM codes matching a code or words in the description.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ncm/v1",
+      "params": {
+        "search": {
+          "in": "query",
+          "required": true,
+          "description": "Code or description text.",
+          "example": "cafe"
+        }
+      },
+      "docs_url": "https://brasilapi.com.br/docs#tag/NCM",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/NCM"
+      }
+    },
+    {
+      "id": "brasilapi.ncm.get",
+      "name": "Get an NCM code",
+      "summary": "One NCM code and its description.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ncm/v1/{code}",
+      "params": {
+        "code": {
+          "in": "path",
+          "required": true,
+          "description": "NCM code, dots optional, e.g. 33051000.",
+          "example": "33051000"
+        }
+      },
+      "docs_url": "https://brasilapi.com.br/docs#tag/NCM",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/NCM"
+      }
+    },
+    {
+      "id": "brasilapi.pix.participants",
+      "name": "List PIX participants",
+      "summary": "Institutions participating in PIX today or on the last business day.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pix/v1/participants",
+      "docs_url": "https://brasilapi.com.br/docs#tag/PIX",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/PIX"
+      }
+    },
+    {
+      "id": "brasilapi.registrobr.domain",
+      "name": "Check a .br domain",
+      "summary": "Registration status of a .br domain at registro.br.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/registrobr/v1/{domain}",
+      "params": {
+        "domain": {
+          "in": "path",
+          "required": true,
+          "description": "Domain or name.",
+          "example": "brasilapi.com.br"
+        }
+      },
+      "docs_url": "https://brasilapi.com.br/docs#tag/REGISTRO BR",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/REGISTRO BR"
+      }
+    },
+    {
+      "id": "brasilapi.solar.incidence",
+      "name": "Get solar incidence",
+      "summary": "Solar irradiation for a state, city, municipality or CEP.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/solar/v1",
+      "params": {
+        "location": {
+          "in": "query",
+          "required": true,
+          "description": "State, city, municipality or CEP.",
+          "example": "Campinas"
+        }
+      },
+      "docs_url": "https://brasilapi.com.br/docs#tag/Solar Incidence",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/Solar Incidence"
+      }
+    },
+    {
+      "id": "brasilapi.status.get",
+      "name": "Get API status",
+      "summary": "Status of the API.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/status/v1",
+      "docs_url": "https://brasilapi.com.br/docs",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs"
+      }
+    },
+    {
+      "id": "brasilapi.rates.list",
+      "name": "List interest rates",
+      "summary": "Official Brazilian rates and indices (Selic, CDI, IPCA).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/taxas/v1",
+      "job": "economics.series",
+      "docs_url": "https://brasilapi.com.br/docs#tag/TAXAS",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/TAXAS"
+      }
+    },
+    {
+      "id": "brasilapi.rates.get",
+      "name": "Get a rate",
+      "summary": "One rate or index by name, e.g. SELIC.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/taxas/v1/{sigla}",
+      "params": {
+        "sigla": {
+          "in": "path",
+          "required": true,
+          "description": "Rate name, e.g. SELIC, CDI or IPCA.",
+          "example": "SELIC"
+        }
+      },
+      "job": "economics.series",
+      "docs_url": "https://brasilapi.com.br/docs#tag/TAXAS",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/TAXAS"
+      }
+    },
+    {
+      "id": "brasilapi.tickers.stocks",
+      "name": "List B3 stock tickers",
+      "summary": "Tickers of companies listed on B3.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/tickers/b3/acoes/v1",
+      "docs_url": "https://brasilapi.com.br/docs#tag/TICKERS",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/TICKERS"
+      }
+    },
+    {
+      "id": "brasilapi.tickers.funds",
+      "name": "List B3 fund tickers",
+      "summary": "Tickers of investment funds listed on B3 by fund type.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/tickers/b3/fundos/v1/{typeFund}",
+      "params": {
+        "typeFund": {
+          "in": "path",
+          "required": true,
+          "description": "Fund type.",
+          "example": "FII",
+          "enum": [
+            "FII",
+            "SETORIAL",
+            "FIAGRO-FII",
+            "FIAGRO-FIDC",
+            "FIAGRO-FIP",
+            "FIP",
+            "FIA"
+          ]
+        }
+      },
+      "docs_url": "https://brasilapi.com.br/docs#tag/TICKERS",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/TICKERS"
+      }
+    },
+    {
+      "id": "brasilapi.tuss.list",
+      "name": "List TUSS terms",
+      "summary": "Supplementary health terminology (TUSS) terms, filtered by name or code prefix.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/tuss/v1",
+      "params": {
+        "name": {
+          "in": "query",
+          "description": "Name, partial."
+        },
+        "tuss": {
+          "in": "query",
+          "description": "Code prefix, digits."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Max items."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Paging offset."
+        }
+      },
+      "docs_url": "https://brasilapi.com.br/docs#tag/TUSS",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/TUSS"
+      }
+    },
+    {
+      "id": "brasilapi.tuss.get",
+      "name": "Get a TUSS term",
+      "summary": "One TUSS term by code.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/tuss/v1/{tuss}",
+      "params": {
+        "tuss": {
+          "in": "path",
+          "required": true,
+          "description": "TUSS code, digits.",
+          "example": "10101012"
+        }
+      },
+      "docs_url": "https://brasilapi.com.br/docs#tag/TUSS",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/TUSS"
+      }
+    },
+    {
+      "id": "brasilapi.tuss.search",
+      "name": "Search TUSS terms",
+      "summary": "Advanced TUSS search with match mode, sorting and field projection.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/tuss/v1/search",
+      "params": {
+        "q": {
+          "in": "query",
+          "description": "Free text; digit tokens match codes, words match names.",
+          "example": "consulta"
+        },
+        "name": {
+          "in": "query",
+          "description": "Name filter."
+        },
+        "tuss": {
+          "in": "query",
+          "description": "Code filter, digits."
+        },
+        "match": {
+          "in": "query",
+          "description": "Match mode.",
+          "enum": [
+            "prefix",
+            "exact"
+          ]
+        },
+        "sort": {
+          "in": "query",
+          "description": "Sort field.",
+          "enum": [
+            "tuss",
+            "name"
+          ]
+        },
+        "order": {
+          "in": "query",
+          "description": "Sort direction.",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Max items."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Paging offset."
+        }
+      },
+      "docs_url": "https://brasilapi.com.br/docs#tag/TUSS",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/TUSS"
+      }
+    },
+    {
+      "id": "brasilapi.tuss.autocomplete",
+      "name": "Autocomplete TUSS terms",
+      "summary": "TUSS term suggestions for a prefix.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/tuss/v1/autocomplete",
+      "params": {
+        "q": {
+          "in": "query",
+          "description": "Text to complete.",
+          "example": "consu"
+        },
+        "name": {
+          "in": "query",
+          "description": "Name prefix."
+        },
+        "tuss": {
+          "in": "query",
+          "description": "Code prefix."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Max suggestions, up to 20; default 10."
+        }
+      },
+      "docs_url": "https://brasilapi.com.br/docs#tag/TUSS",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/TUSS"
+      }
+    },
+    {
+      "id": "brasilapi.universities.list",
+      "name": "List universities",
+      "summary": "Brazilian higher-education institutions.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/universities/v1",
+      "docs_url": "https://brasilapi.com.br/docs#tag/UNIVERSITY",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/UNIVERSITY"
+      }
+    },
+    {
+      "id": "brasilapi.universities.get",
+      "name": "Get a university",
+      "summary": "One university by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/universities/v1/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "University id."
+        }
+      },
+      "docs_url": "https://brasilapi.com.br/docs#tag/UNIVERSITY",
+      "verified": {
+        "docs": "https://brasilapi.com.br/docs#tag/UNIVERSITY"
+      }
+    }
+  ]
+}
