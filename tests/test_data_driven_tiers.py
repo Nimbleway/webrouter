@@ -1,0 +1,240 @@
+"""The ``data-driven`` router's method rules and its measured tiers: the search-or-research model, the browse rule,
+the best quality for its cost with no budget, the best that fits under one, and the release files behind them."""
+
+from __future__ import annotations
+
+from dataclasses import replace
+from typing import Any
+
+import pytest
+
+from web_router import RouteRequest
+from web_router.exceptions import ConfigurationError
+from web_router.routing.contract import Budget, Candidate
+from web_router.routing.data_driven import DataDrivenRouter
+from web_router.routing.data_driven.methods import checked_row, shipped_methods
+from web_router.routing.data_driven.stage2 import checked_stage2
+from web_router.routing.entry_names import candidate_id
+
+RESEARCH = "Write a detailed report comparing every major cloud provider's GPU pricing over the past three years"
+SITE = "https://www.cpsc.gov/Recalls"
+FIND_ON_SITE = f"find the recall for strollers on {SITE}"
+
+
+def _shown(*methods: str) -> tuple[Candidate, ...]:
+    """A candidate for every measured row of ``methods``, at the row's mode."""
+    pairs = {(row.method, row.provider, row.mode) for row in shipped_methods().rows if row.method in methods}
+    pairs |= {("search", "exa", None)}
+    return tuple(Candidate(tool=t, provider=p, mode=m, id=candidate_id(t, p, m)) for t, p, m in sorted(pairs, key=str))
+
+
+def _req(prompt: str, budget: float | None = None, urls: tuple[str, ...] = (), **kw: Any) -> RouteRequest:
+    spend = Budget(max_cost_usd=budget) if budget is not None else None
+    return RouteRequest(
+        prompt=prompt,
+        candidates=_shown("research", "extract", "browse"),
+        deadline_s=0.05,
+        budget=spend,
+        urls=urls,
+        **kw,
+    )
+
+
+def test_the_model_turns_a_research_word_on_a_short_ask_into_search() -> None:
+    decision = DataDrivenRouter().route(_req("summarize https://example.com/a"))
+    assert decision.tools and decision.tools[0] == "search"
+    assert "search by the search-or-research model" in (decision.reason or "")
+
+
+def test_the_browse_rule_needs_a_router_built_with_browse() -> None:
+    opted = DataDrivenRouter(browse=True).route(_req(FIND_ON_SITE, urls=(SITE,)))
+    held = DataDrivenRouter().route(_req(FIND_ON_SITE, urls=(SITE,)))
+    assert opted.tools and opted.tools[0] == "browse" and "by using the site" in (opted.reason or "")
+    assert held.tools and held.tools[0] == "extract" and "browse" not in held.tools
+
+
+def test_with_no_budget_research_runs_the_best_quality_for_its_cost() -> None:
+    """The cheapest tier as good as the best within the measures' confidence intervals: not the top tier."""
+    decision = DataDrivenRouter().route(_req(RESEARCH))
+    assert decision.tools and decision.tools[0] == "research"
+    assert (decision.providers, decision.params) == ({"research": ["parallel"]}, {"research": {"effort": "medium"}})
+    assert "the cheapest of the best first" in (decision.reason or "")
+
+
+def test_with_no_budget_research_does_not_land_on_the_top_quality_tier() -> None:
+    """Nimble at ``effort="high"`` measured best, at $0.50 a call; a tier within its confidence interval costs less."""
+    top = max(shipped_methods().of("research"), key=lambda row: row.point.quality)
+    assert (top.provider, top.effort) == ("nimble", "high")
+    decision = DataDrivenRouter().route(_req(RESEARCH))
+    assert decision.providers is not None and decision.params is not None
+    assert (decision.providers["research"][0], decision.params["research"]["effort"]) != ("nimble", "high")
+
+
+@pytest.mark.parametrize(("budget", "providers"), [(0.2, ["parallel"]), (1.0, ["nimble", "parallel"])])
+def test_a_budgeted_research_call_still_runs_the_best_quality_that_fits(budget: float, providers: list[str]) -> None:
+    decision = DataDrivenRouter().route(_req(RESEARCH, budget=budget))
+    assert (decision.providers, decision.params) == ({"research": providers}, {"research": {"effort": "high"}})
+
+
+def test_under_a_budget_research_runs_the_best_quality_that_fits() -> None:
+    decision = DataDrivenRouter().route(_req(RESEARCH, budget=0.2))
+    assert (decision.providers, decision.params) == ({"research": ["parallel"]}, {"research": {"effort": "high"}})
+    assert "best measured quality that fits the budget left" in (decision.reason or "")
+
+
+@pytest.mark.parametrize("prefer", [None, "accurate"])
+def test_under_a_budget_the_reason_names_the_best_that_fits_with_or_without_accurate(prefer: str | None) -> None:
+    decision = DataDrivenRouter().route(_req(RESEARCH, budget=0.2, prefer=prefer))
+    assert (decision.providers, decision.params) == ({"research": ["parallel"]}, {"research": {"effort": "high"}})
+    assert "best measured quality that fits the budget left" in (decision.reason or "")
+    assert "the cheapest of the best first" not in (decision.reason or "")
+
+
+def test_a_research_call_over_half_the_budget_left_runs_search() -> None:
+    cheapest = min(row.cost for row in shipped_methods().of("research"))
+    decision = DataDrivenRouter().route(_req(RESEARCH, budget=cheapest * 1.5))
+    assert decision.tools and decision.tools[0] == "search"
+    assert "research" not in decision.tools
+    assert "instead of research" in (decision.reason or "")
+
+
+def test_the_half_budget_check_reads_only_the_tiers_the_call_can_run() -> None:
+    rows = shipped_methods().of("research")
+    cheapest = min(rows, key=lambda row: row.cost)
+    others = [row for row in rows if row.provider != cheapest.provider]
+    budget = min(row.cost for row in others) * 1.5  # the cheapest tier fits under half; no other backend's does
+    req = _req(RESEARCH, budget=budget)
+    without = tuple(c for c in req.candidates if c.tool != "research" or c.provider != cheapest.provider)
+    decision = DataDrivenRouter().route(replace(req, candidates=without))
+    assert decision.tools and decision.tools[0] == "search"
+    assert "instead of research" in (decision.reason or "")
+
+
+def test_the_half_budget_check_leaves_out_tiers_too_slow_for_the_time_limit() -> None:
+    req = replace(_req(RESEARCH), budget=Budget(max_cost_usd=0.014, time_limit_s=100))
+    decision = DataDrivenRouter().route(req)  # parallel low ($0.005) takes 134s; the cheapest that fits is $0.00824
+    assert decision.tools and decision.tools[0] == "search"
+    assert "instead of research" in (decision.reason or "")
+
+
+def test_a_browse_with_no_tier_the_call_can_run_runs_extract() -> None:
+    site = "https://www.gamestop.com"
+    req = _req(f"log in to {site} and add a PS5 to the cart", budget=0.01, urls=(site,))
+    no_browse = tuple(c for c in req.candidates if c.tool != "browse")  # none fits the budget, so none is shown
+    decision = DataDrivenRouter(browse=True).route(replace(req, candidates=no_browse))
+    assert decision.tools and decision.tools[0] == "extract"
+    assert "browse" not in decision.tools, "a rejected browse is not left as a fallback"
+    assert "instead of browse" in (decision.reason or "")
+
+
+def test_the_browse_rule_reads_the_url_browse_would_start_from() -> None:
+    page = "https://www.cpsc.gov/Recalls/2026/strollers-recalled-for-fall-hazard-26-114"
+    prompt = f"find the recall for strollers on {SITE} using {page}"
+    decision = DataDrivenRouter(browse=True).route(_req(prompt, urls=(page,)))
+    assert decision.tools and decision.tools[0] == "extract"
+
+
+def test_a_row_whose_backend_the_call_was_not_shown_is_not_ranked() -> None:
+    req = _req(RESEARCH)
+    only_you = tuple(c for c in req.candidates if c.tool != "research" or c.provider == "you")
+    decision = DataDrivenRouter().route(RouteRequest(prompt=RESEARCH, candidates=only_you, deadline_s=0.05))
+    assert decision.providers == {"research": ["you"]}
+
+
+def test_browse_tiers_are_tried_as_vendor_modes_with_a_measured_cost() -> None:
+    router = DataDrivenRouter(browse=True)
+    site = "https://www.gamestop.com"
+    decision = router.route(_req(f"log in to {site} and add a PS5 to the cart", urls=(site,)))
+    assert decision.tools and decision.tools[0] == "browse"
+    assert decision.attempts and decision.attempts[0] == "browse:browser-use:browser-use-claude-sonnet-5"
+    assert router.measured_costs[("browse", "browser-use", "browser-use-claude-sonnet-5")] == pytest.approx(0.33)
+    assert "browser-use-gemini-flash-lite-latest" in router.extra_modes["browser-use"]
+
+
+def test_prefer_cheap_runs_the_cheapest_extract_first() -> None:
+    decision = DataDrivenRouter(prefer="cheap").route(
+        _req("extract the table from https://example.com/p", urls=("https://example.com/p",))
+    )
+    assert decision.tools and decision.tools[0] == "extract"
+    assert decision.providers and decision.providers["extract"][0] == "jina"
+
+
+@pytest.mark.parametrize(
+    "change",
+    [{"quality": 1.5}, {"cost": -1}, {"method": "answer"}, {"provider": ""}, {"effort": 3}, {"latency": float("nan")}],
+)
+def test_a_method_row_this_version_cannot_use_is_refused(change: dict[str, Any]) -> None:
+    row = {
+        "arm": "a.research@low",
+        "method": "research",
+        "provider": "a",
+        "effort": "low",
+        "mode": None,
+        "quality": 0.5,
+        "cost": 0.01,
+        "latency": 3.0,
+        **change,
+    }
+    with pytest.raises(ConfigurationError, match="method table is not usable"):
+        checked_row(row)
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"features": ["mood"]},
+        {"intercept": "0"},
+        {"terms": {"a": [1.0]}},
+        {"onehot": {"verb=act": None}},
+        {"threshold": None},
+    ],
+)
+def test_a_model_this_version_cannot_use_is_refused(change: dict[str, Any]) -> None:
+    data = {
+        "features": ["verb"],
+        "intercept": 0.0,
+        "onehot": {},
+        "terms": {"a": [1.0, 0.5]},
+        "threshold": 0.5,
+        **change,
+    }
+    with pytest.raises(ConfigurationError, match="search-or-research model is not usable"):
+        checked_stage2(data)
+
+
+SHOP = "https://www.gamestop.com"
+BROWSE_ASK = f"log in to {SHOP} and add a PS5 to the cart"
+
+
+def test_a_budget_holds_a_browse_tier_to_its_90th_percentile_cost_not_its_mean() -> None:
+    """$0.25 covers the top tier's mean ($0.19) but not its p90 ($0.33): the best tier that fits is the next one."""
+    decision = DataDrivenRouter(browse=True).route(_req(BROWSE_ASK, budget=0.25, urls=(SHOP,)))
+    assert decision.tools and decision.tools[0] == "browse"
+    assert decision.attempts and decision.attempts[0] == "browse:browser-use"
+
+
+def test_the_half_budget_check_counts_a_browse_tiers_90th_percentile_cost() -> None:
+    """$0.15: the cheapest tier's mean ($0.049) is under half of it, its p90 ($0.095) is not, so browse is turned
+    down for extract."""
+    decision = DataDrivenRouter(browse=True).route(_req(BROWSE_ASK, budget=0.15, urls=(SHOP,)))
+    assert decision.tools and decision.tools[0] == "extract" and "browse" not in decision.tools
+
+
+@pytest.mark.parametrize(
+    ("method", "p90"),
+    [("browse", None), ("browse", 0.01), ("browse", float("inf")), ("research", 0.5)],
+    ids=["browse-without", "browse-below-mean", "browse-infinite", "research-with"],
+)
+def test_a_cost_p90_is_required_for_browse_rows_at_or_above_the_mean_and_refused_elsewhere(
+    method: str, p90: float | None
+) -> None:
+    row = {"arm": "x.y@z", "method": method, "provider": "x", "effort": None, "mode": None}
+    row |= {"quality": 0.5, "cost": 0.05, "latency": 10.0, "cost_p90": p90}
+    with pytest.raises(ConfigurationError):
+        checked_row(row)
+
+
+def test_every_shipped_browse_row_is_held_to_its_90th_percentile_cost() -> None:
+    rows = shipped_methods().of("browse")
+    assert rows and all(row.cost_p90 is not None and row.budget_cost == row.cost_p90 >= row.cost for row in rows)
+    assert all(row.budget_cost == row.cost for row in shipped_methods().of("research"))
