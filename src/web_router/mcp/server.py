@@ -63,7 +63,6 @@ from web_router.mcp.masking import mask_configured, render_masked
 from web_router.mcp.messages import error_text, failure_result
 from web_router.mcp.resources import list_resource_templates, list_resources, read_resource
 from web_router.mcp.routing_config import McpRouting
-from web_router.mcp.shaping import Record
 from web_router.mcp.shutdown import exit_on_signal, shutdown
 from web_router.mcp.tools import WebRouterTools
 from web_router.mcp.untrusted import tool_output
@@ -96,22 +95,24 @@ async def call_tool(tools: WebRouterTools, name: str, arguments: Mapping[str, An
             try:  # the error text can quote a backend's reply, so Bay checks it like a result
                 await checked_output(name, bay_id, json.dumps({"error": error_text(exc)}), None)
             except WebRouterError as blocked:
-                if isinstance(blocked, BayPolicyError):
-                    _forget(tools.store.get(str(arguments.get("handle", ""))))  # a blocked poll's job is done
+                handle = str(arguments.get("handle", ""))
+                polled = tools.store.get(handle) if isinstance(blocked, BayPolicyError) else None
+                if polled and name == f"{polled.tool}_status":
+                    tools.store.drop(handle)  # a job whose poll Bay blocked is not polled again
                 failed = failure_result(blocked)
         return with_renamed_note(failed, renamed_note)
     output = tool_output(name, payload)
     page = None if output.text is None else mask_configured(output.text)
     shown = (render_masked(output.payload), page)
-    record = tools.store.get(str(output.payload.get("handle", "")))
+    handle = str(output.payload.get("handle", ""))
     try:
         text, page = await checked_output(name, bay_id, *shown)
     except WebRouterError as exc:
         if isinstance(exc, BayPolicyError):
-            _forget(record)
+            tools.store.drop(handle)
         return with_renamed_note(failure_result(exc), renamed_note)
     if (text, page) != shown:
-        _forget(record)
+        tools.store.drop(handle)  # neither fetch_raw nor a poll may bring back what Bay removed
     structured = json.loads(text)
     content: list[ContentBlock] = [TextContent(text=text)]
     if page is not None:
@@ -121,12 +122,6 @@ async def call_tool(tools: WebRouterTools, name: str, arguments: Mapping[str, An
     # The same object as the first text block, for a client that reads structured results; parsed back from the
     # text so it holds exactly what the model read, every value JSON.
     return CallToolResult(content=content, structured_content=structured)
-
-
-def _forget(record: Record | None) -> None:
-    """Drop a call's stored payload and job, so neither ``fetch_raw`` nor a status poll brings back what Bay removed."""
-    if record is not None:
-        record.raw = record.pages = record.job = None
 
 
 def build_server(tools: WebRouterTools, *, remote: bool = False) -> Server[object]:

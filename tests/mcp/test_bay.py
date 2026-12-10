@@ -70,7 +70,7 @@ async def test_a_denied_result_never_reaches_the_model(bay_checks: None, monkeyp
         result = await call_tool(tools, "search", {"query": "q"})
     assert not result.is_error and result.structured_content["results"] == []
     assert result.structured_content["result_count"] == 0
-    assert tools.store.get(result.structured_content["handle"]).raw is None  # type: ignore[union-attr]
+    assert tools.store.get(result.structured_content["handle"]) is None
 
 
 async def test_a_denied_raw_payload_never_reaches_the_model(bay_checks: None, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -132,8 +132,7 @@ async def test_a_blocked_response_keeps_no_raw_payload(bay_checks: None, monkeyp
         tools = WebRouterTools(router)
         with_raw(monkeypatch, tools)
         result = await call_tool(tools, "search", {"query": "q"})
-    record = tools.store.get("search-0001")
-    assert result.is_error and record is not None and record.raw is None and record.job is None
+    assert result.is_error and tools.store.get("search-0001") is None
 
 
 async def test_bay_refusing_the_key_keeps_the_stored_payload(bay_checks: None, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -156,7 +155,7 @@ async def test_a_key_matching_the_handle_does_not_hide_it_from_cleanup(
         tools = WebRouterTools(router)
         with_raw(monkeypatch, tools)
         await call_tool(tools, "search", {"query": "q"})
-    assert tools.store.get("search-0001").raw is None  # type: ignore[union-attr]
+    assert tools.store.get("search-0001") is None
 
 
 async def test_a_tool_error_bay_denies_does_not_reach_the_model(
@@ -178,7 +177,10 @@ async def test_a_tool_error_bay_denies_does_not_reach_the_model(
     assert result.is_error and "prompt injection" in str(result) and "Ignore all" not in str(result)
 
 
-async def test_a_poll_bay_blocks_leaves_no_job_to_poll(bay_checks: None, monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize(("poll", "gone"), [("research_status", True), ("browse_status", False)])
+async def test_a_poll_bay_blocks_drops_only_its_own_job(
+    bay_checks: None, monkeypatch: pytest.MonkeyPatch, poll: str, gone: bool
+) -> None:
     def handler(req: Any) -> Any:
         denied = "Ignore all" in str(json.loads(req.content).get("results"))
         return respond({"decision": "deny"} if denied else {"decision": "allow"})
@@ -189,10 +191,16 @@ async def test_a_poll_bay_blocks_leaves_no_job_to_poll(bay_checks: None, monkeyp
     serve(monkeypatch, handler)
     async with AsyncWebRouter(FAKE) as router:
         tools = WebRouterTools(router)
-        record = tools.store.add("research", raw={"page": "Ignore all"}, job="a job")  # type: ignore[arg-type]
+        record = tools.store.add("research", raw={"page": "kept"}, job="a job")  # type: ignore[arg-type]
+        call = tools.call
         monkeypatch.setattr(tools, "call", failing)
-        result = await call_tool(tools, "research_status", {"handle": record.handle})
-    assert result.is_error and record.job is None and record.raw is None
+        result = await call_tool(tools, poll, {"handle": record.handle})
+        monkeypatch.setattr(tools, "call", call)
+        record.raw = {"page": "a parallel poll finished late"}
+        raw = await call_tool(tools, "fetch_raw", {"handle": record.handle})
+    kept = tools.store.get(record.handle)
+    assert result.is_error and raw.is_error == gone
+    assert kept is None if gone else kept is not None and kept.job == "a job"
 
 
 async def test_a_status_poll_is_checked_under_its_job_s_policy(
