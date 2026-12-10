@@ -1,0 +1,801 @@
+{
+  "vendor": "xe",
+  "name": "Xe Currency Data",
+  "category": "finance",
+  "summary": "Xe mid-market exchange rates: live conversion, historic rates back to 1995, time series, monthly averages and volatility stats, plus central-bank, alternative-source and bid/ask rates.",
+  "docs_url": "https://developers.xe.com/docs/currency-data-api",
+  "pricing_url": "https://developers.xe.com/docs/currency-data-api/data-plans",
+  "base_url": "https://xecdapi.xe.com",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "XE_API_KEY"
+        ],
+        "description": "An API key from your Xe Currency Data account's API page (7-day free trial, then paid). Sent as a Bearer token."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Authorization",
+        "value": "Bearer {api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Paid API; each rate returned counts as a rate request against the plan. Rate frequency (daily, hourly, 15-minute, live) depends on the plan.",
+    "Central bank v2 endpoints need the Central bank exchange & interest rates add-on.",
+    "JSON by default; .xml or .csv appended to a path changes the format."
+  ],
+  "sources": [
+    "https://developers.xe.com/docs/currency-data-api",
+    "https://developers.xe.com/openapi/currency-data-api.json"
+  ],
+  "endpoints": [
+    {
+      "id": "xe.account.info",
+      "name": "Get account info",
+      "summary": "Account id, organization, package, limits and usage this period.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/account_info",
+      "job": "account.usage",
+      "docs_url": "https://developers.xe.com/openapi/currency-data-api.json",
+      "verified": {
+        "docs": "https://developers.xe.com/openapi/currency-data-api.json"
+      }
+    },
+    {
+      "id": "xe.currencies.list",
+      "name": "List currencies",
+      "summary": "Available currencies with names, optionally obsolete ones and symbols.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/currencies",
+      "params": {
+        "iso": {
+          "in": "query",
+          "description": "Comma-separated ISO 4217 codes to limit to."
+        },
+        "obsolete": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true: include obsolete currencies with historical data."
+        },
+        "language": {
+          "in": "query",
+          "description": "Language tag for names: ar, de, en, es, fr, it, ja, pt, sv, zh-CN, zh-HK; default en."
+        },
+        "additionalInfo": {
+          "in": "query",
+          "description": "symbol: add the currency symbol and its position.",
+          "enum": [
+            "symbol"
+          ]
+        },
+        "crypto": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true: include crypto currencies (BTC, ETH, USDT and others)."
+        }
+      },
+      "docs_url": "https://developers.xe.com/openapi/currency-data-api.json",
+      "verified": {
+        "docs": "https://developers.xe.com/openapi/currency-data-api.json"
+      }
+    },
+    {
+      "id": "xe.currencies.lifecycle",
+      "name": "Get currency lifecycle",
+      "summary": "Each currency's introduction and withdrawal dates, rate date span, successor and peg.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/currencies",
+      "docs_url": "https://developers.xe.com/openapi/currency-data-api.json",
+      "verified": {
+        "docs": "https://developers.xe.com/openapi/currency-data-api.json"
+      }
+    },
+    {
+      "id": "xe.rates.convert_from",
+      "name": "Convert from one currency",
+      "summary": "Converts an amount from one base currency into one or more counter currencies at the latest rate.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/convert_from",
+      "params": {
+        "to": {
+          "in": "query",
+          "required": true,
+          "description": "Comma-separated counter currencies, or * for all.",
+          "example": "EUR,GBP"
+        },
+        "from": {
+          "in": "query",
+          "description": "Base currency; default USD.",
+          "example": "USD"
+        },
+        "amount": {
+          "in": "query",
+          "type": "number",
+          "description": "Amount to convert; default 1."
+        },
+        "obsolete": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true: show obsolete currencies; false: replace them by their successor."
+        },
+        "interval": {
+          "in": "query",
+          "description": "Rate interval: daily (at your lock-in time), hourly, 15minutes or minutely; default your plan's fastest.",
+          "enum": [
+            "daily",
+            "hourly",
+            "15minutes",
+            "minutely"
+          ]
+        },
+        "inverse": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true: include inverse rates."
+        },
+        "decimal_places": {
+          "in": "query",
+          "type": "integer",
+          "description": "Decimal places in the output."
+        },
+        "margin": {
+          "in": "query",
+          "type": "number",
+          "description": "Margin in percent added (+/-) to the mid-market rate."
+        },
+        "crypto": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true: include crypto currencies (BTC, ETH, USDT and others)."
+        },
+        "skip_weekends": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true: at weekends answer with the Friday 5pm New York close (faster-than-daily plans)."
+        }
+      },
+      "job": "finance.fx.convert",
+      "docs_url": "https://developers.xe.com/openapi/currency-data-api.json",
+      "verified": {
+        "docs": "https://developers.xe.com/openapi/currency-data-api.json"
+      }
+    },
+    {
+      "id": "xe.rates.convert_to",
+      "name": "Convert to one currency",
+      "summary": "How much of each source currency buys an amount of one target currency.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/convert_to",
+      "params": {
+        "from": {
+          "in": "query",
+          "required": true,
+          "description": "Comma-separated source currencies, or * for all.",
+          "example": "EUR,GBP"
+        },
+        "to": {
+          "in": "query",
+          "description": "Target currency; default USD.",
+          "example": "USD"
+        },
+        "amount": {
+          "in": "query",
+          "type": "number",
+          "description": "Amount to convert; default 1."
+        },
+        "obsolete": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true: show obsolete currencies; false: replace them by their successor."
+        },
+        "interval": {
+          "in": "query",
+          "description": "Rate interval: daily, hourly, 15minutes or minutely; default your plan's fastest.",
+          "enum": [
+            "daily",
+            "hourly",
+            "15minutes",
+            "minutely"
+          ]
+        },
+        "inverse": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true: include inverse rates."
+        },
+        "decimal_places": {
+          "in": "query",
+          "type": "integer",
+          "description": "Decimal places in the output."
+        },
+        "margin": {
+          "in": "query",
+          "type": "number",
+          "description": "Margin in percent added (+/-) to the mid-market rate."
+        },
+        "crypto": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true: include crypto currencies (BTC, ETH, USDT and others)."
+        },
+        "skip_weekends": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true: at weekends answer with the Friday 5pm New York close."
+        }
+      },
+      "docs_url": "https://developers.xe.com/openapi/currency-data-api.json",
+      "verified": {
+        "docs": "https://developers.xe.com/openapi/currency-data-api.json"
+      }
+    },
+    {
+      "id": "xe.rates.historic",
+      "name": "Get a historic rate",
+      "summary": "Rates for one base currency against counter currencies on a past date and time, back to 1995-11-16.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/historic_rate",
+      "params": {
+        "to": {
+          "in": "query",
+          "required": true,
+          "description": "Comma-separated counter currencies, or * for all.",
+          "example": "EUR,CAD"
+        },
+        "from": {
+          "in": "query",
+          "description": "Base currency; default USD.",
+          "example": "USD"
+        },
+        "date": {
+          "in": "query",
+          "description": "UTC date YYYY-MM-DD.",
+          "example": "2024-03-05"
+        },
+        "time": {
+          "in": "query",
+          "description": "UTC time HH:MM; only on plans faster than daily."
+        },
+        "amount": {
+          "in": "query",
+          "type": "number",
+          "description": "Amount to convert; default 1."
+        },
+        "obsolete": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true: show obsolete currencies; false: replace them by their successor."
+        },
+        "inverse": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true: include inverse rates."
+        },
+        "decimal_places": {
+          "in": "query",
+          "type": "integer",
+          "description": "Decimal places in the output."
+        },
+        "margin": {
+          "in": "query",
+          "type": "number",
+          "description": "Margin in percent added (+/-) to the mid-market rate."
+        },
+        "crypto": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true: include crypto currencies (BTC, ETH, USDT and others)."
+        },
+        "use_lock_in_time": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true: use your daily lock-in time and ignore time."
+        }
+      },
+      "job": "finance.fx.historical",
+      "docs_url": "https://developers.xe.com/openapi/currency-data-api.json",
+      "verified": {
+        "docs": "https://developers.xe.com/openapi/currency-data-api.json"
+      }
+    },
+    {
+      "id": "xe.rates.historic_period",
+      "name": "Get historic rates over a period",
+      "summary": "A time series of rates for one base against counter currencies, daily, hourly, 15-minute or minutely.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/historic_rate/period",
+      "params": {
+        "to": {
+          "in": "query",
+          "required": true,
+          "description": "Comma-separated counter currencies.",
+          "example": "CAD"
+        },
+        "from": {
+          "in": "query",
+          "description": "Base currency; default USD.",
+          "example": "USD"
+        },
+        "amount": {
+          "in": "query",
+          "type": "number",
+          "description": "Amount to convert; default 1."
+        },
+        "start_timestamp": {
+          "in": "query",
+          "description": "Start, UTC yyyy-mm-ddThh:mm.",
+          "example": "2024-09-01"
+        },
+        "end_timestamp": {
+          "in": "query",
+          "description": "End, UTC yyyy-mm-ddThh:mm; default the start."
+        },
+        "interval": {
+          "in": "query",
+          "description": "daily (default), hourly, 15minutes or minutely; the last two only for the past 7 days.",
+          "enum": [
+            "daily",
+            "hourly",
+            "15minutes",
+            "minutely"
+          ]
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page, 1-based."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Days of rates per page; default 30, max 500."
+        },
+        "obsolete": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true: show obsolete currencies; false: replace them by their successor."
+        },
+        "inverse": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true: include inverse rates."
+        },
+        "decimal_places": {
+          "in": "query",
+          "type": "integer",
+          "description": "Decimal places in the output."
+        },
+        "margin": {
+          "in": "query",
+          "type": "number",
+          "description": "Margin in percent added (+/-) to the mid-market rate."
+        },
+        "crypto": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true: include crypto currencies (BTC, ETH, USDT and others)."
+        }
+      },
+      "job": "finance.fx.timeseries",
+      "docs_url": "https://developers.xe.com/openapi/currency-data-api.json",
+      "verified": {
+        "docs": "https://developers.xe.com/openapi/currency-data-api.json"
+      }
+    },
+    {
+      "id": "xe.rates.monthly_average",
+      "name": "Get monthly average rates",
+      "summary": "Monthly average rates (from daily 00:00 UTC rates) for a year, or one month of it.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/monthly_average",
+      "params": {
+        "to": {
+          "in": "query",
+          "required": true,
+          "description": "Comma-separated counter currencies.",
+          "example": "EUR"
+        },
+        "from": {
+          "in": "query",
+          "description": "Base currency; default USD.",
+          "example": "USD"
+        },
+        "amount": {
+          "in": "query",
+          "type": "number",
+          "description": "Amount to convert; default 1."
+        },
+        "year": {
+          "in": "query",
+          "type": "integer",
+          "description": "Year.",
+          "example": 2024
+        },
+        "month": {
+          "in": "query",
+          "type": "integer",
+          "description": "Month 1-12; default every month of the year."
+        },
+        "obsolete": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true: show obsolete currencies; false: replace them by their successor."
+        },
+        "inverse": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true: include inverse rates."
+        },
+        "decimal_places": {
+          "in": "query",
+          "type": "integer",
+          "description": "Decimal places in the output."
+        },
+        "crypto": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true: include crypto currencies (BTC, ETH, USDT and others)."
+        }
+      },
+      "docs_url": "https://developers.xe.com/openapi/currency-data-api.json",
+      "verified": {
+        "docs": "https://developers.xe.com/openapi/currency-data-api.json"
+      }
+    },
+    {
+      "id": "xe.rates.stats",
+      "name": "Get rate statistics",
+      "summary": "Average, high, low, standard deviation and volatility of rates between two dates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/stats",
+      "params": {
+        "to": {
+          "in": "query",
+          "required": true,
+          "description": "Comma-separated counter currencies.",
+          "example": "EUR"
+        },
+        "from": {
+          "in": "query",
+          "description": "Base currency; default USD.",
+          "example": "USD"
+        },
+        "start_date": {
+          "in": "query",
+          "description": "Start, YYYY-MM-DD; default today.",
+          "example": "2024-01-01"
+        },
+        "end_date": {
+          "in": "query",
+          "description": "End, YYYY-MM-DD; default today.",
+          "example": "2024-06-30"
+        },
+        "obsolete": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true: show obsolete currencies; false: replace them by their successor."
+        },
+        "decimal_places": {
+          "in": "query",
+          "type": "integer",
+          "description": "Decimal places in the output."
+        },
+        "daysInPeriod": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of days in the period considered."
+        },
+        "crypto": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true: include crypto currencies (BTC, ETH, USDT and others)."
+        }
+      },
+      "notes": [
+        "Volatility and standard deviation are percentages of daily log returns, already multiplied by 100."
+      ],
+      "docs_url": "https://developers.xe.com/openapi/currency-data-api.json",
+      "verified": {
+        "docs": "https://developers.xe.com/openapi/currency-data-api.json"
+      }
+    },
+    {
+      "id": "xe.rates.bid_ask",
+      "name": "Get bid and ask rates",
+      "summary": "Indicative spot bid/ask prices from one currency to others, refreshed every 10 seconds (beta).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/bid_ask",
+      "params": {
+        "from": {
+          "in": "query",
+          "required": true,
+          "description": "Currency to convert from.",
+          "example": "GBP"
+        },
+        "to": {
+          "in": "query",
+          "required": true,
+          "description": "Comma-separated currencies to convert to.",
+          "example": "EUR,USD"
+        },
+        "decimal_places": {
+          "in": "query",
+          "type": "integer",
+          "description": "Decimal places in the output."
+        }
+      },
+      "notes": [
+        "Beta, informational only; supports AUD, BRL, CAD, CHF, CNH, DKK, EUR, GBP, JPY, NOK, NZD, PLN, SEK, USD."
+      ],
+      "docs_url": "https://developers.xe.com/openapi/currency-data-api.json",
+      "verified": {
+        "docs": "https://developers.xe.com/openapi/currency-data-api.json"
+      }
+    },
+    {
+      "id": "xe.central_bank.rate",
+      "name": "Get a central bank's rates",
+      "summary": "Official exchange rates published by one central bank, current or on a past date.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/central_bank_rate",
+      "params": {
+        "central_bank": {
+          "in": "query",
+          "required": true,
+          "description": "Three-letter central bank code, e.g. CAN, ECB.",
+          "example": "CAN"
+        },
+        "to": {
+          "in": "query",
+          "required": true,
+          "description": "Comma-separated currencies, or * for all.",
+          "example": "*"
+        },
+        "amount": {
+          "in": "query",
+          "type": "number",
+          "description": "Amount to convert; default 1."
+        },
+        "date": {
+          "in": "query",
+          "description": "Past date YYYY-MM-DD."
+        },
+        "use_bank_date": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true: timestamp as the bank's local date."
+        },
+        "inverse": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true: include inverse rates."
+        },
+        "decimal_places": {
+          "in": "query",
+          "type": "integer",
+          "description": "Decimal places in the output."
+        },
+        "margin": {
+          "in": "query",
+          "type": "number",
+          "description": "Margin in percent added (+/-) to the mid-market rate."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated: mid, bid, ask; default mid. Bid and ask only for current rates."
+        }
+      },
+      "docs_url": "https://developers.xe.com/openapi/currency-data-api.json",
+      "verified": {
+        "docs": "https://developers.xe.com/openapi/currency-data-api.json"
+      }
+    },
+    {
+      "id": "xe.central_bank.rates",
+      "name": "Get central bank interest and exchange rates",
+      "summary": "Policy interest rates and exchange rates for one or more central banks, grouped by bank.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/central_bank",
+      "params": {
+        "bank_code": {
+          "in": "query",
+          "required": true,
+          "description": "Comma-separated bank codes, or * for all.",
+          "example": "ECB"
+        },
+        "iso": {
+          "in": "query",
+          "description": "Comma-separated currencies to limit pairs to; default all."
+        },
+        "date": {
+          "in": "query",
+          "description": "Past date YYYY-MM-DD, bank local time."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated: mid, bid, ask; default mid."
+        },
+        "inverse": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true: invert each rate."
+        },
+        "amount": {
+          "in": "query",
+          "type": "number",
+          "description": "Amount to convert; default 1."
+        },
+        "decimal_places": {
+          "in": "query",
+          "type": "integer",
+          "description": "Decimal places, 1-20."
+        }
+      },
+      "notes": [
+        "Needs the central bank add-on. Each interest rate and each exchange-rate pair counts as one rate request."
+      ],
+      "docs_url": "https://developers.xe.com/openapi/currency-data-api.json",
+      "verified": {
+        "docs": "https://developers.xe.com/openapi/currency-data-api.json"
+      }
+    },
+    {
+      "id": "xe.central_bank.interest_rate",
+      "name": "Get central bank policy rates",
+      "summary": "Policy interest rates of one or more central banks, current or on a past date.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/central_bank/interest_rate",
+      "params": {
+        "bank_code": {
+          "in": "query",
+          "required": true,
+          "description": "Comma-separated bank codes, or * for all that publish one.",
+          "example": "ECB"
+        },
+        "date": {
+          "in": "query",
+          "description": "Past date YYYY-MM-DD."
+        }
+      },
+      "notes": [
+        "Needs the central bank add-on."
+      ],
+      "docs_url": "https://developers.xe.com/openapi/currency-data-api.json",
+      "verified": {
+        "docs": "https://developers.xe.com/openapi/currency-data-api.json"
+      }
+    },
+    {
+      "id": "xe.central_bank.exchange_rate",
+      "name": "Get central bank exchange rates",
+      "summary": "Exchange rates published by one or more central banks.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/central_bank/exchange_rate",
+      "params": {
+        "bank_code": {
+          "in": "query",
+          "required": true,
+          "description": "Comma-separated bank codes, or * for all.",
+          "example": "CAN"
+        },
+        "iso": {
+          "in": "query",
+          "description": "Comma-separated currencies to limit pairs to; default all."
+        },
+        "date": {
+          "in": "query",
+          "description": "Past date YYYY-MM-DD, bank local time."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated: mid, bid, ask; default mid."
+        },
+        "inverse": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true: invert each rate."
+        },
+        "amount": {
+          "in": "query",
+          "type": "number",
+          "description": "Amount to convert; default 1."
+        },
+        "decimal_places": {
+          "in": "query",
+          "type": "integer",
+          "description": "Decimal places, 1-20."
+        }
+      },
+      "notes": [
+        "Needs the central bank add-on."
+      ],
+      "docs_url": "https://developers.xe.com/openapi/currency-data-api.json",
+      "verified": {
+        "docs": "https://developers.xe.com/openapi/currency-data-api.json"
+      }
+    },
+    {
+      "id": "xe.central_bank.metadata",
+      "name": "List central banks",
+      "summary": "Supported central banks and what each publishes, with earliest dates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/central_bank/metadata",
+      "docs_url": "https://developers.xe.com/openapi/currency-data-api.json",
+      "verified": {
+        "docs": "https://developers.xe.com/openapi/currency-data-api.json"
+      }
+    },
+    {
+      "id": "xe.alternative.rate",
+      "name": "Get alternative source rates",
+      "summary": "Rates posted by private banks, exchange markets, government bodies and other sources.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/alternative_source_rate",
+      "params": {
+        "source": {
+          "in": "query",
+          "required": true,
+          "description": "Source code, e.g. maybank.",
+          "example": "maybank"
+        },
+        "iso": {
+          "in": "query",
+          "description": "Comma-separated currencies; default all."
+        },
+        "amount": {
+          "in": "query",
+          "type": "number",
+          "description": "Amount to convert; default 1."
+        },
+        "date": {
+          "in": "query",
+          "description": "Latest rates on or before YYYY-MM-DD, or YYYY-MM-DDTHH:MM for intraday sources."
+        },
+        "inverse": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true: answer with inverse rates."
+        },
+        "decimal_places": {
+          "in": "query",
+          "type": "integer",
+          "description": "Decimal places in the output."
+        },
+        "margin": {
+          "in": "query",
+          "type": "number",
+          "description": "Margin in percent added (+/-) to the mid-market rate."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated: mid, bid, ask; default mid."
+        }
+      },
+      "docs_url": "https://developers.xe.com/openapi/currency-data-api.json",
+      "verified": {
+        "docs": "https://developers.xe.com/openapi/currency-data-api.json"
+      }
+    }
+  ],
+  "curated": "2026-12-09"
+}

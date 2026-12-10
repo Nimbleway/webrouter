@@ -1,0 +1,274 @@
+{
+  "vendor": "australian-bureau-of-statistics",
+  "name": "Australian Bureau of Statistics (ABS) Data API",
+  "category": "finance",
+  "summary": "Australian official statistics over SDMX 2.1: economic, social and Census data by dataflow and dimension key, plus dataflows, codelists and data structures, keyless.",
+  "docs_url": "https://www.abs.gov.au/about/data-services/application-programming-interfaces-apis/data-api-user-guide",
+  "base_url": "https://data.api.abs.gov.au",
+  "notes": [
+    "Keyless (API keys were removed on 29 November 2024). Beta service: availability is not guaranteed.",
+    "Responses default to XML; pass format=jsondata (or csvfile) on data calls. Structure metadata is mainly XML.",
+    "Build a dataKey from the dataflow's data structure: structures.get with structureType datastructure and references=children returns its dimensions and codelists."
+  ],
+  "sites": [
+    "abs.gov.au"
+  ],
+  "sources": [
+    "https://www.abs.gov.au/about/data-services/application-programming-interfaces-apis/data-api-user-guide",
+    "https://api.gov.au/assets/APIs/abs/DataAPI.openapi.html",
+    "https://raw.githubusercontent.com/apigovau/api-descriptions/master/abs/DataAPI.openapi.yaml"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "australian-bureau-of-statistics.data.get",
+      "name": "Get data from a dataflow",
+      "summary": "Observations of an ABS dataflow (CPI, labour force, GDP, Census...) for all series or a dot-separated dimension key, filtered by period.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/data/{dataflowIdentifier}/{dataKey}",
+      "params": {
+        "dataflowIdentifier": {
+          "in": "path",
+          "required": true,
+          "description": "Dataflow as {agencyId},{dataflowId},{version}, e.g. ABS,CPI,1.1.0; agency and version are optional.",
+          "example": "ABS,CPI,1.1.0"
+        },
+        "dataKey": {
+          "in": "path",
+          "required": true,
+          "description": "all, or one code per dimension in DSD order separated by dots; empty = wildcard, + = OR, e.g. 1.115486.10.50.Q. Case sensitive, max 260 characters.",
+          "example": "1.115486.10.50.Q"
+        },
+        "startPeriod": {
+          "in": "query",
+          "description": "Inclusive start: yyyy, yyyy-S1, yyyy-Q1 or yyyy-MM.",
+          "example": "2020"
+        },
+        "endPeriod": {
+          "in": "query",
+          "description": "Inclusive end, same formats."
+        },
+        "format": {
+          "in": "query",
+          "description": "Response format; without it the Accept header decides (default XML).",
+          "example": "jsondata",
+          "enum": [
+            "csvfilewithlabels",
+            "csvfile",
+            "jsondata",
+            "genericdata",
+            "structurespecificdata"
+          ]
+        },
+        "detail": {
+          "in": "query",
+          "description": "full (default), dataonly, serieskeysonly or nodata.",
+          "enum": [
+            "full",
+            "dataonly",
+            "serieskeysonly",
+            "nodata"
+          ]
+        },
+        "dimensionAtObservation": {
+          "in": "query",
+          "description": "TIME_PERIOD (default, time series), AllDimensions (flat), or a dimension ID (cross-section)."
+        },
+        "lastNObservations": {
+          "in": "query",
+          "type": "integer",
+          "description": "Only the last N time periods per series."
+        },
+        "firstNObservations": {
+          "in": "query",
+          "type": "integer",
+          "description": "Only the first N time periods per series."
+        }
+      },
+      "job": "economy.series.get",
+      "docs_url": "https://api.gov.au/assets/APIs/abs/DataAPI.openapi.html",
+      "verified": {
+        "docs": "https://api.gov.au/assets/APIs/abs/DataAPI.openapi.html"
+      }
+    },
+    {
+      "id": "australian-bureau-of-statistics.structures.list",
+      "name": "List structures of a type",
+      "summary": "All structures of one type maintained by an agency; dataflow lists every dataset.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/{structureType}/{agencyId}",
+      "params": {
+        "structureType": {
+          "in": "path",
+          "required": true,
+          "description": "Structure type.",
+          "example": "dataflow",
+          "enum": [
+            "dataflow",
+            "datastructure",
+            "codelist",
+            "conceptscheme",
+            "categoryscheme",
+            "contentconstraint",
+            "actualconstraint",
+            "agencyscheme",
+            "categorisation",
+            "hierarchicalcodelist"
+          ]
+        },
+        "agencyId": {
+          "in": "path",
+          "required": true,
+          "description": "Maintaining agency, e.g. ABS.",
+          "example": "ABS"
+        },
+        "detail": {
+          "in": "query",
+          "description": "Amount of detail: full (default), allstubs, referencestubs, referencepartial, allcompletestubs or referencecompletestubs.",
+          "enum": [
+            "full",
+            "allstubs",
+            "referencestubs",
+            "referencepartial",
+            "allcompletestubs",
+            "referencecompletestubs"
+          ]
+        }
+      },
+      "job": "economy.datasets.list",
+      "docs_url": "https://api.gov.au/assets/APIs/abs/DataAPI.openapi.html",
+      "verified": {
+        "docs": "https://api.gov.au/assets/APIs/abs/DataAPI.openapi.html"
+      }
+    },
+    {
+      "id": "australian-bureau-of-statistics.structures.get",
+      "name": "Get a structure",
+      "summary": "The latest version of one structure (dataflow, data structure, codelist...), optionally with what it references.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/{structureType}/{agencyId}/{structureId}",
+      "params": {
+        "structureType": {
+          "in": "path",
+          "required": true,
+          "description": "Structure type.",
+          "example": "dataflow",
+          "enum": [
+            "dataflow",
+            "datastructure",
+            "codelist",
+            "conceptscheme",
+            "categoryscheme",
+            "contentconstraint",
+            "actualconstraint",
+            "agencyscheme",
+            "categorisation",
+            "hierarchicalcodelist"
+          ]
+        },
+        "agencyId": {
+          "in": "path",
+          "required": true,
+          "description": "Maintaining agency, e.g. ABS.",
+          "example": "ABS"
+        },
+        "structureId": {
+          "in": "path",
+          "required": true,
+          "description": "Structure ID, or all.",
+          "example": "CPI"
+        },
+        "references": {
+          "in": "query",
+          "description": "Referenced artefacts to include: none (default), parents, parentsandsiblings, children, descendants, all, or a structure type such as codelist."
+        },
+        "detail": {
+          "in": "query",
+          "description": "Amount of detail: full (default), allstubs, referencestubs, referencepartial, allcompletestubs or referencecompletestubs.",
+          "enum": [
+            "full",
+            "allstubs",
+            "referencestubs",
+            "referencepartial",
+            "allcompletestubs",
+            "referencecompletestubs"
+          ]
+        }
+      },
+      "job": "economy.series.metadata",
+      "docs_url": "https://api.gov.au/assets/APIs/abs/DataAPI.openapi.html",
+      "verified": {
+        "docs": "https://api.gov.au/assets/APIs/abs/DataAPI.openapi.html"
+      }
+    },
+    {
+      "id": "australian-bureau-of-statistics.structures.get_version",
+      "name": "Get a structure version",
+      "summary": "One version of a structure, optionally with what it references.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/{structureType}/{agencyId}/{structureId}/{structureVersion}",
+      "params": {
+        "structureType": {
+          "in": "path",
+          "required": true,
+          "description": "Structure type.",
+          "example": "dataflow",
+          "enum": [
+            "dataflow",
+            "datastructure",
+            "codelist",
+            "conceptscheme",
+            "categoryscheme",
+            "contentconstraint",
+            "actualconstraint",
+            "agencyscheme",
+            "categorisation",
+            "hierarchicalcodelist"
+          ]
+        },
+        "agencyId": {
+          "in": "path",
+          "required": true,
+          "description": "Maintaining agency, e.g. ABS.",
+          "example": "ABS"
+        },
+        "structureId": {
+          "in": "path",
+          "required": true,
+          "description": "Structure ID, or all.",
+          "example": "CPI"
+        },
+        "structureVersion": {
+          "in": "path",
+          "required": true,
+          "description": "Version, three numbers, e.g. 1.1.0.",
+          "example": "1.1.0"
+        },
+        "references": {
+          "in": "query",
+          "description": "Referenced artefacts to include: none (default), parents, parentsandsiblings, children, descendants, all, or a structure type such as codelist."
+        },
+        "detail": {
+          "in": "query",
+          "description": "Amount of detail: full (default), allstubs, referencestubs, referencepartial, allcompletestubs or referencecompletestubs.",
+          "enum": [
+            "full",
+            "allstubs",
+            "referencestubs",
+            "referencepartial",
+            "allcompletestubs",
+            "referencecompletestubs"
+          ]
+        }
+      },
+      "docs_url": "https://api.gov.au/assets/APIs/abs/DataAPI.openapi.html",
+      "verified": {
+        "docs": "https://api.gov.au/assets/APIs/abs/DataAPI.openapi.html"
+      }
+    }
+  ]
+}

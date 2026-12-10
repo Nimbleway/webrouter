@@ -1,0 +1,679 @@
+{
+  "vendor": "gridhub",
+  "name": "GridHub",
+  "category": "finance",
+  "summary": "Live and historical electricity market data for 25 grids in the US, UK, Australia and Europe: wholesale prices, demand, interconnector flows, generation mix, carbon intensity and capacity.",
+  "docs_url": "https://grid-hub.app/docs",
+  "base_url": "https://api.grid-hub.app",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "GRIDHUB_API_KEY"
+        ],
+        "required": false,
+        "description": "A free GridHub key (ghk_..., email signup at grid-hub.app): 500 requests a day. Sent as a Bearer token."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Authorization",
+        "value": "Bearer {api_key}",
+        "optional": true
+      }
+    ]
+  },
+  "notes": [
+    "Zone lists, status and geo layers are free and keyless. Every other call needs a key, or sample=true for a free truncated answer; without either it answers 402 asking for an on-chain payment.",
+    "Time ranges are Unix seconds; history defaults to the last 24 hours and 1000 rows.",
+    "Data comes from EIA, ENTSO-E, NESO, Elexon and AEMO; GET /v1/zones gives each zone's licence and required attribution."
+  ],
+  "sources": [
+    "https://grid-hub.app/docs",
+    "https://api.grid-hub.app/openapi.json",
+    "https://api.grid-hub.app/llms.txt"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "gridhub.zones.list",
+      "name": "List zones",
+      "summary": "The 25 covered grid zones with their licence and attribution.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/zones",
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://api.grid-hub.app/openapi.json",
+      "verified": {
+        "docs": "https://api.grid-hub.app/openapi.json"
+      }
+    },
+    {
+      "id": "gridhub.status.get",
+      "name": "Get data freshness",
+      "summary": "When each source and zone was last ingested.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/status",
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://api.grid-hub.app/openapi.json",
+      "verified": {
+        "docs": "https://api.grid-hub.app/openapi.json"
+      }
+    },
+    {
+      "id": "gridhub.geo.zones",
+      "name": "Get zone boundaries",
+      "summary": "GeoJSON polygons of the covered zones.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/geo/zones",
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://api.grid-hub.app/openapi.json",
+      "verified": {
+        "docs": "https://api.grid-hub.app/openapi.json"
+      }
+    },
+    {
+      "id": "gridhub.geo.interconnectors",
+      "name": "Get interconnector lines",
+      "summary": "GeoJSON lines for the tracked interconnectors, with from and to zone ids.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/geo/interconnectors",
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://api.grid-hub.app/openapi.json",
+      "verified": {
+        "docs": "https://api.grid-hub.app/openapi.json"
+      }
+    },
+    {
+      "id": "gridhub.geo.plants",
+      "name": "Get power plants",
+      "summary": "Power plants of 250 MW or more, by zone and fuel.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/geo/plants",
+      "params": {
+        "zone": {
+          "in": "query",
+          "type": "string",
+          "description": "Zone id."
+        },
+        "fuel": {
+          "in": "query",
+          "type": "string",
+          "description": "Fuel type."
+        },
+        "min_mw": {
+          "in": "query",
+          "type": "number",
+          "description": "Minimum capacity in MW."
+        }
+      },
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://api.grid-hub.app/openapi.json",
+      "verified": {
+        "docs": "https://api.grid-hub.app/openapi.json"
+      }
+    },
+    {
+      "id": "gridhub.snapshot.get",
+      "name": "Get all zones now",
+      "summary": "The latest metrics of every covered zone in one call.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/map/snapshot",
+      "params": {
+        "sample": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true for a free, truncated sample (history capped at 50 rows) with no key."
+        }
+      },
+      "notes": [
+        "Paid: $0.002 a call, or counted against a free key's daily quota."
+      ],
+      "docs_url": "https://api.grid-hub.app/openapi.json",
+      "verified": {
+        "docs": "https://api.grid-hub.app/openapi.json"
+      }
+    },
+    {
+      "id": "gridhub.zones.brief",
+      "name": "Get a zone brief",
+      "summary": "Current price, demand and, where published, carbon intensity and generation mix, each ranked against the zone's last 30 days, with 24-hour trend and a short summary.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/brief/{zone}",
+      "params": {
+        "zone": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "enum": [
+            "US-CAISO",
+            "US-ERCOT",
+            "US-PJM",
+            "US-MISO",
+            "US-NYISO",
+            "US-ISONE",
+            "US-SPP",
+            "GB",
+            "AU-NSW",
+            "AU-QLD",
+            "AU-VIC",
+            "AU-SA",
+            "AU-TAS",
+            "DE-LU",
+            "FR",
+            "ES",
+            "IT-NO",
+            "NL",
+            "BE",
+            "PL",
+            "SE-3",
+            "NO-2",
+            "DK-1",
+            "AT",
+            "CH"
+          ],
+          "description": "Zone id (zones.list).",
+          "example": "GB"
+        },
+        "sample": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true for a free, truncated sample (history capped at 50 rows) with no key."
+        }
+      },
+      "notes": [
+        "Paid: $0.02 a call, or counted against a free key's daily quota."
+      ],
+      "docs_url": "https://api.grid-hub.app/openapi.json",
+      "verified": {
+        "docs": "https://api.grid-hub.app/openapi.json"
+      }
+    },
+    {
+      "id": "gridhub.zones.latest",
+      "name": "Get a zone's latest values",
+      "summary": "The most recent value of every metric one zone publishes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/latest/{zone}",
+      "params": {
+        "zone": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "enum": [
+            "US-CAISO",
+            "US-ERCOT",
+            "US-PJM",
+            "US-MISO",
+            "US-NYISO",
+            "US-ISONE",
+            "US-SPP",
+            "GB",
+            "AU-NSW",
+            "AU-QLD",
+            "AU-VIC",
+            "AU-SA",
+            "AU-TAS",
+            "DE-LU",
+            "FR",
+            "ES",
+            "IT-NO",
+            "NL",
+            "BE",
+            "PL",
+            "SE-3",
+            "NO-2",
+            "DK-1",
+            "AT",
+            "CH"
+          ],
+          "description": "Zone id (zones.list).",
+          "example": "GB"
+        },
+        "sample": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true for a free, truncated sample (history capped at 50 rows) with no key."
+        }
+      },
+      "notes": [
+        "Paid: $0.001 a call, or counted against a free key's daily quota."
+      ],
+      "job": "energy.latest",
+      "docs_url": "https://api.grid-hub.app/openapi.json",
+      "verified": {
+        "docs": "https://api.grid-hub.app/openapi.json"
+      }
+    },
+    {
+      "id": "gridhub.history.price",
+      "name": "Get wholesale price history",
+      "summary": "Wholesale price time series for one zone, in local currency per MWh.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/price/{zone}",
+      "params": {
+        "zone": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "enum": [
+            "US-CAISO",
+            "US-ERCOT",
+            "US-PJM",
+            "US-MISO",
+            "US-NYISO",
+            "US-ISONE",
+            "US-SPP",
+            "GB",
+            "AU-NSW",
+            "AU-QLD",
+            "AU-VIC",
+            "AU-SA",
+            "AU-TAS",
+            "DE-LU",
+            "FR",
+            "ES",
+            "IT-NO",
+            "NL",
+            "BE",
+            "PL",
+            "SE-3",
+            "NO-2",
+            "DK-1",
+            "AT",
+            "CH"
+          ],
+          "description": "Zone id (zones.list).",
+          "example": "GB"
+        },
+        "start": {
+          "in": "query",
+          "type": "integer",
+          "description": "Unix seconds; 24 hours ago by default."
+        },
+        "end": {
+          "in": "query",
+          "type": "integer",
+          "description": "Unix seconds; now by default."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to return; 1000 by default, at most 5000."
+        },
+        "sample": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true for a free, truncated sample (history capped at 50 rows) with no key."
+        }
+      },
+      "notes": [
+        "Paid: $0.01 a call. Prices are in the zone's own currency (USD, GBP, AUD, EUR...)."
+      ],
+      "job": "energy.prices",
+      "docs_url": "https://api.grid-hub.app/openapi.json",
+      "verified": {
+        "docs": "https://api.grid-hub.app/openapi.json"
+      }
+    },
+    {
+      "id": "gridhub.history.demand",
+      "name": "Get demand history",
+      "summary": "Demand time series for one zone, in MW.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/demand/{zone}",
+      "params": {
+        "zone": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "enum": [
+            "US-CAISO",
+            "US-ERCOT",
+            "US-PJM",
+            "US-MISO",
+            "US-NYISO",
+            "US-ISONE",
+            "US-SPP",
+            "GB",
+            "AU-NSW",
+            "AU-QLD",
+            "AU-VIC",
+            "AU-SA",
+            "AU-TAS",
+            "DE-LU",
+            "FR",
+            "ES",
+            "IT-NO",
+            "NL",
+            "BE",
+            "PL",
+            "SE-3",
+            "NO-2",
+            "DK-1",
+            "AT",
+            "CH"
+          ],
+          "description": "Zone id (zones.list).",
+          "example": "GB"
+        },
+        "start": {
+          "in": "query",
+          "type": "integer",
+          "description": "Unix seconds; 24 hours ago by default."
+        },
+        "end": {
+          "in": "query",
+          "type": "integer",
+          "description": "Unix seconds; now by default."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to return; 1000 by default, at most 5000."
+        },
+        "sample": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true for a free, truncated sample (history capped at 50 rows) with no key."
+        }
+      },
+      "notes": [
+        "Paid: $0.01 a call."
+      ],
+      "docs_url": "https://api.grid-hub.app/openapi.json",
+      "verified": {
+        "docs": "https://api.grid-hub.app/openapi.json"
+      }
+    },
+    {
+      "id": "gridhub.history.generation",
+      "name": "Get generation mix history",
+      "summary": "Generation by fuel type for one zone; published for GB and US-CAISO only.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/generation/{zone}",
+      "params": {
+        "zone": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "enum": [
+            "US-CAISO",
+            "US-ERCOT",
+            "US-PJM",
+            "US-MISO",
+            "US-NYISO",
+            "US-ISONE",
+            "US-SPP",
+            "GB",
+            "AU-NSW",
+            "AU-QLD",
+            "AU-VIC",
+            "AU-SA",
+            "AU-TAS",
+            "DE-LU",
+            "FR",
+            "ES",
+            "IT-NO",
+            "NL",
+            "BE",
+            "PL",
+            "SE-3",
+            "NO-2",
+            "DK-1",
+            "AT",
+            "CH"
+          ],
+          "description": "Zone id (zones.list).",
+          "example": "GB"
+        },
+        "start": {
+          "in": "query",
+          "type": "integer",
+          "description": "Unix seconds; 24 hours ago by default."
+        },
+        "end": {
+          "in": "query",
+          "type": "integer",
+          "description": "Unix seconds; now by default."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to return; 1000 by default, at most 5000."
+        },
+        "sample": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true for a free, truncated sample (history capped at 50 rows) with no key."
+        }
+      },
+      "notes": [
+        "Paid: $0.01 a call."
+      ],
+      "docs_url": "https://api.grid-hub.app/openapi.json",
+      "verified": {
+        "docs": "https://api.grid-hub.app/openapi.json"
+      }
+    },
+    {
+      "id": "gridhub.history.carbon_intensity",
+      "name": "Get carbon intensity history",
+      "summary": "Grid carbon intensity in gCO2/kWh; published for GB only.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/carbon-intensity/{zone}",
+      "params": {
+        "zone": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "enum": [
+            "US-CAISO",
+            "US-ERCOT",
+            "US-PJM",
+            "US-MISO",
+            "US-NYISO",
+            "US-ISONE",
+            "US-SPP",
+            "GB",
+            "AU-NSW",
+            "AU-QLD",
+            "AU-VIC",
+            "AU-SA",
+            "AU-TAS",
+            "DE-LU",
+            "FR",
+            "ES",
+            "IT-NO",
+            "NL",
+            "BE",
+            "PL",
+            "SE-3",
+            "NO-2",
+            "DK-1",
+            "AT",
+            "CH"
+          ],
+          "description": "Zone id (zones.list).",
+          "example": "GB"
+        },
+        "start": {
+          "in": "query",
+          "type": "integer",
+          "description": "Unix seconds; 24 hours ago by default."
+        },
+        "end": {
+          "in": "query",
+          "type": "integer",
+          "description": "Unix seconds; now by default."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to return; 1000 by default, at most 5000."
+        },
+        "sample": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true for a free, truncated sample (history capped at 50 rows) with no key."
+        }
+      },
+      "notes": [
+        "Paid: $0.01 a call."
+      ],
+      "docs_url": "https://api.grid-hub.app/openapi.json",
+      "verified": {
+        "docs": "https://api.grid-hub.app/openapi.json"
+      }
+    },
+    {
+      "id": "gridhub.history.interchange",
+      "name": "Get interconnector flow history",
+      "summary": "Cross-border power flows for one zone, in MW.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/interchange/{zone}",
+      "params": {
+        "zone": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "enum": [
+            "US-CAISO",
+            "US-ERCOT",
+            "US-PJM",
+            "US-MISO",
+            "US-NYISO",
+            "US-ISONE",
+            "US-SPP",
+            "GB",
+            "AU-NSW",
+            "AU-QLD",
+            "AU-VIC",
+            "AU-SA",
+            "AU-TAS",
+            "DE-LU",
+            "FR",
+            "ES",
+            "IT-NO",
+            "NL",
+            "BE",
+            "PL",
+            "SE-3",
+            "NO-2",
+            "DK-1",
+            "AT",
+            "CH"
+          ],
+          "description": "Zone id (zones.list).",
+          "example": "GB"
+        },
+        "start": {
+          "in": "query",
+          "type": "integer",
+          "description": "Unix seconds; 24 hours ago by default."
+        },
+        "end": {
+          "in": "query",
+          "type": "integer",
+          "description": "Unix seconds; now by default."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to return; 1000 by default, at most 5000."
+        },
+        "sample": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true for a free, truncated sample (history capped at 50 rows) with no key."
+        }
+      },
+      "notes": [
+        "Paid: $0.01 a call."
+      ],
+      "docs_url": "https://api.grid-hub.app/openapi.json",
+      "verified": {
+        "docs": "https://api.grid-hub.app/openapi.json"
+      }
+    },
+    {
+      "id": "gridhub.history.capacity",
+      "name": "Get installed capacity history",
+      "summary": "Annual installed generation capacity by fuel type, in MW; European zones only.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/capacity/{zone}",
+      "params": {
+        "zone": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "enum": [
+            "DE-LU",
+            "FR",
+            "ES",
+            "NL",
+            "BE",
+            "PL",
+            "NO-2",
+            "DK-1",
+            "AT",
+            "CH"
+          ],
+          "description": "Zone id (zones.list).",
+          "example": "FR"
+        },
+        "start": {
+          "in": "query",
+          "type": "integer",
+          "description": "Unix seconds; 24 hours ago by default."
+        },
+        "end": {
+          "in": "query",
+          "type": "integer",
+          "description": "Unix seconds; now by default."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to return; 1000 by default, at most 5000."
+        },
+        "sample": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true for a free, truncated sample (history capped at 50 rows) with no key."
+        }
+      },
+      "notes": [
+        "Paid: $0.01 a call."
+      ],
+      "docs_url": "https://api.grid-hub.app/openapi.json",
+      "verified": {
+        "docs": "https://api.grid-hub.app/openapi.json"
+      }
+    }
+  ]
+}

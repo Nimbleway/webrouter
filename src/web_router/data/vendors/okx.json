@@ -1,0 +1,2369 @@
+{
+  "vendor": "okx",
+  "name": "OKX",
+  "category": "finance",
+  "summary": "Public market data from the OKX exchange: tickers, order books, candles, trades, instruments, funding, open interest, index and mark prices, options and trading statistics.",
+  "docs_url": "https://www.okx.com/docs-v5/en/",
+  "base_url": "https://www.okx.com",
+  "notes": [
+    "Public market data only, keyless; rate limits are per IP. Account, trading, order, funding and wallet calls are not in this entry.",
+    "Answers are {code, msg, data}; code \"0\" is success, and a 200 can carry an error code.",
+    "Numbers come back as strings; timestamps are Unix milliseconds. Instrument ids look like BTC-USDT (spot), BTC-USDT-SWAP (perpetual) or BTC-USD-250328 (futures)."
+  ],
+  "sites": [
+    "okx.com"
+  ],
+  "sources": [
+    "https://www.okx.com/docs-v5/en/"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "okx.market.tickers",
+      "name": "Get tickers",
+      "summary": "Retrieve the latest price snapshot, best bid/ask price, and trading volume in the last 24 hours.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/market/tickers",
+      "params": {
+        "instType": {
+          "in": "query",
+          "required": true,
+          "description": "Instrument type SPOT SWAP FUTURES OPTION EVENTS",
+          "example": "SWAP"
+        },
+        "instFamily": {
+          "in": "query",
+          "description": "Instrument family Applicable to FUTURES/SWAP/OPTION"
+        }
+      },
+      "notes": [
+        "Rate limit: 20 requests per 2 seconds (per IP)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#order-book-trading-market-data-get-tickers",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#order-book-trading-market-data-get-tickers"
+      }
+    },
+    {
+      "id": "okx.market.ticker",
+      "name": "Get ticker",
+      "summary": "Retrieve the latest price snapshot, best bid/ask price, and trading volume in the last 24 hours.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/market/ticker",
+      "params": {
+        "instId": {
+          "in": "query",
+          "required": true,
+          "description": "Instrument ID, e.g. BTC-USD-SWAP",
+          "example": "BTC-USD-SWAP"
+        }
+      },
+      "notes": [
+        "Rate limit: 20 requests per 2 seconds (per IP)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#order-book-trading-market-data-get-ticker",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#order-book-trading-market-data-get-ticker"
+      }
+    },
+    {
+      "id": "okx.market.books",
+      "name": "Get order book",
+      "summary": "Retrieve order book of the instrument.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/market/books",
+      "params": {
+        "instId": {
+          "in": "query",
+          "required": true,
+          "description": "Instrument ID, e.g. BTC-USDT",
+          "example": "BTC-USDT"
+        },
+        "sz": {
+          "in": "query",
+          "description": "Order book depth per side. Maximum 400, e.g. 400 bids + 400 asks Default returns to 1 depth data"
+        }
+      },
+      "notes": [
+        "Rate limit: 40 requests per 2 seconds (per IP)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#order-book-trading-market-data-get-order-book",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#order-book-trading-market-data-get-order-book"
+      }
+    },
+    {
+      "id": "okx.market.books_rpi",
+      "name": "Get RPI order book",
+      "summary": "Retrieve the consolidated order book of the instrument, combining organic depth with the currently tradeable Retail Price Improvement (RPI) depth at each price level.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/market/books-rpi",
+      "params": {
+        "instId": {
+          "in": "query",
+          "required": true,
+          "description": "Instrument ID, e.g. BTC-USDT-SWAP",
+          "example": "BTC-USDT-SWAP"
+        },
+        "sz": {
+          "in": "query",
+          "description": "Order book depth per side. Maximum 400, e.g. 400 bids + 400 asks Defaults to 1 depth level"
+        }
+      },
+      "notes": [
+        "Rate limit: 20 requests per 2 seconds (per IP)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#order-book-trading-market-data-get-rpi-order-book",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#order-book-trading-market-data-get-rpi-order-book"
+      }
+    },
+    {
+      "id": "okx.market.books_full",
+      "name": "Get full order book",
+      "summary": "Retrieve order book of the instrument.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/market/books-full",
+      "params": {
+        "instId": {
+          "in": "query",
+          "required": true,
+          "description": "Instrument ID, e.g. BTC-USDT",
+          "example": "BTC-USDT"
+        },
+        "sz": {
+          "in": "query",
+          "description": "Order book depth per side. Maximum 5000, e.g. 5000 bids + 5000 asks Default returns to 1 depth data."
+        }
+      },
+      "notes": [
+        "Rate limit: 10 requests per 2 seconds (per IP)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#order-book-trading-market-data-get-full-order-book",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#order-book-trading-market-data-get-full-order-book"
+      }
+    },
+    {
+      "id": "okx.market.candles",
+      "name": "Get candlesticks",
+      "summary": "Retrieve the candlestick charts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/market/candles",
+      "params": {
+        "instId": {
+          "in": "query",
+          "required": true,
+          "description": "Instrument ID, e.g. BTC-USDT",
+          "example": "BTC-USDT"
+        },
+        "bar": {
+          "in": "query",
+          "description": "Bar size, the default is 1m e.g. [1m/3m/5m/15m/30m/1H/2H/4H] UTC+8 opening price k-line: [6H/12H/1D/2D/3D/1W/1M/3M] UTC+0 opening price k-line: [6Hutc/12Hutc/1Dutc/2Dutc/3Dutc/1Wutc/1Mutc/3Mutc]"
+        },
+        "after": {
+          "in": "query",
+          "description": "Pagination of data to return records earlier than the requested ts"
+        },
+        "before": {
+          "in": "query",
+          "description": "Pagination of data to return records newer than the requested ts. The latest data will be returned when using before individually"
+        },
+        "limit": {
+          "in": "query",
+          "description": "Number of results per request. The maximum is 300. The default is 100."
+        },
+        "adjust": {
+          "in": "query",
+          "description": "Price adjustment type for equity perpetual contracts. forward: Forward adjustment. If this field is omitted, unadjusted data is returned by default. Only applicable to equity perpetual contracts."
+        }
+      },
+      "notes": [
+        "Rate limit: 40 requests per 2 seconds (per IP)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#order-book-trading-market-data-get-candlesticks",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#order-book-trading-market-data-get-candlesticks"
+      }
+    },
+    {
+      "id": "okx.market.history_candles",
+      "name": "Get candlesticks history",
+      "summary": "Retrieve history candlestick charts from recent years(It is last 3 months supported for 1s candlestick).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/market/history-candles",
+      "params": {
+        "instId": {
+          "in": "query",
+          "required": true,
+          "description": "Instrument ID, e.g. BTC-USDT",
+          "example": "BTC-USDT"
+        },
+        "after": {
+          "in": "query",
+          "description": "Pagination of data to return records earlier than the requested ts"
+        },
+        "before": {
+          "in": "query",
+          "description": "Pagination of data to return records newer than the requested ts. The latest data will be returned when using before individually"
+        },
+        "bar": {
+          "in": "query",
+          "description": "Bar size, the default is 1m e.g. [1s/1m/3m/5m/15m/30m/1H/2H/4H] UTC+8 opening price k-line: [6H/12H/1D/2D/3D/1W/1M/3M] UTC+0 opening price k-line: [6Hutc/12Hutc/1Dutc/2Dutc/3Dutc/1Wutc/1Mutc/3Mutc]"
+        },
+        "limit": {
+          "in": "query",
+          "description": "Number of results per request. The maximum is 300. The default is 100."
+        },
+        "adjust": {
+          "in": "query",
+          "description": "Price adjustment type for equity perpetual contracts. forward: Forward adjustment. If this field is omitted, unadjusted data is returned by default. Only applicable to equity perpetual contracts."
+        }
+      },
+      "notes": [
+        "Rate limit: 20 requests per 2 seconds (per IP)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#order-book-trading-market-data-get-candlesticks-history",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#order-book-trading-market-data-get-candlesticks-history"
+      }
+    },
+    {
+      "id": "okx.market.trades",
+      "name": "Get trades",
+      "summary": "Retrieve the recent transactions of an instrument.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/market/trades",
+      "params": {
+        "instId": {
+          "in": "query",
+          "required": true,
+          "description": "Instrument ID, e.g. BTC-USDT",
+          "example": "BTC-USDT"
+        },
+        "limit": {
+          "in": "query",
+          "description": "Number of results per request. The maximum is 500; The default is 100"
+        }
+      },
+      "notes": [
+        "Rate limit: 100 requests per 2 seconds (per IP)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#order-book-trading-market-data-get-trades",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#order-book-trading-market-data-get-trades"
+      }
+    },
+    {
+      "id": "okx.market.history_trades",
+      "name": "Get trades history",
+      "summary": "Retrieve the recent transactions of an instrument from the last 3 months with pagination.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/market/history-trades",
+      "params": {
+        "instId": {
+          "in": "query",
+          "required": true,
+          "description": "Instrument ID, e.g. BTC-USDT",
+          "example": "BTC-USDT"
+        },
+        "type": {
+          "in": "query",
+          "description": "Pagination Type 1: tradeId 2: timestamp The default is 1"
+        },
+        "after": {
+          "in": "query",
+          "description": "Pagination of data to return records earlier than the requested tradeId or ts."
+        },
+        "before": {
+          "in": "query",
+          "description": "Pagination of data to return records newer than the requested tradeId. Do not support timestamp for pagination. The latest data will be returned when using before individually"
+        },
+        "limit": {
+          "in": "query",
+          "description": "Number of results per request. The maximum and default both are 100"
+        }
+      },
+      "notes": [
+        "Rate limit: 20 requests per 2 seconds (per IP)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#order-book-trading-market-data-get-trades-history",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#order-book-trading-market-data-get-trades-history"
+      }
+    },
+    {
+      "id": "okx.market.option_instrument_family_trades",
+      "name": "Get option trades by instrument family",
+      "summary": "Retrieve the recent transactions of an instrument under same instFamily.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/market/option/instrument-family-trades",
+      "params": {
+        "instFamily": {
+          "in": "query",
+          "required": true,
+          "description": "Instrument family, e.g. BTC-USD Applicable to OPTION",
+          "example": "BTC-USD"
+        }
+      },
+      "notes": [
+        "Rate limit: 20 requests per 2 seconds (per IP)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#order-book-trading-market-data-get-option-trades-by-instrument-family",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#order-book-trading-market-data-get-option-trades-by-instrument-family"
+      }
+    },
+    {
+      "id": "okx.public.option_trades",
+      "name": "Get option trades",
+      "summary": "Recent option trades, by instrument id or instrument family.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/public/option-trades",
+      "params": {
+        "instId": {
+          "in": "query",
+          "description": "Conditional: Instrument ID, e.g. BTC-USD-221230-4000-C, Either instId or instFamily is required. If both are passed, instId will be used."
+        },
+        "instFamily": {
+          "in": "query",
+          "description": "Conditional: Instrument family, e.g. BTC-USD"
+        },
+        "optType": {
+          "in": "query",
+          "description": "Option type, C: Call P: put"
+        }
+      },
+      "notes": [
+        "Rate limit: 20 requests per 2 seconds (per IP)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#order-book-trading-market-data-get-option-trades",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#order-book-trading-market-data-get-option-trades"
+      }
+    },
+    {
+      "id": "okx.market.platform_24_volume",
+      "name": "Get 24H total volume",
+      "summary": "OKX's rolling 24-hour trading volume across the platform.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/market/platform-24-volume",
+      "notes": [
+        "Rate limit: 2 requests per 2 seconds (per IP)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#order-book-trading-market-data-get-24h-total-volume",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#order-book-trading-market-data-get-24h-total-volume"
+      }
+    },
+    {
+      "id": "okx.market.call_auction_details",
+      "name": "Get call auction details",
+      "summary": "Retrieve call auction details.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/market/call-auction-details",
+      "params": {
+        "instId": {
+          "in": "query",
+          "required": true,
+          "description": "Instrument ID, e.g. BTC-USDT",
+          "example": "ONDO-USDC"
+        }
+      },
+      "notes": [
+        "Rate limit: 20 requests per 2 seconds (per IP)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#order-book-trading-market-data-get-call-auction-details",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#order-book-trading-market-data-get-call-auction-details"
+      }
+    },
+    {
+      "id": "okx.market.block_tickers",
+      "name": "Get block tickers",
+      "summary": "Retrieve the latest block trading volume in the last 24 hours.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/market/block-tickers",
+      "params": {
+        "instType": {
+          "in": "query",
+          "required": true,
+          "description": "Instrument type SPOT SWAP FUTURES OPTION",
+          "example": "SWAP"
+        },
+        "instFamily": {
+          "in": "query",
+          "description": "Instrument family, e.g. BTC-USD Applicable to FUTURES/SWAP/OPTION"
+        }
+      },
+      "notes": [
+        "Rate limit: 20 requests per 2 seconds (per IP)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#block-trading-rest-api-get-block-tickers",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#block-trading-rest-api-get-block-tickers"
+      }
+    },
+    {
+      "id": "okx.market.block_ticker",
+      "name": "Get block ticker",
+      "summary": "Retrieve the latest block trading volume in the last 24 hours.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/market/block-ticker",
+      "params": {
+        "instId": {
+          "in": "query",
+          "required": true,
+          "description": "Instrument ID, e.g. BTC-USD-SWAP",
+          "example": "LTC-USD-SWAP"
+        }
+      },
+      "notes": [
+        "Rate limit: 20 requests per 2 seconds (per IP)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#block-trading-rest-api-get-block-ticker",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#block-trading-rest-api-get-block-ticker"
+      }
+    },
+    {
+      "id": "okx.block.public_trades",
+      "name": "Get public multi-leg transactions of block trades",
+      "summary": "Retrieves the executed block trades.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/rfq/public-trades",
+      "params": {
+        "beginId": {
+          "in": "query",
+          "description": "The starting blockTdId the request to begin with. Pagination of data to return records newer than the requested blockTdId, not including beginId."
+        },
+        "endId": {
+          "in": "query",
+          "description": "The last blockTdId the request to end with. Pagination of data to return records earlier than the requested blockTdId, not including endId."
+        },
+        "limit": {
+          "in": "query",
+          "description": "Number of results per request. The maximum is 100 which is also the default value."
+        }
+      },
+      "notes": [
+        "Rate limit: 5 requests per 2 seconds (per IP)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#block-trading-rest-api-get-public-multi-leg-transactions-of-block-trades",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#block-trading-rest-api-get-public-multi-leg-transactions-of-block-trades"
+      }
+    },
+    {
+      "id": "okx.public.block_trades",
+      "name": "Get public single-leg transactions of block trades",
+      "summary": "Retrieve the recent block trading transactions of an instrument.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/public/block-trades",
+      "params": {
+        "instId": {
+          "in": "query",
+          "required": true,
+          "description": "Instrument ID, e.g. BTC-USDT",
+          "example": "BTC-USDT"
+        }
+      },
+      "notes": [
+        "Rate limit: 20 requests per 2 seconds (per IP)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#block-trading-rest-api-get-public-single-leg-transactions-of-block-trades",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#block-trading-rest-api-get-public-single-leg-transactions-of-block-trades"
+      }
+    },
+    {
+      "id": "okx.sprd.spreads",
+      "name": "List spreads",
+      "summary": "Retrieve all available spreads based on the request parameters.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/sprd/spreads",
+      "params": {
+        "baseCcy": {
+          "in": "query",
+          "description": "Currency instrument is based in, e.g. BTC, ETH"
+        },
+        "instId": {
+          "in": "query",
+          "description": "The instrument ID to be included in the spread."
+        },
+        "sprdId": {
+          "in": "query",
+          "description": "The spread ID"
+        },
+        "state": {
+          "in": "query",
+          "description": "Spreads which are available to trade, suspened or expired. Valid values include live, suspend and expired."
+        }
+      },
+      "notes": [
+        "Rate limit: 20 requests per 2 seconds (per IP)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#spread-trading-rest-api-get-spreads-public",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#spread-trading-rest-api-get-spreads-public"
+      }
+    },
+    {
+      "id": "okx.sprd.books",
+      "name": "Get a spread order book",
+      "summary": "Retrieve the order book of the spread.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/sprd/books",
+      "params": {
+        "sprdId": {
+          "in": "query",
+          "required": true,
+          "description": "spread ID, e.g. BTC-USDT_BTC-USDT-SWAP",
+          "example": "BTC-USDT_BTC-USDT-SWAP"
+        },
+        "sz": {
+          "in": "query",
+          "description": "Order book depth per side. Maximum value is 400. Default value is 5."
+        }
+      },
+      "notes": [
+        "Rate limit: 20 requests per 2 seconds (per IP)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#spread-trading-rest-api-get-order-book-public",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#spread-trading-rest-api-get-order-book-public"
+      }
+    },
+    {
+      "id": "okx.market.sprd_ticker",
+      "name": "Get a spread ticker",
+      "summary": "Retrieve the latest price snapshot, best bid/ask price and quantity.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/market/sprd-ticker",
+      "params": {
+        "sprdId": {
+          "in": "query",
+          "required": true,
+          "description": "spread ID, e.g. BTC-USDT_BTC-USDT-SWAP",
+          "example": "BTC-USDT_BTC-USDT-SWAP"
+        }
+      },
+      "notes": [
+        "Rate limit: 20 requests per 2 seconds (per IP)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#spread-trading-rest-api-get-ticker-public",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#spread-trading-rest-api-get-ticker-public"
+      }
+    },
+    {
+      "id": "okx.sprd.public_trades",
+      "name": "Get public spread trades",
+      "summary": "Retrieve the recent transactions of an instrument (at most 500 records per request).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/sprd/public-trades",
+      "params": {
+        "sprdId": {
+          "in": "query",
+          "description": "Spread ID, e.g. BTC-USDT_BTC-USDT-SWAP"
+        }
+      },
+      "notes": [
+        "Rate limit: 20 requests per 2 seconds (per IP)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#spread-trading-rest-api-get-public-trades-public",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#spread-trading-rest-api-get-public-trades-public"
+      }
+    },
+    {
+      "id": "okx.market.sprd_candles",
+      "name": "Get spread candlesticks",
+      "summary": "Retrieve the candlestick charts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/market/sprd-candles",
+      "params": {
+        "sprdId": {
+          "in": "query",
+          "required": true,
+          "description": "Spread ID",
+          "example": "BTC-USDT_BTC-USDT-SWAP"
+        },
+        "bar": {
+          "in": "query",
+          "description": "Bar size, the default is 1m, e.g. [1m/3m/5m/15m/30m/1H/2H/4H] UTC+8 opening price k-line:[6H/12H/1D/2D/3D/1W/1M/3M] UTC+0 opening price k-line:[/6Hutc/12Hutc/1Dutc/2Dutc/3Dutc/1Wutc/1Mutc/3Mutc]"
+        },
+        "after": {
+          "in": "query",
+          "description": "Pagination of data to return records earlier than the requested ts"
+        },
+        "before": {
+          "in": "query",
+          "description": "Pagination of data to return records newer than the requested ts. The latest data will be returned when using before individually"
+        },
+        "limit": {
+          "in": "query",
+          "description": "Number of results per request. The maximum is 300. The default is 100."
+        }
+      },
+      "notes": [
+        "Rate limit: 40 requests per 2 seconds (per IP)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#spread-trading-rest-api-get-candlesticks",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#spread-trading-rest-api-get-candlesticks"
+      }
+    },
+    {
+      "id": "okx.market.sprd_history_candles",
+      "name": "Get spread candlesticks history",
+      "summary": "Retrieve history candlestick charts from recent years.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/market/sprd-history-candles",
+      "params": {
+        "sprdId": {
+          "in": "query",
+          "required": true,
+          "description": "Spread ID",
+          "example": "BTC-USDT_BTC-USDT-SWAP"
+        },
+        "after": {
+          "in": "query",
+          "description": "Pagination of data to return records earlier than the requested ts"
+        },
+        "before": {
+          "in": "query",
+          "description": "Pagination of data to return records newer than the requested ts. The latest data will be returned when using before individually"
+        },
+        "bar": {
+          "in": "query",
+          "description": "Bar size, the default is 1m, e.g. [1m/3m/5m/15m/30m/1H/2H/4H] UTC+8 opening price k-line:[6H/12H/1D/2D/3D/1W/1M/3M] UTC+0 opening price k-line:[6Hutc/12Hutc/1Dutc/2Dutc/3Dutc/1Wutc/1Mutc/3Mutc]"
+        },
+        "limit": {
+          "in": "query",
+          "description": "Number of results per request. The maximum is 100. The default is 100."
+        }
+      },
+      "notes": [
+        "Rate limit: 20 requests per 2 seconds (per IP)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#spread-trading-rest-api-get-candlesticks-history",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#spread-trading-rest-api-get-candlesticks-history"
+      }
+    },
+    {
+      "id": "okx.public.instruments",
+      "name": "Get instruments",
+      "summary": "Retrieve a list of instruments with open contracts for OKX.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/public/instruments",
+      "params": {
+        "instType": {
+          "in": "query",
+          "required": true,
+          "description": "Instrument type SPOT: Spot MARGIN: Margin SWAP: Perpetual Futures FUTURES: Expiry Futures OPTION: Option EVENTS: Event Contracts",
+          "example": "SPOT"
+        },
+        "seriesId": {
+          "in": "query",
+          "description": "Conditional: Series ID, e.g. BTC-ABOVE-DAILY. Required when instType is EVENTS"
+        },
+        "instFamily": {
+          "in": "query",
+          "description": "Conditional: Instrument family Only applicable to FUTURES/SWAP/OPTION. If instType is OPTION, instFamily is required."
+        },
+        "instId": {
+          "in": "query",
+          "description": "Instrument ID"
+        }
+      },
+      "notes": [
+        "Rate limit: 20 requests per 2 seconds (per IP + Instrument Type)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-instruments",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-instruments"
+      }
+    },
+    {
+      "id": "okx.public.event_contract_series",
+      "name": "List prediction market series",
+      "summary": "Retrieve the list of series for OKX prediction markets.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/public/event-contract/series",
+      "params": {
+        "seriesId": {
+          "in": "query",
+          "description": "Series ID, e.g. BTC-ABOVE-DAILY. If not passed, all series will be returned."
+        }
+      },
+      "notes": [
+        "Rate limit: 10 requests per 2 seconds (per IP)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-series",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-series"
+      }
+    },
+    {
+      "id": "okx.public.event_contract_events",
+      "name": "List prediction market events",
+      "summary": "Get events for a series in OKX prediction markets.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/public/event-contract/events",
+      "params": {
+        "seriesId": {
+          "in": "query",
+          "required": true,
+          "description": "Series ID, e.g. BTC-ABOVE-DAILY",
+          "example": "BTC-ABOVE-DAILY"
+        },
+        "eventId": {
+          "in": "query",
+          "description": "Event ID, e.g. BTC-ABOVE-DAILY-260224-1600"
+        },
+        "state": {
+          "in": "query",
+          "description": "Event state filter. preopen live settling expired"
+        },
+        "limit": {
+          "in": "query",
+          "description": "Number of results per request. Maximum is 100. Default is 100."
+        },
+        "before": {
+          "in": "query",
+          "description": "Pagination. Returns records newer than the requested expTime, not included."
+        },
+        "after": {
+          "in": "query",
+          "description": "Pagination. Returns records earlier than the requested expTime, not included."
+        }
+      },
+      "notes": [
+        "Rate limit: 10 requests per 2 seconds (per IP)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-events",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-events"
+      }
+    },
+    {
+      "id": "okx.public.corporate_actions",
+      "name": "Get corporate actions",
+      "summary": "Retrieve corporate action events of underlying stocks, including planned execution time, processing status, and the trading status of related OKX instruments.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/public/corporate-actions",
+      "params": {
+        "ticker": {
+          "in": "query",
+          "description": "Underlying stock ticker, e.g. AAPL. Mutually exclusive with instId."
+        },
+        "instId": {
+          "in": "query",
+          "description": "Instrument ID, e.g. AAPL-USDT-SWAP. The system resolves the underlying stock of the instrument and returns its CA events, so instruments may include other related instruments. Mutually exclusive with ticker."
+        },
+        "limit": {
+          "in": "query",
+          "description": "Number of results per request. Maximum is 100. Default is 20."
+        },
+        "after": {
+          "in": "query",
+          "description": "Pagination of data to return records with caEventId earlier than the requested value, exclusive of the value."
+        },
+        "before": {
+          "in": "query",
+          "description": "Pagination of data to return records with caEventId newer than the requested value, exclusive of the value."
+        }
+      },
+      "notes": [
+        "Rate limit: 1 request per 2 seconds (per IP)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-corporate-actions",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-corporate-actions"
+      }
+    },
+    {
+      "id": "okx.public.event_contract_markets",
+      "name": "List prediction markets",
+      "summary": "Get markets for events in OKX prediction markets.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/public/event-contract/markets",
+      "params": {
+        "seriesId": {
+          "in": "query",
+          "required": true,
+          "description": "Series ID, e.g. BTC-ABOVE-DAILY",
+          "example": "BTC-ABOVE-DAILY"
+        },
+        "eventId": {
+          "in": "query",
+          "description": "Event ID, e.g. BTC-ABOVE-DAILY-260224-1600"
+        },
+        "instId": {
+          "in": "query",
+          "description": "Instrument ID, e.g. BTC-ABOVE-DAILY-260224-1600-65000"
+        },
+        "state": {
+          "in": "query",
+          "description": "Filter by market status. preopen live settling expired"
+        },
+        "limit": {
+          "in": "query",
+          "description": "Number of results per request. Maximum is 100. Default is 100."
+        },
+        "before": {
+          "in": "query",
+          "description": "Pagination. Returns records newer than the requested expTime, not included."
+        },
+        "after": {
+          "in": "query",
+          "description": "Pagination. Returns records earlier than the requested expTime, not included."
+        }
+      },
+      "notes": [
+        "Rate limit: 10 requests per 2 seconds (per IP)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-markets",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-markets"
+      }
+    },
+    {
+      "id": "okx.public.estimated_price",
+      "name": "Get estimated delivery/exercise price",
+      "summary": "Retrieve the estimated delivery price which will only have a return value 30 minutes before the delivery/exercise.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/public/estimated-price",
+      "params": {
+        "instId": {
+          "in": "query",
+          "required": true,
+          "description": "Instrument ID, e.g. BTC-USD-200214 only applicable to FUTURES/OPTION/EVENTS",
+          "example": "BTC-USD-200214"
+        }
+      },
+      "notes": [
+        "Rate limit: 10 requests per 2 seconds (per IP + Instrument ID)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-estimated-delivery-exercise-price",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-estimated-delivery-exercise-price"
+      }
+    },
+    {
+      "id": "okx.public.delivery_exercise_history",
+      "name": "Get delivery/exercise history",
+      "summary": "Retrieve delivery records of Futures and exercise records of Options in the last 3 months.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/public/delivery-exercise-history",
+      "params": {
+        "instType": {
+          "in": "query",
+          "required": true,
+          "description": "Instrument type FUTURES OPTION",
+          "example": "OPTION"
+        },
+        "instFamily": {
+          "in": "query",
+          "required": true,
+          "description": "Instrument family, only applicable to FUTURES/OPTION",
+          "example": "BTC-USD"
+        },
+        "after": {
+          "in": "query",
+          "description": "Pagination of data to return records earlier than the requested ts"
+        },
+        "before": {
+          "in": "query",
+          "description": "Pagination of data to return records newer than the requested ts"
+        },
+        "limit": {
+          "in": "query",
+          "description": "Number of results per request. The maximum is 100; The default is 100"
+        }
+      },
+      "notes": [
+        "Rate limit: 40 requests per 2 seconds (per IP + (Instrument Type + instFamily))."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-delivery-exercise-history",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-delivery-exercise-history"
+      }
+    },
+    {
+      "id": "okx.public.estimated_settlement_info",
+      "name": "Get estimated future settlement price",
+      "summary": "Retrieve the estimated settlement price which will only have a return value 30 minutes before the settlement.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/public/estimated-settlement-info",
+      "params": {
+        "instId": {
+          "in": "query",
+          "required": true,
+          "description": "Instrument ID, e.g. XRP-USDT-250307 only applicable to FUTURES",
+          "example": "XRP-USDT-250307"
+        }
+      },
+      "notes": [
+        "Rate limit: 10 requests per 2 seconds (per IP + Instrument ID)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-estimated-future-settlement-price",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-estimated-future-settlement-price"
+      }
+    },
+    {
+      "id": "okx.public.settlement_history",
+      "name": "Get futures settlement history",
+      "summary": "Retrieve settlement records of futures in the last 3 months.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/public/settlement-history",
+      "params": {
+        "instFamily": {
+          "in": "query",
+          "required": true,
+          "description": "Instrument family",
+          "example": "XRP-USD"
+        },
+        "after": {
+          "in": "query",
+          "description": "Pagination of data to return records earlier than (not include) the requested ts"
+        },
+        "before": {
+          "in": "query",
+          "description": "Pagination of data to return records newer than (not include) the requested ts"
+        },
+        "limit": {
+          "in": "query",
+          "description": "Number of results per request. The maximum is 100. The default is 100"
+        }
+      },
+      "notes": [
+        "Rate limit: 40 requests per 2 seconds (per IP + (Instrument Family))."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-futures-settlement-history",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-futures-settlement-history"
+      }
+    },
+    {
+      "id": "okx.public.funding_rate",
+      "name": "Get funding rate",
+      "summary": "Retrieve funding rate.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/public/funding-rate",
+      "params": {
+        "instId": {
+          "in": "query",
+          "required": true,
+          "description": "Instrument ID, e.g. BTC-USD-SWAP or X-Perps futures instId, or ANY to return the funding rate info of all perpetual and X-Perps futures contracts Applicable to SWAP and X-Perps FUTURES",
+          "example": "BTC-USD-SWAP"
+        }
+      },
+      "notes": [
+        "Rate limit: 10 requests per 2 seconds (per IP + Instrument ID)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-funding-rate",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-funding-rate"
+      }
+    },
+    {
+      "id": "okx.public.funding_rate_history",
+      "name": "Get funding rate history",
+      "summary": "Retrieve funding rate history.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/public/funding-rate-history",
+      "params": {
+        "instId": {
+          "in": "query",
+          "required": true,
+          "description": "Instrument ID, e.g. BTC-USD-SWAP or X-Perps futures instId Applicable to SWAP and X-Perps FUTURES",
+          "example": "BTC-USD-SWAP"
+        },
+        "before": {
+          "in": "query",
+          "description": "Pagination of data to return records newer than the requested fundingTime"
+        },
+        "after": {
+          "in": "query",
+          "description": "Pagination of data to return records earlier than the requested fundingTime"
+        },
+        "limit": {
+          "in": "query",
+          "description": "Number of results per request. The maximum is 400; The default is 400"
+        }
+      },
+      "notes": [
+        "Rate limit: 10 requests per 2 seconds (per IP + Instrument ID)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-funding-rate-history",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-funding-rate-history"
+      }
+    },
+    {
+      "id": "okx.public.open_interest",
+      "name": "Get open interest",
+      "summary": "Retrieve the total open interest for contracts on OKX.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/public/open-interest",
+      "params": {
+        "instType": {
+          "in": "query",
+          "required": true,
+          "description": "Instrument type SWAP FUTURES OPTION EVENTS",
+          "example": "SWAP"
+        },
+        "instFamily": {
+          "in": "query",
+          "description": "Conditional: Instrument family Applicable to FUTURES/SWAP/OPTION If instType is OPTION, instFamily is required."
+        },
+        "instId": {
+          "in": "query",
+          "description": "Instrument ID, e.g. BTC-USDT-SWAP Applicable to FUTURES/SWAP/OPTION/EVENTS"
+        }
+      },
+      "notes": [
+        "Rate limit: 20 requests per 2 seconds (per IP + Instrument ID)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-open-interest",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-open-interest"
+      }
+    },
+    {
+      "id": "okx.public.price_limit",
+      "name": "Get limit price",
+      "summary": "Retrieve the highest buy limit and lowest sell limit of the instrument.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/public/price-limit",
+      "params": {
+        "instId": {
+          "in": "query",
+          "required": true,
+          "description": "Instrument ID, e.g. BTC-USDT-SWAP",
+          "example": "BTC-USDT-SWAP"
+        }
+      },
+      "notes": [
+        "Rate limit: 20 requests per 2 seconds (per IP)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-limit-price",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-limit-price"
+      }
+    },
+    {
+      "id": "okx.public.opt_summary",
+      "name": "Get option market data",
+      "summary": "Retrieve option market data.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/public/opt-summary",
+      "params": {
+        "instFamily": {
+          "in": "query",
+          "required": true,
+          "description": "Instrument family, only applicable to OPTION",
+          "example": "BTC-USD"
+        },
+        "expTime": {
+          "in": "query",
+          "description": "Contract expiry date, the format is \"YYMMDD\", e.g. \"200527\""
+        }
+      },
+      "notes": [
+        "Rate limit: 20 requests per 2 seconds (per IP + instFamily)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-option-market-data",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-option-market-data"
+      }
+    },
+    {
+      "id": "okx.public.discount_rate_interest_free_quota",
+      "name": "Get discount rate and interest-free quota",
+      "summary": "Retrieve discount rate level and interest-free quota.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/public/discount-rate-interest-free-quota",
+      "params": {
+        "ccy": {
+          "in": "query",
+          "description": "Currency"
+        },
+        "discountLv": {
+          "in": "query",
+          "description": "Discount level (Deprecated)"
+        }
+      },
+      "notes": [
+        "Rate limit: 2 requests per 2 seconds (per IP)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-discount-rate-and-interest-free-quota",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-discount-rate-and-interest-free-quota"
+      }
+    },
+    {
+      "id": "okx.public.time",
+      "name": "Get system time",
+      "summary": "Retrieve API server time.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/public/time",
+      "notes": [
+        "Rate limit: 10 requests per 2 seconds (per IP)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-system-time",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-system-time"
+      }
+    },
+    {
+      "id": "okx.public.mark_price",
+      "name": "Get mark price",
+      "summary": "Retrieve mark price.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/public/mark-price",
+      "params": {
+        "instType": {
+          "in": "query",
+          "required": true,
+          "description": "Instrument type MARGIN SWAP FUTURES OPTION EVENTS",
+          "example": "SWAP"
+        },
+        "instFamily": {
+          "in": "query",
+          "description": "Instrument family Applicable to FUTURES/SWAP/OPTION"
+        },
+        "instId": {
+          "in": "query",
+          "description": "Instrument ID, e.g. BTC-USD-SWAP"
+        }
+      },
+      "notes": [
+        "Rate limit: 10 requests per 2 seconds (per IP + Instrument ID)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-mark-price",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-mark-price"
+      }
+    },
+    {
+      "id": "okx.public.position_tiers",
+      "name": "Get position tiers",
+      "summary": "Retrieve position tiers information, maximum leverage depends on your borrowings and Maintenance margin ratio.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/public/position-tiers",
+      "params": {
+        "instType": {
+          "in": "query",
+          "required": true,
+          "description": "Instrument type MARGIN SWAP FUTURES OPTION",
+          "example": "SWAP"
+        },
+        "tdMode": {
+          "in": "query",
+          "required": true,
+          "description": "Trade mode Margin mode cross isolated",
+          "example": "cross"
+        },
+        "instFamily": {
+          "in": "query",
+          "description": "Conditional: Single instrument familiy or multiple instrument families (no more than 5) separated with comma. If instType is SWAP/FUTURES/OPTION, instFamily is required."
+        },
+        "instId": {
+          "in": "query",
+          "description": "Conditional: Single instrument or multiple instruments (no more than 5) separated with comma. Either instId or ccy is required, if both are passed, instId will be used, ignore when instType is one of SWAP,FUTURES,OPTION"
+        },
+        "ccy": {
+          "in": "query",
+          "description": "Conditional: Margin currency Only applicable to cross MARGIN. It will return borrowing amount for Multi-currency margin and Portfolio margin when ccy takes effect."
+        },
+        "tier": {
+          "in": "query",
+          "description": "Tiers"
+        }
+      },
+      "notes": [
+        "Rate limit: 10 requests per 2 seconds (per IP)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-position-tiers",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-position-tiers"
+      }
+    },
+    {
+      "id": "okx.public.interest_rate_loan_quota",
+      "name": "Get interest rate and loan quota",
+      "summary": "Margin interest rates and loan quotas per currency.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/public/interest-rate-loan-quota",
+      "notes": [
+        "Rate limit: 2 requests per 2 seconds (per IP)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-interest-rate-and-loan-quota",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-interest-rate-and-loan-quota"
+      }
+    },
+    {
+      "id": "okx.public.underlying",
+      "name": "Get underlying",
+      "summary": "Underlying indexes of futures, perpetuals or options.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/public/underlying",
+      "params": {
+        "instType": {
+          "in": "query",
+          "required": true,
+          "description": "Instrument type SWAP FUTURES OPTION",
+          "example": "FUTURES"
+        }
+      },
+      "notes": [
+        "Rate limit: 20 requests per 2 seconds (per IP)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-underlying",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-underlying"
+      }
+    },
+    {
+      "id": "okx.public.insurance_fund",
+      "name": "Get security fund",
+      "summary": "Get security fund balance information.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/public/insurance-fund",
+      "params": {
+        "instType": {
+          "in": "query",
+          "required": true,
+          "description": "Instrument type MARGIN SWAP FUTURES OPTION",
+          "example": "SWAP"
+        },
+        "type": {
+          "in": "query",
+          "description": "Type liquidation_balance_deposit bankruptcy_loss rebalance Returns all types if not specified"
+        },
+        "instFamily": {
+          "in": "query",
+          "description": "Conditional: Instrument family Required for FUTURES/SWAP/OPTION"
+        },
+        "ccy": {
+          "in": "query",
+          "description": "Conditional: Currency, only applicable to MARGIN"
+        },
+        "before": {
+          "in": "query",
+          "description": "Pagination of data to return records newer than the requested ts"
+        },
+        "after": {
+          "in": "query",
+          "description": "Pagination of data to return records earlier than the requested ts"
+        },
+        "limit": {
+          "in": "query",
+          "description": "Number of results per request. The maximum is 100; The default is 100"
+        }
+      },
+      "notes": [
+        "Rate limit: 10 requests per 2 seconds (per IP)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-security-fund",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-security-fund"
+      }
+    },
+    {
+      "id": "okx.public.convert_contract_coin",
+      "name": "Convert between crypto amount and contracts",
+      "summary": "Converts a crypto amount into a number of contracts, or the reverse; a calculation, nothing is traded.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/public/convert-contract-coin",
+      "params": {
+        "type": {
+          "in": "query",
+          "description": "Convert type 1: Convert currency to contract 2: Convert contract to currency The default is 1"
+        },
+        "instId": {
+          "in": "query",
+          "required": true,
+          "description": "Instrument ID only applicable to FUTURES/SWAP/OPTION",
+          "example": "BTC-USD-SWAP"
+        },
+        "sz": {
+          "in": "query",
+          "required": true,
+          "description": "Quantity to buy or sell It is quantity of currency while converting currency to contract; It is quantity of contract while converting contract to currency.",
+          "example": "0.888"
+        },
+        "px": {
+          "in": "query",
+          "description": "Conditional: Order price For crypto-margined contracts, it is necessary while converting. For USDT-margined contracts, it is necessary while converting between usdt and contract. It is optional while converting between coin and contract. For OPTION, it is optional."
+        },
+        "unit": {
+          "in": "query",
+          "description": "The unit of currency coin usds: USDT/USDC The default is coin, only applicable to USDⓈ-margined contracts from FUTURES/SWAP"
+        },
+        "opType": {
+          "in": "query",
+          "description": "Order type open: round down sz when opening positions close: round sz to the nearest when closing positions The default is close Applicable to FUTURES SWAP"
+        }
+      },
+      "notes": [
+        "Rate limit: 10 requests per 2 seconds (per IP)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#public-data-rest-api-unit-convert",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#public-data-rest-api-unit-convert"
+      }
+    },
+    {
+      "id": "okx.public.instrument_tick_bands",
+      "name": "Get instrument tick bands",
+      "summary": "Tick size bands of option instruments by price.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/public/instrument-tick-bands",
+      "params": {
+        "instType": {
+          "in": "query",
+          "required": true,
+          "description": "Instrument type OPTION EVENTS",
+          "example": "OPTION"
+        },
+        "instFamily": {
+          "in": "query",
+          "description": "Instrument family Only applicable to OPTION"
+        }
+      },
+      "notes": [
+        "Rate limit: 5 requests per 2 seconds (per IP)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-instrument-tick-bands",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-instrument-tick-bands"
+      }
+    },
+    {
+      "id": "okx.public.premium_history",
+      "name": "Get premium history",
+      "summary": "Premium between perpetual price and index over the past 6 months.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/public/premium-history",
+      "params": {
+        "instId": {
+          "in": "query",
+          "required": true,
+          "description": "Instrument ID, e.g. BTC-USDT-SWAP Applicable to SWAP",
+          "example": "BTC-USDT-SWAP"
+        },
+        "after": {
+          "in": "query",
+          "description": "Pagination of data to return records earlier than the requested ts(not included)"
+        },
+        "before": {
+          "in": "query",
+          "description": "Pagination of data to return records newer than the requested ts(not included)"
+        },
+        "limit": {
+          "in": "query",
+          "description": "Number of results per request. The maximum is 100. The default is 100."
+        }
+      },
+      "notes": [
+        "Rate limit: 20 requests per 2 seconds (per IP)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-premium-history",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-premium-history"
+      }
+    },
+    {
+      "id": "okx.market.index_tickers",
+      "name": "Get index tickers",
+      "summary": "Retrieve index tickers.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/market/index-tickers",
+      "params": {
+        "quoteCcy": {
+          "in": "query",
+          "description": "Conditional: Quote currency Currently there is only an index with USD/USDT/BTC/USDC as the quote currency."
+        },
+        "instId": {
+          "in": "query",
+          "description": "Conditional: Index, e.g. BTC-USD Either quoteCcy or instId is required. Same as uly."
+        }
+      },
+      "notes": [
+        "Rate limit: 20 requests per 2 seconds (per IP)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-index-tickers",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-index-tickers"
+      }
+    },
+    {
+      "id": "okx.market.index_candles",
+      "name": "Get index candlesticks",
+      "summary": "Retrieve the candlestick charts of the index.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/market/index-candles",
+      "params": {
+        "instId": {
+          "in": "query",
+          "required": true,
+          "description": "Index, e.g. BTC-USD Same as uly.",
+          "example": "BTC-USD"
+        },
+        "after": {
+          "in": "query",
+          "description": "Pagination of data to return records earlier than the requested ts"
+        },
+        "before": {
+          "in": "query",
+          "description": "Pagination of data to return records newer than the requested ts. The latest data will be returned when using before individually"
+        },
+        "bar": {
+          "in": "query",
+          "description": "Bar size, the default is 1m e.g. [1m/3m/5m/15m/30m/1H/2H/4H] UTC+8 opening price k-line: [6H/12H/1D/1W/1M/3M] UTC+0 opening price k-line: [6Hutc/12Hutc/1Dutc/1Wutc/1Mutc/3Mutc]"
+        },
+        "limit": {
+          "in": "query",
+          "description": "Number of results per request. The maximum is 100. The default is 100"
+        }
+      },
+      "notes": [
+        "Rate limit: 20 requests per 2 seconds (per IP)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-index-candlesticks",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-index-candlesticks"
+      }
+    },
+    {
+      "id": "okx.market.history_index_candles",
+      "name": "Get index candlesticks history",
+      "summary": "Retrieve the candlestick charts of the index from recent years.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/market/history-index-candles",
+      "params": {
+        "instId": {
+          "in": "query",
+          "required": true,
+          "description": "Index, e.g. BTC-USD Same as uly.",
+          "example": "BTC-USD"
+        },
+        "after": {
+          "in": "query",
+          "description": "Pagination of data to return records earlier than the requested ts"
+        },
+        "before": {
+          "in": "query",
+          "description": "Pagination of data to return records newer than the requested ts. The latest data will be returned when using before individually"
+        },
+        "bar": {
+          "in": "query",
+          "description": "Bar size, the default is 1m e.g. [1m/3m/5m/15m/30m/1H/2H/4H] UTC+8 opening price k-line: [6H/12H/1D/1W/1M] UTC+0 opening price k-line: [/6Hutc/12Hutc/1Dutc/1Wutc/1Mutc]"
+        },
+        "limit": {
+          "in": "query",
+          "description": "Number of results per request. The maximum is 100; The default is 100"
+        }
+      },
+      "notes": [
+        "Rate limit: 10 requests per 2 seconds (per IP)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-index-candlesticks-history",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-index-candlesticks-history"
+      }
+    },
+    {
+      "id": "okx.market.mark_price_candles",
+      "name": "Get mark price candlesticks",
+      "summary": "Retrieve the candlestick charts of mark price.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/market/mark-price-candles",
+      "params": {
+        "instId": {
+          "in": "query",
+          "required": true,
+          "description": "Instrument ID, e.g. BTC-USD-SWAP",
+          "example": "BTC-USD-SWAP"
+        },
+        "after": {
+          "in": "query",
+          "description": "Pagination of data to return records earlier than the requested ts"
+        },
+        "before": {
+          "in": "query",
+          "description": "Pagination of data to return records newer than the requested ts. The latest data will be returned when using before individually"
+        },
+        "bar": {
+          "in": "query",
+          "description": "Bar size, the default is 1m e.g. [1m/3m/5m/15m/30m/1H/2H/4H] UTC+8 opening price k-line: [6H/12H/1D/1W/1M/3M] UTC+0 opening price k-line: [6Hutc/12Hutc/1Dutc/1Wutc/1Mutc/3Mutc]"
+        },
+        "limit": {
+          "in": "query",
+          "description": "Number of results per request. The maximum is 100; The default is 100"
+        }
+      },
+      "notes": [
+        "Rate limit: 20 requests per 2 seconds (per IP)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-mark-price-candlesticks",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-mark-price-candlesticks"
+      }
+    },
+    {
+      "id": "okx.market.history_mark_price_candles",
+      "name": "Get mark price candlesticks history",
+      "summary": "Retrieve the candlestick charts of mark price from recent years.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/market/history-mark-price-candles",
+      "params": {
+        "instId": {
+          "in": "query",
+          "required": true,
+          "description": "Instrument ID, e.g. BTC-USD-SWAP",
+          "example": "BTC-USD-SWAP"
+        },
+        "after": {
+          "in": "query",
+          "description": "Pagination of data to return records earlier than the requested ts"
+        },
+        "before": {
+          "in": "query",
+          "description": "Pagination of data to return records newer than the requested ts. The latest data will be returned when using before individually"
+        },
+        "bar": {
+          "in": "query",
+          "description": "Bar size, the default is 1m e.g. [1m/3m/5m/15m/30m/1H/2H/4H] UTC+8 opening price k-line: [6H/12H/1D/1W/1M] UTC+0 opening price k-line: [6Hutc/12Hutc/1Dutc/1Wutc/1Mutc]"
+        },
+        "limit": {
+          "in": "query",
+          "description": "Number of results per request. The maximum is 100; The default is 100"
+        }
+      },
+      "notes": [
+        "Rate limit: 20 requests per 2 seconds (per IP)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-mark-price-candlesticks-history",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-mark-price-candlesticks-history"
+      }
+    },
+    {
+      "id": "okx.market.exchange_rate",
+      "name": "Get exchange rate",
+      "summary": "Average USD/CNY exchange rate over two weeks.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/market/exchange-rate",
+      "notes": [
+        "Rate limit: 1 request per 2 seconds (per IP)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-exchange-rate",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-exchange-rate"
+      }
+    },
+    {
+      "id": "okx.market.index_components",
+      "name": "Get index components",
+      "summary": "Component exchanges, symbols and weights of an OKX index.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/market/index-components",
+      "params": {
+        "index": {
+          "in": "query",
+          "required": true,
+          "description": "index, e.g BTC-USDT Same as uly.",
+          "example": "BTC-USD"
+        }
+      },
+      "notes": [
+        "Rate limit: 20 requests per 2 seconds (per IP)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-index-components",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-index-components"
+      }
+    },
+    {
+      "id": "okx.public.market_data_history",
+      "name": "Get historical market data",
+      "summary": "Retrieve historical market data for OKX.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/public/market-data-history",
+      "params": {
+        "module": {
+          "in": "query",
+          "required": true,
+          "description": "Data module type 1: Tick-by-tick trade history 2: 1-minute candlestick 3: Funding rate 4: 400-level orderbook 5: 5000-level orderbook (from Nov 1, 2025) 6: 50-level orderbook (will gradually be deprecated, please use module = 4,5 instead) 11: Borrowing rate",
+          "example": "1"
+        },
+        "instType": {
+          "in": "query",
+          "required": true,
+          "description": "Instrument type SPOT FUTURES SWAP OPTION",
+          "example": "SWAP"
+        },
+        "instIdList": {
+          "in": "query",
+          "description": "Conditional: List of instrument IDs, e.g. BTC-USDT, or ANY for all instruments (ANY is only supported for module = 1, 2, 3, 11 & dateAggrType = daily) Multiple instrument IDs should be separated by commas, e.g. BTC-USDT,ETH-USDT Maximum length = 10 Only applicable when instType = SPOT"
+        },
+        "instFamilyList": {
+          "in": "query",
+          "description": "Conditional: List of instrument families, e.g. BTC-USDT, or ANY for all instruments (ANY is only supported for module = 1, 2, 3, 11 & dateAggrType = daily) Multiple instrument families should be separated by commas, e.g. BTC-USDT,ETH-USDT Maximum length = 10 (= 1when module = 6 & instType = OPTION) Only..."
+        },
+        "dateAggrType": {
+          "in": "query",
+          "required": true,
+          "description": "Date aggregation type daily (not supported for module = 3 & instFamilyList ≠ ANY) monthly (not supported for module = 6)",
+          "example": "daily"
+        },
+        "begin": {
+          "in": "query",
+          "required": true,
+          "description": "Begin timestamp. Unix timestamp format in milliseconds (inclusive) Maximum range: 10 days for daily, 10 months for monthly",
+          "example": "1756604295000"
+        },
+        "end": {
+          "in": "query",
+          "required": true,
+          "description": "End timestamp. Unix timestamp format in milliseconds (inclusive) When module = 6 & instType = OPTION, only returns data for the day specified by end",
+          "example": "1756777095000"
+        }
+      },
+      "notes": [
+        "Rate limit: 5 requests per 2 seconds (per IP)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-historical-market-data",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-historical-market-data"
+      }
+    },
+    {
+      "id": "okx.public.delta_hedge_currencies",
+      "name": "Get Delta hedge currencies",
+      "summary": "Retrieve the currencies that share the same underlying asset and can therefore form a Delta hedge relationship, e.g.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/public/delta-hedge-currencies",
+      "params": {
+        "ccy": {
+          "in": "query",
+          "description": "Currency, e.g. ETH. When specified, only the mapping entry for that currency is returned. When not specified, the full mapping is returned."
+        }
+      },
+      "notes": [
+        "Rate limit: 20 requests per 2 seconds (per IP)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-delta-hedge-currencies",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-delta-hedge-currencies"
+      }
+    },
+    {
+      "id": "okx.rubik.trading_data_support_coin",
+      "name": "Get support coin",
+      "summary": "Retrieve the currencies supported by the trading statistics endpoints.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/rubik/stat/trading-data/support-coin",
+      "notes": [
+        "Rate limit: 5 requests per 2 seconds (per IP)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#trading-statistics-rest-api-get-support-coin",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#trading-statistics-rest-api-get-support-coin"
+      }
+    },
+    {
+      "id": "okx.rubik.contracts_open_interest_history",
+      "name": "Get contract open interest history",
+      "summary": "Retrieve the contract open interest statistics of futures and perp.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/rubik/stat/contracts/open-interest-history",
+      "params": {
+        "instId": {
+          "in": "query",
+          "required": true,
+          "description": "Instrument ID, eg: BTC-USDT-SWAP Only applicable to FUTURES, SWAP",
+          "example": "BTC-USDT-SWAP"
+        },
+        "period": {
+          "in": "query",
+          "description": "Bar size, the default is 5m, e.g. [5m/15m/30m/1H/2H/4H] UTC+8 opening price k-line: [6H/12H/1D/2D/3D/5D/1W/1M/3M] UTC+0 opening price k-line: [6Hutc/12Hutc/1Dutc/2Dutc/3Dutc/5Dutc/1Wutc/1Mutc/3Mutc]"
+        },
+        "end": {
+          "in": "query",
+          "description": "Pagination of data to return records earlier than the requested ts"
+        },
+        "begin": {
+          "in": "query",
+          "description": "return records newer than the requested ts"
+        },
+        "limit": {
+          "in": "query",
+          "description": "Number of results per request. The maximum is 100. The default is 100."
+        }
+      },
+      "notes": [
+        "Rate limit: 10 requests per 2 seconds (per IP + Instrument ID)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#trading-statistics-rest-api-get-contract-open-interest-history",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#trading-statistics-rest-api-get-contract-open-interest-history"
+      }
+    },
+    {
+      "id": "okx.rubik.taker_volume",
+      "name": "Get taker volume",
+      "summary": "Retrieve the taker volume for both buyers and sellers.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/rubik/stat/taker-volume",
+      "params": {
+        "ccy": {
+          "in": "query",
+          "required": true,
+          "description": "Currency",
+          "example": "BTC"
+        },
+        "instType": {
+          "in": "query",
+          "required": true,
+          "description": "Instrument type SPOT CONTRACTS",
+          "example": "SPOT"
+        },
+        "begin": {
+          "in": "query",
+          "description": "Begin time, Unix timestamp format in milliseconds, e.g. 1597026383085"
+        },
+        "end": {
+          "in": "query",
+          "description": "End time, Unix timestamp format in milliseconds, e.g. 1597026383011"
+        },
+        "period": {
+          "in": "query",
+          "description": "Period, the default is 5m, e.g. [5m/1H/1D] 5m granularity can only query data within two days at most 1H granularity can only query data within 30 days at most 1D granularity can only query data within 180 days at most"
+        }
+      },
+      "notes": [
+        "Rate limit: 5 requests per 2 seconds (per IP)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#trading-statistics-rest-api-get-taker-volume",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#trading-statistics-rest-api-get-taker-volume"
+      }
+    },
+    {
+      "id": "okx.rubik.taker_volume_contract",
+      "name": "Get contract taker volume",
+      "summary": "Retrieve the contract taker volume for both buyers and sellers.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/rubik/stat/taker-volume-contract",
+      "params": {
+        "instId": {
+          "in": "query",
+          "required": true,
+          "description": "Instrument ID, eg: BTC-USDT-SWAP Only applicable to FUTURES, SWAP",
+          "example": "BTC-USDT-SWAP"
+        },
+        "period": {
+          "in": "query",
+          "description": "Bar size, the default is 5m, e.g. [5m/15m/30m/1H/2H/4H] UTC+8 opening price k-line:[6H/12H/1D/2D/3D/5D/1W/1M/3M] UTC+0 opening price k-line: [6Hutc/12Hutc/1Dutc/2Dutc/3Dutc/5Dutc/1Wutc/1Mutc/3Mutc]"
+        },
+        "unit": {
+          "in": "query",
+          "description": "The unit of buy/sell volume, the default is 1 0: Crypto 1: Contracts 2: U"
+        },
+        "end": {
+          "in": "query",
+          "description": "return records earlier than the requested ts"
+        },
+        "begin": {
+          "in": "query",
+          "description": "return records newer than the requested ts"
+        },
+        "limit": {
+          "in": "query",
+          "description": "Number of results per request. The maximum is 100. The default is 100."
+        }
+      },
+      "notes": [
+        "Rate limit: 5 requests per 2 seconds (per IP + Instrument ID)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#trading-statistics-rest-api-get-contract-taker-volume",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#trading-statistics-rest-api-get-contract-taker-volume"
+      }
+    },
+    {
+      "id": "okx.rubik.margin_loan_ratio",
+      "name": "Get margin long/short ratio",
+      "summary": "Retrieve the ratio of cumulative amount of quote currency to base currency.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/rubik/stat/margin/loan-ratio",
+      "params": {
+        "ccy": {
+          "in": "query",
+          "required": true,
+          "description": "Currency",
+          "example": "BTC"
+        },
+        "begin": {
+          "in": "query",
+          "description": "Begin time, e.g. 1597026383085"
+        },
+        "end": {
+          "in": "query",
+          "description": "End time, e.g. 1597026383085"
+        },
+        "period": {
+          "in": "query",
+          "description": "Period m: Minute, H: Hour, D: Day the default is 5m, e.g. [5m/1H/1D] 5m granularity can only query data within two days at most 1H granularity can only query data within 30 days at most 1D granularity can only query data within 180 days at most"
+        }
+      },
+      "notes": [
+        "Rate limit: 5 requests per 2 seconds (per IP)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#trading-statistics-rest-api-get-margin-long-short-ratio",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#trading-statistics-rest-api-get-margin-long-short-ratio"
+      }
+    },
+    {
+      "id": "okx.rubik.contracts_long_short_account_ratio_contract_top_trader",
+      "name": "Get top traders contract long/short ratio",
+      "summary": "Retrieve the account net long/short ratio of a contract for top traders.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/rubik/stat/contracts/long-short-account-ratio-contract-top-trader",
+      "params": {
+        "instId": {
+          "in": "query",
+          "required": true,
+          "description": "Instrument ID, eg: BTC-USDT-SWAP Only applicable to FUTURES, SWAP",
+          "example": "BTC-USDT-SWAP"
+        },
+        "period": {
+          "in": "query",
+          "description": "Bar size, the default is 5m, e.g. [5m/15m/30m/1H/2H/4H] UTC+8 opening price k-line: [6H/12H/1D/2D/3D/5D/1W/1M/3M] UTC+0 opening price k-line: [6Hutc/12Hutc/1Dutc/2Dutc/3Dutc/5Dutc/1Wutc/1Mutc/3Mutc]"
+        },
+        "end": {
+          "in": "query",
+          "description": "return records earlier than the requested ts"
+        },
+        "begin": {
+          "in": "query",
+          "description": "return records newer than the requested ts"
+        },
+        "limit": {
+          "in": "query",
+          "description": "Number of results per request. The maximum is 100. The default is 100."
+        }
+      },
+      "notes": [
+        "Rate limit: 5 requests per 2 seconds (per IP + Instrument ID)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#trading-statistics-rest-api-get-top-traders-contract-long-short-ratio",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#trading-statistics-rest-api-get-top-traders-contract-long-short-ratio"
+      }
+    },
+    {
+      "id": "okx.rubik.contracts_long_short_position_ratio_contract_top_trader",
+      "name": "Get top traders contract long/short ratio (by position)",
+      "summary": "Retrieve the position long/short ratio of a contract for top traders.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/rubik/stat/contracts/long-short-position-ratio-contract-top-trader",
+      "params": {
+        "instId": {
+          "in": "query",
+          "required": true,
+          "description": "Instrument ID, e.g. BTC-USDT-SWAP Only applicable to FUTURES/SWAP",
+          "example": "BTC-USDT-SWAP"
+        },
+        "period": {
+          "in": "query",
+          "description": "Bar size, the default is 5m, e.g. [5m/15m/30m/1H/2H/4H] UTC+8 opening price k-line: [6H/12H/1D/2D/3D/5D/1W/1M/3M] UTC+0 opening price k-line: [6Hutc/12Hutc/1Dutc/2Dutc/3Dutc/5Dutc/1Wutc/1Mutc/3Mutc]"
+        },
+        "end": {
+          "in": "query",
+          "description": "return records earlier than the requested ts"
+        },
+        "begin": {
+          "in": "query",
+          "description": "return records newer than the requested ts"
+        },
+        "limit": {
+          "in": "query",
+          "description": "Number of results per request. The maximum is 100. The default is 100."
+        }
+      },
+      "notes": [
+        "Rate limit: 5 requests per 2 seconds (per IP + Instrument ID)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#trading-statistics-rest-api-get-top-traders-contract-long-short-ratio-by-position",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#trading-statistics-rest-api-get-top-traders-contract-long-short-ratio-by-position"
+      }
+    },
+    {
+      "id": "okx.rubik.contracts_long_short_account_ratio_contract",
+      "name": "Get contract long/short ratio",
+      "summary": "Retrieve the account long/short ratio of a contract.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/rubik/stat/contracts/long-short-account-ratio-contract",
+      "params": {
+        "instId": {
+          "in": "query",
+          "required": true,
+          "description": "Instrument ID, eg: BTC-USDT-SWAP Only applicable to FUTURES, SWAP",
+          "example": "BTC-USDT-SWAP"
+        },
+        "period": {
+          "in": "query",
+          "description": "Bar size, the default is 5m, e.g. [5m/15m/30m/1H/2H/4H] UTC+8 opening price k-line:[6H/12H/1D/2D/3D/5D/1W/1M/3M] UTC+0 opening price k-line: [6Hutc/12Hutc/1Dutc/2Dutc/3Dutc/5Dutc/1Wutc/1Mutc/3Mutc]"
+        },
+        "end": {
+          "in": "query",
+          "description": "return records earlier than the requested ts"
+        },
+        "begin": {
+          "in": "query",
+          "description": "return records newer than the requested ts"
+        },
+        "limit": {
+          "in": "query",
+          "description": "Number of results per request. The maximum is 100. The default is 100."
+        }
+      },
+      "notes": [
+        "Rate limit: 5 requests per 2 seconds (per IP + Instrument ID)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#trading-statistics-rest-api-get-contract-long-short-ratio",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#trading-statistics-rest-api-get-contract-long-short-ratio"
+      }
+    },
+    {
+      "id": "okx.rubik.contracts_long_short_account_ratio",
+      "name": "Get long/short ratio",
+      "summary": "Retrieve the ratio of users with net long vs net short positions for Expiry Futures and Perpetual Futures.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/rubik/stat/contracts/long-short-account-ratio",
+      "params": {
+        "ccy": {
+          "in": "query",
+          "required": true,
+          "description": "Currency",
+          "example": "BTC"
+        },
+        "begin": {
+          "in": "query",
+          "description": "Begin time, e.g. 1597026383085"
+        },
+        "end": {
+          "in": "query",
+          "description": "End time, e.g. 1597026383011"
+        },
+        "period": {
+          "in": "query",
+          "description": "Period, the default is 5m, e.g. [5m/1H/1D] 5m granularity can only query data within two days at most 1H granularity can only query data within 30 days at most 1D granularity can only query data within 180 days at most"
+        }
+      },
+      "notes": [
+        "Rate limit: 5 requests per 2 seconds (per IP)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#trading-statistics-rest-api-get-long-short-ratio",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#trading-statistics-rest-api-get-long-short-ratio"
+      }
+    },
+    {
+      "id": "okx.rubik.contracts_open_interest_volume",
+      "name": "Get contracts open interest and volume",
+      "summary": "Retrieve the open interest and trading volume for Expiry Futures and Perpetual Futures.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/rubik/stat/contracts/open-interest-volume",
+      "params": {
+        "ccy": {
+          "in": "query",
+          "required": true,
+          "description": "Currency",
+          "example": "BTC"
+        },
+        "begin": {
+          "in": "query",
+          "description": "Begin time, e.g. 1597026383085"
+        },
+        "end": {
+          "in": "query",
+          "description": "End time, e.g. 1597026383011"
+        },
+        "period": {
+          "in": "query",
+          "description": "Period, the default is 5m, e.g. [5m/1H/1D] 5m granularity can only query data within two days at most 1H granularity can only query data within 30 days at most 1D granularity can only query data within 180 days at most"
+        }
+      },
+      "notes": [
+        "Rate limit: 5 requests per 2 seconds (per IP)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#trading-statistics-rest-api-get-contracts-open-interest-and-volume",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#trading-statistics-rest-api-get-contracts-open-interest-and-volume"
+      }
+    },
+    {
+      "id": "okx.rubik.option_open_interest_volume",
+      "name": "Get options open interest and volume",
+      "summary": "Retrieve the open interest and trading volume for options.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/rubik/stat/option/open-interest-volume",
+      "params": {
+        "ccy": {
+          "in": "query",
+          "required": true,
+          "description": "Currency",
+          "example": "BTC"
+        },
+        "period": {
+          "in": "query",
+          "description": "Period, the default is 8H. e.g. [8H/1D] Each granularity can only query 72 pieces of data at the earliest"
+        }
+      },
+      "notes": [
+        "Rate limit: 5 requests per 2 seconds (per IP)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#trading-statistics-rest-api-get-options-open-interest-and-volume",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#trading-statistics-rest-api-get-options-open-interest-and-volume"
+      }
+    },
+    {
+      "id": "okx.rubik.option_open_interest_volume_ratio",
+      "name": "Get put/call ratio",
+      "summary": "Retrieve the open interest ratio and trading volume ratio of calls vs puts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/rubik/stat/option/open-interest-volume-ratio",
+      "params": {
+        "ccy": {
+          "in": "query",
+          "required": true,
+          "description": "Currency",
+          "example": "BTC"
+        },
+        "period": {
+          "in": "query",
+          "description": "Period, the default is 8H. e.g. [8H/1D] Each granularity can only query 72 pieces of data at the earliest"
+        }
+      },
+      "notes": [
+        "Rate limit: 5 requests per 2 seconds (per IP)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#trading-statistics-rest-api-get-put-call-ratio",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#trading-statistics-rest-api-get-put-call-ratio"
+      }
+    },
+    {
+      "id": "okx.rubik.option_open_interest_volume_expiry",
+      "name": "Get open interest and volume (expiry)",
+      "summary": "Retrieve the open interest and trading volume of calls and puts for each upcoming expiration.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/rubik/stat/option/open-interest-volume-expiry",
+      "params": {
+        "ccy": {
+          "in": "query",
+          "required": true,
+          "description": "Currency",
+          "example": "BTC"
+        },
+        "period": {
+          "in": "query",
+          "description": "Period, the default is 8H. e.g. [8H/1D] Each granularity can provide only one latest piece of data"
+        }
+      },
+      "notes": [
+        "Rate limit: 5 requests per 2 seconds (per IP)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#trading-statistics-rest-api-get-open-interest-and-volume-expiry",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#trading-statistics-rest-api-get-open-interest-and-volume-expiry"
+      }
+    },
+    {
+      "id": "okx.rubik.option_open_interest_volume_strike",
+      "name": "Get open interest and volume (strike)",
+      "summary": "Retrieve the taker volume for both buyers and sellers of calls and puts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/rubik/stat/option/open-interest-volume-strike",
+      "params": {
+        "ccy": {
+          "in": "query",
+          "required": true,
+          "description": "Currency",
+          "example": "BTC"
+        },
+        "expTime": {
+          "in": "query",
+          "required": true,
+          "description": "Contract expiry date, the format is YYYYMMdd, e.g. 20210623",
+          "example": "20210901"
+        },
+        "period": {
+          "in": "query",
+          "description": "Period, the default is 8H. e.g. [8H/1D] Each granularity can provide only one latest piece of data"
+        }
+      },
+      "notes": [
+        "Rate limit: 5 requests per 2 seconds (per IP)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#trading-statistics-rest-api-get-open-interest-and-volume-strike",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#trading-statistics-rest-api-get-open-interest-and-volume-strike"
+      }
+    },
+    {
+      "id": "okx.rubik.option_taker_block_volume",
+      "name": "Get taker flow",
+      "summary": "This shows the relative buy/sell volume for calls and puts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/rubik/stat/option/taker-block-volume",
+      "params": {
+        "ccy": {
+          "in": "query",
+          "required": true,
+          "description": "currency",
+          "example": "BTC"
+        },
+        "period": {
+          "in": "query",
+          "description": "period, the default is 8H. e.g. [8H/1D] Each granularity can provide only one latest piece of data"
+        }
+      },
+      "notes": [
+        "Rate limit: 5 requests per 2 seconds (per IP)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#trading-statistics-rest-api-get-taker-flow",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#trading-statistics-rest-api-get-taker-flow"
+      }
+    },
+    {
+      "id": "okx.finance.staking_defi_eth_apy_history",
+      "name": "Get ETH staking APY history",
+      "summary": "Daily APY of OKX ETH staking over recent days.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/finance/staking-defi/eth/apy-history",
+      "params": {
+        "days": {
+          "in": "query",
+          "required": true,
+          "description": "Get the days of APY(Annual percentage yield) history record in the past No more than 365 days",
+          "example": "2"
+        }
+      },
+      "notes": [
+        "Rate limit: 6 requests per second (per IP)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#financial-product-eth-staking-get-apy-history-public",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#financial-product-eth-staking-get-apy-history-public"
+      }
+    },
+    {
+      "id": "okx.finance.staking_defi_sol_apy_history",
+      "name": "Get SOL staking APY history",
+      "summary": "Daily APY of OKX SOL staking over recent days.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/finance/staking-defi/sol/apy-history",
+      "params": {
+        "days": {
+          "in": "query",
+          "required": true,
+          "description": "Get the days of APY(Annual percentage yield) history record in the past No more than 365 days",
+          "example": "2"
+        }
+      },
+      "notes": [
+        "Rate limit: 6 requests per second (per IP)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#financial-product-sol-staking-get-apy-history-public",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#financial-product-sol-staking-get-apy-history-public"
+      }
+    },
+    {
+      "id": "okx.finance.stable_rewards_apy_history",
+      "name": "Get stablecoin rewards APY history",
+      "summary": "Retrieve the historical daily APY of the specified stablecoin.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/finance/stable-rewards/apy-history",
+      "params": {
+        "ccy": {
+          "in": "query",
+          "required": true,
+          "description": "Stablecoin, e.g. USDG",
+          "example": "USDG"
+        },
+        "days": {
+          "in": "query",
+          "description": "Number of historical days to return. The default is 100. The maximum is 100"
+        }
+      },
+      "notes": [
+        "Rate limit: 6 requests per second (per IP)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#financial-product-stable-rewards-get-apy-history",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#financial-product-stable-rewards-get-apy-history"
+      }
+    },
+    {
+      "id": "okx.finance.savings_lending_rate_summary",
+      "name": "Get public lending rates",
+      "summary": "Current public borrowing and lending rates per currency in OKX Simple Earn.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/finance/savings/lending-rate-summary",
+      "params": {
+        "ccy": {
+          "in": "query",
+          "description": "Currency, e.g. BTC"
+        }
+      },
+      "notes": [
+        "Rate limit: 6 requests per second (per IP)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#financial-product-simple-earn-flexible-get-public-borrow-info-public",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#financial-product-simple-earn-flexible-get-public-borrow-info-public"
+      }
+    },
+    {
+      "id": "okx.finance.savings_lending_rate_history",
+      "name": "Get public lending rate history",
+      "summary": "History of public lending rates per currency in OKX Simple Earn.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/finance/savings/lending-rate-history",
+      "params": {
+        "ccy": {
+          "in": "query",
+          "description": "Currency, e.g. BTC"
+        },
+        "after": {
+          "in": "query",
+          "description": "Pagination of data to return records earlier than the requested ts, Unix timestamp format in milliseconds, e.g. 1597026383085"
+        },
+        "before": {
+          "in": "query",
+          "description": "Pagination of data to return records newer than the requested ts, Unix timestamp format in milliseconds, e.g. 1597026383085"
+        },
+        "limit": {
+          "in": "query",
+          "description": "Number of results per request. The maximum is 100. The default is 100. If ccy is not specified, all data under the same ts will be returned, not limited by limit"
+        }
+      },
+      "notes": [
+        "Rate limit: 6 requests per second (per IP)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#financial-product-simple-earn-flexible-get-public-borrow-history-public",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#financial-product-simple-earn-flexible-get-public-borrow-history-public"
+      }
+    },
+    {
+      "id": "okx.finance.flexible_loan_emode_info",
+      "name": "Get flexible loan E-Mode info",
+      "summary": "E-Mode settings of OKX flexible loans.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v5/finance/flexible-loan/emode-info",
+      "notes": [
+        "Rate limit: 5 requests per 2 seconds (per IP)."
+      ],
+      "docs_url": "https://www.okx.com/docs-v5/en/#financial-product-flexible-loan-get-e-mode-info",
+      "verified": {
+        "docs": "https://www.okx.com/docs-v5/en/#financial-product-flexible-loan-get-e-mode-info"
+      }
+    }
+  ]
+}

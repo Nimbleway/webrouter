@@ -1,0 +1,200 @@
+{
+  "vendor": "undata",
+  "name": "UNdata (United Nations Statistics Division)",
+  "category": "finance",
+  "summary": "Keyless SDMX REST API over the UNdata datamarts of the UN Statistics Division: dataflows, data structures, codelists and observations, as XML, JSON or CSV.",
+  "docs_url": "https://data.un.org/Host.aspx?Content=API",
+  "base_url": "https://data.un.org/ws/rest",
+  "notes": [
+    "Free and keyless; governed by the UNdata Terms of Use.",
+    "Only some UNdata datamarts are exposed through the API: those with an SDMX data structure. List them with undata.dataflows.list.",
+    "A data key lists one code per dimension in the data structure's order, joined by dots; leave a position empty for all codes and join several codes with +.",
+    "The default answer is SDMX-ML generic XML. Send Accept: text/json for JSON (the structure is appended to the data), Accept: text/csv for CSV, or Accept: application/vnd.sdmx.structurespecificdata+xml;version=2.1.",
+    "The documented address answers with a redirect to https://data.un.org/legacy/ws/rest/ on the same host."
+  ],
+  "sources": [
+    "https://data.un.org/Host.aspx?Content=API"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "undata.dataflows.list",
+      "name": "List dataflows",
+      "summary": "Every dataflow (datamart) available through the API, with agency and structure ids.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/dataflow/",
+      "job": "datasets.list",
+      "docs_url": "https://data.un.org/Host.aspx?Content=API",
+      "verified": {
+        "docs": "https://data.un.org/Host.aspx?Content=API"
+      }
+    },
+    {
+      "id": "undata.datastructures.list",
+      "name": "List data structures",
+      "summary": "Every data structure definition (DSD) the API publishes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/datastructure/",
+      "job": "datasets.schema",
+      "docs_url": "https://data.un.org/Host.aspx?Content=API",
+      "verified": {
+        "docs": "https://data.un.org/Host.aspx?Content=API"
+      }
+    },
+    {
+      "id": "undata.datastructures.get",
+      "name": "Get a data structure",
+      "summary": "One data structure definition: its dimensions in key order and, with references=children, the codelists and concepts it uses.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/datastructure/{agency}/{structure}/",
+      "params": {
+        "agency": {
+          "in": "path",
+          "required": true,
+          "description": "Agency id.",
+          "example": "UNSD"
+        },
+        "structure": {
+          "in": "path",
+          "required": true,
+          "description": "Data structure id.",
+          "example": "DSD_GHG_UNDATA"
+        },
+        "references": {
+          "in": "query",
+          "description": "children adds the codelists and concept schemes the structure uses.",
+          "example": "children"
+        }
+      },
+      "job": "datasets.schema",
+      "docs_url": "https://data.un.org/Host.aspx?Content=API",
+      "verified": {
+        "docs": "https://data.un.org/Host.aspx?Content=API"
+      }
+    },
+    {
+      "id": "undata.codelists.list",
+      "name": "List codelists",
+      "summary": "Every codelist with its codes and labels.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/codelist",
+      "job": "datasets.schema",
+      "docs_url": "https://data.un.org/Host.aspx?Content=API",
+      "verified": {
+        "docs": "https://data.un.org/Host.aspx?Content=API"
+      }
+    },
+    {
+      "id": "undata.codelists.get",
+      "name": "Get a codelist",
+      "summary": "The codes and labels of one codelist, e.g. CL_FREQ (frequencies).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/codelist/{agency}/{codelist}/",
+      "params": {
+        "agency": {
+          "in": "path",
+          "required": true,
+          "description": "Agency id.",
+          "example": "unsd"
+        },
+        "codelist": {
+          "in": "path",
+          "required": true,
+          "description": "Codelist id.",
+          "example": "CL_FREQ"
+        }
+      },
+      "job": "datasets.schema",
+      "docs_url": "https://data.un.org/Host.aspx?Content=API",
+      "verified": {
+        "docs": "https://data.un.org/Host.aspx?Content=API"
+      }
+    },
+    {
+      "id": "undata.conceptschemes.list",
+      "name": "List concept schemes",
+      "summary": "Every concept scheme: the definitions of the dimensions and attributes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/conceptscheme/",
+      "job": "datasets.schema",
+      "docs_url": "https://data.un.org/Host.aspx?Content=API",
+      "verified": {
+        "docs": "https://data.un.org/Host.aspx?Content=API"
+      }
+    },
+    {
+      "id": "undata.conceptschemes.get",
+      "name": "Get a concept scheme",
+      "summary": "One concept scheme's concepts and names.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/conceptscheme/{agency}/{scheme}/",
+      "params": {
+        "agency": {
+          "in": "path",
+          "required": true,
+          "description": "Agency id.",
+          "example": "unsd"
+        },
+        "scheme": {
+          "in": "path",
+          "required": true,
+          "description": "Concept scheme id.",
+          "example": "cs_undata"
+        }
+      },
+      "job": "datasets.schema",
+      "docs_url": "https://data.un.org/Host.aspx?Content=API",
+      "verified": {
+        "docs": "https://data.un.org/Host.aspx?Content=API"
+      }
+    },
+    {
+      "id": "undata.data.get",
+      "name": "Get data for a dataflow",
+      "summary": "Observations of a dataflow, optionally filtered by a dimension key and a period range.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/{dataflow}/{key}",
+      "params": {
+        "dataflow": {
+          "in": "path",
+          "required": true,
+          "description": "Dataflow id from undata.dataflows.list.",
+          "example": "DF_UNData_UNFCC"
+        },
+        "key": {
+          "in": "path",
+          "required": true,
+          "description": "One code per dimension joined by dots; empty position for all, + for several codes.",
+          "example": "A.EN_ATM_CO2E_XLULUCF.AUS+CAN.Gg_CO2"
+        },
+        "startPeriod": {
+          "in": "query",
+          "description": "First period, e.g. 1995.",
+          "example": "1995"
+        },
+        "endPeriod": {
+          "in": "query",
+          "description": "Last period, e.g. 2000.",
+          "example": "2000"
+        },
+        "detail": {
+          "in": "query",
+          "description": "serieskeysonly lists the matching series without observations."
+        }
+      },
+      "job": "economy.series.get",
+      "docs_url": "https://data.un.org/Host.aspx?Content=API",
+      "verified": {
+        "docs": "https://data.un.org/Host.aspx?Content=API"
+      }
+    }
+  ]
+}
