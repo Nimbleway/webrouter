@@ -1,0 +1,3096 @@
+{
+  "vendor": "shutterstock",
+  "name": "Shutterstock",
+  "category": "media",
+  "summary": "Search and read Shutterstock's stock images, videos, music tracks, sound effects and editorial media, with reverse image search, contributors, collections and your licenses.",
+  "docs_url": "https://api-reference.shutterstock.com/",
+  "pricing_url": "https://www.shutterstock.com/api/pricing",
+  "base_url": "https://api.shutterstock.com",
+  "auth": {
+    "credentials": {
+      "api_token": {
+        "env": [
+          "SHUTTERSTOCK_API_TOKEN"
+        ],
+        "description": "A Shutterstock OAuth token for your API application (shutterstock.com/account/developers/apps, generate a token). Sent as a Bearer token."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Authorization",
+        "value": "Bearer {api_token}"
+      }
+    ]
+  },
+  "notes": [
+    "Needs an API application and a free or paid API subscription; the subscription decides which libraries (and reverse image search) the key reaches.",
+    "Rate limits are per application per minute; 429 carries limit, remaining and reset (ms), also in RateLimit-* headers.",
+    "Paging: page (from 1) and per_page. Search returns minimal records unless view=full; fields= trims the response.",
+    "Licensing, downloads, collection edits and image generation are writes or purchases and are not in this entry; the deprecated /v2/editorial/* routes and bulk search (a JSON array body) are left out."
+  ],
+  "sites": [
+    "shutterstock.com"
+  ],
+  "sources": [
+    "https://api-reference.shutterstock.com/"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "shutterstock.images.search",
+      "name": "Search for images",
+      "summary": "Images.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/images/search",
+      "params": {
+        "added_date": {
+          "in": "query",
+          "type": "string",
+          "description": "Show images added on the specified date."
+        },
+        "added_date_end": {
+          "in": "query",
+          "type": "string",
+          "description": "Show images added before the specified date."
+        },
+        "added_date_start": {
+          "in": "query",
+          "type": "string",
+          "description": "Show images added on or after the specified date."
+        },
+        "aspect_ratio": {
+          "in": "query",
+          "type": "number",
+          "description": "Show images with the specified aspect ratio, using a positive decimal of the width divided by the height, such as 1.7778 for a 16:9 image."
+        },
+        "aspect_ratio_max": {
+          "in": "query",
+          "type": "number",
+          "description": "Show images with the specified aspect ratio or lower, using a positive decimal of the width divided by the height, such as 1.7778 for a 16:9 image."
+        },
+        "aspect_ratio_min": {
+          "in": "query",
+          "type": "number",
+          "description": "Show images with the specified aspect ratio or higher, using a positive decimal of the width divided by the height, such as 1.7778 for a 16:9 image."
+        },
+        "category": {
+          "in": "query",
+          "type": "string",
+          "description": "Show images with the specified Shutterstock-defined category; specify a category name or ID."
+        },
+        "color": {
+          "in": "query",
+          "type": "string",
+          "description": "Specify either a hexadecimal color in the format '4F21EA' or 'grayscale'; the API returns images that use similar colors."
+        },
+        "contributor": {
+          "in": "query",
+          "type": "array",
+          "description": "Show images with the specified contributor names or IDs, allows multiple."
+        },
+        "contributor_country": {
+          "in": "query",
+          "type": "array",
+          "description": "Show images from contributors in one or more specified countries, or start with NOT to exclude a country from the search."
+        },
+        "exact_match": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Require exact keyword matching and disable enhanced search behavior."
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Fields to display in the response; see the documentation for the fields parameter in the overview section."
+        },
+        "height_from": {
+          "in": "query",
+          "type": "integer",
+          "description": "Show images with the specified height or larger, in pixels."
+        },
+        "height_to": {
+          "in": "query",
+          "type": "integer",
+          "description": "Show images with the specified height or smaller, in pixels."
+        },
+        "image_type": {
+          "in": "query",
+          "type": "array",
+          "description": "Show images of the specified type; one or more of: photo, illustration, vector."
+        },
+        "keyword_safe_search": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Hide results with potentially unsafe keywords; true by default."
+        },
+        "language": {
+          "in": "query",
+          "type": "string",
+          "description": "Set query and result language (uses Accept-Language header if not set) (a language code such as en, de, fr)."
+        },
+        "library": {
+          "in": "query",
+          "type": "array",
+          "description": "Search within different Shutterstock owned libraries; shutterstock by default; one or more of: shutterstock, offset."
+        },
+        "license": {
+          "in": "query",
+          "type": "array",
+          "description": "Show only images with the specified license; [commercial] by default; one or more of: commercial, editorial, enhanced."
+        },
+        "model": {
+          "in": "query",
+          "type": "array",
+          "description": "Show image results with the specified model IDs."
+        },
+        "orientation": {
+          "in": "query",
+          "type": "string",
+          "description": "Show image results with horizontal or vertical orientation.",
+          "enum": [
+            "horizontal",
+            "vertical"
+          ]
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number; 1 by default."
+        },
+        "people_age": {
+          "in": "query",
+          "type": "string",
+          "description": "Show images that feature people of the specified age category.",
+          "enum": [
+            "infants",
+            "children",
+            "teenagers",
+            "20s",
+            "30s",
+            "40s",
+            "50s",
+            "60s",
+            "older"
+          ]
+        },
+        "people_ethnicity": {
+          "in": "query",
+          "type": "array",
+          "description": "Show images with people of the specified ethnicities, or start with NOT to show images without those ethnicities; values: african, african_american, black, brazilian, chinese, caucasian, east_asian, hispanic, japanese, middle_eastern, native_american, pacific_islander, south_asian, southeast_asian, other, each optionally prefixed with NOT."
+        },
+        "people_gender": {
+          "in": "query",
+          "type": "string",
+          "description": "Show images with people of the specified gender.",
+          "enum": [
+            "male",
+            "female",
+            "both"
+          ]
+        },
+        "people_model_released": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Show images of people with a signed model release."
+        },
+        "people_number": {
+          "in": "query",
+          "type": "integer",
+          "description": "Show images with the specified number of people; at most 4."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results per page; 20 by default, at most 500."
+        },
+        "query": {
+          "in": "query",
+          "type": "string",
+          "description": "One or more search terms separated by spaces; you can use NOT to filter out images that match a term."
+        },
+        "region": {
+          "in": "query",
+          "type": "string",
+          "description": "Raise or lower search result rankings based on the result's relevance to a specified region; you can provide a country code or an IP address from which the API infers a country."
+        },
+        "safe": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Enable or disable safe search; true by default."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort by; popular by default.",
+          "enum": [
+            "newest",
+            "popular",
+            "relevance",
+            "random",
+            "oldest"
+          ]
+        },
+        "spellcheck_query": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Spellcheck the search query and return results on suggested spellings; true by default."
+        },
+        "view": {
+          "in": "query",
+          "type": "string",
+          "description": "Amount of detail to render in the response; minimal by default.",
+          "enum": [
+            "minimal",
+            "full"
+          ]
+        },
+        "width_from": {
+          "in": "query",
+          "type": "integer",
+          "description": "Show images with the specified width or larger, in pixels."
+        },
+        "width_to": {
+          "in": "query",
+          "type": "integer",
+          "description": "Show images with the specified width or smaller, in pixels."
+        }
+      },
+      "docs_url": "https://api-reference.shutterstock.com/#images-search-for-images",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#images-search-for-images"
+      }
+    },
+    {
+      "id": "shutterstock.images.search_suggestions",
+      "name": "Get suggestions for a search term",
+      "summary": "This endpoint provides autocomplete suggestions for partial search terms.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/images/search/suggestions",
+      "params": {
+        "query": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Search term for which you want keyword suggestions.",
+          "example": "mountains"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Limit the number of suggestions; 10 by default, 1 to 25."
+        }
+      },
+      "docs_url": "https://api-reference.shutterstock.com/#images-get-suggestions-for-a-search-term",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#images-get-suggestions-for-a-search-term"
+      }
+    },
+    {
+      "id": "shutterstock.images.keywords_from_text",
+      "name": "Get keywords from text",
+      "summary": "Up to 10 important keywords from a block of plain text.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/images/search/suggestions",
+      "params": {
+        "text": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Plain text to extract keywords from, up to 100,000 characters.",
+          "example": "A family hiking in the mountains at sunrise"
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://api-reference.shutterstock.com/#images-get-keywords-from-text",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#images-get-keywords-from-text"
+      }
+    },
+    {
+      "id": "shutterstock.images.categories",
+      "name": "List image categories",
+      "summary": "The categories (Shutterstock-assigned genres) that images can belong to.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/images/categories",
+      "params": {
+        "language": {
+          "in": "query",
+          "type": "string",
+          "description": "Language for the keywords and categories in the response (a language code such as en, de, fr)."
+        }
+      },
+      "docs_url": "https://api-reference.shutterstock.com/#images-list-image-categories",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#images-list-image-categories"
+      }
+    },
+    {
+      "id": "shutterstock.images.similar",
+      "name": "List similar images",
+      "summary": "Images that are visually similar to an image that you specify.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/images/{id}/similar",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Image ID.",
+          "example": "1572478477"
+        },
+        "language": {
+          "in": "query",
+          "type": "string",
+          "description": "Language for the keywords and categories in the response (a language code such as en, de, fr)."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number; 1 by default."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results per page; 20 by default, 1 to 500."
+        },
+        "view": {
+          "in": "query",
+          "type": "string",
+          "description": "Amount of detail to render in the response; minimal by default.",
+          "enum": [
+            "minimal",
+            "full"
+          ]
+        }
+      },
+      "docs_url": "https://api-reference.shutterstock.com/#images-list-similar-images",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#images-list-similar-images"
+      }
+    },
+    {
+      "id": "shutterstock.images.recommendations",
+      "name": "List recommended images",
+      "summary": "Images that customers put in the same collection as the specified image IDs.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/images/recommendations",
+      "params": {
+        "id": {
+          "in": "query",
+          "type": "array",
+          "required": true,
+          "description": "Image IDs.",
+          "example": [
+            "1572478477"
+          ]
+        },
+        "max_items": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum number of results returned in the response; 20 by default, 1 to 500."
+        },
+        "safe": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Restrict results to safe images; true by default."
+        }
+      },
+      "docs_url": "https://api-reference.shutterstock.com/#images-list-recommended-images",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#images-list-recommended-images"
+      }
+    },
+    {
+      "id": "shutterstock.images.updated",
+      "name": "List updated images",
+      "summary": "Images that have been updated in the specified time period to update content management systems (CMS) or digital asset management (DAM) systems.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/images/updated",
+      "params": {
+        "end_date": {
+          "in": "query",
+          "type": "string",
+          "description": "Show images updated before the specified date. The API will default to UTC (00:00:00) if no specific time is provided, ensuring consistency. Please note that the end date must be at least 5 minutes after the start date."
+        },
+        "interval": {
+          "in": "query",
+          "type": "string",
+          "description": "Show images updated in the specified time period, where the time period is an interval (like SQL INTERVAL) such as 1 DAY, 6 HOUR, or 30 MINUTE; the default is 1 HOUR, which shows images that were updated in the hour preceding the request; 1 HOUR by default."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number; 1 by default."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results per page; 100 by default, 1 to 2000."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort order; newest by default.",
+          "enum": [
+            "newest",
+            "oldest"
+          ]
+        },
+        "start_date": {
+          "in": "query",
+          "type": "string",
+          "description": "Show images updated on or after the specified date. The API will default to UTC (00:00:00) if no specific time is provided, ensuring consistency."
+        },
+        "type": {
+          "in": "query",
+          "type": "array",
+          "description": "Show images that were added, deleted, or edited; by default, the endpoint returns images that were updated in any of these ways; one or more of: addition, deletion, edit."
+        }
+      },
+      "docs_url": "https://api-reference.shutterstock.com/#images-list-updated-images",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#images-list-updated-images"
+      }
+    },
+    {
+      "id": "shutterstock.images.list",
+      "name": "List images",
+      "summary": "Information about one or more images, including the available sizes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/images",
+      "params": {
+        "id": {
+          "in": "query",
+          "type": "array",
+          "required": true,
+          "description": "One or more image IDs.",
+          "example": [
+            "1572478477"
+          ]
+        },
+        "search_id": {
+          "in": "query",
+          "type": "string",
+          "description": "The ID of the search that is related to this request."
+        },
+        "view": {
+          "in": "query",
+          "type": "string",
+          "description": "Amount of detail to render in the response; minimal by default.",
+          "enum": [
+            "minimal",
+            "full"
+          ]
+        }
+      },
+      "docs_url": "https://api-reference.shutterstock.com/#images-list-images",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#images-list-images"
+      }
+    },
+    {
+      "id": "shutterstock.images.get",
+      "name": "Get details about images",
+      "summary": "Information about an image, including a URL to a preview image and the sizes that it is available in.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/images/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Image ID.",
+          "example": "1572478477"
+        },
+        "language": {
+          "in": "query",
+          "type": "string",
+          "description": "Language for the keywords and categories in the response (a language code such as en, de, fr)."
+        },
+        "search_id": {
+          "in": "query",
+          "type": "string",
+          "description": "The ID of the search that is related to this request."
+        },
+        "view": {
+          "in": "query",
+          "type": "string",
+          "description": "Amount of detail to render in the response; full by default.",
+          "enum": [
+            "minimal",
+            "full"
+          ]
+        }
+      },
+      "docs_url": "https://api-reference.shutterstock.com/#images-get-details-about-images",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#images-get-details-about-images"
+      }
+    },
+    {
+      "id": "shutterstock.images.licenses",
+      "name": "List image licenses",
+      "summary": "Existing licenses.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/images/licenses",
+      "params": {
+        "download_availability": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter licenses by download availability; all by default.",
+          "enum": [
+            "all",
+            "downloadable",
+            "non_downloadable"
+          ]
+        },
+        "end_date": {
+          "in": "query",
+          "type": "string",
+          "description": "Show licenses created before the specified date."
+        },
+        "image_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Show licenses for the specified image ID."
+        },
+        "license": {
+          "in": "query",
+          "type": "string",
+          "description": "Show images that are available with the specified license, such as standard or enhanced."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number; 1 by default."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results per page; 20 by default, 1 to 200."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort order; newest by default.",
+          "enum": [
+            "newest",
+            "oldest"
+          ]
+        },
+        "start_date": {
+          "in": "query",
+          "type": "string",
+          "description": "Show licenses created on or after the specified date."
+        },
+        "team_history": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Set to true to see license history for all members of your team."
+        },
+        "username": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter licenses by username of licensee."
+        }
+      },
+      "notes": [
+        "Needs a customer OAuth token with the licenses.view scope."
+      ],
+      "docs_url": "https://api-reference.shutterstock.com/#images-list-image-licenses",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#images-list-image-licenses"
+      }
+    },
+    {
+      "id": "shutterstock.images.collections",
+      "name": "List image collections",
+      "summary": "Your collections of images and their basic attributes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/images/collections",
+      "params": {
+        "embed": {
+          "in": "query",
+          "type": "array",
+          "description": "Which sharing information to include in the response, such as a URL to the collection; one or more of: share_code, share_url."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number; 1 by default."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results per page; 100 by default, 1 to 150."
+        }
+      },
+      "notes": [
+        "Needs a customer OAuth token with the collections.view scope."
+      ],
+      "docs_url": "https://api-reference.shutterstock.com/#images-list-image-collections",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#images-list-image-collections"
+      }
+    },
+    {
+      "id": "shutterstock.images.collection",
+      "name": "Get the details of image collections",
+      "summary": "More detailed information about a collection, including its cover image and timestamps for its creation and most recent update.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/images/collections/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Collection ID."
+        },
+        "embed": {
+          "in": "query",
+          "type": "array",
+          "description": "Which sharing information to include in the response, such as a URL to the collection; one or more of: share_code, share_url."
+        },
+        "share_code": {
+          "in": "query",
+          "type": "string",
+          "description": "Code to retrieve a shared collection."
+        }
+      },
+      "notes": [
+        "Needs a customer OAuth token with the collections.view scope."
+      ],
+      "docs_url": "https://api-reference.shutterstock.com/#images-get-the-details-of-image-collections",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#images-get-the-details-of-image-collections"
+      }
+    },
+    {
+      "id": "shutterstock.images.collection_items",
+      "name": "Get the contents of image collections",
+      "summary": "The IDs of images in a collection and the date that each was added.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/images/collections/{id}/items",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Collection ID."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number; 1 by default."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results per page; 100 by default, 1 to 150."
+        },
+        "share_code": {
+          "in": "query",
+          "type": "string",
+          "description": "Code to retrieve the contents of a shared collection."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort order; oldest by default.",
+          "enum": [
+            "newest",
+            "oldest"
+          ]
+        }
+      },
+      "notes": [
+        "Needs a customer OAuth token with the collections.view scope."
+      ],
+      "docs_url": "https://api-reference.shutterstock.com/#images-get-the-contents-of-image-collections",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#images-get-the-contents-of-image-collections"
+      }
+    },
+    {
+      "id": "shutterstock.videos.search",
+      "name": "Search for videos",
+      "summary": "Videos.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/videos/search",
+      "params": {
+        "added_date": {
+          "in": "query",
+          "type": "string",
+          "description": "Show videos added on the specified date."
+        },
+        "added_date_end": {
+          "in": "query",
+          "type": "string",
+          "description": "Show videos added before the specified date."
+        },
+        "added_date_start": {
+          "in": "query",
+          "type": "string",
+          "description": "Show videos added on or after the specified date."
+        },
+        "aspect_ratio": {
+          "in": "query",
+          "type": "string",
+          "description": "Show videos with the specified aspect ratio.",
+          "enum": [
+            "4_3",
+            "16_9",
+            "nonstandard"
+          ]
+        },
+        "category": {
+          "in": "query",
+          "type": "string",
+          "description": "Show videos with the specified Shutterstock-defined category; specify a category name or ID."
+        },
+        "contributor": {
+          "in": "query",
+          "type": "array",
+          "description": "Show videos with the specified artist names or IDs."
+        },
+        "contributor_country": {
+          "in": "query",
+          "type": "array",
+          "description": "Show videos from contributors in one or more specified countries."
+        },
+        "duration_from": {
+          "in": "query",
+          "type": "integer",
+          "description": "Show videos with the specified duration or longer in seconds."
+        },
+        "duration_to": {
+          "in": "query",
+          "type": "integer",
+          "description": "Show videos with the specified duration or shorter in seconds."
+        },
+        "exact_match": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Require exact keyword matching and disable enhanced search behavior."
+        },
+        "fps_from": {
+          "in": "query",
+          "type": "number",
+          "description": "Show videos with the specified frames per second or more."
+        },
+        "fps_to": {
+          "in": "query",
+          "type": "number",
+          "description": "Show videos with the specified frames per second or fewer."
+        },
+        "keyword_safe_search": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Hide results with potentially unsafe keywords; true by default."
+        },
+        "language": {
+          "in": "query",
+          "type": "string",
+          "description": "Set query and result language (uses Accept-Language header if not set) (a language code such as en, de, fr)."
+        },
+        "library": {
+          "in": "query",
+          "type": "array",
+          "description": "Search within different Shutterstock owned libraries. Defaults to shutterstock; one or more of: shutterstock, footage_select."
+        },
+        "license": {
+          "in": "query",
+          "type": "array",
+          "description": "Show only videos with the specified license or licenses; [commercial] by default; one or more of: commercial, editorial."
+        },
+        "model": {
+          "in": "query",
+          "type": "array",
+          "description": "Show videos with each of the specified models."
+        },
+        "orientation": {
+          "in": "query",
+          "type": "string",
+          "description": "Search for videos in a specific orientation.",
+          "enum": [
+            "vertical",
+            "horizontal"
+          ]
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number; 1 by default."
+        },
+        "people_age": {
+          "in": "query",
+          "type": "string",
+          "description": "Show videos that feature people of the specified age range.",
+          "enum": [
+            "infants",
+            "children",
+            "teenagers",
+            "20s",
+            "30s",
+            "40s",
+            "50s",
+            "60s",
+            "older"
+          ]
+        },
+        "people_ethnicity": {
+          "in": "query",
+          "type": "array",
+          "description": "Show videos with people of the specified ethnicities; one or more of: african, african_american, black, brazilian, chinese, caucasian, east_asian, hispanic, japanese, middle_eastern, native_american, pacific_islander, south_asian, southeast_asian, other."
+        },
+        "people_gender": {
+          "in": "query",
+          "type": "string",
+          "description": "Show videos with people with the specified gender.",
+          "enum": [
+            "male",
+            "female",
+            "both"
+          ]
+        },
+        "people_model_released": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Show only videos of people with a signed model release."
+        },
+        "people_number": {
+          "in": "query",
+          "type": "integer",
+          "description": "Show videos with the specified number of people; at most 4."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results per page; 20 by default, at most 500."
+        },
+        "query": {
+          "in": "query",
+          "type": "string",
+          "description": "One or more search terms separated by spaces; you can use NOT to filter out videos that match a term."
+        },
+        "resolution": {
+          "in": "query",
+          "type": "string",
+          "description": "Show videos with the specified resolution.",
+          "enum": [
+            "4k",
+            "standard_definition",
+            "high_definition"
+          ]
+        },
+        "safe": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Enable or disable safe search; true by default."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort by one of these categories; popular by default.",
+          "enum": [
+            "newest",
+            "oldest",
+            "popular",
+            "relevance",
+            "random"
+          ]
+        },
+        "view": {
+          "in": "query",
+          "type": "string",
+          "description": "Amount of detail to render in the response; minimal by default.",
+          "enum": [
+            "minimal",
+            "full"
+          ]
+        }
+      },
+      "docs_url": "https://api-reference.shutterstock.com/#videos-search-for-videos",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#videos-search-for-videos"
+      }
+    },
+    {
+      "id": "shutterstock.videos.search_suggestions",
+      "name": "Get suggestions for a search term",
+      "summary": "This endpoint provides autocomplete suggestions for partial search terms.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/videos/search/suggestions",
+      "params": {
+        "query": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Search term for which you want keyword suggestions.",
+          "example": "mountains"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Limit the number of the suggestions; 10 by default, 1 to 25."
+        }
+      },
+      "docs_url": "https://api-reference.shutterstock.com/#videos-get-suggestions-for-a-search-term",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#videos-get-suggestions-for-a-search-term"
+      }
+    },
+    {
+      "id": "shutterstock.videos.similar",
+      "name": "List similar videos",
+      "summary": "Videos that are similar to a video that you specify.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/videos/{id}/similar",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ID of a video for which similar videos should be returned."
+        },
+        "language": {
+          "in": "query",
+          "type": "string",
+          "description": "Language for the keywords and categories in the response (a language code such as en, de, fr)."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number; 1 by default."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results per page; 20 by default, 1 to 500."
+        },
+        "view": {
+          "in": "query",
+          "type": "string",
+          "description": "Amount of detail to render in the response; minimal by default.",
+          "enum": [
+            "minimal",
+            "full"
+          ]
+        }
+      },
+      "docs_url": "https://api-reference.shutterstock.com/#videos-list-similar-videos",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#videos-list-similar-videos"
+      }
+    },
+    {
+      "id": "shutterstock.videos.updated",
+      "name": "List updated videos",
+      "summary": "Videos that have been updated in the specified time period to update content management systems (CMS) or digital asset management (DAM) systems.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/videos/updated",
+      "params": {
+        "end_date": {
+          "in": "query",
+          "type": "string",
+          "description": "Show videos updated before the specified date. The API will default to UTC (00:00:00) if no specific time is provided, ensuring consistency. Please note that the end date must be at least 5 minutes after the start date."
+        },
+        "interval": {
+          "in": "query",
+          "type": "string",
+          "description": "Show videos updated in the specified time period, where the time period is an interval (like SQL INTERVAL) such as 1 DAY, 6 HOUR, or 30 MINUTE; the default is 1 HOUR, which shows videos that were updated in the hour preceding the request; 1 HOUR by default."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number; 1 by default."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results per page; 100 by default, 1 to 2000."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort by oldest or newest videos first; newest by default.",
+          "enum": [
+            "newest",
+            "oldest"
+          ]
+        },
+        "start_date": {
+          "in": "query",
+          "type": "string",
+          "description": "Show videos updated on or after the specified date. The API will default to UTC (00:00:00) if no specific time is provided, ensuring consistency."
+        }
+      },
+      "docs_url": "https://api-reference.shutterstock.com/#videos-list-updated-videos",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#videos-list-updated-videos"
+      }
+    },
+    {
+      "id": "shutterstock.videos.list",
+      "name": "List videos",
+      "summary": "Information about one or more videos, including the aspect ratio and URLs to previews.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/videos",
+      "params": {
+        "id": {
+          "in": "query",
+          "type": "array",
+          "required": true,
+          "description": "One or more video IDs."
+        },
+        "search_id": {
+          "in": "query",
+          "type": "string",
+          "description": "The ID of the search that is related to this request."
+        },
+        "view": {
+          "in": "query",
+          "type": "string",
+          "description": "Amount of detail to render in the response; minimal by default.",
+          "enum": [
+            "minimal",
+            "full"
+          ]
+        }
+      },
+      "docs_url": "https://api-reference.shutterstock.com/#videos-list-videos",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#videos-list-videos"
+      }
+    },
+    {
+      "id": "shutterstock.videos.get",
+      "name": "Get details about videos",
+      "summary": "Information about a video, including URLs to previews and the sizes that it is available in.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/videos/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Video ID."
+        },
+        "language": {
+          "in": "query",
+          "type": "string",
+          "description": "Language for the keywords and categories in the response (a language code such as en, de, fr)."
+        },
+        "search_id": {
+          "in": "query",
+          "type": "string",
+          "description": "The ID of the search that is related to this request."
+        },
+        "view": {
+          "in": "query",
+          "type": "string",
+          "description": "Amount of detail to render in the response; full by default.",
+          "enum": [
+            "minimal",
+            "full"
+          ]
+        }
+      },
+      "docs_url": "https://api-reference.shutterstock.com/#videos-get-details-about-videos",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#videos-get-details-about-videos"
+      }
+    },
+    {
+      "id": "shutterstock.videos.categories",
+      "name": "List video categories",
+      "summary": "The categories (Shutterstock-assigned genres) that videos can belong to.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/videos/categories",
+      "params": {
+        "language": {
+          "in": "query",
+          "type": "string",
+          "description": "Language for the keywords and categories in the response (a language code such as en, de, fr)."
+        }
+      },
+      "docs_url": "https://api-reference.shutterstock.com/#videos-list-video-categories",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#videos-list-video-categories"
+      }
+    },
+    {
+      "id": "shutterstock.videos.licenses",
+      "name": "List video licenses",
+      "summary": "Existing licenses.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/videos/licenses",
+      "params": {
+        "download_availability": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter licenses by download availability; all by default.",
+          "enum": [
+            "all",
+            "downloadable",
+            "non_downloadable"
+          ]
+        },
+        "end_date": {
+          "in": "query",
+          "type": "string",
+          "description": "Show licenses created before the specified date."
+        },
+        "license": {
+          "in": "query",
+          "type": "string",
+          "description": "Show videos that are available with the specified license, such as standard or enhanced."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number; 1 by default."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results per page; 20 by default, 1 to 200."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort by oldest or newest videos first; newest by default.",
+          "enum": [
+            "newest",
+            "oldest"
+          ]
+        },
+        "start_date": {
+          "in": "query",
+          "type": "string",
+          "description": "Show licenses created on or after the specified date."
+        },
+        "team_history": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Set to true to see license history for all members of your team."
+        },
+        "username": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter licenses by username of licensee."
+        },
+        "video_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Show licenses for the specified video ID."
+        }
+      },
+      "notes": [
+        "Needs a customer OAuth token with the licenses.view scope."
+      ],
+      "docs_url": "https://api-reference.shutterstock.com/#videos-list-video-licenses",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#videos-list-video-licenses"
+      }
+    },
+    {
+      "id": "shutterstock.videos.collections",
+      "name": "List video collections",
+      "summary": "Your collections of videos and their basic attributes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/videos/collections",
+      "params": {
+        "embed": {
+          "in": "query",
+          "type": "array",
+          "description": "Which sharing information to include in the response, such as a URL to the collection; one or more of: share_code, share_url."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number; 1 by default."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results per page; 100 by default, 1 to 150."
+        }
+      },
+      "notes": [
+        "Needs a customer OAuth token with the collections.view scope."
+      ],
+      "docs_url": "https://api-reference.shutterstock.com/#videos-list-video-collections",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#videos-list-video-collections"
+      }
+    },
+    {
+      "id": "shutterstock.videos.collection",
+      "name": "Get the details of video collections",
+      "summary": "More detailed information about a collection, including the timestamp for its creation and the number of videos in it.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/videos/collections/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ID of the collection to return."
+        },
+        "embed": {
+          "in": "query",
+          "type": "array",
+          "description": "Which sharing information to include in the response, such as a URL to the collection; one or more of: share_code, share_url."
+        },
+        "share_code": {
+          "in": "query",
+          "type": "string",
+          "description": "Code to retrieve a shared collection."
+        }
+      },
+      "notes": [
+        "Needs a customer OAuth token with the collections.view scope."
+      ],
+      "docs_url": "https://api-reference.shutterstock.com/#videos-get-the-details-of-video-collections",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#videos-get-the-details-of-video-collections"
+      }
+    },
+    {
+      "id": "shutterstock.videos.collection_items",
+      "name": "Get the contents of video collections",
+      "summary": "The IDs of videos in a collection and the date that each was added.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/videos/collections/{id}/items",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Collection ID."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number; 1 by default."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results per page; 100 by default, 1 to 150."
+        },
+        "share_code": {
+          "in": "query",
+          "type": "string",
+          "description": "Code to retrieve the contents of a shared collection."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort order; oldest by default.",
+          "enum": [
+            "newest",
+            "oldest"
+          ]
+        }
+      },
+      "notes": [
+        "Needs a customer OAuth token with the collections.view scope."
+      ],
+      "docs_url": "https://api-reference.shutterstock.com/#videos-get-the-contents-of-video-collections",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#videos-get-the-contents-of-video-collections"
+      }
+    },
+    {
+      "id": "shutterstock.audio.search",
+      "name": "Search for tracks",
+      "summary": "Tracks.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/audio/search",
+      "params": {
+        "artists": {
+          "in": "query",
+          "type": "array",
+          "description": "Show tracks with one of the specified artist names or IDs."
+        },
+        "bpm_from": {
+          "in": "query",
+          "type": "integer",
+          "description": "Show tracks with the specified beats per minute or faster."
+        },
+        "bpm_to": {
+          "in": "query",
+          "type": "integer",
+          "description": "Show tracks with the specified beats per minute or slower."
+        },
+        "duration": {
+          "in": "query",
+          "type": "integer",
+          "description": "Show tracks with the specified duration in seconds."
+        },
+        "duration_from": {
+          "in": "query",
+          "type": "integer",
+          "description": "Show tracks with the specified duration or longer in seconds."
+        },
+        "duration_to": {
+          "in": "query",
+          "type": "integer",
+          "description": "Show tracks with the specified duration or shorter in seconds."
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Fields to display in the response; see the documentation for the fields parameter in the overview section."
+        },
+        "genre": {
+          "in": "query",
+          "type": "array",
+          "description": "Show tracks with each of the specified genres; to get the list of genres, use GET /v2/audio/genres."
+        },
+        "instruments": {
+          "in": "query",
+          "type": "array",
+          "description": "Show tracks with each of the specified instruments; to get the list of instruments, use GET /v2/audio/instruments."
+        },
+        "is_instrumental": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Show instrumental music only."
+        },
+        "is_pro_free": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Show only pro-free tracks when true, only pro tracks when false, or all tracks when null."
+        },
+        "language": {
+          "in": "query",
+          "type": "string",
+          "description": "Which language to search in."
+        },
+        "library": {
+          "in": "query",
+          "type": "string",
+          "description": "Which library to search; premier by default.",
+          "enum": [
+            "shutterstock",
+            "premier"
+          ]
+        },
+        "moods": {
+          "in": "query",
+          "type": "array",
+          "description": "Show tracks with each of the specified moods; to get the list of moods, use GET /v2/audio/moods."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number; 1 by default."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results per page; 20 by default, at most 500."
+        },
+        "query": {
+          "in": "query",
+          "type": "string",
+          "description": "One or more search terms separated by spaces."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort by.",
+          "enum": [
+            "score",
+            "ranking_all",
+            "artist",
+            "title",
+            "bpm",
+            "freshness",
+            "duration"
+          ]
+        },
+        "sort_order": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort order; desc by default.",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        },
+        "view": {
+          "in": "query",
+          "type": "string",
+          "description": "Amount of detail to render in the response; minimal by default.",
+          "enum": [
+            "minimal",
+            "full"
+          ]
+        },
+        "vocal_description": {
+          "in": "query",
+          "type": "string",
+          "description": "Show tracks with the specified vocal description (male, female)."
+        }
+      },
+      "docs_url": "https://api-reference.shutterstock.com/#audio-search-for-tracks",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#audio-search-for-tracks"
+      }
+    },
+    {
+      "id": "shutterstock.audio.genres",
+      "name": "List audio genres",
+      "summary": "A list of all audio genres.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/audio/genres",
+      "params": {
+        "language": {
+          "in": "query",
+          "type": "string",
+          "description": "Which language the genres will be returned."
+        }
+      },
+      "docs_url": "https://api-reference.shutterstock.com/#audio-list-audio-genres",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#audio-list-audio-genres"
+      }
+    },
+    {
+      "id": "shutterstock.audio.instruments",
+      "name": "List audio instruments",
+      "summary": "A list of all audio instruments.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/audio/instruments",
+      "params": {
+        "language": {
+          "in": "query",
+          "type": "string",
+          "description": "Which language the instruments will be returned in."
+        }
+      },
+      "docs_url": "https://api-reference.shutterstock.com/#audio-list-audio-instruments",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#audio-list-audio-instruments"
+      }
+    },
+    {
+      "id": "shutterstock.audio.moods",
+      "name": "List audio moods",
+      "summary": "A list of all audio moods.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/audio/moods",
+      "params": {
+        "language": {
+          "in": "query",
+          "type": "string",
+          "description": "Which language the moods will be returned in."
+        }
+      },
+      "docs_url": "https://api-reference.shutterstock.com/#audio-list-audio-moods",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#audio-list-audio-moods"
+      }
+    },
+    {
+      "id": "shutterstock.audio.list",
+      "name": "List audio tracks",
+      "summary": "Information about one or more audio tracks, including the description and publication date.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/audio",
+      "params": {
+        "id": {
+          "in": "query",
+          "type": "array",
+          "required": true,
+          "description": "One or more audio IDs."
+        },
+        "search_id": {
+          "in": "query",
+          "type": "string",
+          "description": "The ID of the search that is related to this request."
+        },
+        "view": {
+          "in": "query",
+          "type": "string",
+          "description": "Amount of detail to render in the response; minimal by default.",
+          "enum": [
+            "minimal",
+            "full"
+          ]
+        }
+      },
+      "docs_url": "https://api-reference.shutterstock.com/#audio-list-audio-tracks",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#audio-list-audio-tracks"
+      }
+    },
+    {
+      "id": "shutterstock.audio.get",
+      "name": "Get details about audio tracks",
+      "summary": "Information about a track, including its genres, instruments, and other attributes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/audio/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Audio track ID."
+        },
+        "search_id": {
+          "in": "query",
+          "type": "string",
+          "description": "The ID of the search that is related to this request."
+        },
+        "view": {
+          "in": "query",
+          "type": "string",
+          "description": "Amount of detail to render in the response; full by default.",
+          "enum": [
+            "minimal",
+            "full"
+          ]
+        }
+      },
+      "docs_url": "https://api-reference.shutterstock.com/#audio-get-details-about-audio-tracks",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#audio-get-details-about-audio-tracks"
+      }
+    },
+    {
+      "id": "shutterstock.audio.licenses",
+      "name": "List audio licenses",
+      "summary": "Existing licenses.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/audio/licenses",
+      "params": {
+        "audio_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Show licenses for the specified track ID."
+        },
+        "download_availability": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter licenses by download availability; all by default.",
+          "enum": [
+            "all",
+            "downloadable",
+            "non_downloadable"
+          ]
+        },
+        "end_date": {
+          "in": "query",
+          "type": "string",
+          "description": "Show licenses created before the specified date."
+        },
+        "license": {
+          "in": "query",
+          "type": "string",
+          "description": "Restrict results by license."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number; 1 by default."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results per page; 20 by default, at most 200."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort order; newest by default.",
+          "enum": [
+            "newest",
+            "oldest"
+          ]
+        },
+        "start_date": {
+          "in": "query",
+          "type": "string",
+          "description": "Show licenses created on or after the specified date."
+        },
+        "team_history": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Set to true to see license history for all members of your team."
+        },
+        "username": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter licenses by username of licensee."
+        }
+      },
+      "notes": [
+        "Needs a customer OAuth token with the licenses.view scope."
+      ],
+      "docs_url": "https://api-reference.shutterstock.com/#audio-list-audio-licenses",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#audio-list-audio-licenses"
+      }
+    },
+    {
+      "id": "shutterstock.audio.collections",
+      "name": "List audio collections",
+      "summary": "Your collections of audio tracks and their basic attributes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/audio/collections",
+      "params": {
+        "embed": {
+          "in": "query",
+          "type": "array",
+          "description": "Which sharing information to include in the response, such as a URL to the collection; one or more of: share_code, share_url."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number; 1 by default."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results per page; 100 by default, 1 to 150."
+        }
+      },
+      "notes": [
+        "Needs a customer OAuth token with the collections.view scope."
+      ],
+      "docs_url": "https://api-reference.shutterstock.com/#audio-list-audio-collections",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#audio-list-audio-collections"
+      }
+    },
+    {
+      "id": "shutterstock.audio.collection",
+      "name": "Get the details of audio collections",
+      "summary": "More detailed information about a collection, including the number of items in it and when it was last updated.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/audio/collections/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Collection ID."
+        },
+        "embed": {
+          "in": "query",
+          "type": "array",
+          "description": "Which sharing information to include in the response, such as a URL to the collection; one or more of: share_code, share_url."
+        },
+        "share_code": {
+          "in": "query",
+          "type": "string",
+          "description": "Code to retrieve a shared collection."
+        }
+      },
+      "notes": [
+        "Needs a customer OAuth token with the collections.view scope."
+      ],
+      "docs_url": "https://api-reference.shutterstock.com/#audio-get-the-details-of-audio-collections",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#audio-get-the-details-of-audio-collections"
+      }
+    },
+    {
+      "id": "shutterstock.audio.collection_items",
+      "name": "Get the contents of audio collections",
+      "summary": "The IDs of tracks in a collection and the date that each was added.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/audio/collections/{id}/items",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Collection ID."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number; 1 by default."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results per page; 100 by default, 1 to 150."
+        },
+        "share_code": {
+          "in": "query",
+          "type": "string",
+          "description": "Code to retrieve the contents of a shared collection."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort order; oldest by default.",
+          "enum": [
+            "newest",
+            "oldest"
+          ]
+        }
+      },
+      "notes": [
+        "Needs a customer OAuth token with the collections.view scope."
+      ],
+      "docs_url": "https://api-reference.shutterstock.com/#audio-get-the-contents-of-audio-collections",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#audio-get-the-contents-of-audio-collections"
+      }
+    },
+    {
+      "id": "shutterstock.sound_effects.search",
+      "name": "Search for sound effects",
+      "summary": "Sound effects.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/sfx/search",
+      "params": {
+        "added_date": {
+          "in": "query",
+          "type": "string",
+          "description": "Show sound effects added on the specified date."
+        },
+        "added_date_end": {
+          "in": "query",
+          "type": "string",
+          "description": "Show sound effects added before the specified date."
+        },
+        "added_date_start": {
+          "in": "query",
+          "type": "string",
+          "description": "Show sound effects added on or after the specified date."
+        },
+        "duration": {
+          "in": "query",
+          "type": "integer",
+          "description": "Show sound effects with the specified duration in seconds."
+        },
+        "duration_from": {
+          "in": "query",
+          "type": "integer",
+          "description": "Show sound effects with the specified duration or longer in seconds."
+        },
+        "duration_to": {
+          "in": "query",
+          "type": "integer",
+          "description": "Show sound effects with the specified duration or shorter in seconds."
+        },
+        "language": {
+          "in": "query",
+          "type": "string",
+          "description": "Set query and result language (uses Accept-Language header if not set) (a language code such as en, de, fr)."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number; 1 by default."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results per page; 20 by default, 1 to 500."
+        },
+        "query": {
+          "in": "query",
+          "type": "string",
+          "description": "One or more search terms separated by spaces."
+        },
+        "safe": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Enable or disable safe search; true by default."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort by; popular by default.",
+          "enum": [
+            "popular",
+            "newest",
+            "relevance",
+            "random",
+            "oldest"
+          ]
+        },
+        "view": {
+          "in": "query",
+          "type": "string",
+          "description": "Amount of detail to render in the response; minimal by default.",
+          "enum": [
+            "minimal",
+            "full"
+          ]
+        }
+      },
+      "docs_url": "https://api-reference.shutterstock.com/#sound_effects-search-for-sound-effects",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#sound_effects-search-for-sound-effects"
+      }
+    },
+    {
+      "id": "shutterstock.sound_effects.get",
+      "name": "Get details about sound effects",
+      "summary": "Information about a sound effect.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/sfx/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Audio track ID."
+        },
+        "language": {
+          "in": "query",
+          "type": "string",
+          "description": "Language for the keywords and categories in the response (a language code such as en, de, fr)."
+        },
+        "library": {
+          "in": "query",
+          "type": "string",
+          "description": "Which library to fetch from.",
+          "enum": [
+            "shutterstock",
+            "premier",
+            "premiumbeat"
+          ]
+        },
+        "search_id": {
+          "in": "query",
+          "type": "string",
+          "description": "The ID of the search that is related to this request."
+        },
+        "view": {
+          "in": "query",
+          "type": "string",
+          "description": "Amount of detail to render in the response; minimal by default.",
+          "enum": [
+            "minimal",
+            "full"
+          ]
+        }
+      },
+      "docs_url": "https://api-reference.shutterstock.com/#sound_effects-get-details-about-sound-effects",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#sound_effects-get-details-about-sound-effects"
+      }
+    },
+    {
+      "id": "shutterstock.sound_effects.list",
+      "name": "List details about sound effects",
+      "summary": "Information about sound effects.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/sfx",
+      "params": {
+        "id": {
+          "in": "query",
+          "type": "array",
+          "required": true,
+          "description": "One or more sound effect IDs."
+        },
+        "language": {
+          "in": "query",
+          "type": "string",
+          "description": "Language for the keywords and categories in the response (a language code such as en, de, fr)."
+        },
+        "library": {
+          "in": "query",
+          "type": "string",
+          "description": "Which library to fetch from.",
+          "enum": [
+            "shutterstock",
+            "premier",
+            "premiumbeat"
+          ]
+        },
+        "search_id": {
+          "in": "query",
+          "type": "string",
+          "description": "The ID of the search that is related to this request."
+        },
+        "view": {
+          "in": "query",
+          "type": "string",
+          "description": "Amount of detail to render in the response; minimal by default.",
+          "enum": [
+            "minimal",
+            "full"
+          ]
+        }
+      },
+      "docs_url": "https://api-reference.shutterstock.com/#sound_effects-list-details-about-sound-effects",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#sound_effects-list-details-about-sound-effects"
+      }
+    },
+    {
+      "id": "shutterstock.sound_effects.licenses",
+      "name": "List sound effects licenses",
+      "summary": "Existing licenses.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/sfx/licenses",
+      "params": {
+        "download_availability": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter licenses by download availability; all by default.",
+          "enum": [
+            "all",
+            "downloadable",
+            "non_downloadable"
+          ]
+        },
+        "end_date": {
+          "in": "query",
+          "type": "string",
+          "description": "Show licenses created before the specified date."
+        },
+        "license": {
+          "in": "query",
+          "type": "string",
+          "description": "Show sound effects that are available with the specified license, such as standard or enhanced."
+        },
+        "license_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by the license ID."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number; 1 by default."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results per page; 20 by default, 1 to 200."
+        },
+        "sfx_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Show licenses for the specified sound effects ID."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort order; newest by default.",
+          "enum": [
+            "newest",
+            "oldest"
+          ]
+        },
+        "start_date": {
+          "in": "query",
+          "type": "string",
+          "description": "Show licenses created on or after the specified date."
+        },
+        "team_history": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Set to true to see license history for all members of your team."
+        },
+        "username": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter licenses by username of licensee."
+        }
+      },
+      "notes": [
+        "Needs a customer OAuth token with the licenses.view scope."
+      ],
+      "docs_url": "https://api-reference.shutterstock.com/#sound_effects-list-sound-effects-licenses",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#sound_effects-list-sound-effects-licenses"
+      }
+    },
+    {
+      "id": "shutterstock.editorial_images.search",
+      "name": "Search editorial images",
+      "summary": "Editorial images.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/editorial/images/search",
+      "params": {
+        "country": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Show only editorial content that is available for distribution in a certain country.",
+          "example": "USA"
+        },
+        "category": {
+          "in": "query",
+          "type": "string",
+          "description": "Show editorial content with each of the specified editorial categories; specify category names in a comma-separated list."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "The cursor of the page with which to start fetching results; this cursor is returned from previous requests."
+        },
+        "date_end": {
+          "in": "query",
+          "type": "string",
+          "description": "Show only editorial content generated on or before a specific date."
+        },
+        "date_start": {
+          "in": "query",
+          "type": "string",
+          "description": "Show only editorial content generated on or after a specific date."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results per page; 20 by default, 1 to 50."
+        },
+        "query": {
+          "in": "query",
+          "type": "string",
+          "description": "One or more search terms separated by spaces."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort by; relevant by default.",
+          "enum": [
+            "relevant",
+            "newest",
+            "oldest"
+          ]
+        },
+        "supplier_code": {
+          "in": "query",
+          "type": "array",
+          "description": "Show only editorial content from certain suppliers."
+        }
+      },
+      "docs_url": "https://api-reference.shutterstock.com/#editorial_images-search-editorial-images",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#editorial_images-search-editorial-images"
+      }
+    },
+    {
+      "id": "shutterstock.editorial_images.updated",
+      "name": "List updated content",
+      "summary": "Editorial images that have been updated in the specified time period to update content management systems (CMS) or digital asset management (DAM) systems.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/editorial/images/updated",
+      "params": {
+        "country": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Show only editorial content that is available for distribution in a certain country.",
+          "example": "USA"
+        },
+        "date_updated_end": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Show images images added, edited, or deleted before the specified date. Acceptable range is 1970-01-01T00:00:01 to 2038-01-19T00:00:00.",
+          "example": "2021-03-29T13:25:13.521Z"
+        },
+        "date_updated_start": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Show images images added, edited, or deleted after the specified date. Acceptable range is 1970-01-01T00:00:01 to 2038-01-19T00:00:00.",
+          "example": "2021-03-29T13:25:13.521Z"
+        },
+        "type": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Specify addition to return only images that were added or edit to return only images that were edited or deleted.",
+          "enum": [
+            "edit",
+            "addition"
+          ]
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "The cursor of the page with which to start fetching results; this cursor is returned from previous requests."
+        },
+        "date_taken_end": {
+          "in": "query",
+          "type": "string",
+          "description": "Show images that were taken before the specified date."
+        },
+        "date_taken_start": {
+          "in": "query",
+          "type": "string",
+          "description": "Show images that were taken on or after the specified date; use this parameter if you want recently created images from the collection instead of updated older assets."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results per page; 500 by default, 100 to 500."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort by; newest by default.",
+          "enum": [
+            "newest",
+            "oldest"
+          ]
+        },
+        "supplier_code": {
+          "in": "query",
+          "type": "array",
+          "description": "Show only editorial content from certain suppliers."
+        }
+      },
+      "docs_url": "https://api-reference.shutterstock.com/#editorial_images-list-updated-content",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#editorial_images-list-updated-content"
+      }
+    },
+    {
+      "id": "shutterstock.editorial_images.categories",
+      "name": "List editorial categories",
+      "summary": "The categories that editorial images can belong to, which are separate from the categories that other types of assets can belong to.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/editorial/images/categories",
+      "docs_url": "https://api-reference.shutterstock.com/#editorial_images-list-editorial-categories",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#editorial_images-list-editorial-categories"
+      }
+    },
+    {
+      "id": "shutterstock.editorial_images.get",
+      "name": "Get editorial content details",
+      "summary": "Information about an editorial image, including a URL to a preview image and the sizes that it is available in.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/editorial/images/{id}",
+      "params": {
+        "country": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Returns only if the content is available for distribution in a certain country.",
+          "example": "USA"
+        },
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Editorial ID."
+        }
+      },
+      "docs_url": "https://api-reference.shutterstock.com/#editorial_images-get-editorial-content-details",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#editorial_images-get-editorial-content-details"
+      }
+    },
+    {
+      "id": "shutterstock.editorial_images.list",
+      "name": "List editorial image details",
+      "summary": "The details of editorial images.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/editorial/images",
+      "params": {
+        "country": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Show only editorial image content that is available for distribution in a certain country.",
+          "example": "USA"
+        },
+        "id": {
+          "in": "query",
+          "type": "array",
+          "required": true,
+          "description": "ID of the editorial image to list details for; at most 150."
+        },
+        "search_id": {
+          "in": "query",
+          "type": "string",
+          "description": "The ID of the search that is related to this request."
+        }
+      },
+      "docs_url": "https://api-reference.shutterstock.com/#editorial_images-list-editorial-image-details",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#editorial_images-list-editorial-image-details"
+      }
+    },
+    {
+      "id": "shutterstock.editorial_images.licenses",
+      "name": "List editorial image licenses",
+      "summary": "Existing editorial image licenses.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/editorial/images/licenses",
+      "params": {
+        "download_availability": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter licenses by download availability; all by default.",
+          "enum": [
+            "all",
+            "downloadable",
+            "non_downloadable"
+          ]
+        },
+        "end_date": {
+          "in": "query",
+          "type": "string",
+          "description": "Show licenses created before the specified date."
+        },
+        "image_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Show licenses for the specified editorial image ID."
+        },
+        "license": {
+          "in": "query",
+          "type": "string",
+          "description": "Show editorial images that are available with the specified license name."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number; 1 by default."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results per page; 20 by default, at most 200."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort order; newest by default.",
+          "enum": [
+            "newest",
+            "oldest"
+          ]
+        },
+        "start_date": {
+          "in": "query",
+          "type": "string",
+          "description": "Show licenses created on or after the specified date."
+        },
+        "team_history": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Set to true to see license history for all members of your team."
+        },
+        "username": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter licenses by username of licensee."
+        }
+      },
+      "notes": [
+        "Needs a customer OAuth token with the licenses.view scope."
+      ],
+      "docs_url": "https://api-reference.shutterstock.com/#editorial_images-list-editorial-image-licenses",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#editorial_images-list-editorial-image-licenses"
+      }
+    },
+    {
+      "id": "shutterstock.editorial_images.livefeeds",
+      "name": "Get editorial livefeed list",
+      "summary": ".",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/editorial/images/livefeeds",
+      "params": {
+        "country": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Returns only livefeeds that are available for distribution in a certain country.",
+          "example": "USA"
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number; 1 by default."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results per page; 20 by default, 1 to 50."
+        }
+      },
+      "docs_url": "https://api-reference.shutterstock.com/#editorial_images-get-editorial-livefeed-list",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#editorial_images-get-editorial-livefeed-list"
+      }
+    },
+    {
+      "id": "shutterstock.editorial_images.livefeed",
+      "name": "Get editorial livefeed",
+      "summary": ".",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/editorial/images/livefeeds/{id}",
+      "params": {
+        "country": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Returns only if the livefeed is available for distribution in a certain country.",
+          "example": "USA"
+        },
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Editorial livefeed ID; must be an URI encoded string."
+        }
+      },
+      "docs_url": "https://api-reference.shutterstock.com/#editorial_images-get-editorial-livefeed",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#editorial_images-get-editorial-livefeed"
+      }
+    },
+    {
+      "id": "shutterstock.editorial_images.livefeed_items",
+      "name": "Get editorial livefeed items",
+      "summary": ".",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/editorial/images/livefeeds/{id}/items",
+      "params": {
+        "country": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Returns only if the livefeed items are available for distribution in a certain country.",
+          "example": "USA"
+        },
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Editorial livefeed ID; must be an URI encoded string."
+        }
+      },
+      "docs_url": "https://api-reference.shutterstock.com/#editorial_images-get-editorial-livefeed-items",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#editorial_images-get-editorial-livefeed-items"
+      }
+    },
+    {
+      "id": "shutterstock.editorial_videos.search",
+      "name": "Search editorial video content",
+      "summary": "Editorial videos.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/editorial/videos/search",
+      "params": {
+        "country": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Show only editorial video content that is available for distribution in a certain country.",
+          "example": "USA"
+        },
+        "category": {
+          "in": "query",
+          "type": "string",
+          "description": "Show editorial content with each of the specified editorial categories; specify category names in a comma-separated list."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "The cursor of the page with which to start fetching results; this cursor is returned from previous requests."
+        },
+        "date_end": {
+          "in": "query",
+          "type": "string",
+          "description": "Show only editorial video content generated on or before a specific date."
+        },
+        "date_start": {
+          "in": "query",
+          "type": "string",
+          "description": "Show only editorial video content generated on or after a specific date."
+        },
+        "fps": {
+          "in": "query",
+          "type": "number",
+          "description": "Show only editorial video content generated with specific frames per second."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results per page; 20 by default, 1 to 50."
+        },
+        "query": {
+          "in": "query",
+          "type": "string",
+          "description": "One or more search terms separated by spaces."
+        },
+        "resolution": {
+          "in": "query",
+          "type": "string",
+          "description": "Show only editorial video content with specific resolution.",
+          "enum": [
+            "4k",
+            "high_definition",
+            "standard_definition"
+          ]
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort by; relevant by default.",
+          "enum": [
+            "relevant",
+            "newest",
+            "oldest"
+          ]
+        },
+        "supplier_code": {
+          "in": "query",
+          "type": "array",
+          "description": "Show only editorial video content from certain suppliers."
+        }
+      },
+      "docs_url": "https://api-reference.shutterstock.com/#editorial_video-search-editorial-video-content",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#editorial_video-search-editorial-video-content"
+      }
+    },
+    {
+      "id": "shutterstock.editorial_videos.categories",
+      "name": "List editorial video categories",
+      "summary": "The categories that editorial videos can belong to, which are separate from the categories that other types of assets can belong to.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/editorial/videos/categories",
+      "docs_url": "https://api-reference.shutterstock.com/#editorial_video-list-editorial-video-categories",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#editorial_video-list-editorial-video-categories"
+      }
+    },
+    {
+      "id": "shutterstock.editorial_videos.get",
+      "name": "Get editorial video content details",
+      "summary": "Information about an editorial image, including a URL to a preview image and the sizes that it is available in.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/editorial/videos/{id}",
+      "params": {
+        "country": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Returns only if the content is available for distribution in a certain country.",
+          "example": "USA"
+        },
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Editorial ID."
+        },
+        "search_id": {
+          "in": "query",
+          "type": "string",
+          "description": "The ID of the search that is related to this request."
+        }
+      },
+      "docs_url": "https://api-reference.shutterstock.com/#editorial_video-get-editorial-video-content-details",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#editorial_video-get-editorial-video-content-details"
+      }
+    },
+    {
+      "id": "shutterstock.editorial_videos.list",
+      "name": "List editorial videos details by ID list",
+      "summary": "The details of editorial videos by ID list.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/editorial/videos",
+      "params": {
+        "country": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Show only editorial video content that is available for distribution in a certain country.",
+          "example": "USA"
+        },
+        "id": {
+          "in": "query",
+          "type": "array",
+          "required": true,
+          "description": "ID of the editorial video to list details for; at most 150."
+        },
+        "search_id": {
+          "in": "query",
+          "type": "string",
+          "description": "The ID of the search that is related to this request."
+        }
+      },
+      "docs_url": "https://api-reference.shutterstock.com/#editorial_video-list-editorial-videos-details-by-id-list",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#editorial_video-list-editorial-videos-details-by-id-list"
+      }
+    },
+    {
+      "id": "shutterstock.editorial_videos.licenses",
+      "name": "List editorial video licenses",
+      "summary": "Existing editorial video licenses.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/editorial/videos/licenses",
+      "params": {
+        "download_availability": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter licenses by download availability; all by default.",
+          "enum": [
+            "all",
+            "downloadable",
+            "non_downloadable"
+          ]
+        },
+        "end_date": {
+          "in": "query",
+          "type": "string",
+          "description": "Show licenses created before the specified date."
+        },
+        "license": {
+          "in": "query",
+          "type": "string",
+          "description": "Show editorial videos that are available with the specified license name."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number; 1 by default."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results per page; 20 by default, at most 200."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort order; newest by default.",
+          "enum": [
+            "newest",
+            "oldest"
+          ]
+        },
+        "start_date": {
+          "in": "query",
+          "type": "string",
+          "description": "Show licenses created on or after the specified date."
+        },
+        "team_history": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Set to true to see license history for all members of your team."
+        },
+        "username": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter licenses by username of licensee."
+        },
+        "video_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Show licenses for the specified editorial video ID."
+        }
+      },
+      "notes": [
+        "Needs a customer OAuth token with the licenses.view scope."
+      ],
+      "docs_url": "https://api-reference.shutterstock.com/#editorial_video-list-editorial-video-licenses",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#editorial_video-list-editorial-video-licenses"
+      }
+    },
+    {
+      "id": "shutterstock.cv.upload",
+      "name": "Upload images",
+      "summary": "An image for reverse image or video search.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/cv/images",
+      "params": {
+        "base64_image": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Base64 JPEG or PNG, up to 10 MB and 10,000 px on a side."
+        }
+      },
+      "notes": [
+        "Uploads an image for reverse search: pass the returned upload_id as asset_id to cv.similar_images, cv.similar_videos or cv.keywords. Access on request.",
+        "A read over POST."
+      ],
+      "docs_url": "https://api-reference.shutterstock.com/#computer_vision-upload-images",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#computer_vision-upload-images"
+      }
+    },
+    {
+      "id": "shutterstock.cv.similar_images",
+      "name": "List similar images",
+      "summary": "Images that are visually similar to an image that you specify or upload.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/cv/similar/images",
+      "params": {
+        "asset_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The asset ID or upload ID to find similar images for."
+        },
+        "language": {
+          "in": "query",
+          "type": "string",
+          "description": "Language for the keywords and categories in the response (a language code such as en, de, fr)."
+        },
+        "license": {
+          "in": "query",
+          "type": "array",
+          "description": "Show only images with the specified license; commercial by default; one or more of: commercial, editorial."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number; 1 by default."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results per page; 20 by default, 1 to 500."
+        },
+        "safe": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Enable or disable safe search; true by default."
+        },
+        "view": {
+          "in": "query",
+          "type": "string",
+          "description": "Amount of detail to render in the response; minimal by default.",
+          "enum": [
+            "minimal",
+            "full"
+          ]
+        }
+      },
+      "docs_url": "https://api-reference.shutterstock.com/#computer_vision-list-similar-images",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#computer_vision-list-similar-images"
+      }
+    },
+    {
+      "id": "shutterstock.cv.similar_videos",
+      "name": "List similar videos",
+      "summary": "Videos that are visually similar to an image that you specify or upload.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/cv/similar/videos",
+      "params": {
+        "asset_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The asset ID or upload ID to find similar videos for."
+        },
+        "language": {
+          "in": "query",
+          "type": "string",
+          "description": "Language for the keywords and categories in the response (a language code such as en, de, fr)."
+        },
+        "license": {
+          "in": "query",
+          "type": "array",
+          "description": "Show only videos with the specified license; commercial by default; one or more of: commercial, editorial."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number; 1 by default."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results per page; 20 by default, 1 to 200."
+        },
+        "safe": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Enable or disable safe search; true by default."
+        },
+        "view": {
+          "in": "query",
+          "type": "string",
+          "description": "Amount of detail to render in the response; minimal by default.",
+          "enum": [
+            "minimal",
+            "full"
+          ]
+        }
+      },
+      "docs_url": "https://api-reference.shutterstock.com/#computer_vision-list-similar-videos",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#computer_vision-list-similar-videos"
+      }
+    },
+    {
+      "id": "shutterstock.cv.keywords",
+      "name": "List suggested keywords",
+      "summary": "A list of suggested keywords for a media item that you specify or upload.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/cv/keywords",
+      "params": {
+        "asset_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The asset ID or upload ID to suggest keywords for."
+        }
+      },
+      "docs_url": "https://api-reference.shutterstock.com/#computer_vision-list-suggested-keywords",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#computer_vision-list-suggested-keywords"
+      }
+    },
+    {
+      "id": "shutterstock.catalog.search",
+      "name": "Search catalogs for assets",
+      "summary": "Assets in the account's catalog.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/catalog/search",
+      "params": {
+        "asset_type": {
+          "in": "query",
+          "type": "array",
+          "description": "Filter by asset type; one or more of: image, video, audio, elements, editorial-image, editorial-video."
+        },
+        "collection_id": {
+          "in": "query",
+          "type": "array",
+          "description": "Filter by collection id."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number; 1 by default."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results per page; 20 by default, at most 500."
+        },
+        "query": {
+          "in": "query",
+          "type": "string",
+          "description": "One or more search terms separated by spaces."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort by; newest by default.",
+          "enum": [
+            "newest",
+            "oldest"
+          ]
+        }
+      },
+      "notes": [
+        "Needs a customer OAuth token with the collections.view scope."
+      ],
+      "docs_url": "https://api-reference.shutterstock.com/#catalog-search-catalogs-for-assets",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#catalog-search-catalogs-for-assets"
+      }
+    },
+    {
+      "id": "shutterstock.catalog.collections",
+      "name": "List catalog collections",
+      "summary": "A list of catalog collections.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/catalog/collections",
+      "params": {
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number; 1 by default."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results per page; 20 by default, 2 to 50."
+        },
+        "shared": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Set to true to omit collections that you own and return only collections  that are shared with you."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort by; newest by default.",
+          "enum": [
+            "newest",
+            "oldest"
+          ]
+        }
+      },
+      "notes": [
+        "Needs a customer OAuth token with the collections.view scope."
+      ],
+      "docs_url": "https://api-reference.shutterstock.com/#catalog-list-catalog-collections",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#catalog-list-catalog-collections"
+      }
+    },
+    {
+      "id": "shutterstock.contributors.list",
+      "name": "Get details about multiple contributors",
+      "summary": "Information about one or more contributors, including contributor type, equipment they use and other attributes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/contributors",
+      "params": {
+        "id": {
+          "in": "query",
+          "type": "array",
+          "required": true,
+          "description": "One or more contributor IDs."
+        }
+      },
+      "docs_url": "https://api-reference.shutterstock.com/#contributors-get-details-about-multiple-contributors",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#contributors-get-details-about-multiple-contributors"
+      }
+    },
+    {
+      "id": "shutterstock.contributors.get",
+      "name": "Get details about a single contributor",
+      "summary": "Information about a single contributor, including contributor type, equipment they use, and other attributes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/contributors/{contributor_id}",
+      "params": {
+        "contributor_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Contributor ID."
+        }
+      },
+      "docs_url": "https://api-reference.shutterstock.com/#contributors-get-details-about-a-single-contributor",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#contributors-get-details-about-a-single-contributor"
+      }
+    },
+    {
+      "id": "shutterstock.contributors.collections",
+      "name": "List contributors' collections",
+      "summary": "Collections based on contributor ID.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/contributors/{contributor_id}/collections",
+      "params": {
+        "contributor_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Contributor ID."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort order.",
+          "enum": [
+            "newest",
+            "last_updated",
+            "item_count"
+          ]
+        }
+      },
+      "docs_url": "https://api-reference.shutterstock.com/#contributors-list-contributors-collections",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#contributors-list-contributors-collections"
+      }
+    },
+    {
+      "id": "shutterstock.contributors.collection",
+      "name": "Get details about contributors' collections",
+      "summary": "More detailed information about a contributor's collection, including its cover image, timestamps for its creation, and most recent update.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/contributors/{contributor_id}/collections/{id}",
+      "params": {
+        "contributor_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Contributor ID."
+        },
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Collection ID that belongs to the contributor."
+        }
+      },
+      "docs_url": "https://api-reference.shutterstock.com/#contributors-get-details-about-contributors-collections",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#contributors-get-details-about-contributors-collections"
+      }
+    },
+    {
+      "id": "shutterstock.contributors.collection_items",
+      "name": "Get the items in contributors' collections",
+      "summary": "The IDs of items in a contributor's collection and the date that each was added.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/contributors/{contributor_id}/collections/{id}/items",
+      "params": {
+        "contributor_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Contributor ID."
+        },
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Collection ID that belongs to the contributor."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number; 1 by default."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results per page; 20 by default, 1 to 50."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort order.",
+          "enum": [
+            "newest",
+            "oldest"
+          ]
+        }
+      },
+      "docs_url": "https://api-reference.shutterstock.com/#contributors-get-the-items-in-contributors-collections",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#contributors-get-the-items-in-contributors-collections"
+      }
+    },
+    {
+      "id": "shutterstock.user.get",
+      "name": "Get user details",
+      "summary": ".",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/user",
+      "notes": [
+        "Needs a customer OAuth token with the user.view scope."
+      ],
+      "docs_url": "https://api-reference.shutterstock.com/#users-get-user-details",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#users-get-user-details"
+      }
+    },
+    {
+      "id": "shutterstock.user.access_token",
+      "name": "Get access token details",
+      "summary": ".",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/user/access_token",
+      "notes": [
+        "Needs a customer OAuth token."
+      ],
+      "docs_url": "https://api-reference.shutterstock.com/#users-get-access-token-details",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#users-get-access-token-details"
+      }
+    },
+    {
+      "id": "shutterstock.user.subscriptions",
+      "name": "List user subscriptions",
+      "summary": ".",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/user/subscriptions",
+      "notes": [
+        "Needs a customer OAuth token with the purchases.view scope."
+      ],
+      "docs_url": "https://api-reference.shutterstock.com/#users-list-user-subscriptions",
+      "verified": {
+        "docs": "https://api-reference.shutterstock.com/#users-list-user-subscriptions"
+      }
+    }
+  ]
+}

@@ -1,0 +1,3530 @@
+{
+  "vendor": "flickr",
+  "name": "Flickr",
+  "category": "media",
+  "summary": "Flickr's REST API with an API key: photo search, photo info, sizes and EXIF, members' public photos, favorites and groups, albums, galleries, tags, places and licenses.",
+  "docs_url": "https://www.flickr.com/services/api/",
+  "base_url": "https://www.flickr.com",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "FLICKR_API_KEY"
+        ],
+        "description": "A Flickr API key (flickr.com/services/apps/create), sent as the api_key query parameter. Commercial use needs Flickr's prior permission."
+      }
+    },
+    "inject": [
+      {
+        "in": "query",
+        "name": "api_key",
+        "value": "{api_key}"
+      },
+      {
+        "in": "query",
+        "name": "format",
+        "value": "json"
+      },
+      {
+        "in": "query",
+        "name": "nojsoncallback",
+        "value": "1"
+      }
+    ]
+  },
+  "notes": [
+    "One endpoint for every call: GET /services/rest/ with the method name in method; the entry adds format=json and nojsoncallback=1 for plain JSON.",
+    "Answers carry stat ok or fail; a failure has code and message and still returns HTTP 200.",
+    "JSON mirrors the XML: text values sit under _content, and lists page with page, pages, perpage and total.",
+    "Only methods that work with an API key alone are listed; methods that need a signed user call (OAuth 1.0a) and every write are not. Calls without user auth see public, safe content only.",
+    "Photo image URLs come from photos.getSizes, or from the url_* fields requested through extras."
+  ],
+  "sites": [
+    "flickr.com"
+  ],
+  "sources": [
+    "https://www.flickr.com/services/api/",
+    "https://www.flickr.com/services/api/request.rest.html",
+    "https://www.flickr.com/services/api/response.json.html",
+    "https://www.flickr.com/services/api/misc.api_keys.html",
+    "https://www.flickr.com/services/api/flickr.blogs.getServices.html",
+    "https://www.flickr.com/services/api/flickr.cameras.getBrandModels.html",
+    "https://www.flickr.com/services/api/flickr.cameras.getBrands.html",
+    "https://www.flickr.com/services/api/flickr.collections.getTree.html",
+    "https://www.flickr.com/services/api/flickr.commons.getInstitutions.html",
+    "https://www.flickr.com/services/api/flickr.contacts.getPublicList.html",
+    "https://www.flickr.com/services/api/flickr.favorites.getContext.html",
+    "https://www.flickr.com/services/api/flickr.favorites.getList.html",
+    "https://www.flickr.com/services/api/flickr.favorites.getPublicList.html",
+    "https://www.flickr.com/services/api/flickr.galleries.getInfo.html",
+    "https://www.flickr.com/services/api/flickr.galleries.getList.html",
+    "https://www.flickr.com/services/api/flickr.galleries.getListForPhoto.html",
+    "https://www.flickr.com/services/api/flickr.galleries.getPhotos.html",
+    "https://www.flickr.com/services/api/flickr.groups.discuss.replies.getInfo.html",
+    "https://www.flickr.com/services/api/flickr.groups.discuss.replies.getList.html",
+    "https://www.flickr.com/services/api/flickr.groups.discuss.topics.getInfo.html",
+    "https://www.flickr.com/services/api/flickr.groups.discuss.topics.getList.html",
+    "https://www.flickr.com/services/api/flickr.groups.getInfo.html",
+    "https://www.flickr.com/services/api/flickr.groups.pools.getContext.html",
+    "https://www.flickr.com/services/api/flickr.groups.pools.getPhotos.html",
+    "https://www.flickr.com/services/api/flickr.groups.search.html",
+    "https://www.flickr.com/services/api/flickr.interestingness.getList.html",
+    "https://www.flickr.com/services/api/flickr.machinetags.getNamespaces.html",
+    "https://www.flickr.com/services/api/flickr.machinetags.getPairs.html",
+    "https://www.flickr.com/services/api/flickr.machinetags.getPredicates.html",
+    "https://www.flickr.com/services/api/flickr.machinetags.getRecentValues.html",
+    "https://www.flickr.com/services/api/flickr.machinetags.getValues.html",
+    "https://www.flickr.com/services/api/flickr.panda.getList.html",
+    "https://www.flickr.com/services/api/flickr.panda.getPhotos.html",
+    "https://www.flickr.com/services/api/flickr.people.findByEmail.html",
+    "https://www.flickr.com/services/api/flickr.people.findByUsername.html",
+    "https://www.flickr.com/services/api/flickr.people.getInfo.html",
+    "https://www.flickr.com/services/api/flickr.people.getPhotosOf.html",
+    "https://www.flickr.com/services/api/flickr.people.getPublicGroups.html",
+    "https://www.flickr.com/services/api/flickr.people.getPublicPhotos.html",
+    "https://www.flickr.com/services/api/flickr.photos.comments.getList.html",
+    "https://www.flickr.com/services/api/flickr.photos.geo.getLocation.html",
+    "https://www.flickr.com/services/api/flickr.photos.getAllContexts.html",
+    "https://www.flickr.com/services/api/flickr.photos.getContactsPublicPhotos.html",
+    "https://www.flickr.com/services/api/flickr.photos.getContext.html",
+    "https://www.flickr.com/services/api/flickr.photos.getExif.html",
+    "https://www.flickr.com/services/api/flickr.photos.getFavorites.html",
+    "https://www.flickr.com/services/api/flickr.photos.getInfo.html",
+    "https://www.flickr.com/services/api/flickr.photos.getPopular.html",
+    "https://www.flickr.com/services/api/flickr.photos.getRecent.html",
+    "https://www.flickr.com/services/api/flickr.photos.getSizes.html",
+    "https://www.flickr.com/services/api/flickr.photos.licenses.getAvailable.html",
+    "https://www.flickr.com/services/api/flickr.photos.licenses.getInfo.html",
+    "https://www.flickr.com/services/api/flickr.photos.licenses.getLicenseHistory.html",
+    "https://www.flickr.com/services/api/flickr.photos.people.getList.html",
+    "https://www.flickr.com/services/api/flickr.photos.search.html",
+    "https://www.flickr.com/services/api/flickr.photos.upload.checkTickets.html",
+    "https://www.flickr.com/services/api/flickr.photosets.comments.getList.html",
+    "https://www.flickr.com/services/api/flickr.photosets.getContext.html",
+    "https://www.flickr.com/services/api/flickr.photosets.getInfo.html",
+    "https://www.flickr.com/services/api/flickr.photosets.getList.html",
+    "https://www.flickr.com/services/api/flickr.photosets.getPhotos.html",
+    "https://www.flickr.com/services/api/flickr.places.find.html",
+    "https://www.flickr.com/services/api/flickr.places.findByLatLon.html",
+    "https://www.flickr.com/services/api/flickr.places.getChildrenWithPhotosPublic.html",
+    "https://www.flickr.com/services/api/flickr.places.getInfo.html",
+    "https://www.flickr.com/services/api/flickr.places.getInfoByUrl.html",
+    "https://www.flickr.com/services/api/flickr.places.getPlaceTypes.html",
+    "https://www.flickr.com/services/api/flickr.places.getShapeHistory.html",
+    "https://www.flickr.com/services/api/flickr.places.getTopPlacesList.html",
+    "https://www.flickr.com/services/api/flickr.places.placesForBoundingBox.html",
+    "https://www.flickr.com/services/api/flickr.places.placesForTags.html",
+    "https://www.flickr.com/services/api/flickr.places.resolvePlaceId.html",
+    "https://www.flickr.com/services/api/flickr.places.resolvePlaceURL.html",
+    "https://www.flickr.com/services/api/flickr.places.tagsForPlace.html",
+    "https://www.flickr.com/services/api/flickr.profile.getProfile.html",
+    "https://www.flickr.com/services/api/flickr.push.getTopics.html",
+    "https://www.flickr.com/services/api/flickr.reflection.getMethodInfo.html",
+    "https://www.flickr.com/services/api/flickr.reflection.getMethods.html",
+    "https://www.flickr.com/services/api/flickr.tags.getClusterPhotos.html",
+    "https://www.flickr.com/services/api/flickr.tags.getClusters.html",
+    "https://www.flickr.com/services/api/flickr.tags.getHotList.html",
+    "https://www.flickr.com/services/api/flickr.tags.getListPhoto.html",
+    "https://www.flickr.com/services/api/flickr.tags.getListUser.html",
+    "https://www.flickr.com/services/api/flickr.tags.getListUserPopular.html",
+    "https://www.flickr.com/services/api/flickr.tags.getListUserRaw.html",
+    "https://www.flickr.com/services/api/flickr.tags.getRelated.html",
+    "https://www.flickr.com/services/api/flickr.test.echo.html",
+    "https://www.flickr.com/services/api/flickr.testimonials.getTestimonialsAbout.html",
+    "https://www.flickr.com/services/api/flickr.testimonials.getTestimonialsBy.html",
+    "https://www.flickr.com/services/api/flickr.urls.getGroup.html",
+    "https://www.flickr.com/services/api/flickr.urls.getUserPhotos.html",
+    "https://www.flickr.com/services/api/flickr.urls.getUserProfile.html",
+    "https://www.flickr.com/services/api/flickr.urls.lookupGallery.html",
+    "https://www.flickr.com/services/api/flickr.urls.lookupGroup.html",
+    "https://www.flickr.com/services/api/flickr.urls.lookupUser.html"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "flickr.blogs.get_services",
+      "name": "List blogging services",
+      "summary": "The blogging services Flickr can post to.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.blogs.getServices.",
+          "example": "flickr.blogs.getServices",
+          "enum": [
+            "flickr.blogs.getServices"
+          ]
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.blogs.getServices.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.blogs.getServices.html"
+      }
+    },
+    {
+      "id": "flickr.cameras.get_brand_models",
+      "name": "List a brand's camera models",
+      "summary": "Camera models of one brand, with specs and images.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.cameras.getBrandModels.",
+          "example": "flickr.cameras.getBrandModels",
+          "enum": [
+            "flickr.cameras.getBrandModels"
+          ]
+        },
+        "brand": {
+          "in": "query",
+          "required": true,
+          "description": "The ID of the requested brand (as returned from flickr.cameras.getBrands).",
+          "example": "canon"
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.cameras.getBrandModels.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.cameras.getBrandModels.html"
+      }
+    },
+    {
+      "id": "flickr.cameras.get_brands",
+      "name": "List camera brands",
+      "summary": "Every camera brand Flickr knows, with brand ids.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.cameras.getBrands.",
+          "example": "flickr.cameras.getBrands",
+          "enum": [
+            "flickr.cameras.getBrands"
+          ]
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.cameras.getBrands.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.cameras.getBrands.html"
+      }
+    },
+    {
+      "id": "flickr.collections.get_tree",
+      "name": "Get a user's collection tree",
+      "summary": "A user's collections and the albums in them, as a tree.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.collections.getTree.",
+          "example": "flickr.collections.getTree",
+          "enum": [
+            "flickr.collections.getTree"
+          ]
+        },
+        "collection_id": {
+          "in": "query",
+          "type": "integer",
+          "description": "The ID of the collection to fetch a tree for, or zero to fetch the root collection. Defaults to zero."
+        },
+        "user_id": {
+          "in": "query",
+          "description": "A member's NSID (e.g. 8623220@N02); find it with people.findByUsername or urls.lookupUser."
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.collections.getTree.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.collections.getTree.html"
+      }
+    },
+    {
+      "id": "flickr.commons.get_institutions",
+      "name": "List Commons institutions",
+      "summary": "Institutions taking part in The Commons, with their NSIDs and links.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.commons.getInstitutions.",
+          "example": "flickr.commons.getInstitutions",
+          "enum": [
+            "flickr.commons.getInstitutions"
+          ]
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.commons.getInstitutions.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.commons.getInstitutions.html"
+      }
+    },
+    {
+      "id": "flickr.contacts.get_public_list",
+      "name": "List a user's public contacts",
+      "summary": "The contacts a user shows publicly.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.contacts.getPublicList.",
+          "example": "flickr.contacts.getPublicList",
+          "enum": [
+            "flickr.contacts.getPublicList"
+          ]
+        },
+        "user_id": {
+          "in": "query",
+          "required": true,
+          "description": "A member's NSID (e.g. 8623220@N02); find it with people.findByUsername or urls.lookupUser.",
+          "example": "8623220@N02"
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page of results, from 1."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page; most list methods default to 100 and allow up to 500."
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.contacts.getPublicList.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.contacts.getPublicList.html"
+      }
+    },
+    {
+      "id": "flickr.favorites.get_context",
+      "name": "Get a favorite's neighbours",
+      "summary": "The previous and next photos around one photo in a user's favorites.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.favorites.getContext.",
+          "example": "flickr.favorites.getContext",
+          "enum": [
+            "flickr.favorites.getContext"
+          ]
+        },
+        "photo_id": {
+          "in": "query",
+          "required": true,
+          "description": "The photo's id, as in its flickr.com/photos/<user>/<id>/ URL.",
+          "example": "55689942833"
+        },
+        "user_id": {
+          "in": "query",
+          "required": true,
+          "description": "A member's NSID (e.g. 8623220@N02); find it with people.findByUsername or urls.lookupUser.",
+          "example": "8623220@N02"
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.favorites.getContext.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.favorites.getContext.html"
+      }
+    },
+    {
+      "id": "flickr.favorites.get_list",
+      "name": "List a user's favorites",
+      "summary": "Photos a user marked as favorite, as far as the caller may see them.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.favorites.getList.",
+          "example": "flickr.favorites.getList",
+          "enum": [
+            "flickr.favorites.getList"
+          ]
+        },
+        "user_id": {
+          "in": "query",
+          "description": "A member's NSID (e.g. 8623220@N02); find it with people.findByUsername or urls.lookupUser."
+        },
+        "min_fave_date": {
+          "in": "query",
+          "description": "Minimum date that a photo was favorited on. The date should be in the form of a unix timestamp."
+        },
+        "max_fave_date": {
+          "in": "query",
+          "description": "Maximum date that a photo was favorited on. The date should be in the form of a unix timestamp."
+        },
+        "extras": {
+          "in": "query",
+          "description": "Comma-separated extra fields per photo: description, license, date_upload, date_taken, owner_name, icon_server, original_format, last_update, geo, tags, machine_tags, o_dims, views, media, path_alias, url_sq, url_t, url_s, url_q, url_m, url_n, url_z, url_c, url_l, url_o."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page; most list methods default to 100 and allow up to 500."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page of results, from 1."
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.favorites.getList.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.favorites.getList.html"
+      }
+    },
+    {
+      "id": "flickr.favorites.get_public_list",
+      "name": "List a user's public favorites",
+      "summary": "Public photos a user marked as favorite.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.favorites.getPublicList.",
+          "example": "flickr.favorites.getPublicList",
+          "enum": [
+            "flickr.favorites.getPublicList"
+          ]
+        },
+        "user_id": {
+          "in": "query",
+          "required": true,
+          "description": "A member's NSID (e.g. 8623220@N02); find it with people.findByUsername or urls.lookupUser.",
+          "example": "8623220@N02"
+        },
+        "min_fave_date": {
+          "in": "query",
+          "description": "Minimum date that a photo was favorited on. The date should be in the form of a unix timestamp."
+        },
+        "max_fave_date": {
+          "in": "query",
+          "description": "Maximum date that a photo was favorited on. The date should be in the form of a unix timestamp."
+        },
+        "extras": {
+          "in": "query",
+          "description": "Comma-separated extra fields per photo: description, license, date_upload, date_taken, owner_name, icon_server, original_format, last_update, geo, tags, machine_tags, o_dims, views, media, path_alias, url_sq, url_t, url_s, url_q, url_m, url_n, url_z, url_c, url_l, url_o."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page; most list methods default to 100 and allow up to 500."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page of results, from 1."
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.favorites.getPublicList.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.favorites.getPublicList.html"
+      }
+    },
+    {
+      "id": "flickr.galleries.get_info",
+      "name": "Get a gallery",
+      "summary": "Title, description, owner, counts and cover photos of one gallery.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.galleries.getInfo.",
+          "example": "flickr.galleries.getInfo",
+          "enum": [
+            "flickr.galleries.getInfo"
+          ]
+        },
+        "gallery_id": {
+          "in": "query",
+          "required": true,
+          "description": "The gallery ID you are requesting information for."
+        },
+        "primary_photo_size": {
+          "in": "query",
+          "description": "size of the primary photo"
+        },
+        "cover_photos_size": {
+          "in": "query",
+          "description": "size of the cover photos (excluding the primary photo)"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "number of cover photos to fetch for galleries without a primary photo. Default is 6"
+        },
+        "short_limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "number of cover photos to fetch (excluding primary photo) for galleries with a primary photo. Default is 2."
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.galleries.getInfo.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.galleries.getInfo.html"
+      }
+    },
+    {
+      "id": "flickr.galleries.get_list",
+      "name": "List a user's galleries",
+      "summary": "Galleries a user created, newest first.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.galleries.getList.",
+          "example": "flickr.galleries.getList",
+          "enum": [
+            "flickr.galleries.getList"
+          ]
+        },
+        "user_id": {
+          "in": "query",
+          "required": true,
+          "description": "A member's NSID (e.g. 8623220@N02); find it with people.findByUsername or urls.lookupUser.",
+          "example": "8623220@N02"
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page; most list methods default to 100 and allow up to 500."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page of results, from 1."
+        },
+        "primary_photo_extras": {
+          "in": "query",
+          "description": "A comma-delimited list of extra information to fetch for the primary photo."
+        },
+        "continuation": {
+          "in": "query",
+          "required": true,
+          "description": "Paging token: 0 on the first call, then the continuation value from the previous answer.",
+          "example": "0"
+        },
+        "sort_groups": {
+          "in": "query",
+          "description": "A comma-separated list of groups used to sort the output sets. If has_photo is present, any of the calling user's galleries containing photos referred to in photo_ids will be returned before other galleries."
+        },
+        "photo_ids": {
+          "in": "query",
+          "description": "A comma-separated list of photo ids. If specified along with has_photo in sort_groups, each returned gallery will include a list of these photo ids that are present in the gallery as \"has_requested_photos\""
+        },
+        "cover_photos": {
+          "in": "query",
+          "type": "integer",
+          "description": "set to 1 if cover photos for galleries should be returned. If primary photo exists, 1 primary photo and 2 other photos will be returned (in order). If not, 6 photos in order will be returned"
+        },
+        "primary_photo_cover_size": {
+          "in": "query",
+          "description": "size of primary photo on the cover (if primary photo exists in gallery). will default to 'q' if not set"
+        },
+        "cover_photos_size": {
+          "in": "query",
+          "description": "size of cover photos (will default to 'q' if not set)"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "number of cover photos to fetch for galleries without a primary photo. Default is 6"
+        },
+        "short_limit": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "number of cover photos to fetch (excluding primary photo) for galleries with a primary photo. Default is 2.",
+          "example": 2
+        }
+      },
+      "notes": [
+        "Paged by continuation: start with continuation=0 and pass back the continuation from each answer."
+      ],
+      "docs_url": "https://www.flickr.com/services/api/flickr.galleries.getList.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.galleries.getList.html"
+      }
+    },
+    {
+      "id": "flickr.galleries.get_list_for_photo",
+      "name": "List galleries holding a photo",
+      "summary": "Galleries a photo was added to, by date added.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.galleries.getListForPhoto.",
+          "example": "flickr.galleries.getListForPhoto",
+          "enum": [
+            "flickr.galleries.getListForPhoto"
+          ]
+        },
+        "photo_id": {
+          "in": "query",
+          "required": true,
+          "description": "The photo's id, as in its flickr.com/photos/<user>/<id>/ URL.",
+          "example": "55689942833"
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page; most list methods default to 100 and allow up to 500."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page of results, from 1."
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.galleries.getListForPhoto.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.galleries.getListForPhoto.html"
+      }
+    },
+    {
+      "id": "flickr.galleries.get_photos",
+      "name": "List a gallery's photos",
+      "summary": "Photos in one gallery.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.galleries.getPhotos.",
+          "example": "flickr.galleries.getPhotos",
+          "enum": [
+            "flickr.galleries.getPhotos"
+          ]
+        },
+        "gallery_id": {
+          "in": "query",
+          "required": true,
+          "description": "The ID of the gallery of photos to return"
+        },
+        "continuation": {
+          "in": "query",
+          "description": "Paging token: 0 on the first call, then the continuation value from the previous answer; replaces page/per_page."
+        },
+        "get_user_info": {
+          "in": "query",
+          "type": "integer",
+          "description": "set to 1 if user details should be returned"
+        },
+        "get_gallery_info": {
+          "in": "query",
+          "type": "integer",
+          "description": "if set to 1, info about the gallery is also returned"
+        },
+        "extras": {
+          "in": "query",
+          "description": "Comma-separated extra fields per photo: description, license, date_upload, date_taken, owner_name, icon_server, original_format, last_update, geo, tags, machine_tags, o_dims, views, media, path_alias, url_sq, url_t, url_s, url_q, url_m, url_n, url_z, url_c, url_l, url_o."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page; most list methods default to 100 and allow up to 500."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page of results, from 1."
+        }
+      },
+      "notes": [
+        "Paged by continuation: start with continuation=0 and pass back the continuation from each answer."
+      ],
+      "docs_url": "https://www.flickr.com/services/api/flickr.galleries.getPhotos.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.galleries.getPhotos.html"
+      }
+    },
+    {
+      "id": "flickr.groups.discuss.replies.get_info",
+      "name": "Get a discussion reply",
+      "summary": "One reply in a group discussion topic.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.groups.discuss.replies.getInfo.",
+          "example": "flickr.groups.discuss.replies.getInfo",
+          "enum": [
+            "flickr.groups.discuss.replies.getInfo"
+          ]
+        },
+        "group_id": {
+          "in": "query",
+          "required": true,
+          "description": "The group's NSID; find it with urls.lookupGroup or groups.search.",
+          "example": "34427469792@N01"
+        },
+        "topic_id": {
+          "in": "query",
+          "required": true,
+          "description": "The ID of the topic the post is in."
+        },
+        "reply_id": {
+          "in": "query",
+          "required": true,
+          "description": "The ID of the reply to fetch."
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.groups.discuss.replies.getInfo.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.groups.discuss.replies.getInfo.html"
+      }
+    },
+    {
+      "id": "flickr.groups.discuss.replies.get_list",
+      "name": "List discussion replies",
+      "summary": "Replies in one group discussion topic.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.groups.discuss.replies.getList.",
+          "example": "flickr.groups.discuss.replies.getList",
+          "enum": [
+            "flickr.groups.discuss.replies.getList"
+          ]
+        },
+        "group_id": {
+          "in": "query",
+          "required": true,
+          "description": "The group's NSID; find it with urls.lookupGroup or groups.search.",
+          "example": "34427469792@N01"
+        },
+        "topic_id": {
+          "in": "query",
+          "required": true,
+          "description": "The ID of the topic to fetch replies for."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "Results per page; most list methods default to 100 and allow up to 500.",
+          "example": 100
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page of results, from 1."
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.groups.discuss.replies.getList.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.groups.discuss.replies.getList.html"
+      }
+    },
+    {
+      "id": "flickr.groups.discuss.topics.get_info",
+      "name": "Get a discussion topic",
+      "summary": "One group discussion topic: subject, author, message and reply count.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.groups.discuss.topics.getInfo.",
+          "example": "flickr.groups.discuss.topics.getInfo",
+          "enum": [
+            "flickr.groups.discuss.topics.getInfo"
+          ]
+        },
+        "group_id": {
+          "in": "query",
+          "required": true,
+          "description": "The group's NSID; find it with urls.lookupGroup or groups.search.",
+          "example": "34427469792@N01"
+        },
+        "topic_id": {
+          "in": "query",
+          "required": true,
+          "description": "The topic's id."
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.groups.discuss.topics.getInfo.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.groups.discuss.topics.getInfo.html"
+      }
+    },
+    {
+      "id": "flickr.groups.discuss.topics.get_list",
+      "name": "List discussion topics",
+      "summary": "Discussion topics in a group.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.groups.discuss.topics.getList.",
+          "example": "flickr.groups.discuss.topics.getList",
+          "enum": [
+            "flickr.groups.discuss.topics.getList"
+          ]
+        },
+        "group_id": {
+          "in": "query",
+          "required": true,
+          "description": "The group's NSID; find it with urls.lookupGroup or groups.search.",
+          "example": "34427469792@N01"
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page; most list methods default to 100 and allow up to 500."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page of results, from 1."
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.groups.discuss.topics.getList.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.groups.discuss.topics.getList.html"
+      }
+    },
+    {
+      "id": "flickr.groups.get_info",
+      "name": "Get a group",
+      "summary": "Name, description, member and pool counts, rules and throttle of a group.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.groups.getInfo.",
+          "example": "flickr.groups.getInfo",
+          "enum": [
+            "flickr.groups.getInfo"
+          ]
+        },
+        "group_id": {
+          "in": "query",
+          "required": true,
+          "description": "The group's NSID; find it with urls.lookupGroup or groups.search.",
+          "example": "34427469792@N01"
+        },
+        "group_path_alias": {
+          "in": "query",
+          "description": "The path alias of the group. One of this or the group_id param is required"
+        },
+        "lang": {
+          "in": "query",
+          "description": "The language of the group name and description to fetch. If the language is not found, the primary language of the group will be returned. Valid values are the same as in feeds ."
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.groups.getInfo.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.groups.getInfo.html"
+      }
+    },
+    {
+      "id": "flickr.groups.pools.get_context",
+      "name": "Get a pool photo's neighbours",
+      "summary": "The previous and next photos around one photo in a group pool.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.groups.pools.getContext.",
+          "example": "flickr.groups.pools.getContext",
+          "enum": [
+            "flickr.groups.pools.getContext"
+          ]
+        },
+        "photo_id": {
+          "in": "query",
+          "required": true,
+          "description": "The photo's id, as in its flickr.com/photos/<user>/<id>/ URL.",
+          "example": "55689942833"
+        },
+        "group_id": {
+          "in": "query",
+          "required": true,
+          "description": "The group's NSID; find it with urls.lookupGroup or groups.search.",
+          "example": "34427469792@N01"
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.groups.pools.getContext.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.groups.pools.getContext.html"
+      }
+    },
+    {
+      "id": "flickr.groups.pools.get_photos",
+      "name": "List a group pool's photos",
+      "summary": "Photos in a group's pool, optionally by tag or member.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.groups.pools.getPhotos.",
+          "example": "flickr.groups.pools.getPhotos",
+          "enum": [
+            "flickr.groups.pools.getPhotos"
+          ]
+        },
+        "group_id": {
+          "in": "query",
+          "required": true,
+          "description": "The group's NSID; find it with urls.lookupGroup or groups.search.",
+          "example": "34427469792@N01"
+        },
+        "tags": {
+          "in": "query",
+          "description": "Comma-separated tags."
+        },
+        "user_id": {
+          "in": "query",
+          "description": "A member's NSID (e.g. 8623220@N02); find it with people.findByUsername or urls.lookupUser."
+        },
+        "extras": {
+          "in": "query",
+          "description": "Comma-separated extra fields per photo: description, license, date_upload, date_taken, owner_name, icon_server, original_format, last_update, geo, tags, machine_tags, o_dims, views, media, path_alias, url_sq, url_t, url_s, url_q, url_m, url_n, url_z, url_c, url_l, url_o."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page; most list methods default to 100 and allow up to 500."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page of results, from 1."
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.groups.pools.getPhotos.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.groups.pools.getPhotos.html"
+      }
+    },
+    {
+      "id": "flickr.groups.search",
+      "name": "Search groups",
+      "summary": "Groups matching a text query.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.groups.search.",
+          "example": "flickr.groups.search",
+          "enum": [
+            "flickr.groups.search"
+          ]
+        },
+        "text": {
+          "in": "query",
+          "required": true,
+          "description": "The text to search for.",
+          "example": "lighthouse"
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page; most list methods default to 100 and allow up to 500."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page of results, from 1."
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.groups.search.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.groups.search.html"
+      }
+    },
+    {
+      "id": "flickr.interestingness.get_list",
+      "name": "List interesting photos",
+      "summary": "Flickr's Explore list of interesting photos for the latest day or a given date.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.interestingness.getList.",
+          "example": "flickr.interestingness.getList",
+          "enum": [
+            "flickr.interestingness.getList"
+          ]
+        },
+        "date": {
+          "in": "query",
+          "description": "A specific date, formatted as YYYY-MM-DD, to return interesting photos for."
+        },
+        "extras": {
+          "in": "query",
+          "description": "Comma-separated extra fields per photo: description, license, date_upload, date_taken, owner_name, icon_server, original_format, last_update, geo, tags, machine_tags, o_dims, views, media, path_alias, url_sq, url_t, url_s, url_q, url_m, url_n, url_z, url_c, url_l, url_o."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page; most list methods default to 100 and allow up to 500."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page of results, from 1."
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.interestingness.getList.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.interestingness.getList.html"
+      }
+    },
+    {
+      "id": "flickr.machinetags.get_namespaces",
+      "name": "List machine-tag namespaces",
+      "summary": "Unique machine-tag namespaces, A to Z.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.machinetags.getNamespaces.",
+          "example": "flickr.machinetags.getNamespaces",
+          "enum": [
+            "flickr.machinetags.getNamespaces"
+          ]
+        },
+        "predicate": {
+          "in": "query",
+          "description": "Limit the list of namespaces returned to those that have the following predicate."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page; most list methods default to 100 and allow up to 500."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page of results, from 1."
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.machinetags.getNamespaces.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.machinetags.getNamespaces.html"
+      }
+    },
+    {
+      "id": "flickr.machinetags.get_pairs",
+      "name": "List machine-tag pairs",
+      "summary": "Unique namespace:predicate pairs, A to Z.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.machinetags.getPairs.",
+          "example": "flickr.machinetags.getPairs",
+          "enum": [
+            "flickr.machinetags.getPairs"
+          ]
+        },
+        "namespace": {
+          "in": "query",
+          "description": "Limit the list of pairs returned to those that have the following namespace."
+        },
+        "predicate": {
+          "in": "query",
+          "description": "Limit the list of pairs returned to those that have the following predicate."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page; most list methods default to 100 and allow up to 500."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page of results, from 1."
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.machinetags.getPairs.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.machinetags.getPairs.html"
+      }
+    },
+    {
+      "id": "flickr.machinetags.get_predicates",
+      "name": "List machine-tag predicates",
+      "summary": "Unique machine-tag predicates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.machinetags.getPredicates.",
+          "example": "flickr.machinetags.getPredicates",
+          "enum": [
+            "flickr.machinetags.getPredicates"
+          ]
+        },
+        "namespace": {
+          "in": "query",
+          "description": "Limit the list of predicates returned to those that have the following namespace."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page; most list methods default to 100 and allow up to 500."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page of results, from 1."
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.machinetags.getPredicates.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.machinetags.getPredicates.html"
+      }
+    },
+    {
+      "id": "flickr.machinetags.get_recent_values",
+      "name": "List recent machine-tag values",
+      "summary": "Machine-tag values used or created recently.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.machinetags.getRecentValues.",
+          "example": "flickr.machinetags.getRecentValues",
+          "enum": [
+            "flickr.machinetags.getRecentValues"
+          ]
+        },
+        "namespace": {
+          "in": "query",
+          "description": "A namespace that all values should be restricted to."
+        },
+        "predicate": {
+          "in": "query",
+          "description": "A predicate that all values should be restricted to."
+        },
+        "added_since": {
+          "in": "query",
+          "type": "integer",
+          "description": "Only return machine tags values that have been added since this timestamp, in epoch seconds."
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.machinetags.getRecentValues.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.machinetags.getRecentValues.html"
+      }
+    },
+    {
+      "id": "flickr.machinetags.get_values",
+      "name": "List machine-tag values",
+      "summary": "Unique values for one namespace and predicate.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.machinetags.getValues.",
+          "example": "flickr.machinetags.getValues",
+          "enum": [
+            "flickr.machinetags.getValues"
+          ]
+        },
+        "namespace": {
+          "in": "query",
+          "required": true,
+          "description": "The namespace that all values should be restricted to.",
+          "example": "dc"
+        },
+        "predicate": {
+          "in": "query",
+          "required": true,
+          "description": "The predicate that all values should be restricted to.",
+          "example": "title"
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page; most list methods default to 100 and allow up to 500."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page of results, from 1."
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.machinetags.getValues.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.machinetags.getValues.html"
+      }
+    },
+    {
+      "id": "flickr.panda.get_list",
+      "name": "List the pandas",
+      "summary": "Flickr's pandas, the named feeds of recent public photos.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.panda.getList.",
+          "example": "flickr.panda.getList",
+          "enum": [
+            "flickr.panda.getList"
+          ]
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.panda.getList.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.panda.getList.html"
+      }
+    },
+    {
+      "id": "flickr.panda.get_photos",
+      "name": "Get a panda's photos",
+      "summary": "Recent public, safe photos from one panda feed.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.panda.getPhotos.",
+          "example": "flickr.panda.getPhotos",
+          "enum": [
+            "flickr.panda.getPhotos"
+          ]
+        },
+        "panda_name": {
+          "in": "query",
+          "required": true,
+          "description": "A panda from panda.getList: ling ling, hsing hsing or wang wang.",
+          "example": "ling ling"
+        },
+        "extras": {
+          "in": "query",
+          "description": "Comma-separated extra fields per photo: description, license, date_upload, date_taken, owner_name, icon_server, original_format, last_update, geo, tags, machine_tags, o_dims, views, media, path_alias, url_sq, url_t, url_s, url_q, url_m, url_n, url_z, url_c, url_l, url_o."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page; most list methods default to 100 and allow up to 500."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page of results, from 1."
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.panda.getPhotos.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.panda.getPhotos.html"
+      }
+    },
+    {
+      "id": "flickr.people.find_by_email",
+      "name": "Find a user by email",
+      "summary": "The NSID of the member with an email address.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.people.findByEmail.",
+          "example": "flickr.people.findByEmail",
+          "enum": [
+            "flickr.people.findByEmail"
+          ]
+        },
+        "find_email": {
+          "in": "query",
+          "required": true,
+          "description": "The member's primary or secondary email address."
+        }
+      },
+      "notes": [
+        "Not generally available: Flickr may refuse email lookups to protect members' privacy (error 3)."
+      ],
+      "docs_url": "https://www.flickr.com/services/api/flickr.people.findByEmail.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.people.findByEmail.html"
+      }
+    },
+    {
+      "id": "flickr.people.find_by_username",
+      "name": "Find a user by username",
+      "summary": "The NSID of the member with a username.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.people.findByUsername.",
+          "example": "flickr.people.findByUsername",
+          "enum": [
+            "flickr.people.findByUsername"
+          ]
+        },
+        "username": {
+          "in": "query",
+          "required": true,
+          "description": "The username of the user to lookup.",
+          "example": "The Library of Congress"
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.people.findByUsername.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.people.findByUsername.html"
+      }
+    },
+    {
+      "id": "flickr.people.get_info",
+      "name": "Get a user",
+      "summary": "A member's username, real name, location, profile and photo links, and photo counts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.people.getInfo.",
+          "example": "flickr.people.getInfo",
+          "enum": [
+            "flickr.people.getInfo"
+          ]
+        },
+        "user_id": {
+          "in": "query",
+          "required": true,
+          "description": "A member's NSID (e.g. 8623220@N02); find it with people.findByUsername or urls.lookupUser.",
+          "example": "8623220@N02"
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.people.getInfo.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.people.getInfo.html"
+      }
+    },
+    {
+      "id": "flickr.people.get_photos_of",
+      "name": "List photos of a user",
+      "summary": "Photos a member is tagged in.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.people.getPhotosOf.",
+          "example": "flickr.people.getPhotosOf",
+          "enum": [
+            "flickr.people.getPhotosOf"
+          ]
+        },
+        "user_id": {
+          "in": "query",
+          "required": true,
+          "description": "A member's NSID (e.g. 8623220@N02); find it with people.findByUsername or urls.lookupUser.",
+          "example": "8623220@N02"
+        },
+        "owner_id": {
+          "in": "query",
+          "description": "An NSID of a Flickr member. This will restrict the list of photos to those taken by that member."
+        },
+        "extras": {
+          "in": "query",
+          "description": "Comma-separated extra fields per photo: description, license, date_upload, date_taken, owner_name, icon_server, original_format, last_update, geo, tags, machine_tags, o_dims, views, media, path_alias, url_sq, url_t, url_s, url_q, url_m, url_n, url_z, url_c, url_l, url_o."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page; most list methods default to 100 and allow up to 500."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page of results, from 1."
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.people.getPhotosOf.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.people.getPhotosOf.html"
+      }
+    },
+    {
+      "id": "flickr.people.get_public_groups",
+      "name": "List a user's public groups",
+      "summary": "Public groups a member belongs to.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.people.getPublicGroups.",
+          "example": "flickr.people.getPublicGroups",
+          "enum": [
+            "flickr.people.getPublicGroups"
+          ]
+        },
+        "user_id": {
+          "in": "query",
+          "required": true,
+          "description": "A member's NSID (e.g. 8623220@N02); find it with people.findByUsername or urls.lookupUser.",
+          "example": "8623220@N02"
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.people.getPublicGroups.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.people.getPublicGroups.html"
+      }
+    },
+    {
+      "id": "flickr.people.get_public_photos",
+      "name": "List a user's public photos",
+      "summary": "A member's public photostream.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.people.getPublicPhotos.",
+          "example": "flickr.people.getPublicPhotos",
+          "enum": [
+            "flickr.people.getPublicPhotos"
+          ]
+        },
+        "user_id": {
+          "in": "query",
+          "required": true,
+          "description": "A member's NSID (e.g. 8623220@N02); find it with people.findByUsername or urls.lookupUser.",
+          "example": "8623220@N02"
+        },
+        "safe_search": {
+          "in": "query",
+          "type": "integer",
+          "description": "1 safe, 2 moderate, 3 restricted; calls without user auth see safe content only."
+        },
+        "extras": {
+          "in": "query",
+          "description": "Comma-separated extra fields per photo: description, license, date_upload, date_taken, owner_name, icon_server, original_format, last_update, geo, tags, machine_tags, o_dims, views, media, path_alias, url_sq, url_t, url_s, url_q, url_m, url_n, url_z, url_c, url_l, url_o."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page; most list methods default to 100 and allow up to 500."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page of results, from 1."
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.people.getPublicPhotos.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.people.getPublicPhotos.html"
+      }
+    },
+    {
+      "id": "flickr.photos.comments.get_list",
+      "name": "List a photo's comments",
+      "summary": "Comments on one photo, with author and date.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.photos.comments.getList.",
+          "example": "flickr.photos.comments.getList",
+          "enum": [
+            "flickr.photos.comments.getList"
+          ]
+        },
+        "photo_id": {
+          "in": "query",
+          "required": true,
+          "description": "The photo's id, as in its flickr.com/photos/<user>/<id>/ URL.",
+          "example": "55689942833"
+        },
+        "min_comment_date": {
+          "in": "query",
+          "description": "Minimum date that a a comment was added. The date should be in the form of a unix timestamp."
+        },
+        "max_comment_date": {
+          "in": "query",
+          "description": "Maximum date that a comment was added. The date should be in the form of a unix timestamp."
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.photos.comments.getList.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.photos.comments.getList.html"
+      }
+    },
+    {
+      "id": "flickr.photos.geo.get_location",
+      "name": "Get a photo's location",
+      "summary": "Latitude, longitude, accuracy and place names of a geotagged photo.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.photos.geo.getLocation.",
+          "example": "flickr.photos.geo.getLocation",
+          "enum": [
+            "flickr.photos.geo.getLocation"
+          ]
+        },
+        "photo_id": {
+          "in": "query",
+          "required": true,
+          "description": "The photo's id, as in its flickr.com/photos/<user>/<id>/ URL.",
+          "example": "55689942833"
+        },
+        "extras": {
+          "in": "query",
+          "description": "Comma-separated extra fields per photo: description, license, date_upload, date_taken, owner_name, icon_server, original_format, last_update, geo, tags, machine_tags, o_dims, views, media, path_alias, url_sq, url_t, url_s, url_q, url_m, url_n, url_z, url_c, url_l, url_o."
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.photos.geo.getLocation.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.photos.geo.getLocation.html"
+      }
+    },
+    {
+      "id": "flickr.photos.get_all_contexts",
+      "name": "List a photo's albums and pools",
+      "summary": "Every album and group pool a photo is in.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.photos.getAllContexts.",
+          "example": "flickr.photos.getAllContexts",
+          "enum": [
+            "flickr.photos.getAllContexts"
+          ]
+        },
+        "photo_id": {
+          "in": "query",
+          "required": true,
+          "description": "The photo's id, as in its flickr.com/photos/<user>/<id>/ URL.",
+          "example": "55689942833"
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.photos.getAllContexts.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.photos.getAllContexts.html"
+      }
+    },
+    {
+      "id": "flickr.photos.get_contacts_public_photos",
+      "name": "List recent photos from a user's contacts",
+      "summary": "Recent public photos from a member's contacts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.photos.getContactsPublicPhotos.",
+          "example": "flickr.photos.getContactsPublicPhotos",
+          "enum": [
+            "flickr.photos.getContactsPublicPhotos"
+          ]
+        },
+        "user_id": {
+          "in": "query",
+          "required": true,
+          "description": "A member's NSID (e.g. 8623220@N02); find it with people.findByUsername or urls.lookupUser.",
+          "example": "8623220@N02"
+        },
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of photos to return. Defaults to 10, maximum 50. This is only used if single_photo is not passed."
+        },
+        "just_friends": {
+          "in": "query",
+          "type": "integer",
+          "description": "set as 1 to only show photos from friends and family (excluding regular contacts)."
+        },
+        "single_photo": {
+          "in": "query",
+          "type": "integer",
+          "description": "Only fetch one photo (the latest) per contact, instead of all photos in chronological order."
+        },
+        "include_self": {
+          "in": "query",
+          "type": "integer",
+          "description": "Set to 1 to include photos from the user specified by user_id."
+        },
+        "extras": {
+          "in": "query",
+          "description": "Comma-separated extra fields per photo: description, license, date_upload, date_taken, owner_name, icon_server, original_format, last_update, geo, tags, machine_tags, o_dims, views, media, path_alias, url_sq, url_t, url_s, url_q, url_m, url_n, url_z, url_c, url_l, url_o."
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.photos.getContactsPublicPhotos.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.photos.getContactsPublicPhotos.html"
+      }
+    },
+    {
+      "id": "flickr.photos.get_context",
+      "name": "Get a photo's neighbours",
+      "summary": "The previous and next photos around one photo in its photostream.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.photos.getContext.",
+          "example": "flickr.photos.getContext",
+          "enum": [
+            "flickr.photos.getContext"
+          ]
+        },
+        "photo_id": {
+          "in": "query",
+          "required": true,
+          "description": "The photo's id, as in its flickr.com/photos/<user>/<id>/ URL.",
+          "example": "55689942833"
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.photos.getContext.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.photos.getContext.html"
+      }
+    },
+    {
+      "id": "flickr.photos.get_exif",
+      "name": "Get a photo's EXIF",
+      "summary": "EXIF, TIFF and GPS tags of a photo: camera, lens, exposure.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.photos.getExif.",
+          "example": "flickr.photos.getExif",
+          "enum": [
+            "flickr.photos.getExif"
+          ]
+        },
+        "photo_id": {
+          "in": "query",
+          "required": true,
+          "description": "The photo's id, as in its flickr.com/photos/<user>/<id>/ URL.",
+          "example": "55689942833"
+        },
+        "secret": {
+          "in": "query",
+          "description": "The photo's secret; with the right one, permission checks are skipped."
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.photos.getExif.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.photos.getExif.html"
+      }
+    },
+    {
+      "id": "flickr.photos.get_favorites",
+      "name": "List who favorited a photo",
+      "summary": "Members who marked a photo as favorite.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.photos.getFavorites.",
+          "example": "flickr.photos.getFavorites",
+          "enum": [
+            "flickr.photos.getFavorites"
+          ]
+        },
+        "photo_id": {
+          "in": "query",
+          "required": true,
+          "description": "The photo's id, as in its flickr.com/photos/<user>/<id>/ URL.",
+          "example": "55689942833"
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page of results, from 1."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page; most list methods default to 100 and allow up to 500."
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.photos.getFavorites.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.photos.getFavorites.html"
+      }
+    },
+    {
+      "id": "flickr.photos.get_info",
+      "name": "Get a photo",
+      "summary": "Owner, title, description, dates, license, tags, counts, location and URLs of one photo.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.photos.getInfo.",
+          "example": "flickr.photos.getInfo",
+          "enum": [
+            "flickr.photos.getInfo"
+          ]
+        },
+        "photo_id": {
+          "in": "query",
+          "required": true,
+          "description": "The photo's id, as in its flickr.com/photos/<user>/<id>/ URL.",
+          "example": "55689942833"
+        },
+        "secret": {
+          "in": "query",
+          "description": "The photo's secret; with the right one, permission checks are skipped."
+        }
+      },
+      "notes": [
+        "Flickr's docs say the API is for the caller's own content; asking about other members' photos without a signed call may be refused."
+      ],
+      "docs_url": "https://www.flickr.com/services/api/flickr.photos.getInfo.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.photos.getInfo.html"
+      }
+    },
+    {
+      "id": "flickr.photos.get_popular",
+      "name": "List a user's popular photos",
+      "summary": "A member's photos ranked by faves, views, comments or interestingness.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.photos.getPopular.",
+          "example": "flickr.photos.getPopular",
+          "enum": [
+            "flickr.photos.getPopular"
+          ]
+        },
+        "user_id": {
+          "in": "query",
+          "description": "The member whose photos to rank; defaults to the signed-in caller."
+        },
+        "sort": {
+          "in": "query",
+          "description": "The sort order. One of faves , views , comments or interesting . Defaults to interesting .",
+          "enum": [
+            "faves",
+            "views",
+            "comments",
+            "interesting"
+          ]
+        },
+        "extras": {
+          "in": "query",
+          "description": "Comma-separated extra fields per photo: description, license, date_upload, date_taken, owner_name, icon_server, original_format, last_update, geo, tags, machine_tags, o_dims, views, media, path_alias, url_sq, url_t, url_s, url_q, url_m, url_n, url_z, url_c, url_l, url_o."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page; most list methods default to 100 and allow up to 500."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page of results, from 1."
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.photos.getPopular.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.photos.getPopular.html"
+      }
+    },
+    {
+      "id": "flickr.photos.get_recent",
+      "name": "List recent photos",
+      "summary": "The latest public photos uploaded to Flickr.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.photos.getRecent.",
+          "example": "flickr.photos.getRecent",
+          "enum": [
+            "flickr.photos.getRecent"
+          ]
+        },
+        "extras": {
+          "in": "query",
+          "description": "Comma-separated extra fields per photo: description, license, date_upload, date_taken, owner_name, icon_server, original_format, last_update, geo, tags, machine_tags, o_dims, views, media, path_alias, url_sq, url_t, url_s, url_q, url_m, url_n, url_z, url_c, url_l, url_o."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page; most list methods default to 100 and allow up to 500."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page of results, from 1."
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.photos.getRecent.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.photos.getRecent.html"
+      }
+    },
+    {
+      "id": "flickr.photos.get_sizes",
+      "name": "List a photo's sizes",
+      "summary": "Every available size of a photo, with source image URLs and dimensions.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.photos.getSizes.",
+          "example": "flickr.photos.getSizes",
+          "enum": [
+            "flickr.photos.getSizes"
+          ]
+        },
+        "photo_id": {
+          "in": "query",
+          "required": true,
+          "description": "The photo's id, as in its flickr.com/photos/<user>/<id>/ URL.",
+          "example": "55689942833"
+        }
+      },
+      "notes": [
+        "Flickr's docs say the API is for the caller's own content; asking about other members' photos without a signed call may be refused."
+      ],
+      "docs_url": "https://www.flickr.com/services/api/flickr.photos.getSizes.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.photos.getSizes.html"
+      }
+    },
+    {
+      "id": "flickr.photos.licenses.get_available",
+      "name": "List licenses available for a photo",
+      "summary": "The licenses that can apply to one photo.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.photos.licenses.getAvailable.",
+          "example": "flickr.photos.licenses.getAvailable",
+          "enum": [
+            "flickr.photos.licenses.getAvailable"
+          ]
+        },
+        "photo_id": {
+          "in": "query",
+          "required": true,
+          "description": "The photo's id, as in its flickr.com/photos/<user>/<id>/ URL.",
+          "example": "55689942833"
+        },
+        "owner_id": {
+          "in": "query",
+          "description": "The NSID of the required photo\"s owner."
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.photos.licenses.getAvailable.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.photos.licenses.getAvailable.html"
+      }
+    },
+    {
+      "id": "flickr.photos.licenses.get_info",
+      "name": "List licenses",
+      "summary": "Every Flickr photo license, with id, name and URL.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.photos.licenses.getInfo.",
+          "example": "flickr.photos.licenses.getInfo",
+          "enum": [
+            "flickr.photos.licenses.getInfo"
+          ]
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.photos.licenses.getInfo.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.photos.licenses.getInfo.html"
+      }
+    },
+    {
+      "id": "flickr.photos.licenses.get_license_history",
+      "name": "Get a photo's license history",
+      "summary": "The license changes of one photo.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.photos.licenses.getLicenseHistory.",
+          "example": "flickr.photos.licenses.getLicenseHistory",
+          "enum": [
+            "flickr.photos.licenses.getLicenseHistory"
+          ]
+        },
+        "photo_id": {
+          "in": "query",
+          "required": true,
+          "description": "The photo's id, as in its flickr.com/photos/<user>/<id>/ URL.",
+          "example": "55689942833"
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.photos.licenses.getLicenseHistory.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.photos.licenses.getLicenseHistory.html"
+      }
+    },
+    {
+      "id": "flickr.photos.people.get_list",
+      "name": "List people in a photo",
+      "summary": "Members tagged in one photo.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.photos.people.getList.",
+          "example": "flickr.photos.people.getList",
+          "enum": [
+            "flickr.photos.people.getList"
+          ]
+        },
+        "photo_id": {
+          "in": "query",
+          "required": true,
+          "description": "The photo's id, as in its flickr.com/photos/<user>/<id>/ URL.",
+          "example": "55689942833"
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.photos.people.getList.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.photos.people.getList.html"
+      }
+    },
+    {
+      "id": "flickr.photos.search",
+      "name": "Search photos",
+      "summary": "Public photos by text, tags, user, group, license, dates, place or geo radius.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.photos.search.",
+          "example": "flickr.photos.search",
+          "enum": [
+            "flickr.photos.search"
+          ]
+        },
+        "user_id": {
+          "in": "query",
+          "description": "Only this member's photos; omit to search everyone's public photos."
+        },
+        "tags": {
+          "in": "query",
+          "description": "Comma-separated tags; photos with any of them match (see tag_mode). Prefix a tag with - to exclude it."
+        },
+        "tag_mode": {
+          "in": "query",
+          "description": "Either 'any' for an OR combination of tags, or 'all' for an AND combination. Defaults to 'any' if not specified.",
+          "enum": [
+            "any",
+            "all"
+          ]
+        },
+        "text": {
+          "in": "query",
+          "description": "Free text matched against title, description and tags; prefix a word with - to exclude it.",
+          "example": "lighthouse"
+        },
+        "min_upload_date": {
+          "in": "query",
+          "description": "Uploaded on or after this date: a Unix timestamp or MySQL datetime."
+        },
+        "max_upload_date": {
+          "in": "query",
+          "description": "Uploaded on or before this date: a Unix timestamp or MySQL datetime."
+        },
+        "min_taken_date": {
+          "in": "query",
+          "description": "Taken on or after this date: a MySQL datetime or Unix timestamp."
+        },
+        "max_taken_date": {
+          "in": "query",
+          "description": "Taken on or before this date: a MySQL datetime or Unix timestamp."
+        },
+        "license": {
+          "in": "query",
+          "description": "License ids, comma-separated (see photos.licenses.getInfo)."
+        },
+        "sort": {
+          "in": "query",
+          "description": "date-posted-asc, date-posted-desc (default), date-taken-asc, date-taken-desc, interestingness-desc, interestingness-asc or relevance; radial geo queries default to distance.",
+          "enum": [
+            "date-posted-asc",
+            "date-posted-desc",
+            "date-taken-asc",
+            "date-taken-desc",
+            "interestingness-desc",
+            "interestingness-asc",
+            "relevance"
+          ]
+        },
+        "privacy_filter": {
+          "in": "query",
+          "type": "integer",
+          "description": "Applies only to signed calls on the caller's own photos: 1 public, 2 friends, 3 family, 4 friends and family, 5 private."
+        },
+        "bbox": {
+          "in": "query",
+          "description": "minimum_longitude,minimum_latitude,maximum_longitude,maximum_latitude; geo queries return at most 250 per page."
+        },
+        "accuracy": {
+          "in": "query",
+          "type": "integer",
+          "description": "Location accuracy 1-16: world 1, country ~3, region ~6, city ~11, street ~16."
+        },
+        "safe_search": {
+          "in": "query",
+          "type": "integer",
+          "description": "1 safe, 2 moderate, 3 restricted; calls without user auth see safe content only."
+        },
+        "content_types": {
+          "in": "query",
+          "description": "Comma-separated: 0 photos, 1 screenshots, 2 other, 3 virtual photos."
+        },
+        "video_content_types": {
+          "in": "query",
+          "description": "Comma-separated: 0 videos, 1 screencasts, 2 animation/CGI, 3 machinima."
+        },
+        "machine_tags": {
+          "in": "query",
+          "description": "Machine tags (namespace:predicate=value), with wildcards such as dc: or *:title=."
+        },
+        "machine_tag_mode": {
+          "in": "query",
+          "description": "Either 'any' for an OR combination of tags, or 'all' for an AND combination. Defaults to 'any' if not specified.",
+          "enum": [
+            "any",
+            "all"
+          ]
+        },
+        "group_id": {
+          "in": "query",
+          "description": "Only photos in this group's pool."
+        },
+        "contacts": {
+          "in": "query",
+          "description": "Search the caller's contacts: all, or ff for friends and family; needs a signed call.",
+          "enum": [
+            "all",
+            "ff"
+          ]
+        },
+        "woe_id": {
+          "in": "query",
+          "description": "A Where on Earth id to search in; ignored when bbox is set."
+        },
+        "place_id": {
+          "in": "query",
+          "description": "A Flickr place id to search in; ignored when bbox is set."
+        },
+        "media": {
+          "in": "query",
+          "description": "Filter results by media type. Possible values are all (default), photos or videos",
+          "enum": [
+            "all",
+            "photos",
+            "videos"
+          ]
+        },
+        "has_geo": {
+          "in": "query",
+          "description": "1 only geotagged photos, 0 only photos without geotags."
+        },
+        "geo_context": {
+          "in": "query",
+          "type": "integer",
+          "description": "0 not defined, 1 indoors, 2 outdoors."
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude for a radial geo query."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude for a radial geo query."
+        },
+        "radius": {
+          "in": "query",
+          "type": "number",
+          "description": "Radius for a radial geo query, under 32 km (20 mi); default 5."
+        },
+        "radius_units": {
+          "in": "query",
+          "description": "The unit of measure when doing radial geo queries. Valid options are \"mi\" (miles) and \"km\" (kilometers). The default is \"km\".",
+          "enum": [
+            "mi",
+            "km"
+          ]
+        },
+        "is_commons": {
+          "in": "query",
+          "description": "true to search only The Commons."
+        },
+        "in_gallery": {
+          "in": "query",
+          "description": "true to search only photos in a gallery."
+        },
+        "is_getty": {
+          "in": "query",
+          "description": "true to search only photos for sale on Getty."
+        },
+        "content_type": {
+          "in": "query",
+          "type": "integer",
+          "description": "Deprecated; use content_types."
+        },
+        "extras": {
+          "in": "query",
+          "description": "Comma-separated extra fields per photo: description, license, date_upload, date_taken, owner_name, icon_server, original_format, last_update, geo, tags, machine_tags, o_dims, views, media, path_alias, url_sq, url_t, url_s, url_q, url_m, url_n, url_z, url_c, url_l, url_o."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page; most list methods default to 100 and allow up to 500."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page of results, from 1."
+        }
+      },
+      "notes": [
+        "Flickr's docs say the API is for the caller's own content; asking about other members' photos without a signed call may be refused.",
+        "A geo query (bbox, lat/lon, woe_id, place_id, has_geo) with no other limiting filter (tags, text, dates) returns only photos from the last 12 hours."
+      ],
+      "docs_url": "https://www.flickr.com/services/api/flickr.photos.search.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.photos.search.html"
+      }
+    },
+    {
+      "id": "flickr.photos.upload.check_tickets",
+      "name": "Check upload tickets",
+      "summary": "The status of asynchronous upload tickets.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.photos.upload.checkTickets.",
+          "example": "flickr.photos.upload.checkTickets",
+          "enum": [
+            "flickr.photos.upload.checkTickets"
+          ]
+        },
+        "tickets": {
+          "in": "query",
+          "required": true,
+          "description": "A comma-delimited list of ticket ids"
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.photos.upload.checkTickets.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.photos.upload.checkTickets.html"
+      }
+    },
+    {
+      "id": "flickr.photosets.comments.get_list",
+      "name": "List an album's comments",
+      "summary": "Comments on one album (photoset).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.photosets.comments.getList.",
+          "example": "flickr.photosets.comments.getList",
+          "enum": [
+            "flickr.photosets.comments.getList"
+          ]
+        },
+        "photoset_id": {
+          "in": "query",
+          "required": true,
+          "description": "The album (photoset) id, as in its flickr.com/photos/<user>/albums/<id> URL."
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.photosets.comments.getList.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.photosets.comments.getList.html"
+      }
+    },
+    {
+      "id": "flickr.photosets.get_context",
+      "name": "Get an album photo's neighbours",
+      "summary": "The previous and next photos around one photo in an album.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.photosets.getContext.",
+          "example": "flickr.photosets.getContext",
+          "enum": [
+            "flickr.photosets.getContext"
+          ]
+        },
+        "photo_id": {
+          "in": "query",
+          "required": true,
+          "description": "The photo's id, as in its flickr.com/photos/<user>/<id>/ URL.",
+          "example": "55689942833"
+        },
+        "photoset_id": {
+          "in": "query",
+          "required": true,
+          "description": "The album (photoset) id, as in its flickr.com/photos/<user>/albums/<id> URL."
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.photosets.getContext.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.photosets.getContext.html"
+      }
+    },
+    {
+      "id": "flickr.photosets.get_info",
+      "name": "Get an album",
+      "summary": "Title, description, owner, counts and primary photo of one album (photoset).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.photosets.getInfo.",
+          "example": "flickr.photosets.getInfo",
+          "enum": [
+            "flickr.photosets.getInfo"
+          ]
+        },
+        "photoset_id": {
+          "in": "query",
+          "required": true,
+          "description": "The album (photoset) id, as in its flickr.com/photos/<user>/albums/<id> URL."
+        },
+        "user_id": {
+          "in": "query",
+          "required": true,
+          "description": "A member's NSID (e.g. 8623220@N02); find it with people.findByUsername or urls.lookupUser.",
+          "example": "8623220@N02"
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.photosets.getInfo.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.photosets.getInfo.html"
+      }
+    },
+    {
+      "id": "flickr.photosets.get_list",
+      "name": "List a user's albums",
+      "summary": "Albums (photosets) a member owns.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.photosets.getList.",
+          "example": "flickr.photosets.getList",
+          "enum": [
+            "flickr.photosets.getList"
+          ]
+        },
+        "user_id": {
+          "in": "query",
+          "description": "A member's NSID (e.g. 8623220@N02); find it with people.findByUsername or urls.lookupUser."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page of results, from 1."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page; most list methods default to 100 and allow up to 500."
+        },
+        "primary_photo_extras": {
+          "in": "query",
+          "description": "A comma-delimited list of extra information to fetch for the primary photo."
+        },
+        "photo_ids": {
+          "in": "query",
+          "description": "A comma-separated list of photo ids. If specified, each returned set will include a list of these photo ids that are present in the set as \"has_requested_photos\""
+        },
+        "sort_groups": {
+          "in": "query",
+          "description": "A comma-separated list of groups used to sort the output sets. If has_photo is present, any of the calling user's galleries containing photos referred to in photo_ids will be returned before other galleries."
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.photosets.getList.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.photosets.getList.html"
+      }
+    },
+    {
+      "id": "flickr.photosets.get_photos",
+      "name": "List an album's photos",
+      "summary": "Photos in one album (photoset).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.photosets.getPhotos.",
+          "example": "flickr.photosets.getPhotos",
+          "enum": [
+            "flickr.photosets.getPhotos"
+          ]
+        },
+        "photoset_id": {
+          "in": "query",
+          "required": true,
+          "description": "The album (photoset) id, as in its flickr.com/photos/<user>/albums/<id> URL."
+        },
+        "user_id": {
+          "in": "query",
+          "required": true,
+          "description": "A member's NSID (e.g. 8623220@N02); find it with people.findByUsername or urls.lookupUser.",
+          "example": "8623220@N02"
+        },
+        "extras": {
+          "in": "query",
+          "description": "Comma-separated extra fields per photo: description, license, date_upload, date_taken, owner_name, icon_server, original_format, last_update, geo, tags, machine_tags, o_dims, views, media, path_alias, url_sq, url_t, url_s, url_q, url_m, url_n, url_z, url_c, url_l, url_o."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page; most list methods default to 100 and allow up to 500."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page of results, from 1."
+        },
+        "privacy_filter": {
+          "in": "query",
+          "type": "integer",
+          "description": "Applies only to signed calls on the caller's own photos: 1 public, 2 friends, 3 family, 4 friends and family, 5 private."
+        },
+        "media": {
+          "in": "query",
+          "description": "Filter results by media type. Possible values are all (default), photos or videos",
+          "enum": [
+            "all",
+            "photos",
+            "videos"
+          ]
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.photosets.getPhotos.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.photosets.getPhotos.html"
+      }
+    },
+    {
+      "id": "flickr.places.find",
+      "name": "Find places by name",
+      "summary": "Flickr place and WOE ids matching a name; rounds to the nearest place type, not a geocoder.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.places.find.",
+          "example": "flickr.places.find",
+          "enum": [
+            "flickr.places.find"
+          ]
+        },
+        "query": {
+          "in": "query",
+          "required": true,
+          "description": "The query string to use for place ID lookups",
+          "example": "Montreal"
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.places.find.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.places.find.html"
+      }
+    },
+    {
+      "id": "flickr.places.find_by_lat_lon",
+      "name": "Find the place at a coordinate",
+      "summary": "The Flickr place containing a latitude and longitude, at an accuracy level.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.places.findByLatLon.",
+          "example": "flickr.places.findByLatLon",
+          "enum": [
+            "flickr.places.findByLatLon"
+          ]
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "The latitude whose valid range is -90 to 90. Anything more than 4 decimal places will be truncated.",
+          "example": 45.5
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "The longitude whose valid range is -180 to 180. Anything more than 4 decimal places will be truncated.",
+          "example": -73.57
+        },
+        "accuracy": {
+          "in": "query",
+          "type": "integer",
+          "description": "Accuracy 1-16: world 1, country ~3, region ~6, city ~11, street ~16 (default)."
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.places.findByLatLon.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.places.findByLatLon.html"
+      }
+    },
+    {
+      "id": "flickr.places.get_children_with_photos_public",
+      "name": "List child places with photos",
+      "summary": "Places inside a place or WOE id that have public photos.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.places.getChildrenWithPhotosPublic.",
+          "example": "flickr.places.getChildrenWithPhotosPublic",
+          "enum": [
+            "flickr.places.getChildrenWithPhotosPublic"
+          ]
+        },
+        "place_id": {
+          "in": "query",
+          "description": "A Flickr place id."
+        },
+        "woe_id": {
+          "in": "query",
+          "description": "A Where on Earth (WOE) id."
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.places.getChildrenWithPhotosPublic.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.places.getChildrenWithPhotosPublic.html"
+      }
+    },
+    {
+      "id": "flickr.places.get_info",
+      "name": "Get a place",
+      "summary": "Name, type, coordinates, parents and shape of a place or WOE id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.places.getInfo.",
+          "example": "flickr.places.getInfo",
+          "enum": [
+            "flickr.places.getInfo"
+          ]
+        },
+        "place_id": {
+          "in": "query",
+          "description": "A Flickr place id."
+        },
+        "woe_id": {
+          "in": "query",
+          "description": "A Where on Earth (WOE) id."
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.places.getInfo.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.places.getInfo.html"
+      }
+    },
+    {
+      "id": "flickr.places.get_info_by_url",
+      "name": "Get a place by URL",
+      "summary": "Place information for a flickr.com/places URL.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.places.getInfoByUrl.",
+          "example": "flickr.places.getInfoByUrl",
+          "enum": [
+            "flickr.places.getInfoByUrl"
+          ]
+        },
+        "url": {
+          "in": "query",
+          "required": true,
+          "description": "A flickr.com/places URL in the form of /country/region/city. For example: /Canada/Quebec/Montreal",
+          "example": "/Canada/Quebec/Montreal"
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.places.getInfoByUrl.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.places.getInfoByUrl.html"
+      }
+    },
+    {
+      "id": "flickr.places.get_place_types",
+      "name": "List place types",
+      "summary": "Every Flickr place type, with its id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.places.getPlaceTypes.",
+          "example": "flickr.places.getPlaceTypes",
+          "enum": [
+            "flickr.places.getPlaceTypes"
+          ]
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.places.getPlaceTypes.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.places.getPlaceTypes.html"
+      }
+    },
+    {
+      "id": "flickr.places.get_shape_history",
+      "name": "Get a place's shape history",
+      "summary": "Every shape generated for a place or WOE id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.places.getShapeHistory.",
+          "example": "flickr.places.getShapeHistory",
+          "enum": [
+            "flickr.places.getShapeHistory"
+          ]
+        },
+        "place_id": {
+          "in": "query",
+          "description": "A Flickr place id."
+        },
+        "woe_id": {
+          "in": "query",
+          "description": "A Where on Earth (WOE) id."
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.places.getShapeHistory.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.places.getShapeHistory.html"
+      }
+    },
+    {
+      "id": "flickr.places.get_top_places_list",
+      "name": "List top geotagged places",
+      "summary": "The 100 most geotagged places of a type for a day.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.places.getTopPlacesList.",
+          "example": "flickr.places.getTopPlacesList",
+          "enum": [
+            "flickr.places.getTopPlacesList"
+          ]
+        },
+        "place_type_id": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "Place type to cluster by: 22 neighbourhood, 7 locality, 8 region, 12 country, 29 continent.",
+          "example": 7
+        },
+        "date": {
+          "in": "query",
+          "description": "A valid date in YYYY-MM-DD format. The default is yesterday."
+        },
+        "woe_id": {
+          "in": "query",
+          "description": "A Where on Earth (WOE) id."
+        },
+        "place_id": {
+          "in": "query",
+          "description": "A Flickr place id."
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.places.getTopPlacesList.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.places.getTopPlacesList.html"
+      }
+    },
+    {
+      "id": "flickr.places.places_for_bounding_box",
+      "name": "List places in a bounding box",
+      "summary": "Places of a type inside a bounding box.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.places.placesForBoundingBox.",
+          "example": "flickr.places.placesForBoundingBox",
+          "enum": [
+            "flickr.places.placesForBoundingBox"
+          ]
+        },
+        "bbox": {
+          "in": "query",
+          "required": true,
+          "description": "minimum_longitude,minimum_latitude,maximum_longitude,maximum_latitude; the largest allowed box depends on the place type.",
+          "example": "-73.6,45.49,-73.55,45.52"
+        },
+        "place_type": {
+          "in": "query",
+          "description": "Deprecated name form of place_type_id: neighbourhood, locality, county, region, country or continent."
+        },
+        "place_type_id": {
+          "in": "query",
+          "type": "integer",
+          "description": "Place type to look for: 22 neighbourhood, 7 locality, 8 region, 12 country, 29 continent."
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.places.placesForBoundingBox.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.places.placesForBoundingBox.html"
+      }
+    },
+    {
+      "id": "flickr.places.places_for_tags",
+      "name": "List places for tags",
+      "summary": "The top 100 places, clustered by type, for tags or machine tags.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.places.placesForTags.",
+          "example": "flickr.places.placesForTags",
+          "enum": [
+            "flickr.places.placesForTags"
+          ]
+        },
+        "place_type_id": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "Place type to cluster by: 22 neighbourhood, 7 locality, 8 region, 12 country, 29 continent.",
+          "example": 7
+        },
+        "woe_id": {
+          "in": "query",
+          "description": "A Where on Earth (WOE) id."
+        },
+        "place_id": {
+          "in": "query",
+          "description": "A Flickr place id."
+        },
+        "threshold": {
+          "in": "query",
+          "type": "integer",
+          "description": "The minimum number of photos that a place type must have to be included. If the number of photos is lowered then the parent place type for that place will be used."
+        },
+        "tags": {
+          "in": "query",
+          "description": "Comma-separated tags."
+        },
+        "tag_mode": {
+          "in": "query",
+          "description": "Either 'any' for an OR combination of tags, or 'all' for an AND combination. Defaults to 'any' if not specified.",
+          "enum": [
+            "any",
+            "all"
+          ]
+        },
+        "machine_tags": {
+          "in": "query",
+          "description": "Aside from passing in a fully formed machine tag, there is a special syntax for searching on specific properties : Find photos using the 'dc' namespace : \"machine_tags\" => \"dc:\" Find photos with a title in the 'dc' namespace : \"machine_tags"
+        },
+        "machine_tag_mode": {
+          "in": "query",
+          "description": "Either 'any' for an OR combination of tags, or 'all' for an AND combination. Defaults to 'any' if not specified.",
+          "enum": [
+            "any",
+            "all"
+          ]
+        },
+        "min_upload_date": {
+          "in": "query",
+          "description": "Uploaded on or after this date: a Unix timestamp or MySQL datetime."
+        },
+        "max_upload_date": {
+          "in": "query",
+          "description": "Uploaded on or before this date: a Unix timestamp or MySQL datetime."
+        },
+        "min_taken_date": {
+          "in": "query",
+          "description": "Taken on or after this date: a MySQL datetime or Unix timestamp."
+        },
+        "max_taken_date": {
+          "in": "query",
+          "description": "Taken on or before this date: a MySQL datetime or Unix timestamp."
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.places.placesForTags.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.places.placesForTags.html"
+      }
+    },
+    {
+      "id": "flickr.places.tags_for_place",
+      "name": "List top tags for a place",
+      "summary": "The top 100 tags used in a place or WOE id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.places.tagsForPlace.",
+          "example": "flickr.places.tagsForPlace",
+          "enum": [
+            "flickr.places.tagsForPlace"
+          ]
+        },
+        "woe_id": {
+          "in": "query",
+          "description": "A Where on Earth (WOE) id."
+        },
+        "place_id": {
+          "in": "query",
+          "description": "A Flickr place id."
+        },
+        "min_upload_date": {
+          "in": "query",
+          "description": "Uploaded on or after this date: a Unix timestamp or MySQL datetime."
+        },
+        "max_upload_date": {
+          "in": "query",
+          "description": "Uploaded on or before this date: a Unix timestamp or MySQL datetime."
+        },
+        "min_taken_date": {
+          "in": "query",
+          "description": "Taken on or after this date: a MySQL datetime or Unix timestamp."
+        },
+        "max_taken_date": {
+          "in": "query",
+          "description": "Taken on or before this date: a MySQL datetime or Unix timestamp."
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.places.tagsForPlace.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.places.tagsForPlace.html"
+      }
+    },
+    {
+      "id": "flickr.profile.get_profile",
+      "name": "Get a user's profile",
+      "summary": "The profile fields a member shows publicly.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.profile.getProfile.",
+          "example": "flickr.profile.getProfile",
+          "enum": [
+            "flickr.profile.getProfile"
+          ]
+        },
+        "user_id": {
+          "in": "query",
+          "required": true,
+          "description": "A member's NSID (e.g. 8623220@N02); find it with people.findByUsername or urls.lookupUser.",
+          "example": "8623220@N02"
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.profile.getProfile.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.profile.getProfile.html"
+      }
+    },
+    {
+      "id": "flickr.push.get_topics",
+      "name": "List push topics",
+      "summary": "The topics available for push subscriptions (experimental).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.push.getTopics.",
+          "example": "flickr.push.getTopics",
+          "enum": [
+            "flickr.push.getTopics"
+          ]
+        }
+      },
+      "notes": [
+        "Experimental; may change."
+      ],
+      "docs_url": "https://www.flickr.com/services/api/flickr.push.getTopics.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.push.getTopics.html"
+      }
+    },
+    {
+      "id": "flickr.reflection.get_method_info",
+      "name": "Describe an API method",
+      "summary": "Arguments, errors and auth needs of one Flickr API method.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.reflection.getMethodInfo.",
+          "example": "flickr.reflection.getMethodInfo",
+          "enum": [
+            "flickr.reflection.getMethodInfo"
+          ]
+        },
+        "method_name": {
+          "in": "query",
+          "required": true,
+          "description": "The name of the method to fetch information for.",
+          "example": "flickr.photos.search"
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.reflection.getMethodInfo.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.reflection.getMethodInfo.html"
+      }
+    },
+    {
+      "id": "flickr.reflection.get_methods",
+      "name": "List API methods",
+      "summary": "Every Flickr API method name.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.reflection.getMethods.",
+          "example": "flickr.reflection.getMethods",
+          "enum": [
+            "flickr.reflection.getMethods"
+          ]
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.reflection.getMethods.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.reflection.getMethods.html"
+      }
+    },
+    {
+      "id": "flickr.tags.get_cluster_photos",
+      "name": "List a tag cluster's photos",
+      "summary": "The first 24 photos of one tag cluster.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.tags.getClusterPhotos.",
+          "example": "flickr.tags.getClusterPhotos",
+          "enum": [
+            "flickr.tags.getClusterPhotos"
+          ]
+        },
+        "tag": {
+          "in": "query",
+          "required": true,
+          "description": "The tag that this cluster belongs to.",
+          "example": "sunset"
+        },
+        "cluster_id": {
+          "in": "query",
+          "required": true,
+          "description": "The top three tags for the cluster, separated by dashes (just like the url)."
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.tags.getClusterPhotos.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.tags.getClusterPhotos.html"
+      }
+    },
+    {
+      "id": "flickr.tags.get_clusters",
+      "name": "List a tag's clusters",
+      "summary": "Clusters of tags used together with one tag.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.tags.getClusters.",
+          "example": "flickr.tags.getClusters",
+          "enum": [
+            "flickr.tags.getClusters"
+          ]
+        },
+        "tag": {
+          "in": "query",
+          "required": true,
+          "description": "The tag to fetch clusters for.",
+          "example": "sunset"
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.tags.getClusters.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.tags.getClusters.html"
+      }
+    },
+    {
+      "id": "flickr.tags.get_hot_list",
+      "name": "List hot tags",
+      "summary": "Tags trending over the last day or week.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.tags.getHotList.",
+          "example": "flickr.tags.getHotList",
+          "enum": [
+            "flickr.tags.getHotList"
+          ]
+        },
+        "period": {
+          "in": "query",
+          "description": "The period for which to fetch hot tags. Valid values are day and week (defaults to day ).",
+          "enum": [
+            "day",
+            "week"
+          ]
+        },
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of tags to return. Defaults to 20. Maximum allowed value is 200."
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.tags.getHotList.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.tags.getHotList.html"
+      }
+    },
+    {
+      "id": "flickr.tags.get_list_photo",
+      "name": "List a photo's tags",
+      "summary": "Tags on one photo, with author and raw form.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.tags.getListPhoto.",
+          "example": "flickr.tags.getListPhoto",
+          "enum": [
+            "flickr.tags.getListPhoto"
+          ]
+        },
+        "photo_id": {
+          "in": "query",
+          "required": true,
+          "description": "The photo's id, as in its flickr.com/photos/<user>/<id>/ URL.",
+          "example": "55689942833"
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.tags.getListPhoto.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.tags.getListPhoto.html"
+      }
+    },
+    {
+      "id": "flickr.tags.get_list_user",
+      "name": "List a user's tags",
+      "summary": "Tags a member has used.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.tags.getListUser.",
+          "example": "flickr.tags.getListUser",
+          "enum": [
+            "flickr.tags.getListUser"
+          ]
+        },
+        "user_id": {
+          "in": "query",
+          "description": "A member's NSID (e.g. 8623220@N02); find it with people.findByUsername or urls.lookupUser."
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.tags.getListUser.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.tags.getListUser.html"
+      }
+    },
+    {
+      "id": "flickr.tags.get_list_user_popular",
+      "name": "List a user's popular tags",
+      "summary": "A member's most used tags, with counts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.tags.getListUserPopular.",
+          "example": "flickr.tags.getListUserPopular",
+          "enum": [
+            "flickr.tags.getListUserPopular"
+          ]
+        },
+        "user_id": {
+          "in": "query",
+          "description": "A member's NSID (e.g. 8623220@N02); find it with people.findByUsername or urls.lookupUser."
+        },
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of popular tags to return. defaults to 10 when this argument is not present."
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.tags.getListUserPopular.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.tags.getListUserPopular.html"
+      }
+    },
+    {
+      "id": "flickr.tags.get_list_user_raw",
+      "name": "List raw forms of a tag",
+      "summary": "Raw versions of a tag, or of all tags.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.tags.getListUserRaw.",
+          "example": "flickr.tags.getListUserRaw",
+          "enum": [
+            "flickr.tags.getListUserRaw"
+          ]
+        },
+        "tag": {
+          "in": "query",
+          "description": "The tag you want to retrieve all raw versions for."
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.tags.getListUserRaw.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.tags.getListUserRaw.html"
+      }
+    },
+    {
+      "id": "flickr.tags.get_related",
+      "name": "List related tags",
+      "summary": "Tags related to one tag by clustered usage.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.tags.getRelated.",
+          "example": "flickr.tags.getRelated",
+          "enum": [
+            "flickr.tags.getRelated"
+          ]
+        },
+        "tag": {
+          "in": "query",
+          "required": true,
+          "description": "The tag to fetch related tags for.",
+          "example": "sunset"
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.tags.getRelated.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.tags.getRelated.html"
+      }
+    },
+    {
+      "id": "flickr.test.echo",
+      "name": "Echo the request",
+      "summary": "Returns the parameters sent; checks the key works.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.test.echo.",
+          "example": "flickr.test.echo",
+          "enum": [
+            "flickr.test.echo"
+          ]
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.test.echo.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.test.echo.html"
+      }
+    },
+    {
+      "id": "flickr.testimonials.get_testimonials_about",
+      "name": "List testimonials about a user",
+      "summary": "Approved testimonials written about a member.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.testimonials.getTestimonialsAbout.",
+          "example": "flickr.testimonials.getTestimonialsAbout",
+          "enum": [
+            "flickr.testimonials.getTestimonialsAbout"
+          ]
+        },
+        "user_id": {
+          "in": "query",
+          "required": true,
+          "description": "A member's NSID (e.g. 8623220@N02); find it with people.findByUsername or urls.lookupUser.",
+          "example": "8623220@N02"
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page of results, from 1."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page; most list methods default to 100 and allow up to 500."
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.testimonials.getTestimonialsAbout.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.testimonials.getTestimonialsAbout.html"
+      }
+    },
+    {
+      "id": "flickr.testimonials.get_testimonials_by",
+      "name": "List testimonials by a user",
+      "summary": "Approved testimonials a member wrote.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.testimonials.getTestimonialsBy.",
+          "example": "flickr.testimonials.getTestimonialsBy",
+          "enum": [
+            "flickr.testimonials.getTestimonialsBy"
+          ]
+        },
+        "user_id": {
+          "in": "query",
+          "required": true,
+          "description": "A member's NSID (e.g. 8623220@N02); find it with people.findByUsername or urls.lookupUser.",
+          "example": "8623220@N02"
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page of results, from 1."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page; most list methods default to 100 and allow up to 500."
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.testimonials.getTestimonialsBy.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.testimonials.getTestimonialsBy.html"
+      }
+    },
+    {
+      "id": "flickr.urls.get_group",
+      "name": "Get a group's URL",
+      "summary": "The URL of a group's page.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.urls.getGroup.",
+          "example": "flickr.urls.getGroup",
+          "enum": [
+            "flickr.urls.getGroup"
+          ]
+        },
+        "group_id": {
+          "in": "query",
+          "required": true,
+          "description": "The group's NSID; find it with urls.lookupGroup or groups.search.",
+          "example": "34427469792@N01"
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.urls.getGroup.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.urls.getGroup.html"
+      }
+    },
+    {
+      "id": "flickr.urls.get_user_photos",
+      "name": "Get a user's photos URL",
+      "summary": "The URL of a member's photostream.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.urls.getUserPhotos.",
+          "example": "flickr.urls.getUserPhotos",
+          "enum": [
+            "flickr.urls.getUserPhotos"
+          ]
+        },
+        "user_id": {
+          "in": "query",
+          "description": "A member's NSID (e.g. 8623220@N02); find it with people.findByUsername or urls.lookupUser."
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.urls.getUserPhotos.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.urls.getUserPhotos.html"
+      }
+    },
+    {
+      "id": "flickr.urls.get_user_profile",
+      "name": "Get a user's profile URL",
+      "summary": "The URL of a member's profile.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.urls.getUserProfile.",
+          "example": "flickr.urls.getUserProfile",
+          "enum": [
+            "flickr.urls.getUserProfile"
+          ]
+        },
+        "user_id": {
+          "in": "query",
+          "description": "A member's NSID (e.g. 8623220@N02); find it with people.findByUsername or urls.lookupUser."
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.urls.getUserProfile.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.urls.getUserProfile.html"
+      }
+    },
+    {
+      "id": "flickr.urls.lookup_gallery",
+      "name": "Look up a gallery by URL",
+      "summary": "Gallery information for a gallery URL.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.urls.lookupGallery.",
+          "example": "flickr.urls.lookupGallery",
+          "enum": [
+            "flickr.urls.lookupGallery"
+          ]
+        },
+        "url": {
+          "in": "query",
+          "required": true,
+          "description": "The gallery's URL."
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.urls.lookupGallery.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.urls.lookupGallery.html"
+      }
+    },
+    {
+      "id": "flickr.urls.lookup_group",
+      "name": "Look up a group by URL",
+      "summary": "A group's NSID from its page or pool URL.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.urls.lookupGroup.",
+          "example": "flickr.urls.lookupGroup",
+          "enum": [
+            "flickr.urls.lookupGroup"
+          ]
+        },
+        "url": {
+          "in": "query",
+          "required": true,
+          "description": "The url to the group's page or photo pool.",
+          "example": "https://www.flickr.com/groups/central/"
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.urls.lookupGroup.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.urls.lookupGroup.html"
+      }
+    },
+    {
+      "id": "flickr.urls.lookup_user",
+      "name": "Look up a user by URL",
+      "summary": "A member's NSID from their photos or profile URL.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/rest/",
+      "params": {
+        "method": {
+          "in": "query",
+          "required": true,
+          "description": "Must be flickr.urls.lookupUser.",
+          "example": "flickr.urls.lookupUser",
+          "enum": [
+            "flickr.urls.lookupUser"
+          ]
+        },
+        "url": {
+          "in": "query",
+          "required": true,
+          "description": "The url to the user's profile or photos page.",
+          "example": "https://www.flickr.com/photos/library_of_congress/"
+        }
+      },
+      "docs_url": "https://www.flickr.com/services/api/flickr.urls.lookupUser.html",
+      "verified": {
+        "docs": "https://www.flickr.com/services/api/flickr.urls.lookupUser.html"
+      }
+    }
+  ]
+}
