@@ -1,0 +1,174 @@
+{
+  "vendor": "metmuseum",
+  "name": "The Metropolitan Museum of Art Collection API",
+  "category": "media",
+  "summary": "Keyless Open Access data on The Met's collection: object records with images, artists, dates and measurements, object id listings, departments and filtered search.",
+  "docs_url": "https://metmuseum.github.io/",
+  "base_url": "https://collectionapi.metmuseum.org/public/collection",
+  "notes": [
+    "Keyless; The Met asks clients to stay under 80 requests per second.",
+    "Search and objects return only object ids; fetch each record with objects.get.",
+    "Boolean filters are case sensitive: send true or false in lower case."
+  ],
+  "sites": [
+    "metmuseum.org"
+  ],
+  "sources": [
+    "https://metmuseum.github.io/",
+    "https://github.com/metmuseum/openaccess"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "metmuseum.objects.list",
+      "name": "List object ids",
+      "summary": "Every valid Open Access object id, optionally only those updated after a date or in given departments.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/objects",
+      "params": {
+        "metadataDate": {
+          "in": "query",
+          "description": "Only objects whose data changed after this date, YYYY-MM-DD."
+        },
+        "departmentIds": {
+          "in": "query",
+          "description": "Department ids separated by | (e.g. 3|9|12)."
+        }
+      },
+      "notes": [
+        "Unpaged: the full answer lists every id (about 470,000) at once."
+      ],
+      "job": "collection.objects.list",
+      "docs_url": "https://metmuseum.github.io/#objects",
+      "verified": {
+        "docs": "https://metmuseum.github.io/#objects"
+      }
+    },
+    {
+      "id": "metmuseum.objects.get",
+      "name": "Get an object record",
+      "summary": "All Open Access data for one object: title, artist and constituents, date, medium, dimensions, department, tags and image URLs.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/objects/{objectID}",
+      "params": {
+        "objectID": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The object id.",
+          "example": 437133
+        }
+      },
+      "notes": [
+        "primaryImage is empty when the image is not in the public domain."
+      ],
+      "job": "collection.objects.get",
+      "docs_url": "https://metmuseum.github.io/#object",
+      "verified": {
+        "docs": "https://metmuseum.github.io/#object"
+      }
+    },
+    {
+      "id": "metmuseum.departments.list",
+      "name": "List departments",
+      "summary": "Every curatorial department with its id and display name.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/departments",
+      "docs_url": "https://metmuseum.github.io/#departments",
+      "verified": {
+        "docs": "https://metmuseum.github.io/#departments"
+      }
+    },
+    {
+      "id": "metmuseum.search",
+      "name": "Search objects",
+      "summary": "Object ids matching a query and filters, a page at a time, with the total count.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1.1/search",
+      "params": {
+        "q": {
+          "in": "query",
+          "required": true,
+          "description": "Search term matched anywhere in the object's data.",
+          "example": "sunflowers"
+        },
+        "isHighlight": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only highlights: selected works representing cultures and periods."
+        },
+        "title": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Match the term against the title field only."
+        },
+        "tags": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Match the term against the subject keyword tags only."
+        },
+        "departmentId": {
+          "in": "query",
+          "type": "integer",
+          "description": "Only this department (ids from departments.list)."
+        },
+        "isOnView": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only objects on view in the museum."
+        },
+        "artistOrCulture": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Match the term against the artist name or culture fields only."
+        },
+        "medium": {
+          "in": "query",
+          "description": "Medium or object type, case sensitive; several separated by | (e.g. Quilts|Silk)."
+        },
+        "hasImages": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only objects with images."
+        },
+        "geoLocation": {
+          "in": "query",
+          "description": "Geographic location, case sensitive; several separated by | (e.g. France|Paris)."
+        },
+        "dateBegin": {
+          "in": "query",
+          "type": "integer",
+          "description": "Start year (negative for BC); must be sent with dateEnd."
+        },
+        "dateEnd": {
+          "in": "query",
+          "type": "integer",
+          "description": "End year; must be sent with dateBegin."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Zero-based index of the first result; default 0."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page; default 100, capped at 500."
+        }
+      },
+      "notes": [
+        "offset + limit may not exceed 10,000, so only the first 10,000 matches are reachable; use objects.list for full enumeration.",
+        "The older /v1/search was retired on 2026-10-01."
+      ],
+      "job": "collection.search",
+      "docs_url": "https://metmuseum.github.io/#search-v11",
+      "verified": {
+        "docs": "https://metmuseum.github.io/#search-v11"
+      }
+    }
+  ]
+}

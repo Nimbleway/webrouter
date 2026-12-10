@@ -1,0 +1,3036 @@
+{
+  "vendor": "particle",
+  "name": "Particle",
+  "category": "media",
+  "summary": "Podcast intelligence: podcasts, episodes, word-level transcripts, guests and their expertise, chart rankings, ad placements and sponsors, ratings, political-bias and brand-suitability analysis, plus the companies, people and topics spoken about.",
+  "docs_url": "https://docs.particle.pro/",
+  "pricing_url": "https://particle.pro/pricing",
+  "base_url": "https://api.particle.pro",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "PARTICLE_API_KEY"
+        ],
+        "description": "A Particle API key (pp_..., created at platform.particle.pro/tokens). Sent in the X-API-Key header."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "X-API-Key",
+        "value": "{api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Calls are metered to the key's plan by tier (standard, premium); some endpoints are free, and some need an Enterprise plan or access granted per organization.",
+    "Ids accept Particle's slugs (e.g. podcast all-in, company nvidia); resolve names with entities.search or podcasts.search rather than guessing a slug.",
+    "Alerts, webhook and Slack connection writes, transcription requests, podcast requests (POST) and the streaming endpoints are not in this entry."
+  ],
+  "sources": [
+    "https://docs.particle.pro/llms.txt",
+    "https://api.particle.pro/llms.txt",
+    "https://api.particle.pro/openapi.json",
+    "https://docs.particle.pro/auth.md"
+  ],
+  "endpoints": [
+    {
+      "id": "particle.companies.list",
+      "name": "List companies",
+      "summary": "Returns a paginated list of companies, ranked by news coverage (most-covered first), then name.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/companies",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page"
+        },
+        "cursor": {
+          "in": "query",
+          "description": "Opaque pagination cursor from previous response"
+        },
+        "q": {
+          "in": "query",
+          "description": "Search by name (case-insensitive partial match)"
+        },
+        "updated_after": {
+          "in": "query",
+          "description": "Only items updated after this ISO 8601 date or date-time (e.g. 2024-01-01 or 2024-01-01T00:00:00Z). Useful for incremental syncing."
+        },
+        "ids": {
+          "in": "query",
+          "type": "array",
+          "description": "Bulk multi-get: one or more company slugs (e.g. 'apple'), domains (e.g. 'apple.com'), or IDs, comma-separated (max 100) — the same identifiers GET /v1/companies/{id} accepts."
+        },
+        "ticker": {
+          "in": "query",
+          "type": "array",
+          "description": "Filter by stock ticker symbol(s), comma-separated"
+        },
+        "domain": {
+          "in": "query",
+          "type": "array",
+          "description": "Filter by company domain(s), comma-separated"
+        },
+        "cik": {
+          "in": "query",
+          "type": "array",
+          "description": "Filter by SEC CIK(s), comma-separated"
+        },
+        "qid": {
+          "in": "query",
+          "type": "array",
+          "description": "Filter by Wikidata QID(s), comma-separated"
+        },
+        "entity_id": {
+          "in": "query",
+          "type": "array",
+          "description": "Entity slug(s) (e.g., 'apple', 'nvidia') or ID(s), comma-separated"
+        }
+      },
+      "notes": [
+        "Pricing: standard tier, x402/MPP $0.01 per call."
+      ],
+      "docs_url": "https://docs.particle.pro/api-reference/companies/list-companies",
+      "verified": {
+        "docs": "https://docs.particle.pro/api-reference/companies/list-companies"
+      }
+    },
+    {
+      "id": "particle.companies.get",
+      "name": "Get a company",
+      "summary": "Returns a single company by slug (e.g., 'apple'), domain (e.g., 'apple.com'), or ID.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/companies/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Company slug (e.g., 'apple', 'tesla'), domain (e.g., 'apple.com'), or ID",
+          "example": "nvidia"
+        }
+      },
+      "notes": [
+        "Pricing: standard tier, x402/MPP $0.01 per call."
+      ],
+      "docs_url": "https://docs.particle.pro/api-reference/companies/get-a-company",
+      "verified": {
+        "docs": "https://docs.particle.pro/api-reference/companies/get-a-company"
+      }
+    },
+    {
+      "id": "particle.company.podcast.advertising",
+      "name": "Get company advertising profile",
+      "summary": "Returns advertising intelligence for a specific company across the podcast ecosystem, including reach metrics and recent ad placements.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/companies/{id}/podcast/advertising",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Company slug (e.g., 'apple'), domain (e.g., 'apple.com'), or ID",
+          "example": "nvidia"
+        },
+        "since": {
+          "in": "query",
+          "description": "Only include ads from episodes published on or after this ISO 8601 date or date-time (e.g. 2025-01-01 or 2025-01-01T00:00:00Z)"
+        },
+        "until": {
+          "in": "query",
+          "description": "Only include ads from episodes published before this ISO 8601 date or date-time (e.g. 2026-01-01 or 2026-01-01T00:00:00Z)"
+        }
+      },
+      "notes": [
+        "Pricing: premium tier, x402/MPP $0.03 per call."
+      ],
+      "docs_url": "https://docs.particle.pro/api-reference/companies/get-company-advertising-profile",
+      "verified": {
+        "docs": "https://docs.particle.pro/api-reference/companies/get-company-advertising-profile"
+      }
+    },
+    {
+      "id": "particle.entities.search",
+      "name": "Search entities",
+      "summary": "Find a person, company, or knowledge graph entity by free-text query — a name, partial name, nickname, stock ticker, @handle, or website domain.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/entities/search",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page"
+        },
+        "cursor": {
+          "in": "query",
+          "description": "Opaque pagination cursor from previous response"
+        },
+        "q": {
+          "in": "query",
+          "required": true,
+          "description": "Free-text query: a name, partial name, nickname, stock ticker, @handle, or website domain (e.g. 'sam altman', 'coca cola', 'AAPL', '@sama', 'apple.com').",
+          "example": "Sam Altman"
+        },
+        "type": {
+          "in": "query",
+          "description": "Restrict results to one kind. Omit to search people, companies, and knowledge graph entities together.",
+          "enum": [
+            "person",
+            "company",
+            "knowledge_graph_entity"
+          ]
+        }
+      },
+      "notes": [
+        "Pricing: standard tier, x402/MPP $0.01 per call."
+      ],
+      "docs_url": "https://docs.particle.pro/api-reference/entities/search-entities",
+      "verified": {
+        "docs": "https://docs.particle.pro/api-reference/entities/search-entities"
+      }
+    },
+    {
+      "id": "particle.entities.get",
+      "name": "Get an entity",
+      "summary": "Returns a single knowledge graph entity by slug (e.g., 'sam-altman', 'apple') or ID.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/entities/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Entity slug (e.g., 'sam-altman', 'apple') or ID",
+          "example": "sam-altman"
+        }
+      },
+      "notes": [
+        "Pricing: standard tier, x402/MPP $0.01 per call."
+      ],
+      "docs_url": "https://docs.particle.pro/api-reference/entities/get-an-entity",
+      "verified": {
+        "docs": "https://docs.particle.pro/api-reference/entities/get-an-entity"
+      }
+    },
+    {
+      "id": "particle.people.get",
+      "name": "Get a Person",
+      "summary": "Returns the comprehensive Person payload including display name, slug, headshot, curated bio, the Person's company-role history (most recent first), known third-party profile links, and an optional...",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/people/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Person identifier. Accepts the Person slug (recommended) or the encoded Person UUID returned as 'id' on every Person payload.",
+          "example": "daron-acemoglu"
+        }
+      },
+      "notes": [
+        "Pricing: standard tier, x402/MPP $0.01 per call."
+      ],
+      "docs_url": "https://docs.particle.pro/api-reference/people/get-a-person",
+      "verified": {
+        "docs": "https://docs.particle.pro/api-reference/people/get-a-person"
+      }
+    },
+    {
+      "id": "particle.podcasts.list",
+      "name": "List and search podcasts",
+      "summary": "Returns a paginated list of podcasts, with filters for topic, language, suitability tier, popularity, and format.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/podcasts",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page"
+        },
+        "cursor": {
+          "in": "query",
+          "description": "Opaque pagination cursor from previous response"
+        },
+        "q": {
+          "in": "query",
+          "description": "Search the catalog by podcast name. GET /v1/podcasts/search is the canonical search endpoint and accepts the same parameters."
+        },
+        "sort": {
+          "in": "query",
+          "description": "Result ordering. relevance — the default whenever q is present — ranks by how well each podcast matches the query, breaking ties by popularity. popularity orders purely by the global popularity percentile (most popular first;",
+          "enum": [
+            "relevance",
+            "popularity"
+          ]
+        },
+        "slug": {
+          "in": "query",
+          "description": "Filter by exact podcast slug (e.g., 'all-in'). Slugs are stable, human-readable identifiers returned on every podcast object."
+        },
+        "topic_id": {
+          "in": "query",
+          "description": "Filter by topic ID, ancestry slug (e.g., technology/artificial-intelligence), or ancestry path hash."
+        },
+        "language": {
+          "in": "query",
+          "description": "Filter by the podcast's language (ISO 639-1 code, e.g. 'en', 'fr'). Matches the primary language subtag, so 'fr' covers 'fr-FR'."
+        },
+        "suitability_tier": {
+          "in": "query",
+          "description": "Filter by brand-suitability tier (IAB Tech Lab Brand Safety & Suitability Framework, formerly GARM). Only returns podcasts whose most recent suitability analysis assigned this tier.",
+          "enum": [
+            "SAFE",
+            "LIMITED",
+            "SENSITIVE",
+            "UNSAFE"
+          ]
+        },
+        "popularity_threshold": {
+          "in": "query",
+          "type": "number",
+          "description": "Restrict results to podcasts whose global popularity percentile is at least this value (accepted range [0,1]). Omitting the parameter or passing 0 disables the filter; only a value greater than 0 activates it."
+        },
+        "guest_frequency": {
+          "in": "query",
+          "type": "array",
+          "description": "Filter by how often episodes feature a guest. Pass a comma-separated list to match any of several buckets — e.g. regular,always for interview-driven shows, or never for shows that don't host guests.",
+          "enum": [
+            "never",
+            "rare",
+            "occasional",
+            "regular",
+            "always"
+          ]
+        },
+        "format_signal": {
+          "in": "query",
+          "type": "array",
+          "description": "Filter by detected production format. Pass a comma-separated list to match any of several formats — e.g. panel,call_in. Values mirror the format.signals field on podcast responses; a show can carry several signals.",
+          "enum": [
+            "interview",
+            "panel",
+            "call_in",
+            "solo_narrated"
+          ]
+        },
+        "has_ads": {
+          "in": "query",
+          "description": "Filter by advertiser presence. Pass false to find ad-free shows — an assertion that requires the show to have enough analyzed episodes, so sparsely-analyzed podcasts are excluded rather than presumed ad-free.",
+          "enum": [
+            "true",
+            "false"
+          ]
+        },
+        "has_video": {
+          "in": "query",
+          "description": "Filter by whether episodes have discovered video versions (e.g. YouTube releases).",
+          "enum": [
+            "true",
+            "false"
+          ]
+        },
+        "min_avg_episode_minutes": {
+          "in": "query",
+          "type": "integer",
+          "description": "Only podcasts whose average episode runs at least this many minutes. Combine with max_avg_episode_minutes to target a length band (e.g. 20–40 minute commute shows)."
+        },
+        "max_avg_episode_minutes": {
+          "in": "query",
+          "type": "integer",
+          "description": "Only podcasts whose average episode runs at most this many minutes."
+        },
+        "min_episodes_per_week": {
+          "in": "query",
+          "type": "number",
+          "description": "Only podcasts publishing at least this many episodes per week on average (e.g. 5 for weekday dailies). Cadence is measured over the trailing 90 days; podcasts tracked too briefly to measure are excluded."
+        },
+        "max_episodes_per_week": {
+          "in": "query",
+          "type": "number",
+          "description": "Only podcasts publishing at most this many episodes per week on average (e.g. 0.5 for fortnightly-or-slower shows)."
+        },
+        "publishing_status": {
+          "in": "query",
+          "description": "Filter by publishing activity: active shows have released an episode within the last 90 days; dormant shows have not.",
+          "enum": [
+            "active",
+            "dormant"
+          ]
+        },
+        "guest_occupation": {
+          "in": "query",
+          "description": "Only shows whose analyzed guests include someone listed under this SOC 2018 or ISCO-08 occupation (code, slug, or title), including a SOC group or everyday name such as physicians or doctors."
+        },
+        "guest_field": {
+          "in": "query",
+          "description": "Only shows whose analyzed guests include someone listed under this ANZSRC 2020 field of research (code, slug, or title)."
+        },
+        "min_analyzed_guest_appearances": {
+          "in": "query",
+          "type": "integer",
+          "description": "Only shows with at least this many guest appearances analyzed for expertise. Raise it to steady the share filters below on shows with few analyzed guests."
+        },
+        "min_established_guest_share": {
+          "in": "query",
+          "type": "number",
+          "description": "Only shows where at least this share of analyzed guest appearances are by guests whose standing others conferred (0-1; 0 sets no bound)."
+        },
+        "min_in_field_guest_share": {
+          "in": "query",
+          "type": "number",
+          "description": "Only shows where at least this share of analyzed guest appearances stayed within the guest's field (0-1; 0 sets no bound)."
+        },
+        "max_promotional_guest_share": {
+          "in": "query",
+          "type": "number",
+          "description": "Only shows where at most this share of analyzed guest appearances were mainly promotional (0-1); 0 keeps only shows with none."
+        }
+      },
+      "notes": [
+        "Pricing: standard tier, x402/MPP $0.01 per call."
+      ],
+      "docs_url": "https://docs.particle.pro/api-reference/podcasts/list-and-search-podcasts",
+      "verified": {
+        "docs": "https://docs.particle.pro/api-reference/podcasts/list-and-search-podcasts"
+      }
+    },
+    {
+      "id": "particle.podcasts.advertising.leaderboard",
+      "name": "Get advertising leaderboard",
+      "summary": "Returns the top podcast advertising sponsors ranked by the specified metric, with optional time range and company filtering.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/podcasts/advertising/leaderboard",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page"
+        },
+        "cursor": {
+          "in": "query",
+          "description": "Opaque pagination cursor from previous response"
+        },
+        "metric": {
+          "in": "query",
+          "description": "Metric to rank sponsors by",
+          "enum": [
+            "ad_count",
+            "podcast_reach",
+            "episode_reach"
+          ]
+        },
+        "since": {
+          "in": "query",
+          "description": "Only include ads from episodes published on or after this ISO 8601 date or date-time (e.g. 2025-01-01 or 2025-01-01T00:00:00Z)"
+        },
+        "until": {
+          "in": "query",
+          "description": "Only include ads from episodes published before this ISO 8601 date or date-time (e.g. 2026-01-01 or 2026-01-01T00:00:00Z)"
+        },
+        "company_id": {
+          "in": "query",
+          "description": "Filter by company ID, domain, or entity slug"
+        },
+        "publisher_id": {
+          "in": "query",
+          "description": "Restrict the leaderboard to ads on podcasts attributed to this publisher (slug or ID)"
+        }
+      },
+      "notes": [
+        "Pricing: premium tier, x402/MPP $0.04 per call."
+      ],
+      "docs_url": "https://docs.particle.pro/api-reference/podcast-advertising/get-advertising-leaderboard",
+      "verified": {
+        "docs": "https://docs.particle.pro/api-reference/podcast-advertising/get-advertising-leaderboard"
+      }
+    },
+    {
+      "id": "particle.podcasts.advertising.sponsors",
+      "name": "List sponsors",
+      "summary": "Returns a paginated list of podcast advertising sponsors, optionally filtered by name search or company.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/podcasts/advertising/sponsors",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page"
+        },
+        "cursor": {
+          "in": "query",
+          "description": "Opaque pagination cursor from previous response"
+        },
+        "q": {
+          "in": "query",
+          "description": "Search by name (case-insensitive partial match)"
+        },
+        "company_id": {
+          "in": "query",
+          "description": "Filter by company ID, domain, or entity slug"
+        },
+        "since": {
+          "in": "query",
+          "description": "Scope each sponsor's ad_count, podcast_reach, and episode_reach to ads from episodes published on or after this ISO 8601 date or date-time. Does not exclude sponsors with zero activity in the window."
+        },
+        "until": {
+          "in": "query",
+          "description": "Scope each sponsor's ad_count, podcast_reach, and episode_reach to ads from episodes published before this ISO 8601 date or date-time."
+        }
+      },
+      "notes": [
+        "Pricing: premium tier, x402/MPP $0.03 per call."
+      ],
+      "docs_url": "https://docs.particle.pro/api-reference/podcast-advertising/list-sponsors",
+      "verified": {
+        "docs": "https://docs.particle.pro/api-reference/podcast-advertising/list-sponsors"
+      }
+    },
+    {
+      "id": "particle.podcasts.advertising.sponsors.trends",
+      "name": "List trending sponsors",
+      "summary": "Surfaces advertisers whose podcast ad volume is accelerating.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/podcasts/advertising/sponsors/trends",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page"
+        },
+        "cursor": {
+          "in": "query",
+          "description": "Opaque pagination cursor from previous response"
+        },
+        "window_days": {
+          "in": "query",
+          "type": "integer",
+          "description": "Length in days of each comparison window. Sponsors are ranked by ads aired in the trailing window_days versus the equal-length window immediately before it."
+        },
+        "min_podcast_reach": {
+          "in": "query",
+          "type": "integer",
+          "description": "Only include sponsors whose in-window ads span at least this many distinct podcasts. Guards the ranking against a single show binge-publishing episodes of one sponsor."
+        }
+      },
+      "notes": [
+        "Pricing: premium tier, x402/MPP $0.04 per call."
+      ],
+      "docs_url": "https://docs.particle.pro/api-reference/podcast-advertising/list-trending-sponsors",
+      "verified": {
+        "docs": "https://docs.particle.pro/api-reference/podcast-advertising/list-trending-sponsors"
+      }
+    },
+    {
+      "id": "particle.podcasts.advertising.sponsors.get",
+      "name": "Get a sponsor",
+      "summary": "Returns a single advertising sponsor with activity metrics.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/podcasts/advertising/sponsors/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Sponsor ID, company ID, company domain, or company slug. When a company reference matches multiple sponsor aliases, the company's primary sponsor (the one carrying most of its ads) is returned.",
+          "example": "grainger"
+        },
+        "since": {
+          "in": "query",
+          "description": "Only include ads from episodes published on or after this ISO 8601 date or date-time"
+        },
+        "until": {
+          "in": "query",
+          "description": "Only include ads from episodes published before this ISO 8601 date or date-time"
+        }
+      },
+      "notes": [
+        "Pricing: premium tier, x402/MPP $0.03 per call."
+      ],
+      "docs_url": "https://docs.particle.pro/api-reference/podcast-advertising/get-a-sponsor",
+      "verified": {
+        "docs": "https://docs.particle.pro/api-reference/podcast-advertising/get-a-sponsor"
+      }
+    },
+    {
+      "id": "particle.podcasts.advertising.sponsor.podcasts",
+      "name": "List podcasts for a sponsor",
+      "summary": "Returns a paginated list of podcasts where the sponsor advertises, ordered by ad count and then by the number of episodes featuring the sponsor, the same keys as the company podcast list.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/podcasts/advertising/sponsors/{id}/podcasts",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page"
+        },
+        "cursor": {
+          "in": "query",
+          "description": "Opaque pagination cursor from previous response"
+        },
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Sponsor ID, company ID, company domain, or company slug",
+          "example": "grainger"
+        },
+        "since": {
+          "in": "query",
+          "description": "Only include ads from episodes published on or after this ISO 8601 date or date-time"
+        },
+        "until": {
+          "in": "query",
+          "description": "Only include ads from episodes published before this ISO 8601 date or date-time"
+        }
+      },
+      "notes": [
+        "Pricing: premium tier, x402/MPP $0.03 per call."
+      ],
+      "docs_url": "https://docs.particle.pro/api-reference/podcast-advertising/list-podcasts-for-a-sponsor",
+      "verified": {
+        "docs": "https://docs.particle.pro/api-reference/podcast-advertising/list-podcasts-for-a-sponsor"
+      }
+    },
+    {
+      "id": "particle.podcasts.advertising.sponsor.segments",
+      "name": "List ad segments for a sponsor",
+      "summary": "Returns the individual ad segments attributed to a sponsor, ordered by episode publication date descending, optionally scoped to a single podcast.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/podcasts/advertising/sponsors/{id}/segments",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page"
+        },
+        "cursor": {
+          "in": "query",
+          "description": "Opaque pagination cursor from previous response"
+        },
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Sponsor ID, company ID, company domain, or company slug",
+          "example": "grainger"
+        },
+        "podcast_id": {
+          "in": "query",
+          "description": "Scope results to one podcast by slug, internal ID, or numeric iTunes ID"
+        },
+        "since": {
+          "in": "query",
+          "description": "Only include ads from episodes published on or after this ISO 8601 date or date-time"
+        },
+        "until": {
+          "in": "query",
+          "description": "Only include ads from episodes published before this ISO 8601 date or date-time"
+        }
+      },
+      "notes": [
+        "Pricing: premium tier, x402/MPP $0.03 per call."
+      ],
+      "docs_url": "https://docs.particle.pro/api-reference/podcast-advertising/list-ad-segments-for-a-sponsor",
+      "verified": {
+        "docs": "https://docs.particle.pro/api-reference/podcast-advertising/list-ad-segments-for-a-sponsor"
+      }
+    },
+    {
+      "id": "particle.podcasts.advertising.timeseries",
+      "name": "Get advertising timeseries",
+      "summary": "Returns time-bucketed ad placement counts for a sponsor or company, split into host-read and pre-recorded placements, plus range totals.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/podcasts/advertising/timeseries",
+      "params": {
+        "sponsor_id": {
+          "in": "query",
+          "description": "Sponsor ID. Exactly one of sponsor_id or company_id is required."
+        },
+        "company_id": {
+          "in": "query",
+          "description": "Company ID, domain, or entity slug. Aggregates across every sponsor alias linked to the company."
+        },
+        "podcast_id": {
+          "in": "query",
+          "description": "Restrict to ad placements on one podcast, by slug or ID."
+        },
+        "publisher_id": {
+          "in": "query",
+          "description": "Restrict to ad placements on podcasts attributed to one publisher (network), by slug or ID."
+        },
+        "since": {
+          "in": "query",
+          "description": "Inclusive start of the range as an ISO 8601 date or date-time. Omit for all time."
+        },
+        "until": {
+          "in": "query",
+          "description": "End of the range as an ISO 8601 date or date-time. A bare date includes that whole day. Defaults to now."
+        },
+        "published_after": {
+          "in": "query",
+          "description": "Deprecated alias of since."
+        },
+        "published_before": {
+          "in": "query",
+          "description": "Deprecated alias of until."
+        },
+        "interval": {
+          "in": "query",
+          "description": "Bucket width. Weeks start on Monday and all buckets are UTC-aligned.",
+          "enum": [
+            "day",
+            "week",
+            "month"
+          ]
+        }
+      },
+      "notes": [
+        "Pricing: premium tier, x402/MPP $0.04 per call."
+      ],
+      "docs_url": "https://docs.particle.pro/api-reference/podcast-advertising/get-advertising-timeseries",
+      "verified": {
+        "docs": "https://docs.particle.pro/api-reference/podcast-advertising/get-advertising-timeseries"
+      }
+    },
+    {
+      "id": "particle.podcasts.episodes",
+      "name": "List episodes",
+      "summary": "Returns a paginated list of podcast episodes across all podcasts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/podcasts/episodes",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page"
+        },
+        "cursor": {
+          "in": "query",
+          "description": "Opaque pagination cursor from previous response"
+        },
+        "podcast_id": {
+          "in": "query",
+          "description": "Podcast slug (e.g., 'all-in'), internal ID, or numeric iTunes ID"
+        },
+        "entity_id": {
+          "in": "query",
+          "description": "Entity or person slug (e.g., 'elon-musk', 'openai') or ID. Returns episodes featuring this entity as a speaker or mentioned entity. A person with no linked entity matches the episodes they speak in."
+        },
+        "person_id": {
+          "in": "query",
+          "description": "Person slug (e.g., 'dick-costolo'), knowledge-graph entity slug for the same person, or ID. Returns episodes featuring this person as a speaker — works even when the speaker has no knowledge-graph entity linked."
+        },
+        "company_id": {
+          "in": "query",
+          "description": "Company slug (e.g., 'nvidia'), domain (e.g., 'nvidia.com'), or ID. Resolves to the company's linked entity."
+        },
+        "role": {
+          "in": "query",
+          "description": "Entity role filter. Constrains which episodes match the entity_id, person_id, or company_id. 'speaker' matches any speaking role (host, co-host, guest, panelist, correspondent) without including mention-only episodes.",
+          "enum": [
+            "guest",
+            "host",
+            "panelist",
+            "correspondent",
+            "speaker",
+            "mention"
+          ]
+        },
+        "since": {
+          "in": "query",
+          "description": "Only episodes published after this ISO 8601 date or date-time (e.g. 2024-01-01 or 2024-01-01T00:00:00Z)"
+        },
+        "until": {
+          "in": "query",
+          "description": "Only episodes published before this ISO 8601 date or date-time (e.g. 2024-01-01 or 2024-01-01T00:00:00Z)"
+        },
+        "published_after": {
+          "in": "query",
+          "description": "Deprecated alias of since."
+        },
+        "published_before": {
+          "in": "query",
+          "description": "Deprecated alias of until."
+        },
+        "language": {
+          "in": "query",
+          "description": "Restrict to episodes of podcasts in this language (ISO 639-1 code, e.g. 'fr'). Matches the podcast's primary language subtag, so 'fr' covers 'fr-FR'."
+        },
+        "has_transcript": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only episodes with completed transcripts"
+        },
+        "transcript_status": {
+          "in": "query",
+          "description": "Filter by where episodes stand on the way to a transcript. Omitted, the list holds the episodes we have ingested, as it always has.",
+          "enum": [
+            "any",
+            "transcribed",
+            "untranscribed",
+            "requestable"
+          ]
+        },
+        "fully_ingested": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only episodes that have reached the terminal ingestion milestone (the highest stage exposed by the episode firehose)"
+        },
+        "min_duration": {
+          "in": "query",
+          "type": "integer",
+          "description": "Minimum episode duration in seconds"
+        },
+        "max_duration": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum episode duration in seconds"
+        },
+        "guest_occupation": {
+          "in": "query",
+          "description": "Only episodes with a guest listed under this SOC 2018 or ISCO-08 occupation (code, slug, or title), including a SOC group or everyday name such as physicians or doctors."
+        },
+        "guest_field": {
+          "in": "query",
+          "description": "Only episodes with a guest listed under this ANZSRC 2020 field of research (code, slug, or title)."
+        },
+        "guest_standing": {
+          "in": "query",
+          "description": "Only episodes with a guest whose standing is recognized this way.",
+          "enum": [
+            "established",
+            "self_described",
+            "unverified"
+          ]
+        },
+        "guest_seniority": {
+          "in": "query",
+          "description": "Only episodes with a guest at this seniority or above.",
+          "enum": [
+            "professional",
+            "senior",
+            "distinguished"
+          ]
+        },
+        "guest_capacity": {
+          "in": "query",
+          "description": "Only episodes with a guest who knows their field in this capacity, such as executive_founder for founders. It narrows the other filters; an everyday word for a capacity passed as guest_occupation (founders, politicians) lands here too.",
+          "enum": [
+            "researcher",
+            "licensed_professional",
+            "practitioner",
+            "executive_founder",
+            "public_official",
+            "journalist_analyst",
+            "creator_entertainer",
+            "athlete_coach",
+            "clergy",
+            "firsthand",
+            "layperson"
+          ]
+        },
+        "guest_practicing": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only episodes with a guest who still works in guest_occupation, a SOC 2018 occupation or group."
+        },
+        "guest_in_field": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only episodes with a guest speaking within their field (the guest the other guest_ filters select, when given)."
+        }
+      },
+      "notes": [
+        "Pricing: standard tier, x402/MPP $0.01 per call."
+      ],
+      "docs_url": "https://docs.particle.pro/api-reference/podcast-episodes/list-episodes",
+      "verified": {
+        "docs": "https://docs.particle.pro/api-reference/podcast-episodes/list-episodes"
+      }
+    },
+    {
+      "id": "particle.podcasts.episodes.lookup",
+      "name": "Look up episodes by external identifier",
+      "summary": "Resolves one or more external episode identifiers or links to Particle episodes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/podcasts/episodes/lookup",
+      "params": {
+        "platform": {
+          "in": "query",
+          "description": "What kind of identifier you are resolving. Optional when every identifier is a link: a Spotify, Apple Podcasts or YouTube episode URL, or a spotify:episode: URI, is always resolved by the platform it points to."
+        },
+        "identifier": {
+          "in": "query",
+          "type": "array",
+          "required": true,
+          "description": "One or more episode identifiers or links to resolve. Pass a comma-separated list to look up many at once (max 100 per call); links from different platforms may be mixed.",
+          "example": [
+            "1000785846210",
+            "https://open.spotify.com/episode/4nREPHunYQprNJQiZeuJcy"
+          ]
+        }
+      },
+      "notes": [
+        "Pricing: standard tier, x402/MPP $0.01 per call."
+      ],
+      "docs_url": "https://docs.particle.pro/api-reference/podcast-episodes/look-up-episodes-by-external-identifier",
+      "verified": {
+        "docs": "https://docs.particle.pro/api-reference/podcast-episodes/look-up-episodes-by-external-identifier"
+      }
+    },
+    {
+      "id": "particle.podcasts.episodes.search",
+      "name": "Search podcast episode content",
+      "summary": "To find podcasts (shows) by name or topic, use /v1/podcasts/search?q=….",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/podcasts/episodes/search",
+      "params": {
+        "semantic_search": {
+          "in": "query",
+          "description": "Vector-similarity search by meaning. Express the query the way you'd describe the topic to a colleague — paraphrase tolerant, finds segments that express the same idea in different vocabulary."
+        },
+        "keyword_search": {
+          "in": "query",
+          "description": "BM25 lexical search over dialogue. Use when an exact token must appear verbatim — tickers, drug names, product codes. By default every token must appear somewhere in the matched segment (see keyword_match)."
+        },
+        "keyword_match": {
+          "in": "query",
+          "description": "How unquoted keyword_search terms are applied. 'required' (default) filters to segments containing every term, so results are guaranteed to contain what you typed — this also constrains semantic_search, making a hybrid query an...",
+          "enum": [
+            "required",
+            "ranked"
+          ]
+        },
+        "entity_id": {
+          "in": "query",
+          "description": "Optional entity or person slug or ID. Filters results to episodes featuring this entity. A person with no linked entity matches the episodes they speak in. A slug that names both an entity and a person means the entity;"
+        },
+        "entity_type": {
+          "in": "query",
+          "description": "Optional entity category slug. Filters to episodes that mention any entity in that category (e.g. 'company', 'school', 'book'). Speakers are always people, so this filter only narrows mentioned entities. Cannot be combined with 'role'."
+        },
+        "company_id": {
+          "in": "query",
+          "description": "Optional company slug, domain, or ID. Resolves to the company's linked entity and applies as a filter."
+        },
+        "speaker": {
+          "in": "query",
+          "description": "Optional person slug or ID (a person's entity slug or ID works too)."
+        },
+        "episode_id": {
+          "in": "query",
+          "description": "Filter to a specific episode by slug or ID."
+        },
+        "podcast_id": {
+          "in": "query",
+          "description": "Podcast slug, internal ID, or numeric iTunes ID."
+        },
+        "type": {
+          "in": "query",
+          "description": "Segment type filter.",
+          "enum": [
+            "INTRO",
+            "PERSONAL_BANTER",
+            "TOPIC_DISCUSSION",
+            "INTERVIEW",
+            "TRANSITION",
+            "AD",
+            "OUTRO"
+          ]
+        },
+        "role": {
+          "in": "query",
+          "description": "How the entity must relate to the episode. Speaking roles: 'guest', 'host', 'panelist', 'correspondent', or 'speaker' for any of them. 'mention' means the entity is talked about rather than speaking. Omit to match both.",
+          "enum": [
+            "guest",
+            "host",
+            "panelist",
+            "correspondent",
+            "speaker",
+            "mention"
+          ]
+        },
+        "language": {
+          "in": "query",
+          "description": "Restrict to episodes of podcasts in this language (ISO 639-1 code, e.g. 'fr'). Matches the podcast's primary language subtag, so 'fr' covers 'fr-FR'."
+        },
+        "since": {
+          "in": "query",
+          "description": "Only segments from episodes published after this date."
+        },
+        "until": {
+          "in": "query",
+          "description": "Only segments from episodes published on or before this date. A bare date includes that whole day."
+        },
+        "sort": {
+          "in": "query",
+          "description": "Sort order. Defaults to relevance.",
+          "enum": [
+            "relevance",
+            "recency"
+          ]
+        },
+        "format": {
+          "in": "query",
+          "description": "Response shape. 'full' (default) carries each match's bounded dialogue windows and overlapping clips.",
+          "enum": [
+            "full",
+            "compact"
+          ]
+        },
+        "context": {
+          "in": "query",
+          "type": "integer",
+          "description": "Lines of surrounding dialogue around each matched line (1-15, default 1). Widens each match's transcript window in place — request more context instead of fetching the full transcript. Window size stays bounded even at the maximum."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page (1-100, default 25)."
+        },
+        "cursor": {
+          "in": "query",
+          "description": "Opaque cursor from a previous response."
+        },
+        "guest_occupation": {
+          "in": "query",
+          "description": "Only segments of episodes with a guest listed under this SOC 2018 or ISCO-08 occupation (code, slug, or title), including a SOC group or everyday name such as physicians or doctors."
+        },
+        "guest_field": {
+          "in": "query",
+          "description": "Only segments of episodes with a guest listed under this ANZSRC 2020 field of research (code, slug, or title)."
+        },
+        "guest_standing": {
+          "in": "query",
+          "description": "Only segments of episodes with a guest whose standing is recognized this way.",
+          "enum": [
+            "established",
+            "self_described",
+            "unverified"
+          ]
+        },
+        "guest_seniority": {
+          "in": "query",
+          "description": "Only segments of episodes with a guest at this seniority or above.",
+          "enum": [
+            "professional",
+            "senior",
+            "distinguished"
+          ]
+        },
+        "guest_capacity": {
+          "in": "query",
+          "description": "Only segments of episodes with a guest who knows their field in this capacity, such as executive_founder for founders. It narrows the other filters;",
+          "enum": [
+            "researcher",
+            "licensed_professional",
+            "practitioner",
+            "executive_founder",
+            "public_official",
+            "journalist_analyst",
+            "creator_entertainer",
+            "athlete_coach",
+            "clergy",
+            "firsthand",
+            "layperson"
+          ]
+        },
+        "guest_practicing": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only segments of episodes with a guest who still works in guest_occupation, a SOC 2018 occupation or group."
+        },
+        "guest_in_field": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only segments of episodes with a guest speaking within their field (the guest the other guest_ filters select, when given)."
+        },
+        "speaker_statement_characteristics": {
+          "in": "query",
+          "type": "object",
+          "description": "Keep only lines said a certain way, by their speaker statement characteristics: speaker_statement_characteristics[certainty]=confident&speaker_statement_characteristics[temporal_orientation]=future finds confident predictions."
+        },
+        "speaker_role": {
+          "in": "query",
+          "type": "array",
+          "description": "Keep only lines whose speaker held one of these roles in the episode, comma-separated and case-insensitive: guest, panelist, host, correspondent, or speaker for any of them.",
+          "enum": [
+            "guest",
+            "panelist",
+            "host",
+            "correspondent",
+            "speaker"
+          ]
+        }
+      },
+      "notes": [
+        "Pricing: standard tier, x402/MPP $0.03 per call."
+      ],
+      "docs_url": "https://docs.particle.pro/api-reference/podcast-episode-search/search-podcast-episode-content",
+      "verified": {
+        "docs": "https://docs.particle.pro/api-reference/podcast-episode-search/search-podcast-episode-content"
+      }
+    },
+    {
+      "id": "particle.podcasts.episodes.get",
+      "name": "Get an episode",
+      "summary": "Returns a single episode by its unique identifier.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/podcasts/episodes/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Episode slug or ID",
+          "example": "78cgek"
+        },
+        "include": {
+          "in": "query",
+          "type": "array",
+          "description": "Optional response sections. Pass include=speaker_statement_characteristics to attach how the episode's lines were said: the share of its scored lines carrying each label on each axis, the same per identified speaker, the speaker who...",
+          "enum": [
+            "speaker_statement_characteristics",
+            "transcript",
+            "segments",
+            "clips",
+            "entities",
+            "ads",
+            "all"
+          ]
+        }
+      },
+      "notes": [
+        "Pricing: standard tier, x402/MPP $0.01 per call."
+      ],
+      "docs_url": "https://docs.particle.pro/api-reference/podcast-episodes/get-an-episode",
+      "verified": {
+        "docs": "https://docs.particle.pro/api-reference/podcast-episodes/get-an-episode"
+      }
+    },
+    {
+      "id": "particle.podcasts.episode.ads",
+      "name": "List ads in an episode",
+      "summary": "Returns the advertising spots detected in a specific episode, including the sponsor, the linked company in the knowledge graph, the advertised product or offer, the read type (HOST_READ vs...",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/podcasts/episodes/{id}/ads",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Episode slug or ID",
+          "example": "78cgek"
+        }
+      },
+      "notes": [
+        "Pricing: premium tier, x402/MPP $0.03 per call."
+      ],
+      "docs_url": "https://docs.particle.pro/api-reference/podcast-episodes/list-ads-in-an-episode",
+      "verified": {
+        "docs": "https://docs.particle.pro/api-reference/podcast-episodes/list-ads-in-an-episode"
+      }
+    },
+    {
+      "id": "particle.podcasts.episode.entities",
+      "name": "List entities in an episode",
+      "summary": "Returns knowledge graph entities mentioned in a specific episode, with salience scores and occurrence counts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/podcasts/episodes/{id}/entities",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page (default: all)"
+        },
+        "cursor": {
+          "in": "query",
+          "description": "Opaque pagination cursor from previous response"
+        },
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Episode slug or ID",
+          "example": "78cgek"
+        }
+      },
+      "notes": [
+        "Pricing: standard tier, x402/MPP $0.03 per call."
+      ],
+      "docs_url": "https://docs.particle.pro/api-reference/podcast-episodes/list-entities-in-an-episode",
+      "verified": {
+        "docs": "https://docs.particle.pro/api-reference/podcast-episodes/list-entities-in-an-episode"
+      }
+    },
+    {
+      "id": "particle.podcasts.episode.related",
+      "name": "List related episodes",
+      "summary": "Returns episodes from other shows that cover the same story or subject as this episode, best first: a live nearest-neighbour search over episode content, reranked on shared salient entities, shared...",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/podcasts/episodes/{id}/related",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page"
+        },
+        "cursor": {
+          "in": "query",
+          "description": "Opaque pagination cursor from previous response"
+        },
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Episode slug or ID",
+          "example": "78cgek"
+        },
+        "same_podcast": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Admit episodes of the same show. Off by default: a show's own episodes are its episode list (GET /v1/podcasts/{id}/episodes), not its related content."
+        },
+        "published_within_days": {
+          "in": "query",
+          "type": "integer",
+          "description": "Only episodes published within this many days of the query episode, on either side. Omit (or 0) for no window. Use a short window (7–30) for 'who else covered this story'."
+        },
+        "include": {
+          "in": "query",
+          "type": "array",
+          "description": "Optional response sections. Pass include=basis to attach, for every result, the signals that make the two episodes related: content similarity, shared entities (with names), shared topics, a shared news story, shared guests, and days apart."
+        }
+      },
+      "notes": [
+        "Pricing: standard tier, x402/MPP $0.03 per call."
+      ],
+      "docs_url": "https://docs.particle.pro/api-reference/podcast-episodes/list-related-episodes",
+      "verified": {
+        "docs": "https://docs.particle.pro/api-reference/podcast-episodes/list-related-episodes"
+      }
+    },
+    {
+      "id": "particle.podcasts.episode.segments",
+      "name": "List segments for an episode",
+      "summary": "Returns the AI-identified segments for a specific episode in chronological order.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/podcasts/episodes/{id}/segments",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page (default: all)"
+        },
+        "cursor": {
+          "in": "query",
+          "description": "Opaque pagination cursor from previous response"
+        },
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Episode slug or ID",
+          "example": "78cgek"
+        }
+      },
+      "notes": [
+        "Pricing: standard tier, x402/MPP $0.03 per call."
+      ],
+      "docs_url": "https://docs.particle.pro/api-reference/podcast-segments/list-segments-for-an-episode",
+      "verified": {
+        "docs": "https://docs.particle.pro/api-reference/podcast-segments/list-segments-for-an-episode"
+      }
+    },
+    {
+      "id": "particle.podcasts.episode.speakers",
+      "name": "List speakers in an episode",
+      "summary": "Returns the identified speakers in a specific episode with their roles and speaking durations.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/podcasts/episodes/{id}/speakers",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page (default: all)"
+        },
+        "cursor": {
+          "in": "query",
+          "description": "Opaque pagination cursor from previous response"
+        },
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Episode slug or ID",
+          "example": "78cgek"
+        },
+        "role": {
+          "in": "query",
+          "type": "array",
+          "description": "Comma-separated speaker role filter, case-insensitive. Defaults to host,guest,panelist,correspondent — the people taking part in the conversation.",
+          "enum": [
+            "host",
+            "guest",
+            "panelist",
+            "correspondent",
+            "moderator",
+            "narrator",
+            "announcer",
+            "voice_actor",
+            "soundbite_speaker",
+            "audience",
+            "advertiser",
+            "producer",
+            "unknown",
+            "other"
+          ]
+        }
+      },
+      "notes": [
+        "Pricing: standard tier, x402/MPP $0.03 per call."
+      ],
+      "docs_url": "https://docs.particle.pro/api-reference/podcast-episodes/list-speakers-in-an-episode",
+      "verified": {
+        "docs": "https://docs.particle.pro/api-reference/podcast-episodes/list-speakers-in-an-episode"
+      }
+    },
+    {
+      "id": "particle.podcasts.episode.topics",
+      "name": "List topics for an episode",
+      "summary": "Returns the topic taxonomy classifications for a specific episode.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/podcasts/episodes/{id}/topics",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page (default: all)"
+        },
+        "cursor": {
+          "in": "query",
+          "description": "Opaque pagination cursor from previous response"
+        },
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Episode slug or ID",
+          "example": "78cgek"
+        }
+      },
+      "notes": [
+        "Pricing: standard tier, x402/MPP $0.03 per call."
+      ],
+      "docs_url": "https://docs.particle.pro/api-reference/podcast-episodes/list-topics-for-an-episode",
+      "verified": {
+        "docs": "https://docs.particle.pro/api-reference/podcast-episodes/list-topics-for-an-episode"
+      }
+    },
+    {
+      "id": "particle.podcasts.episode.transcript",
+      "name": "Get episode transcript",
+      "summary": "Returns the diarized transcript for a podcast episode.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/podcasts/episodes/{id}/transcript",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Episode slug or ID",
+          "example": "78cgek"
+        },
+        "format": {
+          "in": "query",
+          "description": "Output format: dialogue (speaker-attributed lines), text (plain text), srt (SubRip subtitles)",
+          "enum": [
+            "dialogue",
+            "text",
+            "srt"
+          ]
+        },
+        "speaker": {
+          "in": "query",
+          "description": "Filter to lines from a specific speaker. Accepts a speaker name (full or partial, case-insensitive), a person slug or id (as the episode speakers endpoint returns), or a knowledge graph entity slug or id."
+        },
+        "start": {
+          "in": "query",
+          "type": "number",
+          "description": "Start of the time range in seconds. Returns every line that overlaps the range, so the first line may begin before start."
+        },
+        "end": {
+          "in": "query",
+          "type": "number",
+          "description": "End of the time range in seconds. Returns every line that overlaps the range, so the last line may run past end. Defaults to the end of the episode."
+        }
+      },
+      "notes": [
+        "Pricing: standard tier, x402/MPP $0.03 per call."
+      ],
+      "docs_url": "https://docs.particle.pro/api-reference/podcast-transcripts/get-episode-transcript",
+      "verified": {
+        "docs": "https://docs.particle.pro/api-reference/podcast-transcripts/get-episode-transcript"
+      }
+    },
+    {
+      "id": "particle.podcasts.guests",
+      "name": "List podcast guests",
+      "summary": "Returns a paginated list of Persons who have appeared on at least one podcast episode in a non-host listing role.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/podcasts/guests",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page"
+        },
+        "cursor": {
+          "in": "query",
+          "description": "Opaque pagination cursor from previous response"
+        },
+        "q": {
+          "in": "query",
+          "description": "Case-insensitive substring match against the guest's display name"
+        },
+        "min_appearances": {
+          "in": "query",
+          "type": "integer",
+          "description": "Minimum lifetime appearance count to include (default 1)"
+        },
+        "podcast_id": {
+          "in": "query",
+          "description": "Restrict to guests who have appeared on this podcast (slug or ID)"
+        },
+        "topic_id": {
+          "in": "query",
+          "description": "Restrict to guests with at least one appearance on an episode classified under this topic"
+        },
+        "appeared_since": {
+          "in": "query",
+          "description": "Only include guests with at least one appearance published on or after this ISO 8601 date"
+        },
+        "suitability_tier_max": {
+          "in": "query",
+          "description": "Restrict to guests whose appearances are on podcasts at or below this IAB Tech Lab brand-safety tier",
+          "enum": [
+            "SAFE",
+            "LIMITED",
+            "SENSITIVE",
+            "UNSAFE"
+          ]
+        },
+        "sort": {
+          "in": "query",
+          "description": "Sort order (default: appearances)",
+          "enum": [
+            "appearances",
+            "recency"
+          ]
+        },
+        "occupation": {
+          "in": "query",
+          "description": "Only guests listed under this SOC 2018 or ISCO-08 occupation (code, slug, or title), including a SOC group or everyday name such as physicians or doctors."
+        },
+        "field": {
+          "in": "query",
+          "description": "Only guests listed under this ANZSRC 2020 field of research (code, slug, or title)."
+        },
+        "standing": {
+          "in": "query",
+          "description": "Only guests whose standing is recognized this way.",
+          "enum": [
+            "established",
+            "self_described",
+            "unverified"
+          ]
+        },
+        "seniority": {
+          "in": "query",
+          "description": "Only guests at this seniority or above.",
+          "enum": [
+            "professional",
+            "senior",
+            "distinguished"
+          ]
+        },
+        "practicing": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only guests who still work in the occupation; needs a SOC 2018 occupation or group."
+        },
+        "capacity": {
+          "in": "query",
+          "description": "Only guests who know their field in this capacity.",
+          "enum": [
+            "researcher",
+            "licensed_professional",
+            "practitioner",
+            "executive_founder",
+            "public_official",
+            "journalist_analyst",
+            "creator_entertainer",
+            "athlete_coach",
+            "clergy",
+            "firsthand",
+            "layperson"
+          ]
+        },
+        "employer": {
+          "in": "query",
+          "description": "Only guests whose organization is this company (slug, domain, or ID)."
+        }
+      },
+      "notes": [
+        "Pricing: standard tier, x402/MPP $0.03 per call."
+      ],
+      "docs_url": "https://docs.particle.pro/api-reference/podcast-guests/list-podcast-guests",
+      "verified": {
+        "docs": "https://docs.particle.pro/api-reference/podcast-guests/list-podcast-guests"
+      }
+    },
+    {
+      "id": "particle.podcasts.guests.trends",
+      "name": "List trending podcast guests",
+      "summary": "Surfaces guests who are currently making the podcast rounds — the kind of cross-show interview activity that signals a book launch, product unveil, news-cycle moment, or new-on-the-scene debut.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/podcasts/guests/trends",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page"
+        },
+        "cursor": {
+          "in": "query",
+          "description": "Opaque pagination cursor from previous response"
+        },
+        "since": {
+          "in": "query",
+          "description": "Inclusive lower bound of the trend window (default: 30 days ago)"
+        },
+        "min_distinct_podcasts": {
+          "in": "query",
+          "type": "integer",
+          "description": "Minimum number of distinct podcasts the guest must have appeared on inside the window (default 2)"
+        },
+        "first_appearance_since": {
+          "in": "query",
+          "description": "Restrict to guests whose earliest-ever appearance is on or after this date (the \"new on the scene\" cut)"
+        },
+        "topic_id": {
+          "in": "query",
+          "description": "Restrict to guests with at least one in-window appearance on an episode classified under this topic"
+        },
+        "suitability_tier_max": {
+          "in": "query",
+          "description": "Restrict to in-window appearances on podcasts at or below this IAB Tech Lab brand-safety tier",
+          "enum": [
+            "SAFE",
+            "LIMITED",
+            "SENSITIVE",
+            "UNSAFE"
+          ]
+        }
+      },
+      "notes": [
+        "Pricing: standard tier, x402/MPP $0.04 per call."
+      ],
+      "docs_url": "https://docs.particle.pro/api-reference/podcast-guests/list-trending-podcast-guests",
+      "verified": {
+        "docs": "https://docs.particle.pro/api-reference/podcast-guests/list-trending-podcast-guests"
+      }
+    },
+    {
+      "id": "particle.podcasts.guests.get",
+      "name": "Get a podcast guest profile",
+      "summary": "Returns the lifetime profile for a podcast guest including their Person identity (name, slug, headshot, current title/company), total appearances, distinct podcasts, role mix, and the most-frequent...",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/podcasts/guests/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Person identifier. Accepts the Person slug (recommended; returned as 'slug' on every guest payload), the person's knowledge-graph entity slug, or the encoded Person UUID returned as 'id'.",
+          "example": "brad-gerstner"
+        }
+      },
+      "notes": [
+        "Pricing: standard tier, x402/MPP $0.03 per call."
+      ],
+      "docs_url": "https://docs.particle.pro/api-reference/podcast-guests/get-a-podcast-guest-profile",
+      "verified": {
+        "docs": "https://docs.particle.pro/api-reference/podcast-guests/get-a-podcast-guest-profile"
+      }
+    },
+    {
+      "id": "particle.podcasts.guest.appearances",
+      "name": "List appearances for a podcast guest",
+      "summary": "Returns the chronological list of episodes a guest has appeared on, most recent first.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/podcasts/guests/{id}/appearances",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page"
+        },
+        "cursor": {
+          "in": "query",
+          "description": "Opaque pagination cursor from previous response"
+        },
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Person identifier — person slug (recommended), knowledge-graph entity slug, or encoded UUID",
+          "example": "brad-gerstner"
+        },
+        "podcast_id": {
+          "in": "query",
+          "description": "Restrict to appearances on a single podcast (slug or ID)"
+        },
+        "topic_id": {
+          "in": "query",
+          "description": "Restrict to appearances on episodes classified under this topic"
+        },
+        "since": {
+          "in": "query",
+          "description": "Only appearances published after this ISO 8601 date"
+        },
+        "until": {
+          "in": "query",
+          "description": "Only appearances published before this ISO 8601 date"
+        },
+        "published_after": {
+          "in": "query",
+          "description": "Deprecated alias of since."
+        },
+        "published_before": {
+          "in": "query",
+          "description": "Deprecated alias of until."
+        },
+        "suitability_tier_max": {
+          "in": "query",
+          "description": "Restrict to appearances on podcasts at or below this IAB Tech Lab brand-safety tier",
+          "enum": [
+            "SAFE",
+            "LIMITED",
+            "SENSITIVE",
+            "UNSAFE"
+          ]
+        },
+        "min_speaking_seconds": {
+          "in": "query",
+          "type": "integer",
+          "description": "Restrict to appearances with identified speaking time above this threshold"
+        },
+        "in_field": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only appearances within the guest's field."
+        },
+        "exclude_promotional": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Leave out appearances where the guest is mainly promoting their own product, book, or project."
+        }
+      },
+      "notes": [
+        "Pricing: standard tier, x402/MPP $0.03 per call."
+      ],
+      "docs_url": "https://docs.particle.pro/api-reference/podcast-guests/list-appearances-for-a-podcast-guest",
+      "verified": {
+        "docs": "https://docs.particle.pro/api-reference/podcast-guests/list-appearances-for-a-podcast-guest"
+      }
+    },
+    {
+      "id": "particle.podcasts.guest.podcasts",
+      "name": "List podcasts a guest has appeared on",
+      "summary": "Returns the distinct set of podcasts a guest has appeared on, with per-podcast appearance counts, first/last appearance dates, and the podcast's brand-safety and bias attributes when evaluated.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/podcasts/guests/{id}/podcasts",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page"
+        },
+        "cursor": {
+          "in": "query",
+          "description": "Opaque pagination cursor from previous response"
+        },
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Person identifier — person slug (recommended), knowledge-graph entity slug, or encoded UUID",
+          "example": "brad-gerstner"
+        }
+      },
+      "notes": [
+        "Pricing: standard tier, x402/MPP $0.04 per call."
+      ],
+      "docs_url": "https://docs.particle.pro/api-reference/podcast-guests/list-podcasts-a-guest-has-appeared-on",
+      "verified": {
+        "docs": "https://docs.particle.pro/api-reference/podcast-guests/list-podcasts-a-guest-has-appeared-on"
+      }
+    },
+    {
+      "id": "particle.podcasts.lookup",
+      "name": "Look up podcasts by external platform identifier",
+      "summary": "Resolves one or more external platform identifiers (Apple Podcasts collection IDs, Spotify show IDs, YouTube channel IDs, …) or show links — or RSS feed URLs via platform=rss — to Particle podcasts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/podcasts/lookup",
+      "params": {
+        "platform": {
+          "in": "query",
+          "description": "External platform slug (e.g. 'apple', 'spotify', 'youtube'), case-insensitive."
+        },
+        "identifier": {
+          "in": "query",
+          "type": "array",
+          "required": true,
+          "description": "One or more platform-native identifiers or show links to resolve. Pass a comma-separated list to look up many at once (max 100 per call); links from different platforms may be mixed.",
+          "example": [
+            "1535809341",
+            "https://open.spotify.com/show/2dR1MUZEHCOnz1LVfNac0j"
+          ]
+        }
+      },
+      "notes": [
+        "Pricing: standard tier, x402/MPP $0.01 per call."
+      ],
+      "docs_url": "https://docs.particle.pro/api-reference/podcasts/look-up-podcasts-by-external-platform-identifier",
+      "verified": {
+        "docs": "https://docs.particle.pro/api-reference/podcasts/look-up-podcasts-by-external-platform-identifier"
+      }
+    },
+    {
+      "id": "particle.podcasts.mentions",
+      "name": "Search podcast dialogue for entity mentions",
+      "summary": "Returns every line of dialogue that mentions a person or company, grouped by episode and ordered by recency.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/podcasts/mentions",
+      "params": {
+        "entity_id": {
+          "in": "query",
+          "description": "Entity slug (e.g., 'sam-altman') or ID. A person slug or ID resolves via the person's linked knowledge graph entity; a person with no linked entity falls back to name matching (matched_by=name). Required when company_id is not set."
+        },
+        "company_id": {
+          "in": "query",
+          "description": "Company slug, domain, or ID. Required when entity_id is not set. Resolves to the company's linked entity; a company with no linked entity falls back to name matching (matched_by=name)."
+        },
+        "podcast_id": {
+          "in": "query",
+          "description": "Restrict to mentions inside one podcast."
+        },
+        "publisher_id": {
+          "in": "query",
+          "description": "Restrict to mentions on podcasts attributed to one publisher (network), by slug or ID."
+        },
+        "episode_id": {
+          "in": "query",
+          "description": "Restrict to mentions inside one episode by slug or ID (cross-corpus result still surfaces a single episode group)."
+        },
+        "role": {
+          "in": "query",
+          "description": "Constrain how the entity participates: guest, host, panelist, correspondent, or mention.",
+          "enum": [
+            "guest",
+            "host",
+            "panelist",
+            "correspondent",
+            "mention"
+          ]
+        },
+        "sort": {
+          "in": "query",
+          "description": "Result ordering. recency (the default) returns the most recently published episodes first.",
+          "enum": [
+            "recency",
+            "popularity",
+            "favorites",
+            "strength"
+          ]
+        },
+        "include_ads": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Mentions inside ad reads (sponsor ad segments, or lines spoken by an advertiser) are excluded by default. Pass true to include them."
+        },
+        "language": {
+          "in": "query",
+          "description": "Restrict to episodes of podcasts in this language (ISO 639-1 code, e.g. 'fr'). Matches the podcast's primary language subtag, so 'fr' covers 'fr-FR'."
+        },
+        "since": {
+          "in": "query",
+          "description": "Only episodes published after this date."
+        },
+        "until": {
+          "in": "query",
+          "description": "Only episodes published before this date."
+        },
+        "context_lines": {
+          "in": "query",
+          "type": "integer",
+          "description": "Surrounding dialogue lines around each mention."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Episodes per page (1-100, default 25). Each episode's full set of mention windows is returned in a single page; episodes never split across pages."
+        },
+        "cursor": {
+          "in": "query",
+          "description": "Opaque cursor from a previous response."
+        },
+        "guest_occupation": {
+          "in": "query",
+          "description": "Only mentions spoken by a guest listed under this SOC 2018 or ISCO-08 occupation (code, slug, or title), including a SOC group or everyday name such as physicians or doctors."
+        },
+        "guest_field": {
+          "in": "query",
+          "description": "Only mentions spoken by a guest listed under this ANZSRC 2020 field of research (code, slug, or title)."
+        },
+        "guest_standing": {
+          "in": "query",
+          "description": "Only mentions spoken by a guest whose standing is recognized this way.",
+          "enum": [
+            "established",
+            "self_described",
+            "unverified"
+          ]
+        },
+        "guest_seniority": {
+          "in": "query",
+          "description": "Only mentions spoken by a guest at this seniority or above.",
+          "enum": [
+            "professional",
+            "senior",
+            "distinguished"
+          ]
+        },
+        "guest_capacity": {
+          "in": "query",
+          "description": "Only mentions spoken by a guest who knows their field in this capacity, such as executive_founder for founders. It narrows the other filters; an everyday word for a capacity passed as guest_occupation (founders, politicians) lands here too.",
+          "enum": [
+            "researcher",
+            "licensed_professional",
+            "practitioner",
+            "executive_founder",
+            "public_official",
+            "journalist_analyst",
+            "creator_entertainer",
+            "athlete_coach",
+            "clergy",
+            "firsthand",
+            "layperson"
+          ]
+        },
+        "guest_practicing": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only mentions spoken by a guest who still works in guest_occupation, a SOC 2018 occupation or group."
+        },
+        "guest_in_field": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only mentions spoken by a guest speaking within their field (the guest the other guest_ filters select, when given)."
+        },
+        "speaker_statement_characteristics": {
+          "in": "query",
+          "type": "object",
+          "description": "Keep only mentions said a certain way, by their speaker statement characteristics: speaker_statement_characteristics[sentiment]=negative finds criticism of the subject."
+        }
+      },
+      "notes": [
+        "Pricing: standard tier, x402/MPP $0.04 per call."
+      ],
+      "docs_url": "https://docs.particle.pro/api-reference/podcast-episode-search/search-podcast-dialogue-for-entity-mentions",
+      "verified": {
+        "docs": "https://docs.particle.pro/api-reference/podcast-episode-search/search-podcast-dialogue-for-entity-mentions"
+      }
+    },
+    {
+      "id": "particle.podcasts.mentions.by_podcast",
+      "name": "List an entity's mentions by podcast",
+      "summary": "Returns the podcasts that mentioned a person, company, or entity in a window, each with its episode and mention line counts there and in the equal-length window just before it, labeled: which shows...",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/podcasts/mentions/by-podcast",
+      "params": {
+        "entity_id": {
+          "in": "query",
+          "description": "Entity slug (e.g., 'sam-altman') or ID. Required when company_id is not set."
+        },
+        "company_id": {
+          "in": "query",
+          "description": "Company slug, domain, or ID. Required when entity_id is not set. Resolves to the company's linked entity."
+        },
+        "publisher_id": {
+          "in": "query",
+          "description": "Restrict to mentions on podcasts attributed to one publisher (network), by slug or ID."
+        },
+        "role": {
+          "in": "query",
+          "description": "Constrain how the entity participates: guest, host, panelist, correspondent, or mention.",
+          "enum": [
+            "guest",
+            "host",
+            "panelist",
+            "correspondent",
+            "mention"
+          ]
+        },
+        "include_ads": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Mentions inside ad reads (sponsor ad segments, or lines spoken by an advertiser) are excluded by default. Pass true to include them."
+        },
+        "language": {
+          "in": "query",
+          "description": "Restrict to episodes of podcasts in this language (ISO 639-1 code, e.g. 'fr'). Matches the podcast's primary language subtag, so 'fr' covers 'fr-FR'."
+        },
+        "guest_occupation": {
+          "in": "query",
+          "description": "Only mentions spoken by a guest listed under this SOC 2018 or ISCO-08 occupation (code, slug, or title), including a SOC group or everyday name such as physicians or doctors."
+        },
+        "guest_field": {
+          "in": "query",
+          "description": "Only mentions spoken by a guest listed under this ANZSRC 2020 field of research (code, slug, or title)."
+        },
+        "guest_standing": {
+          "in": "query",
+          "description": "Only mentions spoken by a guest whose standing is recognized this way.",
+          "enum": [
+            "established",
+            "self_described",
+            "unverified"
+          ]
+        },
+        "guest_seniority": {
+          "in": "query",
+          "description": "Only mentions spoken by a guest at this seniority or above.",
+          "enum": [
+            "professional",
+            "senior",
+            "distinguished"
+          ]
+        },
+        "guest_capacity": {
+          "in": "query",
+          "description": "Only mentions spoken by a guest who knows their field in this capacity, such as executive_founder for founders. It narrows the other filters; an everyday word for a capacity passed as guest_occupation (founders, politicians) lands here too.",
+          "enum": [
+            "researcher",
+            "licensed_professional",
+            "practitioner",
+            "executive_founder",
+            "public_official",
+            "journalist_analyst",
+            "creator_entertainer",
+            "athlete_coach",
+            "clergy",
+            "firsthand",
+            "layperson"
+          ]
+        },
+        "guest_practicing": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only mentions spoken by a guest who still works in guest_occupation, a SOC 2018 occupation or group."
+        },
+        "guest_in_field": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only mentions spoken by a guest speaking within their field (the guest the other guest_ filters select, when given)."
+        },
+        "since": {
+          "in": "query",
+          "description": "Start of the current window, included. Defaults to 7 days before until; the window may span at most 90 days. The previous window is as long and ends where this one starts."
+        },
+        "until": {
+          "in": "query",
+          "description": "End of the current window: a bare date includes that whole UTC day, a date-time is excluded. Defaults to now."
+        },
+        "change": {
+          "in": "query",
+          "description": "Only podcasts with this label. new: started talking about the subject, with at least two mention lines in the current window, none since lookback_start, and at least four episodes published since then.",
+          "enum": [
+            "new",
+            "returning",
+            "passing",
+            "newly_tracked",
+            "continuing",
+            "dropped"
+          ]
+        },
+        "sort": {
+          "in": "query",
+          "description": "mentions puts the most current-window mention lines first, then, for podcasts that dropped the subject, the most previous-window ones. rising and falling order by mention_count_delta, largest gain or largest loss first.",
+          "enum": [
+            "mentions",
+            "rising",
+            "falling",
+            "popularity"
+          ]
+        },
+        "lookback_days": {
+          "in": "query",
+          "type": "integer",
+          "description": "Days before since that a podcast must not have mentioned the subject to be new, and must have published in to be judged at all. Defaults to 90; never shorter than the previous window."
+        },
+        "interval": {
+          "in": "query",
+          "description": "Add each podcast's counts per bucket of this width over the current window.",
+          "enum": [
+            "day",
+            "week",
+            "month"
+          ]
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page"
+        },
+        "cursor": {
+          "in": "query",
+          "description": "Opaque pagination cursor from previous response"
+        }
+      },
+      "notes": [
+        "Pricing: standard tier, x402/MPP $0.04 per call."
+      ],
+      "docs_url": "https://docs.particle.pro/api-reference/podcast-episode-search/list-an-entitys-mentions-by-podcast",
+      "verified": {
+        "docs": "https://docs.particle.pro/api-reference/podcast-episode-search/list-an-entitys-mentions-by-podcast"
+      }
+    },
+    {
+      "id": "particle.podcasts.mentions.timeseries",
+      "name": "Get mention timeseries",
+      "summary": "Returns time-bucketed counts of episodes mentioning an entity, plus per-bucket mention line and distinct podcast counts and range totals — the aggregate twin of /v1/podcasts/mentions.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/podcasts/mentions/timeseries",
+      "params": {
+        "entity_id": {
+          "in": "query",
+          "description": "Entity slug (e.g., 'sam-altman') or ID. Required when company_id is not set."
+        },
+        "company_id": {
+          "in": "query",
+          "description": "Company slug, domain, or ID. Required when entity_id is not set. Resolves to the company's linked entity."
+        },
+        "publisher_id": {
+          "in": "query",
+          "description": "Restrict to mentions on podcasts attributed to one publisher (network), by slug or ID."
+        },
+        "role": {
+          "in": "query",
+          "description": "Constrain how the entity participates: guest, host, panelist, correspondent, or mention.",
+          "enum": [
+            "guest",
+            "host",
+            "panelist",
+            "correspondent",
+            "mention"
+          ]
+        },
+        "include_ads": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Mentions inside ad reads (sponsor ad segments, or lines spoken by an advertiser) are excluded by default. Pass true to include them."
+        },
+        "language": {
+          "in": "query",
+          "description": "Restrict to episodes of podcasts in this language (ISO 639-1 code, e.g. 'fr'). Matches the podcast's primary language subtag, so 'fr' covers 'fr-FR'."
+        },
+        "guest_occupation": {
+          "in": "query",
+          "description": "Only mentions spoken by a guest listed under this SOC 2018 or ISCO-08 occupation (code, slug, or title), including a SOC group or everyday name such as physicians or doctors."
+        },
+        "guest_field": {
+          "in": "query",
+          "description": "Only mentions spoken by a guest listed under this ANZSRC 2020 field of research (code, slug, or title)."
+        },
+        "guest_standing": {
+          "in": "query",
+          "description": "Only mentions spoken by a guest whose standing is recognized this way.",
+          "enum": [
+            "established",
+            "self_described",
+            "unverified"
+          ]
+        },
+        "guest_seniority": {
+          "in": "query",
+          "description": "Only mentions spoken by a guest at this seniority or above.",
+          "enum": [
+            "professional",
+            "senior",
+            "distinguished"
+          ]
+        },
+        "guest_capacity": {
+          "in": "query",
+          "description": "Only mentions spoken by a guest who knows their field in this capacity, such as executive_founder for founders. It narrows the other filters; an everyday word for a capacity passed as guest_occupation (founders, politicians) lands here too.",
+          "enum": [
+            "researcher",
+            "licensed_professional",
+            "practitioner",
+            "executive_founder",
+            "public_official",
+            "journalist_analyst",
+            "creator_entertainer",
+            "athlete_coach",
+            "clergy",
+            "firsthand",
+            "layperson"
+          ]
+        },
+        "guest_practicing": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only mentions spoken by a guest who still works in guest_occupation, a SOC 2018 occupation or group."
+        },
+        "guest_in_field": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only mentions spoken by a guest speaking within their field (the guest the other guest_ filters select, when given)."
+        },
+        "podcast_id": {
+          "in": "query",
+          "description": "Restrict to mentions inside one podcast."
+        },
+        "since": {
+          "in": "query",
+          "description": "Only episodes published on or after this date. Omit to aggregate all time."
+        },
+        "until": {
+          "in": "query",
+          "description": "Only episodes published on or before this date. Defaults to now."
+        },
+        "published_after": {
+          "in": "query",
+          "description": "Deprecated alias of since."
+        },
+        "published_before": {
+          "in": "query",
+          "description": "Deprecated alias of until."
+        },
+        "interval": {
+          "in": "query",
+          "description": "Bucket width.",
+          "enum": [
+            "day",
+            "week",
+            "month"
+          ]
+        },
+        "breakdown": {
+          "in": "query",
+          "description": "Also split each bucket's mentions by their label on this speaker statement characteristics axis: breakdown=sentiment is whether the subject is spoken of more negatively over time.",
+          "enum": [
+            "sentiment",
+            "certainty",
+            "specificity",
+            "temporal_orientation"
+          ]
+        },
+        "speaker_statement_characteristics": {
+          "in": "query",
+          "type": "object",
+          "description": "Count only mentions said a certain way: speaker_statement_characteristics[temporal_orientation]=future charts predictions about the subject over time."
+        }
+      },
+      "notes": [
+        "Pricing: standard tier, x402/MPP $0.04 per call."
+      ],
+      "docs_url": "https://docs.particle.pro/api-reference/podcast-episode-search/get-mention-timeseries",
+      "verified": {
+        "docs": "https://docs.particle.pro/api-reference/podcast-episode-search/get-mention-timeseries"
+      }
+    },
+    {
+      "id": "particle.podcasts.publishers",
+      "name": "List podcast publishers",
+      "summary": "Returns a paginated list of podcast publishers, ordered by catalog size (largest first, the default) or alphabetically by name.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/podcasts/publishers",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page"
+        },
+        "cursor": {
+          "in": "query",
+          "description": "Opaque pagination cursor from previous response"
+        },
+        "q": {
+          "in": "query",
+          "description": "Case-insensitive substring match against the publisher's name or slug. An exact name match sorts first."
+        },
+        "sort": {
+          "in": "query",
+          "description": "Sort order. podcast_count ranks publishers by catalog size (largest first); name sorts alphabetically.",
+          "enum": [
+            "podcast_count",
+            "name"
+          ]
+        }
+      },
+      "notes": [
+        "Pricing: standard tier, x402/MPP $0.03 per call."
+      ],
+      "docs_url": "https://docs.particle.pro/api-reference/podcast-publishers/list-podcast-publishers",
+      "verified": {
+        "docs": "https://docs.particle.pro/api-reference/podcast-publishers/list-podcast-publishers"
+      }
+    },
+    {
+      "id": "particle.podcasts.publishers.get",
+      "name": "Get a podcast publisher",
+      "summary": "Returns a single podcast publisher by slug (e.g., 'goalhanger', 'iheartpodcasts', 'bbc-radio-4') or ID.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/podcasts/publishers/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Podcast publisher slug (e.g., 'goalhanger', 'iheartpodcasts', 'bbc-radio-4') or ID. Slugs are stable, human-readable identifiers returned on every publisher response and are the recommended way to reference a publisher in URLs.",
+          "example": "iheartpodcasts"
+        }
+      },
+      "notes": [
+        "Pricing: standard tier, x402/MPP $0.03 per call."
+      ],
+      "docs_url": "https://docs.particle.pro/api-reference/podcast-publishers/get-a-podcast-publisher",
+      "verified": {
+        "docs": "https://docs.particle.pro/api-reference/podcast-publishers/get-a-podcast-publisher"
+      }
+    },
+    {
+      "id": "particle.podcasts.publisher.podcasts",
+      "name": "List podcasts for a publisher",
+      "summary": "Returns a paginated list of podcasts attributed to a publisher, ordered by popularity.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/podcasts/publishers/{id}/podcasts",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page"
+        },
+        "cursor": {
+          "in": "query",
+          "description": "Opaque pagination cursor from previous response"
+        },
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Podcast publisher slug (e.g., 'goalhanger', 'iheartpodcasts', 'bbc-radio-4') or ID",
+          "example": "iheartpodcasts"
+        }
+      },
+      "notes": [
+        "Pricing: standard tier, x402/MPP $0.04 per call."
+      ],
+      "docs_url": "https://docs.particle.pro/api-reference/podcast-publishers/list-podcasts-for-a-publisher",
+      "verified": {
+        "docs": "https://docs.particle.pro/api-reference/podcast-publishers/list-podcasts-for-a-publisher"
+      }
+    },
+    {
+      "id": "particle.podcasts.rankings",
+      "name": "List podcast rankings",
+      "summary": "Returns chart entries from the live ranking snapshot.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/podcasts/rankings",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page"
+        },
+        "cursor": {
+          "in": "query",
+          "description": "Opaque pagination cursor from previous response"
+        },
+        "source": {
+          "in": "query",
+          "description": "Ranking source platform. Use GET /v1/podcasts/rankings/sources to enumerate available sources.",
+          "enum": [
+            "apple",
+            "spotify"
+          ]
+        },
+        "chart_type": {
+          "in": "query",
+          "description": "Chart variant within the source. Currently only 'top_podcasts' is supported."
+        },
+        "country": {
+          "in": "query",
+          "description": "ISO 3166-1 alpha-2 country code (e.g. 'us', 'gb', 'jp'). Case-insensitive on input; 'uk' is accepted for 'gb'. An unknown code returns 422."
+        },
+        "category_slug": {
+          "in": "query",
+          "description": "Category slug (e.g. 'comedy', 'business'). Omit for the overall chart."
+        },
+        "podcast_id": {
+          "in": "query",
+          "description": "Restrict to chart appearances of a single podcast (slug, internal ID, or numeric iTunes ID). When set, the chart-slot filters narrow the result; without them every current chart appearance for the podcast is returned across slots."
+        },
+        "min_rank": {
+          "in": "query",
+          "type": "integer",
+          "description": "Minimum rank (inclusive). Useful for slicing the chart (e.g. min_rank=11&max_rank=20 for ranks 11–20)."
+        },
+        "max_rank": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum rank (inclusive)."
+        }
+      },
+      "notes": [
+        "Pricing: premium tier, x402/MPP $0.03 per call."
+      ],
+      "docs_url": "https://docs.particle.pro/api-reference/podcast-rankings/list-podcast-rankings",
+      "verified": {
+        "docs": "https://docs.particle.pro/api-reference/podcast-rankings/list-podcast-rankings"
+      }
+    },
+    {
+      "id": "particle.podcasts.rankings.categories",
+      "name": "List ranking categories",
+      "summary": "Returns every category currently represented in the rankings dataset, optionally restricted to a single source.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/podcasts/rankings/categories",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page (default: all)"
+        },
+        "cursor": {
+          "in": "query",
+          "description": "Opaque pagination cursor from previous response"
+        },
+        "source": {
+          "in": "query",
+          "description": "Restrict the listing to one source. Omit to return categories with current data from any source.",
+          "enum": [
+            "apple",
+            "spotify"
+          ]
+        }
+      },
+      "notes": [
+        "Pricing: standard tier, x402/MPP $0.01 per call."
+      ],
+      "docs_url": "https://docs.particle.pro/api-reference/podcast-rankings/list-ranking-categories",
+      "verified": {
+        "docs": "https://docs.particle.pro/api-reference/podcast-rankings/list-ranking-categories"
+      }
+    },
+    {
+      "id": "particle.podcasts.rankings.movers",
+      "name": "List ranking movers",
+      "summary": "Returns the chart entries whose rank changed between the live snapshot and the comparison snapshot window_days ago.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/podcasts/rankings/movers",
+      "params": {
+        "source": {
+          "in": "query",
+          "description": "Ranking source platform.",
+          "enum": [
+            "apple",
+            "spotify"
+          ]
+        },
+        "chart_type": {
+          "in": "query",
+          "description": "Chart variant within the source."
+        },
+        "country": {
+          "in": "query",
+          "description": "ISO 3166-1 alpha-2 country code; case-insensitive on input."
+        },
+        "category_slug": {
+          "in": "query",
+          "description": "Category slug. Omit for the overall chart."
+        },
+        "window_days": {
+          "in": "query",
+          "type": "integer",
+          "description": "Comparison window in days. The comparison snapshot is the most recent retired snapshot closest to (now - window_days). Default is 1 (vs. yesterday)."
+        },
+        "change": {
+          "in": "query",
+          "description": "Filter by change type. 'up' / 'down' for podcasts whose rank moved, 'new' for every podcast that entered the chart (debuts and returning shows), 'debut' for podcasts on this chart slot for the first time since tracking began (May 2026),...",
+          "enum": [
+            "all",
+            "up",
+            "down",
+            "new",
+            "debut",
+            "reentry",
+            "exit"
+          ]
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page"
+        },
+        "cursor": {
+          "in": "query",
+          "description": "Opaque pagination cursor from previous response"
+        }
+      },
+      "notes": [
+        "Pricing: premium tier, x402/MPP $0.04 per call."
+      ],
+      "docs_url": "https://docs.particle.pro/api-reference/podcast-rankings/list-ranking-movers",
+      "verified": {
+        "docs": "https://docs.particle.pro/api-reference/podcast-rankings/list-ranking-movers"
+      }
+    },
+    {
+      "id": "particle.podcasts.search",
+      "name": "Search podcasts",
+      "summary": "Searches the podcast catalog by show name — the canonical podcast search.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/podcasts/search",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page"
+        },
+        "cursor": {
+          "in": "query",
+          "description": "Opaque pagination cursor from previous response"
+        },
+        "q": {
+          "in": "query",
+          "description": "Search the catalog by podcast name. GET /v1/podcasts/search is the canonical search endpoint and accepts the same parameters."
+        },
+        "sort": {
+          "in": "query",
+          "description": "Result ordering. relevance — the default whenever q is present — ranks by how well each podcast matches the query, breaking ties by popularity. popularity orders purely by the global popularity percentile (most popular first;",
+          "enum": [
+            "relevance",
+            "popularity"
+          ]
+        },
+        "slug": {
+          "in": "query",
+          "description": "Filter by exact podcast slug (e.g., 'all-in'). Slugs are stable, human-readable identifiers returned on every podcast object."
+        },
+        "topic_id": {
+          "in": "query",
+          "description": "Filter by topic ID, ancestry slug (e.g., technology/artificial-intelligence), or ancestry path hash."
+        },
+        "language": {
+          "in": "query",
+          "description": "Filter by the podcast's language (ISO 639-1 code, e.g. 'en', 'fr'). Matches the primary language subtag, so 'fr' covers 'fr-FR'."
+        },
+        "suitability_tier": {
+          "in": "query",
+          "description": "Filter by brand-suitability tier (IAB Tech Lab Brand Safety & Suitability Framework, formerly GARM). Only returns podcasts whose most recent suitability analysis assigned this tier.",
+          "enum": [
+            "SAFE",
+            "LIMITED",
+            "SENSITIVE",
+            "UNSAFE"
+          ]
+        },
+        "popularity_threshold": {
+          "in": "query",
+          "type": "number",
+          "description": "Restrict results to podcasts whose global popularity percentile is at least this value (accepted range [0,1]). Omitting the parameter or passing 0 disables the filter; only a value greater than 0 activates it."
+        },
+        "guest_frequency": {
+          "in": "query",
+          "type": "array",
+          "description": "Filter by how often episodes feature a guest. Pass a comma-separated list to match any of several buckets — e.g. regular,always for interview-driven shows, or never for shows that don't host guests.",
+          "enum": [
+            "never",
+            "rare",
+            "occasional",
+            "regular",
+            "always"
+          ]
+        },
+        "format_signal": {
+          "in": "query",
+          "type": "array",
+          "description": "Filter by detected production format. Pass a comma-separated list to match any of several formats — e.g. panel,call_in. Values mirror the format.signals field on podcast responses; a show can carry several signals.",
+          "enum": [
+            "interview",
+            "panel",
+            "call_in",
+            "solo_narrated"
+          ]
+        },
+        "has_ads": {
+          "in": "query",
+          "description": "Filter by advertiser presence. Pass false to find ad-free shows — an assertion that requires the show to have enough analyzed episodes, so sparsely-analyzed podcasts are excluded rather than presumed ad-free.",
+          "enum": [
+            "true",
+            "false"
+          ]
+        },
+        "has_video": {
+          "in": "query",
+          "description": "Filter by whether episodes have discovered video versions (e.g. YouTube releases).",
+          "enum": [
+            "true",
+            "false"
+          ]
+        },
+        "min_avg_episode_minutes": {
+          "in": "query",
+          "type": "integer",
+          "description": "Only podcasts whose average episode runs at least this many minutes. Combine with max_avg_episode_minutes to target a length band (e.g. 20–40 minute commute shows)."
+        },
+        "max_avg_episode_minutes": {
+          "in": "query",
+          "type": "integer",
+          "description": "Only podcasts whose average episode runs at most this many minutes."
+        },
+        "min_episodes_per_week": {
+          "in": "query",
+          "type": "number",
+          "description": "Only podcasts publishing at least this many episodes per week on average (e.g. 5 for weekday dailies). Cadence is measured over the trailing 90 days; podcasts tracked too briefly to measure are excluded."
+        },
+        "max_episodes_per_week": {
+          "in": "query",
+          "type": "number",
+          "description": "Only podcasts publishing at most this many episodes per week on average (e.g. 0.5 for fortnightly-or-slower shows)."
+        },
+        "publishing_status": {
+          "in": "query",
+          "description": "Filter by publishing activity: active shows have released an episode within the last 90 days; dormant shows have not.",
+          "enum": [
+            "active",
+            "dormant"
+          ]
+        },
+        "guest_occupation": {
+          "in": "query",
+          "description": "Only shows whose analyzed guests include someone listed under this SOC 2018 or ISCO-08 occupation (code, slug, or title), including a SOC group or everyday name such as physicians or doctors."
+        },
+        "guest_field": {
+          "in": "query",
+          "description": "Only shows whose analyzed guests include someone listed under this ANZSRC 2020 field of research (code, slug, or title)."
+        },
+        "min_analyzed_guest_appearances": {
+          "in": "query",
+          "type": "integer",
+          "description": "Only shows with at least this many guest appearances analyzed for expertise. Raise it to steady the share filters below on shows with few analyzed guests."
+        },
+        "min_established_guest_share": {
+          "in": "query",
+          "type": "number",
+          "description": "Only shows where at least this share of analyzed guest appearances are by guests whose standing others conferred (0-1; 0 sets no bound)."
+        },
+        "min_in_field_guest_share": {
+          "in": "query",
+          "type": "number",
+          "description": "Only shows where at least this share of analyzed guest appearances stayed within the guest's field (0-1; 0 sets no bound)."
+        },
+        "max_promotional_guest_share": {
+          "in": "query",
+          "type": "number",
+          "description": "Only shows where at most this share of analyzed guest appearances were mainly promotional (0-1); 0 keeps only shows with none."
+        }
+      },
+      "notes": [
+        "Pricing: standard tier, x402/MPP $0.01 per call."
+      ],
+      "docs_url": "https://docs.particle.pro/api-reference/podcasts/search-podcasts",
+      "verified": {
+        "docs": "https://docs.particle.pro/api-reference/podcasts/search-podcasts"
+      }
+    },
+    {
+      "id": "particle.podcasts.stats",
+      "name": "Get podcast catalog statistics",
+      "summary": "Returns live, catalog-wide statistics: how many podcasts the catalog covers, broken out by classification, how many episodes were added within recent trailing windows, and how many episodes are...",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/podcasts/stats",
+      "notes": [
+        "Pricing: free, no credential needed."
+      ],
+      "docs_url": "https://docs.particle.pro/api-reference/podcasts/get-podcast-catalog-statistics",
+      "verified": {
+        "docs": "https://docs.particle.pro/api-reference/podcasts/get-podcast-catalog-statistics"
+      }
+    },
+    {
+      "id": "particle.podcasts.topics",
+      "name": "List podcast topics",
+      "summary": "Returns the top-level topics covered across all podcasts, sorted by the number of podcasts covering each topic.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/podcasts/topics",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page"
+        },
+        "cursor": {
+          "in": "query",
+          "description": "Opaque pagination cursor from previous response"
+        }
+      },
+      "notes": [
+        "Pricing: standard tier, x402/MPP $0.03 per call."
+      ],
+      "docs_url": "https://docs.particle.pro/api-reference/podcasts/list-podcast-topics",
+      "verified": {
+        "docs": "https://docs.particle.pro/api-reference/podcasts/list-podcast-topics"
+      }
+    },
+    {
+      "id": "particle.podcasts.get",
+      "name": "Get a podcast",
+      "summary": "Returns a single podcast by slug (e.g., 'all-in') or ID.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/podcasts/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Podcast slug (e.g., 'all-in', 'lex-fridman-podcast'), internal ID, or numeric iTunes ID",
+          "example": "all-in"
+        },
+        "topic_limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum number of aggregated topics to return (0 for none, max 1000)"
+        },
+        "include": {
+          "in": "query",
+          "type": "array",
+          "description": "Optional response sections. related attaches the five most related podcasts (lean form); recommended_guests the five guests the show could book next;",
+          "enum": [
+            "related",
+            "recommended_guests",
+            "recommended_sponsors",
+            "coverage",
+            "speaker_statement_characteristics"
+          ]
+        }
+      },
+      "notes": [
+        "Pricing: standard tier, x402/MPP $0.01 per call."
+      ],
+      "docs_url": "https://docs.particle.pro/api-reference/podcasts/get-a-podcast",
+      "verified": {
+        "docs": "https://docs.particle.pro/api-reference/podcasts/get-a-podcast"
+      }
+    },
+    {
+      "id": "particle.podcast.advertising",
+      "name": "Get podcast advertising profile",
+      "summary": "Returns advertising intelligence for a specific podcast, including aggregate stats, read type breakdown, and top sponsors.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/podcasts/{id}/advertising",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Podcast slug (e.g., 'all-in'), internal ID, or numeric iTunes ID",
+          "example": "all-in"
+        }
+      },
+      "notes": [
+        "Pricing: premium tier, x402/MPP $0.03 per call."
+      ],
+      "docs_url": "https://docs.particle.pro/api-reference/podcasts/get-podcast-advertising-profile",
+      "verified": {
+        "docs": "https://docs.particle.pro/api-reference/podcasts/get-podcast-advertising-profile"
+      }
+    },
+    {
+      "id": "particle.podcast.advertising.sponsors",
+      "name": "List sponsors advertising on a podcast",
+      "summary": "Returns per-sponsor ad activity on a single podcast (ads, distinct episodes, most recent placement), ordered by ad count descending.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/podcasts/{id}/advertising/sponsors",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page"
+        },
+        "cursor": {
+          "in": "query",
+          "description": "Opaque pagination cursor from previous response"
+        },
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Podcast slug (e.g., 'all-in'), internal ID, or numeric iTunes ID",
+          "example": "all-in"
+        },
+        "company_id": {
+          "in": "query",
+          "description": "Scope to sponsors linked to this company (ID, domain, or entity slug) — e.g. every brand of one advertiser on this show"
+        },
+        "since": {
+          "in": "query",
+          "description": "Only include ads from episodes published on or after this ISO 8601 date or date-time"
+        },
+        "until": {
+          "in": "query",
+          "description": "Only include ads from episodes published before this ISO 8601 date or date-time"
+        }
+      },
+      "notes": [
+        "Pricing: premium tier, x402/MPP $0.04 per call."
+      ],
+      "docs_url": "https://docs.particle.pro/api-reference/podcast-advertising/list-sponsors-advertising-on-a-podcast",
+      "verified": {
+        "docs": "https://docs.particle.pro/api-reference/podcast-advertising/list-sponsors-advertising-on-a-podcast"
+      }
+    },
+    {
+      "id": "particle.podcast.episodes",
+      "name": "List episodes for a podcast",
+      "summary": "Returns a paginated list of episodes for a specific podcast, identified by slug (e.g., 'all-in') or ID.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/podcasts/{id}/episodes",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page"
+        },
+        "cursor": {
+          "in": "query",
+          "description": "Opaque pagination cursor from previous response"
+        },
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Podcast slug (e.g., 'all-in'), internal ID, or numeric iTunes ID",
+          "example": "all-in"
+        },
+        "q": {
+          "in": "query",
+          "description": "Filter to episodes whose title contains this text, case-insensitively. Matches the episode TITLE only — to search what is said inside episodes, use /v1/podcasts/episodes/search with podcast_id."
+        },
+        "since": {
+          "in": "query",
+          "description": "Only episodes published after this ISO 8601 date or date-time (e.g. 2024-01-01 or 2024-01-01T00:00:00Z)"
+        },
+        "until": {
+          "in": "query",
+          "description": "Only episodes published before this ISO 8601 date or date-time (e.g. 2024-01-01 or 2024-01-01T00:00:00Z)"
+        },
+        "published_after": {
+          "in": "query",
+          "description": "Deprecated alias of since."
+        },
+        "published_before": {
+          "in": "query",
+          "description": "Deprecated alias of until."
+        },
+        "transcript_status": {
+          "in": "query",
+          "description": "Filter by where episodes stand on the way to a transcript. Omitted, the list holds the episodes we have ingested, as it always has.",
+          "enum": [
+            "any",
+            "transcribed",
+            "untranscribed",
+            "requestable"
+          ]
+        }
+      },
+      "notes": [
+        "Pricing: standard tier, x402/MPP $0.03 per call."
+      ],
+      "docs_url": "https://docs.particle.pro/api-reference/podcasts/list-episodes-for-a-podcast",
+      "verified": {
+        "docs": "https://docs.particle.pro/api-reference/podcasts/list-episodes-for-a-podcast"
+      }
+    },
+    {
+      "id": "particle.podcast.guests",
+      "name": "List the guest roster for a podcast",
+      "summary": "Returns the paginated set of identified guests who have appeared on the podcast, grouped by Person.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/podcasts/{id}/guests",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page"
+        },
+        "cursor": {
+          "in": "query",
+          "description": "Opaque pagination cursor from previous response"
+        },
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Podcast slug or ID",
+          "example": "all-in"
+        }
+      },
+      "notes": [
+        "Pricing: standard tier, x402/MPP $0.03 per call."
+      ],
+      "docs_url": "https://docs.particle.pro/api-reference/podcast-guests/list-the-guest-roster-for-a-podcast",
+      "verified": {
+        "docs": "https://docs.particle.pro/api-reference/podcast-guests/list-the-guest-roster-for-a-podcast"
+      }
+    },
+    {
+      "id": "particle.podcast.rankings",
+      "name": "List current rankings for a podcast",
+      "summary": "Returns live chart appearances of the given podcast.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/podcasts/{id}/rankings",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page (default: all)"
+        },
+        "cursor": {
+          "in": "query",
+          "description": "Opaque pagination cursor from previous response"
+        },
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Podcast slug (e.g. 'the-daily', 'lex-fridman-podcast'), internal ID, or numeric iTunes ID.",
+          "example": "all-in"
+        },
+        "country": {
+          "in": "query",
+          "type": "array",
+          "description": "Restrict to these countries before pagination. Comma-separated or repeated ISO 3166-1 alpha-2 codes; case-insensitive, with uk accepted for gb. Omit for every country."
+        },
+        "source": {
+          "in": "query",
+          "description": "Restrict to one source. Omit for both Apple and Spotify.",
+          "enum": [
+            "apple",
+            "spotify"
+          ]
+        }
+      },
+      "notes": [
+        "Pricing: premium tier, x402/MPP $0.03 per call."
+      ],
+      "docs_url": "https://docs.particle.pro/api-reference/podcast-rankings/list-current-rankings-for-a-podcast",
+      "verified": {
+        "docs": "https://docs.particle.pro/api-reference/podcast-rankings/list-current-rankings-for-a-podcast"
+      }
+    },
+    {
+      "id": "particle.podcast.ratings.summary",
+      "name": "Summarize a podcast's ratings",
+      "summary": "Returns the numeric aggregate of a podcast's ratings — one entry per (platform, locale) it has been rated on, a combined cross-source roll-up, and the latest LLM-generated narrative summary of recent...",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/podcasts/{id}/ratings/summary",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Podcast slug, internal ID, or numeric iTunes ID.",
+          "example": "all-in"
+        }
+      },
+      "notes": [
+        "Pricing: standard tier, x402/MPP $0.03 per call."
+      ],
+      "docs_url": "https://docs.particle.pro/api-reference/podcast-ratings/summarize-a-podcasts-ratings",
+      "verified": {
+        "docs": "https://docs.particle.pro/api-reference/podcast-ratings/summarize-a-podcasts-ratings"
+      }
+    },
+    {
+      "id": "particle.podcast.related",
+      "name": "List related podcasts",
+      "summary": "Returns the shows most related to a podcast, best first, each with a calibrated score, a coarse band (strong, moderate, weak) to branch on, and — with include=basis — the signals behind the pairing:...",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/podcasts/{id}/related",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page"
+        },
+        "cursor": {
+          "in": "query",
+          "description": "Opaque pagination cursor from previous response"
+        },
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Podcast slug (e.g., 'all-in'), internal ID, or numeric iTunes ID",
+          "example": "all-in"
+        },
+        "include": {
+          "in": "query",
+          "type": "array",
+          "description": "Optional response sections. Pass include=basis to attach, for every result, the signals that make the two shows related: content similarity, shared topics, shared guests (with names), same publisher, shared sponsors."
+        },
+        "min_score": {
+          "in": "query",
+          "type": "number",
+          "description": "Only results with a fused score at or above this value. Omit (or 0) to return every stored neighbour; the band field is the recommended way to filter by strength."
+        },
+        "language": {
+          "in": "query",
+          "description": "Only shows in this language (ISO 639-1 code, e.g. 'en', 'es'; a region suffix such as 'fr-CA' is reduced to the language). Related sets are built within the source show's language, so this mostly matters for shows with a mixed catalogue."
+        },
+        "publishing_status": {
+          "in": "query",
+          "description": "Only shows that have released an episode in the last 90 days (active) or have not (dormant). Shows with no known episode date match neither.",
+          "enum": [
+            "active",
+            "dormant"
+          ]
+        },
+        "suitability_tier": {
+          "in": "query",
+          "description": "Only shows whose latest brand-suitability assessment is this tier. Shows never assessed are excluded when this is set.",
+          "enum": [
+            "SAFE",
+            "LIMITED",
+            "SENSITIVE",
+            "UNSAFE"
+          ]
+        },
+        "min_popularity": {
+          "in": "query",
+          "type": "number",
+          "description": "Only shows at or above this popularity percentile (0-1]. A floor above 0 excludes shows that do not chart; 0 (or omitting it) applies no floor."
+        },
+        "exclude_same_publisher": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Drop shows from the source show's own publisher — 'shows like mine that I do not already own'."
+        }
+      },
+      "notes": [
+        "Pricing: standard tier, x402/MPP $0.03 per call."
+      ],
+      "docs_url": "https://docs.particle.pro/api-reference/podcasts/list-related-podcasts",
+      "verified": {
+        "docs": "https://docs.particle.pro/api-reference/podcasts/list-related-podcasts"
+      }
+    },
+    {
+      "id": "particle.topics.list",
+      "name": "List topics",
+      "summary": "Returns the hierarchical topic taxonomy.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/topics",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page"
+        },
+        "cursor": {
+          "in": "query",
+          "description": "Opaque pagination cursor from previous response"
+        },
+        "parent_id": {
+          "in": "query",
+          "description": "Get children of this topic. Accepts topic ID, ancestry slug, or ancestry path hash. Omit for top-level roots."
+        },
+        "ancestry_path": {
+          "in": "query",
+          "description": "Filter by exact ancestry path hash."
+        },
+        "ancestry_path_prefix": {
+          "in": "query",
+          "description": "Filter by ancestry path prefix (all descendants)."
+        },
+        "q": {
+          "in": "query",
+          "description": "Find topics by name: exact names first, then names starting with q, then (when q has a word of 3 or more characters) names containing it, each ranked by story coverage."
+        }
+      },
+      "notes": [
+        "Pricing: standard tier, x402/MPP $0.01 per call."
+      ],
+      "docs_url": "https://docs.particle.pro/api-reference/topics/list-topics",
+      "verified": {
+        "docs": "https://docs.particle.pro/api-reference/topics/list-topics"
+      }
+    },
+    {
+      "id": "particle.topics.get",
+      "name": "Get a topic",
+      "summary": "Returns a single topic with breadcrumb ancestors and the top direct children by prominence.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/topics/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Topic ID, ancestry slug (e.g., technology/artificial-intelligence), or ancestry path hash",
+          "example": "4"
+        }
+      },
+      "notes": [
+        "Pricing: standard tier, x402/MPP $0.01 per call."
+      ],
+      "docs_url": "https://docs.particle.pro/api-reference/topics/get-a-topic",
+      "verified": {
+        "docs": "https://docs.particle.pro/api-reference/topics/get-a-topic"
+      }
+    }
+  ],
+  "curated": "2026-12-09"
+}

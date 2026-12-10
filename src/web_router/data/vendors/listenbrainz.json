@@ -1,0 +1,1464 @@
+{
+  "vendor": "listenbrainz",
+  "name": "ListenBrainz",
+  "category": "media",
+  "summary": "Open music listening data: users' listens, top artists, releases and recordings, sitewide charts, recording popularity, similar users, playlists, fresh releases, LB Radio, MBID matching and cover art grids.",
+  "docs_url": "https://listenbrainz.readthedocs.io/en/latest/users/api/index.html",
+  "base_url": "https://api.listenbrainz.org",
+  "auth": {
+    "credentials": {
+      "token": {
+        "env": [
+          "LISTENBRAINZ_USER_TOKEN"
+        ],
+        "required": false,
+        "description": "A ListenBrainz user token (listenbrainz.org/settings), sent as Authorization: Token. Most reads work without it; MBID lookup, exports, feeds and service imports need it."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Authorization",
+        "value": "Token {token}",
+        "optional": true
+      }
+    ]
+  },
+  "notes": [
+    "Public reads need no token; calls marked so need the user token, and some only answer for the token's own user.",
+    "Rate limits are per IP or token and returned in X-RateLimit-Limit, X-RateLimit-Remaining and X-RateLimit-Reset-In headers; back off on 429.",
+    "Stats are computed periodically; a 204 means none yet. range is one of this_week, this_month, this_year, week, month, quarter, year, half_yearly, all_time.",
+    "Ids are MusicBrainz MBIDs (find them in the musicbrainz entry, or with metadata.lookup); MSIDs are ListenBrainz's own ids for unmatched listens.",
+    "Submitting listens, feedback, pins, playlists, follows and settings are writes and are not in this entry."
+  ],
+  "sites": [
+    "listenbrainz.org"
+  ],
+  "sources": [
+    "https://listenbrainz.readthedocs.io/en/latest/users/api/index.html",
+    "https://listenbrainz.readthedocs.io/en/latest/users/api/core.html",
+    "https://listenbrainz.readthedocs.io/en/latest/users/api/playlist.html",
+    "https://listenbrainz.readthedocs.io/en/latest/users/api/recordings.html",
+    "https://listenbrainz.readthedocs.io/en/latest/users/api/statistics.html",
+    "https://listenbrainz.readthedocs.io/en/latest/users/api/popularity.html",
+    "https://listenbrainz.readthedocs.io/en/latest/users/api/metadata.html",
+    "https://listenbrainz.readthedocs.io/en/latest/users/api/social.html",
+    "https://listenbrainz.readthedocs.io/en/latest/users/api/recommendation.html",
+    "https://listenbrainz.readthedocs.io/en/latest/users/api/art.html",
+    "https://listenbrainz.readthedocs.io/en/latest/users/api/export.html",
+    "https://listenbrainz.readthedocs.io/en/latest/users/api/misc.html"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "listenbrainz.users.search",
+      "name": "Search users",
+      "summary": "ListenBrainz users whose name matches a term.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/search/users/",
+      "params": {
+        "search_term": {
+          "in": "query",
+          "description": "Text to match against user names.",
+          "required": true,
+          "example": "rob"
+        }
+      },
+      "docs_url": "https://listenbrainz.readthedocs.io/en/latest/users/api/core.html#get--1-search-users-",
+      "verified": {
+        "docs": "https://listenbrainz.readthedocs.io/en/latest/users/api/core.html#get--1-search-users-"
+      }
+    },
+    {
+      "id": "listenbrainz.listens.list",
+      "name": "Get a user's listens",
+      "summary": "A user's most recent listens, newest first, bounded by timestamps.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/user/{user_name}/listens",
+      "params": {
+        "user_name": {
+          "in": "path",
+          "description": "A ListenBrainz user name.",
+          "required": true,
+          "example": "rob"
+        },
+        "max_ts": {
+          "in": "query",
+          "description": "Only listens before this Unix timestamp.",
+          "type": "integer"
+        },
+        "min_ts": {
+          "in": "query",
+          "description": "Only listens after this Unix timestamp; not with max_ts.",
+          "type": "integer"
+        },
+        "count": {
+          "in": "query",
+          "description": "Listens to return; default 25, max 1000.",
+          "type": "integer"
+        }
+      },
+      "notes": [
+        "Pass max_ts or min_ts, not both. Page back by passing the oldest listened_at as max_ts. For a full history use the export calls, not paging."
+      ],
+      "job": "music.listens.list",
+      "docs_url": "https://listenbrainz.readthedocs.io/en/latest/users/api/core.html#get--1-user-(mb_username-user_name)-listens",
+      "verified": {
+        "docs": "https://listenbrainz.readthedocs.io/en/latest/users/api/core.html#get--1-user-(mb_username-user_name)-listens"
+      }
+    },
+    {
+      "id": "listenbrainz.listens.count",
+      "name": "Get a user's listen count",
+      "summary": "The total number of listens a user has submitted.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/user/{user_name}/listen-count",
+      "params": {
+        "user_name": {
+          "in": "path",
+          "description": "A ListenBrainz user name.",
+          "required": true,
+          "example": "rob"
+        }
+      },
+      "docs_url": "https://listenbrainz.readthedocs.io/en/latest/users/api/core.html#get--1-user-(mb_username-user_name)-listen-count",
+      "verified": {
+        "docs": "https://listenbrainz.readthedocs.io/en/latest/users/api/core.html#get--1-user-(mb_username-user_name)-listen-count"
+      }
+    },
+    {
+      "id": "listenbrainz.listens.playing_now",
+      "name": "Get what a user is playing now",
+      "summary": "The listen a user is playing right now, if any.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/user/{user_name}/playing-now",
+      "params": {
+        "user_name": {
+          "in": "path",
+          "description": "A ListenBrainz user name.",
+          "required": true,
+          "example": "rob"
+        }
+      },
+      "docs_url": "https://listenbrainz.readthedocs.io/en/latest/users/api/core.html#get--1-user-(mb_username-user_name)-playing-now",
+      "verified": {
+        "docs": "https://listenbrainz.readthedocs.io/en/latest/users/api/core.html#get--1-user-(mb_username-user_name)-playing-now"
+      }
+    },
+    {
+      "id": "listenbrainz.users.similar",
+      "name": "Get similar users",
+      "summary": "Users with similar listening taste to a user, with similarity scores.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/user/{user_name}/similar-users",
+      "params": {
+        "user_name": {
+          "in": "path",
+          "description": "A ListenBrainz user name.",
+          "required": true,
+          "example": "rob"
+        }
+      },
+      "docs_url": "https://listenbrainz.readthedocs.io/en/latest/users/api/core.html#get--1-user-(mb_username-user_name)-similar-users",
+      "verified": {
+        "docs": "https://listenbrainz.readthedocs.io/en/latest/users/api/core.html#get--1-user-(mb_username-user_name)-similar-users"
+      }
+    },
+    {
+      "id": "listenbrainz.users.similarity",
+      "name": "Get two users' similarity",
+      "summary": "How similar two users' listening is; 204 when the pair is not among the user's 25 most similar.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/user/{user_name}/similar-to/{other_user_name}",
+      "params": {
+        "user_name": {
+          "in": "path",
+          "description": "A ListenBrainz user name.",
+          "required": true,
+          "example": "rob"
+        },
+        "other_user_name": {
+          "in": "path",
+          "description": "The other user's name.",
+          "required": true,
+          "example": "mayhem"
+        }
+      },
+      "docs_url": "https://listenbrainz.readthedocs.io/en/latest/users/api/core.html#get--1-user-(mb_username-user_name)-similar-to-(mb_username-other_user_name)",
+      "verified": {
+        "docs": "https://listenbrainz.readthedocs.io/en/latest/users/api/core.html#get--1-user-(mb_username-user_name)-similar-to-(mb_username-other_user_name)"
+      }
+    },
+    {
+      "id": "listenbrainz.users.services",
+      "name": "List a user's connected services",
+      "summary": "Music services (Spotify and others) connected to a user's account.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/user/{user_name}/services",
+      "params": {
+        "user_name": {
+          "in": "path",
+          "description": "A ListenBrainz user name.",
+          "required": true,
+          "example": "rob"
+        }
+      },
+      "notes": [
+        "Needs the user token (LISTENBRAINZ_USER_TOKEN). Only for the token's own user."
+      ],
+      "docs_url": "https://listenbrainz.readthedocs.io/en/latest/users/api/core.html#get--1-user-(mb_username-user_name)-services",
+      "verified": {
+        "docs": "https://listenbrainz.readthedocs.io/en/latest/users/api/core.html#get--1-user-(mb_username-user_name)-services"
+      }
+    },
+    {
+      "id": "listenbrainz.metadata.recordings",
+      "name": "Get recording metadata",
+      "summary": "Recording, artist, tag and release metadata for recording MBIDs.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/metadata/recording/",
+      "params": {
+        "recording_mbids": {
+          "in": "query",
+          "description": "Comma-separated recording MBIDs.",
+          "required": true,
+          "example": "df3543df-dd02-4415-a92b-15ee3e3da451"
+        },
+        "inc": {
+          "in": "query",
+          "description": "Space-separated parts to include: artist, tag, release."
+        }
+      },
+      "docs_url": "https://listenbrainz.readthedocs.io/en/latest/users/api/metadata.html#get--1-metadata-recording-",
+      "verified": {
+        "docs": "https://listenbrainz.readthedocs.io/en/latest/users/api/metadata.html#get--1-metadata-recording-"
+      }
+    },
+    {
+      "id": "listenbrainz.metadata.recordings_batch",
+      "name": "Get recording metadata in bulk",
+      "summary": "Recording metadata for up to 1000 recording MBIDs in one POSTed list.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/1/metadata/recording/",
+      "params": {
+        "recording_mbids": {
+          "in": "body",
+          "description": "Recording MBIDs.",
+          "type": "array",
+          "required": true,
+          "example": [
+            "df3543df-dd02-4415-a92b-15ee3e3da451"
+          ]
+        },
+        "inc": {
+          "in": "body",
+          "description": "Space-separated parts to include: artist, tag, release."
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://listenbrainz.readthedocs.io/en/latest/users/api/metadata.html#post--1-metadata-recording-",
+      "verified": {
+        "docs": "https://listenbrainz.readthedocs.io/en/latest/users/api/metadata.html#post--1-metadata-recording-"
+      }
+    },
+    {
+      "id": "listenbrainz.metadata.release_groups",
+      "name": "Get release group metadata",
+      "summary": "Release group, artist, tag and release metadata for release group MBIDs.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/metadata/release_group/",
+      "params": {
+        "release_group_mbids": {
+          "in": "query",
+          "description": "Comma-separated release group MBIDs.",
+          "required": true,
+          "example": "3bd76d40-7f0e-36b7-9348-91a33afee20e"
+        },
+        "inc": {
+          "in": "query",
+          "description": "Space-separated parts to include: artist, tag, release."
+        }
+      },
+      "docs_url": "https://listenbrainz.readthedocs.io/en/latest/users/api/metadata.html#get--1-metadata-release_group-",
+      "verified": {
+        "docs": "https://listenbrainz.readthedocs.io/en/latest/users/api/metadata.html#get--1-metadata-release_group-"
+      }
+    },
+    {
+      "id": "listenbrainz.metadata.artists",
+      "name": "Get artist metadata",
+      "summary": "Artist metadata for artist MBIDs.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/metadata/artist/",
+      "params": {
+        "artist_mbids": {
+          "in": "query",
+          "description": "Comma-separated artist MBIDs.",
+          "required": true,
+          "example": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+        },
+        "inc": {
+          "in": "query",
+          "description": "Space-separated parts to include: artist, tag, release."
+        }
+      },
+      "docs_url": "https://listenbrainz.readthedocs.io/en/latest/users/api/metadata.html#get--1-metadata-artist-",
+      "verified": {
+        "docs": "https://listenbrainz.readthedocs.io/en/latest/users/api/metadata.html#get--1-metadata-artist-"
+      }
+    },
+    {
+      "id": "listenbrainz.metadata.lookup",
+      "name": "Match a track to MusicBrainz",
+      "summary": "The recording and release MBIDs matching an artist and track name (and optionally release).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/metadata/lookup/",
+      "params": {
+        "artist_name": {
+          "in": "query",
+          "description": "Artist name.",
+          "required": true,
+          "example": "Queen"
+        },
+        "recording_name": {
+          "in": "query",
+          "description": "Track name.",
+          "required": true,
+          "example": "Bohemian Rhapsody"
+        },
+        "release_name": {
+          "in": "query",
+          "description": "Release name."
+        },
+        "metadata": {
+          "in": "query",
+          "description": "true also returns recording metadata on a match.",
+          "type": "boolean"
+        },
+        "inc": {
+          "in": "query",
+          "description": "Space-separated parts to include: artist, tag, release."
+        }
+      },
+      "notes": [
+        "Needs the user token (LISTENBRAINZ_USER_TOKEN). A 200 does not mean a match was found."
+      ],
+      "docs_url": "https://listenbrainz.readthedocs.io/en/latest/users/api/metadata.html#get--1-metadata-lookup-",
+      "verified": {
+        "docs": "https://listenbrainz.readthedocs.io/en/latest/users/api/metadata.html#get--1-metadata-lookup-"
+      }
+    },
+    {
+      "id": "listenbrainz.metadata.lookup_batch",
+      "name": "Match many tracks to MusicBrainz",
+      "summary": "MBID matches for a POSTed list of artist, track and optional release names.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/1/metadata/lookup/",
+      "params": {
+        "recordings": {
+          "in": "body",
+          "description": "Objects with artist_name, recording_name and optionally release_name.",
+          "type": "array",
+          "required": true,
+          "example": [
+            {
+              "artist_name": "Queen",
+              "recording_name": "Bohemian Rhapsody"
+            }
+          ]
+        }
+      },
+      "notes": [
+        "A read over POST. Needs the user token (LISTENBRAINZ_USER_TOKEN)."
+      ],
+      "docs_url": "https://listenbrainz.readthedocs.io/en/latest/users/api/metadata.html#post--1-metadata-lookup-",
+      "verified": {
+        "docs": "https://listenbrainz.readthedocs.io/en/latest/users/api/metadata.html#post--1-metadata-lookup-"
+      }
+    },
+    {
+      "id": "listenbrainz.popularity.artist_top_recordings",
+      "name": "Get an artist's top recordings",
+      "summary": "An artist's recordings ranked by listen count, with listener counts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/popularity/top-recordings-for-artist/{artist_mbid}",
+      "params": {
+        "artist_mbid": {
+          "in": "path",
+          "description": "Artist MBID.",
+          "required": true,
+          "example": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+        }
+      },
+      "docs_url": "https://listenbrainz.readthedocs.io/en/latest/users/api/popularity.html#get--1-popularity-top-recordings-for-artist-(artist_mbid)",
+      "verified": {
+        "docs": "https://listenbrainz.readthedocs.io/en/latest/users/api/popularity.html#get--1-popularity-top-recordings-for-artist-(artist_mbid)"
+      }
+    },
+    {
+      "id": "listenbrainz.popularity.artist_top_release_groups",
+      "name": "Get an artist's top release groups",
+      "summary": "An artist's release groups ranked by listen count.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/popularity/top-release-groups-for-artist/{artist_mbid}",
+      "params": {
+        "artist_mbid": {
+          "in": "path",
+          "description": "Artist MBID.",
+          "required": true,
+          "example": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+        }
+      },
+      "docs_url": "https://listenbrainz.readthedocs.io/en/latest/users/api/popularity.html#get--1-popularity-top-release-groups-for-artist-(artist_mbid)",
+      "verified": {
+        "docs": "https://listenbrainz.readthedocs.io/en/latest/users/api/popularity.html#get--1-popularity-top-release-groups-for-artist-(artist_mbid)"
+      }
+    },
+    {
+      "id": "listenbrainz.popularity.recordings",
+      "name": "Get recording popularity",
+      "summary": "Total listen and listener counts for up to 1000 recording MBIDs, in the order given; null when unknown.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/1/popularity/recording",
+      "params": {
+        "recording_mbids": {
+          "in": "body",
+          "description": "Recording MBIDs.",
+          "type": "array",
+          "required": true,
+          "example": [
+            "df3543df-dd02-4415-a92b-15ee3e3da451"
+          ]
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://listenbrainz.readthedocs.io/en/latest/users/api/popularity.html#post--1-popularity-recording",
+      "verified": {
+        "docs": "https://listenbrainz.readthedocs.io/en/latest/users/api/popularity.html#post--1-popularity-recording"
+      }
+    },
+    {
+      "id": "listenbrainz.popularity.artists",
+      "name": "Get artist popularity",
+      "summary": "Total listen and listener counts for up to 1000 artist MBIDs, in the order given; null when unknown.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/1/popularity/artist",
+      "params": {
+        "artist_mbids": {
+          "in": "body",
+          "description": "Artist MBIDs.",
+          "type": "array",
+          "required": true,
+          "example": [
+            "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+          ]
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://listenbrainz.readthedocs.io/en/latest/users/api/popularity.html#post--1-popularity-artist",
+      "verified": {
+        "docs": "https://listenbrainz.readthedocs.io/en/latest/users/api/popularity.html#post--1-popularity-artist"
+      }
+    },
+    {
+      "id": "listenbrainz.popularity.releases",
+      "name": "Get release popularity",
+      "summary": "Total listen and listener counts for up to 1000 release MBIDs, in the order given; null when unknown.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/1/popularity/release",
+      "params": {
+        "release_mbids": {
+          "in": "body",
+          "description": "Release MBIDs.",
+          "type": "array",
+          "required": true,
+          "example": [
+            "1e14b2d6-8652-3dcc-b60b-4fb5fe79e024"
+          ]
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://listenbrainz.readthedocs.io/en/latest/users/api/popularity.html#post--1-popularity-release",
+      "verified": {
+        "docs": "https://listenbrainz.readthedocs.io/en/latest/users/api/popularity.html#post--1-popularity-release"
+      }
+    },
+    {
+      "id": "listenbrainz.popularity.release_groups",
+      "name": "Get release group popularity",
+      "summary": "Total listen and listener counts for up to 1000 release group MBIDs, in the order given; null when unknown.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/1/popularity/release-group",
+      "params": {
+        "release_group_mbids": {
+          "in": "body",
+          "description": "Release group MBIDs.",
+          "type": "array",
+          "required": true,
+          "example": [
+            "3bd76d40-7f0e-36b7-9348-91a33afee20e"
+          ]
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://listenbrainz.readthedocs.io/en/latest/users/api/popularity.html#post--1-popularity-release-group",
+      "verified": {
+        "docs": "https://listenbrainz.readthedocs.io/en/latest/users/api/popularity.html#post--1-popularity-release-group"
+      }
+    },
+    {
+      "id": "listenbrainz.users.followers",
+      "name": "List a user's followers",
+      "summary": "The user names following a user.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/user/{user_name}/followers",
+      "params": {
+        "user_name": {
+          "in": "path",
+          "description": "A ListenBrainz user name.",
+          "required": true,
+          "example": "rob"
+        }
+      },
+      "docs_url": "https://listenbrainz.readthedocs.io/en/latest/users/api/social.html#get--1-user-(mb_username-user_name)-followers",
+      "verified": {
+        "docs": "https://listenbrainz.readthedocs.io/en/latest/users/api/social.html#get--1-user-(mb_username-user_name)-followers"
+      }
+    },
+    {
+      "id": "listenbrainz.users.following",
+      "name": "List who a user follows",
+      "summary": "The user names a user follows.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/user/{user_name}/following",
+      "params": {
+        "user_name": {
+          "in": "path",
+          "description": "A ListenBrainz user name.",
+          "required": true,
+          "example": "rob"
+        }
+      },
+      "docs_url": "https://listenbrainz.readthedocs.io/en/latest/users/api/social.html#get--1-user-(mb_username-user_name)-following",
+      "verified": {
+        "docs": "https://listenbrainz.readthedocs.io/en/latest/users/api/social.html#get--1-user-(mb_username-user_name)-following"
+      }
+    },
+    {
+      "id": "listenbrainz.stats.user_artists",
+      "name": "Get a user's top artists",
+      "summary": "A user's most-listened artists over a time range, with listen counts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/stats/user/{user_name}/artists",
+      "params": {
+        "user_name": {
+          "in": "path",
+          "description": "A ListenBrainz user name.",
+          "required": true,
+          "example": "rob"
+        },
+        "count": {
+          "in": "query",
+          "description": "Number of artists to return; default 25, max 1000.",
+          "type": "integer"
+        },
+        "offset": {
+          "in": "query",
+          "description": "Number of artists to skip, for paging.",
+          "type": "integer"
+        },
+        "range": {
+          "in": "query",
+          "description": "Time range; default all_time.",
+          "enum": [
+            "this_week",
+            "this_month",
+            "this_year",
+            "week",
+            "month",
+            "quarter",
+            "year",
+            "half_yearly",
+            "all_time"
+          ]
+        }
+      },
+      "notes": [
+        "204 when stats are not computed yet."
+      ],
+      "docs_url": "https://listenbrainz.readthedocs.io/en/latest/users/api/statistics.html#get--1-stats-user-(mb_username-user_name)-artists",
+      "verified": {
+        "docs": "https://listenbrainz.readthedocs.io/en/latest/users/api/statistics.html#get--1-stats-user-(mb_username-user_name)-artists"
+      }
+    },
+    {
+      "id": "listenbrainz.stats.sitewide_artists",
+      "name": "Get sitewide top artists",
+      "summary": "The most-listened artists across ListenBrainz over a time range.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/stats/sitewide/artists",
+      "params": {
+        "count": {
+          "in": "query",
+          "description": "Number of artists to return; default 25, max 1000.",
+          "type": "integer"
+        },
+        "offset": {
+          "in": "query",
+          "description": "Number of artists to skip, for paging.",
+          "type": "integer"
+        },
+        "range": {
+          "in": "query",
+          "description": "Time range; default all_time.",
+          "enum": [
+            "this_week",
+            "this_month",
+            "this_year",
+            "week",
+            "month",
+            "quarter",
+            "year",
+            "half_yearly",
+            "all_time"
+          ]
+        }
+      },
+      "notes": [
+        "Only the top 1000 are computed per range."
+      ],
+      "docs_url": "https://listenbrainz.readthedocs.io/en/latest/users/api/statistics.html#get--1-stats-sitewide-artists",
+      "verified": {
+        "docs": "https://listenbrainz.readthedocs.io/en/latest/users/api/statistics.html#get--1-stats-sitewide-artists"
+      }
+    },
+    {
+      "id": "listenbrainz.stats.user_releases",
+      "name": "Get a user's top releases",
+      "summary": "A user's most-listened releases over a time range, with listen counts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/stats/user/{user_name}/releases",
+      "params": {
+        "user_name": {
+          "in": "path",
+          "description": "A ListenBrainz user name.",
+          "required": true,
+          "example": "rob"
+        },
+        "count": {
+          "in": "query",
+          "description": "Number of releases to return; default 25, max 1000.",
+          "type": "integer"
+        },
+        "offset": {
+          "in": "query",
+          "description": "Number of releases to skip, for paging.",
+          "type": "integer"
+        },
+        "range": {
+          "in": "query",
+          "description": "Time range; default all_time.",
+          "enum": [
+            "this_week",
+            "this_month",
+            "this_year",
+            "week",
+            "month",
+            "quarter",
+            "year",
+            "half_yearly",
+            "all_time"
+          ]
+        }
+      },
+      "notes": [
+        "204 when stats are not computed yet."
+      ],
+      "docs_url": "https://listenbrainz.readthedocs.io/en/latest/users/api/statistics.html#get--1-stats-user-(mb_username-user_name)-releases",
+      "verified": {
+        "docs": "https://listenbrainz.readthedocs.io/en/latest/users/api/statistics.html#get--1-stats-user-(mb_username-user_name)-releases"
+      }
+    },
+    {
+      "id": "listenbrainz.stats.sitewide_releases",
+      "name": "Get sitewide top releases",
+      "summary": "The most-listened releases across ListenBrainz over a time range.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/stats/sitewide/releases",
+      "params": {
+        "count": {
+          "in": "query",
+          "description": "Number of releases to return; default 25, max 1000.",
+          "type": "integer"
+        },
+        "offset": {
+          "in": "query",
+          "description": "Number of releases to skip, for paging.",
+          "type": "integer"
+        },
+        "range": {
+          "in": "query",
+          "description": "Time range; default all_time.",
+          "enum": [
+            "this_week",
+            "this_month",
+            "this_year",
+            "week",
+            "month",
+            "quarter",
+            "year",
+            "half_yearly",
+            "all_time"
+          ]
+        }
+      },
+      "notes": [
+        "Only the top 1000 are computed per range."
+      ],
+      "docs_url": "https://listenbrainz.readthedocs.io/en/latest/users/api/statistics.html#get--1-stats-sitewide-releases",
+      "verified": {
+        "docs": "https://listenbrainz.readthedocs.io/en/latest/users/api/statistics.html#get--1-stats-sitewide-releases"
+      }
+    },
+    {
+      "id": "listenbrainz.stats.user_release_groups",
+      "name": "Get a user's top release groups",
+      "summary": "A user's most-listened release groups over a time range, with listen counts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/stats/user/{user_name}/release-groups",
+      "params": {
+        "user_name": {
+          "in": "path",
+          "description": "A ListenBrainz user name.",
+          "required": true,
+          "example": "rob"
+        },
+        "count": {
+          "in": "query",
+          "description": "Number of release groups to return; default 25, max 1000.",
+          "type": "integer"
+        },
+        "offset": {
+          "in": "query",
+          "description": "Number of release groups to skip, for paging.",
+          "type": "integer"
+        },
+        "range": {
+          "in": "query",
+          "description": "Time range; default all_time.",
+          "enum": [
+            "this_week",
+            "this_month",
+            "this_year",
+            "week",
+            "month",
+            "quarter",
+            "year",
+            "half_yearly",
+            "all_time"
+          ]
+        }
+      },
+      "notes": [
+        "204 when stats are not computed yet."
+      ],
+      "docs_url": "https://listenbrainz.readthedocs.io/en/latest/users/api/statistics.html#get--1-stats-user-(mb_username-user_name)-release-groups",
+      "verified": {
+        "docs": "https://listenbrainz.readthedocs.io/en/latest/users/api/statistics.html#get--1-stats-user-(mb_username-user_name)-release-groups"
+      }
+    },
+    {
+      "id": "listenbrainz.stats.sitewide_release_groups",
+      "name": "Get sitewide top release groups",
+      "summary": "The most-listened release groups across ListenBrainz over a time range.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/stats/sitewide/release-groups",
+      "params": {
+        "count": {
+          "in": "query",
+          "description": "Number of release groups to return; default 25, max 1000.",
+          "type": "integer"
+        },
+        "offset": {
+          "in": "query",
+          "description": "Number of release groups to skip, for paging.",
+          "type": "integer"
+        },
+        "range": {
+          "in": "query",
+          "description": "Time range; default all_time.",
+          "enum": [
+            "this_week",
+            "this_month",
+            "this_year",
+            "week",
+            "month",
+            "quarter",
+            "year",
+            "half_yearly",
+            "all_time"
+          ]
+        }
+      },
+      "notes": [
+        "Only the top 1000 are computed per range."
+      ],
+      "docs_url": "https://listenbrainz.readthedocs.io/en/latest/users/api/statistics.html#get--1-stats-sitewide-release-groups",
+      "verified": {
+        "docs": "https://listenbrainz.readthedocs.io/en/latest/users/api/statistics.html#get--1-stats-sitewide-release-groups"
+      }
+    },
+    {
+      "id": "listenbrainz.stats.user_recordings",
+      "name": "Get a user's top recordings",
+      "summary": "A user's most-listened recordings over a time range, with listen counts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/stats/user/{user_name}/recordings",
+      "params": {
+        "user_name": {
+          "in": "path",
+          "description": "A ListenBrainz user name.",
+          "required": true,
+          "example": "rob"
+        },
+        "count": {
+          "in": "query",
+          "description": "Number of recordings to return; default 25, max 1000.",
+          "type": "integer"
+        },
+        "offset": {
+          "in": "query",
+          "description": "Number of recordings to skip, for paging.",
+          "type": "integer"
+        },
+        "range": {
+          "in": "query",
+          "description": "Time range; default all_time.",
+          "enum": [
+            "this_week",
+            "this_month",
+            "this_year",
+            "week",
+            "month",
+            "quarter",
+            "year",
+            "half_yearly",
+            "all_time"
+          ]
+        }
+      },
+      "notes": [
+        "204 when stats are not computed yet."
+      ],
+      "docs_url": "https://listenbrainz.readthedocs.io/en/latest/users/api/statistics.html#get--1-stats-user-(mb_username-user_name)-recordings",
+      "verified": {
+        "docs": "https://listenbrainz.readthedocs.io/en/latest/users/api/statistics.html#get--1-stats-user-(mb_username-user_name)-recordings"
+      }
+    },
+    {
+      "id": "listenbrainz.stats.sitewide_recordings",
+      "name": "Get sitewide top recordings",
+      "summary": "The most-listened recordings across ListenBrainz over a time range.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/stats/sitewide/recordings",
+      "params": {
+        "count": {
+          "in": "query",
+          "description": "Number of recordings to return; default 25, max 1000.",
+          "type": "integer"
+        },
+        "offset": {
+          "in": "query",
+          "description": "Number of recordings to skip, for paging.",
+          "type": "integer"
+        },
+        "range": {
+          "in": "query",
+          "description": "Time range; default all_time.",
+          "enum": [
+            "this_week",
+            "this_month",
+            "this_year",
+            "week",
+            "month",
+            "quarter",
+            "year",
+            "half_yearly",
+            "all_time"
+          ]
+        }
+      },
+      "notes": [
+        "Only the top 1000 are computed per range."
+      ],
+      "docs_url": "https://listenbrainz.readthedocs.io/en/latest/users/api/statistics.html#get--1-stats-sitewide-recordings",
+      "verified": {
+        "docs": "https://listenbrainz.readthedocs.io/en/latest/users/api/statistics.html#get--1-stats-sitewide-recordings"
+      }
+    },
+    {
+      "id": "listenbrainz.stats.user_listening_activity",
+      "name": "Get a user's listening activity",
+      "summary": "Listen counts per period over a time range and the one before it, for one user.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/stats/user/{user_name}/listening-activity",
+      "params": {
+        "user_name": {
+          "in": "path",
+          "description": "A ListenBrainz user name.",
+          "required": true,
+          "example": "rob"
+        },
+        "range": {
+          "in": "query",
+          "description": "Time range; default all_time.",
+          "enum": [
+            "this_week",
+            "this_month",
+            "this_year",
+            "week",
+            "month",
+            "quarter",
+            "year",
+            "half_yearly",
+            "all_time"
+          ]
+        }
+      },
+      "docs_url": "https://listenbrainz.readthedocs.io/en/latest/users/api/statistics.html#get--1-stats-user-(mb_username-user_name)-listening-activity",
+      "verified": {
+        "docs": "https://listenbrainz.readthedocs.io/en/latest/users/api/statistics.html#get--1-stats-user-(mb_username-user_name)-listening-activity"
+      }
+    },
+    {
+      "id": "listenbrainz.stats.sitewide_listening_activity",
+      "name": "Get sitewide listening activity",
+      "summary": "Listen counts per period over a time range and the one before it, across ListenBrainz.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/stats/sitewide/listening-activity",
+      "params": {
+        "range": {
+          "in": "query",
+          "description": "Time range; default all_time.",
+          "enum": [
+            "this_week",
+            "this_month",
+            "this_year",
+            "week",
+            "month",
+            "quarter",
+            "year",
+            "half_yearly",
+            "all_time"
+          ]
+        }
+      },
+      "docs_url": "https://listenbrainz.readthedocs.io/en/latest/users/api/statistics.html#get--1-stats-sitewide-listening-activity",
+      "verified": {
+        "docs": "https://listenbrainz.readthedocs.io/en/latest/users/api/statistics.html#get--1-stats-sitewide-listening-activity"
+      }
+    },
+    {
+      "id": "listenbrainz.stats.user_artist_activity",
+      "name": "Get a user's artist activity",
+      "summary": "Listen counts per artist with their albums, for one user.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/stats/user/{user_name}/artist-activity",
+      "params": {
+        "user_name": {
+          "in": "path",
+          "description": "A ListenBrainz user name.",
+          "required": true,
+          "example": "rob"
+        },
+        "range": {
+          "in": "query",
+          "description": "Time range; default all_time.",
+          "enum": [
+            "this_week",
+            "this_month",
+            "this_year",
+            "week",
+            "month",
+            "quarter",
+            "year",
+            "half_yearly",
+            "all_time"
+          ]
+        }
+      },
+      "docs_url": "https://listenbrainz.readthedocs.io/en/latest/users/api/statistics.html#get--1-stats-user-(mb_username-user_name)-artist-activity",
+      "verified": {
+        "docs": "https://listenbrainz.readthedocs.io/en/latest/users/api/statistics.html#get--1-stats-user-(mb_username-user_name)-artist-activity"
+      }
+    },
+    {
+      "id": "listenbrainz.stats.sitewide_artist_activity",
+      "name": "Get sitewide artist activity",
+      "summary": "Listen counts per artist with their albums, across ListenBrainz.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/stats/sitewide/artist-activity",
+      "params": {
+        "range": {
+          "in": "query",
+          "description": "Time range; default all_time.",
+          "enum": [
+            "this_week",
+            "this_month",
+            "this_year",
+            "week",
+            "month",
+            "quarter",
+            "year",
+            "half_yearly",
+            "all_time"
+          ]
+        }
+      },
+      "docs_url": "https://listenbrainz.readthedocs.io/en/latest/users/api/statistics.html#get--1-stats-sitewide-artist-activity",
+      "verified": {
+        "docs": "https://listenbrainz.readthedocs.io/en/latest/users/api/statistics.html#get--1-stats-sitewide-artist-activity"
+      }
+    },
+    {
+      "id": "listenbrainz.stats.user_era_activity",
+      "name": "Get a user's era activity",
+      "summary": "Listen counts by recordings' release year, for one user.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/stats/user/{user_name}/era-activity",
+      "params": {
+        "user_name": {
+          "in": "path",
+          "description": "A ListenBrainz user name.",
+          "required": true,
+          "example": "rob"
+        },
+        "range": {
+          "in": "query",
+          "description": "Time range; default all_time.",
+          "enum": [
+            "this_week",
+            "this_month",
+            "this_year",
+            "week",
+            "month",
+            "quarter",
+            "year",
+            "half_yearly",
+            "all_time"
+          ]
+        }
+      },
+      "docs_url": "https://listenbrainz.readthedocs.io/en/latest/users/api/statistics.html#get--1-stats-user-(mb_username-user_name)-era-activity",
+      "verified": {
+        "docs": "https://listenbrainz.readthedocs.io/en/latest/users/api/statistics.html#get--1-stats-user-(mb_username-user_name)-era-activity"
+      }
+    },
+    {
+      "id": "listenbrainz.stats.sitewide_era_activity",
+      "name": "Get sitewide era activity",
+      "summary": "Listen counts by recordings' release year, across ListenBrainz.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/stats/sitewide/era-activity",
+      "params": {
+        "range": {
+          "in": "query",
+          "description": "Time range; default all_time.",
+          "enum": [
+            "this_week",
+            "this_month",
+            "this_year",
+            "week",
+            "month",
+            "quarter",
+            "year",
+            "half_yearly",
+            "all_time"
+          ]
+        }
+      },
+      "docs_url": "https://listenbrainz.readthedocs.io/en/latest/users/api/statistics.html#get--1-stats-sitewide-era-activity",
+      "verified": {
+        "docs": "https://listenbrainz.readthedocs.io/en/latest/users/api/statistics.html#get--1-stats-sitewide-era-activity"
+      }
+    },
+    {
+      "id": "listenbrainz.stats.user_artist_evolution_activity",
+      "name": "Get a user's artist evolution",
+      "summary": "Listen counts per artist per time unit (weekday, day, month or year by range), for one user.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/stats/user/{user_name}/artist-evolution-activity",
+      "params": {
+        "user_name": {
+          "in": "path",
+          "description": "A ListenBrainz user name.",
+          "required": true,
+          "example": "rob"
+        },
+        "range": {
+          "in": "query",
+          "description": "Time range; default all_time.",
+          "enum": [
+            "this_week",
+            "this_month",
+            "this_year",
+            "week",
+            "month",
+            "quarter",
+            "year",
+            "half_yearly",
+            "all_time"
+          ]
+        }
+      },
+      "docs_url": "https://listenbrainz.readthedocs.io/en/latest/users/api/statistics.html#get--1-stats-user-(mb_username-user_name)-artist-evolution-activity",
+      "verified": {
+        "docs": "https://listenbrainz.readthedocs.io/en/latest/users/api/statistics.html#get--1-stats-user-(mb_username-user_name)-artist-evolution-activity"
+      }
+    },
+    {
+      "id": "listenbrainz.stats.sitewide_artist_evolution_activity",
+      "name": "Get sitewide artist evolution",
+      "summary": "Listen counts per artist per time unit (weekday, day, month or year by range), across ListenBrainz.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/stats/sitewide/artist-evolution-activity",
+      "params": {
+        "range": {
+          "in": "query",
+          "description": "Time range; default all_time.",
+          "enum": [
+            "this_week",
+            "this_month",
+            "this_year",
+            "week",
+            "month",
+            "quarter",
+            "year",
+            "half_yearly",
+            "all_time"
+          ]
+        }
+      },
+      "docs_url": "https://listenbrainz.readthedocs.io/en/latest/users/api/statistics.html#get--1-stats-sitewide-artist-evolution-activity",
+      "verified": {
+        "docs": "https://listenbrainz.readthedocs.io/en/latest/users/api/statistics.html#get--1-stats-sitewide-artist-evolution-activity"
+      }
+    },
+    {
+      "id": "listenbrainz.stats.user_artist_map",
+      "name": "Get a user's artist map",
+      "summary": "Artists listened to, counted by country, for one user.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/stats/user/{user_name}/artist-map",
+      "params": {
+        "user_name": {
+          "in": "path",
+          "description": "A ListenBrainz user name.",
+          "required": true,
+          "example": "rob"
+        },
+        "range": {
+          "in": "query",
+          "description": "Time range; default all_time.",
+          "enum": [
+            "this_week",
+            "this_month",
+            "this_year",
+            "week",
+            "month",
+            "quarter",
+            "year",
+            "half_yearly",
+            "all_time"
+          ]
+        }
+      },
+      "docs_url": "https://listenbrainz.readthedocs.io/en/latest/users/api/statistics.html#get--1-stats-user-(mb_username-user_name)-artist-map",
+      "verified": {
+        "docs": "https://listenbrainz.readthedocs.io/en/latest/users/api/statistics.html#get--1-stats-user-(mb_username-user_name)-artist-map"
+      }
+    },
+    {
+      "id": "listenbrainz.stats.sitewide_artist_map",
+      "name": "Get sitewide artist map",
+      "summary": "Artists listened to, counted by country, across ListenBrainz.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/stats/sitewide/artist-map",
+      "params": {
+        "range": {
+          "in": "query",
+          "description": "Time range; default all_time.",
+          "enum": [
+            "this_week",
+            "this_month",
+            "this_year",
+            "week",
+            "month",
+            "quarter",
+            "year",
+            "half_yearly",
+            "all_time"
+          ]
+        }
+      },
+      "docs_url": "https://listenbrainz.readthedocs.io/en/latest/users/api/statistics.html#get--1-stats-sitewide-artist-map",
+      "verified": {
+        "docs": "https://listenbrainz.readthedocs.io/en/latest/users/api/statistics.html#get--1-stats-sitewide-artist-map"
+      }
+    },
+    {
+      "id": "listenbrainz.stats.user_daily_activity",
+      "name": "Get a user's daily activity",
+      "summary": "A user's listens per hour of the day (UTC) over a time range.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/stats/user/{user_name}/daily-activity",
+      "params": {
+        "user_name": {
+          "in": "path",
+          "description": "A ListenBrainz user name.",
+          "required": true,
+          "example": "rob"
+        },
+        "range": {
+          "in": "query",
+          "description": "Time range; default all_time.",
+          "enum": [
+            "this_week",
+            "this_month",
+            "this_year",
+            "week",
+            "month",
+            "quarter",
+            "year",
+            "half_yearly",
+            "all_time"
+          ]
+        }
+      },
+      "docs_url": "https://listenbrainz.readthedocs.io/en/latest/users/api/statistics.html#get--1-stats-user-(mb_username-user_name)-daily-activity",
+      "verified": {
+        "docs": "https://listenbrainz.readthedocs.io/en/latest/users/api/statistics.html#get--1-stats-user-(mb_username-user_name)-daily-activity"
+      }
+    },
+    {
+      "id": "listenbrainz.stats.user_genre_activity",
+      "name": "Get a user's genre activity",
+      "summary": "A user's listens per genre by hour of the day.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/stats/user/{user_name}/genre-activity",
+      "params": {
+        "user_name": {
+          "in": "path",
+          "description": "A ListenBrainz user name.",
+          "required": true,
+          "example": "rob"
+        }
+      },
+      "docs_url": "https://listenbrainz.readthedocs.io/en/latest/users/api/statistics.html#get--1-stats-user-(mb_username-user_name)-genre-activity",
+      "verified": {
+        "docs": "https://listenbrainz.readthedocs.io/en/latest/users/api/statistics.html#get--1-stats-user-(mb_username-user_name)-genre-activity"
+      }
+    },
+    {
+      "id": "listenbrainz.stats.artist_listeners",
+      "name": "Get an artist's top listeners",
+      "summary": "An artist's total listen count and top listeners over a time range.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/stats/artist/{artist_mbid}/listeners",
+      "params": {
+        "artist_mbid": {
+          "in": "path",
+          "description": "Artist MBID.",
+          "required": true,
+          "example": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+        },
+        "range": {
+          "in": "query",
+          "description": "Time range; default all_time.",
+          "enum": [
+            "this_week",
+            "this_month",
+            "this_year",
+            "week",
+            "month",
+            "quarter",
+            "year",
+            "half_yearly",
+            "all_time"
+          ]
+        }
+      },
+      "docs_url": "https://listenbrainz.readthedocs.io/en/latest/users/api/statistics.html#get--1-stats-artist-(artist_mbid)-listeners",
+      "verified": {
+        "docs": "https://listenbrainz.readthedocs.io/en/latest/users/api/statistics.html#get--1-stats-artist-(artist_mbid)-listeners"
+      }
+    },
+    {
+      "id": "listenbrainz.stats.release_group_listeners",
+      "name": "Get a release group's top listeners",
+      "summary": "A release group's total listen count and top listeners over a time range.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/stats/release-group/{release_group_mbid}/listeners",
+      "params": {
+        "release_group_mbid": {
+          "in": "path",
+          "description": "Release group MBID.",
+          "required": true,
+          "example": "3bd76d40-7f0e-36b7-9348-91a33afee20e"
+        },
+        "range": {
+          "in": "query",
+          "description": "Time range; default all_time.",
+          "enum": [
+            "this_week",
+            "this_month",
+            "this_year",
+            "week",
+            "month",
+            "quarter",
+            "year",
+            "half_yearly",
+            "all_time"
+          ]
+        }
+      },
+      "docs_url": "https://listenbrainz.readthedocs.io/en/latest/users/api/statistics.html#get--1-stats-release-group-(release_group_mbid)-listeners",
+      "verified": {
+        "docs": "https://listenbrainz.readthedocs.io/en/latest/users/api/statistics.html#get--1-stats-release-group-(release_group_mbid)-listeners"
+      }
+    },
+    {
+      "id": "listenbrainz.stats.year_in_music",
+      "name": "Get a user's Year in Music",
+      "summary": "A user's Year in Music statistics and playlists.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/stats/user/{user_name}/year-in-music",
+      "params": {
+        "user_name": {
+          "in": "path",
+          "description": "A ListenBrainz user name.",
+          "required": true,
+          "example": "rob"
+        }
+      },
+      "notes": [
+        "Large: may include full playlists."
+      ],
+      "docs_url": "https://listenbrainz.readthedocs.io/en/latest/users/api/statistics.html#get--1-stats-user-(mb_username-user_name)-year-in-music",
+      "verified": {
+        "docs": "https://listenbrainz.readthedocs.io/en/latest/users/api/statistics.html#get--1-stats-user-(mb_username-user_name)-year-in-music"
+      }
+    },
+    {
+      "id": "listenbrainz.stats.year_in_music_year",
+      "name": "Get a user's Year in Music for a year",
+      "summary": "A user's Year in Music statistics for one year.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/stats/user/{user_name}/year-in-music/{year}",
+      "params": {
+        "user_name": {
+          "in": "path",
+          "description": "A ListenBrainz user name.",
+          "required": true,
+          "example": "rob"
+        },
+        "year": {
+          "in": "path",
+          "description": "The year.",
+          "type": "integer",
+          "required": true,
+          "example": 2024
+        }
+      },
+      "notes": [
+        "Large: may include full playlists."
+      ],
+      "docs_url": "https://listenbrainz.readthedocs.io/en/latest/users/api/statistics.html#get--1-stats-user-(mb_username-user_name)-year-in-music-(int-year)",
+      "verified": {
+        "docs": "https://listenbrainz.readthedocs.io/en/latest/users/api/statistics.html#get--1-stats-user-(mb_username-user_name)-year-in-music-(int-year)"
+      }
+    },
+    {
+      "id": "listenbrainz.stats.year_in_music_legacy",
+      "name": "Get a user's archived Year in Music",
+      "summary": "Archived Year in Music payloads from earlier pipelines; the shape varies by year.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/1/stats/user/{user_name}/year-in-music/legacy/{year}",
+      "params": {
+        "user_name": {
+          "in": "path",
+          "description": "A ListenBrainz user name.",
+          "required": true,
+          "example": "rob"
+        },
+        "year": {
+          "in": "path",
+          "description": "The year.",
+          "type": "integer",
+          "required": true,
+          "example": 2022
+        }
+      },
+      "docs_url": "https://listenbrainz.readthedocs.io/en/latest/users/api/statistics.html#get--1-stats-user-(mb_username-user_name)-year-in-music-legacy-(int-year)",
+      "verified": {
+        "docs": "https://listenbrainz.readthedocs.io/en/latest/users/api/statistics.html#get--1-stats-user-(mb_username-user_name)-year-in-music-legacy-(int-year)"
+      }
+    }
+  ]
+}
