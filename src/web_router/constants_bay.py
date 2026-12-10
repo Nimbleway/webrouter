@@ -49,6 +49,7 @@ BAY_RESULT_TEXT = ("url", "title", "description", "content")
 BAY_ALLOW = "allow"
 BAY_DENY = "deny"
 BAY_NO_REASON = "no reason given"
+BAY_REASONS = ("reason", "failOpenReason")
 BAY_NO_DECISION = "no decision in its answer"
 BAY_NO_ANSWER = "no whole answer in time"
 

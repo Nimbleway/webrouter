@@ -62,6 +62,7 @@ from web_router.mcp.masking import mask_configured, render_masked
 from web_router.mcp.messages import failure_result
 from web_router.mcp.resources import list_resource_templates, list_resources, read_resource
 from web_router.mcp.routing_config import McpRouting
+from web_router.mcp.shaping import Record
 from web_router.mcp.shutdown import exit_on_signal, shutdown
 from web_router.mcp.tools import WebRouterTools
 from web_router.mcp.untrusted import tool_output
@@ -92,13 +93,16 @@ async def call_tool(tools: WebRouterTools, name: str, arguments: Mapping[str, An
     output = tool_output(name, payload)
     page = None if output.text is None else mask_configured(output.text)
     shown = (render_masked(output.payload), page)
+    data = json.loads(shown[0])
+    record = tools.store.get(data.get("handle", "")) if isinstance(data, dict) else None
     try:
         text, page = await checked_output(name, bay_id, *shown)
     except WebRouterError as exc:
+        _forget(record)
         return with_renamed_note(failure_result(exc), renamed_note)
-    structured = json.loads(text)
-    if (text, page) != shown and (record := tools.store.get(structured.get("handle", ""))):
-        record.raw = record.pages = None  # fetch_raw must not hand back what Bay removed
+    if (text, page) != shown:
+        _forget(record)
+    structured = data if text == shown[0] else json.loads(text)
     content: list[ContentBlock] = [TextContent(text=text)]
     if page is not None:
         content.append(TextContent(text=page))
@@ -107,6 +111,12 @@ async def call_tool(tools: WebRouterTools, name: str, arguments: Mapping[str, An
     # The same object as the first text block, for a client that reads structured results; parsed back from the
     # text so it holds exactly what the model read, every value JSON.
     return CallToolResult(content=content, structured_content=structured)
+
+
+def _forget(record: Record | None) -> None:
+    """Drop a call's stored payload, so ``fetch_raw`` cannot hand back what Bay removed or blocked."""
+    if record is not None:
+        record.raw = record.pages = None
 
 
 def build_server(tools: WebRouterTools, *, remote: bool = False) -> Server[object]:

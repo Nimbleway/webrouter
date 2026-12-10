@@ -35,6 +35,7 @@ from web_router.constants_bay import (
     BAY_OVERLAP_CHARS,
     BAY_PIECE_CHARS,
     BAY_PRODUCT,
+    BAY_REASONS,
     BAY_REST_ID,
     BAY_RESULT_TEXT,
     BAY_STOP_STATUSES,
@@ -57,7 +58,7 @@ from web_router.routing.decider_http import Endpoint, post_json
 from web_router.routing.remote_config import load_httpx, request_headers, visible_ascii
 from web_router.routing.remote_errors import RemoteRouterError
 from web_router.routing.remote_url import checked_url
-from web_router.vendors.masking import map_strings, mask
+from web_router.vendors.masking import mask
 
 _LOG = logging.getLogger(__name__)
 _HANDLED: ContextVar[bool] = ContextVar("web_router_bay_handled", default=False)
@@ -216,14 +217,21 @@ async def _ask(bay: Bay, check: str, product: str, request_id: str, sent: dict[s
         return []
     if not isinstance(answer, dict):
         answer = {"failOpenReason": REMOTE_WHY_NOT_JSON}
-    # Bay's text reaches logs, errors and the model, so a key it echoes is masked first.
-    answer = map_strings(answer, lambda text: mask(text, [bay.key]), keys=True)
     found = answer.get("results")
+    _mask_reasons([answer, *(found if isinstance(found, list) else [])], bay.key)
     if found and isinstance(found, list) and not answer.get("failOpenReason") and answer.get("decision") != BAY_DENY:
         return found
     if _denied(answer):
         raise BayPolicyError(answer.get("reason"))
     return []
+
+
+def _mask_reasons(verdicts: list[Any], key: str) -> None:
+    """Mask ``key`` in each verdict's reasons, which reach logs, errors and the model; nothing else is touched."""
+    for verdict in verdicts:
+        for name in BAY_REASONS:
+            if isinstance(verdict, dict) and isinstance(text := verdict.get(name), str):
+                verdict[name] = mask(text, [key])
 
 
 def _entries(item_id: str, item: Any) -> list[dict[str, str]]:

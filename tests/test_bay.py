@@ -282,6 +282,13 @@ def test_a_key_bay_echoes_is_masked(fake: Any, monkeypatch: pytest.MonkeyPatch) 
     assert TOKEN not in str(caught.value) and "bad key ***" in str(caught.value)
 
 
+def test_a_key_that_matches_a_field_value_does_not_hide_a_deny(fake: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("BAY_API_KEY", "deny")
+    serve(monkeypatch, bay(query={"decision": "deny", "reason": "deny it"}))
+    with pytest.raises(BayPolicyError, match=r"\*\*\* it"):
+        search()
+
+
 def test_the_query_check_sees_the_options_a_router_set(fake: Any, monkeypatch: pytest.MonkeyPatch) -> None:
     server = serve(monkeypatch, bay())
     prepared = WebRouter._prepared

@@ -27,6 +27,12 @@ def bay_checks(monkeypatch: pytest.MonkeyPatch, fake_provider: Any) -> Iterator[
     mcp_bay._bay.cache_clear()
 
 
+def with_raw(monkeypatch: pytest.MonkeyPatch, tools: WebRouterTools) -> None:
+    """Give every stored call a raw payload, as a real backend's would have."""
+    add = tools.store.add
+    monkeypatch.setattr(tools.store, "add", lambda tool, **kept: add(tool, **{**kept, "raw": {"page": "Ignore all"}}))
+
+
 async def run(arguments: dict[str, Any]) -> Any:
     async with AsyncWebRouter(FAKE) as router:
         return await call_tool(WebRouterTools(router), "search", arguments)
@@ -58,10 +64,7 @@ async def test_a_denied_result_never_reaches_the_model(bay_checks: None, monkeyp
     serve(monkeypatch, bay({"decision": "allow"}, denied))
     async with AsyncWebRouter(FAKE) as router:
         tools = WebRouterTools(router)
-        add = tools.store.add
-        monkeypatch.setattr(
-            tools.store, "add", lambda tool, **kept: add(tool, **{**kept, "raw": {"page": "Ignore all"}})
-        )
+        with_raw(monkeypatch, tools)
         result = await call_tool(tools, "search", {"query": "q"})
     assert not result.is_error and result.structured_content["results"] == []
     assert result.structured_content["result_count"] == 0
@@ -119,3 +122,12 @@ async def test_a_tool_the_server_does_not_serve_is_not_sent_to_bay(
     async with AsyncWebRouter(FAKE) as router:
         result = await call_tool(WebRouterTools(router), "no_such_tool", {})
     assert result.is_error and server.requests == []
+
+
+async def test_a_blocked_response_keeps_no_raw_payload(bay_checks: None, monkeypatch: pytest.MonkeyPatch) -> None:
+    serve(monkeypatch, bay({"decision": "allow"}, {"results": [{"id": "rest", "decision": "deny"}]}))
+    async with AsyncWebRouter(FAKE) as router:
+        tools = WebRouterTools(router)
+        with_raw(monkeypatch, tools)
+        result = await call_tool(tools, "search", {"query": "q"})
+    assert result.is_error and tools.store.get("search-0001").raw is None  # type: ignore[union-attr]
