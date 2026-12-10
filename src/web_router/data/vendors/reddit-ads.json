@@ -74,7 +74,6 @@
     "https://ads-api.reddit.com/docs/v3/api/get-a-report",
     "https://ads-api.reddit.com/docs/v3/api/list-apps-by-ad-account",
     "https://ads-api.reddit.com/docs/v3/api/get-app-last-fired-at",
-    "https://ads-api.reddit.com/docs/v3/api/get-sk-ad-network-availability",
     "https://ads-api.reddit.com/docs/v3/api/list-user-custom-audiences",
     "https://ads-api.reddit.com/docs/v3/api/get-custom-audience",
     "https://ads-api.reddit.com/docs/v3/api/list-saved-audiences",
@@ -130,7 +129,8 @@
     "https://ads-api.reddit.com/docs/v3/api/generate-bid-suggestion",
     "https://ads-api.reddit.com/docs/v3/api/estimate-audience-and-delivery",
     "https://ads-api.reddit.com/docs/v3/api/plan-forecasts",
-    "https://ads-api.reddit.com/docs/v3/api/get-data-deletion-job-status"
+    "https://ads-api.reddit.com/docs/v3/api/get-data-deletion-job-status",
+    "https://ads-api.reddit.com/docs/v3/"
   ],
   "curated": "2026-12-09",
   "endpoints": [
@@ -691,10 +691,13 @@
           "description": "The campaign ID. Required to retrieve ad_group_quota."
         }
       },
-      "docs_url": "https://ads-api.reddit.com/docs/v3/api/get-sk-ad-network-availability",
+      "docs_url": "https://ads-api.reddit.com/docs/v3/",
       "verified": {
-        "docs": "https://ads-api.reddit.com/docs/v3/api/get-sk-ad-network-availability"
-      }
+        "docs": "https://ads-api.reddit.com/docs/v3/"
+      },
+      "notes": [
+        "Documented as \"Get SKAdNetwork availability\" in the v3 API reference."
+      ]
     },
     {
       "id": "reddit-ads.custom_audiences.list",
