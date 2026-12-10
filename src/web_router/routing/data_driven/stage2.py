@@ -30,6 +30,15 @@ STAGE2_ENTRY = "stage2"
 """The manifest's entry naming the model's file."""
 
 
+def words_and_pairs(text: str) -> list[str]:
+    """The terms the model weighs in ``text``: its lowercased words in order, then each adjacent pair as ``word word``.
+
+    A term repeats as often as it occurs. A builder training the model imports this to split text as routing does.
+    """
+    words = TOKEN_RE.findall(text.lower())
+    return words + [f"{one} {two}" for one, two in pairwise(words)]
+
+
 @dataclass(frozen=True)
 class Stage2:
     """One release's search-or-research model."""
@@ -47,8 +56,7 @@ class Stage2:
         z = self.intercept
         for name, value in featurize_stage2(text, self.features).items():
             z += self.onehot.get(f"{name}={value}", 0.0)
-        tokens = TOKEN_RE.findall(text.lower())
-        grams = Counter(tokens + [f"{one} {two}" for one, two in pairwise(tokens)])
+        grams = Counter(words_and_pairs(text))
         weights = {
             gram: (1.0 + math.log(count)) * self.terms[gram][0] for gram, count in grams.items() if gram in self.terms
         }
