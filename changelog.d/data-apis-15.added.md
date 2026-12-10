@@ -1,0 +1,1 @@
+Data APIs: 11 more vendors, all read endpoints, written from each vendor's own documentation: PubChem (NCBI), OpenReview, NCI Genomic Data Commons (GDC), DataCite, NASA Open APIs, NASA Exoplanet Archive, ROR (Research Organization Registry), CORDIS, ERIC (Education Resources Information Center), RxNav (NLM RxNorm APIs), MedlinePlus (NLM).

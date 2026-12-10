@@ -1,0 +1,403 @@
+{
+  "vendor": "medlineplus",
+  "name": "MedlinePlus (NLM)",
+  "category": "health",
+  "summary": "Keyless NLM consumer health information: health topic search in English and Spanish, patient pages matched to diagnosis, drug, lab and procedure codes, and MedlinePlus Genetics data.",
+  "docs_url": "https://medlineplus.gov/about/developers/",
+  "base_url": "https://wsearch.nlm.nih.gov/ws",
+  "hosts": {
+    "connect": "https://connect.medlineplus.gov",
+    "site": "https://medlineplus.gov"
+  },
+  "notes": [
+    "Free, keyless, no registration. Limits per IP: 85 requests per minute for the search web service, 100 per minute for MedlinePlus Connect (overrun blocks for 300 seconds). NLM recommends caching 12-24 hours.",
+    "Show that the information is from MedlinePlus.gov, without the MedlinePlus logo or implying endorsement."
+  ],
+  "sites": [
+    "medlineplus.gov"
+  ],
+  "sources": [
+    "https://medlineplus.gov/about/developers/webservices/",
+    "https://medlineplus.gov/medlineplus-connect/technical-information/",
+    "https://medlineplus.gov/medlineplus-connect/web-service/",
+    "https://medlineplus.gov/about/developers/geneticsdatafilesapi/"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "medlineplus.topics.search",
+      "name": "Search health topics",
+      "summary": "MedlinePlus health topics (English, Spanish) or Genetics pages matching a query, ranked, with summaries and snippets.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/query",
+      "params": {
+        "db": {
+          "in": "query",
+          "description": "healthTopics (English), healthTopicsSpanish (send Spanish queries) or ghr (MedlinePlus Genetics).",
+          "required": true,
+          "example": "healthTopics",
+          "enum": [
+            "healthTopics",
+            "healthTopicsSpanish",
+            "ghr"
+          ]
+        },
+        "term": {
+          "in": "query",
+          "description": "Query. + is AND, +OR+ is OR, %22 quotes a phrase; field limits title:, alt-title:, mesh:, full-summary:, group:.",
+          "required": true,
+          "example": "asthma"
+        },
+        "retmax": {
+          "in": "query",
+          "description": "Documents to return; default 10.",
+          "type": "integer"
+        },
+        "rettype": {
+          "in": "query",
+          "description": "brief (default: abbreviated records with snippets), topic (full records) or all. Not used for ghr.",
+          "enum": [
+            "brief",
+            "topic",
+            "all"
+          ]
+        },
+        "tool": {
+          "in": "query",
+          "description": "A constant name with no spaces identifying your application; NLM asks heavy users to send it."
+        }
+      },
+      "notes": [
+        "Answers are XML only. The answer carries file and server values for paging with the next-page endpoint.",
+        "Health topics are updated daily Tuesday-Saturday."
+      ],
+      "docs_url": "https://medlineplus.gov/about/developers/webservices/",
+      "verified": {
+        "docs": "https://medlineplus.gov/about/developers/webservices/"
+      }
+    },
+    {
+      "id": "medlineplus.topics.page",
+      "name": "Get more search results",
+      "summary": "The next documents of an earlier health topic search, from its file and server values.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/query",
+      "params": {
+        "file": {
+          "in": "query",
+          "description": "The file value from the earlier search's answer; it expires after a period of inactivity.",
+          "required": true
+        },
+        "server": {
+          "in": "query",
+          "description": "The server value from the earlier search's answer.",
+          "required": true
+        },
+        "retstart": {
+          "in": "query",
+          "description": "Index of the first document to return; 0 is the first.",
+          "type": "integer",
+          "required": true,
+          "example": 10
+        },
+        "retmax": {
+          "in": "query",
+          "description": "Documents to return; default 10.",
+          "type": "integer"
+        },
+        "tool": {
+          "in": "query",
+          "description": "A constant name with no spaces identifying your application; NLM asks heavy users to send it."
+        }
+      },
+      "notes": [
+        "An expired file returns an error in the XML: run the search again."
+      ],
+      "docs_url": "https://medlineplus.gov/about/developers/webservices/",
+      "verified": {
+        "docs": "https://medlineplus.gov/about/developers/webservices/"
+      }
+    },
+    {
+      "id": "medlineplus.connect.problem",
+      "name": "Get patient information for a diagnosis code",
+      "summary": "MedlinePlus health topic or genetics pages matched to an ICD-10-CM, ICD-9-CM or SNOMED CT diagnosis code, with summaries.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/service",
+      "params": {
+        "code_system": {
+          "in": "query",
+          "description": "Code system OID: 2.16.840.1.113883.6.90 ICD-10-CM, 2.16.840.1.113883.6.103 ICD-9-CM, 2.16.840.1.113883.6.96 SNOMED CT.",
+          "required": true,
+          "example": "2.16.840.1.113883.6.103",
+          "enum": [
+            "2.16.840.1.113883.6.90",
+            "2.16.840.1.113883.6.103",
+            "2.16.840.1.113883.6.96"
+          ],
+          "wire_name": "mainSearchCriteria.v.cs"
+        },
+        "code": {
+          "in": "query",
+          "description": "The diagnosis code.",
+          "required": true,
+          "example": "250.33",
+          "wire_name": "mainSearchCriteria.v.c"
+        },
+        "display_name": {
+          "in": "query",
+          "description": "Name of the code (e.g. the drug name); optional.",
+          "wire_name": "mainSearchCriteria.v.dn"
+        },
+        "language": {
+          "in": "query",
+          "description": "en (default) or es for Spanish.",
+          "enum": [
+            "en",
+            "es"
+          ],
+          "wire_name": "informationRecipient.languageCode.c"
+        },
+        "response_type": {
+          "in": "query",
+          "description": "application/json for JSON; text/xml (default) for an Atom XML feed.",
+          "enum": [
+            "application/json",
+            "text/xml"
+          ],
+          "wire_name": "knowledgeResponseType"
+        }
+      },
+      "notes": [
+        "One code per call; no match returns an empty response."
+      ],
+      "host": "connect",
+      "docs_url": "https://medlineplus.gov/medlineplus-connect/web-service/",
+      "verified": {
+        "docs": "https://medlineplus.gov/medlineplus-connect/web-service/"
+      }
+    },
+    {
+      "id": "medlineplus.connect.drug",
+      "name": "Get patient information for a drug code",
+      "summary": "MedlinePlus medication pages matched to an RxCUI or NDC, or in English to a drug name.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/service",
+      "params": {
+        "code_system": {
+          "in": "query",
+          "description": "Code system OID: 2.16.840.1.113883.6.88 RxCUI, 2.16.840.1.113883.6.69 NDC (also for a name-only English search).",
+          "required": true,
+          "example": "2.16.840.1.113883.6.88",
+          "enum": [
+            "2.16.840.1.113883.6.88",
+            "2.16.840.1.113883.6.69"
+          ],
+          "wire_name": "mainSearchCriteria.v.cs"
+        },
+        "code": {
+          "in": "query",
+          "description": "The RxCUI or NDC; required for Spanish. In English, a display_name alone may be sent instead.",
+          "example": "637188",
+          "wire_name": "mainSearchCriteria.v.c"
+        },
+        "display_name": {
+          "in": "query",
+          "description": "Name of the code (e.g. the drug name); optional.",
+          "wire_name": "mainSearchCriteria.v.dn"
+        },
+        "language": {
+          "in": "query",
+          "description": "en (default) or es for Spanish.",
+          "enum": [
+            "en",
+            "es"
+          ],
+          "wire_name": "informationRecipient.languageCode.c"
+        },
+        "response_type": {
+          "in": "query",
+          "description": "application/json for JSON; text/xml (default) for an Atom XML feed.",
+          "enum": [
+            "application/json",
+            "text/xml"
+          ],
+          "wire_name": "knowledgeResponseType"
+        }
+      },
+      "notes": [
+        "Send code system plus code, or code system plus display_name (English only); all three give the best English match."
+      ],
+      "host": "connect",
+      "docs_url": "https://medlineplus.gov/medlineplus-connect/web-service/",
+      "verified": {
+        "docs": "https://medlineplus.gov/medlineplus-connect/web-service/"
+      }
+    },
+    {
+      "id": "medlineplus.connect.lab_test",
+      "name": "Get patient information for a lab test code",
+      "summary": "MedlinePlus lab test pages matched to a LOINC code, with a snippet.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/service",
+      "params": {
+        "code_system": {
+          "in": "query",
+          "description": "Code system OID for LOINC: 2.16.840.1.113883.6.1 (2.16.840.1.113883.11.79 also accepted).",
+          "required": true,
+          "example": "2.16.840.1.113883.6.1",
+          "enum": [
+            "2.16.840.1.113883.6.1",
+            "2.16.840.1.113883.11.79"
+          ],
+          "wire_name": "mainSearchCriteria.v.cs"
+        },
+        "code": {
+          "in": "query",
+          "description": "The LOINC code.",
+          "required": true,
+          "example": "3187-2",
+          "wire_name": "mainSearchCriteria.v.c"
+        },
+        "display_name": {
+          "in": "query",
+          "description": "Name of the code (e.g. the drug name); optional.",
+          "wire_name": "mainSearchCriteria.v.dn"
+        },
+        "language": {
+          "in": "query",
+          "description": "en (default) or es for Spanish.",
+          "enum": [
+            "en",
+            "es"
+          ],
+          "wire_name": "informationRecipient.languageCode.c"
+        },
+        "response_type": {
+          "in": "query",
+          "description": "application/json for JSON; text/xml (default) for an Atom XML feed.",
+          "enum": [
+            "application/json",
+            "text/xml"
+          ],
+          "wire_name": "knowledgeResponseType"
+        }
+      },
+      "host": "connect",
+      "docs_url": "https://medlineplus.gov/medlineplus-connect/web-service/",
+      "verified": {
+        "docs": "https://medlineplus.gov/medlineplus-connect/web-service/"
+      }
+    },
+    {
+      "id": "medlineplus.connect.procedure",
+      "name": "Get patient information for a procedure code",
+      "summary": "MedlinePlus health topic or medical test pages matched to a CPT or SNOMED CT procedure code.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/service",
+      "params": {
+        "code_system": {
+          "in": "query",
+          "description": "Code system OID: 2.16.840.1.113883.6.12 CPT, 2.16.840.1.113883.6.96 SNOMED CT.",
+          "required": true,
+          "example": "2.16.840.1.113883.6.12",
+          "enum": [
+            "2.16.840.1.113883.6.12",
+            "2.16.840.1.113883.6.96"
+          ],
+          "wire_name": "mainSearchCriteria.v.cs"
+        },
+        "code": {
+          "in": "query",
+          "description": "The procedure code.",
+          "required": true,
+          "example": "59015",
+          "wire_name": "mainSearchCriteria.v.c"
+        },
+        "display_name": {
+          "in": "query",
+          "description": "Name of the code (e.g. the drug name); optional.",
+          "wire_name": "mainSearchCriteria.v.dn"
+        },
+        "language": {
+          "in": "query",
+          "description": "en (default) or es for Spanish.",
+          "enum": [
+            "en",
+            "es"
+          ],
+          "wire_name": "informationRecipient.languageCode.c"
+        },
+        "response_type": {
+          "in": "query",
+          "description": "application/json for JSON; text/xml (default) for an Atom XML feed.",
+          "enum": [
+            "application/json",
+            "text/xml"
+          ],
+          "wire_name": "knowledgeResponseType"
+        }
+      },
+      "host": "connect",
+      "docs_url": "https://medlineplus.gov/medlineplus-connect/web-service/",
+      "verified": {
+        "docs": "https://medlineplus.gov/medlineplus-connect/web-service/"
+      }
+    },
+    {
+      "id": "medlineplus.genetics.page",
+      "name": "Get a MedlinePlus Genetics page's data",
+      "summary": "Data of one genetic condition, gene or chromosome page: summary text, inheritance, related genes and conditions, database keys.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/download/genetics/{page_type}/{slug}.json",
+      "params": {
+        "page_type": {
+          "in": "path",
+          "required": true,
+          "description": "condition, gene or chromosome, as in the page's URL.",
+          "example": "condition",
+          "enum": [
+            "condition",
+            "gene",
+            "chromosome"
+          ]
+        },
+        "slug": {
+          "in": "path",
+          "required": true,
+          "description": "The last part of the page's URL (medlineplus.gov/genetics/condition/alzheimer-disease).",
+          "example": "alzheimer-disease"
+        }
+      },
+      "notes": [
+        "Some pages (chromosomes) answer in XML even at the .json URL."
+      ],
+      "host": "site",
+      "docs_url": "https://medlineplus.gov/about/developers/geneticsdatafilesapi/",
+      "verified": {
+        "docs": "https://medlineplus.gov/about/developers/geneticsdatafilesapi/"
+      }
+    },
+    {
+      "id": "medlineplus.genetics.index",
+      "name": "List MedlinePlus Genetics pages",
+      "summary": "Titles, URLs and synonyms of every MedlinePlus Genetics page, in XML.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/download/TopicIndex.xml",
+      "params": {},
+      "host": "site",
+      "docs_url": "https://medlineplus.gov/about/developers/geneticsdatafilesapi/",
+      "verified": {
+        "docs": "https://medlineplus.gov/about/developers/geneticsdatafilesapi/"
+      }
+    }
+  ]
+}
