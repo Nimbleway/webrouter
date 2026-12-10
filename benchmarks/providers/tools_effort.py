@@ -56,8 +56,8 @@ from _tools_effort_run import (
     open_run,
     order,
     placeholder_sample,
-    read_jsonl,
     setup_of,
+    written,
 )
 from _tools_effort_runner import BUDGET_STAGE, RESEARCH_TIMEOUT, Asker, MeteredJudge, Runner
 from dotenv import load_dotenv
@@ -179,9 +179,9 @@ async def run(args: argparse.Namespace, judge: Asker | None = None, router: Any 
     judge = judge or MeteredJudge()
     judge.check()
     setup = open_run(args.out, setup_of(items, judge.label, args))
-    done = done_keys(read_jsonl(args.out / ROWS_FILE))
+    done = done_keys(written(args.out / ROWS_FILE))
     todo = [t for t in tasks if t.key not in done]
-    spent = sum(float(e["usd"]) for e in read_jsonl(args.out / SPEND_FILE))
+    spent = sum(float(e["usd"]) for e in written(args.out / SPEND_FILE))
     budget = Budget(cap=args.budget, spent=spent, on_spend=_appender(args.out / SPEND_FILE))
     print(
         f"{SET_NAME}: {len(items)} questions, {len(tasks)} rows, {len(done)} done, {len(todo)} to ask"

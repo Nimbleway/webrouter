@@ -7,13 +7,13 @@ name, as ``_common`` is.
 
 from __future__ import annotations
 
-import json
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from _frozen_checks import DEFAULT_MODE
+from _jsonl import read_jsonl
 from frozen import FROZEN_DIR, SUFFIX, read_rows
 from route_eval_paths import MIXED, is_mixed, path_id
 
@@ -72,10 +72,8 @@ def load_set(
         joined_file = joined / (name + ".jsonl")
         if not joined_file.is_file():
             raise SystemExit(MSG_NO_JOINED.format(path=joined_file))
-        for line in joined_file.read_text(encoding="utf-8").splitlines():
-            if line:
-                row = json.loads(line)
-                prompts[row["question_id"]] = row["question"]
+        for row in read_jsonl(joined_file):
+            prompts[row["question_id"]] = row["question"]
     rows = read_rows(path)
     methods = {row["method"] for row in rows}
     mixed = is_mixed(methods)

@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from _frozen_checks import answers_digest
+from _jsonl import read_jsonl
 from _tools_effort_budget import UNPRICED, backend_calls, call_cost, judge_calls, task_cost
 from _tools_effort_plan import (
     DATASET,
@@ -60,10 +61,9 @@ ROWS_FILE, SPEND_FILE, RUN_FILE = "rows.jsonl", "spend.jsonl", "run.json"
 # The run folder
 
 
-def read_jsonl(path: Path) -> list[dict[str, Any]]:
-    if not path.is_file():
-        return []
-    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+def written(path: Path) -> list[dict[str, Any]]:
+    """A run file's rows so far: none before the run's first write to it."""
+    return read_jsonl(path) if path.is_file() else []
 
 
 def done_keys(rows: Iterable[Mapping[str, Any]]) -> set[tuple[str, str, str, str]]:

@@ -19,6 +19,8 @@ from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Any
 
+from _jsonl import read_jsonl
+
 QUESTION_ID_CHARS = 16
 
 MSG_UNRESOLVED = "{set}: {count} question_id(s) do not resolve in {questions}, e.g. {example}"
@@ -251,5 +253,4 @@ def measures(row: Mapping[str, Any]) -> dict[str, Any]:
 def read_run(folder: Path) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     """A scan folder's ``run.json``, with :data:`RUN_DEFAULTS` under it, and its rows."""
     setup = {**RUN_DEFAULTS, **json.loads((folder / "run.json").read_text(encoding="utf-8"))}
-    rows = [json.loads(line) for line in (folder / "rows.jsonl").read_text(encoding="utf-8").splitlines() if line]
-    return setup, rows
+    return setup, read_jsonl(folder / "rows.jsonl")

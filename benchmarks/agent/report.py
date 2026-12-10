@@ -30,6 +30,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+import jsonl  # benchmarks/agent/jsonl.py
 import page  # benchmarks/agent/page.py, beside this module
 import sections  # and sections.py
 from money import usd
@@ -1308,8 +1309,7 @@ def write(folder: Path, rows: list[dict[str, Any]], setup: dict[str, Any]) -> st
 
 
 def read(folder: Path) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-    rows = [json.loads(line) for line in (folder / ROWS_FILE).read_text(encoding="utf-8").splitlines() if line]
-    return rows, json.loads((folder / RUN_FILE).read_text(encoding="utf-8"))
+    return jsonl.read(folder / ROWS_FILE), json.loads((folder / RUN_FILE).read_text(encoding="utf-8"))
 
 
 def combine(  # noqa: C901
