@@ -1,0 +1,118 @@
+{
+  "vendor": "cordis",
+  "name": "CORDIS",
+  "category": "science",
+  "summary": "CORDIS, the EU's record of research and innovation projects (Horizon Europe, H2020, FP7...): extract projects, results and organisations matching a search as JSON, CSV, XML or XLSX files.",
+  "docs_url": "https://cordis.europa.eu/dataextractions/api-docs-ui/",
+  "base_url": "https://cordis.europa.eu/api/dataextractions",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "CORDIS_API_KEY"
+        ],
+        "description": "A CORDIS Data Extraction API key, available to users registered on CORDIS with EU Login. Sent as the key query parameter."
+      }
+    },
+    "inject": [
+      {
+        "in": "query",
+        "name": "key",
+        "value": "{api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Asynchronous: getExtraction starts an extraction job and returns its taskID; poll getExtractionStatus until its progress shows it is done, then download the file at destinationFileUri.",
+    "The query is a CORDIS search query, the same syntax the CORDIS search page builds.",
+    "Free; needs an EU Login account registered on CORDIS. Bulk files of every project per framework programme are also on data.europa.eu."
+  ],
+  "sources": [
+    "https://cordis.europa.eu/dataextractions/api-docs-ui/",
+    "https://cordis.europa.eu/dataextractions/api-docs",
+    "https://cordis.europa.eu/about/services"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "cordis.extractions.start",
+      "name": "Start a data extraction",
+      "summary": "Starts an extraction of every record matching a CORDIS search, in the chosen format, and returns its task id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/getExtraction",
+      "params": {
+        "query": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "CORDIS search query.",
+          "example": "contenttype='project' AND 'graphene'"
+        },
+        "outputFormat": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "File format; summary returns counts only.",
+          "example": "json",
+          "enum": [
+            "xml",
+            "csv",
+            "json",
+            "xlsx",
+            "summary"
+          ]
+        },
+        "archived": {
+          "in": "query",
+          "type": "string",
+          "description": "Also search archived content.",
+          "enum": [
+            "true",
+            "false"
+          ]
+        }
+      },
+      "notes": [
+        "Starts an extraction job on the vendor's side; poll extractions.status for the file."
+      ],
+      "job": "research.projects.search",
+      "docs_url": "https://cordis.europa.eu/dataextractions/api-docs",
+      "verified": {
+        "docs": "https://cordis.europa.eu/dataextractions/api-docs"
+      }
+    },
+    {
+      "id": "cordis.extractions.status",
+      "name": "Get an extraction's status",
+      "summary": "Progress, record counts, time left and, when finished, the download URL of an extraction.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/getExtractionStatus",
+      "params": {
+        "taskId": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Task id from extractions.start."
+        }
+      },
+      "docs_url": "https://cordis.europa.eu/dataextractions/api-docs",
+      "verified": {
+        "docs": "https://cordis.europa.eu/dataextractions/api-docs"
+      }
+    },
+    {
+      "id": "cordis.extractions.list",
+      "name": "List your extractions",
+      "summary": "Your extractions with their status and download URLs.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/listExtractions",
+      "docs_url": "https://cordis.europa.eu/dataextractions/api-docs",
+      "verified": {
+        "docs": "https://cordis.europa.eu/dataextractions/api-docs"
+      }
+    }
+  ]
+}

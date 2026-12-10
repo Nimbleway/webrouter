@@ -1,0 +1,614 @@
+{
+  "vendor": "nasa",
+  "name": "NASA Open APIs",
+  "category": "science",
+  "summary": "NASA's api.nasa.gov services: Astronomy Picture of the Day, near-Earth asteroids (NeoWs), space weather events (DONKI), EPIC full-disc Earth imagery and InSight Mars weather.",
+  "docs_url": "https://api.nasa.gov/",
+  "base_url": "https://api.nasa.gov",
+  "hosts": {
+    "science": "https://science.nasa.gov/wp-json/wp/v2"
+  },
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "NASA_API_KEY"
+        ],
+        "description": "A free api.nasa.gov key (sign up at api.nasa.gov); DEMO_KEY works for a few tries."
+      }
+    },
+    "inject": [
+      {
+        "in": "query",
+        "name": "api_key",
+        "value": "{api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "A free key allows 1,000 requests an hour across all api.nasa.gov services. api.nasa.gov refuses a call with no key: to try it without signing up, set NASA_API_KEY=DEMO_KEY, which has much lower limits per IP.",
+    "DONKI dates are YYYY-MM-DD in UTC; startDate defaults to 30 days back (7 for notifications and WSA+Enlil) and endDate to today.",
+    "NASA Image and Video Library and POWER are separate entries (nasa-images, nasapower); the Exoplanet Archive is nasa-exoplanet."
+  ],
+  "sources": [
+    "https://api.nasa.gov/",
+    "https://api.nasa.gov/assets/json/apis.json",
+    "https://api.nasa.gov/assets/html/authentication.html"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "nasa.apod.get",
+      "name": "Get the Astronomy Picture of the Day",
+      "summary": "The APOD entry for a date, a date range or a random set: title, explanation, credit, media type and image URLs.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/apod-basic/",
+      "params": {
+        "date": {
+          "in": "query",
+          "description": "Date of the picture, YYYY-MM-DD; default today. Not with start_date or count.",
+          "example": "2024-07-04"
+        },
+        "start_date": {
+          "in": "query",
+          "description": "Start of a date range, YYYY-MM-DD. Not with date."
+        },
+        "end_date": {
+          "in": "query",
+          "description": "End of the date range, YYYY-MM-DD; default today. Used with start_date."
+        },
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "Return this many randomly chosen pictures, at most 25. Not with date or a range."
+        }
+      },
+      "notes": [
+        "Served by science.nasa.gov's WordPress API since September 2026; the old api.nasa.gov/planetary/apod is retired. concept_tags, hd and thumbs are no longer supported.",
+        "media_type can be video; the answer then has no image hdurl."
+      ],
+      "host": "science",
+      "docs_url": "https://api.nasa.gov/",
+      "verified": {
+        "docs": "https://api.nasa.gov/"
+      }
+    },
+    {
+      "id": "nasa.neo.feed",
+      "name": "List near-Earth asteroids by close-approach date",
+      "summary": "Asteroids with their closest approach to Earth in a date range, grouped by date, with size estimates, hazard flag, miss distance and velocity.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/neo/rest/v1/feed",
+      "params": {
+        "start_date": {
+          "in": "query",
+          "required": true,
+          "description": "Start date, YYYY-MM-DD.",
+          "example": "2015-09-07"
+        },
+        "end_date": {
+          "in": "query",
+          "description": "End date, YYYY-MM-DD; default 7 days after start_date.",
+          "example": "2015-09-08"
+        }
+      },
+      "notes": [
+        "The range is at most 7 days."
+      ],
+      "docs_url": "https://api.nasa.gov/",
+      "verified": {
+        "docs": "https://api.nasa.gov/"
+      }
+    },
+    {
+      "id": "nasa.neo.lookup",
+      "name": "Look up an asteroid",
+      "summary": "One asteroid by its NASA JPL small-body id (SPK-ID): orbit data, size estimates and every close approach.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/neo/rest/v1/neo/{asteroid_id}",
+      "params": {
+        "asteroid_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The asteroid's SPK-ID.",
+          "example": 3542519
+        }
+      },
+      "docs_url": "https://api.nasa.gov/",
+      "verified": {
+        "docs": "https://api.nasa.gov/"
+      }
+    },
+    {
+      "id": "nasa.neo.browse",
+      "name": "Browse the asteroid data set",
+      "summary": "Pages through every near-Earth asteroid in the data set, 20 per page.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/neo/rest/v1/neo/browse",
+      "params": {},
+      "notes": [
+        "Paged: follow links.next in the answer to get the next page."
+      ],
+      "docs_url": "https://api.nasa.gov/",
+      "verified": {
+        "docs": "https://api.nasa.gov/"
+      }
+    },
+    {
+      "id": "nasa.donki.cme",
+      "name": "List coronal mass ejections",
+      "summary": "Coronal mass ejections in a date range, with their analyses and linked events.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/DONKI/CME",
+      "params": {
+        "startDate": {
+          "in": "query",
+          "description": "Start date, YYYY-MM-DD; default 30 days before today (UTC).",
+          "example": "2024-05-01"
+        },
+        "endDate": {
+          "in": "query",
+          "description": "End date, YYYY-MM-DD; default today (UTC).",
+          "example": "2024-05-15"
+        }
+      },
+      "docs_url": "https://api.nasa.gov/",
+      "verified": {
+        "docs": "https://api.nasa.gov/"
+      }
+    },
+    {
+      "id": "nasa.donki.gst",
+      "name": "List geomagnetic storms",
+      "summary": "Geomagnetic storms in a date range, with Kp index readings and linked events.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/DONKI/GST",
+      "params": {
+        "startDate": {
+          "in": "query",
+          "description": "Start date, YYYY-MM-DD; default 30 days before today (UTC).",
+          "example": "2024-05-01"
+        },
+        "endDate": {
+          "in": "query",
+          "description": "End date, YYYY-MM-DD; default today (UTC).",
+          "example": "2024-05-15"
+        }
+      },
+      "docs_url": "https://api.nasa.gov/",
+      "verified": {
+        "docs": "https://api.nasa.gov/"
+      }
+    },
+    {
+      "id": "nasa.donki.flr",
+      "name": "List solar flares",
+      "summary": "Solar flares in a date range: class, begin, peak and end times, source location and linked events.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/DONKI/FLR",
+      "params": {
+        "startDate": {
+          "in": "query",
+          "description": "Start date, YYYY-MM-DD; default 30 days before today (UTC).",
+          "example": "2024-05-01"
+        },
+        "endDate": {
+          "in": "query",
+          "description": "End date, YYYY-MM-DD; default today (UTC).",
+          "example": "2024-05-15"
+        }
+      },
+      "docs_url": "https://api.nasa.gov/",
+      "verified": {
+        "docs": "https://api.nasa.gov/"
+      }
+    },
+    {
+      "id": "nasa.donki.sep",
+      "name": "List solar energetic particle events",
+      "summary": "Solar energetic particle events in a date range, with instruments and linked events.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/DONKI/SEP",
+      "params": {
+        "startDate": {
+          "in": "query",
+          "description": "Start date, YYYY-MM-DD; default 30 days before today (UTC).",
+          "example": "2024-05-01"
+        },
+        "endDate": {
+          "in": "query",
+          "description": "End date, YYYY-MM-DD; default today (UTC).",
+          "example": "2024-05-15"
+        }
+      },
+      "docs_url": "https://api.nasa.gov/",
+      "verified": {
+        "docs": "https://api.nasa.gov/"
+      }
+    },
+    {
+      "id": "nasa.donki.mpc",
+      "name": "List magnetopause crossings",
+      "summary": "Magnetopause crossings in a date range, with linked events.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/DONKI/MPC",
+      "params": {
+        "startDate": {
+          "in": "query",
+          "description": "Start date, YYYY-MM-DD; default 30 days before today (UTC).",
+          "example": "2024-05-01"
+        },
+        "endDate": {
+          "in": "query",
+          "description": "End date, YYYY-MM-DD; default today (UTC).",
+          "example": "2024-05-15"
+        }
+      },
+      "docs_url": "https://api.nasa.gov/",
+      "verified": {
+        "docs": "https://api.nasa.gov/"
+      }
+    },
+    {
+      "id": "nasa.donki.rbe",
+      "name": "List radiation belt enhancements",
+      "summary": "Radiation belt enhancements in a date range, with linked events.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/DONKI/RBE",
+      "params": {
+        "startDate": {
+          "in": "query",
+          "description": "Start date, YYYY-MM-DD; default 30 days before today (UTC).",
+          "example": "2024-05-01"
+        },
+        "endDate": {
+          "in": "query",
+          "description": "End date, YYYY-MM-DD; default today (UTC).",
+          "example": "2024-05-15"
+        }
+      },
+      "docs_url": "https://api.nasa.gov/",
+      "verified": {
+        "docs": "https://api.nasa.gov/"
+      }
+    },
+    {
+      "id": "nasa.donki.hss",
+      "name": "List high speed streams",
+      "summary": "High speed solar wind streams in a date range, with linked events.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/DONKI/HSS",
+      "params": {
+        "startDate": {
+          "in": "query",
+          "description": "Start date, YYYY-MM-DD; default 30 days before today (UTC).",
+          "example": "2024-05-01"
+        },
+        "endDate": {
+          "in": "query",
+          "description": "End date, YYYY-MM-DD; default today (UTC).",
+          "example": "2024-05-15"
+        }
+      },
+      "docs_url": "https://api.nasa.gov/",
+      "verified": {
+        "docs": "https://api.nasa.gov/"
+      }
+    },
+    {
+      "id": "nasa.donki.cme_analysis",
+      "name": "List coronal mass ejection analyses",
+      "summary": "CME analyses in a date range: speed, half angle, direction and catalog, with filters.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/DONKI/CMEAnalysis",
+      "params": {
+        "startDate": {
+          "in": "query",
+          "description": "Start date, YYYY-MM-DD; default 30 days before today (UTC).",
+          "example": "2024-05-01"
+        },
+        "endDate": {
+          "in": "query",
+          "description": "End date, YYYY-MM-DD; default today (UTC).",
+          "example": "2024-05-15"
+        },
+        "mostAccurateOnly": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only the most accurate analysis of each CME; default true."
+        },
+        "completeEntryOnly": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only complete entries; default true."
+        },
+        "speed": {
+          "in": "query",
+          "type": "number",
+          "description": "Lower limit on speed (km/s); default 0."
+        },
+        "halfAngle": {
+          "in": "query",
+          "type": "number",
+          "description": "Lower limit on half angle (degrees); default 0."
+        },
+        "catalog": {
+          "in": "query",
+          "description": "Catalog; default ALL.",
+          "enum": [
+            "ALL",
+            "SWRC_CATALOG",
+            "JANG_ET_AL_CATALOG"
+          ]
+        },
+        "keyword": {
+          "in": "query",
+          "description": "Keyword filter, e.g. swpc_annex; default none."
+        }
+      },
+      "docs_url": "https://api.nasa.gov/",
+      "verified": {
+        "docs": "https://api.nasa.gov/"
+      }
+    },
+    {
+      "id": "nasa.donki.ips",
+      "name": "List interplanetary shocks",
+      "summary": "Interplanetary shocks in a date range by location and catalog.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/DONKI/IPS",
+      "params": {
+        "startDate": {
+          "in": "query",
+          "description": "Start date, YYYY-MM-DD; default 30 days before today (UTC).",
+          "example": "2024-05-01"
+        },
+        "endDate": {
+          "in": "query",
+          "description": "End date, YYYY-MM-DD; default today (UTC).",
+          "example": "2024-05-15"
+        },
+        "location": {
+          "in": "query",
+          "description": "Where the shock was seen; default ALL.",
+          "enum": [
+            "Earth",
+            "MESSENGER",
+            "STEREO A",
+            "STEREO B"
+          ]
+        },
+        "catalog": {
+          "in": "query",
+          "description": "Catalog; default ALL.",
+          "enum": [
+            "SWRC_CATALOG",
+            "WINSLOW_MESSENGER_ICME_CATALOG"
+          ]
+        }
+      },
+      "docs_url": "https://api.nasa.gov/",
+      "verified": {
+        "docs": "https://api.nasa.gov/"
+      }
+    },
+    {
+      "id": "nasa.donki.wsa_enlil",
+      "name": "List WSA+Enlil simulations",
+      "summary": "WSA+Enlil solar wind model runs in a date range, with the CME inputs and predicted arrivals.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/DONKI/WSAEnlilSimulations",
+      "params": {
+        "startDate": {
+          "in": "query",
+          "description": "Start date, YYYY-MM-DD; default 7 days before today (UTC).",
+          "example": "2024-05-01"
+        },
+        "endDate": {
+          "in": "query",
+          "description": "End date, YYYY-MM-DD; default today (UTC).",
+          "example": "2024-05-15"
+        }
+      },
+      "docs_url": "https://api.nasa.gov/",
+      "verified": {
+        "docs": "https://api.nasa.gov/"
+      }
+    },
+    {
+      "id": "nasa.donki.notifications",
+      "name": "List space weather notifications",
+      "summary": "Space weather alerts, watches and weekly reports issued in a date range, with links to the events they cover.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/DONKI/notifications",
+      "params": {
+        "startDate": {
+          "in": "query",
+          "description": "Start date, YYYY-MM-DD; default 7 days before today (UTC).",
+          "example": "2024-05-01"
+        },
+        "endDate": {
+          "in": "query",
+          "description": "End date, YYYY-MM-DD; default today (UTC).",
+          "example": "2024-05-15"
+        },
+        "type": {
+          "in": "query",
+          "description": "Notification type; default all.",
+          "enum": [
+            "all",
+            "FLR",
+            "SEP",
+            "CME",
+            "IPS",
+            "MPC",
+            "GST",
+            "RBE",
+            "report"
+          ]
+        }
+      },
+      "notes": [
+        "The range is at most 30 days; a longer one is cut to the 30 days before endDate."
+      ],
+      "docs_url": "https://api.nasa.gov/",
+      "verified": {
+        "docs": "https://api.nasa.gov/"
+      }
+    },
+    {
+      "id": "nasa.epic.latest",
+      "name": "Get the latest EPIC Earth images",
+      "summary": "Metadata for the most recent day of DSCOVR EPIC full-disc Earth images: image name, caption, centroid and spacecraft, Moon and Sun positions.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/EPIC/api/{collection}",
+      "params": {
+        "collection": {
+          "in": "path",
+          "required": true,
+          "description": "Imagery collection.",
+          "example": "natural",
+          "enum": [
+            "natural",
+            "enhanced"
+          ]
+        }
+      },
+      "notes": [
+        "Image files are at https://epic.gsfc.nasa.gov/archive/{collection}/YYYY/MM/DD/png/{image}.png, built from the date and the image field."
+      ],
+      "docs_url": "https://api.nasa.gov/",
+      "verified": {
+        "docs": "https://api.nasa.gov/"
+      }
+    },
+    {
+      "id": "nasa.epic.by_date",
+      "name": "Get EPIC Earth images for a date",
+      "summary": "Metadata for the EPIC images taken on one date.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/EPIC/api/{collection}/date/{date}",
+      "params": {
+        "collection": {
+          "in": "path",
+          "required": true,
+          "description": "Imagery collection.",
+          "example": "natural",
+          "enum": [
+            "natural",
+            "enhanced"
+          ]
+        },
+        "date": {
+          "in": "path",
+          "required": true,
+          "description": "Date, YYYY-MM-DD.",
+          "example": "2019-05-30"
+        }
+      },
+      "docs_url": "https://api.nasa.gov/",
+      "verified": {
+        "docs": "https://api.nasa.gov/"
+      }
+    },
+    {
+      "id": "nasa.epic.all_dates",
+      "name": "List dates with EPIC images",
+      "summary": "Every date with images in the collection, as objects with a date field.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/EPIC/api/{collection}/all",
+      "params": {
+        "collection": {
+          "in": "path",
+          "required": true,
+          "description": "Imagery collection.",
+          "example": "natural",
+          "enum": [
+            "natural",
+            "enhanced"
+          ]
+        }
+      },
+      "docs_url": "https://api.nasa.gov/",
+      "verified": {
+        "docs": "https://api.nasa.gov/"
+      }
+    },
+    {
+      "id": "nasa.epic.available_dates",
+      "name": "List available EPIC dates",
+      "summary": "Every date with images in the collection, as a plain list of dates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/EPIC/api/{collection}/available",
+      "params": {
+        "collection": {
+          "in": "path",
+          "required": true,
+          "description": "Imagery collection.",
+          "example": "natural",
+          "enum": [
+            "natural",
+            "enhanced"
+          ]
+        }
+      },
+      "docs_url": "https://api.nasa.gov/",
+      "verified": {
+        "docs": "https://api.nasa.gov/"
+      }
+    },
+    {
+      "id": "nasa.insight.weather",
+      "name": "Get InSight Mars weather",
+      "summary": "Per-sol summaries of temperature, wind and pressure from the InSight lander at Elysium Planitia, for the last seven sols available.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/insight_weather/",
+      "params": {
+        "feedtype": {
+          "in": "query",
+          "description": "Answer format; only json works.",
+          "example": "json",
+          "enum": [
+            "json"
+          ]
+        },
+        "ver": {
+          "in": "query",
+          "description": "API version.",
+          "example": "1.0",
+          "enum": [
+            "1.0"
+          ]
+        }
+      },
+      "notes": [
+        "InSight's mission has ended: the feed returns the last sols received (October 2020) and has large gaps."
+      ],
+      "docs_url": "https://api.nasa.gov/",
+      "verified": {
+        "docs": "https://api.nasa.gov/"
+      }
+    }
+  ]
+}

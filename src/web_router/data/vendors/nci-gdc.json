@@ -1,0 +1,1627 @@
+{
+  "vendor": "nci-gdc",
+  "name": "NCI Genomic Data Commons (GDC)",
+  "category": "science",
+  "summary": "The National Cancer Institute's cancer genomics repository: projects, cases with clinical and biospecimen data, files and downloads, somatic mutations, copy number variations, gene expression and survival data.",
+  "docs_url": "https://docs.gdc.cancer.gov/API/Users_Guide/Getting_Started/",
+  "base_url": "https://api.gdc.cancer.gov",
+  "auth": {
+    "credentials": {
+      "token": {
+        "env": [
+          "NCI_GDC_API_KEY"
+        ],
+        "required": false,
+        "description": "Optional GDC authentication token (downloaded from the GDC Data Portal after login), sent as X-Auth-Token; needed only for controlled-access downloads and BAM slicing."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "X-Auth-Token",
+        "value": "{token}",
+        "optional": true
+      }
+    ]
+  },
+  "notes": [
+    "Keyless for open-access data and all metadata. Controlled-access files need a token from a dbGaP-authorized user.",
+    "Search endpoints default to 10 results; page with size and from, and read the pagination block (total, pages).",
+    "Filters are JSON objects; call <endpoint>/_mapping for field names and facets=<field>&size=0 for a field's values. file_size is in bytes."
+  ],
+  "sources": [
+    "https://docs.gdc.cancer.gov/API/Users_Guide/Getting_Started/",
+    "https://docs.gdc.cancer.gov/API/Users_Guide/Search_and_Retrieval/",
+    "https://docs.gdc.cancer.gov/API/Users_Guide/Downloading_Files/",
+    "https://docs.gdc.cancer.gov/API/Users_Guide/Data_Analysis/",
+    "https://docs.gdc.cancer.gov/API/Users_Guide/BAM_Slicing/",
+    "https://docs.gdc.cancer.gov/API/Users_Guide/GraphQL_Examples/",
+    "https://docs.gdc.cancer.gov/API/Users_Guide/System_Information/"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "nci-gdc.status.get",
+      "name": "Get API status",
+      "summary": "The GDC API's status, version and data release.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/status",
+      "params": {},
+      "docs_url": "https://docs.gdc.cancer.gov/API/Users_Guide/System_Information/",
+      "verified": {
+        "docs": "https://docs.gdc.cancer.gov/API/Users_Guide/System_Information/"
+      }
+    },
+    {
+      "id": "nci-gdc.notifications.list",
+      "name": "List system notifications",
+      "summary": "Current GDC notices (new data, removals, outages) with level and component.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v0/notifications",
+      "params": {},
+      "docs_url": "https://docs.gdc.cancer.gov/API/Users_Guide/System_Information/",
+      "verified": {
+        "docs": "https://docs.gdc.cancer.gov/API/Users_Guide/System_Information/"
+      }
+    },
+    {
+      "id": "nci-gdc.projects.search",
+      "name": "Search projects",
+      "summary": "GDC projects (TCGA, TARGET, CPTAC...) with program, disease types, primary sites and case and file counts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/projects",
+      "params": {
+        "filters": {
+          "in": "query",
+          "description": "Query as a GDC filters object: {\"op\":\"in\",\"content\":{\"field\":\"cases.project.project_id\",\"value\":[\"TCGA-BRCA\"]}}; ops =, !=, <, <=, >, >=, in, exclude, is, not, and, or.",
+          "type": "object",
+          "style": "json"
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return; the endpoint's _mapping lists them."
+        },
+        "expand": {
+          "in": "query",
+          "description": "Comma-separated field groups to return in full (e.g. cases.samples, diagnoses)."
+        },
+        "facets": {
+          "in": "query",
+          "description": "Comma-separated fields to count values of (aggregations)."
+        },
+        "size": {
+          "in": "query",
+          "description": "Results per page; default 10.",
+          "type": "integer"
+        },
+        "from": {
+          "in": "query",
+          "description": "Offset of the first result; default 0.",
+          "type": "integer"
+        },
+        "sort": {
+          "in": "query",
+          "description": "field:asc or field:desc."
+        },
+        "format": {
+          "in": "query",
+          "description": "Response format; default JSON.",
+          "enum": [
+            "JSON",
+            "TSV",
+            "XML"
+          ]
+        }
+      },
+      "docs_url": "https://docs.gdc.cancer.gov/API/Users_Guide/Search_and_Retrieval/",
+      "verified": {
+        "docs": "https://docs.gdc.cancer.gov/API/Users_Guide/Search_and_Retrieval/"
+      }
+    },
+    {
+      "id": "nci-gdc.projects.get",
+      "name": "Get a project",
+      "summary": "One project's metadata by project_id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/projects/{project_id}",
+      "params": {
+        "project_id": {
+          "in": "path",
+          "required": true,
+          "description": "Project ID.",
+          "example": "TCGA-BRCA"
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return; the endpoint's _mapping lists them."
+        },
+        "expand": {
+          "in": "query",
+          "description": "Comma-separated field groups to return in full (e.g. cases.samples, diagnoses)."
+        },
+        "format": {
+          "in": "query",
+          "description": "Response format; default JSON.",
+          "enum": [
+            "JSON",
+            "TSV",
+            "XML"
+          ]
+        }
+      },
+      "docs_url": "https://docs.gdc.cancer.gov/API/Users_Guide/Search_and_Retrieval/",
+      "verified": {
+        "docs": "https://docs.gdc.cancer.gov/API/Users_Guide/Search_and_Retrieval/"
+      }
+    },
+    {
+      "id": "nci-gdc.cases.search",
+      "name": "Search cases",
+      "summary": "Cases (patients or donors) with clinical data (demographics, diagnoses, exposures) and nested biospecimens, filtered on any case or file field.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/cases",
+      "params": {
+        "filters": {
+          "in": "query",
+          "description": "Query as a GDC filters object: {\"op\":\"in\",\"content\":{\"field\":\"cases.project.project_id\",\"value\":[\"TCGA-BRCA\"]}}; ops =, !=, <, <=, >, >=, in, exclude, is, not, and, or.",
+          "type": "object",
+          "style": "json",
+          "example": {
+            "op": "in",
+            "content": {
+              "field": "project.project_id",
+              "value": [
+                "TCGA-BRCA"
+              ]
+            }
+          }
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return; the endpoint's _mapping lists them."
+        },
+        "expand": {
+          "in": "query",
+          "description": "Comma-separated field groups to return in full (e.g. cases.samples, diagnoses)."
+        },
+        "facets": {
+          "in": "query",
+          "description": "Comma-separated fields to count values of (aggregations)."
+        },
+        "size": {
+          "in": "query",
+          "description": "Results per page; default 10.",
+          "type": "integer"
+        },
+        "from": {
+          "in": "query",
+          "description": "Offset of the first result; default 0.",
+          "type": "integer"
+        },
+        "sort": {
+          "in": "query",
+          "description": "field:asc or field:desc."
+        },
+        "format": {
+          "in": "query",
+          "description": "Response format; default JSON.",
+          "enum": [
+            "JSON",
+            "TSV",
+            "XML"
+          ]
+        }
+      },
+      "docs_url": "https://docs.gdc.cancer.gov/API/Users_Guide/Search_and_Retrieval/",
+      "verified": {
+        "docs": "https://docs.gdc.cancer.gov/API/Users_Guide/Search_and_Retrieval/"
+      }
+    },
+    {
+      "id": "nci-gdc.cases.get",
+      "name": "Get a case",
+      "summary": "One case's metadata by UUID.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/cases/{case_id}",
+      "params": {
+        "case_id": {
+          "in": "path",
+          "required": true,
+          "description": "Case UUID.",
+          "example": "1f601832-eee3-48fb-acf5-80c4a454f26e"
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return; the endpoint's _mapping lists them."
+        },
+        "expand": {
+          "in": "query",
+          "description": "Comma-separated field groups to return in full (e.g. cases.samples, diagnoses)."
+        },
+        "format": {
+          "in": "query",
+          "description": "Response format; default JSON.",
+          "enum": [
+            "JSON",
+            "TSV",
+            "XML"
+          ]
+        }
+      },
+      "docs_url": "https://docs.gdc.cancer.gov/API/Users_Guide/Search_and_Retrieval/",
+      "verified": {
+        "docs": "https://docs.gdc.cancer.gov/API/Users_Guide/Search_and_Retrieval/"
+      }
+    },
+    {
+      "id": "nci-gdc.files.search",
+      "name": "Search files",
+      "summary": "Files with name, size (bytes), md5, data category and type, format, experimental strategy, access level and their cases.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/files",
+      "params": {
+        "filters": {
+          "in": "query",
+          "description": "Query as a GDC filters object: {\"op\":\"in\",\"content\":{\"field\":\"cases.project.project_id\",\"value\":[\"TCGA-BRCA\"]}}; ops =, !=, <, <=, >, >=, in, exclude, is, not, and, or.",
+          "type": "object",
+          "style": "json"
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return; the endpoint's _mapping lists them."
+        },
+        "expand": {
+          "in": "query",
+          "description": "Comma-separated field groups to return in full (e.g. cases.samples, diagnoses)."
+        },
+        "facets": {
+          "in": "query",
+          "description": "Comma-separated fields to count values of (aggregations)."
+        },
+        "size": {
+          "in": "query",
+          "description": "Results per page; default 10.",
+          "type": "integer"
+        },
+        "from": {
+          "in": "query",
+          "description": "Offset of the first result; default 0.",
+          "type": "integer"
+        },
+        "sort": {
+          "in": "query",
+          "description": "field:asc or field:desc."
+        },
+        "format": {
+          "in": "query",
+          "description": "Response format; default JSON.",
+          "enum": [
+            "JSON",
+            "TSV",
+            "XML"
+          ]
+        },
+        "return_type": {
+          "in": "query",
+          "description": "manifest returns a Data Transfer Tool manifest of the matching files instead of JSON.",
+          "enum": [
+            "manifest"
+          ]
+        }
+      },
+      "docs_url": "https://docs.gdc.cancer.gov/API/Users_Guide/Search_and_Retrieval/",
+      "verified": {
+        "docs": "https://docs.gdc.cancer.gov/API/Users_Guide/Search_and_Retrieval/"
+      }
+    },
+    {
+      "id": "nci-gdc.files.get",
+      "name": "Get a file's metadata",
+      "summary": "One file's metadata by UUID (latest version only; see files.versions or history for older ones).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/files/{file_id}",
+      "params": {
+        "file_id": {
+          "in": "path",
+          "required": true,
+          "description": "File UUID.",
+          "example": "cb92f61d-041c-4424-a3e9-891b7545f351"
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return; the endpoint's _mapping lists them."
+        },
+        "expand": {
+          "in": "query",
+          "description": "Comma-separated field groups to return in full (e.g. cases.samples, diagnoses)."
+        },
+        "format": {
+          "in": "query",
+          "description": "Response format; default JSON.",
+          "enum": [
+            "JSON",
+            "TSV",
+            "XML"
+          ]
+        }
+      },
+      "docs_url": "https://docs.gdc.cancer.gov/API/Users_Guide/Search_and_Retrieval/",
+      "verified": {
+        "docs": "https://docs.gdc.cancer.gov/API/Users_Guide/Search_and_Retrieval/"
+      }
+    },
+    {
+      "id": "nci-gdc.files.versions",
+      "name": "Get file version information",
+      "summary": "Current and latest version, release and size of one or more files, including superseded versions.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/files/versions/{file_ids}",
+      "params": {
+        "file_ids": {
+          "in": "path",
+          "required": true,
+          "description": "File UUIDs, comma-separated.",
+          "example": "1dd28069-5777-4ff9-bd2b-d1ba68e88b06"
+        },
+        "format": {
+          "in": "query",
+          "description": "tsv for a table.",
+          "enum": [
+            "tsv"
+          ]
+        }
+      },
+      "docs_url": "https://docs.gdc.cancer.gov/API/Users_Guide/Search_and_Retrieval/",
+      "verified": {
+        "docs": "https://docs.gdc.cancer.gov/API/Users_Guide/Search_and_Retrieval/"
+      }
+    },
+    {
+      "id": "nci-gdc.history.get",
+      "name": "Get a file's release history",
+      "summary": "Every version of a file with its change, release date and data release.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/history/{file_id}",
+      "params": {
+        "file_id": {
+          "in": "path",
+          "required": true,
+          "description": "File UUID.",
+          "example": "1dd28069-5777-4ff9-bd2b-d1ba68e88b06"
+        }
+      },
+      "docs_url": "https://docs.gdc.cancer.gov/API/Users_Guide/Search_and_Retrieval/",
+      "verified": {
+        "docs": "https://docs.gdc.cancer.gov/API/Users_Guide/Search_and_Retrieval/"
+      }
+    },
+    {
+      "id": "nci-gdc.annotations.search",
+      "name": "Search annotations",
+      "summary": "Curation annotations on cases, samples and files (redactions, notifications, observations).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/annotations",
+      "params": {
+        "filters": {
+          "in": "query",
+          "description": "Query as a GDC filters object: {\"op\":\"in\",\"content\":{\"field\":\"cases.project.project_id\",\"value\":[\"TCGA-BRCA\"]}}; ops =, !=, <, <=, >, >=, in, exclude, is, not, and, or.",
+          "type": "object",
+          "style": "json"
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return; the endpoint's _mapping lists them."
+        },
+        "expand": {
+          "in": "query",
+          "description": "Comma-separated field groups to return in full (e.g. cases.samples, diagnoses)."
+        },
+        "facets": {
+          "in": "query",
+          "description": "Comma-separated fields to count values of (aggregations)."
+        },
+        "size": {
+          "in": "query",
+          "description": "Results per page; default 10.",
+          "type": "integer"
+        },
+        "from": {
+          "in": "query",
+          "description": "Offset of the first result; default 0.",
+          "type": "integer"
+        },
+        "sort": {
+          "in": "query",
+          "description": "field:asc or field:desc."
+        },
+        "format": {
+          "in": "query",
+          "description": "Response format; default JSON.",
+          "enum": [
+            "JSON",
+            "TSV",
+            "XML"
+          ]
+        }
+      },
+      "docs_url": "https://docs.gdc.cancer.gov/API/Users_Guide/Search_and_Retrieval/",
+      "verified": {
+        "docs": "https://docs.gdc.cancer.gov/API/Users_Guide/Search_and_Retrieval/"
+      }
+    },
+    {
+      "id": "nci-gdc.mapping.get",
+      "name": "List an endpoint's fields",
+      "summary": "The fields, default fields and expandable field groups of a search endpoint.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/{endpoint}/_mapping",
+      "params": {
+        "endpoint": {
+          "in": "path",
+          "required": true,
+          "description": "Search endpoint.",
+          "enum": [
+            "projects",
+            "cases",
+            "files",
+            "annotations",
+            "genes",
+            "ssms",
+            "ssm_occurrences",
+            "cnvs",
+            "cnv_occurrences"
+          ],
+          "example": "files"
+        }
+      },
+      "docs_url": "https://docs.gdc.cancer.gov/API/Users_Guide/Search_and_Retrieval/",
+      "verified": {
+        "docs": "https://docs.gdc.cancer.gov/API/Users_Guide/Search_and_Retrieval/"
+      }
+    },
+    {
+      "id": "nci-gdc.quicksearch",
+      "name": "Quick search",
+      "summary": "Top projects, cases, files, genes, mutations and annotations matching a term or file name, as the Data Portal search box does.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v0/all",
+      "params": {
+        "query": {
+          "in": "query",
+          "description": "Search term, ID or file name.",
+          "required": true,
+          "example": "TCGA-BRCA"
+        },
+        "size": {
+          "in": "query",
+          "description": "Hits to return.",
+          "type": "integer"
+        }
+      },
+      "docs_url": "https://docs.gdc.cancer.gov/API/Users_Guide/Search_and_Retrieval/",
+      "verified": {
+        "docs": "https://docs.gdc.cancer.gov/API/Users_Guide/Search_and_Retrieval/"
+      }
+    },
+    {
+      "id": "nci-gdc.data.download",
+      "name": "Download files",
+      "summary": "The file itself, or a tar.gz of several files.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/{file_ids}",
+      "params": {
+        "file_ids": {
+          "in": "path",
+          "required": true,
+          "description": "File UUIDs, comma-separated.",
+          "example": "353efa55-06d3-43a8-adf5-50f3219e9f14"
+        },
+        "related_files": {
+          "in": "query",
+          "description": "Also return the file's related files (index files).",
+          "type": "boolean"
+        },
+        "tarfile": {
+          "in": "query",
+          "description": "Bundle several files as an uncompressed tar instead of tar.gz; on whenever sent.",
+          "type": "boolean"
+        }
+      },
+      "notes": [
+        "Returns file bytes, which can be gigabytes; check file_size from files.get first.",
+        "Controlled-access files need the token (X-Auth-Token) of a dbGaP-authorized user; open files need none."
+      ],
+      "docs_url": "https://docs.gdc.cancer.gov/API/Users_Guide/Downloading_Files/",
+      "verified": {
+        "docs": "https://docs.gdc.cancer.gov/API/Users_Guide/Downloading_Files/"
+      }
+    },
+    {
+      "id": "nci-gdc.manifest.get",
+      "name": "Get a download manifest",
+      "summary": "A GDC Data Transfer Tool manifest (TSV) for the given files.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/manifest/{file_ids}",
+      "params": {
+        "file_ids": {
+          "in": "path",
+          "required": true,
+          "description": "File UUIDs, comma-separated.",
+          "example": "a751cc7e-d2ff-4e9a-8645-09bf12612f1a"
+        }
+      },
+      "docs_url": "https://docs.gdc.cancer.gov/API/Users_Guide/Downloading_Files/",
+      "verified": {
+        "docs": "https://docs.gdc.cancer.gov/API/Users_Guide/Downloading_Files/"
+      }
+    },
+    {
+      "id": "nci-gdc.slicing.view",
+      "name": "Slice a BAM file",
+      "summary": "A BAM holding the header and the alignments that overlap the given regions or genes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/slicing/view/{file_id}",
+      "params": {
+        "file_id": {
+          "in": "path",
+          "required": true,
+          "description": "BAM file UUID.",
+          "example": "2912e314-f6a7-4f4a-94ac-20db2c8f793b"
+        },
+        "region": {
+          "in": "query",
+          "description": "Regions as chr, chr:start or chr:start-end, or unmapped; repeated key. None returns the header only.",
+          "type": "array"
+        },
+        "gencode": {
+          "in": "query",
+          "description": "HGNC / GENCODE v36 gene names; repeated key.",
+          "type": "array"
+        }
+      },
+      "notes": [
+        "BAM files are controlled access: needs the token of an authorized user.",
+        "Returns binary BAM."
+      ],
+      "credentials": [
+        "token"
+      ],
+      "docs_url": "https://docs.gdc.cancer.gov/API/Users_Guide/BAM_Slicing/",
+      "verified": {
+        "docs": "https://docs.gdc.cancer.gov/API/Users_Guide/BAM_Slicing/"
+      }
+    },
+    {
+      "id": "nci-gdc.genes.search",
+      "name": "Search genes",
+      "summary": "Search genes (Ensembl ID, symbol, location, cancer gene census, cases affected).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/genes",
+      "params": {
+        "filters": {
+          "in": "query",
+          "description": "Query as a GDC filters object: {\"op\":\"in\",\"content\":{\"field\":\"cases.project.project_id\",\"value\":[\"TCGA-BRCA\"]}}; ops =, !=, <, <=, >, >=, in, exclude, is, not, and, or.",
+          "type": "object",
+          "style": "json"
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return; the endpoint's _mapping lists them."
+        },
+        "expand": {
+          "in": "query",
+          "description": "Comma-separated field groups to return in full (e.g. cases.samples, diagnoses)."
+        },
+        "facets": {
+          "in": "query",
+          "description": "Comma-separated fields to count values of (aggregations)."
+        },
+        "size": {
+          "in": "query",
+          "description": "Results per page; default 10.",
+          "type": "integer"
+        },
+        "from": {
+          "in": "query",
+          "description": "Offset of the first result; default 0.",
+          "type": "integer"
+        },
+        "sort": {
+          "in": "query",
+          "description": "field:asc or field:desc."
+        },
+        "format": {
+          "in": "query",
+          "description": "Response format; default JSON.",
+          "enum": [
+            "JSON",
+            "TSV",
+            "XML"
+          ]
+        }
+      },
+      "docs_url": "https://docs.gdc.cancer.gov/API/Users_Guide/Data_Analysis/",
+      "verified": {
+        "docs": "https://docs.gdc.cancer.gov/API/Users_Guide/Data_Analysis/"
+      }
+    },
+    {
+      "id": "nci-gdc.genes.get",
+      "name": "Get one of genes",
+      "summary": "One record of genes (Ensembl ID, symbol, location, cancer gene census, cases affected) by ID.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/genes/{gene_id}",
+      "params": {
+        "gene_id": {
+          "in": "path",
+          "required": true,
+          "description": "ID.",
+          "example": "ENSG00000141510"
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return; the endpoint's _mapping lists them."
+        },
+        "expand": {
+          "in": "query",
+          "description": "Comma-separated field groups to return in full (e.g. cases.samples, diagnoses)."
+        },
+        "format": {
+          "in": "query",
+          "description": "Response format; default JSON.",
+          "enum": [
+            "JSON",
+            "TSV",
+            "XML"
+          ]
+        }
+      },
+      "docs_url": "https://docs.gdc.cancer.gov/API/Users_Guide/Data_Analysis/",
+      "verified": {
+        "docs": "https://docs.gdc.cancer.gov/API/Users_Guide/Data_Analysis/"
+      }
+    },
+    {
+      "id": "nci-gdc.ssms.search",
+      "name": "Search ssms",
+      "summary": "Search simple somatic mutations (position, change, consequences, COSMIC IDs).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ssms",
+      "params": {
+        "filters": {
+          "in": "query",
+          "description": "Query as a GDC filters object: {\"op\":\"in\",\"content\":{\"field\":\"cases.project.project_id\",\"value\":[\"TCGA-BRCA\"]}}; ops =, !=, <, <=, >, >=, in, exclude, is, not, and, or.",
+          "type": "object",
+          "style": "json"
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return; the endpoint's _mapping lists them."
+        },
+        "expand": {
+          "in": "query",
+          "description": "Comma-separated field groups to return in full (e.g. cases.samples, diagnoses)."
+        },
+        "facets": {
+          "in": "query",
+          "description": "Comma-separated fields to count values of (aggregations)."
+        },
+        "size": {
+          "in": "query",
+          "description": "Results per page; default 10.",
+          "type": "integer"
+        },
+        "from": {
+          "in": "query",
+          "description": "Offset of the first result; default 0.",
+          "type": "integer"
+        },
+        "sort": {
+          "in": "query",
+          "description": "field:asc or field:desc."
+        },
+        "format": {
+          "in": "query",
+          "description": "Response format; default JSON.",
+          "enum": [
+            "JSON",
+            "TSV",
+            "XML"
+          ]
+        }
+      },
+      "docs_url": "https://docs.gdc.cancer.gov/API/Users_Guide/Data_Analysis/",
+      "verified": {
+        "docs": "https://docs.gdc.cancer.gov/API/Users_Guide/Data_Analysis/"
+      }
+    },
+    {
+      "id": "nci-gdc.ssms.get",
+      "name": "Get one of ssms",
+      "summary": "One record of simple somatic mutations (position, change, consequences, COSMIC IDs) by ID.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ssms/{ssm_id}",
+      "params": {
+        "ssm_id": {
+          "in": "path",
+          "required": true,
+          "description": "ID.",
+          "example": "57bb3f2e-ec05-52c2-ab02-7065b7d24849"
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return; the endpoint's _mapping lists them."
+        },
+        "expand": {
+          "in": "query",
+          "description": "Comma-separated field groups to return in full (e.g. cases.samples, diagnoses)."
+        },
+        "format": {
+          "in": "query",
+          "description": "Response format; default JSON.",
+          "enum": [
+            "JSON",
+            "TSV",
+            "XML"
+          ]
+        }
+      },
+      "docs_url": "https://docs.gdc.cancer.gov/API/Users_Guide/Data_Analysis/",
+      "verified": {
+        "docs": "https://docs.gdc.cancer.gov/API/Users_Guide/Data_Analysis/"
+      }
+    },
+    {
+      "id": "nci-gdc.ssm_occurrences.search",
+      "name": "Search ssm occurrences",
+      "summary": "Search somatic mutation occurrences in single cases.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ssm_occurrences",
+      "params": {
+        "filters": {
+          "in": "query",
+          "description": "Query as a GDC filters object: {\"op\":\"in\",\"content\":{\"field\":\"cases.project.project_id\",\"value\":[\"TCGA-BRCA\"]}}; ops =, !=, <, <=, >, >=, in, exclude, is, not, and, or.",
+          "type": "object",
+          "style": "json"
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return; the endpoint's _mapping lists them."
+        },
+        "expand": {
+          "in": "query",
+          "description": "Comma-separated field groups to return in full (e.g. cases.samples, diagnoses)."
+        },
+        "facets": {
+          "in": "query",
+          "description": "Comma-separated fields to count values of (aggregations)."
+        },
+        "size": {
+          "in": "query",
+          "description": "Results per page; default 10.",
+          "type": "integer"
+        },
+        "from": {
+          "in": "query",
+          "description": "Offset of the first result; default 0.",
+          "type": "integer"
+        },
+        "sort": {
+          "in": "query",
+          "description": "field:asc or field:desc."
+        },
+        "format": {
+          "in": "query",
+          "description": "Response format; default JSON.",
+          "enum": [
+            "JSON",
+            "TSV",
+            "XML"
+          ]
+        }
+      },
+      "docs_url": "https://docs.gdc.cancer.gov/API/Users_Guide/Data_Analysis/",
+      "verified": {
+        "docs": "https://docs.gdc.cancer.gov/API/Users_Guide/Data_Analysis/"
+      }
+    },
+    {
+      "id": "nci-gdc.ssm_occurrences.get",
+      "name": "Get one of ssm occurrences",
+      "summary": "One record of somatic mutation occurrences in single cases by ID.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ssm_occurrences/{ssm_occurrence_id}",
+      "params": {
+        "ssm_occurrence_id": {
+          "in": "path",
+          "required": true,
+          "description": "ID.",
+          "example": "6fd8527d-5c40-5604-8fa9-0ce798eec231"
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return; the endpoint's _mapping lists them."
+        },
+        "expand": {
+          "in": "query",
+          "description": "Comma-separated field groups to return in full (e.g. cases.samples, diagnoses)."
+        },
+        "format": {
+          "in": "query",
+          "description": "Response format; default JSON.",
+          "enum": [
+            "JSON",
+            "TSV",
+            "XML"
+          ]
+        }
+      },
+      "docs_url": "https://docs.gdc.cancer.gov/API/Users_Guide/Data_Analysis/",
+      "verified": {
+        "docs": "https://docs.gdc.cancer.gov/API/Users_Guide/Data_Analysis/"
+      }
+    },
+    {
+      "id": "nci-gdc.cnvs.search",
+      "name": "Search cnvs",
+      "summary": "Search gene-level copy number variations.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/cnvs",
+      "params": {
+        "filters": {
+          "in": "query",
+          "description": "Query as a GDC filters object: {\"op\":\"in\",\"content\":{\"field\":\"cases.project.project_id\",\"value\":[\"TCGA-BRCA\"]}}; ops =, !=, <, <=, >, >=, in, exclude, is, not, and, or.",
+          "type": "object",
+          "style": "json"
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return; the endpoint's _mapping lists them."
+        },
+        "expand": {
+          "in": "query",
+          "description": "Comma-separated field groups to return in full (e.g. cases.samples, diagnoses)."
+        },
+        "facets": {
+          "in": "query",
+          "description": "Comma-separated fields to count values of (aggregations)."
+        },
+        "size": {
+          "in": "query",
+          "description": "Results per page; default 10.",
+          "type": "integer"
+        },
+        "from": {
+          "in": "query",
+          "description": "Offset of the first result; default 0.",
+          "type": "integer"
+        },
+        "sort": {
+          "in": "query",
+          "description": "field:asc or field:desc."
+        },
+        "format": {
+          "in": "query",
+          "description": "Response format; default JSON.",
+          "enum": [
+            "JSON",
+            "TSV",
+            "XML"
+          ]
+        }
+      },
+      "docs_url": "https://docs.gdc.cancer.gov/API/Users_Guide/Data_Analysis/",
+      "verified": {
+        "docs": "https://docs.gdc.cancer.gov/API/Users_Guide/Data_Analysis/"
+      }
+    },
+    {
+      "id": "nci-gdc.cnvs.get",
+      "name": "Get one of cnvs",
+      "summary": "One record of gene-level copy number variations by ID.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/cnvs/{cnv_id}",
+      "params": {
+        "cnv_id": {
+          "in": "path",
+          "required": true,
+          "description": "ID.",
+          "example": "544c4896-0152-5787-8d77-894a16f0ded0"
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return; the endpoint's _mapping lists them."
+        },
+        "expand": {
+          "in": "query",
+          "description": "Comma-separated field groups to return in full (e.g. cases.samples, diagnoses)."
+        },
+        "format": {
+          "in": "query",
+          "description": "Response format; default JSON.",
+          "enum": [
+            "JSON",
+            "TSV",
+            "XML"
+          ]
+        }
+      },
+      "docs_url": "https://docs.gdc.cancer.gov/API/Users_Guide/Data_Analysis/",
+      "verified": {
+        "docs": "https://docs.gdc.cancer.gov/API/Users_Guide/Data_Analysis/"
+      }
+    },
+    {
+      "id": "nci-gdc.cnv_occurrences.search",
+      "name": "Search cnv occurrences",
+      "summary": "Search copy number variation occurrences in single cases.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/cnv_occurrences",
+      "params": {
+        "filters": {
+          "in": "query",
+          "description": "Query as a GDC filters object: {\"op\":\"in\",\"content\":{\"field\":\"cases.project.project_id\",\"value\":[\"TCGA-BRCA\"]}}; ops =, !=, <, <=, >, >=, in, exclude, is, not, and, or.",
+          "type": "object",
+          "style": "json"
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return; the endpoint's _mapping lists them."
+        },
+        "expand": {
+          "in": "query",
+          "description": "Comma-separated field groups to return in full (e.g. cases.samples, diagnoses)."
+        },
+        "facets": {
+          "in": "query",
+          "description": "Comma-separated fields to count values of (aggregations)."
+        },
+        "size": {
+          "in": "query",
+          "description": "Results per page; default 10.",
+          "type": "integer"
+        },
+        "from": {
+          "in": "query",
+          "description": "Offset of the first result; default 0.",
+          "type": "integer"
+        },
+        "sort": {
+          "in": "query",
+          "description": "field:asc or field:desc."
+        },
+        "format": {
+          "in": "query",
+          "description": "Response format; default JSON.",
+          "enum": [
+            "JSON",
+            "TSV",
+            "XML"
+          ]
+        }
+      },
+      "docs_url": "https://docs.gdc.cancer.gov/API/Users_Guide/Data_Analysis/",
+      "verified": {
+        "docs": "https://docs.gdc.cancer.gov/API/Users_Guide/Data_Analysis/"
+      }
+    },
+    {
+      "id": "nci-gdc.cnv_occurrences.get",
+      "name": "Get one of cnv occurrences",
+      "summary": "One record of copy number variation occurrences in single cases by ID.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/cnv_occurrences/{cnv_occurrence_id}",
+      "params": {
+        "cnv_occurrence_id": {
+          "in": "path",
+          "required": true,
+          "description": "ID.",
+          "example": "f8467f0a-300b-5744-b994-16b33e7bb44b"
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return; the endpoint's _mapping lists them."
+        },
+        "expand": {
+          "in": "query",
+          "description": "Comma-separated field groups to return in full (e.g. cases.samples, diagnoses)."
+        },
+        "format": {
+          "in": "query",
+          "description": "Response format; default JSON.",
+          "enum": [
+            "JSON",
+            "TSV",
+            "XML"
+          ]
+        }
+      },
+      "docs_url": "https://docs.gdc.cancer.gov/API/Users_Guide/Data_Analysis/",
+      "verified": {
+        "docs": "https://docs.gdc.cancer.gov/API/Users_Guide/Data_Analysis/"
+      }
+    },
+    {
+      "id": "nci-gdc.segment_cnvs.search",
+      "name": "Search segment cnvs",
+      "summary": "Search segment-level copy number variations.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/segment_cnvs",
+      "params": {
+        "filters": {
+          "in": "query",
+          "description": "Query as a GDC filters object: {\"op\":\"in\",\"content\":{\"field\":\"cases.project.project_id\",\"value\":[\"TCGA-BRCA\"]}}; ops =, !=, <, <=, >, >=, in, exclude, is, not, and, or.",
+          "type": "object",
+          "style": "json"
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return; the endpoint's _mapping lists them."
+        },
+        "expand": {
+          "in": "query",
+          "description": "Comma-separated field groups to return in full (e.g. cases.samples, diagnoses)."
+        },
+        "facets": {
+          "in": "query",
+          "description": "Comma-separated fields to count values of (aggregations)."
+        },
+        "size": {
+          "in": "query",
+          "description": "Results per page; default 10.",
+          "type": "integer"
+        },
+        "from": {
+          "in": "query",
+          "description": "Offset of the first result; default 0.",
+          "type": "integer"
+        },
+        "sort": {
+          "in": "query",
+          "description": "field:asc or field:desc."
+        },
+        "format": {
+          "in": "query",
+          "description": "Response format; default JSON.",
+          "enum": [
+            "JSON",
+            "TSV",
+            "XML"
+          ]
+        }
+      },
+      "docs_url": "https://docs.gdc.cancer.gov/API/Users_Guide/Data_Analysis/",
+      "verified": {
+        "docs": "https://docs.gdc.cancer.gov/API/Users_Guide/Data_Analysis/"
+      }
+    },
+    {
+      "id": "nci-gdc.segment_cnvs.get",
+      "name": "Get one of segment cnvs",
+      "summary": "One record of segment-level copy number variations by ID.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/segment_cnvs/{segment_cnv_id}",
+      "params": {
+        "segment_cnv_id": {
+          "in": "path",
+          "required": true,
+          "description": "ID.",
+          "example": "eb5c03ab-2637-5f25-967e-05f72531cae4"
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return; the endpoint's _mapping lists them."
+        },
+        "expand": {
+          "in": "query",
+          "description": "Comma-separated field groups to return in full (e.g. cases.samples, diagnoses)."
+        },
+        "format": {
+          "in": "query",
+          "description": "Response format; default JSON.",
+          "enum": [
+            "JSON",
+            "TSV",
+            "XML"
+          ]
+        }
+      },
+      "docs_url": "https://docs.gdc.cancer.gov/API/Users_Guide/Data_Analysis/",
+      "verified": {
+        "docs": "https://docs.gdc.cancer.gov/API/Users_Guide/Data_Analysis/"
+      }
+    },
+    {
+      "id": "nci-gdc.segment_cnv_occurrences.search",
+      "name": "Search segment cnv occurrences",
+      "summary": "Search segment-level copy number variation occurrences in cases.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/segment_cnv_occurrences",
+      "params": {
+        "filters": {
+          "in": "query",
+          "description": "Query as a GDC filters object: {\"op\":\"in\",\"content\":{\"field\":\"cases.project.project_id\",\"value\":[\"TCGA-BRCA\"]}}; ops =, !=, <, <=, >, >=, in, exclude, is, not, and, or.",
+          "type": "object",
+          "style": "json"
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return; the endpoint's _mapping lists them."
+        },
+        "expand": {
+          "in": "query",
+          "description": "Comma-separated field groups to return in full (e.g. cases.samples, diagnoses)."
+        },
+        "facets": {
+          "in": "query",
+          "description": "Comma-separated fields to count values of (aggregations)."
+        },
+        "size": {
+          "in": "query",
+          "description": "Results per page; default 10.",
+          "type": "integer"
+        },
+        "from": {
+          "in": "query",
+          "description": "Offset of the first result; default 0.",
+          "type": "integer"
+        },
+        "sort": {
+          "in": "query",
+          "description": "field:asc or field:desc."
+        },
+        "format": {
+          "in": "query",
+          "description": "Response format; default JSON.",
+          "enum": [
+            "JSON",
+            "TSV",
+            "XML"
+          ]
+        }
+      },
+      "docs_url": "https://docs.gdc.cancer.gov/API/Users_Guide/Data_Analysis/",
+      "verified": {
+        "docs": "https://docs.gdc.cancer.gov/API/Users_Guide/Data_Analysis/"
+      }
+    },
+    {
+      "id": "nci-gdc.segment_cnv_occurrences.get",
+      "name": "Get one of segment cnv occurrences",
+      "summary": "One record of segment-level copy number variation occurrences in cases by ID.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/segment_cnv_occurrences/{segment_cnv_occurrence_id}",
+      "params": {
+        "segment_cnv_occurrence_id": {
+          "in": "path",
+          "required": true,
+          "description": "ID.",
+          "example": "a708da54-9b84-5892-a19c-e7469ace9e79"
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return; the endpoint's _mapping lists them."
+        },
+        "expand": {
+          "in": "query",
+          "description": "Comma-separated field groups to return in full (e.g. cases.samples, diagnoses)."
+        },
+        "format": {
+          "in": "query",
+          "description": "Response format; default JSON.",
+          "enum": [
+            "JSON",
+            "TSV",
+            "XML"
+          ]
+        }
+      },
+      "docs_url": "https://docs.gdc.cancer.gov/API/Users_Guide/Data_Analysis/",
+      "verified": {
+        "docs": "https://docs.gdc.cancer.gov/API/Users_Guide/Data_Analysis/"
+      }
+    },
+    {
+      "id": "nci-gdc.cnvs.ids",
+      "name": "Find cnvs by ID",
+      "summary": "Records whose ID matches the query.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/cnvs/ids",
+      "params": {
+        "query": {
+          "in": "query",
+          "description": "ID to look up.",
+          "required": true,
+          "example": "544c4896-0152-5787-8d77-894a16f0ded0"
+        }
+      },
+      "docs_url": "https://docs.gdc.cancer.gov/API/Users_Guide/Data_Analysis/",
+      "verified": {
+        "docs": "https://docs.gdc.cancer.gov/API/Users_Guide/Data_Analysis/"
+      }
+    },
+    {
+      "id": "nci-gdc.cnv_occurrences.ids",
+      "name": "Find cnv occurrences by ID",
+      "summary": "Records whose ID matches the query.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/cnv_occurrences/ids",
+      "params": {
+        "query": {
+          "in": "query",
+          "description": "ID to look up.",
+          "required": true,
+          "example": "f8467f0a-300b-5744-b994-16b33e7bb44b"
+        }
+      },
+      "docs_url": "https://docs.gdc.cancer.gov/API/Users_Guide/Data_Analysis/",
+      "verified": {
+        "docs": "https://docs.gdc.cancer.gov/API/Users_Guide/Data_Analysis/"
+      }
+    },
+    {
+      "id": "nci-gdc.gene_expression.availability",
+      "name": "Check gene expression availability",
+      "summary": "Whether gene expression data exists for each given case and gene (protein-coding genes only).",
+      "kind": "read",
+      "method": "POST",
+      "path": "/gene_expression/availability",
+      "params": {
+        "case_ids": {
+          "in": "body",
+          "description": "Case UUIDs.",
+          "type": "array",
+          "required": false,
+          "example": [
+            "6d4f38db-a97b-4dc0-8dc5-2ac7f2cc5e38",
+            "e3b32485-b204-43a7-93a5-601408fcdf96"
+          ]
+        },
+        "gene_ids": {
+          "in": "body",
+          "description": "Ensembl gene IDs.",
+          "type": "array",
+          "example": [
+            "ENSG00000141510",
+            "ENSG00000181143"
+          ]
+        }
+      },
+      "notes": [
+        "A read over POST: the body holds the query, nothing is saved."
+      ],
+      "docs_url": "https://docs.gdc.cancer.gov/API/Users_Guide/Data_Analysis/",
+      "verified": {
+        "docs": "https://docs.gdc.cancer.gov/API/Users_Guide/Data_Analysis/"
+      }
+    },
+    {
+      "id": "nci-gdc.gene_expression.values",
+      "name": "Get gene expression values",
+      "summary": "A TSV of expression values for the given genes across the given cases.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/gene_expression/values",
+      "params": {
+        "case_ids": {
+          "in": "body",
+          "description": "Case UUIDs.",
+          "type": "array",
+          "required": true,
+          "example": [
+            "6d4f38db-a97b-4dc0-8dc5-2ac7f2cc5e38",
+            "e3b32485-b204-43a7-93a5-601408fcdf96"
+          ]
+        },
+        "gene_ids": {
+          "in": "body",
+          "description": "Ensembl gene IDs.",
+          "type": "array",
+          "example": [
+            "ENSG00000141510",
+            "ENSG00000181143"
+          ],
+          "required": true
+        },
+        "tsv_units": {
+          "in": "body",
+          "description": "Units of the values.",
+          "enum": [
+            "uqfpkm",
+            "median_centered_log2_uqfpkm"
+          ]
+        }
+      },
+      "notes": [
+        "A read over POST: the body holds the query, nothing is saved.",
+        "Returns TSV only."
+      ],
+      "docs_url": "https://docs.gdc.cancer.gov/API/Users_Guide/Data_Analysis/",
+      "verified": {
+        "docs": "https://docs.gdc.cancer.gov/API/Users_Guide/Data_Analysis/"
+      }
+    },
+    {
+      "id": "nci-gdc.gene_expression.gene_selection",
+      "name": "Select most variable genes",
+      "summary": "The most variably expressed genes over the given cases.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/gene_expression/gene_selection",
+      "params": {
+        "case_ids": {
+          "in": "body",
+          "description": "Case UUIDs.",
+          "type": "array",
+          "required": true,
+          "example": [
+            "6d4f38db-a97b-4dc0-8dc5-2ac7f2cc5e38",
+            "e3b32485-b204-43a7-93a5-601408fcdf96"
+          ]
+        },
+        "gene_ids": {
+          "in": "body",
+          "description": "Ensembl gene IDs; give this or gene_type.",
+          "type": "array",
+          "example": [
+            "ENSG00000141510",
+            "ENSG00000181143"
+          ]
+        },
+        "gene_type": {
+          "in": "body",
+          "description": "Instead of gene_ids.",
+          "enum": [
+            "protein_coding"
+          ]
+        },
+        "selection_size": {
+          "in": "body",
+          "description": "Most genes to select.",
+          "type": "integer",
+          "required": true,
+          "example": 10
+        },
+        "min_median_log2_uqfpkm": {
+          "in": "body",
+          "description": "Minimum expression; default 1.",
+          "type": "number"
+        }
+      },
+      "notes": [
+        "A read over POST: the body holds the query, nothing is saved."
+      ],
+      "docs_url": "https://docs.gdc.cancer.gov/API/Users_Guide/Data_Analysis/",
+      "verified": {
+        "docs": "https://docs.gdc.cancer.gov/API/Users_Guide/Data_Analysis/"
+      }
+    },
+    {
+      "id": "nci-gdc.scrna_seq.gene_expression",
+      "name": "Get single-cell gene expression",
+      "summary": "Normalized scRNA-Seq expression of up to 10 genes across the cells of one case or HDF5 file.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/scrna_seq/gene_expression",
+      "params": {
+        "case_id": {
+          "in": "body",
+          "description": "Case UUID; give this or file_id, not both.",
+          "example": "00a29522-5eb0-4dbe-ae63-875aba3bf1b1"
+        },
+        "file_id": {
+          "in": "body",
+          "description": "HDF5 file UUID; give this or case_id."
+        },
+        "gene_ids": {
+          "in": "body",
+          "description": "Ensembl gene IDs, up to 10.",
+          "type": "array",
+          "required": true,
+          "example": [
+            "ENSG00000139618"
+          ]
+        }
+      },
+      "notes": [
+        "A read over POST: the body holds the query, nothing is saved."
+      ],
+      "docs_url": "https://docs.gdc.cancer.gov/API/Users_Guide/Data_Analysis/",
+      "verified": {
+        "docs": "https://docs.gdc.cancer.gov/API/Users_Guide/Data_Analysis/"
+      }
+    },
+    {
+      "id": "nci-gdc.analysis.top_cases_counts_by_genes",
+      "name": "Count mutated cases per gene and project",
+      "summary": "For each listed gene, the number of cases with a mutation in it, by project.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/analysis/top_cases_counts_by_genes",
+      "params": {
+        "gene_ids": {
+          "in": "query",
+          "description": "Ensembl gene IDs, comma-separated.",
+          "required": true,
+          "example": "ENSG00000155657"
+        }
+      },
+      "notes": [
+        "Takes no format or fields parameter."
+      ],
+      "docs_url": "https://docs.gdc.cancer.gov/API/Users_Guide/Data_Analysis/",
+      "verified": {
+        "docs": "https://docs.gdc.cancer.gov/API/Users_Guide/Data_Analysis/"
+      }
+    },
+    {
+      "id": "nci-gdc.analysis.top_mutated_genes_by_project",
+      "name": "Top mutated genes",
+      "summary": "Genes with the most mutations within the cases a filter selects.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/analysis/top_mutated_genes_by_project",
+      "params": {
+        "filters": {
+          "in": "query",
+          "description": "Query as a GDC filters object: {\"op\":\"in\",\"content\":{\"field\":\"cases.project.project_id\",\"value\":[\"TCGA-BRCA\"]}}; ops =, !=, <, <=, >, >=, in, exclude, is, not, and, or.",
+          "type": "object",
+          "style": "json"
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return; the endpoint's _mapping lists them."
+        },
+        "size": {
+          "in": "query",
+          "description": "Results per page; default 10.",
+          "type": "integer"
+        }
+      },
+      "docs_url": "https://docs.gdc.cancer.gov/API/Users_Guide/Data_Analysis/",
+      "verified": {
+        "docs": "https://docs.gdc.cancer.gov/API/Users_Guide/Data_Analysis/"
+      }
+    },
+    {
+      "id": "nci-gdc.analysis.top_mutated_cases_by_gene",
+      "name": "Top mutated cases",
+      "summary": "Cases most affected by mutations in the genes a filter selects.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/analysis/top_mutated_cases_by_gene",
+      "params": {
+        "filters": {
+          "in": "query",
+          "description": "Query as a GDC filters object: {\"op\":\"in\",\"content\":{\"field\":\"cases.project.project_id\",\"value\":[\"TCGA-BRCA\"]}}; ops =, !=, <, <=, >, >=, in, exclude, is, not, and, or.",
+          "type": "object",
+          "style": "json"
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return; the endpoint's _mapping lists them."
+        },
+        "size": {
+          "in": "query",
+          "description": "Results per page; default 10.",
+          "type": "integer"
+        }
+      },
+      "docs_url": "https://docs.gdc.cancer.gov/API/Users_Guide/Data_Analysis/",
+      "verified": {
+        "docs": "https://docs.gdc.cancer.gov/API/Users_Guide/Data_Analysis/"
+      }
+    },
+    {
+      "id": "nci-gdc.analysis.mutated_cases_count_by_project",
+      "name": "Count cases with mutation data per project",
+      "summary": "Per project, the cases and those with simple somatic mutation data.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/analysis/mutated_cases_count_by_project",
+      "params": {
+        "size": {
+          "in": "query",
+          "description": "Results per page; default 10.",
+          "type": "integer"
+        }
+      },
+      "docs_url": "https://docs.gdc.cancer.gov/API/Users_Guide/Data_Analysis/",
+      "verified": {
+        "docs": "https://docs.gdc.cancer.gov/API/Users_Guide/Data_Analysis/"
+      }
+    },
+    {
+      "id": "nci-gdc.analysis.survival",
+      "name": "Get survival curve data",
+      "summary": "Kaplan-Meier survival estimates per case for one or more case sets, each set given as a filter.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/analysis/survival",
+      "params": {
+        "filters": {
+          "in": "query",
+          "description": "A JSON array of filters objects, one per curve, e.g. [{\"op\":\"=\",\"content\":{\"field\":\"cases.project.project_id\",\"value\":\"TCGA-DLBC\"}}].",
+          "type": "array",
+          "style": "json",
+          "example": [
+            {
+              "op": "=",
+              "content": {
+                "field": "cases.project.project_id",
+                "value": "TCGA-DLBC"
+              }
+            }
+          ]
+        }
+      },
+      "notes": [
+        "Takes no fields or format parameter."
+      ],
+      "docs_url": "https://docs.gdc.cancer.gov/API/Users_Guide/Data_Analysis/",
+      "verified": {
+        "docs": "https://docs.gdc.cancer.gov/API/Users_Guide/Data_Analysis/"
+      }
+    },
+    {
+      "id": "nci-gdc.graphql.query",
+      "name": "Run a GraphQL query",
+      "summary": "The search-and-retrieval GraphQL API behind the Data Portal: any query over projects, cases, files and annotations.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v0/graphql",
+      "params": {
+        "query": {
+          "in": "body",
+          "description": "GraphQL query text.",
+          "required": true,
+          "example": "{ viewer { repository { files { hits(first: 1) { total } } } } }"
+        },
+        "variables": {
+          "in": "body",
+          "description": "Query variables, e.g. filters.",
+          "type": "object"
+        }
+      },
+      "notes": [
+        "A read over POST: this is the search endpoint, not the submission GraphQL."
+      ],
+      "docs_url": "https://docs.gdc.cancer.gov/API/Users_Guide/GraphQL_Examples/",
+      "verified": {
+        "docs": "https://docs.gdc.cancer.gov/API/Users_Guide/GraphQL_Examples/"
+      }
+    }
+  ]
+}

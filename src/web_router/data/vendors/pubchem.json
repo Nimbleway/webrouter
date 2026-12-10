@@ -1,0 +1,3625 @@
+{
+  "vendor": "pubchem",
+  "name": "PubChem (NCBI)",
+  "category": "science",
+  "summary": "Keyless NCBI chemistry database: compounds, substances, bioassays, genes, proteins, pathways and their properties, identifiers, structure searches and annotation reports (PUG REST and PUG View).",
+  "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest",
+  "base_url": "https://pubchem.ncbi.nlm.nih.gov/rest",
+  "notes": [
+    "Free and keyless; no API keys are offered. Stay under 5 requests per second; heavier use is throttled dynamically (the X-Throttling-Control response header shows how close you are) and can lead to a block. 503 means busy or under maintenance.",
+    "The output format is the last path segment (JSON, XML, CSV, SDF, PNG, TXT...); not every format suits every operation.",
+    "Identifiers in the path are comma-separated; names, SMILES and listkeys go one at a time. Very long id lists, InChI and SDF input need POST and are not offered here.",
+    "A list request with list_return=listkey returns a listkey: page through it with the listkey namespace and listkey_start/listkey_count."
+  ],
+  "sites": [
+    "pubchem.ncbi.nlm.nih.gov"
+  ],
+  "sources": [
+    "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest",
+    "https://pubchem.ncbi.nlm.nih.gov/docs/pug-view",
+    "https://pubchem.ncbi.nlm.nih.gov/docs/dynamic-request-throttling"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "pubchem.compound.record",
+      "name": "Get compound records",
+      "summary": "Full compound records: atoms, bonds, coordinates and computed descriptors, or a structure image.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug/compound/{namespace}/{identifiers}/record/{format}",
+      "params": {
+        "namespace": {
+          "in": "path",
+          "required": true,
+          "description": "How the compounds are named: cid, name, smiles, inchikey, listkey (a prior result list) or identifier (another database's id, e.g. a KEGG id).",
+          "example": "cid",
+          "enum": [
+            "cid",
+            "name",
+            "smiles",
+            "inchikey",
+            "listkey",
+            "identifier"
+          ]
+        },
+        "identifiers": {
+          "in": "path",
+          "required": true,
+          "description": "Comma-separated CIDs or InChIKeys; a single name, SMILES, identifier or listkey.",
+          "example": "2244"
+        },
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "Output format: JSON, XML, SDF, PNG, ASNT, ASNB.",
+          "example": "JSON",
+          "enum": [
+            "JSON",
+            "XML",
+            "SDF",
+            "PNG",
+            "ASNT",
+            "ASNB"
+          ]
+        },
+        "record_type": {
+          "in": "query",
+          "description": "2d (default) or 3d coordinates.",
+          "enum": [
+            "2d",
+            "3d"
+          ]
+        },
+        "image_size": {
+          "in": "query",
+          "description": "For PNG: large (300x300, default), small (100x100) or WIDTHxHEIGHT."
+        },
+        "name_type": {
+          "in": "query",
+          "description": "For namespace=name: word or complete name match.",
+          "enum": [
+            "word",
+            "complete"
+          ]
+        },
+        "identifier_type": {
+          "in": "query",
+          "description": "For namespace=identifier: the identifier type (e.g. 'KEGG ID', or any); see the identifier types endpoint."
+        },
+        "listkey_start": {
+          "in": "query",
+          "description": "With a listkey input: zero-based index to start from.",
+          "type": "integer"
+        },
+        "listkey_count": {
+          "in": "query",
+          "description": "With a listkey input: how many identifiers to return.",
+          "type": "integer"
+        }
+      },
+      "notes": [
+        "PNG uses only the first compound."
+      ],
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Full-record-Retrieval",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Full-record-Retrieval"
+      }
+    },
+    {
+      "id": "pubchem.compound.properties",
+      "name": "Get compound properties",
+      "summary": "A table of computed properties (formula, weight, SMILES, InChIKey, IUPAC name, XLogP, TPSA, counts...) for compounds.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug/compound/{namespace}/{identifiers}/property/{properties}/{format}",
+      "params": {
+        "namespace": {
+          "in": "path",
+          "required": true,
+          "description": "How the compounds are named: cid, name, smiles, inchikey, listkey (a prior result list) or identifier (another database's id, e.g. a KEGG id).",
+          "example": "cid",
+          "enum": [
+            "cid",
+            "name",
+            "smiles",
+            "inchikey",
+            "listkey",
+            "identifier"
+          ]
+        },
+        "identifiers": {
+          "in": "path",
+          "required": true,
+          "description": "Comma-separated CIDs or InChIKeys; a single name, SMILES, identifier or listkey.",
+          "example": "2244,3672"
+        },
+        "properties": {
+          "in": "path",
+          "required": true,
+          "description": "Comma-separated property tags, e.g. MolecularFormula,MolecularWeight,SMILES,InChIKey,IUPACName,Title,XLogP,ExactMass,TPSA,Complexity,Charge,HBondDonorCount,HBondAcceptorCount,RotatableBondCount,HeavyAtomCount,PatentCount,LiteratureCount.",
+          "example": "MolecularFormula,MolecularWeight,InChIKey"
+        },
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "Output format: JSON, XML, ASNT, ASNB, CSV, TXT.",
+          "example": "JSON",
+          "enum": [
+            "JSON",
+            "XML",
+            "ASNT",
+            "ASNB",
+            "CSV",
+            "TXT"
+          ]
+        },
+        "name_type": {
+          "in": "query",
+          "description": "For namespace=name: word or complete name match.",
+          "enum": [
+            "word",
+            "complete"
+          ]
+        },
+        "identifier_type": {
+          "in": "query",
+          "description": "For namespace=identifier: the identifier type (e.g. 'KEGG ID', or any); see the identifier types endpoint."
+        },
+        "listkey_start": {
+          "in": "query",
+          "description": "With a listkey input: zero-based index to start from.",
+          "type": "integer"
+        },
+        "listkey_count": {
+          "in": "query",
+          "description": "With a listkey input: how many identifiers to return.",
+          "type": "integer"
+        }
+      },
+      "notes": [
+        "TXT works only for a single property."
+      ],
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Compound-Property-Tables",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Compound-Property-Tables"
+      }
+    },
+    {
+      "id": "pubchem.compound.synonyms",
+      "name": "Get compound synonyms",
+      "summary": "Names and synonyms of compounds.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug/compound/{namespace}/{identifiers}/synonyms/{format}",
+      "params": {
+        "namespace": {
+          "in": "path",
+          "required": true,
+          "description": "How the compounds are named: cid, name, smiles, inchikey, listkey (a prior result list) or identifier (another database's id, e.g. a KEGG id).",
+          "example": "name",
+          "enum": [
+            "cid",
+            "name",
+            "smiles",
+            "inchikey",
+            "listkey",
+            "identifier"
+          ]
+        },
+        "identifiers": {
+          "in": "path",
+          "required": true,
+          "description": "Comma-separated CIDs or InChIKeys; a single name, SMILES, identifier or listkey.",
+          "example": "aspirin"
+        },
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "Output format: JSON, XML, ASNT, ASNB, TXT.",
+          "example": "JSON",
+          "enum": [
+            "JSON",
+            "XML",
+            "ASNT",
+            "ASNB",
+            "TXT"
+          ]
+        },
+        "name_type": {
+          "in": "query",
+          "description": "For namespace=name: word or complete name match.",
+          "enum": [
+            "word",
+            "complete"
+          ]
+        },
+        "identifier_type": {
+          "in": "query",
+          "description": "For namespace=identifier: the identifier type (e.g. 'KEGG ID', or any); see the identifier types endpoint."
+        },
+        "listkey_start": {
+          "in": "query",
+          "description": "With a listkey input: zero-based index to start from.",
+          "type": "integer"
+        },
+        "listkey_count": {
+          "in": "query",
+          "description": "With a listkey input: how many identifiers to return.",
+          "type": "integer"
+        }
+      },
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Synonyms",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Synonyms"
+      }
+    },
+    {
+      "id": "pubchem.compound.description",
+      "name": "Get compound descriptions",
+      "summary": "Title and description text of compounds, as on their summary pages.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug/compound/{namespace}/{identifiers}/description/{format}",
+      "params": {
+        "namespace": {
+          "in": "path",
+          "required": true,
+          "description": "How the compounds are named: cid, name, smiles, inchikey, listkey (a prior result list) or identifier (another database's id, e.g. a KEGG id).",
+          "example": "cid",
+          "enum": [
+            "cid",
+            "name",
+            "smiles",
+            "inchikey",
+            "listkey",
+            "identifier"
+          ]
+        },
+        "identifiers": {
+          "in": "path",
+          "required": true,
+          "description": "Comma-separated CIDs or InChIKeys; a single name, SMILES, identifier or listkey.",
+          "example": "1983"
+        },
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "Output format: JSON, XML, ASNT, ASNB.",
+          "example": "JSON",
+          "enum": [
+            "JSON",
+            "XML",
+            "ASNT",
+            "ASNB"
+          ]
+        },
+        "name_type": {
+          "in": "query",
+          "description": "For namespace=name: word or complete name match.",
+          "enum": [
+            "word",
+            "complete"
+          ]
+        },
+        "identifier_type": {
+          "in": "query",
+          "description": "For namespace=identifier: the identifier type (e.g. 'KEGG ID', or any); see the identifier types endpoint."
+        },
+        "listkey_start": {
+          "in": "query",
+          "description": "With a listkey input: zero-based index to start from.",
+          "type": "integer"
+        },
+        "listkey_count": {
+          "in": "query",
+          "description": "With a listkey input: how many identifiers to return.",
+          "type": "integer"
+        }
+      },
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Description",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Description"
+      }
+    },
+    {
+      "id": "pubchem.compound.ids",
+      "name": "Get linked SIDs, CIDs or AIDs of compounds",
+      "summary": "Substance, compound or assay identifiers linked to compounds; also converts names, SMILES or InChIKeys to CIDs.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug/compound/{namespace}/{identifiers}/{id_type}/{format}",
+      "params": {
+        "namespace": {
+          "in": "path",
+          "required": true,
+          "description": "How the compounds are named: cid, name, smiles, inchikey, listkey (a prior result list) or identifier (another database's id, e.g. a KEGG id).",
+          "example": "name",
+          "enum": [
+            "cid",
+            "name",
+            "smiles",
+            "inchikey",
+            "listkey",
+            "identifier"
+          ]
+        },
+        "identifiers": {
+          "in": "path",
+          "required": true,
+          "description": "Comma-separated CIDs or InChIKeys; a single name, SMILES, identifier or listkey.",
+          "example": "aspirin"
+        },
+        "id_type": {
+          "in": "path",
+          "required": true,
+          "description": "sids, cids or aids.",
+          "example": "cids",
+          "enum": [
+            "sids",
+            "cids",
+            "aids"
+          ]
+        },
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "Output format: JSON, XML, ASNT, ASNB, TXT.",
+          "example": "JSON",
+          "enum": [
+            "JSON",
+            "XML",
+            "ASNT",
+            "ASNB",
+            "TXT"
+          ]
+        },
+        "name_type": {
+          "in": "query",
+          "description": "For namespace=name: word or complete name match.",
+          "enum": [
+            "word",
+            "complete"
+          ]
+        },
+        "identifier_type": {
+          "in": "query",
+          "description": "For namespace=identifier: the identifier type (e.g. 'KEGG ID', or any); see the identifier types endpoint."
+        },
+        "aids_type": {
+          "in": "query",
+          "description": "For aids: all (default), active or inactive.",
+          "enum": [
+            "all",
+            "active",
+            "inactive"
+          ]
+        },
+        "sids_type": {
+          "in": "query",
+          "description": "For sids: all, active, inactive, doseresponse (assays); standardized, component (compounds); original (substances).",
+          "enum": [
+            "all",
+            "active",
+            "inactive",
+            "doseresponse",
+            "standardized",
+            "component",
+            "original"
+          ]
+        },
+        "cids_type": {
+          "in": "query",
+          "description": "For cids: all, active, inactive, standardized, component, original, parent, preferred, same_stereo, same_isotopes, same_connectivity, same_tautomer, same_parent, same_parent_stereo, same_parent_isotopes, same_parent_connectivity, same_parent_tautomer."
+        },
+        "list_return": {
+          "in": "query",
+          "description": "grouped, flat or listkey (a server-side list to page through).",
+          "enum": [
+            "grouped",
+            "flat",
+            "listkey"
+          ]
+        },
+        "sourcename": {
+          "in": "query",
+          "description": "Only SIDs from this substance source."
+        },
+        "listkey_start": {
+          "in": "query",
+          "description": "With a listkey input: zero-based index to start from.",
+          "type": "integer"
+        },
+        "listkey_count": {
+          "in": "query",
+          "description": "With a listkey input: how many identifiers to return.",
+          "type": "integer"
+        }
+      },
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=SIDS-/-CIDS-/-AIDS",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=SIDS-/-CIDS-/-AIDS"
+      }
+    },
+    {
+      "id": "pubchem.compound.assay_summary",
+      "name": "Get compound bioactivity summaries",
+      "summary": "Biological test results for compounds: assays, activity outcome and values, targets.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug/compound/{namespace}/{identifiers}/assaysummary/{format}",
+      "params": {
+        "namespace": {
+          "in": "path",
+          "required": true,
+          "description": "How the compounds are named: cid, name, smiles, inchikey, listkey (a prior result list) or identifier (another database's id, e.g. a KEGG id).",
+          "example": "cid",
+          "enum": [
+            "cid",
+            "name",
+            "smiles",
+            "inchikey",
+            "listkey",
+            "identifier"
+          ]
+        },
+        "identifiers": {
+          "in": "path",
+          "required": true,
+          "description": "Comma-separated CIDs or InChIKeys; a single name, SMILES, identifier or listkey.",
+          "example": "1000,1001"
+        },
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "Output format: JSON, XML, ASNT, ASNB, CSV.",
+          "example": "JSON",
+          "enum": [
+            "JSON",
+            "XML",
+            "ASNT",
+            "ASNB",
+            "CSV"
+          ]
+        },
+        "name_type": {
+          "in": "query",
+          "description": "For namespace=name: word or complete name match.",
+          "enum": [
+            "word",
+            "complete"
+          ]
+        },
+        "identifier_type": {
+          "in": "query",
+          "description": "For namespace=identifier: the identifier type (e.g. 'KEGG ID', or any); see the identifier types endpoint."
+        },
+        "listkey_start": {
+          "in": "query",
+          "description": "With a listkey input: zero-based index to start from.",
+          "type": "integer"
+        },
+        "listkey_count": {
+          "in": "query",
+          "description": "With a listkey input: how many identifiers to return.",
+          "type": "integer"
+        }
+      },
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Assay-Summary",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Assay-Summary"
+      }
+    },
+    {
+      "id": "pubchem.compound.classification",
+      "name": "Get a compound's classification nodes",
+      "summary": "Nodes in classification trees for a single compound.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug/compound/{namespace}/{identifiers}/classification/{format}",
+      "params": {
+        "namespace": {
+          "in": "path",
+          "required": true,
+          "description": "How the compounds are named: cid, name, smiles, inchikey, listkey (a prior result list) or identifier (another database's id, e.g. a KEGG id).",
+          "example": "cid",
+          "enum": [
+            "cid",
+            "name",
+            "smiles",
+            "inchikey",
+            "listkey",
+            "identifier"
+          ]
+        },
+        "identifiers": {
+          "in": "path",
+          "required": true,
+          "description": "Comma-separated CIDs or InChIKeys; a single name, SMILES, identifier or listkey.",
+          "example": "2244"
+        },
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "Output format: JSON, XML, ASNT, ASNB.",
+          "example": "JSON",
+          "enum": [
+            "JSON",
+            "XML",
+            "ASNT",
+            "ASNB"
+          ]
+        },
+        "name_type": {
+          "in": "query",
+          "description": "For namespace=name: word or complete name match.",
+          "enum": [
+            "word",
+            "complete"
+          ]
+        },
+        "identifier_type": {
+          "in": "query",
+          "description": "For namespace=identifier: the identifier type (e.g. 'KEGG ID', or any); see the identifier types endpoint."
+        }
+      },
+      "notes": [
+        "Takes one compound."
+      ],
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Classification",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Classification"
+      }
+    },
+    {
+      "id": "pubchem.compound.xrefs",
+      "name": "Get compound cross-references",
+      "summary": "Cross-references of compounds: registry ids, CAS RN, PubMed ids, patents, genes, taxonomy, sources.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug/compound/{namespace}/{identifiers}/xrefs/{xrefs}/{format}",
+      "params": {
+        "namespace": {
+          "in": "path",
+          "required": true,
+          "description": "How the compounds are named: cid, name, smiles, inchikey, listkey (a prior result list) or identifier (another database's id, e.g. a KEGG id).",
+          "example": "name",
+          "enum": [
+            "cid",
+            "name",
+            "smiles",
+            "inchikey",
+            "listkey",
+            "identifier"
+          ]
+        },
+        "identifiers": {
+          "in": "path",
+          "required": true,
+          "description": "Comma-separated CIDs or InChIKeys; a single name, SMILES, identifier or listkey.",
+          "example": "vioxx"
+        },
+        "xrefs": {
+          "in": "path",
+          "required": true,
+          "description": "Comma-separated: RegistryID, RN, PubMedID, MMDBID, DBURL, SBURL, ProteinGI, NucleotideGI, TaxonomyID, MIMID, GeneID, ProbeID, PatentID, SourceName, SourceCategory.",
+          "example": "RegistryID,RN,PubMedID"
+        },
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "Output format: JSON, XML, ASNT, ASNB, TXT.",
+          "example": "JSON",
+          "enum": [
+            "JSON",
+            "XML",
+            "ASNT",
+            "ASNB",
+            "TXT"
+          ]
+        },
+        "name_type": {
+          "in": "query",
+          "description": "For namespace=name: word or complete name match.",
+          "enum": [
+            "word",
+            "complete"
+          ]
+        },
+        "identifier_type": {
+          "in": "query",
+          "description": "For namespace=identifier: the identifier type (e.g. 'KEGG ID', or any); see the identifier types endpoint."
+        },
+        "listkey_start": {
+          "in": "query",
+          "description": "With a listkey input: zero-based index to start from.",
+          "type": "integer"
+        },
+        "listkey_count": {
+          "in": "query",
+          "description": "With a listkey input: how many identifiers to return.",
+          "type": "integer"
+        }
+      },
+      "notes": [
+        "TXT works only for a single cross-reference type."
+      ],
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=XRefs",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=XRefs"
+      }
+    },
+    {
+      "id": "pubchem.compound.dates",
+      "name": "Get compound creation dates",
+      "summary": "When compounds first appeared in PubChem.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug/compound/{namespace}/{identifiers}/dates/{format}",
+      "params": {
+        "namespace": {
+          "in": "path",
+          "required": true,
+          "description": "How the compounds are named: cid, name, smiles, inchikey, listkey (a prior result list) or identifier (another database's id, e.g. a KEGG id).",
+          "example": "cid",
+          "enum": [
+            "cid",
+            "name",
+            "smiles",
+            "inchikey",
+            "listkey",
+            "identifier"
+          ]
+        },
+        "identifiers": {
+          "in": "path",
+          "required": true,
+          "description": "Comma-separated CIDs or InChIKeys; a single name, SMILES, identifier or listkey.",
+          "example": "2244"
+        },
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "Output format: JSON, XML, ASNT, ASNB.",
+          "example": "JSON",
+          "enum": [
+            "JSON",
+            "XML",
+            "ASNT",
+            "ASNB"
+          ]
+        },
+        "dates_type": {
+          "in": "query",
+          "description": "creation (default) for compounds."
+        },
+        "name_type": {
+          "in": "query",
+          "description": "For namespace=name: word or complete name match.",
+          "enum": [
+            "word",
+            "complete"
+          ]
+        },
+        "identifier_type": {
+          "in": "query",
+          "description": "For namespace=identifier: the identifier type (e.g. 'KEGG ID', or any); see the identifier types endpoint."
+        },
+        "listkey_start": {
+          "in": "query",
+          "description": "With a listkey input: zero-based index to start from.",
+          "type": "integer"
+        },
+        "listkey_count": {
+          "in": "query",
+          "description": "With a listkey input: how many identifiers to return.",
+          "type": "integer"
+        }
+      },
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Dates",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Dates"
+      }
+    },
+    {
+      "id": "pubchem.compound.conformers",
+      "name": "Get a compound's conformer ids",
+      "summary": "Diverse-order 3D conformer identifiers of compounds.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug/compound/{namespace}/{identifiers}/conformers/{format}",
+      "params": {
+        "namespace": {
+          "in": "path",
+          "required": true,
+          "description": "How the compounds are named: cid, name, smiles, inchikey, listkey (a prior result list) or identifier (another database's id, e.g. a KEGG id).",
+          "example": "cid",
+          "enum": [
+            "cid",
+            "name",
+            "smiles",
+            "inchikey",
+            "listkey",
+            "identifier"
+          ]
+        },
+        "identifiers": {
+          "in": "path",
+          "required": true,
+          "description": "Comma-separated CIDs or InChIKeys; a single name, SMILES, identifier or listkey.",
+          "example": "2244"
+        },
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "Output format: JSON, XML, ASNT, ASNB, TXT.",
+          "example": "JSON",
+          "enum": [
+            "JSON",
+            "XML",
+            "ASNT",
+            "ASNB",
+            "TXT"
+          ]
+        },
+        "name_type": {
+          "in": "query",
+          "description": "For namespace=name: word or complete name match.",
+          "enum": [
+            "word",
+            "complete"
+          ]
+        },
+        "identifier_type": {
+          "in": "query",
+          "description": "For namespace=identifier: the identifier type (e.g. 'KEGG ID', or any); see the identifier types endpoint."
+        }
+      },
+      "notes": [
+        "TXT works only for a single CID."
+      ],
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Conformers",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Conformers"
+      }
+    },
+    {
+      "id": "pubchem.compound.identifiers",
+      "name": "Get third-party identifiers of compounds",
+      "summary": "Identifiers other databases use for the given compounds (CAS, KEGG...).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug/compound/{namespace}/{identifiers}/identifiers/{format}",
+      "params": {
+        "namespace": {
+          "in": "path",
+          "required": true,
+          "description": "How the compounds are named: cid, name, smiles, inchikey, listkey (a prior result list) or identifier (another database's id, e.g. a KEGG id).",
+          "example": "cid",
+          "enum": [
+            "cid",
+            "name",
+            "smiles",
+            "inchikey",
+            "listkey",
+            "identifier"
+          ]
+        },
+        "identifiers": {
+          "in": "path",
+          "required": true,
+          "description": "Comma-separated CIDs or InChIKeys; a single name, SMILES, identifier or listkey.",
+          "example": "2244,180"
+        },
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "Output format: JSON, XML.",
+          "example": "JSON",
+          "enum": [
+            "JSON",
+            "XML"
+          ]
+        },
+        "identifier_type": {
+          "in": "query",
+          "description": "Only this identifier type, e.g. CAS."
+        }
+      },
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Identifiers",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Identifiers"
+      }
+    },
+    {
+      "id": "pubchem.compound.by_xref",
+      "name": "Find compounds by cross-reference",
+      "summary": "CIDs, SIDs or AIDs of compounds carrying an external identifier (CAS RN, PubMed id, patent...).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug/compound/xref/{xref_type}/{xref}/{id_type}/{format}",
+      "params": {
+        "xref_type": {
+          "in": "path",
+          "required": true,
+          "description": "RegistryID, RN, PubMedID, MMDBID, ProteinGI, NucleotideGI, TaxonomyID, MIMID, GeneID, ProbeID or PatentID.",
+          "example": "RN",
+          "enum": [
+            "RegistryID",
+            "RN",
+            "PubMedID",
+            "MMDBID",
+            "ProteinGI",
+            "NucleotideGI",
+            "TaxonomyID",
+            "MIMID",
+            "GeneID",
+            "ProbeID",
+            "PatentID"
+          ]
+        },
+        "xref": {
+          "in": "path",
+          "required": true,
+          "description": "The external identifier.",
+          "example": "50-78-2"
+        },
+        "id_type": {
+          "in": "path",
+          "required": true,
+          "description": "cids, sids or aids.",
+          "example": "cids",
+          "enum": [
+            "cids",
+            "sids",
+            "aids"
+          ]
+        },
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "Output format: JSON, XML, ASNT, ASNB, TXT.",
+          "example": "JSON",
+          "enum": [
+            "JSON",
+            "XML",
+            "ASNT",
+            "ASNB",
+            "TXT"
+          ]
+        },
+        "list_return": {
+          "in": "query",
+          "description": "grouped, flat or listkey (a server-side list to page through).",
+          "enum": [
+            "grouped",
+            "flat",
+            "listkey"
+          ]
+        }
+      },
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Input",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Input"
+      }
+    },
+    {
+      "id": "pubchem.compound.by_mass",
+      "name": "Find compounds by mass range",
+      "summary": "CIDs whose molecular weight, exact mass or monoisotopic mass falls in a range.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug/compound/{mass_type}/range/{min}/{max}/cids/{format}",
+      "params": {
+        "mass_type": {
+          "in": "path",
+          "required": true,
+          "description": "molecular_weight, exact_mass or monoisotopic_mass.",
+          "example": "exact_mass",
+          "enum": [
+            "molecular_weight",
+            "exact_mass",
+            "monoisotopic_mass"
+          ]
+        },
+        "min": {
+          "in": "path",
+          "required": true,
+          "description": "Lower bound.",
+          "example": "400.0"
+        },
+        "max": {
+          "in": "path",
+          "required": true,
+          "description": "Upper bound.",
+          "example": "400.05"
+        },
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "Output format: JSON, XML, ASNT, ASNB, TXT.",
+          "example": "JSON",
+          "enum": [
+            "JSON",
+            "XML",
+            "ASNT",
+            "ASNB",
+            "TXT"
+          ]
+        },
+        "list_return": {
+          "in": "query",
+          "description": "grouped, flat or listkey (a server-side list to page through).",
+          "enum": [
+            "grouped",
+            "flat",
+            "listkey"
+          ]
+        }
+      },
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Input",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Input"
+      }
+    },
+    {
+      "id": "pubchem.compound.by_mass_equals",
+      "name": "Find compounds by exact mass value",
+      "summary": "CIDs whose molecular weight, exact mass or monoisotopic mass equals a value.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug/compound/{mass_type}/equals/{value}/cids/{format}",
+      "params": {
+        "mass_type": {
+          "in": "path",
+          "required": true,
+          "description": "molecular_weight, exact_mass or monoisotopic_mass.",
+          "example": "molecular_weight",
+          "enum": [
+            "molecular_weight",
+            "exact_mass",
+            "monoisotopic_mass"
+          ]
+        },
+        "value": {
+          "in": "path",
+          "required": true,
+          "description": "The mass.",
+          "example": "180.16"
+        },
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "Output format: JSON, XML, ASNT, ASNB, TXT.",
+          "example": "JSON",
+          "enum": [
+            "JSON",
+            "XML",
+            "ASNT",
+            "ASNB",
+            "TXT"
+          ]
+        },
+        "list_return": {
+          "in": "query",
+          "description": "grouped, flat or listkey (a server-side list to page through).",
+          "enum": [
+            "grouped",
+            "flat",
+            "listkey"
+          ]
+        }
+      },
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Input",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Input"
+      }
+    },
+    {
+      "id": "pubchem.compound.search.substructure",
+      "name": "Search compounds by substructure or superstructure",
+      "summary": "CIDs containing (or contained in) a query structure.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug/compound/{search}/{input_type}/{query}/cids/{format}",
+      "params": {
+        "search": {
+          "in": "path",
+          "required": true,
+          "description": "fastsubstructure or fastsuperstructure.",
+          "example": "fastsubstructure",
+          "enum": [
+            "fastsubstructure",
+            "fastsuperstructure"
+          ]
+        },
+        "input_type": {
+          "in": "path",
+          "required": true,
+          "description": "Query type: smiles, smarts or cid (InChI and SDF need POST, not offered here).",
+          "example": "smiles",
+          "enum": [
+            "smiles",
+            "smarts",
+            "cid"
+          ]
+        },
+        "query": {
+          "in": "path",
+          "required": true,
+          "description": "SMILES, SMARTS or CID.",
+          "example": "C1=NC2=C(N1)C(=O)N=C(N2)N"
+        },
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "Output format: JSON, XML, ASNT, ASNB, TXT.",
+          "example": "JSON",
+          "enum": [
+            "JSON",
+            "XML",
+            "ASNT",
+            "ASNB",
+            "TXT"
+          ]
+        },
+        "MatchIsotopes": {
+          "in": "query",
+          "description": "Atoms must match the specified isotope; default false.",
+          "type": "boolean"
+        },
+        "MatchCharges": {
+          "in": "query",
+          "description": "Atoms must match the specified charge; default false.",
+          "type": "boolean"
+        },
+        "RingsNotEmbedded": {
+          "in": "query",
+          "description": "Rings may not be embedded in a larger system; default false.",
+          "type": "boolean"
+        },
+        "SingleDoubleBondsMatch": {
+          "in": "query",
+          "description": "Single or double bonds match aromatic bonds; default true.",
+          "type": "boolean"
+        },
+        "ChainsMatchRings": {
+          "in": "query",
+          "description": "Chain bonds may match ring bonds; default true.",
+          "type": "boolean"
+        },
+        "StripHydrogen": {
+          "in": "query",
+          "description": "Remove explicit hydrogens first; default false.",
+          "type": "boolean"
+        },
+        "Stereo": {
+          "in": "query",
+          "description": "ignore (default), exact, relative or nonconflicting.",
+          "enum": [
+            "ignore",
+            "exact",
+            "relative",
+            "nonconflicting"
+          ]
+        },
+        "MaxSeconds": {
+          "in": "query",
+          "description": "Maximum search time in seconds.",
+          "type": "integer"
+        },
+        "MaxRecords": {
+          "in": "query",
+          "description": "Maximum hits; default 2 million.",
+          "type": "integer"
+        },
+        "cachekey": {
+          "in": "query",
+          "description": "Restrict to the hits of an earlier fast search run with list_return=cachekey."
+        },
+        "list_return": {
+          "in": "query",
+          "description": "cachekey to keep the hits server-side for a search within a search.",
+          "enum": [
+            "cachekey"
+          ]
+        }
+      },
+      "notes": [
+        "A broad query (millions of hits) times out: narrow it, or search within an earlier result with cachekey."
+      ],
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Substructure-/-Superstructure",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Substructure-/-Superstructure"
+      }
+    },
+    {
+      "id": "pubchem.compound.search.similarity",
+      "name": "Search compounds by similarity",
+      "summary": "CIDs similar to a query structure by 2D or 3D similarity.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug/compound/{search}/{input_type}/{query}/cids/{format}",
+      "params": {
+        "search": {
+          "in": "path",
+          "required": true,
+          "description": "fastsimilarity_2d or fastsimilarity_3d.",
+          "example": "fastsimilarity_2d",
+          "enum": [
+            "fastsimilarity_2d",
+            "fastsimilarity_3d"
+          ]
+        },
+        "input_type": {
+          "in": "path",
+          "required": true,
+          "description": "Query type: smiles, smarts or cid (InChI and SDF need POST, not offered here).",
+          "example": "smiles",
+          "enum": [
+            "smiles",
+            "smarts",
+            "cid"
+          ]
+        },
+        "query": {
+          "in": "path",
+          "required": true,
+          "description": "SMILES, SMARTS or CID.",
+          "example": "2244"
+        },
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "Output format: JSON, XML, ASNT, ASNB, TXT.",
+          "example": "JSON",
+          "enum": [
+            "JSON",
+            "XML",
+            "ASNT",
+            "ASNB",
+            "TXT"
+          ]
+        },
+        "Threshold": {
+          "in": "query",
+          "description": "Minimum Tanimoto score, default 90 (2D).",
+          "type": "integer"
+        },
+        "MaxSeconds": {
+          "in": "query",
+          "description": "Maximum search time in seconds.",
+          "type": "integer"
+        },
+        "MaxRecords": {
+          "in": "query",
+          "description": "Maximum hits; default 2 million.",
+          "type": "integer"
+        },
+        "cachekey": {
+          "in": "query",
+          "description": "Restrict to the hits of an earlier fast search run with list_return=cachekey."
+        },
+        "list_return": {
+          "in": "query",
+          "description": "cachekey to keep the hits server-side for a search within a search.",
+          "enum": [
+            "cachekey"
+          ]
+        }
+      },
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Similarity",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Similarity"
+      }
+    },
+    {
+      "id": "pubchem.compound.search.identity",
+      "name": "Search compounds by identity",
+      "summary": "CIDs identical to a query structure at a chosen level.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug/compound/fastidentity/{input_type}/{query}/cids/{format}",
+      "params": {
+        "input_type": {
+          "in": "path",
+          "required": true,
+          "description": "Query type: smiles, smarts or cid (InChI and SDF need POST, not offered here).",
+          "example": "smiles",
+          "enum": [
+            "smiles",
+            "smarts",
+            "cid"
+          ]
+        },
+        "query": {
+          "in": "path",
+          "required": true,
+          "description": "SMILES, SMARTS or CID.",
+          "example": "CCCCC"
+        },
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "Output format: JSON, XML, ASNT, ASNB, TXT.",
+          "example": "JSON",
+          "enum": [
+            "JSON",
+            "XML",
+            "ASNT",
+            "ASNB",
+            "TXT"
+          ]
+        },
+        "identity_type": {
+          "in": "query",
+          "description": "same_connectivity, same_tautomer, same_stereo, same_isotope, same_stereo_isotope (default), nonconflicting_stereo or same_isotope_nonconflicting_stereo.",
+          "enum": [
+            "same_connectivity",
+            "same_tautomer",
+            "same_stereo",
+            "same_isotope",
+            "same_stereo_isotope",
+            "nonconflicting_stereo",
+            "same_isotope_nonconflicting_stereo"
+          ]
+        },
+        "MaxSeconds": {
+          "in": "query",
+          "description": "Maximum search time in seconds.",
+          "type": "integer"
+        },
+        "MaxRecords": {
+          "in": "query",
+          "description": "Maximum hits; default 2 million.",
+          "type": "integer"
+        },
+        "cachekey": {
+          "in": "query",
+          "description": "Restrict to the hits of an earlier fast search run with list_return=cachekey."
+        },
+        "list_return": {
+          "in": "query",
+          "description": "cachekey to keep the hits server-side for a search within a search.",
+          "enum": [
+            "cachekey"
+          ]
+        }
+      },
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Identity",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Identity"
+      }
+    },
+    {
+      "id": "pubchem.compound.search.formula",
+      "name": "Search compounds by molecular formula",
+      "summary": "CIDs with a molecular formula.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug/compound/fastformula/{formula}/cids/{format}",
+      "params": {
+        "formula": {
+          "in": "path",
+          "required": true,
+          "description": "Molecular formula.",
+          "example": "C10H21N"
+        },
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "Output format: JSON, XML, ASNT, ASNB, TXT.",
+          "example": "JSON",
+          "enum": [
+            "JSON",
+            "XML",
+            "ASNT",
+            "ASNB",
+            "TXT"
+          ]
+        },
+        "AllowOtherElements": {
+          "in": "query",
+          "description": "Allow other elements besides those given; default false.",
+          "type": "boolean"
+        },
+        "MaxSeconds": {
+          "in": "query",
+          "description": "Maximum search time in seconds.",
+          "type": "integer"
+        },
+        "MaxRecords": {
+          "in": "query",
+          "description": "Maximum hits; default 2 million.",
+          "type": "integer"
+        },
+        "cachekey": {
+          "in": "query",
+          "description": "Restrict to the hits of an earlier fast search run with list_return=cachekey."
+        },
+        "list_return": {
+          "in": "query",
+          "description": "cachekey to keep the hits server-side for a search within a search.",
+          "enum": [
+            "cachekey"
+          ]
+        }
+      },
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Molecular-Formula",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Molecular-Formula"
+      }
+    },
+    {
+      "id": "pubchem.substance.record",
+      "name": "Get substance records",
+      "summary": "Full substance records as deposited, or a structure image.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug/substance/{namespace}/{identifiers}/record/{format}",
+      "params": {
+        "namespace": {
+          "in": "path",
+          "required": true,
+          "description": "sid, name or listkey.",
+          "example": "sid",
+          "enum": [
+            "sid",
+            "name",
+            "listkey"
+          ]
+        },
+        "identifiers": {
+          "in": "path",
+          "required": true,
+          "description": "Comma-separated SIDs, or a single name or listkey.",
+          "example": "53789435"
+        },
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "Output format: JSON, XML, SDF, PNG, ASNT, ASNB.",
+          "example": "JSON",
+          "enum": [
+            "JSON",
+            "XML",
+            "SDF",
+            "PNG",
+            "ASNT",
+            "ASNB"
+          ]
+        },
+        "image_size": {
+          "in": "query",
+          "description": "For PNG: large, small or WIDTHxHEIGHT."
+        },
+        "listkey_start": {
+          "in": "query",
+          "description": "With a listkey input: zero-based index to start from.",
+          "type": "integer"
+        },
+        "listkey_count": {
+          "in": "query",
+          "description": "With a listkey input: how many identifiers to return.",
+          "type": "integer"
+        }
+      },
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Full-record-Retrieval",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Full-record-Retrieval"
+      }
+    },
+    {
+      "id": "pubchem.substance.synonyms",
+      "name": "Get substance synonyms",
+      "summary": "Names deposited for substances.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug/substance/{namespace}/{identifiers}/synonyms/{format}",
+      "params": {
+        "namespace": {
+          "in": "path",
+          "required": true,
+          "description": "sid, name or listkey.",
+          "example": "sid",
+          "enum": [
+            "sid",
+            "name",
+            "listkey"
+          ]
+        },
+        "identifiers": {
+          "in": "path",
+          "required": true,
+          "description": "Comma-separated SIDs, or a single name or listkey.",
+          "example": "53789435"
+        },
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "Output format: JSON, XML, ASNT, ASNB, TXT.",
+          "example": "JSON",
+          "enum": [
+            "JSON",
+            "XML",
+            "ASNT",
+            "ASNB",
+            "TXT"
+          ]
+        },
+        "listkey_start": {
+          "in": "query",
+          "description": "With a listkey input: zero-based index to start from.",
+          "type": "integer"
+        },
+        "listkey_count": {
+          "in": "query",
+          "description": "With a listkey input: how many identifiers to return.",
+          "type": "integer"
+        }
+      },
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Synonyms",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Synonyms"
+      }
+    },
+    {
+      "id": "pubchem.substance.description",
+      "name": "Get substance descriptions",
+      "summary": "Title and description of substances.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug/substance/{namespace}/{identifiers}/description/{format}",
+      "params": {
+        "namespace": {
+          "in": "path",
+          "required": true,
+          "description": "sid, name or listkey.",
+          "example": "sid",
+          "enum": [
+            "sid",
+            "name",
+            "listkey"
+          ]
+        },
+        "identifiers": {
+          "in": "path",
+          "required": true,
+          "description": "Comma-separated SIDs, or a single name or listkey.",
+          "example": "53789435"
+        },
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "Output format: JSON, XML, ASNT, ASNB.",
+          "example": "JSON",
+          "enum": [
+            "JSON",
+            "XML",
+            "ASNT",
+            "ASNB"
+          ]
+        },
+        "listkey_start": {
+          "in": "query",
+          "description": "With a listkey input: zero-based index to start from.",
+          "type": "integer"
+        },
+        "listkey_count": {
+          "in": "query",
+          "description": "With a listkey input: how many identifiers to return.",
+          "type": "integer"
+        }
+      },
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Description",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Description"
+      }
+    },
+    {
+      "id": "pubchem.substance.ids",
+      "name": "Get linked SIDs, CIDs or AIDs of substances",
+      "summary": "Identifiers linked to substances; standardized or component compounds, tested assays.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug/substance/{namespace}/{identifiers}/{id_type}/{format}",
+      "params": {
+        "namespace": {
+          "in": "path",
+          "required": true,
+          "description": "sid, name or listkey.",
+          "example": "name",
+          "enum": [
+            "sid",
+            "name",
+            "listkey"
+          ]
+        },
+        "identifiers": {
+          "in": "path",
+          "required": true,
+          "description": "Comma-separated SIDs, or a single name or listkey.",
+          "example": "glucose"
+        },
+        "id_type": {
+          "in": "path",
+          "required": true,
+          "description": "sids, cids or aids.",
+          "example": "cids",
+          "enum": [
+            "sids",
+            "cids",
+            "aids"
+          ]
+        },
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "Output format: JSON, XML, ASNT, ASNB, TXT.",
+          "example": "JSON",
+          "enum": [
+            "JSON",
+            "XML",
+            "ASNT",
+            "ASNB",
+            "TXT"
+          ]
+        },
+        "name_type": {
+          "in": "query",
+          "description": "For namespace=name: word or complete name match.",
+          "enum": [
+            "word",
+            "complete"
+          ]
+        },
+        "aids_type": {
+          "in": "query",
+          "description": "For aids: all (default), active or inactive.",
+          "enum": [
+            "all",
+            "active",
+            "inactive"
+          ]
+        },
+        "sids_type": {
+          "in": "query",
+          "description": "For sids: all, active, inactive, doseresponse (assays); standardized, component (compounds); original (substances).",
+          "enum": [
+            "all",
+            "active",
+            "inactive",
+            "doseresponse",
+            "standardized",
+            "component",
+            "original"
+          ]
+        },
+        "cids_type": {
+          "in": "query",
+          "description": "For cids: all, active, inactive, standardized, component, original, parent, preferred, same_stereo, same_isotopes, same_connectivity, same_tautomer, same_parent, same_parent_stereo, same_parent_isotopes, same_parent_connectivity, same_parent_tautomer."
+        },
+        "list_return": {
+          "in": "query",
+          "description": "grouped, flat or listkey (a server-side list to page through).",
+          "enum": [
+            "grouped",
+            "flat",
+            "listkey"
+          ]
+        },
+        "sourcename": {
+          "in": "query",
+          "description": "Only SIDs from this substance source."
+        },
+        "listkey_start": {
+          "in": "query",
+          "description": "With a listkey input: zero-based index to start from.",
+          "type": "integer"
+        },
+        "listkey_count": {
+          "in": "query",
+          "description": "With a listkey input: how many identifiers to return.",
+          "type": "integer"
+        }
+      },
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=SIDS-/-CIDS-/-AIDS",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=SIDS-/-CIDS-/-AIDS"
+      }
+    },
+    {
+      "id": "pubchem.substance.assay_summary",
+      "name": "Get substance bioactivity summaries",
+      "summary": "Biological test results for substances.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug/substance/{namespace}/{identifiers}/assaysummary/{format}",
+      "params": {
+        "namespace": {
+          "in": "path",
+          "required": true,
+          "description": "sid, name or listkey.",
+          "example": "sid",
+          "enum": [
+            "sid",
+            "name",
+            "listkey"
+          ]
+        },
+        "identifiers": {
+          "in": "path",
+          "required": true,
+          "description": "Comma-separated SIDs, or a single name or listkey.",
+          "example": "104234342"
+        },
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "Output format: JSON, XML, ASNT, ASNB, CSV.",
+          "example": "JSON",
+          "enum": [
+            "JSON",
+            "XML",
+            "ASNT",
+            "ASNB",
+            "CSV"
+          ]
+        },
+        "listkey_start": {
+          "in": "query",
+          "description": "With a listkey input: zero-based index to start from.",
+          "type": "integer"
+        },
+        "listkey_count": {
+          "in": "query",
+          "description": "With a listkey input: how many identifiers to return.",
+          "type": "integer"
+        }
+      },
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Assay-Summary",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Assay-Summary"
+      }
+    },
+    {
+      "id": "pubchem.substance.classification",
+      "name": "Get a substance's classification nodes",
+      "summary": "Classification tree nodes for a single substance.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug/substance/{namespace}/{identifiers}/classification/{format}",
+      "params": {
+        "namespace": {
+          "in": "path",
+          "required": true,
+          "description": "sid, name or listkey.",
+          "example": "sid",
+          "enum": [
+            "sid",
+            "name",
+            "listkey"
+          ]
+        },
+        "identifiers": {
+          "in": "path",
+          "required": true,
+          "description": "Comma-separated SIDs, or a single name or listkey.",
+          "example": "1917"
+        },
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "Output format: JSON, XML, ASNT, ASNB.",
+          "example": "JSON",
+          "enum": [
+            "JSON",
+            "XML",
+            "ASNT",
+            "ASNB"
+          ]
+        }
+      },
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Classification",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Classification"
+      }
+    },
+    {
+      "id": "pubchem.substance.xrefs",
+      "name": "Get substance cross-references",
+      "summary": "Cross-references of substances: registry ids, patents, PubMed ids, sources.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug/substance/{namespace}/{identifiers}/xrefs/{xrefs}/{format}",
+      "params": {
+        "namespace": {
+          "in": "path",
+          "required": true,
+          "description": "sid, name or listkey.",
+          "example": "sid",
+          "enum": [
+            "sid",
+            "name",
+            "listkey"
+          ]
+        },
+        "identifiers": {
+          "in": "path",
+          "required": true,
+          "description": "Comma-separated SIDs, or a single name or listkey.",
+          "example": "127378063"
+        },
+        "xrefs": {
+          "in": "path",
+          "required": true,
+          "description": "Comma-separated cross-reference types (RegistryID, RN, PubMedID, PatentID, SourceName...).",
+          "example": "PatentID"
+        },
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "Output format: JSON, XML, ASNT, ASNB, TXT.",
+          "example": "JSON",
+          "enum": [
+            "JSON",
+            "XML",
+            "ASNT",
+            "ASNB",
+            "TXT"
+          ]
+        },
+        "listkey_start": {
+          "in": "query",
+          "description": "With a listkey input: zero-based index to start from.",
+          "type": "integer"
+        },
+        "listkey_count": {
+          "in": "query",
+          "description": "With a listkey input: how many identifiers to return.",
+          "type": "integer"
+        }
+      },
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=XRefs",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=XRefs"
+      }
+    },
+    {
+      "id": "pubchem.substance.dates",
+      "name": "Get substance dates",
+      "summary": "Deposition, modification or hold-release dates of substances.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug/substance/{namespace}/{identifiers}/dates/{format}",
+      "params": {
+        "namespace": {
+          "in": "path",
+          "required": true,
+          "description": "sid, name or listkey.",
+          "example": "sid",
+          "enum": [
+            "sid",
+            "name",
+            "listkey"
+          ]
+        },
+        "identifiers": {
+          "in": "path",
+          "required": true,
+          "description": "Comma-separated SIDs, or a single name or listkey.",
+          "example": "1,2,3"
+        },
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "Output format: JSON, XML, ASNT, ASNB.",
+          "example": "JSON",
+          "enum": [
+            "JSON",
+            "XML",
+            "ASNT",
+            "ASNB"
+          ]
+        },
+        "dates_type": {
+          "in": "query",
+          "description": "Comma-separated: deposition (default), modification, hold."
+        }
+      },
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Dates",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Dates"
+      }
+    },
+    {
+      "id": "pubchem.substance.by_source_id",
+      "name": "Get a substance by depositor id",
+      "summary": "A substance record by its depositor's name and registry id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug/substance/sourceid/{source}/{source_id}/{format}",
+      "params": {
+        "source": {
+          "in": "path",
+          "required": true,
+          "description": "Depositor name; replace any / with a period.",
+          "example": "DTP.NCI"
+        },
+        "source_id": {
+          "in": "path",
+          "required": true,
+          "description": "The depositor's id for the substance.",
+          "example": "747285"
+        },
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "Output format: JSON, XML, SDF, PNG, ASNT, ASNB.",
+          "example": "JSON",
+          "enum": [
+            "JSON",
+            "XML",
+            "SDF",
+            "PNG",
+            "ASNT",
+            "ASNB"
+          ]
+        }
+      },
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Full-record-Retrieval",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Full-record-Retrieval"
+      }
+    },
+    {
+      "id": "pubchem.substance.by_source",
+      "name": "Get a depositor's substances",
+      "summary": "SIDs (or their CIDs, AIDs, cross-references) for every substance from a depositor.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug/substance/sourceall/{source}/{operation}/{format}",
+      "params": {
+        "source": {
+          "in": "path",
+          "required": true,
+          "description": "Depositor name; replace any / with a period.",
+          "example": "ChEBI"
+        },
+        "operation": {
+          "in": "path",
+          "required": true,
+          "description": "sids, cids or aids.",
+          "example": "sids",
+          "enum": [
+            "sids",
+            "cids",
+            "aids"
+          ]
+        },
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "Output format: JSON, XML, ASNT, ASNB, TXT.",
+          "example": "JSON",
+          "enum": [
+            "JSON",
+            "XML",
+            "ASNT",
+            "ASNB",
+            "TXT"
+          ]
+        },
+        "list_return": {
+          "in": "query",
+          "description": "grouped, flat or listkey (a server-side list to page through).",
+          "enum": [
+            "grouped",
+            "flat",
+            "listkey"
+          ]
+        },
+        "hold_type": {
+          "in": "query",
+          "description": "For sourceall inputs: live_only, live_and_on_hold (default) or on_hold_only.",
+          "enum": [
+            "live_only",
+            "live_and_on_hold",
+            "on_hold_only"
+          ]
+        }
+      },
+      "notes": [
+        "Large depositors return millions of ids: use list_return=listkey and page."
+      ],
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=SIDS-/-CIDS-/-AIDS",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=SIDS-/-CIDS-/-AIDS"
+      }
+    },
+    {
+      "id": "pubchem.substance.by_xref",
+      "name": "Find substances by cross-reference",
+      "summary": "SIDs, CIDs or AIDs of substances carrying an external identifier.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug/substance/xref/{xref_type}/{xref}/{id_type}/{format}",
+      "params": {
+        "xref_type": {
+          "in": "path",
+          "required": true,
+          "description": "RegistryID, RN, PubMedID, MMDBID, ProteinGI, NucleotideGI, TaxonomyID, MIMID, GeneID, ProbeID or PatentID.",
+          "example": "PatentID",
+          "enum": [
+            "RegistryID",
+            "RN",
+            "PubMedID",
+            "MMDBID",
+            "ProteinGI",
+            "NucleotideGI",
+            "TaxonomyID",
+            "MIMID",
+            "GeneID",
+            "ProbeID",
+            "PatentID"
+          ]
+        },
+        "xref": {
+          "in": "path",
+          "required": true,
+          "description": "The external identifier.",
+          "example": "EP0711162A1"
+        },
+        "id_type": {
+          "in": "path",
+          "required": true,
+          "description": "sids, cids or aids.",
+          "example": "sids",
+          "enum": [
+            "sids",
+            "cids",
+            "aids"
+          ]
+        },
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "Output format: JSON, XML, ASNT, ASNB, TXT.",
+          "example": "JSON",
+          "enum": [
+            "JSON",
+            "XML",
+            "ASNT",
+            "ASNB",
+            "TXT"
+          ]
+        },
+        "list_return": {
+          "in": "query",
+          "description": "grouped, flat or listkey (a server-side list to page through).",
+          "enum": [
+            "grouped",
+            "flat",
+            "listkey"
+          ]
+        }
+      },
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=SIDS-/-CIDS-/-AIDS",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=SIDS-/-CIDS-/-AIDS"
+      }
+    },
+    {
+      "id": "pubchem.assay.record",
+      "name": "Get bioassay records",
+      "summary": "A full assay record with its data table, for one AID (up to 10,000 SIDs).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug/assay/{namespace}/{identifiers}/record/{format}",
+      "params": {
+        "namespace": {
+          "in": "path",
+          "required": true,
+          "description": "aid or listkey.",
+          "example": "aid",
+          "enum": [
+            "aid",
+            "listkey"
+          ]
+        },
+        "identifiers": {
+          "in": "path",
+          "required": true,
+          "description": "Comma-separated AIDs, or a listkey.",
+          "example": "1000"
+        },
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "Output format: JSON, XML, ASNT, ASNB, CSV.",
+          "example": "JSON",
+          "enum": [
+            "JSON",
+            "XML",
+            "ASNT",
+            "ASNB",
+            "CSV"
+          ]
+        },
+        "sid": {
+          "in": "query",
+          "description": "Only these SID rows: comma-separated SIDs, or listkey."
+        },
+        "listkey": {
+          "in": "query",
+          "description": "SID listkey, when sid=listkey."
+        },
+        "listkey_count": {
+          "in": "query",
+          "description": "Rows to take from the listkey.",
+          "type": "integer"
+        }
+      },
+      "notes": [
+        "One AID per call; larger assays need sid subsets."
+      ],
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Full-record-Retrieval",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Full-record-Retrieval"
+      }
+    },
+    {
+      "id": "pubchem.assay.concise",
+      "name": "Get concise bioassay data",
+      "summary": "The concise data table of an assay: SID, CID, outcome, activity value.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug/assay/{namespace}/{identifiers}/concise/{format}",
+      "params": {
+        "namespace": {
+          "in": "path",
+          "required": true,
+          "description": "aid or listkey.",
+          "example": "aid",
+          "enum": [
+            "aid",
+            "listkey"
+          ]
+        },
+        "identifiers": {
+          "in": "path",
+          "required": true,
+          "description": "Comma-separated AIDs, or a listkey.",
+          "example": "1000"
+        },
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "Output format: JSON, XML, ASNT, ASNB, CSV.",
+          "example": "JSON",
+          "enum": [
+            "JSON",
+            "XML",
+            "ASNT",
+            "ASNB",
+            "CSV"
+          ]
+        }
+      },
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Full-record-Retrieval",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Full-record-Retrieval"
+      }
+    },
+    {
+      "id": "pubchem.assay.description",
+      "name": "Get bioassay descriptions",
+      "summary": "Assay descriptions: protocol, source, targets, result columns.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug/assay/{namespace}/{identifiers}/description/{format}",
+      "params": {
+        "namespace": {
+          "in": "path",
+          "required": true,
+          "description": "aid or listkey.",
+          "example": "aid",
+          "enum": [
+            "aid",
+            "listkey"
+          ]
+        },
+        "identifiers": {
+          "in": "path",
+          "required": true,
+          "description": "Comma-separated AIDs, or a listkey.",
+          "example": "450"
+        },
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "Output format: JSON, XML, ASNT, ASNB.",
+          "example": "JSON",
+          "enum": [
+            "JSON",
+            "XML",
+            "ASNT",
+            "ASNB"
+          ]
+        }
+      },
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Assay-Description",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Assay-Description"
+      }
+    },
+    {
+      "id": "pubchem.assay.summary",
+      "name": "Get bioassay summaries",
+      "summary": "A simplified per-AID summary: name, source, counts of tested and active substances, targets.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug/assay/{namespace}/{identifiers}/summary/{format}",
+      "params": {
+        "namespace": {
+          "in": "path",
+          "required": true,
+          "description": "aid or listkey.",
+          "example": "aid",
+          "enum": [
+            "aid",
+            "listkey"
+          ]
+        },
+        "identifiers": {
+          "in": "path",
+          "required": true,
+          "description": "Comma-separated AIDs, or a listkey.",
+          "example": "1000"
+        },
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "Output format: JSON, XML, ASNT, ASNB.",
+          "example": "JSON",
+          "enum": [
+            "JSON",
+            "XML",
+            "ASNT",
+            "ASNB"
+          ]
+        }
+      },
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Assay-Summary",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Assay-Summary"
+      }
+    },
+    {
+      "id": "pubchem.assay.ids",
+      "name": "Get SIDs, CIDs or AIDs of bioassays",
+      "summary": "Substances or compounds tested in assays, by outcome.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug/assay/{namespace}/{identifiers}/{id_type}/{format}",
+      "params": {
+        "namespace": {
+          "in": "path",
+          "required": true,
+          "description": "aid or listkey.",
+          "example": "aid",
+          "enum": [
+            "aid",
+            "listkey"
+          ]
+        },
+        "identifiers": {
+          "in": "path",
+          "required": true,
+          "description": "Comma-separated AIDs, or a listkey.",
+          "example": "1000"
+        },
+        "id_type": {
+          "in": "path",
+          "required": true,
+          "description": "sids, cids or aids.",
+          "example": "cids",
+          "enum": [
+            "sids",
+            "cids",
+            "aids"
+          ]
+        },
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "Output format: JSON, XML, ASNT, ASNB, TXT.",
+          "example": "JSON",
+          "enum": [
+            "JSON",
+            "XML",
+            "ASNT",
+            "ASNB",
+            "TXT"
+          ]
+        },
+        "sids_type": {
+          "in": "query",
+          "description": "For sids: all, active, inactive, doseresponse (assays); standardized, component (compounds); original (substances).",
+          "enum": [
+            "all",
+            "active",
+            "inactive",
+            "doseresponse",
+            "standardized",
+            "component",
+            "original"
+          ]
+        },
+        "cids_type": {
+          "in": "query",
+          "description": "For cids: all, active, inactive, standardized, component, original, parent, preferred, same_stereo, same_isotopes, same_connectivity, same_tautomer, same_parent, same_parent_stereo, same_parent_isotopes, same_parent_connectivity, same_parent_tautomer."
+        },
+        "list_return": {
+          "in": "query",
+          "description": "grouped, flat or listkey (a server-side list to page through).",
+          "enum": [
+            "grouped",
+            "flat",
+            "listkey"
+          ]
+        }
+      },
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=SIDS-/-CIDS-/-AIDS",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=SIDS-/-CIDS-/-AIDS"
+      }
+    },
+    {
+      "id": "pubchem.assay.targets",
+      "name": "Get bioassay targets",
+      "summary": "Target proteins and genes of assays.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug/assay/{namespace}/{identifiers}/targets/{target_types}/{format}",
+      "params": {
+        "namespace": {
+          "in": "path",
+          "required": true,
+          "description": "aid or listkey.",
+          "example": "aid",
+          "enum": [
+            "aid",
+            "listkey"
+          ]
+        },
+        "identifiers": {
+          "in": "path",
+          "required": true,
+          "description": "Comma-separated AIDs.",
+          "example": "490,1000"
+        },
+        "target_types": {
+          "in": "path",
+          "required": true,
+          "description": "Comma-separated: ProteinGI, ProteinName, GeneID, GeneSymbol.",
+          "example": "GeneID,GeneSymbol"
+        },
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "Output format: JSON, XML, ASNT, ASNB, TXT.",
+          "example": "JSON",
+          "enum": [
+            "JSON",
+            "XML",
+            "ASNT",
+            "ASNB",
+            "TXT"
+          ]
+        }
+      },
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Assay-Targets",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Assay-Targets"
+      }
+    },
+    {
+      "id": "pubchem.assay.dose_response",
+      "name": "Get bioassay dose-response data",
+      "summary": "Dose-response curves for one AID and up to 1,000 SIDs.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug/assay/{namespace}/{identifiers}/doseresponse/{format}",
+      "params": {
+        "namespace": {
+          "in": "path",
+          "required": true,
+          "description": "aid or listkey.",
+          "example": "aid",
+          "enum": [
+            "aid",
+            "listkey"
+          ]
+        },
+        "identifiers": {
+          "in": "path",
+          "required": true,
+          "description": "One AID.",
+          "example": "504526"
+        },
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "Output format: JSON, XML, ASNT, ASNB, CSV.",
+          "example": "JSON",
+          "enum": [
+            "JSON",
+            "XML",
+            "ASNT",
+            "ASNB",
+            "CSV"
+          ]
+        },
+        "sid": {
+          "in": "query",
+          "description": "Only these SID rows: comma-separated SIDs, or listkey."
+        },
+        "listkey": {
+          "in": "query",
+          "description": "SID listkey, when sid=listkey."
+        },
+        "listkey_count": {
+          "in": "query",
+          "description": "Rows to take from the listkey.",
+          "type": "integer"
+        }
+      },
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Assay-Dose-Response",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Assay-Dose-Response"
+      }
+    },
+    {
+      "id": "pubchem.assay.classification",
+      "name": "Get a bioassay's classification nodes",
+      "summary": "Classification tree nodes for a single assay.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug/assay/{namespace}/{identifiers}/classification/{format}",
+      "params": {
+        "namespace": {
+          "in": "path",
+          "required": true,
+          "description": "aid or listkey.",
+          "example": "aid",
+          "enum": [
+            "aid",
+            "listkey"
+          ]
+        },
+        "identifiers": {
+          "in": "path",
+          "required": true,
+          "description": "Comma-separated AIDs, or a listkey.",
+          "example": "1000"
+        },
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "Output format: JSON, XML, ASNT, ASNB.",
+          "example": "JSON",
+          "enum": [
+            "JSON",
+            "XML",
+            "ASNT",
+            "ASNB"
+          ]
+        }
+      },
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Classification",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Classification"
+      }
+    },
+    {
+      "id": "pubchem.assay.dates",
+      "name": "Get bioassay dates",
+      "summary": "Deposition or hold-release dates of assays.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug/assay/{namespace}/{identifiers}/dates/{format}",
+      "params": {
+        "namespace": {
+          "in": "path",
+          "required": true,
+          "description": "aid or listkey.",
+          "example": "aid",
+          "enum": [
+            "aid",
+            "listkey"
+          ]
+        },
+        "identifiers": {
+          "in": "path",
+          "required": true,
+          "description": "Comma-separated AIDs.",
+          "example": "1,624113"
+        },
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "Output format: JSON, XML, ASNT, ASNB.",
+          "example": "JSON",
+          "enum": [
+            "JSON",
+            "XML",
+            "ASNT",
+            "ASNB"
+          ]
+        },
+        "dates_type": {
+          "in": "query",
+          "description": "Comma-separated: deposition (default), modification, hold."
+        }
+      },
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Dates",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Dates"
+      }
+    },
+    {
+      "id": "pubchem.assay.by_type",
+      "name": "List bioassays by type",
+      "summary": "AIDs of every assay of a type.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug/assay/type/{assay_type}/aids/{format}",
+      "params": {
+        "assay_type": {
+          "in": "path",
+          "required": true,
+          "description": "all, confirmatory, doseresponse, onhold, panel, rnai, screening, summary, cellbased, biochemical, invivo, invitro, activeconcentrationspecified.",
+          "example": "doseresponse",
+          "enum": [
+            "all",
+            "confirmatory",
+            "doseresponse",
+            "onhold",
+            "panel",
+            "rnai",
+            "screening",
+            "summary",
+            "cellbased",
+            "biochemical",
+            "invivo",
+            "invitro",
+            "activeconcentrationspecified"
+          ]
+        },
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "Output format: JSON, XML, ASNT, ASNB, TXT.",
+          "example": "JSON",
+          "enum": [
+            "JSON",
+            "XML",
+            "ASNT",
+            "ASNB",
+            "TXT"
+          ]
+        },
+        "list_return": {
+          "in": "query",
+          "description": "grouped, flat or listkey (a server-side list to page through).",
+          "enum": [
+            "grouped",
+            "flat",
+            "listkey"
+          ]
+        }
+      },
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=SIDS-/-CIDS-/-AIDS",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=SIDS-/-CIDS-/-AIDS"
+      }
+    },
+    {
+      "id": "pubchem.assay.by_source",
+      "name": "List a depositor's bioassays",
+      "summary": "AIDs of every assay from a depositor.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug/assay/sourceall/{source}/aids/{format}",
+      "params": {
+        "source": {
+          "in": "path",
+          "required": true,
+          "description": "Depositor name; replace any / with a period.",
+          "example": "DTP.NCI"
+        },
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "Output format: JSON, XML, ASNT, ASNB, TXT.",
+          "example": "JSON",
+          "enum": [
+            "JSON",
+            "XML",
+            "ASNT",
+            "ASNB",
+            "TXT"
+          ]
+        },
+        "list_return": {
+          "in": "query",
+          "description": "grouped, flat or listkey (a server-side list to page through).",
+          "enum": [
+            "grouped",
+            "flat",
+            "listkey"
+          ]
+        },
+        "hold_type": {
+          "in": "query",
+          "description": "For sourceall inputs: live_only, live_and_on_hold (default) or on_hold_only.",
+          "enum": [
+            "live_only",
+            "live_and_on_hold",
+            "on_hold_only"
+          ]
+        }
+      },
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=SIDS-/-CIDS-/-AIDS",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=SIDS-/-CIDS-/-AIDS"
+      }
+    },
+    {
+      "id": "pubchem.assay.by_target",
+      "name": "Find bioassays by target",
+      "summary": "AIDs of assays against a protein or gene.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug/assay/target/{target_type}/{target}/aids/{format}",
+      "params": {
+        "target_type": {
+          "in": "path",
+          "required": true,
+          "description": "gi, proteinname, geneid, genesymbol or accession.",
+          "example": "genesymbol",
+          "enum": [
+            "gi",
+            "proteinname",
+            "geneid",
+            "genesymbol",
+            "accession"
+          ]
+        },
+        "target": {
+          "in": "path",
+          "required": true,
+          "description": "The target value.",
+          "example": "USP2"
+        },
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "Output format: JSON, XML, ASNT, ASNB, TXT.",
+          "example": "JSON",
+          "enum": [
+            "JSON",
+            "XML",
+            "ASNT",
+            "ASNB",
+            "TXT"
+          ]
+        },
+        "list_return": {
+          "in": "query",
+          "description": "grouped, flat or listkey (a server-side list to page through).",
+          "enum": [
+            "grouped",
+            "flat",
+            "listkey"
+          ]
+        }
+      },
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=SIDS-/-CIDS-/-AIDS",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=SIDS-/-CIDS-/-AIDS"
+      }
+    },
+    {
+      "id": "pubchem.assay.by_activity",
+      "name": "Find bioassays by activity column",
+      "summary": "AIDs of assays reporting an activity column such as EC50.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug/assay/activity/{column}/aids/{format}",
+      "params": {
+        "column": {
+          "in": "path",
+          "required": true,
+          "description": "Activity column name; case-sensitive.",
+          "example": "EC50"
+        },
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "Output format: JSON, XML, ASNT, ASNB, TXT.",
+          "example": "JSON",
+          "enum": [
+            "JSON",
+            "XML",
+            "ASNT",
+            "ASNB",
+            "TXT"
+          ]
+        },
+        "list_return": {
+          "in": "query",
+          "description": "grouped, flat or listkey (a server-side list to page through).",
+          "enum": [
+            "grouped",
+            "flat",
+            "listkey"
+          ]
+        }
+      },
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=SIDS-/-CIDS-/-AIDS",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=SIDS-/-CIDS-/-AIDS"
+      }
+    },
+    {
+      "id": "pubchem.gene.get",
+      "name": "Get gene data",
+      "summary": "Gene summaries (symbol, name, taxonomy, synonyms), tested assays, concise bioactivity or pathways, by Gene ID, symbol or synonym.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug/gene/{namespace}/{identifiers}/{operation}/{format}",
+      "params": {
+        "namespace": {
+          "in": "path",
+          "required": true,
+          "description": "geneid, genesymbol, synonym.",
+          "example": "geneid",
+          "enum": [
+            "geneid",
+            "genesymbol",
+            "synonym"
+          ]
+        },
+        "identifiers": {
+          "in": "path",
+          "required": true,
+          "description": "Comma-separated identifiers (a single synonym or symbol).",
+          "example": "1956,13649"
+        },
+        "operation": {
+          "in": "path",
+          "required": true,
+          "description": "summary, aids, concise, pwaccs.",
+          "example": "summary",
+          "enum": [
+            "summary",
+            "aids",
+            "concise",
+            "pwaccs"
+          ]
+        },
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "Output format: JSON, XML, ASNT, ASNB, TXT.",
+          "example": "JSON",
+          "enum": [
+            "JSON",
+            "XML",
+            "ASNT",
+            "ASNB",
+            "TXT"
+          ]
+        }
+      },
+      "notes": [
+        "Gene symbols default to human; use the gene by-symbol-and-taxonomy endpoint for other species. A synonym may map to several genes."
+      ],
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Gene-Summary",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Gene-Summary"
+      }
+    },
+    {
+      "id": "pubchem.gene.by_symbol_taxonomy",
+      "name": "Get gene data by symbol and species",
+      "summary": "A gene's summary, assays, bioactivity or pathways by symbol in a given species.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug/gene/genesymbol/{symbol}/{taxonomy}/{operation}/{format}",
+      "params": {
+        "symbol": {
+          "in": "path",
+          "required": true,
+          "description": "Gene symbol, case-insensitive.",
+          "example": "EGFR"
+        },
+        "taxonomy": {
+          "in": "path",
+          "required": true,
+          "description": "NCBI Taxonomy ID, or scientific or common species name.",
+          "example": "10090"
+        },
+        "operation": {
+          "in": "path",
+          "required": true,
+          "description": "summary, aids, concise or pwaccs.",
+          "example": "summary",
+          "enum": [
+            "summary",
+            "aids",
+            "concise",
+            "pwaccs"
+          ]
+        },
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "Output format: JSON, XML, ASNT, ASNB, TXT.",
+          "example": "JSON",
+          "enum": [
+            "JSON",
+            "XML",
+            "ASNT",
+            "ASNB",
+            "TXT"
+          ]
+        }
+      },
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Gene-Summary",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Gene-Summary"
+      }
+    },
+    {
+      "id": "pubchem.protein.get",
+      "name": "Get protein data",
+      "summary": "Protein summaries (accession, name, taxonomy, synonyms), tested assays, concise bioactivity or pathways.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug/protein/{namespace}/{identifiers}/{operation}/{format}",
+      "params": {
+        "namespace": {
+          "in": "path",
+          "required": true,
+          "description": "accession, gi, synonym.",
+          "example": "accession",
+          "enum": [
+            "accession",
+            "gi",
+            "synonym"
+          ]
+        },
+        "identifiers": {
+          "in": "path",
+          "required": true,
+          "description": "Comma-separated identifiers (a single synonym or symbol).",
+          "example": "P00533,P01422"
+        },
+        "operation": {
+          "in": "path",
+          "required": true,
+          "description": "summary, aids, concise, pwaccs.",
+          "example": "summary",
+          "enum": [
+            "summary",
+            "aids",
+            "concise",
+            "pwaccs"
+          ]
+        },
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "Output format: JSON, XML, ASNT, ASNB, TXT.",
+          "example": "JSON",
+          "enum": [
+            "JSON",
+            "XML",
+            "ASNT",
+            "ASNB",
+            "TXT"
+          ]
+        }
+      },
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Protein-Summary",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Protein-Summary"
+      }
+    },
+    {
+      "id": "pubchem.pathway.get",
+      "name": "Get pathway data",
+      "summary": "Pathway summaries (source, name, type, category, description, taxonomy), or the compounds, genes and proteins in pathways.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug/pathway/{namespace}/{identifiers}/{operation}/{format}",
+      "params": {
+        "namespace": {
+          "in": "path",
+          "required": true,
+          "description": "pwacc.",
+          "example": "pwacc",
+          "enum": [
+            "pwacc"
+          ]
+        },
+        "identifiers": {
+          "in": "path",
+          "required": true,
+          "description": "Comma-separated identifiers (a single synonym or symbol).",
+          "example": "Reactome:R-HSA-70171"
+        },
+        "operation": {
+          "in": "path",
+          "required": true,
+          "description": "summary, cids, geneids, accessions.",
+          "example": "summary",
+          "enum": [
+            "summary",
+            "cids",
+            "geneids",
+            "accessions"
+          ]
+        },
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "Output format: JSON, XML, ASNT, ASNB, TXT.",
+          "example": "JSON",
+          "enum": [
+            "JSON",
+            "XML",
+            "ASNT",
+            "ASNB",
+            "TXT"
+          ]
+        }
+      },
+      "notes": [
+        "Pathway accessions are Source:ExternalID."
+      ],
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Pathway-Summary",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Pathway-Summary"
+      }
+    },
+    {
+      "id": "pubchem.taxonomy.get",
+      "name": "Get taxonomy data",
+      "summary": "Taxonomy summaries (scientific and common name, rank, lineage, synonyms) or assays on an organism.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug/taxonomy/{namespace}/{identifiers}/{operation}/{format}",
+      "params": {
+        "namespace": {
+          "in": "path",
+          "required": true,
+          "description": "taxid, synonym.",
+          "example": "taxid",
+          "enum": [
+            "taxid",
+            "synonym"
+          ]
+        },
+        "identifiers": {
+          "in": "path",
+          "required": true,
+          "description": "Comma-separated identifiers (a single synonym or symbol).",
+          "example": "9606,10090"
+        },
+        "operation": {
+          "in": "path",
+          "required": true,
+          "description": "summary, aids.",
+          "example": "summary",
+          "enum": [
+            "summary",
+            "aids"
+          ]
+        },
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "Output format: JSON, XML, ASNT, ASNB, TXT.",
+          "example": "JSON",
+          "enum": [
+            "JSON",
+            "XML",
+            "ASNT",
+            "ASNB",
+            "TXT"
+          ]
+        }
+      },
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Taxonomy-Summary",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Taxonomy-Summary"
+      }
+    },
+    {
+      "id": "pubchem.cell.get",
+      "name": "Get cell line data",
+      "summary": "Cell line summaries (Cellosaurus accession, name, sex, tissue, organism) or assays using a cell line.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug/cell/{namespace}/{identifiers}/{operation}/{format}",
+      "params": {
+        "namespace": {
+          "in": "path",
+          "required": true,
+          "description": "cellacc, synonym.",
+          "example": "cellacc",
+          "enum": [
+            "cellacc",
+            "synonym"
+          ]
+        },
+        "identifiers": {
+          "in": "path",
+          "required": true,
+          "description": "Comma-separated identifiers (a single synonym or symbol).",
+          "example": "CVCL_0030,CVCL_0045"
+        },
+        "operation": {
+          "in": "path",
+          "required": true,
+          "description": "summary, aids.",
+          "example": "summary",
+          "enum": [
+            "summary",
+            "aids"
+          ]
+        },
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "Output format: JSON, XML, ASNT, ASNB, TXT.",
+          "example": "JSON",
+          "enum": [
+            "JSON",
+            "XML",
+            "ASNT",
+            "ASNB",
+            "TXT"
+          ]
+        }
+      },
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Cell-Line-Summary",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Cell-Line-Summary"
+      }
+    },
+    {
+      "id": "pubchem.sources.list",
+      "name": "List depositors",
+      "summary": "Every current depositor of substances or assays.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug/sources/{kind}/{format}",
+      "params": {
+        "kind": {
+          "in": "path",
+          "required": true,
+          "description": "substance or assay.",
+          "example": "substance",
+          "enum": [
+            "substance",
+            "assay"
+          ]
+        },
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "Output format: JSON, XML, ASNT, ASNB.",
+          "example": "JSON",
+          "enum": [
+            "JSON",
+            "XML",
+            "ASNT",
+            "ASNB"
+          ]
+        }
+      },
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Source-Names",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Source-Names"
+      }
+    },
+    {
+      "id": "pubchem.sources.table",
+      "name": "Get the depositor table",
+      "summary": "Depositors with organization names and record counts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug/sourcetable/{kind}/{format}",
+      "params": {
+        "kind": {
+          "in": "path",
+          "required": true,
+          "description": "substance or assay.",
+          "example": "assay",
+          "enum": [
+            "substance",
+            "assay"
+          ]
+        },
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "Output format: JSON, XML, ASNT, ASNB, CSV.",
+          "example": "JSON",
+          "enum": [
+            "JSON",
+            "XML",
+            "ASNT",
+            "ASNB",
+            "CSV"
+          ]
+        }
+      },
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Source-Table",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Source-Table"
+      }
+    },
+    {
+      "id": "pubchem.conformers.get",
+      "name": "Get a conformer record",
+      "summary": "A computed or deposited 3D conformer by its id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug/conformers/{conformer_id}/{format}",
+      "params": {
+        "conformer_id": {
+          "in": "path",
+          "required": true,
+          "description": "Conformer id, from the compound conformers endpoint.",
+          "example": "000008C400000001"
+        },
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "Output format: SDF, JSON, XML, ASNT, ASNB.",
+          "example": "SDF",
+          "enum": [
+            "SDF",
+            "JSON",
+            "XML",
+            "ASNT",
+            "ASNB"
+          ]
+        }
+      },
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Conformers",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Conformers"
+      }
+    },
+    {
+      "id": "pubchem.classification.node",
+      "name": "List identifiers under a classification node",
+      "summary": "Compounds, substances, assays, patents, articles, genes, proteins, taxa, pathways, diseases or cell lines under a classification node.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug/classification/hnid/{hnid}/{id_type}/{format}",
+      "params": {
+        "hnid": {
+          "in": "path",
+          "required": true,
+          "description": "Classification node id (HNID), from the classification browser.",
+          "example": "1857282"
+        },
+        "id_type": {
+          "in": "path",
+          "required": true,
+          "description": "Output identifier type, case-insensitive: cid(s), sid(s), aid(s), patent(s), pmid(s), doi(s), gene(s)/geneid(s), protein(s), taxonomy/taxonomyid(s), pathway/pathwayid(s), disease/diseaseid(s), cell/cellid(s).",
+          "example": "cids"
+        },
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "Output format: JSON, XML, ASNT, ASNB, TXT.",
+          "example": "TXT",
+          "enum": [
+            "JSON",
+            "XML",
+            "ASNT",
+            "ASNB",
+            "TXT"
+          ]
+        },
+        "list_return": {
+          "in": "query",
+          "description": "cachekey to keep the list server-side.",
+          "enum": [
+            "cachekey"
+          ]
+        }
+      },
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Classification-Nodes",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Classification-Nodes"
+      }
+    },
+    {
+      "id": "pubchem.periodic_table",
+      "name": "Get the periodic table",
+      "summary": "Element data behind PubChem's periodic table.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug/periodictable/{format}",
+      "params": {
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "Output format: JSON, XML, CSV.",
+          "example": "JSON",
+          "enum": [
+            "JSON",
+            "XML",
+            "CSV"
+          ]
+        }
+      },
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Periodic-Table",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Periodic-Table"
+      }
+    },
+    {
+      "id": "pubchem.standardize",
+      "name": "Standardize a structure",
+      "summary": "PubChem's standardized form of a SMILES, with components and neutralized forms.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug/standardize/smiles/{smiles}/{format}",
+      "params": {
+        "smiles": {
+          "in": "path",
+          "required": true,
+          "description": "SMILES to standardize.",
+          "example": "CC(=O)[O-]"
+        },
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "Output format: SDF, JSON, XML, ASNT, ASNB.",
+          "example": "SDF",
+          "enum": [
+            "SDF",
+            "JSON",
+            "XML",
+            "ASNT",
+            "ASNB"
+          ]
+        },
+        "include_components": {
+          "in": "query",
+          "description": "false leaves out components and neutralized forms.",
+          "type": "boolean"
+        }
+      },
+      "notes": [
+        "Computes only; nothing is stored. InChI and SDF input need POST and are not offered here."
+      ],
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Standardize",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Standardize"
+      }
+    },
+    {
+      "id": "pubchem.identifier_types",
+      "name": "List compound identifier types",
+      "summary": "Third-party identifier types usable with the identifier namespace.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug/IdentifierTypes/compound/{format}",
+      "params": {
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "Output format: TXT, JSON, XML.",
+          "example": "TXT",
+          "enum": [
+            "TXT",
+            "JSON",
+            "XML"
+          ]
+        }
+      },
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Compound-Identifiers",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest#section=Compound-Identifiers"
+      }
+    },
+    {
+      "id": "pubchem.annotations.headings",
+      "name": "List annotation headings",
+      "summary": "Every annotation heading (and its record type) for which PubChem has data.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug/annotations/headings/{format}",
+      "params": {
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "Output format: JSON, XML.",
+          "example": "JSON",
+          "enum": [
+            "JSON",
+            "XML"
+          ]
+        }
+      },
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-view#section=Annotations",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-view#section=Annotations"
+      }
+    },
+    {
+      "id": "pubchem.view.record",
+      "name": "Get a record's full annotation report",
+      "summary": "The full summary-page data of one record: experimental properties, safety, pharmacology, literature, patents and third-party annotations.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug_view/data/{record_type}/{id}/{format}",
+      "params": {
+        "record_type": {
+          "in": "path",
+          "required": true,
+          "description": "compound, substance, assay, patent, gene, protein, pathway, taxonomy, cell, element.",
+          "example": "compound",
+          "enum": [
+            "compound",
+            "substance",
+            "assay",
+            "patent",
+            "gene",
+            "protein",
+            "pathway",
+            "taxonomy",
+            "cell",
+            "element"
+          ]
+        },
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "One CID, SID, AID, patent id, Gene ID, protein accession, Source:ExternalID pathway, taxonomy id, cell line name or atomic number.",
+          "example": "2244"
+        },
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "Output format: JSON, XML, ASNT, ASNB.",
+          "example": "JSON",
+          "enum": [
+            "JSON",
+            "XML",
+            "ASNT",
+            "ASNB"
+          ]
+        },
+        "heading": {
+          "in": "query",
+          "description": "Only this section, e.g. Experimental Properties or Melting Point.",
+          "example": "Melting Point"
+        }
+      },
+      "notes": [
+        "One identifier per call; compounds by CID only (convert names with the compound ids endpoint first).",
+        "Full compound reports can be several megabytes: pass heading."
+      ],
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-view#section=Full-Records-and-Indexes",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-view#section=Full-Records-and-Indexes"
+      }
+    },
+    {
+      "id": "pubchem.view.index",
+      "name": "Get a record's annotation index",
+      "summary": "The table of contents of a record's annotation report: which headings it has.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug_view/index/{record_type}/{id}/{format}",
+      "params": {
+        "record_type": {
+          "in": "path",
+          "required": true,
+          "description": "compound, substance, assay, patent, gene, protein, pathway, taxonomy, cell, element.",
+          "example": "compound",
+          "enum": [
+            "compound",
+            "substance",
+            "assay",
+            "patent",
+            "gene",
+            "protein",
+            "pathway",
+            "taxonomy",
+            "cell",
+            "element"
+          ]
+        },
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "One record identifier.",
+          "example": "2244"
+        },
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "Output format: JSON, XML, ASNT, ASNB.",
+          "example": "JSON",
+          "enum": [
+            "JSON",
+            "XML",
+            "ASNT",
+            "ASNB"
+          ]
+        }
+      },
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-view#section=Full-Records-and-Indexes",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-view#section=Full-Records-and-Indexes"
+      }
+    },
+    {
+      "id": "pubchem.view.annotations",
+      "name": "Get annotations by heading across PubChem",
+      "summary": "Every value under one heading (e.g. Viscosity, CAS) across PubChem, with record ids and sources, paged.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug_view/annotations/heading/{format}",
+      "params": {
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "Output format: JSON, XML, ASNT, ASNB.",
+          "example": "JSON",
+          "enum": [
+            "JSON",
+            "XML",
+            "ASNT",
+            "ASNB"
+          ]
+        },
+        "heading": {
+          "in": "query",
+          "description": "Annotation heading; see the annotation headings endpoint.",
+          "required": true,
+          "example": "Viscosity"
+        },
+        "heading_type": {
+          "in": "query",
+          "description": "Record type the heading belongs to, e.g. Compound.",
+          "example": "Compound"
+        },
+        "page": {
+          "in": "query",
+          "description": "Page number; the answer carries Page and TotalPages.",
+          "type": "integer"
+        }
+      },
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-view#section=Annotations",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-view#section=Annotations"
+      }
+    },
+    {
+      "id": "pubchem.view.categories",
+      "name": "Get a compound's depositors by category",
+      "summary": "Every depositor and SID for a compound, with each source's category.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug_view/categories/compound/{cid}/{format}",
+      "params": {
+        "cid": {
+          "in": "path",
+          "required": true,
+          "description": "One CID.",
+          "example": "1234"
+        },
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "Output format: JSON, XML.",
+          "example": "JSON",
+          "enum": [
+            "JSON",
+            "XML"
+          ]
+        }
+      },
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-view#section=Source-Categories",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-view#section=Source-Categories"
+      }
+    },
+    {
+      "id": "pubchem.view.literature",
+      "name": "Get a compound's literature links",
+      "summary": "PubMed links for literature about a compound, by subheading.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug_view/literature/compound/{cid}/{format}",
+      "params": {
+        "cid": {
+          "in": "path",
+          "required": true,
+          "description": "One CID.",
+          "example": "1234"
+        },
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "Output format: JSON, XML.",
+          "example": "JSON",
+          "enum": [
+            "JSON",
+            "XML"
+          ]
+        }
+      },
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-view#section=Literature",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-view#section=Literature"
+      }
+    },
+    {
+      "id": "pubchem.view.linkout",
+      "name": "Get LinkOut records",
+      "summary": "NCBI LinkOut records for a compound, substance or assay.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug_view/linkout/{record_type}/{id}/{format}",
+      "params": {
+        "record_type": {
+          "in": "path",
+          "required": true,
+          "description": "compound, substance or assay.",
+          "example": "compound",
+          "enum": [
+            "compound",
+            "substance",
+            "assay"
+          ]
+        },
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "One CID, SID or AID.",
+          "example": "1234"
+        },
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "Output format: JSON, XML.",
+          "example": "JSON",
+          "enum": [
+            "JSON",
+            "XML"
+          ]
+        }
+      },
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-view#section=Linkout",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-view#section=Linkout"
+      }
+    },
+    {
+      "id": "pubchem.view.structures",
+      "name": "Get a compound's 3D protein structures",
+      "summary": "PDB/MMDB protein structures associated with a compound.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug_view/structure/compound/{cid}/{format}",
+      "params": {
+        "cid": {
+          "in": "path",
+          "required": true,
+          "description": "One CID.",
+          "example": "2244"
+        },
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "Output format: JSON, XML.",
+          "example": "JSON",
+          "enum": [
+            "JSON",
+            "XML"
+          ]
+        }
+      },
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-view#section=PDB/MMDB-Structures",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-view#section=PDB/MMDB-Structures"
+      }
+    },
+    {
+      "id": "pubchem.view.attachment",
+      "name": "Get an annotation attachment",
+      "summary": "An attachment of a record (a spectrum image, say) by the key given in the record.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug_view/data/key/{key}",
+      "params": {
+        "key": {
+          "in": "path",
+          "required": true,
+          "description": "Attachment key from the record data.",
+          "example": "236678_1"
+        }
+      },
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-view#section=Annotation-Attachments",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-view#section=Annotation-Attachments"
+      }
+    },
+    {
+      "id": "pubchem.view.biologic_image",
+      "name": "Get a biologic image",
+      "summary": "An SVG image of a biologic, by the internal id in the compound record.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug_view/image/biologic/{biologic_id}/SVG",
+      "params": {
+        "biologic_id": {
+          "in": "path",
+          "required": true,
+          "description": "Biologic id from the compound record.",
+          "example": "243577"
+        }
+      },
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-view#section=Biologics",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-view#section=Biologics"
+      }
+    },
+    {
+      "id": "pubchem.view.qr",
+      "name": "Get a safety QR code",
+      "summary": "An SVG QR code linking to a compound's Laboratory Chemical Safety Summary page.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pug_view/qr/{length}/compound/{cid}/SVG",
+      "params": {
+        "length": {
+          "in": "path",
+          "required": true,
+          "description": "short or long URL in the code.",
+          "example": "short",
+          "enum": [
+            "short",
+            "long"
+          ]
+        },
+        "cid": {
+          "in": "path",
+          "required": true,
+          "description": "One CID.",
+          "example": "1234"
+        }
+      },
+      "docs_url": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-view#section=QR",
+      "verified": {
+        "docs": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-view#section=QR"
+      }
+    }
+  ]
+}

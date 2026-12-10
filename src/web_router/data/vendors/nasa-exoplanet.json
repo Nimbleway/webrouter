@@ -1,0 +1,156 @@
+{
+  "vendor": "nasa-exoplanet",
+  "name": "NASA Exoplanet Archive",
+  "category": "science",
+  "summary": "Keyless access to NASA's Exoplanet Archive at Caltech/IPAC: ADQL queries over confirmed planets, TESS and Kepler candidates and host stars, table metadata and name aliases.",
+  "docs_url": "https://exoplanetarchive.ipac.caltech.edu/docs/TAP/usingTAP.html",
+  "base_url": "https://exoplanetarchive.ipac.caltech.edu",
+  "notes": [
+    "No key. Queries use ADQL (SQL-like; top N instead of limit)."
+  ],
+  "sources": [
+    "https://exoplanetarchive.ipac.caltech.edu/docs/TAP/usingTAP.html",
+    "https://exoplanetarchive.ipac.caltech.edu/docs/program_interfaces.html"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "nasa-exoplanet.tap.query",
+      "name": "Query the archive with ADQL",
+      "summary": "Runs an ADQL query synchronously against the archive's TAP tables (ps, pscomppars, toi, stellarhosts, keplernames, k2names, cumulative KOI, TCE, Kepler stellar and more) and returns the rows.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/TAP/sync",
+      "params": {
+        "query": {
+          "in": "query",
+          "required": true,
+          "description": "ADQL query, e.g. select pl_name,disc_year from ps where default_flag=1.",
+          "example": "select top 10 pl_name,hostname,disc_year from ps where default_flag=1"
+        },
+        "format": {
+          "in": "query",
+          "description": "Output format; default votable.",
+          "example": "json",
+          "enum": [
+            "votable",
+            "ipac",
+            "json",
+            "tsv",
+            "csv"
+          ]
+        }
+      },
+      "notes": [
+        "The default answer is VOTable XML; pass format=json or csv.",
+        "Table ps holds one row per planet per reference: filter default_flag=1 for one row per planet, or use pscomppars for one composite row per planet.",
+        "Column and table names are in TAP_SCHEMA (select * from TAP_SCHEMA.columns where table_name='ps')."
+      ],
+      "docs_url": "https://exoplanetarchive.ipac.caltech.edu/docs/TAP/usingTAP.html",
+      "verified": {
+        "docs": "https://exoplanetarchive.ipac.caltech.edu/docs/TAP/usingTAP.html"
+      }
+    },
+    {
+      "id": "nasa-exoplanet.tap.tables",
+      "name": "Describe the TAP tables",
+      "summary": "An XML document of every TAP table with its columns, units and descriptions.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/TAP/tables",
+      "notes": [
+        "Answers XML only."
+      ],
+      "docs_url": "https://exoplanetarchive.ipac.caltech.edu/docs/TAP/usingTAP.html",
+      "verified": {
+        "docs": "https://exoplanetarchive.ipac.caltech.edu/docs/TAP/usingTAP.html"
+      }
+    },
+    {
+      "id": "nasa-exoplanet.legacy.query",
+      "name": "Query the Mission Stars tables",
+      "summary": "The older table API, kept for the two tables not on TAP: Mission Stars and the Mission and ExoCat Star List, with column selection, filters, ordering and cone search.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/cgi-bin/nstedAPI/nph-nstedAPI",
+      "params": {
+        "table": {
+          "in": "query",
+          "required": true,
+          "description": "Table to query; every other table moved to TAP.",
+          "example": "missionstars",
+          "enum": [
+            "missionstars",
+            "mission_exocat"
+          ]
+        },
+        "select": {
+          "in": "query",
+          "description": "Comma-separated columns with no spaces, distinct col1,col2, *, defaults or count(*)."
+        },
+        "where": {
+          "in": "query",
+          "description": "Filter, e.g. star_name like 'HD 1%'; values are case-sensitive; combine with and."
+        },
+        "order": {
+          "in": "query",
+          "description": "Columns to sort by, comma-separated; add desc for descending."
+        },
+        "ra": {
+          "in": "query",
+          "type": "number",
+          "description": "Right ascension of a cone search centre, degrees."
+        },
+        "dec": {
+          "in": "query",
+          "type": "number",
+          "description": "Declination of the cone search centre, degrees."
+        },
+        "radius": {
+          "in": "query",
+          "description": "Cone radius with a unit, e.g. 1 degree, 30 minutes or 100 arcsecs."
+        },
+        "format": {
+          "in": "query",
+          "description": "Output format; default csv.",
+          "example": "json",
+          "enum": [
+            "csv",
+            "bar",
+            "ipac",
+            "votable",
+            "json"
+          ]
+        }
+      },
+      "notes": [
+        "Values may not contain delete, drop, select or a semicolon.",
+        "Answers CSV unless format is set."
+      ],
+      "docs_url": "https://exoplanetarchive.ipac.caltech.edu/docs/program_interfaces.html",
+      "verified": {
+        "docs": "https://exoplanetarchive.ipac.caltech.edu/docs/program_interfaces.html"
+      }
+    },
+    {
+      "id": "nasa-exoplanet.aliases.lookup",
+      "name": "Look up a star or planet's aliases",
+      "summary": "Resolves a star or planet name to its system and returns every known alias of the star and its planets, as JSON.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/cgi-bin/Lookup/nph-aliaslookup.py",
+      "params": {
+        "objname": {
+          "in": "query",
+          "required": true,
+          "description": "Star or planet name.",
+          "example": "Kepler-22"
+        }
+      },
+      "docs_url": "https://exoplanetarchive.ipac.caltech.edu/docs/program_interfaces.html",
+      "verified": {
+        "docs": "https://exoplanetarchive.ipac.caltech.edu/docs/program_interfaces.html"
+      }
+    }
+  ]
+}
