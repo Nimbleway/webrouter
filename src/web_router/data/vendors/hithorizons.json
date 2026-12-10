@@ -1,0 +1,1271 @@
+{
+  "vendor": "hithorizons",
+  "name": "HitHorizons",
+  "category": "company-data",
+  "summary": "European company data: profiles, search by name, ID or contact data, a company screener with bulk exports, industry analyses, and official report lookups.",
+  "docs_url": "https://www.hithorizons.com/download/HitHorizons_API_Documentation.pdf",
+  "base_url": "https://api.hithorizons.com",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "HITHORIZONS_API_KEY"
+        ],
+        "description": "A HitHorizons API subscription key (from the HitHorizons team; free time-limited trials). Sent in the Ocp-Apim-Subscription-Key header."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Ocp-Apim-Subscription-Key",
+        "value": "{api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Responses come in an envelope: Success, Error and Result.",
+    "Limits per subscription: a per-minute rate limit plus daily, monthly and yearly call quotas (trial: 300 calls a day). Screener and Reports calls count against separate limits.",
+    "Get a HitHorizons ID from a search or suggestions call, then fetch the profile.",
+    "Some calls need a higher plan (Grow or Pro). Ordering a report is a purchase and is not in this entry."
+  ],
+  "sources": [
+    "https://www.hithorizons.com/download/HitHorizons_API_Documentation.pdf",
+    "https://api.hithorizons.com/swagger/index.html",
+    "https://api.hithorizons.com/swagger/v1/swagger.json"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "hithorizons.company.detail",
+      "name": "Get a company profile",
+      "summary": "Full profile of one European company by HitHorizons ID, with industry analyses.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Company/Detail",
+      "params": {
+        "HitHorizonsId": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "example": "H-SK0001511351"
+        },
+        "ValidateVat": {
+          "in": "query",
+          "type": "boolean"
+        },
+        "ContactFinder": {
+          "in": "query",
+          "type": "boolean"
+        },
+        "ProductKeywords": {
+          "in": "query",
+          "type": "boolean"
+        }
+      },
+      "notes": [
+        "Also served at /Company/Get."
+      ],
+      "job": "company.profile",
+      "docs_url": "https://www.hithorizons.com/download/HitHorizons_API_Documentation.pdf",
+      "verified": {
+        "docs": "https://www.hithorizons.com/download/HitHorizons_API_Documentation.pdf"
+      }
+    },
+    {
+      "id": "hithorizons.company.detail_basic",
+      "name": "Get a basic company profile",
+      "summary": "Profile of one company by HitHorizons ID, without industry analyses.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Company/DetailBasic",
+      "params": {
+        "HitHorizonsId": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "example": "H-SK0001511351"
+        },
+        "ValidateVat": {
+          "in": "query",
+          "type": "boolean"
+        },
+        "ContactFinder": {
+          "in": "query",
+          "type": "boolean"
+        },
+        "ProductKeywords": {
+          "in": "query",
+          "type": "boolean"
+        }
+      },
+      "notes": [
+        "Also served at /Company/GetBasic."
+      ],
+      "docs_url": "https://www.hithorizons.com/download/HitHorizons_API_Documentation.pdf",
+      "verified": {
+        "docs": "https://www.hithorizons.com/download/HitHorizons_API_Documentation.pdf"
+      }
+    },
+    {
+      "id": "hithorizons.company.detail_basic_multi",
+      "name": "Get up to 100 company profiles",
+      "summary": "Basic profiles of up to 100 companies by HitHorizons ID.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/Company/DetailBasicMulti",
+      "params": {
+        "HitHorizonsIds": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "example": [
+            "H-SK0001511351"
+          ]
+        },
+        "ProductKeywords": {
+          "in": "body",
+          "type": "boolean"
+        }
+      },
+      "notes": [
+        "A read over POST.",
+        "Each ID counts as one API call."
+      ],
+      "docs_url": "https://www.hithorizons.com/download/HitHorizons_API_Documentation.pdf",
+      "verified": {
+        "docs": "https://www.hithorizons.com/download/HitHorizons_API_Documentation.pdf"
+      }
+    },
+    {
+      "id": "hithorizons.company.search",
+      "name": "Search companies",
+      "summary": "Find European companies by name, national or tax ID, DUNS, address, website, email, phone or social URL.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Company/Search",
+      "params": {
+        "DUNSNumber": {
+          "in": "query",
+          "type": "string"
+        },
+        "CompanyName": {
+          "in": "query",
+          "type": "string"
+        },
+        "CompanyNameExact": {
+          "in": "query",
+          "type": "string"
+        },
+        "NationalId": {
+          "in": "query",
+          "type": "string"
+        },
+        "TaxId": {
+          "in": "query",
+          "type": "string"
+        },
+        "VatId": {
+          "in": "query",
+          "type": "string"
+        },
+        "AddressUnstructured": {
+          "in": "query",
+          "type": "string"
+        },
+        "AddressStreet": {
+          "in": "query",
+          "type": "string"
+        },
+        "PostalCode": {
+          "in": "query",
+          "type": "string"
+        },
+        "City": {
+          "in": "query",
+          "type": "string"
+        },
+        "StateProvince": {
+          "in": "query",
+          "type": "string"
+        },
+        "Country": {
+          "in": "query",
+          "type": "array"
+        },
+        "Website": {
+          "in": "query",
+          "type": "string"
+        },
+        "Email": {
+          "in": "query",
+          "type": "string"
+        },
+        "EmailDomain": {
+          "in": "query",
+          "type": "string"
+        },
+        "Phone": {
+          "in": "query",
+          "type": "string"
+        },
+        "LinkedInUrl": {
+          "in": "query",
+          "type": "string"
+        },
+        "FacebookUrl": {
+          "in": "query",
+          "type": "string"
+        },
+        "InstagramUrl": {
+          "in": "query",
+          "type": "string"
+        },
+        "TikTokUrl": {
+          "in": "query",
+          "type": "string"
+        },
+        "XUrl": {
+          "in": "query",
+          "type": "string"
+        },
+        "YouTubeUrl": {
+          "in": "query",
+          "type": "string"
+        },
+        "GitHubUrl": {
+          "in": "query",
+          "type": "string"
+        },
+        "ShowBranches": {
+          "in": "query",
+          "type": "boolean"
+        },
+        "CompanyTypes": {
+          "in": "query",
+          "type": "array"
+        },
+        "MaxResults": {
+          "in": "query",
+          "type": "integer"
+        }
+      },
+      "job": "company.search",
+      "docs_url": "https://www.hithorizons.com/download/HitHorizons_API_Documentation.pdf",
+      "verified": {
+        "docs": "https://www.hithorizons.com/download/HitHorizons_API_Documentation.pdf"
+      }
+    },
+    {
+      "id": "hithorizons.company.search_unstructured",
+      "name": "Search companies by free text",
+      "summary": "Find companies from an unstructured name, address or ID query.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Company/SearchUnstructured",
+      "params": {
+        "Ids": {
+          "in": "query",
+          "type": "array"
+        },
+        "Name": {
+          "in": "query",
+          "type": "string"
+        },
+        "Address": {
+          "in": "query",
+          "type": "string"
+        },
+        "Country": {
+          "in": "query",
+          "type": "array"
+        },
+        "ShowBranches": {
+          "in": "query",
+          "type": "boolean"
+        },
+        "CompanyTypes": {
+          "in": "query",
+          "type": "array"
+        },
+        "MaxResults": {
+          "in": "query",
+          "type": "integer"
+        }
+      },
+      "docs_url": "https://www.hithorizons.com/download/HitHorizons_API_Documentation.pdf",
+      "verified": {
+        "docs": "https://www.hithorizons.com/download/HitHorizons_API_Documentation.pdf"
+      }
+    },
+    {
+      "id": "hithorizons.company.search_lite",
+      "name": "Search companies (lite)",
+      "summary": "Company search returning a lighter record.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Company/SearchLite",
+      "params": {
+        "DUNSNumber": {
+          "in": "query",
+          "type": "string"
+        },
+        "CompanyName": {
+          "in": "query",
+          "type": "string"
+        },
+        "CompanyNameExact": {
+          "in": "query",
+          "type": "string"
+        },
+        "NationalId": {
+          "in": "query",
+          "type": "string"
+        },
+        "TaxId": {
+          "in": "query",
+          "type": "string"
+        },
+        "VatId": {
+          "in": "query",
+          "type": "string"
+        },
+        "AddressUnstructured": {
+          "in": "query",
+          "type": "string"
+        },
+        "AddressStreet": {
+          "in": "query",
+          "type": "string"
+        },
+        "PostalCode": {
+          "in": "query",
+          "type": "string"
+        },
+        "City": {
+          "in": "query",
+          "type": "string"
+        },
+        "StateProvince": {
+          "in": "query",
+          "type": "string"
+        },
+        "Country": {
+          "in": "query",
+          "type": "array"
+        },
+        "Website": {
+          "in": "query",
+          "type": "string"
+        },
+        "Email": {
+          "in": "query",
+          "type": "string"
+        },
+        "EmailDomain": {
+          "in": "query",
+          "type": "string"
+        },
+        "Phone": {
+          "in": "query",
+          "type": "string"
+        },
+        "LinkedInUrl": {
+          "in": "query",
+          "type": "string"
+        },
+        "FacebookUrl": {
+          "in": "query",
+          "type": "string"
+        },
+        "InstagramUrl": {
+          "in": "query",
+          "type": "string"
+        },
+        "TikTokUrl": {
+          "in": "query",
+          "type": "string"
+        },
+        "XUrl": {
+          "in": "query",
+          "type": "string"
+        },
+        "YouTubeUrl": {
+          "in": "query",
+          "type": "string"
+        },
+        "GitHubUrl": {
+          "in": "query",
+          "type": "string"
+        },
+        "ShowBranches": {
+          "in": "query",
+          "type": "boolean"
+        },
+        "CompanyTypes": {
+          "in": "query",
+          "type": "array"
+        },
+        "MaxResults": {
+          "in": "query",
+          "type": "integer"
+        }
+      },
+      "docs_url": "https://www.hithorizons.com/download/HitHorizons_API_Documentation.pdf",
+      "verified": {
+        "docs": "https://www.hithorizons.com/download/HitHorizons_API_Documentation.pdf"
+      }
+    },
+    {
+      "id": "hithorizons.company.search_lite_unstructured",
+      "name": "Search companies by free text (lite)",
+      "summary": "Unstructured company search returning a lighter record.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Company/SearchLiteUnstructured",
+      "params": {
+        "Ids": {
+          "in": "query",
+          "type": "array"
+        },
+        "Name": {
+          "in": "query",
+          "type": "string"
+        },
+        "Address": {
+          "in": "query",
+          "type": "string"
+        },
+        "Country": {
+          "in": "query",
+          "type": "array"
+        },
+        "ShowBranches": {
+          "in": "query",
+          "type": "boolean"
+        },
+        "CompanyTypes": {
+          "in": "query",
+          "type": "array"
+        },
+        "MaxResults": {
+          "in": "query",
+          "type": "integer"
+        }
+      },
+      "docs_url": "https://www.hithorizons.com/download/HitHorizons_API_Documentation.pdf",
+      "verified": {
+        "docs": "https://www.hithorizons.com/download/HitHorizons_API_Documentation.pdf"
+      }
+    },
+    {
+      "id": "hithorizons.company.suggestions",
+      "name": "Suggest companies by name",
+      "summary": "Companies matching a name, padded with name suggestions; for autocomplete.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Company/Suggestions",
+      "params": {
+        "Query": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "example": "finstat"
+        },
+        "Country": {
+          "in": "query",
+          "type": "array"
+        },
+        "SkipSuggestions": {
+          "in": "query",
+          "type": "boolean"
+        },
+        "MaxResults": {
+          "in": "query",
+          "type": "integer"
+        }
+      },
+      "docs_url": "https://www.hithorizons.com/download/HitHorizons_API_Documentation.pdf",
+      "verified": {
+        "docs": "https://www.hithorizons.com/download/HitHorizons_API_Documentation.pdf"
+      }
+    },
+    {
+      "id": "hithorizons.company.code_lists",
+      "name": "List code lists",
+      "summary": "Code lists for values used in the API.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Company/CodeLists",
+      "docs_url": "https://www.hithorizons.com/download/HitHorizons_API_Documentation.pdf",
+      "verified": {
+        "docs": "https://www.hithorizons.com/download/HitHorizons_API_Documentation.pdf"
+      }
+    },
+    {
+      "id": "hithorizons.company.local_activity_codes",
+      "name": "List local activity codes",
+      "summary": "Local activity codes for one activity code type.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Company/CodeLists/LocalActivityCodes",
+      "params": {
+        "LocalActivityCodeType": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "example": "015"
+        }
+      },
+      "docs_url": "https://www.hithorizons.com/download/HitHorizons_API_Documentation.pdf",
+      "verified": {
+        "docs": "https://www.hithorizons.com/download/HitHorizons_API_Documentation.pdf"
+      }
+    },
+    {
+      "id": "hithorizons.analytics.sector",
+      "name": "Get industry analyses",
+      "summary": "Industry statistics by country, region, state, industry or SIC code.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Analytics/Sector",
+      "params": {
+        "Type": {
+          "in": "query",
+          "type": "string"
+        },
+        "StateProvince": {
+          "in": "query",
+          "type": "string"
+        },
+        "Country": {
+          "in": "query",
+          "type": "string"
+        },
+        "Region": {
+          "in": "query",
+          "type": "string"
+        },
+        "SICCode": {
+          "in": "query",
+          "type": "string"
+        },
+        "Industry": {
+          "in": "query",
+          "type": "string"
+        }
+      },
+      "docs_url": "https://www.hithorizons.com/download/HitHorizons_API_Documentation.pdf",
+      "verified": {
+        "docs": "https://www.hithorizons.com/download/HitHorizons_API_Documentation.pdf"
+      }
+    },
+    {
+      "id": "hithorizons.screener.list",
+      "name": "Screen companies",
+      "summary": "Companies matching screener filters (location, industry, size, sales, contact data).",
+      "kind": "read",
+      "method": "POST",
+      "path": "/Screener/List",
+      "params": {
+        "HitHorizonsIds": {
+          "in": "body",
+          "type": "array"
+        },
+        "DUNSNumber": {
+          "in": "body",
+          "type": "string"
+        },
+        "CompanyName": {
+          "in": "body",
+          "type": "string"
+        },
+        "NationalId": {
+          "in": "body",
+          "type": "string"
+        },
+        "AddressUnstructured": {
+          "in": "body",
+          "type": "array"
+        },
+        "AddressStreet": {
+          "in": "body",
+          "type": "array"
+        },
+        "PostalCode": {
+          "in": "body",
+          "type": "array"
+        },
+        "City": {
+          "in": "body",
+          "type": "array"
+        },
+        "StateProvince": {
+          "in": "body",
+          "type": "array"
+        },
+        "Country": {
+          "in": "body",
+          "type": "array"
+        },
+        "SICCode": {
+          "in": "body",
+          "type": "array"
+        },
+        "Industry": {
+          "in": "body",
+          "type": "array"
+        },
+        "LocalActivityCode": {
+          "in": "body",
+          "type": "array"
+        },
+        "LocalActivityCodeType": {
+          "in": "body",
+          "type": "array"
+        },
+        "EstablishmentOfOwnershipFrom": {
+          "in": "body",
+          "type": "integer"
+        },
+        "EstablishmentOfOwnershipTo": {
+          "in": "body",
+          "type": "integer"
+        },
+        "SalesEURFrom": {
+          "in": "body",
+          "type": "integer"
+        },
+        "SalesEURTo": {
+          "in": "body",
+          "type": "integer"
+        },
+        "IncludeUnknownSales": {
+          "in": "body",
+          "type": "boolean"
+        },
+        "SalesAccuracyIndicator": {
+          "in": "body",
+          "type": "array"
+        },
+        "EmployeesNumberFrom": {
+          "in": "body",
+          "type": "integer"
+        },
+        "EmployeesNumberTo": {
+          "in": "body",
+          "type": "integer"
+        },
+        "IncludeUnknownEmployees": {
+          "in": "body",
+          "type": "boolean"
+        },
+        "EmployeesAccuracyIndicator": {
+          "in": "body",
+          "type": "array"
+        },
+        "LocationType": {
+          "in": "body",
+          "type": "array"
+        },
+        "CompanyType": {
+          "in": "body",
+          "type": "array"
+        },
+        "HasWebsite": {
+          "in": "body",
+          "type": "boolean"
+        },
+        "HasEmail": {
+          "in": "body",
+          "type": "boolean"
+        },
+        "HasEmailDomain": {
+          "in": "body",
+          "type": "boolean"
+        },
+        "HasPhone": {
+          "in": "body",
+          "type": "boolean"
+        },
+        "HasLinkedInURL": {
+          "in": "body",
+          "type": "boolean"
+        },
+        "HasFacebookURL": {
+          "in": "body",
+          "type": "boolean"
+        },
+        "HasInstagramURL": {
+          "in": "body",
+          "type": "boolean"
+        },
+        "HasTikTokURL": {
+          "in": "body",
+          "type": "boolean"
+        },
+        "HasXURL": {
+          "in": "body",
+          "type": "boolean"
+        },
+        "HasYouTubeURL": {
+          "in": "body",
+          "type": "boolean"
+        },
+        "HasGitHubURL": {
+          "in": "body",
+          "type": "boolean"
+        },
+        "Website": {
+          "in": "body",
+          "type": "string"
+        },
+        "Email": {
+          "in": "body",
+          "type": "string"
+        },
+        "EmailDomain": {
+          "in": "body",
+          "type": "string"
+        },
+        "Phone": {
+          "in": "body",
+          "type": "string"
+        },
+        "LinkedInURL": {
+          "in": "body",
+          "type": "string"
+        },
+        "FacebookURL": {
+          "in": "body",
+          "type": "string"
+        },
+        "InstagramURL": {
+          "in": "body",
+          "type": "string"
+        },
+        "TikTokURL": {
+          "in": "body",
+          "type": "string"
+        },
+        "XURL": {
+          "in": "body",
+          "type": "string"
+        },
+        "YouTubeURL": {
+          "in": "body",
+          "type": "string"
+        },
+        "GitHubURL": {
+          "in": "body",
+          "type": "string"
+        },
+        "Sort": {
+          "in": "body",
+          "type": "string"
+        },
+        "Page": {
+          "in": "body",
+          "type": "integer"
+        },
+        "PageSize": {
+          "in": "body",
+          "type": "integer"
+        }
+      },
+      "notes": [
+        "A read over POST.",
+        "Each company returned counts toward the monthly screener export limit; PageSize=0 returns only TotalCount and is not counted."
+      ],
+      "docs_url": "https://www.hithorizons.com/download/HitHorizons_API_Documentation.pdf",
+      "verified": {
+        "docs": "https://www.hithorizons.com/download/HitHorizons_API_Documentation.pdf"
+      }
+    },
+    {
+      "id": "hithorizons.screener.filter_options",
+      "name": "List screener filter options",
+      "summary": "Accepted values of the screener filters.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Screener/FilterOptions",
+      "docs_url": "https://www.hithorizons.com/download/HitHorizons_API_Documentation.pdf",
+      "verified": {
+        "docs": "https://www.hithorizons.com/download/HitHorizons_API_Documentation.pdf"
+      }
+    },
+    {
+      "id": "hithorizons.screener.state_province_options",
+      "name": "List screener state options",
+      "summary": "Accepted StateProvince filter values for the given countries.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Screener/FilterOptions/StateProvince",
+      "params": {
+        "Country": {
+          "in": "query",
+          "type": "array"
+        }
+      },
+      "docs_url": "https://www.hithorizons.com/download/HitHorizons_API_Documentation.pdf",
+      "verified": {
+        "docs": "https://www.hithorizons.com/download/HitHorizons_API_Documentation.pdf"
+      }
+    },
+    {
+      "id": "hithorizons.screener.export",
+      "name": "Start a screener export",
+      "summary": "Queue a bulk export of the companies matching screener filters.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/Screener/Export",
+      "params": {
+        "HitHorizonsIds": {
+          "in": "body",
+          "type": "array"
+        },
+        "DUNSNumber": {
+          "in": "body",
+          "type": "string"
+        },
+        "CompanyName": {
+          "in": "body",
+          "type": "string"
+        },
+        "NationalId": {
+          "in": "body",
+          "type": "string"
+        },
+        "AddressUnstructured": {
+          "in": "body",
+          "type": "array"
+        },
+        "AddressStreet": {
+          "in": "body",
+          "type": "array"
+        },
+        "PostalCode": {
+          "in": "body",
+          "type": "array"
+        },
+        "City": {
+          "in": "body",
+          "type": "array"
+        },
+        "StateProvince": {
+          "in": "body",
+          "type": "array"
+        },
+        "Country": {
+          "in": "body",
+          "type": "array"
+        },
+        "SICCode": {
+          "in": "body",
+          "type": "array"
+        },
+        "Industry": {
+          "in": "body",
+          "type": "array"
+        },
+        "LocalActivityCode": {
+          "in": "body",
+          "type": "array"
+        },
+        "LocalActivityCodeType": {
+          "in": "body",
+          "type": "array"
+        },
+        "EstablishmentOfOwnershipFrom": {
+          "in": "body",
+          "type": "integer"
+        },
+        "EstablishmentOfOwnershipTo": {
+          "in": "body",
+          "type": "integer"
+        },
+        "SalesEURFrom": {
+          "in": "body",
+          "type": "integer"
+        },
+        "SalesEURTo": {
+          "in": "body",
+          "type": "integer"
+        },
+        "IncludeUnknownSales": {
+          "in": "body",
+          "type": "boolean"
+        },
+        "SalesAccuracyIndicator": {
+          "in": "body",
+          "type": "array"
+        },
+        "EmployeesNumberFrom": {
+          "in": "body",
+          "type": "integer"
+        },
+        "EmployeesNumberTo": {
+          "in": "body",
+          "type": "integer"
+        },
+        "IncludeUnknownEmployees": {
+          "in": "body",
+          "type": "boolean"
+        },
+        "EmployeesAccuracyIndicator": {
+          "in": "body",
+          "type": "array"
+        },
+        "LocationType": {
+          "in": "body",
+          "type": "array"
+        },
+        "CompanyType": {
+          "in": "body",
+          "type": "array"
+        },
+        "HasWebsite": {
+          "in": "body",
+          "type": "boolean"
+        },
+        "HasEmail": {
+          "in": "body",
+          "type": "boolean"
+        },
+        "HasEmailDomain": {
+          "in": "body",
+          "type": "boolean"
+        },
+        "HasPhone": {
+          "in": "body",
+          "type": "boolean"
+        },
+        "HasLinkedInURL": {
+          "in": "body",
+          "type": "boolean"
+        },
+        "HasFacebookURL": {
+          "in": "body",
+          "type": "boolean"
+        },
+        "HasInstagramURL": {
+          "in": "body",
+          "type": "boolean"
+        },
+        "HasTikTokURL": {
+          "in": "body",
+          "type": "boolean"
+        },
+        "HasXURL": {
+          "in": "body",
+          "type": "boolean"
+        },
+        "HasYouTubeURL": {
+          "in": "body",
+          "type": "boolean"
+        },
+        "HasGitHubURL": {
+          "in": "body",
+          "type": "boolean"
+        },
+        "Website": {
+          "in": "body",
+          "type": "string"
+        },
+        "Email": {
+          "in": "body",
+          "type": "string"
+        },
+        "EmailDomain": {
+          "in": "body",
+          "type": "string"
+        },
+        "Phone": {
+          "in": "body",
+          "type": "string"
+        },
+        "LinkedInURL": {
+          "in": "body",
+          "type": "string"
+        },
+        "FacebookURL": {
+          "in": "body",
+          "type": "string"
+        },
+        "InstagramURL": {
+          "in": "body",
+          "type": "string"
+        },
+        "TikTokURL": {
+          "in": "body",
+          "type": "string"
+        },
+        "XURL": {
+          "in": "body",
+          "type": "string"
+        },
+        "YouTubeURL": {
+          "in": "body",
+          "type": "string"
+        },
+        "GitHubURL": {
+          "in": "body",
+          "type": "string"
+        },
+        "Sort": {
+          "in": "body",
+          "type": "string"
+        },
+        "CountLimit": {
+          "in": "body",
+          "type": "integer"
+        },
+        "Title": {
+          "in": "body",
+          "type": "string"
+        },
+        "Comment": {
+          "in": "body",
+          "type": "string"
+        }
+      },
+      "notes": [
+        "Starts a background export job that counts toward the monthly screener export limit; poll hithorizons.screener.get_export. Exports are kept for 30 days."
+      ],
+      "docs_url": "https://www.hithorizons.com/download/HitHorizons_API_Documentation.pdf",
+      "verified": {
+        "docs": "https://www.hithorizons.com/download/HitHorizons_API_Documentation.pdf"
+      }
+    },
+    {
+      "id": "hithorizons.screener.get_export",
+      "name": "Get a screener export",
+      "summary": "Status and download links of one screener export.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Screener/GetExport",
+      "params": {
+        "Id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "example": "hithorizons-test-api-full-2024-01-01"
+        }
+      },
+      "docs_url": "https://www.hithorizons.com/download/HitHorizons_API_Documentation.pdf",
+      "verified": {
+        "docs": "https://www.hithorizons.com/download/HitHorizons_API_Documentation.pdf"
+      }
+    },
+    {
+      "id": "hithorizons.screener.get_exports",
+      "name": "List screener exports",
+      "summary": "Screener exports of the subscription.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Screener/GetExports",
+      "params": {
+        "Title": {
+          "in": "query",
+          "type": "string"
+        },
+        "Comment": {
+          "in": "query",
+          "type": "string"
+        },
+        "SubmittedFrom": {
+          "in": "query",
+          "type": "string"
+        },
+        "SubmittedTo": {
+          "in": "query",
+          "type": "string"
+        },
+        "Page": {
+          "in": "query",
+          "type": "integer"
+        },
+        "PageSize": {
+          "in": "query",
+          "type": "integer"
+        }
+      },
+      "docs_url": "https://www.hithorizons.com/download/HitHorizons_API_Documentation.pdf",
+      "verified": {
+        "docs": "https://www.hithorizons.com/download/HitHorizons_API_Documentation.pdf"
+      }
+    },
+    {
+      "id": "hithorizons.reports.search_companies",
+      "name": "Search companies for reports",
+      "summary": "Find a company at the report providers, to list the reports and documents on offer.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Reports/SearchCompanies",
+      "params": {
+        "Name": {
+          "in": "query",
+          "type": "string"
+        },
+        "NationalId": {
+          "in": "query",
+          "type": "string"
+        },
+        "Country": {
+          "in": "query",
+          "type": "string"
+        },
+        "HitHorizonsId": {
+          "in": "query",
+          "type": "string"
+        },
+        "Providers": {
+          "in": "query",
+          "type": "array"
+        }
+      },
+      "docs_url": "https://www.hithorizons.com/download/HitHorizons_API_Documentation.pdf",
+      "verified": {
+        "docs": "https://www.hithorizons.com/download/HitHorizons_API_Documentation.pdf"
+      }
+    },
+    {
+      "id": "hithorizons.reports.search_products",
+      "name": "List reports for a company",
+      "summary": "Reports and documents a provider offers for one company, with price and delivery.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/Reports/SearchProducts",
+      "params": {
+        "CompanyData": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The CompanyData value of a company from hithorizons.reports.search_companies."
+        }
+      },
+      "notes": [
+        "A read over POST.",
+        "Listing products is free; ordering one is not in this entry."
+      ],
+      "docs_url": "https://www.hithorizons.com/download/HitHorizons_API_Documentation.pdf",
+      "verified": {
+        "docs": "https://www.hithorizons.com/download/HitHorizons_API_Documentation.pdf"
+      }
+    },
+    {
+      "id": "hithorizons.reports.get_order",
+      "name": "Get a report order",
+      "summary": "Details of one ordered report or document.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Reports/GetOrder",
+      "params": {
+        "OrderId": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Id of the order to retrieve, from hithorizons.reports.get_orders."
+        }
+      },
+      "docs_url": "https://www.hithorizons.com/download/HitHorizons_API_Documentation.pdf",
+      "verified": {
+        "docs": "https://www.hithorizons.com/download/HitHorizons_API_Documentation.pdf"
+      }
+    },
+    {
+      "id": "hithorizons.reports.get_orders",
+      "name": "List report orders",
+      "summary": "Report and document orders, filterable by company, product and date.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Reports/GetOrders",
+      "params": {
+        "Email": {
+          "in": "query",
+          "type": "string"
+        },
+        "CompanyName": {
+          "in": "query",
+          "type": "string"
+        },
+        "CompanyCode": {
+          "in": "query",
+          "type": "string"
+        },
+        "HitHorizonsId": {
+          "in": "query",
+          "type": "string"
+        },
+        "ProductName": {
+          "in": "query",
+          "type": "string"
+        },
+        "Country": {
+          "in": "query",
+          "type": "string"
+        },
+        "Provider": {
+          "in": "query",
+          "type": "string"
+        },
+        "SubmittedFrom": {
+          "in": "query",
+          "type": "string"
+        },
+        "SubmittedTo": {
+          "in": "query",
+          "type": "string"
+        },
+        "Page": {
+          "in": "query",
+          "type": "integer"
+        },
+        "PageSize": {
+          "in": "query",
+          "type": "integer"
+        }
+      },
+      "docs_url": "https://www.hithorizons.com/download/HitHorizons_API_Documentation.pdf",
+      "verified": {
+        "docs": "https://www.hithorizons.com/download/HitHorizons_API_Documentation.pdf"
+      }
+    },
+    {
+      "id": "hithorizons.reports.get_countries",
+      "name": "List report countries",
+      "summary": "Countries with report providers.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Reports/GetCountries",
+      "docs_url": "https://www.hithorizons.com/download/HitHorizons_API_Documentation.pdf",
+      "verified": {
+        "docs": "https://www.hithorizons.com/download/HitHorizons_API_Documentation.pdf"
+      }
+    },
+    {
+      "id": "hithorizons.reports.credit_info",
+      "name": "Get report credit",
+      "summary": "Credit in EUR available for ordering reports.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Reports/GetCreditInfo",
+      "job": "account.usage",
+      "docs_url": "https://www.hithorizons.com/download/HitHorizons_API_Documentation.pdf",
+      "verified": {
+        "docs": "https://www.hithorizons.com/download/HitHorizons_API_Documentation.pdf"
+      }
+    },
+    {
+      "id": "hithorizons.subscription.info",
+      "name": "Get subscription info",
+      "summary": "Details of the API subscription.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Subscription/Info",
+      "docs_url": "https://api.hithorizons.com/swagger/index.html",
+      "verified": {
+        "docs": "https://api.hithorizons.com/swagger/index.html"
+      }
+    }
+  ]
+}
