@@ -1,0 +1,1 @@
+`browse` on Anchor: `provider="anchor"` runs a task on Anchor's hosted browser agent (Perform Web Task), mapping `start_url`, `output_schema` and `max_steps`, and `auto` tries it after Browser Use. WebRouter ends the browser session Anchor opens for each task once the task finishes, and `cancel()` stops a task by ending that session. Checked live.

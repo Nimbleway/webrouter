@@ -131,7 +131,7 @@ Every method has an async twin on `AsyncWebRouter`.
 | Research | Nimble, Parallel, Perplexity, Linkup, You.com |
 | Live data | Nimble, Apify, Bright Data, Oxylabs |
 | Browser sessions | Local Chromium, Browserbase, Steel, Hyperbrowser, Anchor, Kernel |
-| Browser agents | Browserbase, Browser Use, Skyvern |
+| Browser agents | Browserbase, Browser Use, Anchor, Skyvern |
 
 [Providers](https://docs.webrouter.net/providers) has each provider's key, the
 options it maps and how it was verified. Adding one is two methods: see
