@@ -64,7 +64,7 @@ class _NimbleClients(_BaseProvider):
             api_key: Nimble's key; unset, read from ``NIMBLE_API_KEY``.
             base_url: Nimble's host; unset, ``NIMBLE_BASE_URL`` where the environment is read, else its public one.
             timeout: Each request's limit, in seconds; unset, a caller's client's own
-                when it set one, else three minutes.
+                when it set one, else three minutes (two for research).
             async_client: A caller's own client, used instead of building
                 clients from a key -- see the class docstring.
             **kwargs: Further client options (``max_retries``, ``default_headers``, ...), laid over the client.

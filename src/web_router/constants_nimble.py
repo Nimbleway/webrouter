@@ -57,7 +57,10 @@ ENV_NIMBLE_CUSTOM_HEADERS = "NIMBLE_CUSTOM_HEADERS"
 """Headers to add to every Nimble request, one ``Name: value`` per line; read only where the environment is."""
 
 NIMBLE_DEFAULT_TIMEOUT_SECONDS = 180.0
-"""Each Nimble request's limit when none is given: three minutes, as Nimble's own client allows."""
+"""Each Nimble request's limit when none is given: three minutes, as Nimble's own client allows.
+
+Research on clients it builds itself reads two minutes instead.
+"""
 
 NIMBLE_CONNECT_TIMEOUT_SECONDS = 5.0
 """The part of that limit for opening the connection."""
