@@ -15,7 +15,12 @@ import pytest
 
 from tests.providers._browser_live import state_after_release
 from web_router import WebRouter
-from web_router.constants_anchor import ANCHOR_API_KEY_HEADER, ANCHOR_BASE_URL, ANCHOR_SESSION_STATES
+from web_router.constants_anchor import (
+    ANCHOR_API_KEY_HEADER,
+    ANCHOR_BASE_URL,
+    ANCHOR_SESSION_PATH,
+    ANCHOR_SESSION_STATES,
+)
 from web_router.providers.anchor import AnchorBrowserProvider
 
 VIEWPORT = {"width": 1024, "height": 768}
@@ -39,7 +44,8 @@ def test_live_session_serves_headless_viewport_and_both_timeouts(headless: bool)
         with router.open_browser(
             provider, headless=headless, viewport=VIEWPORT, timeout=180, idle_timeout=120
         ) as browser:
-            session = api.get(f"/v1/sessions/{browser.session_id}").json()["data"]
+            session_path = ANCHOR_SESSION_PATH.format(session_id=browser.session_id)
+            session = api.get(session_path).json()["data"]
             with sync_playwright() as playwright:
                 context = playwright.chromium.connect_over_cdp(browser.cdp_url).contexts[0]
                 page = context.pages[0] if context.pages else context.new_page()
@@ -49,7 +55,7 @@ def test_live_session_serves_headless_viewport_and_both_timeouts(headless: bool)
                 )
         assert browser.released
         assert state_after_release(provider, browser.session_id) == "released"
-        ended = api.get(f"/v1/sessions/{browser.session_id}").json()["data"]["status"]
+        ended = api.get(session_path).json()["data"]["status"]
 
     configuration = session["configuration"]
     assert configuration["browser"]["headless"] == {"active": headless}
