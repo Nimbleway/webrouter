@@ -50,7 +50,7 @@ page actions need the `[browser]` extra, which is Playwright.
 | `Provider.STEEL` | `steel` | [Steel Sessions](https://docs.steel.dev) | `STEEL_API_KEY` | `timeout`, `idle_timeout`, `solve_captchas`, `proxy_country` (no enumerated country list; `stealth` not mapped: Steel has no on/off or tiered stealth field), `profile` (an id), `persist_profile` | `profile`, `persist_profile` and `control_url()` **live**, 2026-10-20; the rest from documentation; `solve_captchas`/`proxy_country` await a live run |
 | `Provider.BROWSERBASE` | `browserbase` | [Browserbase Sessions](https://docs.browserbase.com) | `BROWSERBASE_API_KEY` | `timeout`, `stealth` (`low`/`high`, via `browserSettings.verified`; `advancedStealth` is deprecated), `solve_captchas`, `proxy_country`, `profile` (a context id), `persist_profile` | `profile`, `persist_profile` and `control_url()` **live**, 2026-10-20; the rest from documentation; `stealth`/`solve_captchas`/`proxy_country` await a live run |
 | `Provider.HYPERBROWSER` | `hyperbrowser` | [Hyperbrowser Sessions](https://hyperbrowser.ai/docs) | `HYPERBROWSER_API_KEY` | `timeout` (rounded up to whole minutes), `stealth`, `solve_captchas`, `proxy_country`, `profile` (an id), `persist_profile` | `profile`, `persist_profile` and `control_url()` **live**, 2026-10-20; the rest from documentation; `stealth`/`solve_captchas`/`proxy_country` await a live run |
-| `Provider.ANCHOR` | `anchor` | [Anchor Browser](https://docs.anchorbrowser.io) | `ANCHOR_API_KEY` | `timeout`, `idle_timeout` (rounded up to whole minutes), `stealth`, `solve_captchas`, `proxy_country`, `profile` (a name), `persist_profile` | `profile`, `persist_profile` and `control_url()` **live**, 2026-10-20; `stealth`, `solve_captchas` and `proxy_country` **live**, 2026-12-10; `timeout` and `idle_timeout` from documentation. Headful and recorded by default, and left that way |
+| `Provider.ANCHOR` | `anchor` | [Anchor Browser](https://docs.anchorbrowser.io) | `ANCHOR_API_KEY` | `timeout`, `idle_timeout` (rounded up to whole minutes), `stealth`, `solve_captchas`, `proxy_country`, `profile` (a name), `persist_profile`, `headless`, `viewport` | `profile`, `persist_profile` and `control_url()` **live**, 2026-10-20; `stealth`, `solve_captchas` and `proxy_country` **live**, 2026-12-10; `timeout`, `idle_timeout`, `headless` and `viewport` **live**, 2026-12-11. Headful and recorded by default, and left that way when unset |
 | `Provider.KERNEL` | `kernel` | [Kernel Browsers](https://kernel.sh/docs) | `KERNEL_API_KEY` | `idle_timeout` (whole seconds, 10 s to 72 h), `stealth` (one tier, which also brings Kernel's CAPTCHA solver and proxy), `headless`, `viewport`, `profile` (an id), `persist_profile`. `timeout`, `solve_captchas` and `proxy_country` raise | **Live**, 2026-10-20: open, drive, status, release, `control_url()`, and every mapped option |
 | `Provider.LOCAL` | `local` | Google Chrome or Chromium on this machine | none (`CHROME_PATH` optional) | `headless`, `timeout`, `viewport`, `profile` and `persist_profile` together | Browser tests cover launch, release, lifetime expiry, exit cleanup, and profile persistence across Python processes |
 
@@ -59,8 +59,8 @@ Browserbase, Hyperbrowser, Anchor, Kernel**, and then **`local`**. A key in the
 environment says which backend you want, so `local` is the fallback, never a
 substitute for a vendor you are paying for. Each member is checked against the
 request on its class before anything opens, so a member that does not map an
-option you set is passed over: `idle_timeout` skips Browserbase, Hyperbrowser
-and `local`, `timeout` skips Kernel, and `headless` every vendor but Kernel. The ten-minute default does not count as an
+option you set is passed over. `idle_timeout` skips Browserbase, Hyperbrowser
+and `local`, `timeout` skips Kernel, and `headless` every vendor but Anchor and Kernel. The ten-minute default does not count as an
 option you set. `provider_options` is refused, because it is one backend's own
 fields and `local` would read it as Chrome switches. Name the backend you
 wrote it for. `profile` and `persist_profile` are refused for the same reason:
@@ -281,6 +281,9 @@ documentation, unverified against a live call.
 **Anchor.** Both lifetimes are whole minutes, rounded up. Its `idle_timeout`
 starts counting only once the last connection closes, so a client that stays
 connected but idle keeps the session, and its bill, alive until `timeout`.
+`headless` is sent as `browser.headless.active` and `viewport` as
+`browser.viewport`. On 2026-12-11, a session opened with both and both lifetimes
+reported each back as sent, and its page measured the viewport.
 `stealth`, `solve_captchas` and `proxy_country` were checked live on 2026-12-10.
 A session opened with all three got past a Cloudflare challenge page. Another,
 opened with `proxy_country="ca"`, exited from a Canadian IP. The first check cannot tell whether stealth or

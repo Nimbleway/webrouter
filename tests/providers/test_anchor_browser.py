@@ -1,19 +1,18 @@
 """Anchor browser provider tests.
 
 The mapping here is derived from Anchor's published OpenAPI spec
-(docs.anchorbrowser.io/openapi.yaml) and its guides, not from a live call -- no
-account was available during development. The recorded payloads below are
-hand-written from that spec, and ``timeout`` and ``idle_timeout`` are mapped
-because nothing else could be confirmed at the time.
+(docs.anchorbrowser.io/openapi.yaml) and its guides. The recorded payloads below
+are hand-written from that spec; the integration tests here and in
+``test_anchor_browser_live.py`` check them live.
 
 ``stealth``, ``solve_captchas`` and ``proxy_country`` were read from
 https://docs.anchorbrowser.io/essentials/stealth and
 https://docs.anchorbrowser.io/advanced/proxy on 2026-09-24, and checked live on
 2026-12-10 by ``test_live_session_serves_stealth_solve_captchas_and_proxy_country``
 below: the session got past the challenge page. The spec types a session's ``status`` as a bare string, so the
-status table is built from the values its examples and webhook events show.
-The integration tests below are the checks that matter; run them once a key is
-available. See CONTRIBUTING.md on verifying against the live API.
+status table holds the values seen live, and ``failed`` from the webhook events.
+The integration tests below are the checks that matter. See CONTRIBUTING.md on
+verifying against the live API.
 
 ``profile``, ``persist_profile`` and the control URL were checked live on
 2026-10-20, by ``test_live_a_login_saved_to_a_profile_is_there_in_the_next_session``:
@@ -135,7 +134,7 @@ def test_headful_and_recording_stay_anchors_defaults(anchor: _Anchor) -> None:
 
 
 def test_provider_options_reach_anchor_untranslated(anchor: _Anchor) -> None:
-    options = {"browser": {"headless": {"active": True}}}
+    options = {"browser": {"fullscreen": {"active": True}}}
     payload = _provider(anchor)._build_payload(BrowserRequest(timeout=60, provider_options=options))
     assert payload == {"session": {"timeout": {"max_duration": 1}}, **options}
 
@@ -171,17 +170,16 @@ def test_a_timeout_set_both_ways_raises_rather_than_one_side_winning(
     assert anchor.calls == [], "refused before a session is opened and billed"
 
 
-@pytest.mark.parametrize(
-    "option",
-    [
-        {"viewport": {"width": 800, "height": 600}},
-        {"headless": True},
-    ],
-)
-def test_options_no_live_call_confirmed_are_rejected_not_dropped(anchor: _Anchor, option: dict[str, Any]) -> None:
-    with pytest.raises(UnsupportedParameterError):
-        _provider(anchor).open(BrowserRequest(**option))
-    assert anchor.calls == [], "rejected before a session is opened and billed"
+@pytest.mark.parametrize("headless", [True, False])
+def test_headless_and_viewport_land_where_anchor_reads_them(anchor: _Anchor, headless: bool) -> None:
+    """`headless=False` is sent too: unset leaves Anchor's default, a value is always sent."""
+    with _provider(anchor).open(BrowserRequest(headless=headless, viewport={"width": 1024, "height": 768})):
+        pass
+
+    assert anchor.calls[0][2] == {
+        "session": {"timeout": {"max_duration": 10}},
+        "browser": {"headless": {"active": headless}, "viewport": {"width": 1024, "height": 768}},
+    }
 
 
 # -- stealth, solve_captchas, proxy_country (checked live 2026-12-10) --------
@@ -255,8 +253,10 @@ def test_stealth_off_needs_no_proxy_country(anchor: _Anchor) -> None:
         ({"stealth": "off"}, {"browser": {"extra_stealth": {"active": True}}}),
         ({"solve_captchas": True}, {"browser": {"captcha_solver": {"active": False}}}),
         ({"proxy_country": "US"}, {"session": {"proxy": {"active": False}}}),
+        ({"headless": True}, {"browser": {"headless": {"active": False}}}),
+        ({"viewport": {"width": 1024, "height": 768}}, {"browser": {"viewport": {"width": 800}}}),
     ],
-    ids=["stealth", "solve_captchas", "proxy_country"],
+    ids=["stealth", "solve_captchas", "proxy_country", "headless", "viewport"],
 )
 def test_provider_options_setting_any_of_the_new_produced_fields_raises(
     anchor: _Anchor, request_fields: dict[str, Any], options: dict[str, Any]
