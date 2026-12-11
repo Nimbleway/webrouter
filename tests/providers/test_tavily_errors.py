@@ -66,6 +66,24 @@ def test_a_keyless_limit_is_a_rate_limit_with_its_wait(monkeypatch: pytest.Monke
     assert (raised.value.kind, raised.value.retry_after, raised.value.status_code) == ("rate_limit", 30.0, 429)
 
 
+@pytest.mark.parametrize(("wait", "expected"), [(None, 12.0), (30, 30.0)])
+def test_a_keyless_limit_keeps_its_response_and_its_bodys_wait_wins_over_retry_after(
+    monkeypatch: pytest.MonkeyPatch, wait: int | None, expected: float
+) -> None:
+    monkeypatch.delenv("TAVILY_API_KEY", raising=False)
+    body = {"error": {"code": "rate_limited", "message": "Keyless limit reached.", "retry_after_seconds": wait}}
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(429, json=body, headers={"Retry-After": "12"})
+
+    provider = TavilyProvider(allow_keyless=True, transport=httpx.MockTransport(handle))
+    with pytest.raises(ProviderError) as raised:
+        provider.search(SearchRequest(query="hi"))
+    assert isinstance(raised.value.__cause__, httpx.HTTPStatusError)
+    assert raised.value.original is raised.value.__cause__
+    assert (raised.value.kind, raised.value.retry_after) == ("rate_limit", expected)
+
+
 def test_the_keyless_refusal_is_read_only_on_a_keyless_call() -> None:
     """A keyed call answered with that body is read by its status, as Tavily's SDK read it."""
     provider = TavilyProvider(api_key="test-key", transport=_answering(401, KEYLESS_LIMIT))

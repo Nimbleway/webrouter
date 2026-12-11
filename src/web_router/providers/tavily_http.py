@@ -93,18 +93,15 @@ class TavilyHttp(_HttpProvider):
             raise ConfigurationError(MSG_TAVILY_SDK_OPTION.format(options=", ".join(f"{name}=" for name in refused)))
         self._allow_keyless = allow_keyless
         given = httpx.Headers(kwargs.pop("headers", None))
-        tracked = {
-            header: value
-            for env_var, header in TAVILY_ENV_HEADERS.items()
-            if header not in given and (value := env_value(env_var))
-        }
-        super().__init__(
-            api_key=api_key, base_url=api_base_url, headers={**tracked, **dict(given.multi_items())}, **kwargs
-        )
+        super().__init__(api_key=api_key, base_url=api_base_url, **kwargs)
         self._timeout = timeout
+        # Merged as httpx.Headers, whose names match in any case: a caller's own header replaces ours, never joins it.
+        sent = httpx.Headers(self._client_kwargs["headers"])
+        sent.update({header: value for env_var, header in TAVILY_ENV_HEADERS.items() if (value := env_value(env_var))})
         if self.api_key is None:
-            sent = self._client_kwargs["headers"]
-            sent.update({name: value for name, value in TAVILY_KEYLESS_HEADERS.items() if name not in given})
+            sent.update(TAVILY_KEYLESS_HEADERS)
+        sent.update(given)
+        self._client_kwargs["headers"] = sent
 
     def _resolve_key(self, api_key: str | None) -> str | None:
         return tavily_key(api_key, allow_keyless=self._allow_keyless, provider=self.name)
@@ -132,7 +129,8 @@ class TavilyHttp(_HttpProvider):
     def _payload(self, response: httpx.Response) -> dict[str, Any]:
         """The answer, each of its lists present; a keyless tier's refusal or an HTTP error raised as its kind."""
         if not response.is_success and self.api_key is None and (limit := _keyless_refusal(response)) is not None:
-            raise _keyless_error(self.name, limit, response.status_code)
+            cause = httpx.HTTPStatusError(str(response.status_code), request=response.request, response=response)
+            raise _keyless_error(self.name, limit, cause) from cause
         body = super()._payload(response)
         for field in self.list_fields:
             body.setdefault(field, [])
@@ -167,10 +165,10 @@ def _keyless_refusal(response: httpx.Response) -> dict[str, Any] | None:
     return error if isinstance(error, dict) and isinstance(error.get("code"), str) else None
 
 
-def _keyless_error(provider: str, limit: dict[str, Any], status: int) -> ProviderError:
+def _keyless_error(provider: str, limit: dict[str, Any], cause: httpx.HTTPStatusError) -> ProviderError:
+    """A rate limit, as the SDK raised it for every keyless refusal; the body's wait wins over ``Retry-After``."""
     message = MSG_TAVILY_KEYLESS_LIMIT.format(code=limit["code"], message=limit.get("message") or "")
-    error = ProviderError(provider, message, kind=ERROR_KIND_RATE_LIMIT)
-    error.status_code = status
+    error = ProviderError(provider, message, original=cause, kind=ERROR_KIND_RATE_LIMIT)
     wait = limit.get("retry_after_seconds")
     if isinstance(wait, int | float) and not isinstance(wait, bool):
         error.retry_after = float(wait)

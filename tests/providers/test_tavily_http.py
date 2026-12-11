@@ -59,6 +59,14 @@ def test_a_callers_headers_win_over_the_environments_and_the_keyless_one_in_any_
     assert seen[0].headers.get_list("x-tavily-access-mode") == ["custom"]
 
 
+def test_a_keyed_callers_authorization_and_accept_replace_ours_in_any_case() -> None:
+    seen: list[httpx.Request] = []
+    headers = {"authorization": "Bearer theirs", "accept": "text/plain"}
+    TavilyProvider(api_key="test-key", transport=_recording(seen), headers=headers).search(SearchRequest(query="q"))
+    assert seen[0].headers.get_list("authorization") == ["Bearer theirs"]
+    assert seen[0].headers.get_list("accept") == ["text/plain"]
+
+
 def test_a_keyless_call_says_so_and_sends_no_key(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("TAVILY_API_KEY", raising=False)
     seen: list[httpx.Request] = []
