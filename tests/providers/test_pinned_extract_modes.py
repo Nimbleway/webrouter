@@ -38,8 +38,6 @@ NIMBLE_REPLY = {"task_id": "t", "url": URL, "status": "success", "status_code": 
 def build(pin: str, transport: httpx.MockTransport) -> Any:
     """``pin`` built against ``transport``: each extract backend takes its HTTP client its own way."""
     name = pin.split(":")[0]
-    if name == "tavily":
-        return create_extract_provider(pin, api_key="k", client=httpx.AsyncClient(transport=transport))
     if name == "nimble":
         client = AsyncNimble(api_key="k", http_client=httpx.AsyncClient(transport=transport))
         return create_extract_provider(pin, async_client=client)
