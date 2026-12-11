@@ -212,6 +212,7 @@ class NimbleResearchProvider(_NimbleClients, ResearchProvider):
         Every research call sets its timeout per request, which would otherwise
         replace the one the caller configured on the client they handed in.
         ``None`` is a caller's client with no read limit, which stays unlimited.
+        A caller's client left at httpx's default 5 seconds counts as unset and gets ours.
         """
         if not callers:
             return RESEARCH_HTTP_TIMEOUT
