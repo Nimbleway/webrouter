@@ -9,6 +9,7 @@ force clamps it first -- see :func:`clamped_timeout`.
 
 from __future__ import annotations
 
+import math
 from typing import Any, ClassVar
 
 import httpx
@@ -166,10 +167,10 @@ def _keyless_refusal(response: httpx.Response) -> dict[str, Any] | None:
 
 
 def _keyless_error(provider: str, limit: dict[str, Any], cause: httpx.HTTPStatusError) -> ProviderError:
-    """A rate limit, as the SDK raised it for every keyless refusal; the body's wait wins over ``Retry-After``."""
+    """A rate limit, as the SDK raised every keyless refusal; a valid wait in the body wins over ``Retry-After``."""
     message = MSG_TAVILY_KEYLESS_LIMIT.format(code=limit["code"], message=limit.get("message") or "")
     error = ProviderError(provider, message, original=cause, kind=ERROR_KIND_RATE_LIMIT)
     wait = limit.get("retry_after_seconds")
-    if isinstance(wait, int | float) and not isinstance(wait, bool):
+    if isinstance(wait, int | float) and not isinstance(wait, bool) and 0 <= wait < math.inf:
         error.retry_after = float(wait)
     return error

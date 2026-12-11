@@ -66,7 +66,7 @@ def test_a_keyless_limit_is_a_rate_limit_with_its_wait(monkeypatch: pytest.Monke
     assert (raised.value.kind, raised.value.retry_after, raised.value.status_code) == ("rate_limit", 30.0, 429)
 
 
-@pytest.mark.parametrize(("wait", "expected"), [(None, 12.0), (30, 30.0)])
+@pytest.mark.parametrize(("wait", "expected"), [(None, 12.0), (30, 30.0), (-5, 12.0)])
 def test_a_keyless_limit_keeps_its_response_and_its_bodys_wait_wins_over_retry_after(
     monkeypatch: pytest.MonkeyPatch, wait: int | None, expected: float
 ) -> None:
