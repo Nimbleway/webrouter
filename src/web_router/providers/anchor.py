@@ -13,8 +13,9 @@ states, and the session it leaves running were checked against live tasks on
 
 The rest of this note is about browser sessions.
 
-``timeout`` and ``idle_timeout`` are mapped and unconfirmed against a live call,
-as before. ``stealth``, ``solve_captchas`` and ``proxy_country`` were read from
+``timeout``, ``idle_timeout``, ``headless`` and ``viewport`` were checked live
+on 2026-12-11: Anchor reported each back as sent, and the page measured the
+viewport. ``stealth``, ``solve_captchas`` and ``proxy_country`` were read from
 https://docs.anchorbrowser.io/essentials/stealth and
 https://docs.anchorbrowser.io/advanced/proxy on 2026-09-24, and checked live on
 2026-12-10 by the live integration test in
@@ -29,9 +30,7 @@ co-requirement, a caller asking for stealth would silently get none. Anchor's
 proxy guide shows an optional ``type`` field (example: ``"anchor_residential"``)
 that is not required, so it is left unmapped. ``profile`` (a profile's name)
 and ``persist_profile`` map onto ``browser.profile``, and the session's
-``live_view_url`` is its control URL -- checked live on 2026-10-20. Viewport
-and headless mode are still reachable only through ``provider_options`` --
-mapping one properly is a welcome PR, see CONTRIBUTING.md.
+``live_view_url`` is its control URL -- checked live on 2026-10-20.
 """
 
 from __future__ import annotations
@@ -88,13 +87,23 @@ class AnchorBrowserProvider(HttpBrowserProvider):
     """Opens cloud browser sessions through the Anchor Browser Sessions API.
 
     Anchor runs a session headful and records it unless told otherwise. Unset
-    means unset, so neither is switched off on the caller's behalf; pass
-    ``provider_options`` to change either.
+    means unset, so neither is switched off on the caller's behalf: ``headless``
+    changes the first, and ``provider_options`` the second.
     """
 
     name: ClassVar[str] = PROVIDER_ANCHOR
     supported_parameters: ClassVar[frozenset[str]] = frozenset(
-        {"timeout", "idle_timeout", "stealth", "solve_captchas", "proxy_country", "profile", "persist_profile"}
+        {
+            "timeout",
+            "idle_timeout",
+            "stealth",
+            "solve_captchas",
+            "proxy_country",
+            "profile",
+            "persist_profile",
+            "headless",
+            "viewport",
+        }
     )
     stealth_levels: ClassVar[frozenset[StealthLevel]] = frozenset(ANCHOR_STEALTH)
     proxy_countries: ClassVar[frozenset[str] | None] = ANCHOR_PROXY_COUNTRIES

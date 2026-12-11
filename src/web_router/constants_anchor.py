@@ -20,13 +20,10 @@ from web_router.types import (
 )
 
 # --- Anchor browser ---------------------------------------------------------
-# From Anchor's published OpenAPI spec and guides, not a live call: no account
-# was available. See tests/providers/test_anchor_browser.py.
-#
-# ``stealth``, ``solve_captchas`` and ``proxy_country`` below are doc-derived
-# too, from https://docs.anchorbrowser.io/essentials/stealth and
-# https://docs.anchorbrowser.io/advanced/proxy, read 2026-09-24 -- unverified
-# against a live call. See the provider module and test docstrings.
+# From Anchor's published OpenAPI spec and guides, then checked against live
+# sessions: every mapped option and both session states below were seen live,
+# the last on 2026-12-11. See tests/providers/test_anchor_browser.py and
+# tests/providers/test_anchor_browser_live.py.
 
 ANCHOR_BASE_URL = "https://api.anchorbrowser.io"
 ANCHOR_OPEN_PATH = "/v1/sessions"
@@ -217,6 +214,8 @@ ANCHOR_FIELDS: dict[str, BrowserFieldRow] = {
     ),
     "profile": ("browser", "profile", "name"),
     "persist_profile": ("browser", "profile", "persist"),
+    "headless": ("browser", "headless", "active"),
+    "viewport": ("browser", "viewport"),
 }
 """Normalized option -> where it goes in Anchor's body.
 
@@ -225,9 +224,16 @@ them. With ``persist``, a name Anchor does not have yet is created when the
 session ends -- checked live on 2026-10-20, where a cookie and a localStorage
 entry set in such a session were there in the next one opened on the name.
 
-``timeout`` and ``idle_timeout`` nest under ``session.timeout``. Anchor's proxy
-guide shows an optional ``type`` field (example: ``"anchor_residential"``) but
-does not require one, so it is left unset -- ``provider_options`` reaches it.
+``timeout`` and ``idle_timeout`` nest under ``session.timeout``, in minutes.
+Anchor's proxy guide shows an optional ``type`` field (example:
+``"anchor_residential"``) but does not require one, so it is left unset --
+``provider_options`` reaches it.
+
+``viewport`` is placed whole, as its ``width`` and ``height``; unset, Anchor's
+reference gives 1440x900. On 2026-12-11 a session opened with ``headless``, a
+1024x768 viewport and both timeouts reported each under ``configuration`` when
+read back, and its page measured 1024x768. A headless page's outer height
+equals its inner height; a headful one's was 87 pixels taller, its window frame.
 """
 
 ANCHOR_CONTROL_URL_FIELD = "live_view_url"
@@ -240,14 +246,20 @@ ANCHOR_SESSION_STATES: dict[str, BrowserState] = {
 }
 """Anchor's session ``status`` -> the normalized state.
 
-The spec types ``status`` as a bare string and lists no values, so each entry
-rests on thinner evidence than an enum: ``completed`` is from the spec's
-session-history example, ``running`` from the async-session example in the
-guides (llms-full.txt), and ``failed`` is inferred from the ``session.failed``
-webhook event rather than seen as a status. No other value is guessed at; an
-unlisted one raises. ``completed`` covers a session somebody ended and one
-that ran out of time alike, and Anchor reports no reason beside it, so it reads
-as ``released`` rather than as an ``expired`` nobody reported.
+The spec types ``status`` as a bare string and lists no values. ``running`` and
+``completed`` were seen live on 2026-12-11: ``running`` while a session is open,
+``completed`` at once after ``DELETE`` and after a session ran out of idle time.
+``failed`` was not seen: it is from the ``session.failed`` webhook event, and the
+session-history endpoint accepts it as a ``status`` filter where it answers 500
+for an unknown value such as ``error``. Every one of the 500 most recent sessions
+on the account it was checked against was ``completed``. No other value is
+guessed at; an unlisted one raises.
+
+``completed`` covers a session somebody ended and one that ran out of time
+alike. A session's ``exit_reason`` can name which (``stopped``,
+``idle_timeout``, ``max_duration``), but it was still null for each session
+ended in that check, so it is not read, and ``completed`` reads as ``released``
+rather than as an ``expired`` nobody reported.
 """
 
 # --- Anchor browse ------------------------------------------------------------
