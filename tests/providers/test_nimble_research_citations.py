@@ -6,12 +6,9 @@ from typing import Any
 
 import pytest
 
-from web_router.types import ResearchRequest
-
-pytest.importorskip("nimble_python", reason="nimble extra not installed")
-
 from tests.providers._nimble_research_stub import research_run, stub_client
 from web_router.providers.nimble import NimbleResearchProvider
+from web_router.types import ResearchRequest
 
 SCHEMA = {"type": "object", "properties": {"founded": {"type": "string"}}}
 

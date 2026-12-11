@@ -45,6 +45,7 @@ from web_router.exceptions import (
     UnsupportedParameterError,
 )
 from web_router.providers.auto import AutoExtractProvider, AutoProvider, AutoResearchProvider
+from web_router.providers.nimble import AsyncNimbleClient
 from web_router.registry import (
     _BUILTIN_PROVIDERS,
     available_extract_providers,
@@ -788,8 +789,7 @@ def test_a_key_given_in_code_puts_its_backend_in_auto_s_default_chain(monkeypatc
 async def test_a_client_given_in_code_puts_nimble_in_auto_s_chain_and_serves_on_it(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A caller with no service key, only a per-user ``AsyncNimble``: ``auto`` still reaches Nimble on it."""
-    nimble_python = pytest.importorskip("nimble_python", reason="nimble extra not installed")
+    """A caller with no service key, only a per-user ``AsyncNimbleClient``: ``auto`` still reaches Nimble on it."""
     httpx = pytest.importorskip("httpx")
     for env_var in _EVERY_SEARCH_KEY:
         monkeypatch.delenv(env_var, raising=False)
@@ -799,7 +799,7 @@ async def test_a_client_given_in_code_puts_nimble_in_auto_s_chain_and_serves_on_
         seen.append(request)
         return httpx.Response(200, json={"results": [{"url": "https://a.com", "title": "A"}]})
 
-    client = nimble_python.AsyncNimble(
+    client = AsyncNimbleClient(
         api_key="end-user-key", http_client=httpx.AsyncClient(transport=httpx.MockTransport(handle))
     )
     async with AsyncWebRouter(provider_config={PROVIDER_NIMBLE: {"async_client": client}}) as router:
@@ -840,7 +840,6 @@ def test_a_nimble_client_given_in_code_puts_nimble_in_every_method_s_auto(
 
 def test_the_backends_whose_client_counts_are_exactly_those_whose_classes_take_one() -> None:
     """A class gaining ``async_client`` without joining the set would have its client ignored by auto."""
-    pytest.importorskip("nimble_python", reason="nimble extra not installed")
     takes_a_client: set[str] = set()
     for available, get_class in (
         (available_providers, get_provider_class),
@@ -885,15 +884,14 @@ def test_a_sync_router_accepts_a_chain_that_hands_no_client() -> None:
 
 
 def _nimble_client(seen: list[Any], response: dict[str, Any]) -> Any:
-    """A caller's ``AsyncNimble`` on a mock transport that records each request and answers ``response``."""
-    nimble_python = pytest.importorskip("nimble_python", reason="nimble extra not installed")
+    """A caller's ``AsyncNimbleClient`` on a mock transport that records each request and answers ``response``."""
     httpx = pytest.importorskip("httpx")
 
     def handle(request: Any) -> Any:
         seen.append(request)
         return httpx.Response(200, json=response)
 
-    return nimble_python.AsyncNimble(
+    return AsyncNimbleClient(
         api_key="end-user-key", http_client=httpx.AsyncClient(transport=httpx.MockTransport(handle))
     )
 

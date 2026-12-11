@@ -11,6 +11,7 @@ from typing import Any
 
 import pytest
 
+from tests.providers._nimble_research_stub import AGENT_ID, RUN_ID, research_run, stub_client
 from web_router.constants import (
     NIMBLE_RESEARCH_AGENT_NAMES,
     NIMBLE_RESEARCH_SOURCE_GROUP,
@@ -18,12 +19,8 @@ from web_router.constants import (
     NIMBLE_RESEARCH_USE_CASE_RESEARCH,
 )
 from web_router.exceptions import MissingParameterError, ProviderError, UnsupportedParameterError
-from web_router.types import ResearchRequest
-
-pytest.importorskip("nimble_python", reason="nimble extra not installed")
-
-from tests.providers._nimble_research_stub import AGENT_ID, RUN_ID, research_run, stub_client
 from web_router.providers.nimble import NimbleResearchProvider
+from web_router.types import ResearchRequest
 
 SCHEMA = {"type": "object", "properties": {"founded": {"type": "string"}}}
 

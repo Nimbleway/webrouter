@@ -16,6 +16,7 @@ from pydantic import BaseModel
 import web_router
 from web_router import AsyncWebRouter, WebRouter
 from web_router.constants import ENV_BY_PROVIDER
+from web_router.constants_nimble import NIMBLE_SEARCH_FIELDS
 from web_router.exceptions import ProviderError, UnsupportedParameterError
 from web_router.providers.base import SearchProvider
 from web_router.registry import available_providers, configured_providers, get_provider_class
@@ -53,7 +54,7 @@ def _translates(name: str) -> bool:
 TRANSLATING = [name for name in available_providers() if _translates(name)]
 
 
-SDK_BACKED = {"nimble": ("nimble_python", "Nimble"), "tavily": ("tavily", "TavilyClient")}
+SDK_BACKED = {"tavily": ("tavily", "TavilyClient")}
 """Providers wrapping a vendor SDK, whose search signature we can check against."""
 
 SAMPLE_VALUES: dict[str, object] = {
@@ -239,6 +240,25 @@ def test_every_mapped_key_is_a_parameter_the_sdk_declares(name: str, monkeypatch
 
     sent = {key for payload in payloads for key in payload} - SDK_FORWARDED.get(name, set())
     assert sent <= declared, f"{name} sends {sorted(sent - declared)}, which {class_name}.search does not declare"
+
+
+def test_every_mapped_nimble_key_is_a_field_its_search_declares(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Nimble's search goes over its REST API, so the fields its spec declares stand in for an SDK signature."""
+    monkeypatch.setenv("NIMBLE_API_KEY", "test-key")
+    provider = get_provider_class("nimble")(api_key="test-key")
+    supported = {key: value for key, value in SAMPLE_VALUES.items() if key in provider.supported_parameters}
+    try:
+        sent = {
+            key
+            for depth in DEPTHS
+            for key in provider._build_payload(SearchRequest(query="hi", **{**supported, "search_depth": depth}))
+        }
+    finally:
+        provider.close()
+
+    assert sent <= NIMBLE_SEARCH_FIELDS, (
+        f"nimble sends {sorted(sent - NIMBLE_SEARCH_FIELDS)}, which it does not declare"
+    )
 
 
 def test_validation_runs_even_if_a_provider_forgets_it(fake_provider: type) -> None:

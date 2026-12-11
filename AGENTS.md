@@ -444,7 +444,7 @@ src/web_router/
     │                   once over CDP through Playwright; snapshot refs
     ├── _png.py         a screenshot as PNG: converts what a backend returns as
     │                   another format (Anchor: JPEG), and reads the size
-    ├── nimble.py       search + extract + research, via the nimble-python SDK;
+    ├── nimble.py       search + extract + research, over direct HTTP (_nimble_http.py);
     │                   the shared clients and constructor of the four Nimble classes
     ├── nimble_citations.py  a research run's citations: trust claims, else its source index's markers
     ├── _cost.py        a backend's stated cost read from its payload, as `reported`

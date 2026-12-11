@@ -122,9 +122,9 @@ your own headers and a connection pool shared across your app? Pass it as
 from a key:
 
 ```python
-from nimble_python import AsyncNimble
+import httpx
 
-client = AsyncNimble(api_key=user_key, default_headers={...})
+client = httpx.AsyncClient(headers={"Authorization": f"Bearer {user_key}", ...})
 
 async with AsyncWebRouter(provider_config={Provider.NIMBLE: {"async_client": client}}) as router:
     await router.search("query")  # auto counts Nimble as configured, no NIMBLE_API_KEY needed
@@ -133,11 +133,19 @@ async with AsyncWebRouter(provider_config={Provider.NIMBLE: {"async_client": cli
 The client stays yours: the provider reads no key, builds no sync client — a
 sync call raises `ConfigurationError`, and so does a synchronous `WebRouter`
 handed one in `provider_config`, rather than letting `auto` pass over Nimble
-unannounced — and never closes it. Its credential is the one used: an
+unannounced — and never closes it. An `httpx.AsyncClient` is the preferred
+form; `web_router.providers.nimble.AsyncNimbleClient` works too. An
+`AsyncNimble` from the `nimble-python` package, which WebRouter no longer
+installs, still works but is deprecated and warns: its key, host, timeout and
+headers are read and sent on a new connection pool. The client's credential is the one used: an
 `api_key` passed beside it raises `ConfigurationError` instead of replacing it.
 Other options passed beside it, such as `timeout`, apply to a copy that shares
 its connection pool, and research keeps the client's own timeouts, clamping
-only the read limit to the run's budget.
+only the read limit to the run's budget. The exception is a client left at
+httpx's default timeout of 5 seconds: every Nimble call treats it as unset
+and gives each request 3 minutes, 5 seconds to connect. To keep another
+limit, set it on the client or pass `timeout` beside it; for exactly 5
+seconds, pass `timeout=5` beside it.
 
 One `WebRouter` may be shared across threads, such as the workers of a
 `ThreadPoolExecutor`: each provider builds its HTTP client once and every
