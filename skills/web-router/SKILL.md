@@ -84,14 +84,16 @@ Work up this ladder and stop at the first rung that serves the task:
 
 Beside the ladder:
 
-- **`web_run`**, where offered, takes the request in words and lets the
-  server's router pick the method and backends. With no router set it
-  searches; the data-driven router, when the operator sets it, picks `search`,
-  `extract` or `research` from the request's wording. `research` is
-  billed per run and takes minutes, and a simple how, why, compare or list
-  question can be planned as one: call `search` yourself when a search is what
-  you want, or pass `dry_run=true` first. An operator's router may pick other
-  billed methods. Call a tool yourself when you know which you want.
+- **`web_run`** plans a search with no router. With a router, its description
+  lists eligible methods. Ask for one fact, page or compiled list per call.
+  Browse can run without a research backend if the router enables it and
+  this server serves browse with a configured backend.
+  Research and browse bill and take minutes. Set `max_cost_usd` to cap the
+  call and use `dry_run=true` to preview its plan. Poll the status tool named
+  in a pending result. Read a research report's cited URLs with `extract`
+  to check its key facts and entity. If `extract` is unavailable, use
+  another page reader or leave the claim unverified. A URL in a `web_run`
+  prompt can still plan search.
 - **`data_apis`**, **`data_api_endpoint`**, **`call_data_api`** reach one vendor's
   own API (Google Ads, Datadog, ...) with the user's credentials. The data
   is the vendor's own, shaped to fit like every result: `fetch_raw` holds the

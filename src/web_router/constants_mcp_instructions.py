@@ -23,6 +23,7 @@ _LEAD = (
     "description says what it costs and how long it takes, and its `provider` lists only the backends "
     "configured here -- omit it and the router picks one. "
 )
+_WEB_RUN_ROUTED = "Use `web_run` for each thing you need. Its description lists eligible methods. "
 _BROWSER_OFFER = (
     "When a lookup ends at a page that needs interaction -- a login, a form, a multi-step portal, a "
     "result gated on the user's own details -- do not stop at describing the steps: tell the user a "
@@ -83,8 +84,11 @@ left out too: its shaper marks the answer itself, so the mark counts against the
 """
 
 
-def instructions_text(*, load_env: bool, remote: bool, browser: bool = True) -> str:
-    """The instructions for a server that does or does not serve ``load_env``, reached locally or remotely."""
+def instructions_text(*, load_env: bool, remote: bool, browser: bool = True, web_run: bool = False) -> str:
+    """The instructions for a server that does or does not serve ``load_env``, reached locally or remotely.
+
+    ``web_run`` is true when ``web_run`` is served and its router has an eligible method.
+    """
     browser_text = (
         _BROWSER_OFFER + (MCP_INSTRUCTIONS_BROWSER_REMOTE if remote else _BROWSER_LOCAL)
         if browser
@@ -93,6 +97,7 @@ def instructions_text(*, load_env: bool, remote: bool, browser: bool = True) -> 
     untrusted = _UNTRUSTED + ("`load_env`, " if load_env else "") + _UNTRUSTED_TOOLS
     return (
         _LEAD
+        + (_WEB_RUN_ROUTED if web_run else "")
         + browser_text
         + _PRIVATE_DETAILS
         + untrusted

@@ -63,15 +63,16 @@ Choosing a tool:
   25 seconds for the run, so call it again right away. Once a poll says the
   time limit has run out, it can no longer wait: stop polling and answer with
   what you have.
-- web_run, where it is offered, takes the request in words and lets the
-  server's router pick the method and the backends. With no router set it
-  searches; the data-driven router, when the operator sets it, picks search,
-  extract or research from the request's wording. Research is
-  billed per run and takes minutes, and a simple how, why, compare or list
-  question can be planned as one: call search yourself when a search is what
-  you want, or pass dry_run=true first. An operator's router may pick answer
-  or browse too, which bill as those tools do. Call a tool yourself when you
-  know which you want or need its options.
+- With no router, web_run plans a search. With a router, its description
+  lists eligible methods. Ask for one fact, page or compiled list per call.
+  Browse can run without a Research backend if the router enables it and
+  the server serves Browse with a configured backend. Research and Browse
+  bill and take minutes. Set max_cost_usd to cap a call and use dry_run=true
+  to preview its plan. Use the status tool named in a pending result.
+- Treat a research report as a draft. Use extract with the cited URLs to
+  check the entity and key facts in the returned pages. If extract is
+  unavailable, use another page reader or leave the claim unverified.
+  A URL in a web_run prompt can still select Search.
 - data_apis, data_api_endpoint and call_data_api reach one vendor's own API
   (Google Ads, Datadog, ...) with the user's credentials: list with data_apis,
   read the endpoint's parameters with data_api_endpoint, then call_data_api.

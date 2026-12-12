@@ -96,12 +96,12 @@ async def web_run(tools: WebRouterTools, arguments: Mapping[str, Any]) -> dict[s
     budget = Budget(max_cost_usd=caps.get("max_cost_usd"), time_limit_s=caps.get("time_limit_s")) if caps else None
     prompt = str(kwargs["prompt"])
     with call_deadline(caps.get("time_limit_s")):  # the call's own time limit covers its planning too
-        plan = await tools.router.plan(prompt, budget=budget)
-        if kwargs.get("dry_run"):
-            return {"dry_run": True, **_plan_payload(tools, plan)}
+        plan = await tools.router._plan(prompt, budget, None, allowed_tools=tools.served)
         if plan.tool not in tools.served:
             # The allowlist holds for web_run too: a method left off it is not run by another name.
             raise ValueError(MCP_MSG_PLAN_NOT_SERVED.format(tool=plan.tool, env_var=ENV_MCP_TOOLS))
+        if kwargs.get("dry_run"):
+            return {"dry_run": True, **_plan_payload(tools, plan)}
         return await _ran(tools, plan, budget)
 
 

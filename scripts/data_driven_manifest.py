@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+from collections.abc import Collection
 from pathlib import Path
 from typing import Any
 
@@ -20,6 +21,8 @@ from web_router.routing.data_driven.providers import checked_points
 TABLE_FILE = "tool_table.json"
 PROVIDER_FILE = "provider_table.json"
 PROVIDER_ENTRY = "provider_table"
+CARRIED_ENTRIES = ("method_table", "stage2")
+"""Release files an import may not bring: one that does not keeps the shipped ones, checked against their checksums."""
 
 MSG_SOURCE_COUNTS = "source examples must be non-negative integers summing to the table's request count"
 MSG_VERSION = (
@@ -37,6 +40,8 @@ MSG_PROVIDER_CHANGED = (
     "the provider table differs from the shipped one, so the release needs a version higher than {shipped!r}"
 )
 MSG_PROVIDER_CHECKSUM = "the shipped provider table does not match its manifest checksum; restore it, or pass LOOKUP"
+MSG_ENTRY_GONE = "the shipped manifest names the {entry} file {file!r}, which is missing; restore it before importing"
+MSG_ENTRY_CHECKSUM = "the shipped {entry} file does not match its manifest checksum; restore it before importing"
 MSG_TOOL_CHANGED = "the tool table differs from the shipped one, so the release needs a version higher than {shipped!r}"
 MSG_VERSION_BACK = "a release never moves back: {shipped!r} has shipped, and the import asks for {got!r}"
 VERSION_FORM = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)")
@@ -128,6 +133,26 @@ def carried(before: dict[str, Any], folder: Path) -> dict[str, Any] | None:
     if hashlib.sha256((folder / name).read_bytes()).hexdigest() != entry.get("sha256"):
         raise ValueError(MSG_PROVIDER_CHECKSUM)
     return dict(entry)
+
+
+def carried_entries(before: dict[str, Any], folder: Path, brought: Collection[str] = ()) -> dict[str, dict[str, Any]]:
+    """The shipped release's :data:`CARRIED_ENTRIES` this import does not bring, each kept as it is.
+
+    Raises:
+        ValueError: when a named file is missing or differs from its recorded checksum.
+    """
+    kept = {}
+    for entry in CARRIED_ENTRIES:
+        named = before.get(entry)
+        if named is None or entry in brought:
+            continue
+        name = named.get("file") if isinstance(named, dict) else None
+        if not isinstance(name, str) or not (folder / name).is_file():
+            raise ValueError(MSG_ENTRY_GONE.format(entry=entry, file=name))
+        if hashlib.sha256((folder / name).read_bytes()).hexdigest() != named.get("sha256"):
+            raise ValueError(MSG_ENTRY_CHECKSUM.format(entry=entry))
+        kept[entry] = dict(named)
+    return kept
 
 
 def check_provider_version(before: dict[str, Any], providers: dict[str, Any], version: str) -> None:

@@ -118,12 +118,30 @@ FIXED = (
 )
 
 
+STAGE2_FIXED = (
+    "How many people lived in Tokyo in 2020?",
+    "List the GDP of France between 2010 and 2020, in a table with year, value and source.",
+    "Find nonstop flights from Boston after 6pm under $300, only with a checked bag.",
+    "Summarize the news on battery recycling since 2019. Include the main companies. Cite each source.",
+    "Compare the three largest cloud providers on price, regions, managed databases, support plans and free "
+    "tiers, and say which one a small startup in Europe should pick for a web app with steady traffic.",
+    "Write a detailed report on how European energy markets changed over the past decade, covering gas prices, "
+    "renewable build-out, grid investment, policy changes in Germany, France, Spain and Italy, the effect of the "
+    "2022 crisis on industry, household bills and inflation, and what analysts expect for the next five years, "
+    "with sources for every claim and a short summary at the end",
+)
+"""Requests that reach the search-or-research model's rarer feature values: numbers, date ranges, constraints,
+long and many-sentence asks. They follow the drawn requests, so adding them moved none of those."""
+
+
 def prompts(count: int = 2000, seed: int = 0) -> list[str]:
-    """``count`` distinct requests, the fixed ones first, the same for the same ``count`` and ``seed``."""
+    """``count`` distinct requests, the fixed ones first, then :data:`STAGE2_FIXED`; the same for the same
+    ``count`` and ``seed``."""
     rng = random.Random(seed)
     out = dict.fromkeys(FIXED)
     while len(out) < count:
         lead = rng.choice(LEADS).replace("_", " ")
         parts = (rng.choice(OPENERS), lead, " ", rng.choice(ASKS), rng.choice(PLACES), rng.choice(TAILS))
         out.setdefault("".join(parts))
+    out.update(dict.fromkeys(STAGE2_FIXED))
     return list(out)

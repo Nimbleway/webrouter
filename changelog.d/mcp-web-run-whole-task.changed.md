@@ -1,0 +1,1 @@
+The MCP server's `web_run` plans against the served methods. Its description names eligible methods and pollers, asks for one fact, page or compiled list per call, and directs agents to read research citations with `extract` when available. Research and browse are billed. Set `max_cost_usd` to cap a call.
