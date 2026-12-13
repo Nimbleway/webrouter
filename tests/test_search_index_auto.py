@@ -221,3 +221,19 @@ def test_auto_passes_over_a_member_whose_index_refuses_a_vendor_option_and_asks_
 
     assert sent.names == ["exa"]
     assert (response.provider, response.index) == ("exa", "company")
+
+
+def test_the_general_web_keeps_out_a_member_the_route_left_out_after_the_router_set_a_depth_it_cannot_serve(
+    sent: Sent,
+) -> None:
+    from web_router.routing.attempts import CallRoute, call_route
+
+    sent.failing = {"exa"}
+
+    with (
+        call_route(CallRoute(order={"search": ["exa"]}, router_params=frozenset({"search_depth"}))),
+        pytest.raises(ProviderError),
+    ):
+        search_with(chain=["exa", "nimble"], index="academic", search_depth="deep")
+
+    assert sent.names == ["exa", "exa"]

@@ -17,6 +17,7 @@ from web_router.exceptions import UnsupportedParameterError, WebRouterError
 from web_router.exceptions_typed import InvalidParameterError
 from web_router.providers._attempt_loop import Walk, arun, run
 from web_router.providers._chain import RECOVERABLE
+from web_router.routing.attempts import current_route
 from web_router.types import SearchRequest, SearchResponse
 from web_router.types_errors import CHAIN_STOPPING_KINDS
 
@@ -71,7 +72,7 @@ class IndexFirst:
         """
         walk = self._walk(request)
         routed = {position for position, _, _ in walk.order}
-        seen = routed | _positions(self._eligible, indexed)
+        seen = routed | _positions(self._eligible, _as_routed(indexed))
         rest = [(position, name, None) for position, name in self._eligible(request) if position not in seen]
         return replace(walk, order=[*walk.order, *rest])
 
@@ -92,6 +93,14 @@ def _positions(eligible: Callable[[SearchRequest], list[tuple[int, str]]], reque
         return {position for position, _ in eligible(request)}
     except UnsupportedParameterError:
         return set()
+
+
+def _as_routed(request: SearchRequest) -> SearchRequest:
+    """``request`` as the call's router saw it, before the options it set: the members it could choose from."""
+    route = current_route()
+    if route is None or not route.router_params:
+        return request
+    return request.model_copy(update=dict.fromkeys(route.router_params))
 
 
 def _refuse_selector(request: SearchRequest) -> None:
