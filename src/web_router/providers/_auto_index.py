@@ -35,7 +35,7 @@ class IndexFirst:
     _eligible: Callable[[SearchRequest], list[tuple[int, str]]]
 
     def _search(self, request: SearchRequest) -> SearchResponse:
-        _refuse_selector(request)
+        refuse_selector(request)
         try:
             return run(self._first(request), request).response  # type: ignore[no-any-return]
         except INDEX_UNSERVED as exc:
@@ -45,7 +45,7 @@ class IndexFirst:
             return run(self._plain(plain, request), plain).response  # type: ignore[no-any-return]
 
     async def _asearch(self, request: SearchRequest) -> SearchResponse:
-        _refuse_selector(request)
+        refuse_selector(request)
         try:
             return (await arun(self._first(request), request)).response  # type: ignore[no-any-return]
         except INDEX_UNSERVED as exc:
@@ -103,7 +103,7 @@ def _as_routed(request: SearchRequest) -> SearchRequest:
     return request.model_copy(update=dict.fromkeys(route.router_params))
 
 
-def _refuse_selector(request: SearchRequest) -> None:
+def refuse_selector(request: SearchRequest) -> None:
     """Raise for a ``provider_options`` key that selects an index on a backend having the request's: the two
     disagree, and the general web would be searched under the caller's key rather than the index asked for.
 

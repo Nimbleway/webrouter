@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Any, cast
 
 from web_router.client_requests import build_search_request, with_timeout
 from web_router.data_api_discovery import load_catalog, matches_only, warm_catalog, with_matches
+from web_router.providers._auto_index import IndexFirst, refuse_selector
 from web_router.providers._index import refuse_unindexed
 from web_router.providers.base import SearchProvider
 from web_router.registry import get_provider_class
@@ -60,6 +61,8 @@ class _SearchPlan:
             refuse_unindexed(get_provider_class(provider or router.default_provider), request)
         chain = router.get_provider(provider)
         refuse_unindexed(chain, request)
+        if isinstance(chain, IndexFirst):  # before a router is asked: it would be sent the query
+            refuse_selector(request)
         return _WebSearch(chain, request, catalog, configured_only)
 
     def _with_matches(self, response: SearchResponse, plan: _WebSearch) -> SearchResponse:

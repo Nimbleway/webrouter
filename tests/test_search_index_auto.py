@@ -237,3 +237,19 @@ def test_the_general_web_keeps_out_a_member_the_route_left_out_after_the_router_
         search_with(chain=["exa", "nimble"], index="academic", search_depth="deep")
 
     assert sent.names == ["exa", "exa"]
+
+
+def test_a_vendor_key_that_selects_another_index_is_refused_before_the_router_is_shown_the_query(sent: Sent) -> None:
+    from tests.candidates_helpers import Shown
+    from web_router import WebRouter
+    from web_router.exceptions_typed import InvalidParameterError
+
+    router = Shown()
+
+    with (
+        WebRouter(provider_config={"auto": {"chain": ["tavily"]}}, router=router) as web,
+        pytest.raises(InvalidParameterError, match="topic"),
+    ):
+        web.search("ai labs", data_apis=False, index="finance", provider_options={"topic": "news"})
+
+    assert (router.reqs, sent.calls) == ([], [])
