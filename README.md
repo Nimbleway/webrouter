@@ -5,7 +5,8 @@
 <h1 align="center">WebRouter</h1>
 
 <p align="center"><strong>The open source standard for agent web access.</strong><br>
-One typed interface for search, extract, answer, research, live data and browsers, across about 30 providers.</p>
+One typed interface for search, extract, answer, research, live data and browsers, across about 30 providers,<br>
+plus a catalog of over 450 data APIs.</p>
 
 <p align="center">
   <a href="https://pypi.org/project/webrouter/"><img src="https://img.shields.io/pypi/v/webrouter?color=202c26&label=pypi" alt="PyPI"></a>
@@ -52,6 +53,10 @@ print(results.provider, [doc.url for doc in pages.documents])
   Firecrawl, Nimble and more. The same call and the same typed
   result from every provider that serves a method; switching is one argument. Nothing is lost:
   unmapped fields stay in `extra` and the raw payload in `raw`.
+- **A catalog of over 450 data APIs.** Beyond the providers, `call_data_api`
+  reaches a vendor's own API with your credentials: Google Ads, Datadog,
+  contact data and more, over 3,000 endpoints listed in [VENDORS.md](VENDORS.md)
+  and the [Web Catalog](https://docs.webrouter.net/data-apis).
 - **Never silently weaker.** An option a provider cannot honour raises
   `UnsupportedParameterError` instead of being dropped, so a call never runs
   under looser constraints than you asked for.
