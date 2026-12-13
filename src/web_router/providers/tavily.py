@@ -36,7 +36,7 @@ from web_router.constants_tavily import (
     TAVILY_TIME_RANGE,
 )
 from web_router.providers._cost import keyless_cost
-from web_router.providers._index import IndexedSearch, index_fields
+from web_router.providers._index import IndexedSearchProvider, index_fields
 from web_router.providers._language import language_code
 from web_router.providers._search_text import lite_body
 from web_router.providers._utils import best_text, build_payload, mapped
@@ -73,7 +73,7 @@ def search_fields(request: SearchRequest, *, timeout: float | None = None, modes
     )
 
 
-class TavilyProvider(TavilyClientsMixin, IndexedSearch):
+class TavilyProvider(TavilyClientsMixin, IndexedSearchProvider):
     """Routes searches to the Tavily Search API."""
 
     name: ClassVar[str] = PROVIDER_TAVILY

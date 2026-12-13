@@ -44,7 +44,7 @@ from web_router.constants_mode_parts_extract import EXA_EXTRACT_FLAGS
 from web_router.providers._clock import recency_start
 from web_router.providers._cost import stated_cost
 from web_router.providers._http import HttpExtractProvider, HttpSearchProvider
-from web_router.providers._index import IndexedSearch
+from web_router.providers._index import IndexedSearchProvider
 from web_router.providers._search_text import lite_body
 from web_router.providers._utils import best_text, build_payload, mapped
 from web_router.providers.exa_answer import ExaAnswerProvider as ExaAnswerProvider
@@ -65,7 +65,7 @@ _MAPPED_RESULT_FIELDS = frozenset({"url", "title", "text", "summary", "highlight
 _MAPPED_DOCUMENT_FIELDS = frozenset({"url", "title", "text", "publishedDate"})
 
 
-class ExaProvider(IndexedSearch, HttpSearchProvider):
+class ExaProvider(IndexedSearchProvider, HttpSearchProvider):
     """Routes searches to the Exa Search API."""
 
     name: ClassVar[str] = PROVIDER_EXA

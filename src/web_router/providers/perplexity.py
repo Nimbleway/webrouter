@@ -52,7 +52,7 @@ from web_router.constants_perplexity import (
 )
 from web_router.providers._cost import stated_cost
 from web_router.providers._http import HttpResearchProvider, HttpSearchProvider
-from web_router.providers._index import IndexedSearch
+from web_router.providers._index import IndexedSearchProvider
 from web_router.providers._search_text import lite_body, refused_domains
 from web_router.providers._utils import build_payload, error_detail, mapped
 from web_router.providers.perplexity_answer import (
@@ -78,7 +78,7 @@ _MAPPED_RESULT_FIELDS = frozenset({"url", "title", "snippet", "date"})
 _LANGUAGE = re.compile(PERPLEXITY_LANGUAGE_PATTERN)
 
 
-class PerplexityProvider(IndexedSearch, HttpSearchProvider):
+class PerplexityProvider(IndexedSearchProvider, HttpSearchProvider):
     """Routes searches to the Perplexity Search API."""
 
     name: ClassVar[str] = PROVIDER_PERPLEXITY

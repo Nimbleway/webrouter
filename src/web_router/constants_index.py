@@ -30,12 +30,6 @@ class IndexCall:
     """The ``search_depth`` levels the index is served at; ``None`` is every level the backend serves."""
 
 
-_NIMBLE = Provider.NIMBLE.value
-_EXA = Provider.EXA.value
-_TAVILY = Provider.TAVILY.value
-_PERPLEXITY = Provider.PERPLEXITY.value
-
-
 def _nimble_lite(focus: str) -> IndexCall:
     """A Nimble focus served at its lite depth alone.
 
@@ -51,31 +45,34 @@ INDEX_CALLS: Mapping[SearchIndex, Mapping[str, IndexCall]] = {
     # answered 422, "include_answer is not supported with focus='company'". Live on 2026-12-09 a time window did too:
     # "start_date, end_date and time_range are not supported with focus='company'".
     "company": {
-        _NIMBLE: IndexCall(
+        Provider.NIMBLE.value: IndexCall(
             {"focus": "company"}, refuses=frozenset({"recency"}), refuses_options=frozenset({"include_answer"})
         ),
-        _EXA: IndexCall({"category": "company"}, refuses=frozenset({"recency"})),
+        Provider.EXA.value: IndexCall({"category": "company"}, refuses=frozenset({"recency"})),
     },
     # exa.ai/docs/reference/search: "`company` and `people` do not support `startPublishedDate` or
     # `endPublishedDate`", "`people` also does not support `excludeDomains`", and either answers 400.
     "people": {
-        _EXA: IndexCall({"category": "people"}, refuses=frozenset({"exclude_domains", "recency"})),
+        Provider.EXA.value: IndexCall({"category": "people"}, refuses=frozenset({"exclude_domains", "recency"})),
         # `search_type` is also where Perplexity's `effort` goes, so the people index has no tiers.
-        _PERPLEXITY: IndexCall({"search_type": "people"}, refuses=frozenset({"effort"})),
+        Provider.PERPLEXITY.value: IndexCall({"search_type": "people"}, refuses=frozenset({"effort"})),
     },
     # Tavily boosts a country on its general topic alone. Live on 2026-12-09 news and finance answered 200 with a
     # country and ignored it, so both refuse it: a call that asks for a country must not be served as if it had one.
     "news": {
-        _NIMBLE: _nimble_lite("news"),
-        _EXA: IndexCall({"category": "news"}),
-        _TAVILY: IndexCall({"topic": "news"}, refuses=frozenset({"country"})),
+        Provider.NIMBLE.value: _nimble_lite("news"),
+        Provider.EXA.value: IndexCall({"category": "news"}),
+        Provider.TAVILY.value: IndexCall({"topic": "news"}, refuses=frozenset({"country"})),
     },
-    "academic": {_NIMBLE: _nimble_lite("academic"), _EXA: IndexCall({"category": "publication"})},
-    "finance": {_TAVILY: IndexCall({"topic": "finance"}, refuses=frozenset({"country"}))},
-    "code": {_NIMBLE: _nimble_lite("coding")},
-    "places": {_NIMBLE: _nimble_lite("location")},
-    "shopping": {_NIMBLE: _nimble_lite("shopping")},
-    "social": {_NIMBLE: _nimble_lite("social")},
+    "academic": {
+        Provider.NIMBLE.value: _nimble_lite("academic"),
+        Provider.EXA.value: IndexCall({"category": "publication"}),
+    },
+    "finance": {Provider.TAVILY.value: IndexCall({"topic": "finance"}, refuses=frozenset({"country"}))},
+    "code": {Provider.NIMBLE.value: _nimble_lite("coding")},
+    "places": {Provider.NIMBLE.value: _nimble_lite("location")},
+    "shopping": {Provider.NIMBLE.value: _nimble_lite("shopping")},
+    "social": {Provider.NIMBLE.value: _nimble_lite("social")},
 }
 """Index -> backend -> how it is asked. A row lists every backend that has the index."""
 

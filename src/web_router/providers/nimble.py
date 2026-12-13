@@ -45,7 +45,7 @@ from web_router.constants_nimble import MSG_NIMBLE_LITE_RECENCY
 from web_router.exceptions import ProviderError
 from web_router.providers._cost import keyless_cost
 from web_router.providers._deadline import research_budget
-from web_router.providers._index import IndexedSearch
+from web_router.providers._index import IndexedSearchProvider
 from web_router.providers._nimble_clients import _NimbleClients, _NimbleKeyless
 from web_router.providers._research_start import aread_or_running, read_or_running
 from web_router.providers._utils import best_text, build_payload, compact, mapped, model_to_dict
@@ -72,7 +72,7 @@ from web_router.types import (
 _MAPPED_RESULT_FIELDS = frozenset({"url", "title", "description", "content", "metadata", "additional_data"})
 
 
-class NimbleProvider(_NimbleKeyless, IndexedSearch):
+class NimbleProvider(_NimbleKeyless, IndexedSearchProvider):
     """Routes searches to the Nimble Search API."""
 
     name: ClassVar[str] = PROVIDER_NIMBLE

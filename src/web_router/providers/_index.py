@@ -1,6 +1,6 @@
 """Vertical indexes on a search backend: the vendor option an ``index`` becomes, and what is refused beside it.
 
-A backend with an index mixes in :class:`IndexedSearch` and sends :func:`index_fields` with its payload;
+A backend with an index mixes in :class:`IndexedSearchProvider` and sends :func:`index_fields` with its payload;
 :data:`~web_router.constants_index.INDEX_CALLS` says the rest. The mixin refuses what the table refuses before
 anything is sent, tells ``auto`` the same through ``refused_values`` so the backend is passed over rather than
 asked under weaker terms. :meth:`SearchProvider.search` names the index on the answer of the backend it asked.
@@ -101,7 +101,7 @@ def _listed(names: Iterable[str]) -> str:
     return ", ".join(sorted(names))
 
 
-class IndexedSearch(SearchProvider):
+class IndexedSearchProvider(SearchProvider):
     """A search backend with a vertical index: lists ``index`` in its ``supported_parameters`` and sends
     :meth:`_index` with its payload. Everything else about an index is the table's."""
 
