@@ -41,11 +41,13 @@ WHY_ID_NOT_SHOWN = "the id {id} is not one a router is shown: it is not the cand
 def claimed_id(provider: Any, name: str, claimed: str, effort: str | None, depth: str) -> str | None:
     """Why the candidate the delivery names for a row cannot ship; ``None`` when it can.
 
-    It has to be ``name``'s, send the measured request, and be spelled as the id a call is shown: a router's
-    attempt naming any other spelling is not a candidate, so the row would never be tried.
+    It has to be ``name``'s, send the measured request (a backend that builds no payload cannot show it does), and
+    be spelled as the id a call is shown: a router's attempt naming any other spelling is not a candidate, so the row
+    would never be tried.
     """
     backend, mode = split_pin(claimed)
-    if backend != name or mode_body(provider, mode or None) != measured_body(provider, depth, effort):
+    want = measured_body(provider, depth, effort)
+    if backend != name or want is None or mode_body(provider, mode or None) != want:  # no payload is no proof
         return WHY_ID_DIFFERS.format(id=claimed)
     if claimed != candidate_id("search", name, canonical_mode(provider, mode)):
         return WHY_ID_NOT_SHOWN.format(id=claimed)

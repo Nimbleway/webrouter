@@ -11,7 +11,7 @@ from __future__ import annotations
 from typing import Any
 
 from web_router.exceptions import WebRouterError
-from web_router.providers._pinning import pinned_request
+from web_router.providers._pinning import pinned_for, pinned_request
 from web_router.types import SearchRequest
 
 MEASURED: dict[str, Any] = {"query": "q", "max_results": 10}
@@ -22,23 +22,29 @@ MEASURED_DEPTH = "fast"
 
 
 def measured_body(provider: Any, depth: str | None, effort: str | None) -> Any:
-    """What ``provider`` sends for the measured call at ``depth`` and ``effort``; ``None`` when it builds no payload,
-    as an SDK-backed backend that implements only ``_search`` does."""
-    build = getattr(provider, "_build_payload", None)
-    if build is None:
-        return None
-    return build(SearchRequest(**{**MEASURED, "search_depth": depth, "effort": effort}))
-
-
-def mode_body(provider: Any, mode: str | None) -> Any:
-    """What ``provider`` sends at ``mode``, its default for none; ``None`` when it builds no payload, or refuses the
-    mode as a call would -- the pin itself, or a field the pin sets that it does not accept, such as Linkup's
-    ``search_depth``."""
+    """What ``provider`` sends for the measured call at ``depth`` and ``effort``, in its own pin if it has one;
+    ``None`` when it builds no payload, as an SDK-backed backend that implements only ``_search`` does, or refuses
+    the measured effort, as a call would. The depth is not validated: a backend measured at a depth it ignores, such
+    as Linkup, is still matched by its tier alone."""
     build = getattr(provider, "_build_payload", None)
     if build is None:
         return None
     try:
-        request = SearchRequest(**MEASURED)
+        provider.validate(pinned_for(provider, SearchRequest(**{**MEASURED, "effort": effort})))
+        return build(pinned_for(provider, SearchRequest(**{**MEASURED, "search_depth": depth, "effort": effort})))
+    except WebRouterError:
+        return None
+
+
+def mode_body(provider: Any, mode: str | None) -> Any:
+    """What ``provider`` sends at ``mode``, its default (or its own pin) for none; ``None`` when it builds no payload,
+    or refuses the mode as a call would -- the pin itself, or a field the pin sets that it does not accept, such as
+    Linkup's ``search_depth``."""
+    build = getattr(provider, "_build_payload", None)
+    if build is None:
+        return None
+    try:
+        request = pinned_for(provider, SearchRequest(**MEASURED))
         moded = pinned_request(provider, request, mode) if mode else request
         provider.validate(moded)
         return build(moded)
@@ -58,15 +64,21 @@ def measured_mode(provider: Any, effort: str | None, depth: str | None = MEASURE
 
     The mode is ``None`` for the backend's default, otherwise its canonical spelling, the one a router is shown. Each
     candidate is validated as a call in it would be, so a tier at a depth the backend does not accept gives way to the
-    tier alone. ``(False, None)`` means no mode sends the measured request, so the measurement cannot be run as
-    measured -- also when the backend builds no payload to compare.
+    tier alone, and an effort the backend takes as a pin is one too. A backend already pinned (``exa:exa-instant``)
+    offers only itself: a chain does not expand its modes. ``(False, None)`` means no mode sends the measured request,
+    so the measurement cannot be run as measured -- also when the backend builds no payload to compare, or refuses
+    the measured call.
     """
     want = measured_body(provider, depth, effort)
     if want is None:
         return False, None
+    if getattr(provider, "pinned", None):
+        return (True, None) if mode_body(provider, None) == want else (False, None)
     tiers = getattr(provider, "tiers", ())
     at_depth = (f"{tier}+{depth}" for tier in tiers) if depth else ()
-    for mode in (None, depth, *at_depth, *tiers):  # the default first: a mode that sends it is never shown beside it
+    # the default first, so a mode that sends it is never shown beside it; the effort pin last, so a declared tier
+    # names the same request where there is one
+    for mode in (None, depth, *at_depth, *tiers, effort):
         if mode_body(provider, mode) == want:
             return True, canonical_mode(provider, mode)
     return False, None

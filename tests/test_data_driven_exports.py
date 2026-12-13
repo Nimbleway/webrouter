@@ -148,3 +148,27 @@ def test_perplexitys_measured_mode_sends_the_request_webench_measured(effort: st
     assert found
     request = SearchRequest(**MEASURED)
     assert perplexity._build_payload(pinned_request(perplexity, request, mode) if mode else request) == sent
+
+
+def test_effort_pin_can_reproduce_a_measurement_without_vendor_tiers() -> None:
+    provider = get_provider_class("exa-mcp")(api_key="unused")
+    assert measured_mode(provider, "low", None) == (True, "low")
+
+
+def test_a_rejected_measured_effort_cannot_match_the_default_payload() -> None:
+    provider = get_provider_class("brave")(api_key="unused")
+    assert measured_mode(provider, "low", "lite") == (False, None)
+
+
+def test_named_sdk_candidate_requires_a_comparable_payload() -> None:
+    provider = _SdkOnlySearch(api_key="unused")
+    why = data_driven_providers.claimed_id(provider, "sdk-only", "search:sdk-only", None, MEASURED_DEPTH)
+    assert why == data_driven_providers.WHY_ID_DIFFERS.format(id="search:sdk-only")
+
+
+def test_existing_vendor_pin_offers_only_the_chain_entry_itself() -> None:
+    provider = get_provider_class("exa:exa-instant")(api_key="unused")
+    body = measured_body(provider, "fast", None)
+    assert body is not None and body["type"] == "instant"
+    assert measured_mode(provider, None, "fast") == (False, None)
+    assert measured_mode(provider, None, None) == (True, None)
