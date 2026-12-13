@@ -59,7 +59,7 @@ def index_refusals(provider: str, request: SearchRequest) -> dict[str, Any]:
     return refused
 
 
-def refuse_unindexed(provider: SearchProvider, request: SearchRequest) -> None:
+def refuse_unindexed(provider: SearchProvider | type[SearchProvider], request: SearchRequest) -> None:
     """Raise for an index asked of a backend that maps none, naming the backends that have it.
 
     Raises:

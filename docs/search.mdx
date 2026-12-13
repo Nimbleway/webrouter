@@ -186,17 +186,17 @@ A provider also refuses some options beside an index:
 
 | Provider | Index | Refused beside it |
 | --- | --- | --- |
-| Nimble | `news`, `academic`, `code`, `places`, `shopping`, `social` | A `search_depth` other than `lite`, and `recency` |
-| Nimble | `company` | `recency`, and `include_answer` in `provider_options` |
-| Exa | `company`, `people` | `recency` |
-| Exa | `people` | `exclude_domains` |
-| Tavily | `news`, `finance` | `country` |
+| Nimble | `news`, `academic`, `code`, `places`, `shopping`, `social` | A `search_depth` other than `lite`, and `recency` (or `time_range`, `start_date`, `end_date` in `provider_options`) |
+| Nimble | `company` | `recency` (or `time_range`, `start_date`, `end_date` in `provider_options`), and `include_answer` in `provider_options` |
+| Exa | `company`, `people` | `recency` (or `startPublishedDate`, `endPublishedDate` in `provider_options`) |
+| Exa | `people` | `exclude_domains` (or `excludeDomains` in `provider_options`) |
+| Tavily | `news`, `finance` | `country`, shared or in `provider_options` |
 | Perplexity | `people` | `effort` |
 
 A shared option raises `UnsupportedParameterError`. These raise
 `InvalidParameterError`:
 
-- `include_answer` beside Nimble's `company` index.
+- A key of `provider_options` in the table above.
 - The vendor option of the table above (`focus`, `category`, `topic` or `search_type`) set in `provider_options` beside `index`.
 
 ### With `auto`
@@ -205,9 +205,11 @@ A shared option raises `UnsupportedParameterError`. These raise
 
 1. It tries the backends in its chain that have the index, in chain order.
 2. It passes over a backend that refuses an option you set beside the index.
-3. When no backend has the index, or each one fails, it searches the general web as a call without `index` does.
+3. When no backend has the index, or each one fails, it searches the general web as a call without `index` does. A backend a router left out of the call stays out.
 
-An index that answers with no results counts as served: `auto` returns that empty answer and does not search the general web.
+An index that answers with no results counts as served: `auto` returns that empty answer, and asks neither another backend with the index nor the general web.
+
+A vendor option of the first table (`focus`, `category`, `topic`, `search_type`) set in `provider_options` beside `index` raises `InvalidParameterError` before anything is sent, when a backend with that index selects it by that key.
 
 In the third case `response.index` is `None`, and no error is raised for the index.
 

@@ -11,6 +11,7 @@ from web_router import (
     SearchIndex,
     UnsupportedIndexError,
     UnsupportedParameterError,
+    WebRouter,
 )
 from web_router.constants import MCP_SEARCH_PROPERTIES
 from web_router.constants_index import INDEX_CALLS
@@ -176,7 +177,17 @@ def test_the_mcp_tool_and_the_cli_offer_every_index() -> None:
     assert shape_search(served, "h1", budget=2000)["index"] == "people"
     assert "index" not in shape_search(SearchResponse(provider="exa", query="q"), "h1", budget=2000)
 
-    assert MCP_SEARCH_PROPERTIES["index"]["enum"] == list(get_args(SearchIndex))
+    assert MCP_SEARCH_PROPERTIES["index"]["enum"] == [
+        "company",
+        "people",
+        "news",
+        "academic",
+        "finance",
+        "code",
+        "places",
+        "shopping",
+        "social",
+    ]
     assert build_parser().parse_args(["search", "q", "--index", "people"]).index == "people"
 
 
@@ -201,3 +212,40 @@ def test_the_cli_passes_the_index_to_the_search() -> None:
     _search_call(_Router(), build_parser().parse_args(["search", "q", "--index", "people"]))  # type: ignore[arg-type]
 
     assert seen["index"] == "people"
+
+
+@pytest.mark.parametrize(
+    ("provider", "index", "options"),
+    [
+        ("tavily", "news", {"country": "US"}),
+        ("tavily", "finance", {"country": "US"}),
+        ("exa", "company", {"startPublishedDate": "2026-01-01"}),
+        ("exa", "people", {"excludeDomains": ["spam.com"]}),
+        ("nimble", "code", {"time_range": "week"}),
+        ("nimble", "company", {"start_date": "2026-01-01"}),
+    ],
+)
+def test_a_vendor_spelling_of_an_option_the_index_cannot_take_is_refused_unsent(
+    sent: Sent, provider: str, index: str, options: dict[str, Any]
+) -> None:
+    with pytest.raises(InvalidParameterError, match="provider_options"):
+        search_with(provider, index=index, provider_options=options)
+
+    assert sent.calls == []
+
+
+def test_an_unset_depth_on_a_lite_only_index_is_priced_at_lite() -> None:
+    from web_router.routing.attempts import Attempt
+    from web_router.routing.pricing import attempt_mode
+
+    def mode(provider: str, **options: Any) -> str | None:
+        return attempt_mode(Attempt(tool="search", provider=provider, request=SearchRequest(query="q", **options)))
+
+    assert (mode("nimble", index="code"), mode("nimble", index="company"), mode("nimble")) == ("lite", None, None)
+
+
+def test_a_named_backend_without_the_index_says_so_before_its_missing_key(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("BRAVE_API_KEY", raising=False)
+
+    with WebRouter("brave") as router, pytest.raises(UnsupportedIndexError, match="nimble"):
+        router.search("ai labs", data_apis=False, index="company")

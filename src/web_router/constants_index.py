@@ -30,6 +30,12 @@ class IndexCall:
     """The ``search_depth`` levels the index is served at; ``None`` is every level the backend serves."""
 
 
+_NIMBLE_TIME = frozenset({"time_range", "start_date", "end_date"})
+"""Nimble's own spellings of a time window, which ``recency`` sends as ``time_range``."""
+_EXA_DATES = frozenset({"startPublishedDate", "endPublishedDate"})
+"""Exa's published-date window, which ``recency`` sends as ``startPublishedDate``."""
+
+
 def _nimble_lite(focus: str) -> IndexCall:
     """A Nimble focus served at its lite depth alone.
 
@@ -37,7 +43,9 @@ def _nimble_lite(focus: str) -> IndexCall:
     supported with focus 'general', 'company', ...". Unset, Nimble's own default serves it. Lite ignores a time
     window, so one beside the index is refused rather than sent and dropped.
     """
-    return IndexCall({"focus": focus}, depths=frozenset({"lite"}), refuses=frozenset({"recency"}))
+    return IndexCall(
+        {"focus": focus}, depths=frozenset({"lite"}), refuses=frozenset({"recency"}), refuses_options=_NIMBLE_TIME
+    )
 
 
 INDEX_CALLS: Mapping[SearchIndex, Mapping[str, IndexCall]] = {
@@ -46,14 +54,22 @@ INDEX_CALLS: Mapping[SearchIndex, Mapping[str, IndexCall]] = {
     # "start_date, end_date and time_range are not supported with focus='company'".
     "company": {
         Provider.NIMBLE.value: IndexCall(
-            {"focus": "company"}, refuses=frozenset({"recency"}), refuses_options=frozenset({"include_answer"})
+            {"focus": "company"},
+            refuses=frozenset({"recency"}),
+            refuses_options=frozenset({"include_answer", *_NIMBLE_TIME}),
         ),
-        Provider.EXA.value: IndexCall({"category": "company"}, refuses=frozenset({"recency"})),
+        Provider.EXA.value: IndexCall(
+            {"category": "company"}, refuses=frozenset({"recency"}), refuses_options=_EXA_DATES
+        ),
     },
     # exa.ai/docs/reference/search: "`company` and `people` do not support `startPublishedDate` or
     # `endPublishedDate`", "`people` also does not support `excludeDomains`", and either answers 400.
     "people": {
-        Provider.EXA.value: IndexCall({"category": "people"}, refuses=frozenset({"exclude_domains", "recency"})),
+        Provider.EXA.value: IndexCall(
+            {"category": "people"},
+            refuses=frozenset({"exclude_domains", "recency"}),
+            refuses_options=frozenset({"excludeDomains", *_EXA_DATES}),
+        ),
         # `search_type` is also where Perplexity's `effort` goes, so the people index has no tiers.
         Provider.PERPLEXITY.value: IndexCall({"search_type": "people"}, refuses=frozenset({"effort"})),
     },
@@ -62,13 +78,19 @@ INDEX_CALLS: Mapping[SearchIndex, Mapping[str, IndexCall]] = {
     "news": {
         Provider.NIMBLE.value: _nimble_lite("news"),
         Provider.EXA.value: IndexCall({"category": "news"}),
-        Provider.TAVILY.value: IndexCall({"topic": "news"}, refuses=frozenset({"country"})),
+        Provider.TAVILY.value: IndexCall(
+            {"topic": "news"}, refuses=frozenset({"country"}), refuses_options=frozenset({"country"})
+        ),
     },
     "academic": {
         Provider.NIMBLE.value: _nimble_lite("academic"),
         Provider.EXA.value: IndexCall({"category": "publication"}),
     },
-    "finance": {Provider.TAVILY.value: IndexCall({"topic": "finance"}, refuses=frozenset({"country"}))},
+    "finance": {
+        Provider.TAVILY.value: IndexCall(
+            {"topic": "finance"}, refuses=frozenset({"country"}), refuses_options=frozenset({"country"})
+        )
+    },
     "code": {Provider.NIMBLE.value: _nimble_lite("coding")},
     "places": {Provider.NIMBLE.value: _nimble_lite("location")},
     "shopping": {Provider.NIMBLE.value: _nimble_lite("shopping")},
@@ -95,6 +117,9 @@ MSG_INDEX_DEPTH = "Its {index!r} index is served at search_depth {levels} only: 
 
 MSG_INDEX_OPTION = "{provider} takes index={index!r} as its own {keys}, which provider_options sets too: drop one"
 """Why ``index`` is refused beside the vendor option that selects an index: one would overwrite the other."""
+
+MSG_INDEX_SELECTOR = "provider_options sets {keys}, which a backend with index={index!r} selects it by: drop one"
+"""Why ``auto`` refuses ``index`` beside a vendor key that selects an index on one of its backends."""
 
 MSG_INDEX_VENDOR_OPTION = "{provider} does not take {keys} beside index={index!r}: drop one"
 """Why a ``provider_options`` key is refused beside an index whose backend answers 4xx for the pair."""

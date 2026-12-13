@@ -179,3 +179,45 @@ async def test_async_auto_without_an_index_walks_the_chain_once_when_every_membe
             await router.search("ai labs", data_apis=False)
 
     assert sent.names == ["exa", "nimble"]
+
+
+def test_auto_returns_the_first_empty_index_answer_without_asking_another_index_member(
+    sent: Sent, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def empty(self: Any, request: SearchRequest) -> SearchResponse:
+        sent.calls.append((self.name, self._build_payload(request)))
+        return SearchResponse(provider=self.name, query=request.query)
+
+    monkeypatch.setattr(ExaProvider, "_search", empty)
+
+    response = search_with(chain=["exa", "nimble"], index="company")
+
+    assert sent.names == ["exa"]
+    assert (response.provider, response.index, response.results) == ("exa", "company", [])
+
+
+def test_the_general_web_after_a_routed_index_walk_keeps_out_a_member_the_route_left_out(sent: Sent) -> None:
+    from web_router.routing.attempts import CallRoute, call_route
+
+    sent.failing = {"exa"}
+
+    with call_route(CallRoute(order={"search": ["exa"]})), pytest.raises(ProviderError):
+        search_with(chain=["exa", "tavily"], index="news")
+
+    assert sent.names == ["exa", "exa"]
+
+
+def test_auto_refuses_a_vendor_key_that_selects_another_index_before_sending_anything(sent: Sent) -> None:
+    from web_router.exceptions_typed import InvalidParameterError
+
+    with pytest.raises(InvalidParameterError, match="topic"):
+        search_with(chain=["tavily"], index="finance", provider_options={"topic": "news"})
+
+    assert sent.calls == []
+
+
+def test_auto_passes_over_a_member_whose_index_refuses_a_vendor_option_and_asks_the_next(sent: Sent) -> None:
+    response = search_with(chain=["nimble", "exa"], index="company", provider_options={"include_answer": True})
+
+    assert sent.names == ["exa"]
+    assert (response.provider, response.index) == ("exa", "company")

@@ -15,11 +15,12 @@ from typing import TYPE_CHECKING, Any, cast
 from web_router.client_requests import build_search_request, with_timeout
 from web_router.data_api_discovery import load_catalog, matches_only, warm_catalog, with_matches
 from web_router.providers._index import refuse_unindexed
+from web_router.providers.base import SearchProvider
+from web_router.registry import get_provider_class
 from web_router.types import SearchResponse
 
 if TYPE_CHECKING:
     from web_router.client import AsyncWebRouter, WebRouter
-    from web_router.providers.base import SearchProvider
     from web_router.routing import Budget
     from web_router.types import Provider, Recency, ResearchEffort, SearchDepth, SearchIndex, SearchRequest
     from web_router.vendors.catalog import VendorCatalog
@@ -53,6 +54,10 @@ class _SearchPlan:
         # The catalog is read before the backend is called, so a broken one is known before anything is billed.
         catalog = load_catalog(data_apis)
         request = build_search_request(query, max_results=max_results, **options)
+        if request.index is not None and not isinstance(
+            provider, SearchProvider
+        ):  # before it is built: a missing key says less
+            refuse_unindexed(get_provider_class(provider or router.default_provider), request)
         chain = router.get_provider(provider)
         refuse_unindexed(chain, request)
         return _WebSearch(chain, request, catalog, configured_only)

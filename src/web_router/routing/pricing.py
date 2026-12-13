@@ -46,6 +46,7 @@ from web_router.constants_budget import (
     UNKNOWN_P90,
     UNKNOWN_PRICE,
 )
+from web_router.constants_index import INDEX_CALLS
 from web_router.constants_modes import PART_SEP
 from web_router.exceptions_typed import InvalidParameterError
 from web_router.modes import split_mode
@@ -116,10 +117,16 @@ def attempt_mode(attempt: Attempt) -> str | None:
     other request's pinned mode (an extract, an answer, a browse task), when it has one."""
     request = attempt.request
     if isinstance(request, SearchRequest):
-        return request.mode or request.search_depth
+        return request.mode or request.search_depth or _index_depth(attempt.provider, request)
     if isinstance(request, ResearchRequest):
         return request.effort
     return getattr(request, "mode", None)
+
+
+def _index_depth(provider: str, request: SearchRequest) -> str | None:
+    """The one depth the request's index is served at on ``provider``, which an unset depth is priced at."""
+    call = INDEX_CALLS[request.index].get(split_pin(provider)[0]) if request.index else None
+    return next(iter(call.depths)) if call and call.depths and len(call.depths) == 1 else None
 
 
 def priced_as(attempt: Attempt) -> tuple[str, str | None]:
