@@ -93,6 +93,11 @@ def test_measured_mode_names_the_mode_each_shipped_row_was_measured_in(row: dict
     assert measured_mode(provider, effort, MEASURED_DEPTH) == MEASURED_MODE[row["arm"]]
 
 
+@pytest.mark.parametrize("row", _shipped_search_rows(), ids=lambda row: row["arm"])
+def test_each_shipped_search_row_runs_in_the_mode_it_was_measured_in(row: dict[str, Any]) -> None:
+    assert row["mode"] == MEASURED_MODE[row["arm"]][1]
+
+
 def test_the_importer_derives_modes_with_the_packages_measured_mode() -> None:
     assert data_driven_providers.measured_mode is measured_mode
 

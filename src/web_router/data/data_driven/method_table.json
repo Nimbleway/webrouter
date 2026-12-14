@@ -157,7 +157,7 @@
       "method": "search",
       "provider": "perplexity",
       "effort": null,
-      "mode": "perplexity-fast",
+      "mode": "perplexity-fast+fast",
       "quality": 0.712,
       "cost": 0.001,
       "latency": 0.3
@@ -167,7 +167,7 @@
       "method": "search",
       "provider": "perplexity",
       "effort": null,
-      "mode": null,
+      "mode": "fast",
       "quality": 0.7092,
       "cost": 0.005,
       "latency": 0.32
