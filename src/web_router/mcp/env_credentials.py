@@ -42,6 +42,9 @@ OPTIONAL_KEYS_BY_PROVIDER: Mapping[str, tuple[str, ...]] = {PROVIDER_JINA: (ENV_
 
 Jina's key is still a billed credential, since search's table names it for Jina search.
 """
+
+OPTIONAL_KEYS = tuple(name for names in OPTIONAL_KEYS_BY_PROVIDER.values() for name in names)
+"""Every variable in :data:`OPTIONAL_KEYS_BY_PROVIDER`."""
 _GROUPS: tuple[frozenset[str], ...] = tuple(
     {frozenset(env) for table in ALL_ENV_TABLES for env in table.values() if isinstance(env, tuple) and len(env) > 1}
 )

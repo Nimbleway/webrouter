@@ -11,7 +11,23 @@ from typing import Any, Literal, get_args
 
 from web_router._chains import chain as _chain
 from web_router.constants_answer import MCP_ANSWER_PROPERTIES, MCP_DESC_ANSWER
+from web_router.constants_brightdata import BRIGHTDATA_API_KEY_PREFIX as BRIGHTDATA_API_KEY_PREFIX
+from web_router.constants_brightdata import BRIGHTDATA_BASE_URL as BRIGHTDATA_BASE_URL
+from web_router.constants_brightdata import BRIGHTDATA_ERROR_CODE_HEADER as BRIGHTDATA_ERROR_CODE_HEADER
+from web_router.constants_brightdata import BRIGHTDATA_ERROR_HEADER as BRIGHTDATA_ERROR_HEADER
+from web_router.constants_brightdata import BRIGHTDATA_EXTRACT_DEFAULT_FORMAT as BRIGHTDATA_EXTRACT_DEFAULT_FORMAT
+from web_router.constants_brightdata import BRIGHTDATA_EXTRACT_FORMATS as BRIGHTDATA_EXTRACT_FORMATS
+from web_router.constants_brightdata import BRIGHTDATA_EXTRACT_PATH as BRIGHTDATA_EXTRACT_PATH
+from web_router.constants_brightdata import BRIGHTDATA_RESPONSE_FORMAT as BRIGHTDATA_RESPONSE_FORMAT
 from web_router.constants_extract import MCP_DESC_EXTRACT, MCP_EXTRACT_PROPERTIES
+from web_router.constants_jina import JINA_ACCEPT as JINA_ACCEPT
+from web_router.constants_jina import JINA_API_KEY_PREFIX as JINA_API_KEY_PREFIX
+from web_router.constants_jina import JINA_BASE_URL as JINA_BASE_URL
+from web_router.constants_jina import JINA_BODY_FIELDS as JINA_BODY_FIELDS
+from web_router.constants_jina import JINA_EXTRACT_DEFAULT_FORMAT as JINA_EXTRACT_DEFAULT_FORMAT
+from web_router.constants_jina import JINA_EXTRACT_FORMATS as JINA_EXTRACT_FORMATS
+from web_router.constants_jina import JINA_EXTRACT_PATH as JINA_EXTRACT_PATH
+from web_router.constants_jina import JINA_RETURN_FORMAT_HEADER as JINA_RETURN_FORMAT_HEADER
 from web_router.constants_litellm import LITELLM_AUTO_SETTINGS, LITELLM_ENV_BY_PROVIDER
 from web_router.constants_live_data import (
     ENV_APIFY_TOKEN,
@@ -36,6 +52,12 @@ from web_router.constants_mcp import (
     MCP_WEB_RUN_PROPERTIES,
 )
 from web_router.constants_mcp_env import MCP_DESC_LOAD_ENV, MCP_LOAD_ENV_PROPERTIES
+from web_router.constants_oxylabs import OXYLABS_BASE_URL as OXYLABS_BASE_URL
+from web_router.constants_oxylabs import OXYLABS_EXTRACT_DEFAULT_FORMAT as OXYLABS_EXTRACT_DEFAULT_FORMAT
+from web_router.constants_oxylabs import OXYLABS_EXTRACT_FORMATS as OXYLABS_EXTRACT_FORMATS
+from web_router.constants_oxylabs import OXYLABS_EXTRACT_PATH as OXYLABS_EXTRACT_PATH
+from web_router.constants_oxylabs import OXYLABS_MARKDOWN_PARAM as OXYLABS_MARKDOWN_PARAM
+from web_router.constants_oxylabs import OXYLABS_UNIVERSAL_SOURCE as OXYLABS_UNIVERSAL_SOURCE
 from web_router.constants_search import MCP_DESC_SEARCH, MCP_SEARCH_PROPERTIES
 from web_router.constants_search import described as _described
 from web_router.constants_vendors_mcp import VENDOR_MCP_DESCRIPTIONS, VENDOR_MCP_PROPERTIES, VENDOR_MCP_REQUIRED
