@@ -13,7 +13,13 @@ from web_router.routing.decider_systemone import systemone_router
 from web_router.routing.invoke import AttachedRouter
 
 PRESETS = {
-    "typesafe": ("https://api.typesafe.ai/v1/systemone", "jev-1.14.0", "TYPESAFE_API_KEY"),
+    "typesafe": ("https://api.typesafe.ai/v1/systemone", "jev-1.14.0", "TYPESAFE_API_KEY", "Bearer"),
+    "baseten": (
+        "https://inference.baseten.co/v1/systemone",
+        "decision-models/baseten-elephant-9b-latest",
+        "BASETEN_API_KEY",
+        "Api-Key",
+    ),
 }
 
 
@@ -21,12 +27,12 @@ PRESETS = {
 async def test_each_preset_asks_one_choice_question_and_ranks_by_probability(
     preset: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    url, model, env = PRESETS[preset]
+    url, model, env, scheme = PRESETS[preset]
     monkeypatch.setenv(env, TOKEN)
     server = serve(monkeypatch, systemone("answer:perplexity"))
     decision = await systemone_router(preset=preset).aroute(request("who won"))
     sent, body = server.requests[0], server.body()
-    assert (str(sent.url), sent.headers["Authorization"]) == (url, f"Bearer {TOKEN}")
+    assert (str(sent.url), sent.headers["Authorization"]) == (url, f"{scheme} {TOKEN}")
     assert body["model"] == model and body["state"] == {"query": "who won"}
     question = body["questions"]["route"]
     assert question["type"] == "choice"
@@ -73,6 +79,10 @@ def test_a_reply_out_of_shape_is_invalid(answers: object, monkeypatch: pytest.Mo
         ({"base_url": "https://so.example.com", "api_key": TOKEN}, "router_config\\['model'\\]"),
         ({"base_url": "https://so.example.com", "model": "m", "api_key": TOKEN, "path": "/x?k=v"}, "query"),
         ({"preset": "jev"}, "has no preset 'jev'"),
+        (
+            {"base_url": "https://so.example.com", "model": "m", "api_key_env": "BASETEN_API_KEY"},
+            "BASETEN_API_KEY is sent only to inference.baseten.co",
+        ),
     ],
 )
 def test_a_bad_setup_is_refused_when_the_router_is_built(

@@ -9,8 +9,10 @@ System One answers typed questions about a state. Each routed call asks one
 method, backend, estimated cost and p90 latency -- about the prompt, and reads
 back a probability per option and a confidence. The probabilities are the
 scores and rank the options, highest first; the API's own ``choice`` is not
-used. Preset: ``typesafe`` (TypeSafe's Jev, ``TYPESAFE_API_KEY``), its model
-pinned, so a new release changes nothing until you change ``model``. Another
+used. Presets: ``typesafe`` (TypeSafe's Jev, ``TYPESAFE_API_KEY``), its model
+pinned, so a new release changes nothing until you change ``model``; and
+``baseten`` (a Base Labs decision model on Baseten, ``BASETEN_API_KEY``), whose
+model follows Baseten's latest release until you pass ``model``. Another
 server takes ``base_url``, ``path``, ``model`` and ``api_key_env``.
 """
 
@@ -21,6 +23,7 @@ from typing import Any
 
 from web_router.constants_decider import (
     SYSTEMONE_DEFAULT_PATH,
+    SYSTEMONE_PRESET_AUTH,
     SYSTEMONE_PRESETS,
     SYSTEMONE_QUESTION,
     SYSTEMONE_ROUTE_TOOLS,
@@ -38,6 +41,7 @@ class SystemOneDecider(HttpDecider):
 
     router_name = SYSTEMONE_ROUTER_NAME
     presets = SYSTEMONE_PRESETS
+    preset_auth = SYSTEMONE_PRESET_AUTH
     default_path = SYSTEMONE_DEFAULT_PATH
     default_route_tools = SYSTEMONE_ROUTE_TOOLS
 

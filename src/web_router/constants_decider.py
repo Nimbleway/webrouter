@@ -91,8 +91,18 @@ preset asks in the prompt only, which any server reads."""
 SYSTEMONE_DEFAULT_PATH = "/v1/systemone"
 SYSTEMONE_PRESETS: dict[str, tuple[str, str, str, str]] = {
     "typesafe": ("https://api.typesafe.ai", SYSTEMONE_DEFAULT_PATH, "jev-1.14.0", "TYPESAFE_API_KEY"),
+    "baseten": (
+        "https://inference.baseten.co",
+        SYSTEMONE_DEFAULT_PATH,
+        "decision-models/baseten-elephant-9b-latest",
+        "BASETEN_API_KEY",
+    ),
 }
-"""``systemone`` preset -> (base URL, path, pinned model, key variable)."""
+"""``systemone`` preset -> (base URL, path, model, key variable). TypeSafe's model is pinned; Baseten names its
+models ``-latest`` only, so that preset follows Baseten's releases until you pass ``model``."""
+
+SYSTEMONE_PRESET_AUTH: dict[str, tuple[str, str]] = {"baseten": ("Authorization", "Api-Key {key}")}
+"""``systemone`` preset -> the header its key travels in and its value, where it is not a bearer."""
 
 KEY_HOMES: dict[str, str] = {
     "OPENAI_API_KEY": "api.openai.com",
@@ -101,6 +111,7 @@ KEY_HOMES: dict[str, str] = {
     "OPENROUTER_API_KEY": "openrouter.ai",
     "GROQ_API_KEY": "api.groq.com",
     "TYPESAFE_API_KEY": "api.typesafe.ai",
+    "BASETEN_API_KEY": "inference.baseten.co",
     GEMINI_KEY_ENV: GEMINI_HOST,
 }
 """A preset's key variable -> the one host it is sent to: a vendor's key never goes to another server."""
