@@ -105,8 +105,8 @@ def endpoint(
     auth: tuple[str, str] = (REMOTE_AUTH_HEADER, REMOTE_AUTH_VALUE),
 ) -> Endpoint:
     """The checked endpoint ``base_url`` + ``path``, its key and its timeout. ``auth`` is the header the key
-    travels in and its value, ``{key}`` filled in: a bearer ``Authorization`` unless set, or unless the host
-    reads its key another way (``HOST_AUTH``).
+    travels in and its value, ``{key}`` filled in: a bearer ``Authorization`` unless set; left unset, a host
+    that reads its key another way gets its own (``HOST_AUTH``).
 
     Raises:
         ConfigurationError: for httpx not installed, a base URL :func:`~.remote_url.checked_url` refuses, a
@@ -118,7 +118,8 @@ def endpoint(
     url = checked_url(base.rstrip("/") + path, httpx, field="path")
     domain = httpx.URL(url).host
     key = _key(name, domain, api_key, api_key_env)
-    auth = HOST_AUTH.get(domain, auth)
+    if auth == (REMOTE_AUTH_HEADER, REMOTE_AUTH_VALUE):
+        auth = HOST_AUTH.get(domain, auth)
     headers = {**REMOTE_CONTENT_TYPE, **({auth[0]: auth[1].format(key=key)} if key else {})}
     return Endpoint(
         url=url, host=host_of(url), domain=domain, timeout_s=checked_timeout(timeout_s), headers=headers, httpx=httpx
