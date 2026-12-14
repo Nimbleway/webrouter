@@ -50,6 +50,7 @@ from web_router.providers._research_start import aread_or_running, read_or_runni
 from web_router.providers._utils import best_text, build_payload, compact, mapped, model_to_dict
 from web_router.providers.base import ExtractProvider, ResearchProvider, SearchProvider
 from web_router.providers.nimble_citations import research_citations
+from web_router.snippet import as_snippet
 from web_router.types import (
     EXTRACT_FORMAT_ONLY,
     RESEARCH_PARAMETERS,
@@ -103,7 +104,7 @@ class NimbleProvider(_NimbleKeyless, SearchProvider):
                 SearchResult(
                     url=item.get("url", ""),
                     title=item.get("title") or "",
-                    description=description,
+                    description=as_snippet(description),
                     content=best_text(item.get("content"), description),
                     published_date=additional.get("publish_date") or additional.get("published_date"),
                     extra={
@@ -155,12 +156,13 @@ class NimbleExtractProvider(_NimbleKeyless, ExtractProvider):
         url = payload.get("url") or urls[0]
         status = payload.get("status")
         data = payload.get("data") or {}
+        warnings = [str(warning) for warning in payload.get("warnings") or []]
 
         # Nimble answers 200 and says in `status` whether it got the page: a block or a fatal fetch error is a
         # successful call with no content, which reported as an empty document would be hidden.
         if status != NIMBLE_EXTRACT_SUCCESS_STATUS:
             detail = MSG_EXTRACT_FETCHED_NOTHING.format(status=status)
-            reason = "; ".join([detail, *(payload.get("warnings") or [])])
+            reason = "; ".join([detail, *warnings])
             failure = ExtractFailure(url=url, error=reason, status_code=_as_int(payload.get("status_code")))
             return ExtractResponse(provider=self.name, failures=[failure], raw=[payload], **keyless_cost(self))
 
@@ -171,6 +173,7 @@ class NimbleExtractProvider(_NimbleKeyless, ExtractProvider):
             content=data.get(body_field) or "",
             format=body_format,
             status_code=_as_int(payload.get("status_code")),
+            warnings=warnings,
             # Read rather than popped: `data` is `payload["data"]`, so popping would take the body out of `raw` too.
             extra=compact({"metadata": payload.get("metadata"), **{k: v for k, v in data.items() if k != body_field}}),
         )

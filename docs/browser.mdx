@@ -52,7 +52,7 @@ page actions need the `[browser]` extra, which is Playwright.
 | `Provider.HYPERBROWSER` | `hyperbrowser` | [Hyperbrowser Sessions](https://hyperbrowser.ai/docs) | `HYPERBROWSER_API_KEY` | `timeout` (rounded up to whole minutes), `stealth`, `solve_captchas`, `proxy_country`, `profile` (an id), `persist_profile` | `profile`, `persist_profile` and `control_url()` **live**, 2026-10-20; the rest from documentation; `stealth`/`solve_captchas`/`proxy_country` await a live run |
 | `Provider.ANCHOR` | `anchor` | [Anchor Browser](https://docs.anchorbrowser.io) | `ANCHOR_API_KEY` | `timeout`, `idle_timeout` (rounded up to whole minutes), `stealth`, `solve_captchas`, `proxy_country`, `profile` (a name), `persist_profile` | `profile`, `persist_profile` and `control_url()` **live**, 2026-10-20; the rest from documentation; `stealth`/`solve_captchas`/`proxy_country` await a live run. Headful and recorded by default, and left that way |
 | `Provider.KERNEL` | `kernel` | [Kernel Browsers](https://kernel.sh/docs) | `KERNEL_API_KEY` | `idle_timeout` (whole seconds, 10 s to 72 h), `stealth` (one tier, which also brings Kernel's CAPTCHA solver and proxy), `headless`, `viewport`, `profile` (an id), `persist_profile`. `timeout`, `solve_captchas` and `proxy_country` raise | **Live**, 2026-10-20: open, drive, status, release, `control_url()`, and every mapped option |
-| `Provider.LOCAL` | `local` | Google Chrome or Chromium on this machine | none (`CHROME_PATH` optional) | `headless`, `timeout`, `viewport` | **Live** against Google Chrome on macOS: launch, CDP `/json/version`, release, lifetime expiry, exit cleanup. `headless=False` is not exercised by a test |
+| `Provider.LOCAL` | `local` | Google Chrome or Chromium on this machine | none (`CHROME_PATH` optional) | `headless`, `timeout`, `viewport`, `profile` and `persist_profile` together | Browser tests cover launch, release, lifetime expiry, exit cleanup, and profile persistence across Python processes |
 
 `auto` opens through the first vendor you hold a key for, in the order **Steel,
 Browserbase, Hyperbrowser, Anchor, Kernel**, and then **`local`**. A key in the
@@ -84,11 +84,11 @@ winning.
 
 ## Logging in once, and reusing the login
 
-A site behind a login needs a person to log in once. `control_url()` hands back
-a page where that person sees the session and can type into it; with `profile`
-and `persist_profile=True`, what they leave behind (cookies, local storage)
-is saved when the session is released, and a later session opened on the same
-`profile` starts logged in:
+For a hosted provider, sign in through the browser view returned by
+`control_url()`. With `profile` and `persist_profile=True`, the provider can
+save cookies and site storage for later sessions. The example below uses
+Browserbase. For a browser window on your machine, see
+[Local Chromium profiles](#local-chromium-profiles).
 
 ```python
 from web_router import WebRouter
@@ -120,16 +120,56 @@ browser.control_url()`.
 | `hyperbrowser` | a profile id | `liveUrl` | `POST /api/profile` |
 | `anchor` | a name you choose | its `live_view_url` | none: the first session that saves to a name creates it |
 | `kernel` | a profile id | `browser_live_view_url`, for a session with `headless=False` | `POST /profiles` |
-| `local` | none | `None`: open it with `headless=False` and the window is on your screen | none |
+| `local` | a name you choose | `None`: use `headless=False` to open a window on your screen | the first open with `persist_profile=True` creates it |
 
-WebRouter takes a profile you already have; making, listing and deleting them
-stays with each vendor's own API or dashboard. `persist_profile` without a
-`profile` raises, rather than making a new one where the vendor would (Steel).
-Each backend saves as the session ends, not at the release call, so wait a few
-seconds before opening on the profile again; Steel answers 409 until its upload
-reports `READY`. Two sessions writing to one profile at once overwrite each
-other. Every row was checked live on 2026-10-20: a cookie and a localStorage
-entry set in one session were there in the next.
+Hosted providers manage profiles through their own APIs or dashboards.
+`persist_profile` requires a `profile`. Allow hosted providers a few seconds
+after release to finish saving. Steel answers 409 until its upload reports
+`READY`. Overlapping writes can overwrite earlier changes. The hosted flows
+were checked live on 2026-10-20 with cookies and local storage.
+
+### Local Chromium profiles
+
+Use `provider="local"`, a profile name, and `persist_profile=True` each time
+you want to reuse a local profile. The name can contain 1 to 64 lowercase ASCII
+letters, digits, hyphens or underscores. Start with a letter or digit and avoid
+Windows device names such as `con` and `nul`. Leave both profile options unset
+for a fresh, temporary session. Any other combination raises
+`ConfigurationError`.
+
+```python
+from web_router import WebRouter
+
+# First run. Log in manually in the Chromium window.
+with WebRouter() as router:
+    with router.open_browser(
+        provider="local", profile="scheduled-work", persist_profile=True, headless=False
+    ):
+        input("Press Enter after logging in. ")
+
+# Later, under the same OS account on the same machine.
+with WebRouter() as router:
+    with router.open_browser(provider="local", profile="scheduled-work", persist_profile=True) as browser:
+        browser.goto("https://example.com/account")  # Requires web-router[browser].
+```
+
+Chromium writes cookies and site storage, including IndexedDB, to
+`~/.web-router-browser-profiles/<name>/profile`. The saved data may grant access
+to signed-in accounts, so keep this directory private. WebRouter closes Chromium
+on release so it can flush its state. Each profile permits one open session.
+After an abrupt exit, the next open can recover a recorded lock once
+WebRouter and Chromium have both stopped. An interruption before Chromium's
+process is recorded leaves the profile locked. If the server was forcibly killed while its browser was open, use your OS task
+manager to close that dedicated Chromium process. Its loopback debugging port
+remains usable until the browser stops. If the owners cannot be verified,
+confirm Chromium has stopped before removing the profile's
+`.in-use` directory. To discard the saved data, close
+the WebRouter session and delete that profile's directory.
+
+Run the scheduled job where Chromium can access the same OS credential store.
+If a website expires or revokes a login, reopen the same profile with
+`headless=False` and sign in again. A website can also set cookies that expire
+at the end of a browser session.
 
 ## Driving the page
 
@@ -275,10 +315,10 @@ idled out, reads as `"released"`: Kernel answers 404 for both and does not say
 which. Every mapping was checked live on 2026-10-20.
 </Accordion>
 <Accordion title="local">
-**`local`** starts a fresh browser process per session, with a temporary
-profile and its DevTools port pinned to `127.0.0.1`, and stops it and deletes
-the profile on release, when its `timeout` runs out, or when your Python
-process exits. It looks for `executable_path` in `provider_config`, then
+**`local`** starts a browser process per session with its DevTools port pinned
+to `127.0.0.1`. It stops the browser on release, when its `timeout` runs out,
+or when your Python process exits. It deletes temporary profiles at shutdown and
+keeps explicitly named profiles for future opens. It looks for `executable_path` in `provider_config`, then
 `CHROME_PATH`, then the usual Chrome and Chromium install locations, then
 Playwright's downloaded Chromium, and raises `ConfigurationError` naming
 `uvx playwright install chromium` when it finds none. It is headless unless you

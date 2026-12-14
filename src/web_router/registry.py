@@ -26,6 +26,7 @@ from web_router.constants import (
     PROVIDER_BRAVE,
     PROVIDER_BRIGHTDATA,
     PROVIDER_BROWSERBASE,
+    PROVIDER_CONTEXT,
     PROVIDER_DEEPSEEK,
     PROVIDER_EXA,
     PROVIDER_EXA_MCP,
@@ -34,6 +35,8 @@ from web_router.constants import (
     PROVIDER_KEENABLE,
     PROVIDER_KEIROLABS,
     PROVIDER_LINKUP,
+    PROVIDER_LITEPARSE,
+    PROVIDER_LLAMAPARSE,
     PROVIDER_MAX,
     PROVIDER_NIMBLE,
     PROVIDER_OBSCURA,
@@ -83,6 +86,7 @@ _BUILTIN_PROVIDERS: dict[str, tuple[str, str, str]] = {
     PROVIDER_TAVILY: ("web_router.providers.tavily", "TavilyProvider", EXTRA_SEARCH),
     PROVIDER_YOU: ("web_router.providers.you", "YouProvider", EXTRA_SEARCH),
     PROVIDER_BRAVE: ("web_router.providers.brave", "BraveProvider", EXTRA_SEARCH),
+    PROVIDER_CONTEXT: ("web_router.providers.context", "ContextProvider", EXTRA_SEARCH),
     PROVIDER_EXA: ("web_router.providers.exa", "ExaProvider", EXTRA_SEARCH),
     PROVIDER_PARALLEL: ("web_router.providers.parallel_search", "ParallelProvider", EXTRA_SEARCH),
     PROVIDER_PERPLEXITY: ("web_router.providers.perplexity", "PerplexityProvider", EXTRA_SEARCH),
@@ -96,6 +100,7 @@ _BUILTIN_PROVIDERS: dict[str, tuple[str, str, str]] = {
     PROVIDER_VALYU: ("web_router.providers.valyu", "ValyuProvider", EXTRA_SEARCH),
     PROVIDER_SPECSTREAM: ("web_router.providers.specstream", "SpecStreamProvider", EXTRA_SEARCH),
     PROVIDER_FIRECRAWL: ("web_router.providers.firecrawl", "FirecrawlProvider", EXTRA_SEARCH),
+    Provider.APIFY.value: ("web_router.providers.apify", "ApifySearchProvider", EXTRA_SEARCH),
     PROVIDER_JINA: ("web_router.providers.jina", "JinaProvider", EXTRA_SEARCH),
     PROVIDER_BRIGHTDATA: ("web_router.providers.brightdata", "BrightDataProvider", EXTRA_SEARCH),
     PROVIDER_OXYLABS: ("web_router.providers.oxylabs", "OxylabsProvider", EXTRA_SEARCH),
@@ -121,15 +126,22 @@ _BUILTIN_EXTRACT_PROVIDERS: dict[str, tuple[str, str, str]] = {
     PROVIDER_KEENABLE: ("web_router.providers.keenable_extract", "KeenableExtractProvider", EXTRA_EXTRACT),
     PROVIDER_DEEPSEEK: ("web_router.providers.deepseek", "DeepSeekExtractProvider", EXTRA_EXTRACT),
     PROVIDER_SPECSTREAM: ("web_router.providers.specstream", "SpecStreamExtractProvider", EXTRA_EXTRACT),
+    Provider.APIFY.value: ("web_router.providers.apify", "ApifyExtractProvider", EXTRA_EXTRACT),
     PROVIDER_JINA: ("web_router.providers.jina", "JinaExtractProvider", EXTRA_EXTRACT),
+    PROVIDER_LITEPARSE: ("web_router.providers.liteparse", "LiteParseExtractProvider", EXTRA_EXTRACT),
+    PROVIDER_LLAMAPARSE: ("web_router.providers.llamaparse", "LlamaParseExtractProvider", EXTRA_EXTRACT),
     PROVIDER_OBSCURA: ("web_router.providers.obscura", "ObscuraExtractProvider", EXTRA_EXTRACT),
+    Provider.YOUTUBE_CAPTIONS.value: (
+        "web_router.providers.youtube_captions",
+        "YouTubeCaptionsExtractProvider",
+        EXTRA_EXTRACT,
+    ),
     PROVIDER_BROWSERBASE: ("web_router.providers.browserbase_extract", "BrowserbaseExtractProvider", EXTRA_EXTRACT),
     PROVIDER_AUTO: ("web_router.providers.auto", "AutoExtractProvider", AUTO_EXTRA),
     PROVIDER_MAX: ("web_router.providers.max", "MaxExtractProvider", AUTO_EXTRA),
 }
 
-# A template run is the Extract API's, so the class ships with the extract extra.
-# No `auto`: a template's name belongs to one vendor, so there is nothing to route.
+# A live data run ships with the extract extra. No `auto`: a source's name belongs to one vendor, nothing to route.
 _BUILTIN_LIVE_DATA_PROVIDERS = BUILTIN_LIVE_DATA_PROVIDERS
 
 _BUILTIN_RESEARCH_PROVIDERS: dict[str, tuple[str, str, str]] = {
@@ -280,9 +292,8 @@ def _resolve(
     try:
         module = importlib.import_module(module_path)
     except ImportError as exc:
-        # Only the missing SDK means "not installed". An ImportError from inside
-        # the provider module is a bug, and reporting it as a missing extra would
-        # send the reader looking in entirely the wrong place.
+        # Only the missing SDK means "not installed". An ImportError from inside the provider module is a bug, and
+        # reporting it as a missing extra would send the reader looking in entirely the wrong place.
         if exc.name and exc.name.startswith("web_router"):
             raise
         raise ProviderNotInstalledError(key, extra) from exc

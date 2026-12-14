@@ -95,7 +95,6 @@ httpx==0.28.1
     #   langchain-core
     #   litellm
     #   nimble-python
-    #   tavily-python
     #   webrouter
 httpx2==2.16.0
     # via
@@ -147,6 +146,8 @@ langchain-protocol==0.0.21
 langsmith==0.14.17
     # via langchain-core
 litellm==1.110.2
+    # via webrouter
+liteparse==2.19.0
     # via webrouter
 markupsafe==3.0.4
     # via jinja2
@@ -216,7 +217,9 @@ python-dotenv==1.2.4
 python-multipart==0.0.33
     # via mcp
 pywin32==312 ; sys_platform == 'win32'
-    # via mcp
+    # via
+    #   mcp
+    #   webrouter
 pyyaml==6.0.3
     # via
     #   huggingface-hub
@@ -232,7 +235,6 @@ requests==2.34.2
     # via
     #   langsmith
     #   requests-toolbelt
-    #   tavily-python
     #   tiktoken
 requests-toolbelt==1.0.0
     # via langsmith
@@ -256,14 +258,10 @@ starlette==1.10.0
     # via
     #   mcp
     #   sse-starlette
-tavily-python==0.8.5
-    # via webrouter
 tenacity==9.2.1
     # via langchain-core
 tiktoken==0.14.0
-    # via
-    #   litellm
-    #   tavily-python
+    # via litellm
 tokenizers==0.23.3
     # via litellm
 tqdm==4.70.1

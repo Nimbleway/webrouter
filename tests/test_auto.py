@@ -29,6 +29,7 @@ from web_router.constants import (
     PROVIDER_EXA_MCP,
     PROVIDER_JINA,
     PROVIDER_KEENABLE,
+    PROVIDER_LLAMAPARSE,
     PROVIDER_NIMBLE,
     PROVIDER_PARALLEL_MCP,
     PROVIDER_PERPLEXITY,
@@ -576,7 +577,7 @@ def _extract_member(
             return ExtractResponse(
                 provider=member_name,
                 documents=[
-                    ExtractedDocument(url=url, content="" if url in blank else "hi", format=self.format_of(request))
+                    ExtractedDocument(url=url, content="" if url in blank else "x" * 99, format=self.format_of(request))
                     for url in urls
                 ],
             )
@@ -731,7 +732,7 @@ def test_every_extract_backend_is_a_member(monkeypatch: pytest.MonkeyPatch) -> N
     keyless = [name for name, _ in AUTO_EXTRACT_KEYLESS if name not in held]
     assert chain == [*AUTO_EXTRACT_PREFERRED, *keyless, *AUTO_EXTRACT_APPENDED]
     keyed = {name for name, env_vars in EXTRACT_ENV_BY_PROVIDER.items() if env_vars}
-    assert set(AUTO_EXTRACT_PREFERRED) | set(AUTO_EXTRACT_APPENDED) == keyed
+    assert set(AUTO_EXTRACT_PREFERRED) | set(AUTO_EXTRACT_APPENDED) == keyed - {PROVIDER_LLAMAPARSE}
 
 
 def test_with_no_credentials_the_extract_chain_is_the_keyless_one(monkeypatch: pytest.MonkeyPatch) -> None:

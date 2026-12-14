@@ -564,7 +564,7 @@ async def test_each_arm_records_the_request_its_backends_were_sent(
     # Perplexity reads no pages, so the extract tool calls auto, which pins markdown for every member.
     assert perplexity["extract"]["provider"] == "auto"
     tavily = next(m for m in perplexity["extract"]["chain"] if m["provider"] == "tavily")  # keyless, always there
-    assert tavily["call"]["sdk"]["format"] == "markdown"
+    assert tavily["call"]["json"]["format"] == "markdown"
 
     rows = [_row("openai-native", 0, "correct", tool_chars=None), _row("web-router:linkup", 0, "correct")]
     setup = {**SETUP, "arms": ["openai-native", "web-router:linkup"], "platform": "openai", "backends": {}}
@@ -807,7 +807,7 @@ async def test_a_claude_mcp_arm_gets_a_vault_for_its_key_and_the_state_file_neve
     assert "pplx-rotated" not in state.read_text()
 
 
-async def test_an_environment_from_before_mcp_arms_is_opened_to_their_servers(
+async def test_an_environment_with_an_older_config_is_opened_so_native_search_works(
     bench: tuple[ModuleType, ModuleType], monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     _, run = bench
@@ -820,7 +820,7 @@ async def test_an_environment_from_before_mcp_arms_is_opened_to_their_servers(
     await run.ensure_setup(client, [], "claude-opus-5")
 
     ((args, update),) = client.named("env.update")  # once: the config is recorded after it
-    assert args == ("env_old",) and update["config"]["networking"]["allow_mcp_servers"] is True
+    assert args == ("env_old",) and update["config"]["networking"] == {"type": "unrestricted"}
 
 
 def _use(use_id: str, server: str, tool: str, arguments: dict[str, Any]) -> SimpleNamespace:

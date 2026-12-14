@@ -16,7 +16,9 @@ from web_router.constants import (
     BROWSE_ENV_BY_PROVIDER,
     BROWSER_ENV_BY_PROVIDER,
     ENV_BY_PROVIDER,
+    ENV_JINA_API_KEY,
     EXTRACT_ENV_BY_PROVIDER,
+    PROVIDER_JINA,
     RESEARCH_ENV_BY_PROVIDER,
 )
 from web_router.constants_live_data import LIVE_DATA_ENV_BY_PROVIDER
@@ -35,6 +37,11 @@ ALL_ENV_TABLES: tuple[Mapping[str, str | tuple[str, ...] | None], ...] = (
 )
 """Every method's ``*_ENV_BY_PROVIDER`` table: what a file may set, and, in the tools, what would unlock more."""
 
+OPTIONAL_KEYS_BY_PROVIDER: Mapping[str, tuple[str, ...]] = {PROVIDER_JINA: (ENV_JINA_API_KEY,)}
+"""Keys a keyless backend takes only to raise its rate limit, so its own table names none: Jina Reader's.
+
+Jina's key is still a billed credential, since search's table names it for Jina search.
+"""
 _GROUPS: tuple[frozenset[str], ...] = tuple(
     {frozenset(env) for table in ALL_ENV_TABLES for env in table.values() if isinstance(env, tuple) and len(env) > 1}
 )

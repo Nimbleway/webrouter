@@ -1,8 +1,7 @@
 """Every literal the package depends on.
 
-Endpoints, environment variable names, timeouts and message templates live here
-rather than inline, so a provider's wire details can be reviewed in one place
-and changed without touching logic.
+Endpoints, environment variable names, timeouts and message templates live here rather than inline, so a provider's wire
+details can be reviewed in one place and changed without touching logic.
 """
 
 from __future__ import annotations
@@ -15,6 +14,7 @@ from web_router.constants_answer import MCP_ANSWER_PROPERTIES, MCP_DESC_ANSWER
 from web_router.constants_extract import MCP_DESC_EXTRACT, MCP_EXTRACT_PROPERTIES
 from web_router.constants_litellm import LITELLM_AUTO_SETTINGS, LITELLM_ENV_BY_PROVIDER
 from web_router.constants_live_data import (
+    ENV_APIFY_TOKEN,
     MCP_DESC_LIVE_DATA,
     MCP_DESC_LIVE_DATA_SOURCE,
     MCP_DESC_LIVE_DATA_SOURCES,
@@ -39,6 +39,13 @@ from web_router.constants_mcp_env import MCP_DESC_LOAD_ENV, MCP_LOAD_ENV_PROPERT
 from web_router.constants_search import MCP_DESC_SEARCH, MCP_SEARCH_PROPERTIES
 from web_router.constants_search import described as _described
 from web_router.constants_vendors_mcp import VENDOR_MCP_DESCRIPTIONS, VENDOR_MCP_PROPERTIES, VENDOR_MCP_REQUIRED
+from web_router.constants_you import YOU_API_KEY_HEADER as YOU_API_KEY_HEADER
+from web_router.constants_you import YOU_BASE_URL as YOU_BASE_URL
+from web_router.constants_you import YOU_EXTRACTION_BY_DEPTH as YOU_EXTRACTION_BY_DEPTH
+from web_router.constants_you import YOU_KNOWLEDGE_ANSWER_TYPE as YOU_KNOWLEDGE_ANSWER_TYPE
+from web_router.constants_you import YOU_RESULT_SECTIONS as YOU_RESULT_SECTIONS
+from web_router.constants_you import YOU_SEARCH_PATH as YOU_SEARCH_PATH
+from web_router.snippet import SNIPPET_LIMIT as SNIPPET_LIMIT
 from web_router.types import (
     BROWSE_PARAMETERS,
     NORMALIZED_PARAMETERS,
@@ -67,6 +74,7 @@ PROVIDER_NIMBLE = Provider.NIMBLE.value
 PROVIDER_TAVILY = Provider.TAVILY.value
 PROVIDER_YOU = Provider.YOU.value
 PROVIDER_BRAVE = Provider.BRAVE.value
+PROVIDER_CONTEXT = Provider.CONTEXT.value
 PROVIDER_EXA = Provider.EXA.value
 PROVIDER_PARALLEL = Provider.PARALLEL.value
 PROVIDER_PERPLEXITY = Provider.PERPLEXITY.value
@@ -79,6 +87,7 @@ PROVIDER_KEENABLE = Provider.KEENABLE.value
 PROVIDER_DEEPSEEK = Provider.DEEPSEEK.value
 PROVIDER_VALYU = Provider.VALYU.value
 PROVIDER_SPECSTREAM = Provider.SPECSTREAM.value
+PROVIDER_APIFY = Provider.APIFY.value
 PROVIDER_AGENTCORE = Provider.AGENTCORE.value
 PROVIDER_YOU_MCP = Provider.YOU_MCP.value
 PROVIDER_EXA_MCP = Provider.EXA_MCP.value
@@ -87,6 +96,8 @@ PROVIDER_OXYLABS = Provider.OXYLABS.value
 PROVIDER_BRIGHTDATA = Provider.BRIGHTDATA.value
 PROVIDER_FIRECRAWL = Provider.FIRECRAWL.value
 PROVIDER_JINA = Provider.JINA.value
+PROVIDER_LITEPARSE = Provider.LITEPARSE.value
+PROVIDER_LLAMAPARSE = Provider.LLAMAPARSE.value
 PROVIDER_OBSCURA = Provider.OBSCURA.value
 PROVIDER_STEEL = Provider.STEEL.value
 PROVIDER_BROWSERBASE = Provider.BROWSERBASE.value
@@ -176,7 +187,9 @@ ENV_OXYLABS_PASSWORD = "OXYLABS_PASSWORD"
 ENV_BRIGHTDATA_API_KEY = "BRIGHTDATA_API_TOKEN"
 ENV_BRIGHTDATA_ZONE = "BRIGHTDATA_ZONE"
 ENV_FIRECRAWL_API_KEY = "FIRECRAWL_API_KEY"
+ENV_CONTEXT_DEV_API_KEY = "CONTEXT_DEV_API_KEY"
 ENV_JINA_API_KEY = "JINA_API_KEY"
+ENV_LLAMA_CLOUD_API_KEY = "LLAMA_CLOUD_API_KEY"
 ENV_OBSCURA_PATH = "OBSCURA_PATH"
 ENV_STEEL_API_KEY = "STEEL_API_KEY"
 ENV_BROWSERBASE_API_KEY = "BROWSERBASE_API_KEY"
@@ -191,6 +204,7 @@ ENV_BY_PROVIDER: dict[str, str | None] = {
     PROVIDER_TAVILY: ENV_TAVILY_API_KEY,
     PROVIDER_YOU: ENV_YOU_API_KEY,
     PROVIDER_BRAVE: ENV_BRAVE_API_KEY,
+    PROVIDER_CONTEXT: ENV_CONTEXT_DEV_API_KEY,
     PROVIDER_EXA: ENV_EXA_API_KEY,
     PROVIDER_PARALLEL: ENV_PARALLEL_API_KEY,
     PROVIDER_PERPLEXITY: ENV_PERPLEXITY_API_KEY,
@@ -204,6 +218,7 @@ ENV_BY_PROVIDER: dict[str, str | None] = {
     PROVIDER_VALYU: ENV_VALYU_API_KEY,
     PROVIDER_SPECSTREAM: ENV_SPECSTREAM_API_KEY,
     PROVIDER_FIRECRAWL: ENV_FIRECRAWL_API_KEY,
+    PROVIDER_APIFY: ENV_APIFY_TOKEN,
     PROVIDER_JINA: ENV_JINA_API_KEY,
     PROVIDER_BRIGHTDATA: ENV_BRIGHTDATA_API_KEY,
     PROVIDER_OXYLABS: ENV_OXYLABS_PASSWORD,
@@ -238,8 +253,12 @@ EXTRACT_ENV_BY_PROVIDER: dict[str, tuple[str, ...]] = {
     PROVIDER_KEENABLE: (ENV_KEENABLE_API_KEY,),
     PROVIDER_DEEPSEEK: (ENV_DEEPSEEK_API_KEY,),
     PROVIDER_SPECSTREAM: (ENV_SPECSTREAM_API_KEY,),
+    PROVIDER_APIFY: (ENV_APIFY_TOKEN,),
     PROVIDER_JINA: (),
+    PROVIDER_LITEPARSE: (),
+    PROVIDER_LLAMAPARSE: (ENV_LLAMA_CLOUD_API_KEY,),
     PROVIDER_OBSCURA: (),
+    Provider.YOUTUBE_CAPTIONS.value: (),
     PROVIDER_BROWSERBASE: (ENV_BROWSERBASE_API_KEY,),
     PROVIDER_AUTO: (),
     PROVIDER_MAX: (),
@@ -247,8 +266,7 @@ EXTRACT_ENV_BY_PROVIDER: dict[str, tuple[str, ...]] = {
 """Which variables each extract provider needs, all of them; ``()`` means none.
 
 A tuple rather than a single name because two backends need more than a key: Oxylabs authenticates with a
-username and password, and Bright Data needs the zone that routes the request beside its token. ``jina`` needs
-nothing -- a key only raises its rate limit -- and ``auto`` needs whatever its chain does.
+username and password, and Bright Data needs the zone that routes the request beside its token. ``jina`` needs no key.
 """
 
 RESEARCH_ENV_BY_PROVIDER: dict[str, tuple[str, ...]] = {
@@ -261,10 +279,9 @@ RESEARCH_ENV_BY_PROVIDER: dict[str, tuple[str, ...]] = {
 }
 """Which variables each research provider needs, all of them.
 
-Shaped like :data:`EXTRACT_ENV_BY_PROVIDER` rather than
-:data:`ENV_BY_PROVIDER`, so a backend that later needs a second value does not
-change the table's type. Every research backend costs money to call, so unlike
-the other two methods there is no keyless tier to fall back on.
+Shaped like :data:`EXTRACT_ENV_BY_PROVIDER` rather than :data:`ENV_BY_PROVIDER`, so a backend that later needs a second
+value does not change the table's type. Every research backend costs money to call, so unlike the other two methods
+there is no keyless tier to fall back on.
 """
 
 ANSWER_ENV_BY_PROVIDER: dict[str, tuple[str, ...]] = {
@@ -277,9 +294,8 @@ ANSWER_ENV_BY_PROVIDER: dict[str, tuple[str, ...]] = {
 }
 """Which variables each answer provider needs, all of them.
 
-Shaped like :data:`RESEARCH_ENV_BY_PROVIDER`. Every answer backend bills the
-call, so there is no keyless tier; ``auto`` tries the configured ones in the
-order route-eval ranked them, and is not listed here since it needs no key.
+Shaped like :data:`RESEARCH_ENV_BY_PROVIDER`. Every answer backend bills the call, so there is no keyless tier; ``auto``
+tries the configured ones in the order route-eval ranked them, and is not listed here since it needs no key.
 """
 
 BROWSER_ENV_BY_PROVIDER: dict[str, tuple[str, ...]] = {
@@ -293,10 +309,9 @@ BROWSER_ENV_BY_PROVIDER: dict[str, tuple[str, ...]] = {
 }
 """Which variables each browser provider needs, all of them; ``()`` means none.
 
-Shaped like :data:`RESEARCH_ENV_BY_PROVIDER`. A cloud browser bills by the
-minute it is open; ``local`` is the keyless tier, a Chromium launched on this
-machine, and plays the part Jina Reader plays for extract. ``auto`` needs
-whatever its chain does.
+Shaped like :data:`RESEARCH_ENV_BY_PROVIDER`. A cloud browser bills by the minute it is open; ``local`` is the keyless
+tier, a Chromium launched on this machine, and plays the part Jina Reader plays for extract. ``auto`` needs whatever its
+chain does.
 """
 
 BROWSE_ENV_BY_PROVIDER: dict[str, tuple[str, ...]] = {
@@ -318,9 +333,8 @@ DEFAULT_HTTP_TIMEOUT = 60.0
 MAX_CONCURRENT_EXTRACTS = 8
 """How many URLs an async extract fetches at once on a backend taking one per call.
 
-Unbounded, ``aextract`` over a long list would open one connection per URL and
-earn a 429 from a call the sync router makes serially without trouble -- the
-same request behaving differently for reasons the caller never chose.
+Unbounded, ``aextract`` over a long list would open one connection per URL and earn a 429 from a call the sync router
+makes serially without trouble -- the same request behaving differently for reasons the caller never chose.
 """
 
 FOLLOW_REDIRECTS = False
@@ -338,16 +352,6 @@ HTTP_ERROR_BODY_LIMIT = 500
 """How much of an error response body to quote back, to keep messages readable."""
 
 
-# --- Normalization ----------------------------------------------------------
-
-SNIPPET_LIMIT = 500
-"""Cap for a description synthesized from body text.
-
-Some providers return no snippet, only page content. Using the head of that
-content keeps ``description`` populated without letting a 9 KB excerpt sit in a
-field every other provider fills with a sentence or two.
-"""
-
 # --- Nimble -----------------------------------------------------------------
 
 NIMBLE_PARAM_NAMES = {name: name for name in NORMALIZED_PARAMETERS - {"search_depth", "recency", "effort"}} | {
@@ -362,21 +366,18 @@ NIMBLE_PARAMS_BY_DEPTH: dict[SearchDepth, dict[str, Any]] = {
     # `standard` is a ~2K excerpt; the separate `full_content` flag is what turns it into the whole page.
     # (`deep_search` looks like the match but is deprecated in favour of exactly this pair.)
     #
-    # Verified live: Nimble also *tolerates* "fast" and "deep", which this table
-    # used to send, as undocumented aliases -- "fast" returns byte-identical
-    # results to "standard". They are outside the enum its own validator
-    # reports and the SDK types them as invalid, so do not go back to them
-    # because they happen to work.
+    # Verified live: Nimble also *tolerates* "fast" and "deep", which this table used to send, as undocumented aliases
+    # -- "fast" returns byte-identical results to "standard". They are outside the enum its own validator reports and
+    # the SDK types them as invalid, so do not go back to them because they happen to work.
     "lite": {"search_depth": "lite"},
     "fast": {"search_depth": "standard"},
     "deep": {"search_depth": "standard", "full_content": True},
 }
 
 NIMBLE_EXTRACT_FORMATS: dict[ExtractFormat, str] = {
-    # Normalized format -> the `formats` entry to ask for, which is also the key
-    # under `data` the body lands in. Verified live: with no `formats` at all the
-    # response carries `data.html` and leaves `data.markdown` null, so `html` is
-    # Nimble's own default and NIMBLE_EXTRACT_DEFAULT_FORMAT must agree.
+    # Normalized format -> the `formats` entry to ask for, which is also the key under `data` the body lands in.
+    # Verified live: with no `formats` at all the response carries `data.html` and leaves `data.markdown` null, so
+    # `html` is Nimble's own default and NIMBLE_EXTRACT_DEFAULT_FORMAT must agree.
     #
     # Nimble also offers screenshot/headers/links here. They are not page text
     # in another representation, so they are reachable through provider_options
@@ -390,9 +391,8 @@ NIMBLE_EXTRACT_DEFAULT_FORMAT: ExtractFormat = "html"
 NIMBLE_EXTRACT_SUCCESS_STATUS = "success"
 """The one ``status`` that means the page was fetched.
 
-The others -- ``blocked``, ``fatal``, ``rejected`` and the rest -- arrive with
-HTTP 200 and no content, so the status is the only thing that distinguishes a
-fetched page from one that was refused.
+The others -- ``blocked``, ``fatal``, ``rejected`` and the rest -- arrive with HTTP 200 and no content, so the status is
+the only thing that distinguishes a fetched page from one that was refused.
 """
 
 NIMBLE_LIVE_DATA_SUCCESS_STATUS = NIMBLE_EXTRACT_SUCCESS_STATUS
@@ -418,24 +418,6 @@ NIMBLE_LIVE_DATA_RECORD_SHAPE: frozenset[str] = frozenset(
 )
 NIMBLE_LIVE_DATA_ERROR_SHAPE: frozenset[str] = frozenset({NIMBLE_LIVE_DATA_STATUS_FIELD, NIMBLE_LIVE_DATA_ERROR_FIELD})
 """The exact keys of the SDK's two wrapped shapes; a dict with any other key beside them is a bare record."""
-
-# --- You.com ----------------------------------------------------------------
-# You.com publishes no Python SDK, so the wire details are ours to maintain.
-
-YOU_BASE_URL = "https://ydc-index.io"
-YOU_SEARCH_PATH = "/v1/search"
-YOU_API_KEY_HEADER = "X-API-Key"
-YOU_RESULT_SECTIONS = ("web", "news")
-YOU_KNOWLEDGE_ANSWER_TYPE = "answer"
-
-YOU_EXTRACTION_BY_DEPTH: dict[SearchDepth, dict[str, Any] | None] = {
-    # You.com always returns snippets; extraction controls how much page body
-    # comes with them. `full_page` yields markdown on its own -- sending the
-    # documented `extraction_formats` alongside it is rejected with a 422.
-    "lite": None,
-    "fast": {"extraction_mode": "highlights"},
-    "deep": {"extraction_mode": "full_page"},
-}
 
 # --- Tavily -----------------------------------------------------------------
 
@@ -476,15 +458,6 @@ TAVILY_EXTRACT_DEFAULT_FORMAT: ExtractFormat = "markdown"
 TAVILY_EXTRACT_RESULT_FIELD = "raw_content"
 """Where Tavily puts the page body, whichever format it was asked for."""
 
-TAVILY_SDK_SEARCH_TIMEOUT = 60.0
-TAVILY_SDK_EXTRACT_TIMEOUT = 30.0
-"""The ``timeout`` tavily-python's ``search`` and ``extract`` default to, in seconds.
-
-Sent only under a per-call deadline, clamped to the time left, when the
-provider was given no ``timeout`` of its own; otherwise nothing is sent and
-the SDK keeps its default.
-"""
-
 TAVILY_EXTRACT_MIN_TIMEOUT = 1.0
 """The shortest ``timeout`` Tavily's extract accepts; with less time left, the call fails before sending."""
 MSG_TAVILY_TOO_LITTLE_TIME = (
@@ -492,9 +465,8 @@ MSG_TAVILY_TOO_LITTLE_TIME = (
 )
 
 # --- You.com MCP, the keyless route -----------------------------------------
-# A different service from YOU_BASE_URL above: MCP over JSON-RPC rather than
-# REST, and open without a credential. The search payload it returns is the
-# same shape, which is why YouMcpProvider reuses YouProvider's normalization.
+# A different service from YOU_BASE_URL above: MCP over JSON-RPC rather than REST, and open without a credential. The
+# search payload it returns is the same shape, which is why YouMcpProvider reuses YouProvider's normalization.
 
 YOU_MCP_BASE_URL = "https://api.you.com"
 YOU_MCP_SEARCH_PATH = "/mcp?profile=free"
@@ -573,8 +545,9 @@ for that request, not kept out of the chain.
 AUTO_APPENDED: tuple[str, ...] = _chain("search", "appended")
 """Keyed members the frozen results do not rank, tried after the keyless tier, with a credential, in joining order.
 
-From ``data/chains.json``, unmeasured: every member there, from ``keenable`` to ``specstream`` and the four that only
-extracted before (``firecrawl``, ``jina``, ``brightdata``, ``oxylabs``), joined after the scan that set the order. A
+From ``data/chains.json``, unmeasured: ``keenable``, ``deepseek``, ``agentcore``, ``valyu``, ``seltz``, ``octen``,
+``keirolabs``, ``specstream``, ``firecrawl``, ``apify``, ``context``, ``jina``, ``brightdata`` and ``oxylabs`` joined
+after the scan that set the order, unranked by it. A
 backend that joins later goes at the end of the file's ``appended``, so joining changes no environment's routing;
 ``make chains`` moves it ahead of the keyless tier only once frozen results rank it.
 """
@@ -608,10 +581,10 @@ itself: ``effort`` in particular reaches a member only as the caller set it.
 """
 
 AUTO_EXTRA = EXTRA_ALL
-"""The extra that installs every member of the chain.
+"""The extra named when no member of an ``auto`` chain imports.
 
-``all`` rather than ``search`` because the chain is the fallback of last resort: when none of its members import, the
-useful advice is to install everything, not to guess which method the caller will reach for next.
+The keyless members ship in the core install, so only a chain of members that each need an extra (``agentcore`` needs
+``aws``) or a broken install gets here; ``all`` covers both rather than guessing which one the caller hit.
 """
 
 AUTO_EXTRACT_PREFERRED: tuple[str, ...] = (
@@ -652,22 +625,23 @@ AUTO_EXTRACT_APPENDED: tuple[str, ...] = (
     PROVIDER_DEEPSEEK,
     PROVIDER_BROWSERBASE,
     PROVIDER_SPECSTREAM,
+    PROVIDER_APIFY,
 )
 """Members added after the chain existed, tried after the keyless tier, as :data:`AUTO_APPENDED` is for search.
 
 ``exa`` returns plain text alone, so it serves only ``format="text"``. ``webiq`` reads only pages in WebIQ's own
 index; one it lacks fails, and the chain moves on. ``keenable`` and ``deepseek`` return markdown alone. ``browserbase``
 (2026-10-29): its Fetch API never renders a page, so it is the member of last resort for an ordinary fetch, and the
-only one that maps ``profile`` -- a request setting it passes over every other member. ``specstream`` joined last.
+only one that maps ``profile`` -- a request setting it passes over every other member. ``apify`` joined last.
 """
 
 AUTO_EXTRACT_FORMATS: frozenset[ExtractFormat] = frozenset({"markdown", "html", "text"})
 """What some member of the chain can return: the union, not the intersection.
 
 Each request goes only to the members that return the format it asks for, so a
-format here is never relabelled: ``html`` passes over Tavily and Exa, ``text``
-over Nimble, Firecrawl, Oxylabs, Bright Data and Linkup. Listed rather than
-computed so importing ``auto`` does not drag in each member's SDK.
+format here is never relabelled: a member that cannot return it, Tavily for
+``html`` or Nimble for ``text``, is passed over. Listed rather than computed so
+importing ``auto`` does not drag in each member's SDK.
 ``tests/test_auto.py`` asserts it really is the union.
 """
 
@@ -3434,24 +3408,6 @@ What catches ``http://127.0.0.1:9222/devtools/browser/...`` quoted in an
 agent's note, where there is no key to go by.
 """
 
-MCP_REDACT_QUERY_PARAMS: frozenset[str] = frozenset(
-    {
-        "token",
-        "apikey",
-        "xapikey",
-        "signingkey",
-        "jwt",
-        "key",
-        "auth",
-        "accesstoken",
-        "authtoken",
-        "sessiontoken",
-        "signature",
-        "sig",
-    }
-)
-"""Query parameters, lowercased with ``_`` and ``-`` removed, that carry a credential inside a URL."""
-
 MCP_REDACT_SECRET_KEY_SUFFIXES: tuple[str, ...] = (
     "token",
     "apikey",
@@ -3571,15 +3527,17 @@ MCP_BROWSE_STATUS_PROPERTIES: dict[str, dict[str, Any]] = {
     MCP_ARG_HANDLE: {"type": "string", "description": "The handle a `browse` call handed back."},
 }
 
-MCP_FETCH_RAW_PROPERTIES: dict[str, dict[str, Any]] = {
-    MCP_ARG_HANDLE: {"type": "string", "description": "The handle an earlier result carried."},
-}
-
 MCP_ARG_SESSION_ID = "session_id"
 MCP_ARG_FORMAT = "format"
 MCP_ARG_REF = "ref"
 MCP_ARG_SELECTOR = "selector"
 MCP_ARG_MAX_CHARS = "max_chars"
+
+MCP_FETCH_RAW_PROPERTIES: dict[str, dict[str, Any]] = {
+    MCP_ARG_HANDLE: {"type": "string", "description": "The handle an earlier result carried."},
+    "offset": {"type": "integer", "minimum": 0},
+    MCP_ARG_MAX_CHARS: {"type": "integer", "minimum": 6},
+}
 MCP_ARG_STEALTH = "stealth"
 
 # `provider_options`, `profile` and `persist_profile` are left out on purpose.
@@ -3776,7 +3734,7 @@ MCP_DESC_RESEARCH = (
 )
 
 MCP_DESC_RESEARCH_STATUS = (
-    "Poll a run `research` started: its state, or the answer once it has one. Free, about a second."
+    "Waits up to {wait:g}s on a run `research` started: its state, or the answer once it has one. Free."
 )
 
 MCP_DESC_BROWSE = (
@@ -3787,21 +3745,21 @@ MCP_DESC_BROWSE = (
 )
 
 MCP_DESC_BROWSE_STATUS = (
-    "Poll a task `browse` started: its state, or the answer and the agent's steps once it has one. Free, "
-    "about a second."
+    "Waits up to {wait:g}s on a task `browse` started: its state, or the answer and the agent's steps once it "
+    "has one. Free."
 )
 
 MCP_DESC_FETCH_RAW = (
-    "The backend's full, unshaped payload for a handle: instant, but can be very large. Use it when a "
-    "result was cut and you need the rest. Session URLs and credentials in browser payloads are redacted."
+    "The backend's full, unshaped payload for a handle, for the rest of a cut result: instant, but can be very "
+    "large. offset/max_chars page it if your client cuts long results. Browser session URLs and keys are redacted."
 )
 
 MCP_DESC_BROWSER_OPEN = (
     "Open a browser session you drive with the other browser_* tools. A cloud backend BILLS FOR EVERY MINUTE; "
     "`local` is free on this machine, and headless=false shows its window. For logins, forms and portals: "
     "ask the user first, and `browser_close` when done (idle {idle:g}s ends it; at most {max_sessions} "
-    "open). Unset `provider` with `stealth`, `proxy_country` or `solve_captchas` routes to a BILLED "
-    "vendor."
+    "open). With `provider` and `profile_alias` unset, `stealth`, `proxy_country` or `solve_captchas` may route to a "
+    "BILLED vendor."
 )
 
 MCP_DESC_BROWSER_GOTO = (
@@ -3941,8 +3899,6 @@ MCP_MSG_UNKNOWN_HANDLE = (
 MCP_MSG_NOT_A_JOB = (
     "Handle {handle!r} came from {tool!r}, which {poller} cannot poll -- only a handle from {job_tool!r} can."
 )
-
-MCP_MSG_NO_RAW = "The backend returned no raw payload for handle {handle!r}."
 
 MCP_MSG_MISSING_ARGUMENT = "Tool {tool!r} needs a {name!r} argument."
 

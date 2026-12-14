@@ -31,6 +31,8 @@ from pathlib import Path
 from typing import Any
 
 import page  # benchmarks/agent/page.py, beside this module
+import sections  # and sections.py
+from money import usd
 
 CLAUDE, OPENAI = "claude", "openai"
 PLATFORMS = (CLAUDE, OPENAI)
@@ -383,6 +385,7 @@ def _arm(arm: str, rows: list[dict[str, Any]]) -> dict[str, Any]:
     latencies = sorted(r["latency"] for r in served)
     low, high = _wilson(correct, len(served))
     providers = Counter(p for r in rows for p in r.get("providers", []))
+    answer_chars = sorted(len(r["answer"]) for r in served if r.get("answer"))
     return {
         "arm": arm,
         "runs": len(rows),
@@ -406,6 +409,8 @@ def _arm(arm: str, rows: list[dict[str, Any]]) -> dict[str, Any]:
         "output_tokens": _mean(served, "output_tokens"),
         "tool_chars": _mean_known(served, "tool_chars"),
         "tool_chars_p50": _median_known(served, "tool_chars"),
+        "answer_chars_p50": statistics.median(answer_chars) if answer_chars else None,
+        "answer_chars_p95": _pct(answer_chars, 0.95),
         "web_searches": _mean(served, "web_searches"),
         "list_cost_p50": _median_known(served, "list_cost_usd"),
         "list_cost_total": _total_known(rows, "list_cost_usd"),
@@ -839,7 +844,7 @@ def _markdown(summary: dict[str, Any]) -> str:  # noqa: C901, PLR0915
             f"| {_p(a['failure_rate'])} | {_n(a['tool_calls'], 1)} | {_n(a['model_calls'], 1)} "
             f"| {_n(a['input_tokens_p50'])} | {_n(a['input_tokens'])} / {_n(a['input_tokens_max'])} "
             f"| {_n(a['output_tokens'])} | {_n(a['tool_chars_p50'])} | {_n(a['web_searches'], 1)} "
-            f"| {_usd(a['list_cost_p50'])} / {_usd(a['list_cost_total'])} "
+            f"| {usd(a['list_cost_p50'])} / {usd(a['list_cost_total'])} "
             f"| {_s(a['latency_p50'])} | {_s(a['latency_p95'])} |"
         )
     w("")
@@ -969,7 +974,8 @@ def _markdown(summary: dict[str, Any]) -> str:  # noqa: C901, PLR0915
         w("")
 
     if any(a.get("withheld_total") or a.get("answer_key_seen_runs") for a in arms.values()):
-        _write_answer_key(w, arms)
+        sections.write_answer_key(w, arms)
+    sections.write_answer_length(w, arms, summary["baselines"])
 
     w("## Every question\n")
     w("| # | Question | Gold | " + " | ".join(f"`{a}`" for a in arms) + " |")
@@ -1164,25 +1170,8 @@ def _axis_value(unit: str, axis: str, value: float) -> str:
     if unit == "s":
         return _s(value)
     if axis.startswith("list_cost"):
-        return _usd(value)
+        return usd(value)
     return _n(value, 1 if unit == "abs" else 0)
-
-
-def _write_answer_key(w: Callable[[str], None], arms: dict[str, dict[str, Any]]) -> None:
-    w("## Answer-key pages\n")
-    w(
-        "Pages that may hold this question set's own answers -- its dataset, its paper and their copies. An arm whose "
-        "tools run here (`web-router:`, `direct:`) never shows them to the agent: a search drops them and a read "
-        "fails, and they are counted under *withheld*. A native or `mcp:` arm's tools run on the platform, which "
-        "shows the agent the page before this benchmark sees it, so those runs are counted, not filtered: read their "
-        "accuracy knowing some answers may have been looked up rather than found.\n"
-    )
-    w("| Arm | Withheld from the agent | Runs that saw one | Of those, correct |\n|---|---|---|---|")
-    for arm, a in arms.items():
-        # Every arm, a zero included: an arm that never met one is part of the comparison.
-        withheld, seen = a.get("withheld_total") or 0, a.get("answer_key_seen_runs") or 0
-        w(f"| `{arm}` | {withheld} | {seen} | {a.get('answer_key_seen_correct') or 0} |")
-    w("")
 
 
 def _describe(arm: str, text: dict[str, str], setup: dict[str, Any]) -> str:
@@ -1276,10 +1265,6 @@ def _p(value: float | None) -> str:
 
 def _n(value: float | None, digits: int = 0) -> str:
     return "n/a" if value is None else f"{value:,.{digits}f}"
-
-
-def _usd(value: float | None) -> str:
-    return "n/a" if value is None else f"${value:,.2f}"
 
 
 def _title_tools(arms: Any) -> str:

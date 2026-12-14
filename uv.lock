@@ -1,11 +1,11 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.11"
 resolution-markers = [
     "python_full_version >= '3.15'",
     "python_full_version == '3.14.*'",
     "python_full_version >= '3.12' and python_full_version < '3.14' and sys_platform == 'emscripten'",
-    "(python_full_version < '3.14' and sys_platform != 'emscripten') or (python_full_version < '3.12' and sys_platform == 'emscripten')",
+    "python_full_version < '3.12' or (python_full_version >= '3.12' and python_full_version < '3.14' and sys_platform != 'emscripten')",
 ]
 
 [[package]]
@@ -1677,6 +1677,21 @@ wheels = [
 ]
 
 [[package]]
+name = "liteparse"
+version = "2.19.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/1d/c1/562179f34bc184cb874d7f4fefb23c6f471d007c9cb5e5a1df47d4a73c3e/liteparse-2.19.0.tar.gz", hash = "sha256:b90f6cb350611853f6142edafefb715b5973ca8a2998e36b8837781332a089de", size = 688596, upload-time = "2026-11-13T02:37:49.949Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/d6/15/403d15c29c40c9a20352d632ff0c679b907f0e7c17294607a313b0d8099f/liteparse-2.19.0-cp310-abi3-macosx_10_12_x86_64.whl", hash = "sha256:ffbc26835590160313fec3736c762ae57088d806adc4395dc87090e4e5607993", size = 11752816, upload-time = "2026-11-13T02:37:35.3Z" },
+    { url = "https://files.pythonhosted.org/packages/79/b1/96128effcacc673e35a0313e34ca461199d08cdc3cb3e04807e461bd1c02/liteparse-2.19.0-cp310-abi3-macosx_11_0_arm64.whl", hash = "sha256:52742af76cbf7dfb4b451d417eb99d87d1dacfceb2bfb89849db5e6b052f2618", size = 11203396, upload-time = "2026-11-13T02:37:37.55Z" },
+    { url = "https://files.pythonhosted.org/packages/b9/d0/ded0c9c41d71d90fe6ac9889d952ef44d89099d3b85301d8952d316abfcc/liteparse-2.19.0-cp310-abi3-manylinux_2_28_aarch64.whl", hash = "sha256:7eea6b66ff5b718f4672c45032ba642e836aef005f782836c73b261f2991a57f", size = 12692857, upload-time = "2026-11-13T02:37:39.246Z" },
+    { url = "https://files.pythonhosted.org/packages/fe/43/492849721200c35822e5f6eb6517170bd306bc5cfe96ba1bbf910b67e837/liteparse-2.19.0-cp310-abi3-manylinux_2_28_x86_64.whl", hash = "sha256:8d1663f742fd4b8e504ebea757a219658b10755088a619243858e376f9f98531", size = 12956108, upload-time = "2026-11-13T02:37:41.316Z" },
+    { url = "https://files.pythonhosted.org/packages/f7/c3/d96ec3444733d03a22a8cad1b592bce0501feef8f26e5e2a0ed88bc50f71/liteparse-2.19.0-cp310-abi3-musllinux_1_2_x86_64.whl", hash = "sha256:1c09f7911d502e044c8f41807213534808ffbd40a64d8abce053ef0699c6d5a1", size = 16089685, upload-time = "2026-11-13T02:37:43.256Z" },
+    { url = "https://files.pythonhosted.org/packages/78/24/ff81674f6d338199e27ba5dd545925202e3bca8ea371acaa42818a652c7c/liteparse-2.19.0-cp310-abi3-win_amd64.whl", hash = "sha256:f58b5e1eda4ac2fbcc17346c9e40162ed9e99c7a8bad95dff50f336e4bbb2f6f", size = 11146829, upload-time = "2026-11-13T02:37:45.566Z" },
+    { url = "https://files.pythonhosted.org/packages/1f/4f/0a200526b7858704ed6841c46702cc417bb27aa56fff579a6f5ab3a037ff/liteparse-2.19.0-cp310-abi3-win_arm64.whl", hash = "sha256:6daddd5770a56761ab4f0afd6b96d5a8670c845c9df06882a67eafcc21c05242", size = 10604750, upload-time = "2026-11-13T02:37:48.314Z" },
+]
+
+[[package]]
 name = "markupsafe"
 version = "3.0.4"
 source = { registry = "https://pypi.org/simple" }
@@ -3267,20 +3282,6 @@ wheels = [
 ]
 
 [[package]]
-name = "tavily-python"
-version = "0.8.5"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "httpx" },
-    { name = "requests" },
-    { name = "tiktoken" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/2f/39/3aff85cb3b45cab3ef9578560364b893baa34e79744e99567a825dbadf57/tavily_python-0.8.5.tar.gz", hash = "sha256:1795965c3ffe5654856244d637daa816a4ee947aca57d0588b731c69e75e71fe", size = 35634, upload-time = "2026-10-06T15:11:34.827Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/2f/c5/fc13567e2a1d3671f51252d44f580bf3ab3c0a6ec90a6553f5c67ba87208/tavily_python-0.8.5-py3-none-any.whl", hash = "sha256:f8d2880f5aa67cf3ee2eb1f7c9336ea50dc331eb1e406688391badb0140599a7", size = 24629, upload-time = "2026-10-06T15:11:33.854Z" },
-]
-
-[[package]]
 name = "tenacity"
 version = "9.2.1"
 source = { registry = "https://pypi.org/simple" }
@@ -3528,6 +3529,8 @@ wheels = [
 name = "webrouter"
 source = { editable = "." }
 dependencies = [
+    { name = "httpx" },
+    { name = "nimble-python" },
     { name = "pydantic" },
     { name = "typing-extensions" },
 ]
@@ -3536,21 +3539,15 @@ dependencies = [
 all = [
     { name = "botocore" },
     { name = "httpx" },
+    { name = "liteparse" },
     { name = "mcp" },
-    { name = "nimble-python" },
     { name = "pillow" },
     { name = "playwright" },
     { name = "python-dotenv" },
-    { name = "tavily-python" },
-]
-answer = [
-    { name = "httpx" },
+    { name = "pywin32", marker = "sys_platform == 'win32'" },
 ]
 aws = [
     { name = "botocore" },
-    { name = "httpx" },
-    { name = "nimble-python" },
-    { name = "tavily-python" },
 ]
 browser = [
     { name = "pillow" },
@@ -3558,52 +3555,35 @@ browser = [
 ]
 evals = [
     { name = "anthropic" },
-    { name = "httpx" },
-    { name = "nimble-python" },
     { name = "openai" },
     { name = "pyarrow" },
-    { name = "tavily-python" },
 ]
 evals-litellm = [
     { name = "anthropic" },
-    { name = "httpx" },
     { name = "litellm" },
-    { name = "nimble-python" },
     { name = "openai" },
     { name = "pyarrow" },
-    { name = "tavily-python" },
 ]
 extract = [
-    { name = "httpx" },
-    { name = "nimble-python" },
-    { name = "tavily-python" },
+    { name = "liteparse" },
+    { name = "pywin32", marker = "sys_platform == 'win32'" },
 ]
 langchain = [
-    { name = "httpx" },
     { name = "langchain-core" },
-    { name = "nimble-python" },
-    { name = "tavily-python" },
+    { name = "liteparse" },
+    { name = "pywin32", marker = "sys_platform == 'win32'" },
 ]
 mcp = [
     { name = "httpx" },
+    { name = "liteparse" },
     { name = "mcp" },
-    { name = "nimble-python" },
     { name = "pillow" },
     { name = "playwright" },
     { name = "python-dotenv" },
-    { name = "tavily-python" },
+    { name = "pywin32", marker = "sys_platform == 'win32'" },
 ]
 remote = [
     { name = "httpx" },
-]
-research = [
-    { name = "httpx" },
-    { name = "nimble-python" },
-]
-search = [
-    { name = "httpx" },
-    { name = "nimble-python" },
-    { name = "tavily-python" },
 ]
 vendors = [
     { name = "httpx" },
@@ -3630,31 +3610,20 @@ requires-dist = [
     { name = "anthropic", marker = "extra == 'evals-litellm'", specifier = ">=1.8,<3" },
     { name = "botocore", marker = "extra == 'all'", specifier = ">=1.35" },
     { name = "botocore", marker = "extra == 'aws'", specifier = ">=1.35" },
+    { name = "httpx", specifier = ">=0.27" },
     { name = "httpx", marker = "extra == 'all'", specifier = ">=0.27" },
-    { name = "httpx", marker = "extra == 'answer'", specifier = ">=0.27" },
-    { name = "httpx", marker = "extra == 'aws'", specifier = ">=0.27" },
-    { name = "httpx", marker = "extra == 'evals'", specifier = ">=0.27" },
-    { name = "httpx", marker = "extra == 'evals-litellm'", specifier = ">=0.27" },
-    { name = "httpx", marker = "extra == 'extract'", specifier = ">=0.27" },
-    { name = "httpx", marker = "extra == 'langchain'", specifier = ">=0.27" },
     { name = "httpx", marker = "extra == 'mcp'", specifier = ">=0.27" },
     { name = "httpx", marker = "extra == 'remote'", specifier = ">=0.27" },
-    { name = "httpx", marker = "extra == 'research'", specifier = ">=0.27" },
-    { name = "httpx", marker = "extra == 'search'", specifier = ">=0.27" },
     { name = "httpx", marker = "extra == 'vendors'", specifier = ">=0.27" },
     { name = "langchain-core", marker = "extra == 'langchain'", specifier = ">=1.0,<2" },
     { name = "litellm", marker = "extra == 'evals-litellm'", specifier = "==1.110.2" },
+    { name = "liteparse", marker = "extra == 'all'", specifier = ">=2.19" },
+    { name = "liteparse", marker = "extra == 'extract'", specifier = ">=2.19" },
+    { name = "liteparse", marker = "extra == 'langchain'", specifier = ">=2.19" },
+    { name = "liteparse", marker = "extra == 'mcp'", specifier = ">=2.19" },
     { name = "mcp", marker = "extra == 'all'", specifier = ">=2.2,<3" },
     { name = "mcp", marker = "extra == 'mcp'", specifier = ">=2.2,<3" },
-    { name = "nimble-python", marker = "extra == 'all'", specifier = ">=1.5.0,<2" },
-    { name = "nimble-python", marker = "extra == 'aws'", specifier = ">=1.5.0,<2" },
-    { name = "nimble-python", marker = "extra == 'evals'", specifier = ">=1.5.0,<2" },
-    { name = "nimble-python", marker = "extra == 'evals-litellm'", specifier = ">=1.5.0,<2" },
-    { name = "nimble-python", marker = "extra == 'extract'", specifier = ">=1.5.0,<2" },
-    { name = "nimble-python", marker = "extra == 'langchain'", specifier = ">=1.5.0,<2" },
-    { name = "nimble-python", marker = "extra == 'mcp'", specifier = ">=1.5.0,<2" },
-    { name = "nimble-python", marker = "extra == 'research'", specifier = ">=1.5.0,<2" },
-    { name = "nimble-python", marker = "extra == 'search'", specifier = ">=1.5.0,<2" },
+    { name = "nimble-python", specifier = ">=1.5.0,<2" },
     { name = "openai", marker = "extra == 'evals'", specifier = ">=1.0,<4" },
     { name = "openai", marker = "extra == 'evals-litellm'", specifier = ">=1.0,<4" },
     { name = "pillow", marker = "extra == 'all'", specifier = ">=10" },
@@ -3668,14 +3637,10 @@ requires-dist = [
     { name = "pydantic", specifier = ">=2.0.0,<3" },
     { name = "python-dotenv", marker = "extra == 'all'", specifier = ">=1.0" },
     { name = "python-dotenv", marker = "extra == 'mcp'", specifier = ">=1.0" },
-    { name = "tavily-python", marker = "extra == 'all'", specifier = ">=0.5.0" },
-    { name = "tavily-python", marker = "extra == 'aws'", specifier = ">=0.5.0" },
-    { name = "tavily-python", marker = "extra == 'evals'", specifier = ">=0.5.0" },
-    { name = "tavily-python", marker = "extra == 'evals-litellm'", specifier = ">=0.5.0" },
-    { name = "tavily-python", marker = "extra == 'extract'", specifier = ">=0.5.0" },
-    { name = "tavily-python", marker = "extra == 'langchain'", specifier = ">=0.5.0" },
-    { name = "tavily-python", marker = "extra == 'mcp'", specifier = ">=0.5.0" },
-    { name = "tavily-python", marker = "extra == 'search'", specifier = ">=0.5.0" },
+    { name = "pywin32", marker = "sys_platform == 'win32' and extra == 'all'", specifier = ">=311" },
+    { name = "pywin32", marker = "sys_platform == 'win32' and extra == 'extract'", specifier = ">=311" },
+    { name = "pywin32", marker = "sys_platform == 'win32' and extra == 'langchain'", specifier = ">=311" },
+    { name = "pywin32", marker = "sys_platform == 'win32' and extra == 'mcp'", specifier = ">=311" },
     { name = "typing-extensions", specifier = ">=4.10" },
 ]
 provides-extras = ["all", "answer", "aws", "browser", "evals", "evals-litellm", "extract", "langchain", "mcp", "remote", "research", "search", "vendors"]

@@ -4,31 +4,17 @@ as ``site:`` operators."""
 from __future__ import annotations
 
 import re
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Any
 
-from web_router.constants import SNIPPET_LIMIT
 from web_router.constants_search import EXCLUDE_SITE_OPERATOR, MSG_NOT_A_DOMAIN, SITE_DOMAIN_PATTERN, SITE_OPERATOR
+from web_router.snippet import as_snippet as as_snippet
 from web_router.types import SearchDepth, SearchRequest, SearchResult
 
 DOMAIN_LISTS = ("include_domains", "exclude_domains")
 """The two domain filters a search request carries."""
 
 _SITE_DOMAIN = re.compile(SITE_DOMAIN_PATTERN)
-
-
-def as_snippet(text: str) -> str:
-    """Shorten body text to something the size of a snippet.
-
-    For providers that return page content but no summary, so ``description``
-    means the same thing everywhere. Breaks on whitespace to avoid cutting a
-    word in half.
-    """
-    if len(text) <= SNIPPET_LIMIT:
-        return text
-    head = text[:SNIPPET_LIMIT]
-    cut = head.rfind(" ")
-    return (head[:cut] if cut > 0 else head).rstrip() + "\u2026"
 
 
 def lite_body(text: str, depth: SearchDepth | None) -> str:
@@ -90,16 +76,20 @@ def site_operators(
 
 
 def refused_domains(
-    request: SearchRequest, *, limit: int | None = None, both: Sequence[str] = DOMAIN_LISTS
+    request: SearchRequest, *, limit: int | Mapping[str, int] | None = None, both: Sequence[str] = DOMAIN_LISTS
 ) -> dict[str, list[str]]:
     """The domain lists a backend that takes one list at a time, of at most ``limit`` domains, refuses, by name.
 
     With both lists set, those in ``both`` are refused (the one the backend would ignore, or both); a list
-    longer than ``limit`` is refused on its own.
+    longer than ``limit`` is refused on its own. A mapping gives each list its own limit.
     """
     lists = {name: getattr(request, name) or [] for name in DOMAIN_LISTS}
     refused = {name: lists[name] for name in both} if all(lists.values()) else {}
-    over = {name: domains for name, domains in lists.items() if limit is not None and len(domains) > limit}
+    if isinstance(limit, Mapping):
+        caps: Mapping[str, int] = limit
+    else:
+        caps = {} if limit is None else dict.fromkeys(DOMAIN_LISTS, limit)
+    over = {name: domains for name, domains in lists.items() if name in caps and len(domains) > caps[name]}
     return refused | over
 
 

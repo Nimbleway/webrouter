@@ -22,6 +22,8 @@ from html import escape
 from pathlib import Path
 from typing import Any
 
+from money import usd
+
 QUESTION_SET_TEXT: dict[str, dict[str, str]] = {
     "frames": {
         "name": "FRAMES",
@@ -470,7 +472,7 @@ def _results(arms: list[dict[str, Any]], both: bool) -> str:
             f'<td class="num">{_num(a.get("tool_calls"), 1)}</td>',
             f'<td class="num">{_num(a.get("input_tokens_p50"))}</td>',
             f'<td class="num">{_num(a.get("tool_chars_p50"))}</td>',
-            f'<td class="num">{_usd(a.get("list_cost_p50"))}</td>',
+            f'<td class="num">{usd(a.get("list_cost_p50"))}</td>',
             f'<td class="num">{_secs(a.get("latency_p50"))}</td>',
             f'<td class="num">{_secs(a.get("latency_p95"))}</td>',
         ]
@@ -571,10 +573,6 @@ def _pct(value: float | None) -> str:
 
 def _num(value: float | None, digits: int = 0) -> str:
     return "n/a" if value is None else f"{value:,.{digits}f}"
-
-
-def _usd(value: float | None) -> str:
-    return "n/a" if value is None else f"${value:,.2f}"
 
 
 def _secs(value: float | None) -> str:

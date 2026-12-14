@@ -1,0 +1,165 @@
+---
+title: "Claude"
+sidebarTitle: "Claude"
+description: "Use WebRouter with the Claude Messages API, Claude Managed Agents and the Claude Agent SDK."
+keywords: ["anthropic", "claude agent sdk", "managed agents", "messages api"]
+---
+
+WebRouter gives a Claude model two tools, web search and page extraction, in
+two ways:
+
+- [Managed Agents and the Messages API](#managed-agents-and-the-messages-api):
+  custom tool definitions that ship in WebRouter.
+- [Claude Agent SDK quickstart](#claude-agent-sdk-quickstart): the same
+  tools wrapped with the SDK's `@tool`, for `query()`.
+
+## Managed Agents and the Messages API
+
+`web_router.integrations.anthropic` ships the two tools as plain custom tool
+definitions, with a guide that tells Claude which one to use when:
+
+```python
+from anthropic import AsyncAnthropic
+from web_router import AsyncWebRouter
+from web_router.integrations.anthropic import WebRouterTools
+
+client = AsyncAnthropic()
+tools = WebRouterTools(AsyncWebRouter(), provider="nimble", max_results=5)
+agent = await client.beta.agents.create(
+    name="researcher",
+    model="claude-opus-5",
+    system=tools.guide(),  # when to reach for which tool
+    tools=tools.definitions(),  # web_router_search, web_router_extract
+)
+
+# In the session, for each agent.custom_tool_use event:
+result = await tools.acall(event.name, event.input)
+await client.beta.sessions.events.send(
+    session.id, events=[{"type": "user.custom_tool_result", "custom_tool_use_id": event.id, **result.event_fields()}]
+)
+```
+
+The same definitions work for a Managed Agents agent and for the `tools`
+parameter of the Messages API. The module needs no SDK and no extra install.
+Your Anthropic client sends the definitions, and `call` or `acall` runs each
+tool call on your machine, with your keys.
+
+The tools follow the same rules as WebRouter's LangChain tools:
+
+- The model supplies the query or the URLs. You set every other option when you
+  build the tools.
+- Results render exactly as the LangChain tools render them.
+- When the model sends bad input, or a backend fails, the tool returns an error
+  result the model can act on. A mistake in your own setup raises an exception.
+  See [What the model reads when a call fails](/integrations#what-the-model-reads-when-a-call-fails).
+
+The tools are named `web_router_search` and `web_router_extract`. An agent
+that also has Claude's built-in `web_search` tool can tell them apart (see
+[Tool names](/integrations#tool-names)).
+
+### Add the answer tool
+
+Pass `methods=["search", "extract", "answer"]` to add a third tool,
+`web_router_answer`. It sends one question to a backend and returns the
+backend's written answer with its citations, each snippet cut to
+`result_chars`. Only the question is sent; the search options do not apply.
+
+The question goes to the first backend that fits:
+
+1. `answer_provider`, when you set it.
+2. `provider`, when that backend can answer.
+3. The router's default answer backend.
+
+When you set no `answer_provider` and neither of the others fits, building the
+tools raises `NoAnswerProviderError`. A backend you name in `answer_provider`,
+other than `auto`, is checked only when the agent first calls the answer tool.
+
+### The routing guide
+
+`tools.guide()` returns a system prompt written for exactly the tools you
+expose. `routing_guide()` returns the same prompt for search and extract. It
+tells the model to try the cheapest tool first, search for one fact at a time,
+and read a page only when its snippet falls short. Research and browse are not
+offered as tools yet.
+
+## Claude Agent SDK quickstart
+
+The [Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview)
+runs the same two tools in your own process. The snippet below:
+
+1. Wraps each WebRouter tool definition with the SDK's `@tool`. Each handler
+   calls `WebRouterTools.acall()` and returns `event_fields()`, which is
+   already the shape an SDK tool returns.
+2. Serves the tools with `create_sdk_mcp_server`.
+3. Runs the agent loop with `query()`.
+
+```bash
+pip install claude-agent-sdk webrouter
+export ANTHROPIC_API_KEY=...
+```
+
+```python
+import asyncio
+
+from claude_agent_sdk import ClaudeAgentOptions, ResultMessage, create_sdk_mcp_server, query, tool
+from web_router import AsyncWebRouter
+from web_router.integrations.anthropic import WebRouterTools
+
+
+def web_router_sdk_tools(web_tools: WebRouterTools) -> list:
+    def sdk_tool(definition: dict):
+        name = definition["name"]
+
+        @tool(name, definition["description"], definition["input_schema"])
+        async def run(args: dict) -> dict:
+            return (await web_tools.acall(name, args)).event_fields()
+
+        return run
+
+    return [sdk_tool(d) for d in web_tools.definitions()]
+
+
+async def main() -> None:
+    async with AsyncWebRouter() as router:
+        # 20,000 characters reach past the long table of contents on Python's What's New page.
+        web_tools = WebRouterTools(router, max_results=5, document_chars=20_000)
+        sdk_tools = web_router_sdk_tools(web_tools)
+        options = ClaudeAgentOptions(
+            system_prompt=web_tools.guide(),
+            mcp_servers={"web_router": create_sdk_mcp_server("web_router", tools=sdk_tools)},
+            tools=[],  # no built-in tools: Claude searches and reads only through WebRouter
+            allowed_tools=[f"mcp__web_router__{t.name}" for t in sdk_tools],
+            setting_sources=[],  # ignore local Claude Code settings and hooks
+            strict_mcp_config=True,  # load no MCP server but this one
+            max_turns=10,
+        )
+        async for message in query(prompt="What is new in Python 3.14? Cite the official page.", options=options):
+            if isinstance(message, ResultMessage):
+                print(message.result)
+
+
+asyncio.run(main())
+```
+
+The agent gets the same tool descriptions, schemas, results and error text as
+the custom tools above. The SDK adds the server name in front of each tool
+name: `mcp__web_router__web_router_search` and
+`mcp__web_router__web_router_extract`. Those are the names `allowed_tools`
+lists.
+
+The SDK needs Claude credentials: `ANTHROPIC_API_KEY`, or credentials for
+Amazon Bedrock, Google Vertex AI or Microsoft Foundry. Anthropic or your cloud
+provider bills the tokens, and `ResultMessage.total_cost_usd` estimates what
+each run cost.
+
+WebRouter search and extraction need no key, and each provider key you add
+unlocks more backends. WebRouter does not depend on `claude-agent-sdk`, so
+install it yourself with the `pip install` line above.
+
+To give the agent every WebRouter tool instead, billed ones included, point
+`mcp_servers` at the [MCP server](/mcp-server).
+
+For a complete script, see the
+[Claude Agent SDK example](https://github.com/Nimbleway/webrouter/tree/main/examples/claude_agent_sdk).
+
+[Back to Agent integrations](/integrations).

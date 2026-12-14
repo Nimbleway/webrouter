@@ -10,6 +10,14 @@ from __future__ import annotations
 CLI_PROG = "webrouter"
 """The console script's name, as ``--help`` and every usage error print it."""
 
+CLI_VERSION = "%(prog)s {version}"
+"""What ``--version`` prints: the script's name and the installed package's version."""
+
+CLI_KEYLESS = "keyless"
+"""The ``providers`` key listing, per method, the backends ``auto`` runs with no key."""
+CLI_NEEDS_KEY = "needs_key"
+"""The ``providers`` key listing, per method that has nothing to run, the variables that would add a backend."""
+
 EXIT_OK = 0
 EXIT_FAILED = 1
 """The call ran and failed: a backend error, a timeout, a router that found nothing to serve it."""
@@ -37,6 +45,10 @@ CLI_DESCRIPTION = (
     "each behaving the same whichever backend serves it."
 )
 
+CLI_MCP_COMMAND = "mcp"
+"""``webrouter mcp`` runs the MCP server, as ``web-router-mcp`` does: the MCP Registry starts a PyPI server by the
+package's own command name, so the server has to be reachable as ``webrouter``."""
+
 CLI_EPILOG = """\
 output:
   stdout is one JSON object, the call's response (the backend's untouched payload only with --raw).
@@ -53,6 +65,9 @@ exit codes:
 keys:
   Read from the environment only. Run `webrouter providers` to see which backends are configured, and see
   .env.example for every variable. With no key at all, search and extract still work through keyless backends.
+
+mcp server:
+  `webrouter mcp` runs the MCP server and takes the same flags as `web-router-mcp` (needs the mcp extra).
 
 cost:
   search, extract and answer answer in seconds. research and browse are jobs of minutes and bill per run;
@@ -104,6 +119,7 @@ HELP = {
     "live_format": "Also return the page in this format.",
     "raw": "Include the backend's untouched payload (raw) in the output.",
     "pretty": "Indent the JSON output.",
+    "version": "Print the installed version and exit.",
 }
 """Every flag's help, keyed by what the flag sets."""
 

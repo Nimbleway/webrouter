@@ -122,3 +122,25 @@ html.dark .wc-method-post{background:#2f4a24;color:#d9ebc6}
 html.dark .wc-method-put,html.dark .wc-method-patch{background:#5a4210;color:#f6e3bd}
 html.dark .wc-method-delete,html.dark .wc-write{background:#5c2420;color:#f6d3cf}
 html.dark .wc-required{color:#f09a90}
+
+/* Integrations overview (snippets/integration-tile.jsx): same-size tiles on one column grid, logo above the name */
+.wr-int-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.75rem;margin:1rem 0 2.25rem}
+@media (max-width:640px){.wr-int-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.wr-int-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.5rem;height:9.25rem;padding:1rem .75rem;border:1px solid rgba(32,44,38,.14) !important;border-radius:.875rem;background:rgba(32,44,38,.025);color:#202c26 !important;text-align:center;text-decoration:none !important;transition:border-color .15s,background-color .15s}
+.wr-int-tile:hover{border-color:rgba(32,44,38,.35) !important;background:rgba(32,44,38,.05)}
+.wr-int-tile:focus-visible{outline:2px solid #202c26;outline-offset:2px}
+.wr-int-tile .wc-icon{width:48px;height:48px;padding:6px;border-radius:12px;background:#fff;box-shadow:inset 0 0 0 1px rgba(32,44,38,.12)}
+.wr-int-tile .wr-int-bare{padding:0;background:none;box-shadow:none}
+.wr-int-name{max-width:100%;font-size:.875rem;font-weight:500;line-height:1.25;overflow-wrap:break-word;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.wr-int-kind{max-width:100%;font-size:.75rem;line-height:1.2;color:#55615a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.dark .wr-int-tile{color:#eef2e6 !important;border-color:rgba(209,221,191,.12) !important;background:rgba(209,221,191,.03)}
+html.dark .wr-int-tile:hover{border-color:rgba(209,221,191,.35) !important;background:rgba(209,221,191,.06)}
+html.dark .wr-int-tile:focus-visible{outline-color:#d1ddbf}
+html.dark .wr-int-tile .wc-icon{box-shadow:none}
+html.dark .wr-int-tile .wr-int-bare{box-shadow:0 0 0 1px rgba(209,221,191,.22)}
+html.dark .wr-int-kind{color:#a7b59a}
+
+/* The project mark links home. The rest of the tile opens the example. */
+.wr-int-example{position:relative}
+.wr-int-example>a:first-child{position:relative;z-index:1}
+.wr-int-example .wr-int-name::after{content:"";position:absolute;inset:0;border-radius:.875rem}

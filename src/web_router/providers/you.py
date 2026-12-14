@@ -33,6 +33,7 @@ from web_router.constants_you import (
     MSG_YOU_SEARCH_DOMAINS,
     MSG_YOU_SEARCH_VALUES,
     YOU_COUNTRIES,
+    YOU_DOMAIN_LIMITS,
     YOU_FRESHNESS_FIELD,
     YOU_RECENCY,
     YOU_SEARCH_PARAM_NAMES,
@@ -44,6 +45,7 @@ from web_router.providers._search_text import DOMAIN_LISTS, lite_body, refused_d
 from web_router.providers._utils import best_text, build_payload, mapped
 from web_router.providers.you_answer import YouAnswerProvider as YouAnswerProvider
 from web_router.providers.you_research import YouResearchProvider as YouResearchProvider
+from web_router.snippet import as_snippet
 from web_router.types import (
     SearchDepth,
     SearchRequest,
@@ -80,10 +82,14 @@ class YouProvider(HttpSearchProvider):
 
     @classmethod
     def refused_options(cls, request: SearchRequest) -> dict[str, Any]:
-        """Both domain lists, a path in one, or a ``country`` or ``locale`` off its lists; MCP is held to them too."""
+        """Both domain lists, a path or too many entries in one, or a ``country`` or ``locale`` off its lists.
+
+        The MCP tool is held to them too.
+        """
         lists = {name: getattr(request, name) or [] for name in DOMAIN_LISTS}
         with_path = {name: domains for name, domains in lists.items() if any(map(_has_path, domains))}
-        return {**refused_domains(request), **with_path, **off_the_lists(request, YOU_COUNTRIES)}
+        refused = refused_domains(request, limit=YOU_DOMAIN_LIMITS)
+        return {**refused, **with_path, **off_the_lists(request, YOU_COUNTRIES)}
 
     def _build_payload(self, request: SearchRequest) -> dict[str, Any]:
         # A depth of None, or "lite" which needs no extraction, both map to None
@@ -128,7 +134,7 @@ class YouProvider(HttpSearchProvider):
         return SearchResult(
             url=hit.get("url", ""),
             title=hit.get("title") or "",
-            description=description,
+            description=as_snippet(description),
             content=lite_body(best_text(body, description), depth),
             published_date=hit.get("page_age"),
             extra={"section": section, **{k: v for k, v in hit.items() if k not in _MAPPED_RESULT_FIELDS}},

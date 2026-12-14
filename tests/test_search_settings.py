@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from web_router.mcp import methods
+from web_router.mcp import key_maps
 from web_router.registry import configured_providers
 
 BACKENDS = [
@@ -32,4 +32,4 @@ def test_the_unlock_hint_names_the_missing_setting(
     monkeypatch.setenv(credential, "test-key")
     monkeypatch.delenv(setting, raising=False)
 
-    assert methods.unlock()["search"][name] == [setting]
+    assert key_maps.unlock()["search"][name] == [setting]

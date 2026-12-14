@@ -27,8 +27,8 @@ The one prerequisite is [uv](https://docs.astral.sh/uv/getting-started/installat
 <Tabs>
   <Tab title="Command line">
     ```bash
-    uvx --from "webrouter[search,extract]" webrouter search "rust async runtimes" -n 5
-    uvx --from "webrouter[search,extract]" webrouter extract https://example.com
+    uvx --python ">=3.11" --from "webrouter[search,extract]" webrouter search "rust async runtimes" -n 5
+    uvx --python ">=3.11" --from "webrouter[search,extract]" webrouter extract https://example.com
     ```
 
     Each prints JSON, with `provider` naming the vendor that answered. See
@@ -52,7 +52,7 @@ The one prerequisite is [uv](https://docs.astral.sh/uv/getting-started/installat
   </Tab>
   <Tab title="Your agent (MCP)">
     ```bash
-    claude mcp add web-router -- uvx --from "webrouter[mcp]" web-router-mcp
+    claude mcp add web-router -- uvx --python ">=3.11" --from "webrouter[mcp]" web-router-mcp
     ```
 
     Your agent gets `search` and `extract` tools that work with no key. Cursor,
@@ -81,6 +81,33 @@ names the vendor that served the call, and a free call reports
 no key there is no account. With keys set, the vendors you hold keys for come
 first, so those calls bill; to try the free vendors first, see
 [Free backends first](/budgets#free-backends-first).
+
+## Coming from ddgs?
+
+If your code searches with [ddgs](https://github.com/deedy5/ddgs), switching
+takes a few lines. `router.search` returns one response whose `results` carry
+the fields of a ddgs result under other names: `href` is `url` and `body` is
+`description`. When no free vendor finds anything, `results` is empty rather
+than an error, so check it before you use the first URL.
+
+<CodeGroup>
+```python ddgs
+from ddgs import DDGS
+
+for hit in DDGS().text("sqlite wal mode", max_results=5):
+    print(hit["title"], hit["href"], hit["body"])
+```
+
+```python WebRouter
+from web_router import WebRouter
+
+with WebRouter() as router:  # no key needed
+    response = router.search("sqlite wal mode", max_results=5, timeout=20)
+
+for hit in response.results:
+    print(hit.title, hit.url, hit.description)
+```
+</CodeGroup>
 
 ## When you want more: free plans with a key
 
@@ -140,7 +167,7 @@ calls still behind it. [Configuration](/configuration) names each variable.
   <Card title="Quickstart" icon="rocket" href="/quickstart">
     Your first search and extract, step by step.
   </Card>
-  <Card title="Compare on WebBench" icon="chart-line" href="https://webench.net">
+  <Card title="Compare on WeBench" icon="chart-line" href="https://webench.net">
     How the vendors rank on accuracy, speed and cost.
   </Card>
   <Card title="Cost and budgets" icon="wallet" href="/budgets">

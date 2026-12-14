@@ -9,13 +9,14 @@ Guidance for AI coding agents working in this repository. Humans: see
 web APIs, across seven methods.
 
 **`search`** — Nimble, Tavily, You.com, Brave, Exa, Parallel, Perplexity,
-Linkup, WebIQ, Keenable, DeepSeek, AWS AgentCore Web Search, Keirolabs, SpecStream, Firecrawl, Jina, Bright Data
+Linkup, WebIQ, Keenable, DeepSeek, AWS AgentCore Web Search, Keirolabs, SpecStream, Firecrawl, Apify, Jina, Bright Data
 and Oxylabs (one page of Google, for the last two), plus the keyless `you-mcp`, `exa-mcp` and `parallel-mcp`, and `auto`, the default, which
 tries the backends you hold keys for and falls back to the keyless ones.
 
 **`extract`** — page contents for a URL you already have: Nimble, Tavily, Exa,
-Firecrawl, Linkup, Oxylabs, Bright Data, WebIQ, Keenable, DeepSeek, Browserbase, SpecStream,
-the keyless Jina Reader, the opt-in `obscura` (a headless browser binary run on this
+Firecrawl, Linkup, Oxylabs, Bright Data, WebIQ, Keenable, DeepSeek, Browserbase, SpecStream, Apify,
+the keyless Jina Reader, LiteParse (documents, parsed locally), LlamaParse
+(documents), the opt-in `obscura` (a headless browser binary run on this
 machine, in no `auto` chain), `auto` again, and `max`, which sends the request to
 every member `auto` would try at once and returns the first document back -- the
 fastest answer any backend can give, at one fetch per member, so never the
@@ -339,6 +340,7 @@ src/web_router/
 ├── constants_mcp.py    the MCP server's instructions, and its routing tools' names, schemas,
 │                       descriptions, environment variables and messages
 ├── constants_mcp_hints.py each MCP tool's title and behaviour hints
+├── constants_mcp_redact.py the query parameters that mark a URL as carrying a credential
 ├── _urls.py            urls_in(): the URLs written in a query's prose; host_of(): a
 │                       URL shown as its scheme and host only
 ├── _hosts.py           a URL host's kind -- loopback, cloud metadata, private -- in
@@ -463,9 +465,9 @@ src/web_router/
     ├── oxylabs_scrapers.py      the Web API's scraper list, how each is run, each as a source
     ├── oxylabs_jobs.py          an Oxylabs job: its id, where it is read, and when it is done
     ├── oxylabs_response.py      a scrape's answer, from either API, as a live data response
-    ├── tavily.py       search, via the tavily-python SDK; re-exports tavily_extract.py
-    ├── tavily_extract.py  extract, and the key and timeout both classes share
-    ├── tavily_clients.py  the SDK clients both classes hold, each built on first use
+    ├── tavily.py       search, via httpx; re-exports tavily_extract.py
+    ├── tavily_extract.py  extract, via httpx
+    ├── tavily_http.py  what both classes share: key, keyless tier, per-call timeout, error statuses
     ├── exa.py          search + extract, via httpx (its research API is retired);
     │                   re-exports exa_answer.py
     ├── exa_answer.py   answer, via httpx
@@ -515,9 +517,12 @@ src/web_router/
     ├── agentcore.py    search, MCP via the caller's AgentCore Gateway: SigV4 (botocore, `aws` extra)
     ├── agentcore_sigv4.py  the SigV4 signing agentcore.py's requests go through
     ├── firecrawl.py    extract, via httpx
-    ├── oxylabs.py      extract, via httpx — HTTP Basic, username + password
+    ├── oxylabs.py      extract, via httpx — the Web Scraper API (HTTP Basic), or the Web API below
+    ├── oxylabs_web_api_extract.py  extract on a Web API key alone — Bearer, `/v1/scrape`
     ├── brightdata.py   extract, via httpx — needs a zone beside its token
     ├── jina.py         extract, keyless — Jina Reader
+    ├── liteparse.py    extract, keyless — downloads a document, parses it locally
+    ├── llamaparse.py   extract, via httpx — a LlamaCloud parse job, polled until it ends
     ├── obscura.py      extract, keyless — runs a local `obscura fetch` per URL
     ├── steel.py        browser, via httpx — the CDP URL carries the key
     ├── browserbase.py  browser + browse + extract, via httpx — Sessions, Agents
@@ -570,7 +575,8 @@ examples/               runnable scripts, indexed by examples/README.md;
 benchmarks/agent/       one agent over FRAMES on its platform's built-in web
                         search and on web-router — Claude on Managed Agents or
                         OpenAI on the Responses API; a script, not a method;
-                        run with --group agent-bench
+                        run with --group agent-bench; sections.py holds
+                        report sections, allin.py the estimated all-in cost
 benchmarks/providers/   run.py: every search backend on the same SimpleQA
                         questions through evaluate(), by topic and answer
                         type; extract.py: every extract backend on the same
@@ -643,9 +649,9 @@ would use — validation, wrapping and normalization included — so what is
 measured is what a caller gets. Neither has a registry of its own and no
 provider implements anything for them. A `BenchmarkReport` holds one
 `BenchmarkRun` per provider, in the order asked, and an `ExtractBenchmarkReport`
-one `ExtractBenchmarkRun`; the two pairs share a base in `types.py`, and the
-threads, the deadline and the rows that outlive it live once in `client.py`'s
-`_fan_out` / `_afan_out`, so a change to how a comparison runs is made there
+one `ExtractBenchmarkRun`; the two pairs share a base in `types_benchmark.py`, and
+the threads, the deadline and the rows that outlive it live once in `_benchmark.py`'s
+`fan_out` / `afan_out`, so a change to how a comparison runs is made there
 for both. A row whose call raised —
 a refused option or format, a missing key, a backend failure, or
 `BenchmarkTimeoutError` when the comparison's single `timeout` ran out —
@@ -749,7 +755,12 @@ method and no report type to the package. Its `report.md` is one of the three
 places outside `evals/` a judged accuracy appears, and it names the judge the
 same way. The only cost it reports is Anthropic's own list-cost figure for a Claude
 session, never an estimate, and it says that a web-router backend's charges
-are not in it; OpenAI states no cost, so an OpenAI run shows none. On Claude
+are not in it; OpenAI states no cost, so an OpenAI run shows none. An estimate
+of the whole bill lives apart: `allin.py` prices a finished run's rows into
+`allin.json` and `allin.md`, each backend call at its `web_router.prices` list
+price and an OpenAI run only at the rates the caller passes, every figure
+labelled an estimate and an arm with an unpriced call a lower bound; keep it
+out of `report.md`. On Claude
 it creates its environment and one agent per arm once, recording their ids in
 the gitignored `.managed-agents.json`, and updates an agent to a new version
 when its arm changes; it never archives either. On OpenAI it creates nothing,
@@ -972,7 +983,7 @@ mapping keyed by method (`AUTO_CHAIN_METHODS`) sets only the ones it names.
 **A billed chain falls through only when nothing started.** A session that is
 opened is paid for, and so is a task or research run that was accepted, so the
 browser, browse and research chains try the next member only on a failure
-`_nothing_started` in `auto.py` allows — a missing credential or extra, a 4xx, a connection that
+`nothing_started` in `providers/_chain.py` allows — a missing credential or extra, a 4xx, a connection that
 never reached the backend (an SDK's catch-all connection error counts only when raised from a connect
 error). A 5xx, a read timeout or an unreadable 200 may come
 after the vendor created the session or task, so it raises rather than leaving
@@ -1281,7 +1292,7 @@ drift and runs each check only against providers that map the option — add to 
 when you map one.
 
 Where no account was available, say so in the test module's docstring the way
-`tests/providers/test_oxylabs.py`, `test_brightdata.py` and `test_firecrawl.py`
+`tests/providers/test_seltz.py`, `test_valyu.py` and `test_octen.py`
 do, so the next person knows the mapping is documentation-derived rather than
 verified.
 
@@ -1627,18 +1638,33 @@ latest commit and every finding has a reply in its thread, starting with `@qodo`
 `Fixed in <sha>: <what>` or `Not fixing: <reason>`. Qodo does not review drafts on its own, so a
 `/agentic_review` comment on the draft is a good way to ask for one.
 
+### Docs writing
+
+Before you write or edit a page under `docs/` or an example README, read
+[.claude/skills/writing-webrouter-docs/SKILL.md](.claude/skills/writing-webrouter-docs/SKILL.md): the prose
+rules, how to check each claim and snippet against the code, and the files an Integrations page touches.
+Then run the prose check on the pages you changed; it prints nothing when they pass:
+
+```bash
+uv run python -m scripts.docs_prose docs/integrations/langchain.mdx
+```
+
+Older pages still fail it, so it is not part of `make check`: run it on your pages, not on all of `docs/`.
+
+### Docs screenshots
+
+A PR that changes a page under `docs/` shows each changed page before and after in its description.
+Follow [Screenshots for docs changes in CONTRIBUTING.md](CONTRIBUTING.md#screenshots-for-docs-changes)
+for how to capture the pages, the table format and the check. Save the files outside the repo.
+`gh` cannot upload images to the PR description. If you can drive a browser signed in to GitHub,
+upload the files through the PR description editor yourself, with the human's OK; otherwise hand them
+to the human to drag in. Then fill the table with the `user-attachments` URLs GitHub generates and do
+the reload check.
+
 ### Merging
 
-Squash every pull request into `main`. An integration branch collects a stack of dependent pull
-requests before its final pull request into `main`. The only stack exception is a parent with open
-child pull requests: merge that parent into the integration branch with a merge commit so the stack
-keeps its ancestry, then squash only the final integration pull request into `main`.
-
-A required code-owner approval is valid only for the head commit it covers; Qodo's review is a
-separate gate. After any new commit, wait for fresh code-owner approval of the latest head.
-Immediately before enabling auto-merge, read the current head again and verify that every merge
-requirement is already satisfied, including green required checks, approval of that exact head, and
-the correct merge method. Do not enable auto-merge to wait for unfinished checks or approval.
+Follow the [merge policy in CONTRIBUTING.md](CONTRIBUTING.md#merging). If the current commit
+still needs Qodo review, request `/agentic_review` before handing the PR off for approval.
 
 A change users would notice adds a fragment, `changelog.d/<name>.<type>.md`, holding one entry of at
 most 400 characters (format in `changelog.d/README.md`); never edit `CHANGELOG.md`, which `make changelog`
@@ -1659,7 +1685,9 @@ from the environment (`NIMBLE_API_KEY`, `TAVILY_API_KEY`, `YOU_API_KEY`,
 `OXYLABS_PASSWORD`, `BRIGHTDATA_API_TOKEN` + `BRIGHTDATA_ZONE`,
 `STEEL_API_KEY`, `BROWSERBASE_API_KEY`, `HYPERBROWSER_API_KEY`,
 `ANCHOR_API_KEY`, `KERNEL_API_KEY`, `BROWSER_USE_API_KEY`, `SKYVERN_API_KEY`, and the optional
-`JINA_API_KEY`) or from `provider_config` at construction. `agentcore` reads
+`JINA_API_KEY`) or from `provider_config` at construction; a router built with `use_environment=False`
+takes them from `provider_config` only, through the context switch in `_environment.py` that every
+key and setting read consults (`env_value`). `agentcore` reads
 `AGENTCORE_GATEWAY_URL`, which is not a secret; its credential is the AWS one
 botocore resolves, never a key of ours. `.env.example` lists
 every one, beside `CHROME_PATH` and `OBSCURA_PATH`, paths for `local` and `obscura` rather than
@@ -1668,7 +1696,7 @@ not a secret either and comes from the real environment only, since no file can
 set it. `ENV_BY_PROVIDER`, `EXTRACT_ENV_BY_PROVIDER`,
 `RESEARCH_ENV_BY_PROVIDER`, `ANSWER_ENV_BY_PROVIDER`, `BROWSER_ENV_BY_PROVIDER` and
 `BROWSE_ENV_BY_PROVIDER` in `constants.py` are the machine-readable versions.
-`auto`, `max`, `you-mcp`, `exa-mcp`, `parallel-mcp`, `jina`'s Reader, `obscura` and `local` need none (Jina search does), and
+`auto`, `max`, `you-mcp`, `exa-mcp`, `parallel-mcp`, `jina`'s Reader, `liteparse`, `obscura` and `local` need none (Jina search does), and
 Nimble, Tavily, Firecrawl and Keenable run keyless with `allow_keyless`, as `auto` uses them. `OPENAI_API_KEY` and
 `ANTHROPIC_API_KEY` are the two library keys that are not a provider's: each is
 read only by its judge behind `evaluate()` (the `evals` extra) —
