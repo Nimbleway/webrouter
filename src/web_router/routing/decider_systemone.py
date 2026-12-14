@@ -23,7 +23,6 @@ from typing import Any
 
 from web_router.constants_decider import (
     SYSTEMONE_DEFAULT_PATH,
-    SYSTEMONE_PRESET_AUTH,
     SYSTEMONE_PRESETS,
     SYSTEMONE_QUESTION,
     SYSTEMONE_ROUTE_TOOLS,
@@ -41,7 +40,6 @@ class SystemOneDecider(HttpDecider):
 
     router_name = SYSTEMONE_ROUTER_NAME
     presets = SYSTEMONE_PRESETS
-    preset_auth = SYSTEMONE_PRESET_AUTH
     default_path = SYSTEMONE_DEFAULT_PATH
     default_route_tools = SYSTEMONE_ROUTE_TOOLS
 

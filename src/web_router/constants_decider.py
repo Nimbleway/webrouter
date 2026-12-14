@@ -7,6 +7,7 @@ Kept apart from :mod:`web_router.constants`, so that file stops growing.
 from __future__ import annotations
 
 from web_router.constants_decider_gemini import GEMINI_HOST, GEMINI_KEY_ENV
+from web_router.constants_remote import REMOTE_AUTH_HEADER
 
 LLM_ROUTER_NAME = "llm"
 """The registered name of the built-in router on any OpenAI-compatible chat-completions API."""
@@ -98,11 +99,7 @@ SYSTEMONE_PRESETS: dict[str, tuple[str, str, str, str]] = {
         "BASETEN_API_KEY",
     ),
 }
-"""``systemone`` preset -> (base URL, path, model, key variable). TypeSafe's model is pinned; Baseten names its
-models ``-latest`` only, so that preset follows Baseten's releases until you pass ``model``."""
-
-SYSTEMONE_PRESET_AUTH: dict[str, tuple[str, str]] = {"baseten": ("Authorization", "Api-Key {key}")}
-"""``systemone`` preset -> the header its key travels in and its value, where it is not a bearer."""
+"""``systemone`` preset -> (base URL, path, model, key variable)."""
 
 KEY_HOMES: dict[str, str] = {
     "OPENAI_API_KEY": "api.openai.com",
@@ -115,6 +112,9 @@ KEY_HOMES: dict[str, str] = {
     GEMINI_KEY_ENV: GEMINI_HOST,
 }
 """A preset's key variable -> the one host it is sent to: a vendor's key never goes to another server."""
+
+KEY_AUTH: dict[str, tuple[str, str]] = {"BASETEN_API_KEY": (REMOTE_AUTH_HEADER, "Api-Key {key}")}
+"""A key variable -> the header its vendor reads the key from and its value, where that is not a bearer."""
 
 SYSTEMONE_QUESTION = "route"
 """The name of the one ``choice`` question a ``systemone`` request asks."""

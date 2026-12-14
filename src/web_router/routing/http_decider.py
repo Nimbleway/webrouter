@@ -26,8 +26,6 @@ class HttpDecider:
     default_preset: ClassVar[str | None] = None
     """The preset used when neither ``preset`` nor ``base_url`` is given; ``None`` makes one of them required."""
     auth: ClassVar[tuple[str, str]] = (REMOTE_AUTH_HEADER, REMOTE_AUTH_VALUE)
-    preset_auth: ClassVar[dict[str, tuple[str, str]]] = {}
-    """A preset whose API takes its key another way than ``auth``: the header and its value, by preset."""
 
     route_modes = False
     """Shown backends only until modes are on by default; a caller's ``route_modes=True`` shows it each mode too."""
@@ -66,7 +64,7 @@ class HttpDecider:
             api_key=api_key,
             api_key_env=api_key_env,
             timeout_s=timeout_s,
-            auth=self.preset_auth.get(named or "", self.auth),
+            auth=self.auth,
         )
         self.timeout_s = self._endpoint.timeout_s
         self.name = f"{name}({self._endpoint.domain})"
