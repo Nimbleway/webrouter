@@ -12,7 +12,8 @@ API-specific ones created under Web Scraper API in the dashboard, not the ones
 you sign in with. The Web API takes a key, ``OXYLABS_WEB_API_KEY``, the one
 its live data reads too. Either makes ``oxylabs`` an extract backend; with
 both, the Web Scraper API serves. Search takes the Web Scraper API's username
-and password only.
+and password only. The two APIs are on different hosts, so search and live
+data refuse a ``base_url`` set beside both credentials.
 
 Slim by design: extract maps only ``format``, search only ``max_results``.
 Rendering, geo-targeting, sessions and Oxylabs' parsing instructions are all
@@ -47,6 +48,7 @@ from web_router.constants_oxylabs import (
 )
 from web_router.constants_oxylabs_classic import (
     MSG_OXYLABS_EXTRACT_NO_CREDENTIALS,
+    MSG_OXYLABS_ONE_BASE_URL,
     OXYLABS_PARSE_STATUS,
     OXYLABS_PARSED,
 )
@@ -74,6 +76,16 @@ def basic_auth(username: str, password: str) -> str:
     return "Basic " + b64encode(f"{username}:{password}".encode()).decode()
 
 
+def refuse_one_base_url(*, realtime: bool, web_api: bool, base_url: str | None) -> None:
+    """Refuse a host override beside both APIs' credentials: it cannot tell whose host it is.
+
+    Raises:
+        ConfigurationError: when ``realtime`` and ``web_api`` are both set and so is ``base_url``.
+    """
+    if realtime and web_api and base_url:
+        raise ConfigurationError(MSG_OXYLABS_ONE_BASE_URL)
+
+
 class _OxylabsRealtime(_HttpProvider):
     """The realtime host and the username-and-password credential search and the Web Scraper API's extract share."""
 
@@ -84,14 +96,18 @@ class _OxylabsRealtime(_HttpProvider):
         """
         Args:
             username: Oxylabs API username. Falls back to ``OXYLABS_USERNAME``.
-            web_api_key: Accepted and unused: it is the Web API key Oxylabs'
-                live data and extract read, from the same
-                ``provider_config["oxylabs"]`` entry; search runs on the
-                Realtime credentials.
+            web_api_key: The Web API key Oxylabs' live data and extract read,
+                from the same ``provider_config["oxylabs"]`` entry. Falls back
+                to ``OXYLABS_WEB_API_KEY``. Never sent: only read to refuse a
+                ``base_url`` that could be the Web API's host.
             **kwargs: Forwarded to the HTTP provider base; ``api_key`` is the
                 password and falls back to ``OXYLABS_PASSWORD``.
+
+        Raises:
+            ConfigurationError: when ``base_url`` is set beside the Web API key, as live data refuses it.
         """
-        del web_api_key
+        web_api = credential_given(web_api_key, ENV_OXYLABS_WEB_API_KEY)
+        refuse_one_base_url(realtime=True, web_api=web_api, base_url=kwargs.get("base_url"))
         # Resolved before super(), which needs it to build the auth header.
         self._username = resolve_setting(username, env_var=ENV_OXYLABS_USERNAME, provider=self.name, setting="username")
         super().__init__(**kwargs)

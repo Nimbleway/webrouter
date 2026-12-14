@@ -15,6 +15,7 @@ from typing import Any
 import httpx
 import pytest
 
+from web_router import WebRouter
 from web_router.exceptions import ConfigurationError, ProviderError, UnsupportedParameterError
 from web_router.providers.oxylabs import OxylabsProvider, basic_auth
 from web_router.types import SearchRequest
@@ -63,13 +64,17 @@ def env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("OXYLABS_PASSWORD", "pass")
 
 
-def _answered_with(body: dict[str, Any], sent: list[httpx.Request] | None = None) -> OxylabsProvider:
+def _recording(sent: list[httpx.Request] | None = None, body: dict[str, Any] = DOCUMENTED) -> httpx.MockTransport:
     def reply(request: httpx.Request) -> httpx.Response:
         if sent is not None:
             sent.append(request)
         return httpx.Response(200, json=body)
 
-    return OxylabsProvider(transport=httpx.MockTransport(reply))
+    return httpx.MockTransport(reply)
+
+
+def _answered_with(body: dict[str, Any], sent: list[httpx.Request] | None = None) -> OxylabsProvider:
+    return OxylabsProvider(transport=_recording(sent, body))
 
 
 @pytest.mark.usefixtures("env")
@@ -174,3 +179,18 @@ def test_live_search_returns_results() -> None:
     response = OxylabsProvider().search(SearchRequest(query="python asyncio tutorial", max_results=3))
     assert 0 < len(response.results) <= 3
     assert all(result.url.startswith("http") for result in response.results)
+
+
+def test_a_base_url_beside_both_credentials_is_refused_before_sending_a_password(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A Web API host override beside Web Scraper API credentials would get the password: refused, as in live data."""
+    monkeypatch.setenv("OXYLABS_USERNAME", "user")
+    monkeypatch.setenv("OXYLABS_PASSWORD", "pass")
+    sent: list[httpx.Request] = []
+    settings = {"web_api_key": "web-key", "base_url": "https://webapi.oxylabs.io", "transport": _recording(sent)}
+
+    router = WebRouter(provider_config={"oxylabs": settings})
+    with router, pytest.raises(ConfigurationError, match="both credentials and one base_url"):
+        router.search("python asyncio", provider="oxylabs")
+    assert sent == []
