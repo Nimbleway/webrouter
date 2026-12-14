@@ -40,7 +40,14 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
 
-from web_router._hosts import host_address, is_loopback, is_metadata
+from web_router._hosts import (
+    as_browser_host,
+    canonical_address,
+    host_address,
+    is_loopback,
+    is_metadata,
+    numeric_host,
+)
 from web_router.constants import (
     BROWSER_ACTION_TIMEOUT,
     ENV_MCP_BROWSER_ALLOW_FILE_URLS,
@@ -102,7 +109,7 @@ class NavigationPolicy:
         try:
             parts = urlsplit(url)
             scheme = parts.scheme.lower()
-            host = (parts.hostname or "").rstrip(".").lower()
+            written = parts.hostname or ""
             port = parts.port or MCP_BROWSER_DEFAULT_PORTS.get(scheme)
         except ValueError:
             return MCP_MSG_BROWSER_REFUSED_UNPARSEABLE
@@ -122,7 +129,15 @@ class NavigationPolicy:
         if _ambiguous(url):
             # A browser may read this authority's host differently (url_policy refuses it too).
             return MSG_URL_AMBIGUOUS
-        return self._host_refusal(host, port)
+        host = as_browser_host(written)
+        if host is None:
+            return MSG_URL_AMBIGUOUS
+        if reason := self._host_refusal(host, port):
+            return reason
+        if numeric_host(host) and not canonical_address(host):
+            # Non-canonical numeric IPv4 (e.g. 010.0.0.1, 127.0.0.09) is read differently across resolvers.
+            return MSG_URL_AMBIGUOUS
+        return None
 
     def resolved_refusal(self, url: str, addresses: Iterable[str]) -> str | None:
         """Why ``url`` may not be opened now that its host has resolved to ``addresses``, or ``None``.
@@ -287,9 +302,8 @@ def _is_subframe(request: Request) -> bool:
 def _host_port(url: str) -> tuple[str | None, int | None]:
     try:
         parts = urlsplit(url)
-        return (parts.hostname or "").rstrip(".").lower() or None, parts.port or MCP_BROWSER_DEFAULT_PORTS.get(
-            parts.scheme.lower()
-        )
+        host = as_browser_host(parts.hostname or "") or None
+        return host, parts.port or MCP_BROWSER_DEFAULT_PORTS.get(parts.scheme.lower())
     except ValueError:
         return None, None
 

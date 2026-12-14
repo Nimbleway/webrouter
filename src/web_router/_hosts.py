@@ -24,6 +24,29 @@ _LEGACY_IPV4 = re.compile(LEGACY_IPV4_PATTERN)
 _BARE_HEX = re.compile(r"(?:^|(?<=\.))0x(?=\.|$)")
 
 
+def as_browser_host(host: str) -> str | None:
+    """``host`` as a browser connects to it, or ``None`` when it does not map.
+
+    A non-ASCII name is mapped by IDNA (full-width digits, ideographic dots), then -- for every host -- one
+    trailing dot is dropped and the name lowercased, so ``127.0.0.1\u3002`` is judged as ``127.0.0.1``.
+    """
+    if not host.isascii():
+        try:
+            host = host.encode("idna").decode("ascii")
+        except UnicodeError:
+            return None
+    return host.removesuffix(".").lower()
+
+
+def canonical_address(host: str) -> bool:
+    """Whether ``host`` is a canonical IPv4 or IPv6 literal as :func:`ipaddress.ip_address` reads it."""
+    try:
+        ipaddress.ip_address(host)
+    except ValueError:
+        return False
+    return True
+
+
 def host_address(host: str) -> ipaddress.IPv4Address | ipaddress.IPv6Address | None:
     """``host`` as the address it spells, an IPv4-mapped IPv6 address as its IPv4; ``None`` for a name."""
     address: ipaddress.IPv4Address | ipaddress.IPv6Address
