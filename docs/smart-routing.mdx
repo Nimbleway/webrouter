@@ -692,7 +692,8 @@ httpx, which the base install (`pip install webrouter`) includes.
   model `decision-models/baseten-elephant-9b-latest`, `BASETEN_API_KEY`, sent as an `Api-Key`), which
   follows Baseten's latest release of that model, the only name Baseten gives it, so pass `model` to
   choose another. That default is a starting point, not a measured pick: no benchmark stands behind it yet, so
-  score it with [route-eval](https://github.com/Nimbleway/webrouter/blob/main/benchmarks/providers/README.md#route-eval-replaying-a-router) before you rely on it. Another server takes `base_url`, `path`, `model` and `api_key_env`. `timeout_s` is
+  score it with [route-eval](https://github.com/Nimbleway/webrouter/blob/main/benchmarks/providers/README.md#route-eval-replaying-a-router) before you rely on it, as
+  `--router examples/router_baseten.py:route` (`router:systemone` builds with no preset, so it cannot name this one). Another server takes `base_url`, `path`, `model` and `api_key_env`. `timeout_s` is
   1 s, and `route_tools` every tool but search, unless set.
 
   ```python

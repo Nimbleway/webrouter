@@ -19,14 +19,24 @@ Run it with::
 
     make setup   # in your webrouter clone: every extra
     uv run --env-file .env python examples/router_baseten.py
+
+To score a model offline against the static order, route-eval replays :func:`route`
+over the committed benchmark results, one model call per question::
+
+    uv run --all-extras python benchmarks/providers/frozen.py join
+    uv run --all-extras --env-file .env python benchmarks/providers/route_eval.py \
+        --set tools-effort-60 --router examples/router_baseten.py:route \
+        --joined benchmarks/providers/results/frozen-joined
 """
 
 from __future__ import annotations
 
+import asyncio
 import os
 
-from web_router import WebRouter
+from web_router import RouteDecision, RouteRequest, WebRouter
 from web_router.exceptions import ConfigurationError
+from web_router.routing.decider_systemone import systemone_router
 
 MODEL_ENV = "BASETEN_ROUTER_MODEL"
 
@@ -38,12 +48,20 @@ def printable(text: str | None) -> str:
     return "".join(ch for ch in text or "" if ch.isprintable())
 
 
+def config() -> dict[str, str]:
+    """The preset, and the model ``BASETEN_ROUTER_MODEL`` names, if any."""
+    model = os.environ.get(MODEL_ENV)
+    return {"preset": "baseten", **({"model": model} if model else {})}
+
+
+def route(req: RouteRequest) -> RouteDecision:
+    """The same router as a plain callable, which is what route-eval replays."""
+    return asyncio.run(systemone_router(**config()).aroute(req))
+
+
 def main() -> None:
-    config = {"preset": "baseten"}
-    if model := os.environ.get(MODEL_ENV):
-        config["model"] = model
     try:
-        client = WebRouter(router="systemone", router_config=config)
+        client = WebRouter(router="systemone", router_config=config())
     except ConfigurationError as exc:  # names the variable to set, never its value
         print(exc)
         return
