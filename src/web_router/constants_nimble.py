@@ -93,26 +93,3 @@ NIMBLE_CLIENT_SOURCE_HEADER = "X-Client-Source"
 
 ENV_NIMBLE_BASE_URL = "NIMBLE_BASE_URL"
 """Another host for Nimble's API, read only where the environment is."""
-
-NIMBLE_SEARCH_FIELDS = frozenset(
-    {
-        "content_type",
-        "country",
-        "deep_search",
-        "end_date",
-        "exclude_domains",
-        "focus",
-        "full_content",
-        "include_answer",
-        "include_domains",
-        "locale",
-        "max_results",
-        "max_subagents",
-        "output_format",
-        "query",
-        "search_depth",
-        "start_date",
-        "time_range",
-    }
-)
-"""The body fields ``/v2/search`` declares, as Nimble's OpenAPI spec lists them; a mapped option must be one."""
