@@ -4,6 +4,10 @@ name: Python versions
 # check runs three of them on each pull request (the oldest, a middle and the
 # newest); this weekly run covers the versions between, without making a pull
 # request wait on more legs. No secrets: integration tests are deselected.
+#
+# GitHub emails a scheduled run's failure only to whoever last edited the cron,
+# so a failed scheduled run opens one tracking issue, labelled bug, or comments
+# on it while it is open. Closing the issue starts a fresh one next time.
 
 on:
   schedule:
@@ -38,3 +42,27 @@ jobs:
 
       - name: Unit tests
         run: uv run pytest -m "not integration and not browser"
+
+  report:
+    name: Report a failed scheduled run
+    needs: test
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      TITLE: Weekly Python versions run failed
+    steps:
+      - name: Open or update the tracking issue
+        run: |
+          number=$(gh issue list --state open --label bug --search "\"$TITLE\" in:title" --json number,title \
+            --jq "map(select(.title == \"$TITLE\")) | .[0].number // empty")
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --body "Failed again: $RUN_URL"
+          else
+            gh issue create --title "$TITLE" --label bug \
+              --body "A leg of the weekly Python versions run failed: $RUN_URL. Close this once main passes on every version again."
+          fi
