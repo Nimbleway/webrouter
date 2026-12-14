@@ -36,7 +36,6 @@ from __future__ import annotations
 
 import asyncio
 import os
-from dataclasses import replace
 
 from web_router import RouteDecision, RouteRequest, WebRouter
 from web_router.exceptions import ConfigurationError
@@ -61,11 +60,11 @@ def config() -> dict[str, str]:
 def route(req: RouteRequest) -> RouteDecision:
     """The same router as a plain callable, which is what route-eval replays.
 
-    route-eval asks with no deadline, so this keeps the router's own limit: a reply slower
-    than ``plan()`` would wait for raises here, and scores as a router failure.
+    route-eval asks with no deadline, so this keeps the router's own limit on the whole call:
+    a reply slower than ``plan()`` would wait for raises here, and scores as a router failure.
     """
     router = systemone_router(**config())
-    return asyncio.run(router.aroute(replace(req, deadline_s=min(req.deadline_s, router.timeout_s))))
+    return asyncio.run(asyncio.wait_for(router.aroute(req), router.timeout_s))
 
 
 def main() -> None:
