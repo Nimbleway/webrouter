@@ -7,13 +7,18 @@ from typing import Any
 import pytest
 
 from scripts import data_driven_providers
+from web_router import WebRouter
 from web_router.constants_data_driven import DATA_DRIVEN_MANIFEST_FILE
 from web_router.providers._pinning import pinned_request
 from web_router.providers.base import SearchProvider
 from web_router.registry import available_providers, get_provider_class
+from web_router.routing.budget import Budget
+from web_router.routing.candidates import build_candidates
 from web_router.routing.data_driven.modes import MEASURED, MEASURED_DEPTH, measured_body, measured_mode
+from web_router.routing.data_driven.router import DataDrivenRouter
 from web_router.routing.data_driven.stage2 import shipped_stage2, words_and_pairs
 from web_router.routing.data_driven.table import read_release
+from web_router.routing.pricing import measured_costs
 from web_router.types import SearchRequest, SearchResponse
 
 P_RESEARCH_BEFORE_THE_SPLITTER_WAS_EXPORTED = {
@@ -153,6 +158,21 @@ def test_perplexitys_measured_mode_sends_the_request_webench_measured(effort: st
     assert found
     request = SearchRequest(**MEASURED)
     assert perplexity._build_payload(pinned_request(perplexity, request, mode) if mode else request) == sent
+
+
+def test_a_cost_cap_keeps_perplexitys_cheap_measured_tier(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The price list has no price for the measured modes, so the router's measured cost prices them under a cap."""
+    monkeypatch.setenv("PERPLEXITY_API_KEY", "unused")
+    router = DataDrivenRouter()
+    with measured_costs(router.measured_costs):
+        found = build_candidates(
+            WebRouter(),
+            {"search": SearchRequest(query="q")},
+            budget=Budget(max_cost_usd=0.002),
+            extra_modes=router.extra_modes,
+        )
+    kept = {c.id: c.est_cost_usd for c in found.candidates if c.provider == "perplexity"}
+    assert kept == {"search:perplexity:perplexity-fast+fast": 0.001}
 
 
 def test_effort_pin_can_reproduce_a_measurement_without_vendor_tiers() -> None:

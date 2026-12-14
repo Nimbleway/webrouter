@@ -86,8 +86,10 @@ class MethodTable:
 
     @property
     def measured_costs(self) -> dict[tuple[str, str, str | None], float]:
-        """Each browse row's budget cost by ``(method, backend, mode)``: browse has no list price."""
-        return {("browse", row.provider, row.mode): row.budget_cost for row in self.of("browse")}
+        """Each search and browse row's budget cost by ``(method, backend, mode)``, for the modes the price list
+        cannot price: browse has no list price, and a search row may name a mode it lists none for."""
+        rows = (*self.of("search"), *self.of("browse"))
+        return {(row.method, row.provider, row.mode): row.budget_cost for row in rows}
 
 
 def _p90_fits(method: object, p90: object, mean: object) -> bool:

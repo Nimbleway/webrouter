@@ -240,12 +240,14 @@ def test_a_cost_p90_is_required_for_browse_rows_at_or_above_the_mean_and_refused
 
 def test_every_shipped_browse_tier_is_priced_at_the_delivered_90th_percentile_cost() -> None:
     """Against the shipped file itself: each browse tier's measured cost is its delivered ``cost_p90``, over its mean,
-    and no other method is priced by the router."""
+    each search row's its mean, and no other method is priced by the router."""
     raw = json.loads(SHIPPED.joinpath("method_table.json").read_bytes())["rows"]
     delivered = {("browse", row["provider"], row["mode"]): row for row in raw if row["method"] == "browse"}
+    searched = {("search", row["provider"], row["mode"]): row for row in raw if row["method"] == "search"}
     costs = shipped_methods().measured_costs
-    assert delivered and set(costs) == set(delivered)
+    assert delivered and set(costs) == set(delivered) | set(searched)
     assert all(costs[key] == row["cost_p90"] > row["cost"] for key, row in delivered.items())
+    assert all(costs[key] == row["cost"] for key, row in searched.items())
 
 
 def test_two_rows_for_one_browse_tier_are_refused() -> None:
