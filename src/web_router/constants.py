@@ -83,6 +83,7 @@ PROVIDER_SELTZ = Provider.SELTZ.value
 PROVIDER_WEBIQ = Provider.WEBIQ.value
 PROVIDER_OCTEN = Provider.OCTEN.value
 PROVIDER_KEIROLABS = Provider.KEIROLABS.value
+PROVIDER_DIFFBOT = Provider.DIFFBOT.value
 PROVIDER_KEENABLE = Provider.KEENABLE.value
 PROVIDER_DEEPSEEK = Provider.DEEPSEEK.value
 PROVIDER_VALYU = Provider.VALYU.value
@@ -177,6 +178,7 @@ ENV_SELTZ_API_KEY = "SELTZ_API_KEY"
 ENV_WEBIQ_API_KEY = "WEBIQ_API_KEY"
 ENV_OCTEN_API_KEY = "OCTEN_API_KEY"
 ENV_KEIROLABS_API_KEY = "KEIROLABS_API_KEY"
+ENV_DIFFBOT_API_TOKEN = "DIFFBOT_API_TOKEN"
 ENV_KEENABLE_API_KEY = "KEENABLE_API_KEY"
 ENV_DEEPSEEK_API_KEY = "DEEPSEEK_API_KEY"
 ENV_VALYU_API_KEY = "VALYU_API_KEY"
@@ -219,6 +221,7 @@ ENV_BY_PROVIDER: dict[str, str | None] = {
     PROVIDER_SPECSTREAM: ENV_SPECSTREAM_API_KEY,
     PROVIDER_FIRECRAWL: ENV_FIRECRAWL_API_KEY,
     PROVIDER_APIFY: ENV_APIFY_TOKEN,
+    PROVIDER_DIFFBOT: ENV_DIFFBOT_API_TOKEN,
     # Not a credential: the AWS one comes from botocore's chain. The gateway is
     # what has to exist before a call can be worth trying.
     PROVIDER_AGENTCORE: ENV_AGENTCORE_GATEWAY_URL,
@@ -251,6 +254,7 @@ EXTRACT_ENV_BY_PROVIDER: dict[str, tuple[str, ...]] = {
     PROVIDER_DEEPSEEK: (ENV_DEEPSEEK_API_KEY,),
     PROVIDER_SPECSTREAM: (ENV_SPECSTREAM_API_KEY,),
     PROVIDER_APIFY: (ENV_APIFY_TOKEN,),
+    PROVIDER_DIFFBOT: (ENV_DIFFBOT_API_TOKEN,),
     PROVIDER_JINA: (),
     PROVIDER_LITEPARSE: (),
     PROVIDER_LLAMAPARSE: (ENV_LLAMA_CLOUD_API_KEY,),
@@ -272,6 +276,7 @@ RESEARCH_ENV_BY_PROVIDER: dict[str, tuple[str, ...]] = {
     PROVIDER_PERPLEXITY: (ENV_PERPLEXITY_API_KEY,),
     PROVIDER_LINKUP: (ENV_LINKUP_API_KEY,),
     PROVIDER_YOU: (ENV_YOU_API_KEY,),
+    PROVIDER_DIFFBOT: (ENV_DIFFBOT_API_TOKEN,),
     PROVIDER_AUTO: (),
 }
 """Which variables each research provider needs, all of them.
@@ -552,9 +557,9 @@ AUTO_APPENDED: tuple[str, ...] = _chain("search", "appended")
 """Keyed members the frozen results do not rank, tried after the keyless tier, with a credential, in joining order.
 
 From ``data/chains.json``, unmeasured: ``keenable``, ``deepseek``, ``agentcore``, ``valyu``, ``seltz``, ``octen``,
-``keirolabs``, ``specstream``, ``firecrawl`` and ``apify`` joined after the scan that set the order, unranked by it. A
-backend that joins later goes at the end of the file's ``appended``, so joining changes no environment's routing;
-``make chains`` moves it ahead of the keyless tier only once frozen results rank it.
+``keirolabs``, ``specstream``, ``firecrawl``, ``apify`` and ``diffbot`` joined after the scan that set the order,
+unranked by it. A backend that joins later goes at the end of the file's ``appended``, so joining changes no
+environment's routing; ``make chains`` moves it ahead of the keyless tier only once frozen results rank it.
 """
 
 AUTO_KEYLESS: tuple[tuple[str, dict[str, Any]], ...] = (
@@ -567,21 +572,18 @@ AUTO_KEYLESS: tuple[tuple[str, dict[str, Any]], ...] = (
 )
 """Tried when no credential is available, in order. Unmeasured, hand-ordered: never ranked by ``make chains``.
 
-Ordered rather than random, so a bug reported against it can be reproduced; if
-one anonymous tier is rate-limited, the next one answers. Nimble leads (2026-11-15);
-Exa's and Parallel's MCP servers (2026-10-01) and Keenable's ``/public`` endpoint
-(2026-10-13) joined at the end, their order not yet backed by a scan.
+Ordered rather than random, so a bug reported against it can be reproduced; if one anonymous tier is rate-limited, the
+next one answers. Nimble leads (2026-11-15); Exa's and Parallel's MCP servers (2026-10-01) and Keenable's ``/public``
+endpoint (2026-10-13) joined at the end, their order not yet backed by a scan.
 """
 
 AUTO_SUPPORTED_PARAMETERS = NORMALIZED_PARAMETERS
 """Every shared search option: what ``auto`` accepts before choosing a member.
 
-Each request goes only to the members that map every option it sets, checked
-on their classes before any is tried, so accepting an option here never means
-routing it somewhere that would drop it -- and narrowing the surface to the
-weakest member would cost Nimble and Linkup their filters. An option no member
-maps raises there, naming what each member lacked. ``auto`` sets none of them
-itself: ``effort`` in particular reaches a member only as the caller set it.
+Each request goes only to the members that map every option it sets, checked on their classes before any is tried, so
+accepting an option here never means routing it somewhere that would drop it -- and narrowing the surface to the weakest
+member would cost Nimble and Linkup their filters. An option no member maps raises there, naming what each member
+lacked. ``auto`` sets none of them itself: ``effort`` in particular reaches a member only as the caller set it.
 ``tests/test_auto.py`` asserts the members' union never exceeds it.
 """
 
@@ -631,13 +633,15 @@ AUTO_EXTRACT_APPENDED: tuple[str, ...] = (
     PROVIDER_BROWSERBASE,
     PROVIDER_SPECSTREAM,
     PROVIDER_APIFY,
+    PROVIDER_DIFFBOT,
 )
 """Members added after the chain existed, tried after the keyless tier, as :data:`AUTO_APPENDED` is for search.
 
-``exa`` returns plain text alone, so it serves only ``format="text"``. ``webiq`` reads only pages in WebIQ's own
-index; one it lacks fails, and the chain moves on. ``keenable`` and ``deepseek`` return markdown alone. ``browserbase``
-(2026-10-29): its Fetch API never renders a page, so it is the member of last resort for an ordinary fetch, and the
-only one that maps ``profile`` -- a request setting it passes over every other member. ``apify`` joined last.
+``exa`` returns plain text alone, so it serves only ``format="text"``. ``webiq`` reads only pages in WebIQ's own index;
+one it lacks fails, and the chain moves on. ``keenable`` and ``deepseek`` return markdown alone. ``browserbase``
+(2026-10-29): its Fetch API never renders a page, so it is the member of last resort for an ordinary fetch, and the only
+one that maps ``profile`` -- a request setting it passes over every other member. ``apify`` and then ``diffbot`` joined
+last; ``diffbot`` returns ``text`` only for the page types Diffbot has plain text for.
 """
 
 AUTO_EXTRACT_FORMATS: frozenset[ExtractFormat] = frozenset({"markdown", "html", "text"})
@@ -1143,9 +1147,8 @@ waiting can. Submitting the run and polling it yourself has no timeout at all.
 RESEARCH_HTTP_TIMEOUT = 120.0
 """Per-request timeout for the research backends with no SDK.
 
-Higher than :data:`DEFAULT_HTTP_TIMEOUT` because one of these calls can be the
-whole run: a backend that answers synchronously holds the connection open for
-as long as it is thinking.
+Higher than :data:`DEFAULT_HTTP_TIMEOUT` because one of these calls can be the whole run: a backend that answers
+synchronously holds the connection open for as long as it is thinking.
 """
 
 # --- Browse -----------------------------------------------------------------
@@ -1921,12 +1924,10 @@ AUTO_BROWSE_PREFERRED: tuple[str, ...] = (
 
 Unmeasured, hand-ordered: no graded browse data ranks it.
 
-Browser Use first because it answers in prose and reports the steps it took.
-Skyvern next: until its schema field is mapped, most of its answers are only in
-``raw``. Browserbase last, because its Agents API has no start URL -- a request
-that sets one routes around it anyway -- and a run with no ``agentId`` may
-create a new Agent in the account each time. As for research, nothing follows
-the list: every task backend bills per run.
+Browser Use first because it answers in prose and reports the steps it took. Skyvern next: until its schema field is
+mapped, most of its answers are only in ``raw``. Browserbase last, because its Agents API has no start URL -- a request
+that sets one routes around it anyway -- and a run with no ``agentId`` may create a new Agent in the account each time.
+As for research, nothing follows the list: every task backend bills per run.
 """
 
 AUTO_BROWSE_SUPPORTED_PARAMETERS: frozenset[str] = BROWSE_PARAMETERS
@@ -2351,22 +2352,21 @@ AUTO_RESEARCH_PREFERRED: tuple[str, ...] = (
     PROVIDER_PERPLEXITY,
     PROVIDER_LINKUP,
     PROVIDER_YOU,
+    PROVIDER_DIFFBOT,
 )
 """Tried in this order, and only those the caller holds a credential for.
 
 Unmeasured, hand-ordered until a graded research dataset can rank it.
 
-Unlike search and extract there is nothing after this list: every research
-backend bills for the run, so there is no anonymous tier to fall back on. With
-no key at all, ``auto`` raises and names the variables that would fix it.
+Unlike search and extract there is nothing after this list: every research backend bills for the run, so there is no
+anonymous tier to fall back on. With no key at all, ``auto`` raises and names the variables that would fix it.
 
-The first three are the chain's original members in their original order;
-``linkup`` and then ``you`` were appended after them, so an environment that
-reached an earlier member still reaches it first. Reordering the defaults is a change backed
-by a provider scan; a caller who wants another order passes their own ``chain``.
+The first three are the chain's original members in their original order; ``linkup``, ``you`` and then ``diffbot`` were
+appended after them, so an environment that reached an earlier member still reaches it first. Reordering the defaults is
+a change backed by a provider scan; a caller who wants another order passes their own ``chain``.
 
-There is no ``exa``: Exa retired its Research API (every path answers 410
-``RESEARCH_RETIRED``), so it is no research backend at all.
+There is no ``exa``: Exa retired its Research API (every path answers 410 ``RESEARCH_RETIRED``), so it is no research
+backend at all.
 """
 
 AUTO_RESEARCH_JOB_SEPARATOR = ":"

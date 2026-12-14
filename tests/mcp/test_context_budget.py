@@ -28,7 +28,7 @@ from web_router.mcp.shaping import render, shape_research
 from web_router.mcp.tools import WebRouterTools
 from web_router.types import ResearchResponse
 
-TOOL_LIST_BUDGET = 26_820  # +100: `fetch_raw`'s offset and max_chars, so a client that cuts long results can page
+TOOL_LIST_BUDGET = 26_850  # +30 over `fetch_raw` paging's 26,820: `diffbot` is named in search, extract and research
 """Bytes of compact JSON the whole tool list may take with every backend configured -- about 6.6k tokens.
 
 It was 31,051 (about 7.8k tokens) before descriptions were cut down and the

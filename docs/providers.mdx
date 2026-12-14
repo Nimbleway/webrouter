@@ -25,6 +25,7 @@ used here for identification only.
 | [Browserbase](https://www.browserbase.com) |  | ✓ |  |  |  | ✓ | ✓ |
 | [Context.dev](https://context.dev) | ✓ |  |  |  |  |  |  |
 | [DeepSeek](https://api-docs.deepseek.com) | ✓ | ✓ |  |  |  |  |  |
+| [Diffbot](https://www.diffbot.com) | ✓ | ✓ |  |  | ✓ |  |  |
 | [Exa](https://exa.ai) | ✓ keyless | ✓ |  | ✓ |  |  |  |
 | [Firecrawl](https://firecrawl.dev) | ✓ | ✓ keyless |  |  |  |  |  |
 | [Hyperbrowser](https://hyperbrowser.ai) |  |  |  |  |  | ✓ |  |
@@ -97,6 +98,7 @@ and what `response.provider` and `configured_providers()` report back.
 | `Provider.KEIROLABS` | `keirolabs` | [Keirolabs](https://keirolabs.cloud) lite search | direct HTTP | `max_results`. Titles, links and snippets, billed per search whatever the count |
 | `Provider.SPECSTREAM` | `specstream` | [SpecStream Search](https://specstream.ai/agents.md) | direct HTTP, `GET /v1/web-search` | `max_results` (sent as `num`, at most 100). `passages=true` through `provider_options` puts each page's excerpt in `content` |
 | `Provider.FIRECRAWL` | `firecrawl` | [Firecrawl Search](https://docs.firecrawl.dev/api-reference/endpoint/search) | direct HTTP, `POST /v2/search`; keyless with `allow_keyless=True` | `max_results` (sent as `limit`, at most 100), `search_depth` (`lite`, `deep`: `deep` scrapes each result's page as markdown). The description is often the page's opening markdown |
+| `Provider.DIFFBOT` | `diffbot` | [Diffbot Web Search](https://www.diffbot.com/docs/web-search/) | direct HTTP, `POST /api/v1/web_search` | `max_results` (sent as `size`; Limit 400). Each search result includes relevance score, highlight chunks, and a publish date if found. Operators like `site:`, `after:` and `before:` may also be used as filters in the query. |
 | `Provider.APIFY` | `apify` | [Apify Web Search](https://apify.com/apify/web-search) | direct HTTP, `POST /` on the Actor's server interface | `max_results`, `include_domains` and `exclude_domains` (at most 10 each), `country`, `locale`, `recency` (sent as `dateFrom`); `search_depth` `lite` only, a snippet per result. `provider=duckduckgo` and `location` through `provider_options` |
 | `Provider.YOU_MCP` | `you-mcp` | [You.com MCP](https://api.you.com/mcp) | direct HTTP, **no key** | all but `effort` |
 | `Provider.EXA_MCP` | `exa-mcp` | [Exa MCP](https://exa.ai/docs/reference/exa-mcp), its `web_search_advanced_exa` tool | direct HTTP, **no key** | all but `locale` |
@@ -136,8 +138,9 @@ which ones this environment can use.
 | `Provider.YOUTUBE_CAPTIONS` | `youtube-captions` | [YouTube captions](/extract#youtube-captions), opt-in | **none**: yt-dlp on `PATH` | `text` |
 | `Provider.BROWSERBASE` | `browserbase` | [Browserbase Fetch](https://docs.browserbase.com/features/fetch) — a plain fetch, never a rendered page; the one backend that maps `profile` | `BROWSERBASE_API_KEY` | `markdown`, `html` |
 | `Provider.SPECSTREAM` | `specstream` | [SpecStream Extract](https://specstream.ai/agents.md) | `SPECSTREAM_API_KEY` | `markdown`, `text` |
+| `Provider.DIFFBOT` | `diffbot` | [Diffbot Extract](https://www.diffbot.com/docs/extract/) (Analyze) | `DIFFBOT_API_TOKEN`, sent as the `token` query parameter | `markdown`, or `text` (only supported for article type pages) |
 | `Provider.APIFY` | `apify` | [Apify Web Fetch](https://apify.com/apify/web-fetch) | `APIFY_TOKEN` | `markdown` *(default)*, `html`, `text` |
-| `Provider.AUTO` *(default)* | `auto` | — | the original backends you hold a key for, then the keyless ones, then Linkup, Exa, WebIQ, Keenable, DeepSeek, Browserbase, SpecStream and Apify | `markdown` *(default)*, `html`, `text`, each routed to a member that returns it; `profile` routed to one that maps it |
+| `Provider.AUTO` *(default)* | `auto` | — | the original backends you hold a key for, then the keyless ones, then Linkup, Exa, WebIQ, Keenable, DeepSeek, Browserbase, SpecStream, Apify and Diffbot | `markdown` *(default)*, `html`, `text`, each routed to a member that returns it; `profile` routed to one that maps it |
 | `Provider.MAX` | `max` |  | the same members as `auto`, **all at once**; the first document back wins, and every fetch started is paid for -- see [The fastest answer any backend can give](/extract#the-fastest-answer-any-backend-can-give-max) | as `auto` |
 
 Two need more than a key. Oxylabs authenticates with the username and password
@@ -232,7 +235,8 @@ it.
 | `Provider.PERPLEXITY` | `perplexity` | [Perplexity Agent API](https://docs.perplexity.ai) | `PERPLEXITY_API_KEY` | `effort` | not mapped yet |
 | `Provider.LINKUP` | `linkup` | [Linkup Research](https://docs.linkup.so) | `LINKUP_API_KEY` | `effort`, `output_schema` | yes |
 | `Provider.YOU` | `you` | [You.com Research API](https://you.com/docs/guides/research) | `YOU_API_KEY` | `effort` | not mapped yet |
-| `Provider.AUTO` *(default)* | `auto` | — | Nimble, Parallel, Perplexity, Linkup or You.com, whichever you hold, in that order | `effort`, `output_schema` | yes |
+| `Provider.DIFFBOT` | `diffbot` | [Diffbot search agent](https://www.diffbot.com/blog/introducing-diffbot-search-agent) | `DIFFBOT_API_TOKEN` | none | not mapped yet |
+| `Provider.AUTO` *(default)* | `auto` | — | Nimble, Parallel, Perplexity, Linkup, You.com or Diffbot, whichever you hold, in that order | `effort`, `output_schema` | yes |
 
 Nimble is the only backend WebRouter maps the whole surface for: source
 guidance (`include_domains` / `exclude_domains`) and enrichment inputs
@@ -241,8 +245,8 @@ guidance (`include_domains` / `exclude_domains`) and enrichment inputs
 mapped yet. Ask another backend for either and it says so rather than running
 without it.
 
-Perplexity's and You.com's structured output is not mapped until a live run has
-checked it, so neither declares `output_schema` — asking it for one raises
+Perplexity's, You.com's and Diffbot's structured output is not mapped until a live run has
+checked it, so none of them declares `output_schema` — asking it for one raises
 `UnsupportedParameterError` rather than handing back prose under the name of a
 schema, which is the failure mode that quietly rots an agentic pipeline.
 
@@ -258,6 +262,7 @@ difference matters:
 | `perplexity` | **Live.** On 2026-09-30 the chat endpoint's deep research model answered 403 ("Sonar is now the Agent API"), so research moved to `/v1/responses`: a background run was followed from `queued` through `in_progress` to `completed`, presets `low`, `medium` and `xhigh` were accepted, and a cancel left a run `cancelled`. Its payloads are the ones in the tests. |
 | `linkup` | **Live.** Runs at `effort="low"` (`reasoningDepth` S, $0.25 each) were followed from start to answer, one of them with an `output_schema`, whose result was the schema's object alone; their payloads are the ones in the tests. Efforts above `low` are documentation-derived. Linkup's docs put `max` (XL) at 10 to 20 minutes and `high` (L) at 5 to 10, longer than `research()`'s default 600-second wait: pass a larger `timeout`, or use `submit_research()` and poll, rather than leave a paid run going after the wait gives up. |
 | `you` | **Live.** On 2026-10-16 a background run at `effort="low"` (`lite`) was followed from `queued` through `running` to `completed` on `api.you.com` (the same path on the search host answers 403); an unknown `research_effort` was a 422 naming `lite`, `standard`, `deep`, `exhaustive` and `frontier`. Its payloads are the ones in the tests. You.com offers no cancel, so `cancel()` returns `False`. `max` maps to `exhaustive`: `frontier`, background-only and priced well above it, is reachable as `provider_options={"research_effort": "frontier"}`. Efforts above `low` are documentation-derived. |
+| `diffbot` | **Live.** On 2026-12-11 a streamed run was read to completion; citations are parsed from the numbered source list that closes the answer. A mid-stream error is unverified. The run happens inside one request, so there is no job to poll or cancel. |
 
 Each has an integration test that skips itself until a credential is there.
 
@@ -271,9 +276,9 @@ Every backend you hold a key for is a candidate, in a fixed order:
 
 | Method | Keyed members, in order | Then keyless | Then members added since, with a key |
 | --- | --- | --- | --- |
-| `search` | Perplexity, Nimble, WebIQ, Linkup, Tavily, Exa, Parallel, Brave, You.com | Nimble keyless, Tavily keyless, You.com MCP, Exa MCP, Parallel MCP, Keenable keyless | Keenable, DeepSeek, AgentCore, Exa LiteLLM, Tavily LiteLLM, Parallel LiteLLM, Valyu, Seltz, Octen, Keirolabs, SpecStream, Firecrawl, Apify, Context.dev |
-| `extract` | Nimble, Tavily, Firecrawl, Oxylabs, Bright Data | Nimble keyless, Tavily keyless, Jina Reader, Firecrawl keyless, Keenable keyless | Linkup, Exa, WebIQ, Keenable, DeepSeek, Browserbase, SpecStream, Apify |
-| `research` | Nimble, Parallel, Perplexity, Linkup, You.com | nothing — every run bills | — |
+| `search` | Perplexity, Nimble, WebIQ, Linkup, Tavily, Exa, Parallel, Brave, You.com | Nimble keyless, Tavily keyless, You.com MCP, Exa MCP, Parallel MCP, Keenable keyless | Keenable, DeepSeek, AgentCore, Exa LiteLLM, Tavily LiteLLM, Parallel LiteLLM, Valyu, Seltz, Octen, Keirolabs, SpecStream, Firecrawl, Apify, Context.dev, Diffbot |
+| `extract` | Nimble, Tavily, Firecrawl, Oxylabs, Bright Data | Nimble keyless, Tavily keyless, Jina Reader, Firecrawl keyless, Keenable keyless | Linkup, Exa, WebIQ, Keenable, DeepSeek, Browserbase, SpecStream, Apify, Diffbot |
+| `research` | Nimble, Parallel, Perplexity, Linkup, You.com, Diffbot | nothing — every run bills | — |
 
 Search's keyed order is generated, not hand-written: `make chains` ranks the
 backends by accuracy on committed benchmark results; only backends too close in
@@ -282,11 +287,11 @@ accuracy to tell apart are ordered by cost, then speed.
 explains the method, and how close the top backends are. Every
 key you hold comes before the free tier — so a key you hold only for research,
 Perplexity's say, serves your plain searches too. Keenable, DeepSeek, AgentCore, Valyu, Seltz, Octen, Keirolabs, SpecStream,
-Firecrawl and Apify have no rows in those results, so they come after the keyless tier until a scan places them: with a gateway set up, a plain
+Firecrawl, Apify and Diffbot have no rows in those results, so they come after the keyless tier until a scan places them: with a gateway set up, a plain
 `WebRouter().search()` is still served by a keyless member first, so name `Provider.AGENTCORE` to reach it. For extract, the backends that
 joined later come after the keyless tier, so holding one more key never moves a
-call that was already being served. Research has no free tier, so Linkup and then
-You.com simply follow the others there. None of extract's, research's or browse's orders is
+call that was already being served. Research has no free tier, so Linkup, You.com and then
+Diffbot simply follow the others there. None of extract's, research's or browse's orders is
 ranked: extract's is measured on pages returned, not graded, and research's and browse's are
 unmeasured and hand-ordered.
 To choose your own order, pass a `chain`.
@@ -326,8 +331,8 @@ That switch is the library's only; the MCP server always falls through.
 
 For `extract` the same goes for the format, which every backend, `auto`
 included, **pins** to `markdown` when you name none, rather than each applying
-its vendor's own default. `html` passes over Tavily, Exa, Keenable, WebIQ, DeepSeek and
-SpecStream, and `text` goes to Tavily, Exa, Jina Reader, WebIQ or SpecStream. A format is
+its vendor's own default. `html` passes over Tavily, Exa, Keenable, WebIQ, DeepSeek,
+SpecStream and Diffbot, and `text` goes to Tavily, Exa, Jina Reader, WebIQ, SpecStream or Diffbot. A format is
 never relabelled: a member that cannot return it is not asked.
 
 A URL whose path ends in `.pdf`, `.docx`, `.doc`, `.pptx`, `.ppt`, `.xlsx` or `.xls` goes to
