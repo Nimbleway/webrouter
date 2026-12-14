@@ -124,7 +124,7 @@ from a key:
 ```python
 import httpx
 
-client = httpx.AsyncClient(headers={"Authorization": f"Bearer {user_key}", ...})
+client = httpx.AsyncClient(headers={"Authorization": f"Bearer {user_key}"})
 
 async with AsyncWebRouter(provider_config={Provider.NIMBLE: {"async_client": client}}) as router:
     await router.search("query")  # auto counts Nimble as configured, no NIMBLE_API_KEY needed
