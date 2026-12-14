@@ -1,17 +1,20 @@
-"""A stand-in for the four backends with an index: each answers from memory and records what it was sent."""
+"""The four backends with an index, over a stub transport that answers each request and records what was sent."""
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
+import httpx
 import pytest
 
-from web_router import ProviderError, WebRouter
+from web_router import WebRouter
 from web_router.providers.exa import ExaProvider
 from web_router.providers.nimble import NimbleProvider
 from web_router.providers.perplexity import PerplexityProvider
 from web_router.providers.tavily import TavilyProvider
-from web_router.types import SearchRequest, SearchResponse, SearchResult
+from web_router.types import SearchRequest, SearchResponse
+from web_router.types_errors import ERROR_KIND_TARGET
 
 BACKENDS: dict[str, type] = {
     "nimble": NimbleProvider,
@@ -19,44 +22,55 @@ BACKENDS: dict[str, type] = {
     "tavily": TavilyProvider,
     "perplexity": PerplexityProvider,
 }
+HOSTS = {
+    "sdk.nimbleway.com": "nimble",
+    "api.exa.ai": "exa",
+    "api.tavily.com": "tavily",
+    "api.perplexity.ai": "perplexity",
+}
 KEYS = ("NIMBLE_API_KEY", "EXA_API_KEY", "TAVILY_API_KEY", "PERPLEXITY_API_KEY")
+# Nimble's SDK retries a 5xx unless told not to, which would send the failing request again.
+_UPSTREAM_FAILURE = httpx.Response(503, headers={"x-should-retry": "false"}, json={"error": "down"})
+_TARGET_FAILURE = httpx.Response(400, json={"error": "invalid url"})
 
 
 class Sent:
-    """What each backend was sent, in call order, and which of them fail."""
+    """What each backend was sent, in call order, which of them fail or answer with nothing, and how they fail."""
 
     def __init__(self) -> None:
         self.calls: list[tuple[str, dict[str, Any]]] = []
         self.failing: set[str] = set()
         self.failing_kind: str | None = None
+        self.empty: set[str] = set()
 
     @property
     def names(self) -> list[str]:
         return [name for name, _ in self.calls]
 
-    def answer(self, provider: Any, request: SearchRequest) -> SearchResponse:
-        self.calls.append((provider.name, provider._build_payload(request)))
-        if provider.name in self.failing:
-            raise ProviderError(provider.name, "down", kind=self.failing_kind)
-        return SearchResponse(provider=provider.name, query=request.query, results=[SearchResult(url="https://a.com")])
+    def answer(self, request: httpx.Request) -> httpx.Response:
+        name = HOSTS[request.url.host]
+        self.calls.append((name, json.loads(request.content)))
+        if name in self.failing:
+            failure = _TARGET_FAILURE if self.failing_kind == ERROR_KIND_TARGET else _UPSTREAM_FAILURE
+            return httpx.Response(failure.status_code, headers=failure.headers, content=failure.content)
+        results = [] if name in self.empty else [{"url": "https://a.com", "title": "A"}]
+        return httpx.Response(200, json={"results": results})
 
 
 @pytest.fixture(name="sent")
 def sent_fixture(monkeypatch: pytest.MonkeyPatch) -> Sent:
-    """The four backends with an index, keyed and answering from memory: nothing reaches the network."""
+    """The four backends with an index, keyed, every ``httpx`` client they build on a stub transport."""
     sent = Sent()
+    stub = httpx.MockTransport(sent.answer)
 
-    def _search(self: Any, request: SearchRequest) -> SearchResponse:
-        return sent.answer(self, request)
-
-    async def _asearch(self: Any, request: SearchRequest) -> SearchResponse:
-        return sent.answer(self, request)
+    def _transport(self: Any, *args: Any, **kwargs: Any) -> httpx.MockTransport:
+        return stub
 
     for env_var in KEYS:
         monkeypatch.setenv(env_var, "test-key")
-    for cls in BACKENDS.values():
-        monkeypatch.setattr(cls, "_search", _search)
-        monkeypatch.setattr(cls, "_asearch", _asearch)
+    for client in (httpx.Client, httpx.AsyncClient):
+        monkeypatch.setattr(client, "_init_transport", _transport)
+        monkeypatch.setattr(client, "_init_proxy_transport", _transport)
     return sent
 
 

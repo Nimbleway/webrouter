@@ -3,16 +3,13 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from typing import Any
 
 import pytest
 
-from web_router import AsyncWebRouter, ProviderError, SearchResponse
-from web_router.providers.exa import ExaProvider
-from web_router.types import SearchRequest
+from web_router import AsyncWebRouter, ProviderError
+from web_router.types_errors import ERROR_KIND_TARGET
 
 pytest.importorskip("nimble_python", reason="nimble extra not installed")
-pytest.importorskip("tavily", reason="tavily extra not installed")
 
 from tests._search_index_fakes import BACKENDS, Sent, built, search_with, sent_fixture  # noqa: F401
 
@@ -85,10 +82,8 @@ async def test_the_async_router_does_the_same(sent: Sent) -> None:
 
 
 def test_auto_stops_on_a_failure_that_ends_the_chain_without_a_second_walk(sent: Sent) -> None:
-    from web_router.types_errors import CHAIN_STOPPING_KINDS
-
     sent.failing = {"exa"}
-    sent.failing_kind = sorted(CHAIN_STOPPING_KINDS)[0]
+    sent.failing_kind = ERROR_KIND_TARGET
 
     with pytest.raises(ProviderError):
         search_with(chain=["exa", "nimble"], index="people")
@@ -96,14 +91,8 @@ def test_auto_stops_on_a_failure_that_ends_the_chain_without_a_second_walk(sent:
     assert sent.names == ["exa"]
 
 
-def test_auto_returns_an_empty_index_answer_without_searching_the_general_web(
-    sent: Sent, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    def empty(self: Any, request: SearchRequest) -> SearchResponse:
-        sent.calls.append((self.name, self._build_payload(request)))
-        return SearchResponse(provider=self.name, query=request.query)
-
-    monkeypatch.setattr(ExaProvider, "_search", empty)
+def test_auto_returns_an_empty_index_answer_without_searching_the_general_web(sent: Sent) -> None:
+    sent.empty = {"exa"}
 
     response = search_with(chain=["exa", "tavily"], index="company")
 
@@ -157,10 +146,8 @@ def test_no_member_of_the_index_walk_is_the_chains_last() -> None:
 
 
 async def test_async_auto_stops_on_a_failure_that_ends_the_chain_without_a_second_walk(sent: Sent) -> None:
-    from web_router.types_errors import CHAIN_STOPPING_KINDS
-
     sent.failing = {"exa"}
-    sent.failing_kind = sorted(CHAIN_STOPPING_KINDS)[0]
+    sent.failing_kind = ERROR_KIND_TARGET
     config = {"auto": {"chain": ["exa", "nimble"]}}
 
     async with AsyncWebRouter("auto", provider_config=config) as router:
@@ -181,14 +168,8 @@ async def test_async_auto_without_an_index_walks_the_chain_once_when_every_membe
     assert sent.names == ["exa", "nimble"]
 
 
-def test_auto_returns_the_first_empty_index_answer_without_asking_another_index_member(
-    sent: Sent, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    def empty(self: Any, request: SearchRequest) -> SearchResponse:
-        sent.calls.append((self.name, self._build_payload(request)))
-        return SearchResponse(provider=self.name, query=request.query)
-
-    monkeypatch.setattr(ExaProvider, "_search", empty)
+def test_auto_returns_the_first_empty_index_answer_without_asking_another_index_member(sent: Sent) -> None:
+    sent.empty = {"exa"}
 
     response = search_with(chain=["exa", "nimble"], index="company")
 
