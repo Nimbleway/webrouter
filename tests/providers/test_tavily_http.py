@@ -17,7 +17,24 @@ from web_router.types import ExtractRequest, SearchRequest
 URL = "https://example.com"
 
 
-@pytest.mark.parametrize("option", sorted(TAVILY_SDK_ONLY_OPTIONS))
+SDK_ONLY_OPTIONS = (
+    "session",
+    "client",
+    "proxies",
+    "client_source",
+    "project_id",
+    "org_id",
+    "session_id",
+    "human_id",
+    "client_name",
+)
+
+
+def test_all_sdk_only_options_have_a_refusal_case() -> None:
+    assert set(SDK_ONLY_OPTIONS) == TAVILY_SDK_ONLY_OPTIONS
+
+
+@pytest.mark.parametrize("option", SDK_ONLY_OPTIONS)
 def test_an_option_only_the_sdk_took_is_refused_by_name(option: str) -> None:
     """A requests.Session, an SDK's own async client or a tracking id would otherwise fail inside httpx."""
     for cls in (TavilyProvider, TavilyExtractProvider):
