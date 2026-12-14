@@ -16,6 +16,7 @@ from web_router.constants import (
 )
 from web_router.constants_litellm import LITELLM_SEARCH_SETTINGS_BY_PROVIDER
 from web_router.constants_live_data import LIVE_DATA_CREDENTIAL_SETS
+from web_router.constants_search_settings import SEARCH_SETTINGS_BY_PROVIDER
 
 _TABLES = (ANSWER_ENV_BY_PROVIDER, BROWSE_ENV_BY_PROVIDER, BROWSER_ENV_BY_PROVIDER, EXTRACT_ENV_BY_PROVIDER)
 EVERY_VARIABLE = sorted(
@@ -26,6 +27,11 @@ EVERY_VARIABLE = sorted(
     | {ENV_AGENTCORE_GATEWAY_URL}
 )
 """Every variable a backend reads its key or setting from."""
+
+EVERY_SEARCH_KEY = [var for var in ENV_BY_PROVIDER.values() if var] + [
+    v for vs in SEARCH_SETTINGS_BY_PROVIDER.values() for v in vs
+]
+"""Every variable a search backend reads its key or setting from."""
 
 ENV_KEY = "key-from-the-environment"
 MINE = {PROVIDER_EXA: {"api_key": "key-passed-in-code"}}
