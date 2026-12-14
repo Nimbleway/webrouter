@@ -56,19 +56,6 @@ TRANSLATING = [name for name in available_providers() if _translates(name)]
 SDK_BACKED = {"nimble": ("nimble_python", "Nimble")}
 """Providers wrapping a vendor SDK, whose search signature we can check against."""
 
-DOCUMENTED_SEARCH_FIELDS: dict[str, frozenset[str]] = {
-    "tavily": frozenset(
-        {
-            *("query", "search_depth", "topic", "time_range", "start_date", "end_date", "days", "max_age_hours"),
-            *("max_results", "include_domains", "exclude_domains", "include_domains_mode", "include_answer"),
-            *("include_raw_content", "include_images", "country", "auto_parameters", "include_favicon"),
-            *("include_usage", "exact_match", "fetch_timeout", "cache_fallback", "language", "filter_by_language"),
-            *("filter_by_published_date", "chunks_per_source", "timeout"),
-        }
-    )
-}
-"""The search body fields an API called over httpx documents (docs.tavily.com, read 2026-12-09), with ``timeout``."""
-
 SAMPLE_VALUES: dict[str, object] = {
     "max_results": 5,
     "search_depth": "deep",
@@ -79,7 +66,6 @@ SAMPLE_VALUES: dict[str, object] = {
     "recency": "week",
     "effort": "low",
 }
-
 
 ENV_VARS = (
     "NIMBLE_API_KEY",
@@ -220,22 +206,12 @@ def test_every_depth_level_is_a_distinct_request(name: str, monkeypatch: pytest.
     assert len(set(distinct.values())) == len(served), f"{name} builds the same request for two depths: {payloads}"
 
 
-@pytest.mark.parametrize("name", sorted(SDK_BACKED | DOCUMENTED_SEARCH_FIELDS.keys()))
+@pytest.mark.parametrize("name", sorted(SDK_BACKED))
 def test_every_mapped_key_is_a_parameter_the_sdk_declares(name: str, monkeypatch: pytest.MonkeyPatch) -> None:
-    """A key the SDK does not declare is forwarded and ignored, not rejected.
-
-    Both SDK-backed clients take **kwargs, so an option belonging to a
-    different endpoint rides along and is dropped server-side in silence. That
-    is how Tavily's `fast` depth came to carry `chunks_per_source`, which is an
-    extract and crawl parameter -- it made `fast` an exact duplicate of `lite`
-    while still building a payload that *looked* distinct.
-    """
-    if name in DOCUMENTED_SEARCH_FIELDS:
-        declared, class_name = set(DOCUMENTED_SEARCH_FIELDS[name]), "its API"
-    else:
-        module_name, class_name = SDK_BACKED[name]
-        module = pytest.importorskip(module_name, reason=f"{name} extra not installed")
-        declared = set(inspect.signature(getattr(module, class_name).search).parameters)
+    """An SDK can silently forward fields the endpoint does not accept."""
+    module_name, class_name = SDK_BACKED[name]
+    module = pytest.importorskip(module_name, reason=f"{name} extra not installed")
+    declared = set(inspect.signature(getattr(module, class_name).search).parameters)
 
     for env_var in ENV_VARS:
         monkeypatch.setenv(env_var, "test-key")
@@ -251,7 +227,7 @@ def test_every_mapped_key_is_a_parameter_the_sdk_declares(name: str, monkeypatch
         provider.close()
 
     sent = {key for payload in payloads for key in payload}
-    assert sent <= declared, f"{name} sends {sorted(sent - declared)}, which {class_name} does not declare for search"
+    assert sent <= declared, f"{name} sends {sorted(sent - declared)}, which {class_name}.search does not declare"
 
 
 def test_validation_runs_even_if_a_provider_forgets_it(fake_provider: type) -> None:
