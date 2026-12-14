@@ -18,7 +18,8 @@
   "keyless": null,
   "always_sent": {
     "query.mode": "llm",
-    "query.url": "https://example.com"
+    "query.url": "https://example.com",
+    "query.useProxy": "none"
   },
   "options": {
     "format": {

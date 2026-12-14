@@ -14,7 +14,9 @@ written into the query, and Analyze's other parameters are reachable through
 
 from __future__ import annotations
 
+import contextlib
 import json
+import logging
 import math
 import re
 from typing import Any, ClassVar
@@ -26,13 +28,16 @@ from web_router.constants_diffbot import (
     DIFFBOT_API_KEY_PREFIX,
     DIFFBOT_EXTRACT_BASE_URL,
     DIFFBOT_EXTRACT_DEFAULT_FORMAT,
+    DIFFBOT_EXTRACT_FIXED,
     DIFFBOT_EXTRACT_FORMATS,
+    DIFFBOT_EXTRACT_MASK,
     DIFFBOT_EXTRACT_PATH,
     DIFFBOT_EXTRACT_RESULT_FIELDS,
     DIFFBOT_EXTRACT_TOKEN_PARAM,
     DIFFBOT_LLM_BASE_URL,
     DIFFBOT_RESEARCH_MODEL,
     DIFFBOT_RESEARCH_PATH,
+    DIFFBOT_RESEARCH_TRUNCATED,
     DIFFBOT_SEARCH_NAMES,
     DIFFBOT_SEARCH_PARAMETERS,
     DIFFBOT_SEARCH_PATH,
@@ -66,8 +71,35 @@ from web_router.types import (
 _MAPPED_RESULT_FIELDS = frozenset({"pageUrl", "title", "content", "score", "date"})
 _MAPPED_OBJECT_FIELDS = frozenset({"pageUrl", "title", *DIFFBOT_EXTRACT_RESULT_FIELDS.values()})
 
-# One entry of the agent's closing source list: `1. **[Title](https://url)** · site`, its note on the next line.
+# The heading of the agent's closing source list, `**Sources**`; citations are read from below the last one only.
+_SOURCES_HEADING = re.compile(r"^(?:#+ *|\*\*)Sources\b.*$", re.MULTILINE)
+# One entry of that list: `1. **[Title](https://url)** · site`, its note on the next line.
 _SOURCE = re.compile(r"^(\d+)\. \*\*\[(.*)\]\((\S+)\)\*\*.*\n?(?:[ \t]+(\S.*))?", re.MULTILINE)
+
+
+def _masked(url: httpx.URL) -> httpx.URL:
+    """``url`` with the token's value hidden, for anything that prints or keeps a request's URL."""
+    if DIFFBOT_EXTRACT_TOKEN_PARAM not in url.params:
+        return url
+    return url.copy_set_param(DIFFBOT_EXTRACT_TOKEN_PARAM, DIFFBOT_EXTRACT_MASK)
+
+
+def _mask_request(exc: httpx.RequestError) -> None:
+    # `.request` raises when httpx attached none.
+    with contextlib.suppress(RuntimeError):
+        exc.request.url = _masked(exc.request.url)
+
+
+class _MaskToken(logging.Filter):
+    """Hides the token in the request URL httpx logs."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        if isinstance(record.args, tuple):
+            record.args = tuple(_masked(arg) if isinstance(arg, httpx.URL) else arg for arg in record.args)
+        return True
+
+
+_MASK_TOKEN = _MaskToken()
 
 
 def _finite_score(score: Any) -> float | None:
@@ -149,18 +181,37 @@ class DiffbotExtractProvider(HttpExtractProvider):
         super().__init__(**kwargs)
         # On the client rather than in the payload, so the token stays out of anything that records a request's options.
         self._client_kwargs["params"] = {self.api_key_param: self.api_key}
+        # httpx logs each request's URL at INFO; adding the same filter twice is a no-op.
+        logging.getLogger("httpx").addFilter(_MASK_TOKEN)
 
     def _auth_headers(self, key: str) -> dict[str, str]:
         return {}
 
     def _raise_for_status(self, response: httpx.Response) -> None:
-        # httpx writes the request URL into the error it raises, which a traceback prints: take the token out first.
-        if response.is_error:
-            response.request.url = response.request.url.copy_remove_param(self.api_key_param)
+        # httpx writes the request URL into the error it raises, for a redirect as for a 4xx: take the token out first.
+        if not response.is_success:
+            response.request.url = _masked(response.request.url)
         super()._raise_for_status(response)
 
+    def _extract(self, request: ExtractRequest, urls: list[str]) -> ExtractResponse:
+        try:
+            return super()._extract(request, urls)
+        except httpx.RequestError as exc:
+            _mask_request(exc)
+            raise
+
+    async def _aextract(self, request: ExtractRequest, urls: list[str]) -> ExtractResponse:
+        try:
+            return await super()._aextract(request, urls)
+        except httpx.RequestError as exc:
+            _mask_request(exc)
+            raise
+
     def _build_payload(self, request: ExtractRequest, urls: list[str]) -> dict[str, Any]:
-        return build_payload(request, url=urls[0], **DIFFBOT_EXTRACT_FORMATS[self.format_of(request)])
+        formats = DIFFBOT_EXTRACT_FORMATS[self.format_of(request)]
+        payload = build_payload(request, url=urls[0], **DIFFBOT_EXTRACT_FIXED, **formats)
+        # provider_options={"useProxy": None} takes the field out, handing the choice of proxy back to Diffbot.
+        return {name: value for name, value in payload.items() if value is not None}
 
     def _to_response(self, request: ExtractRequest, urls: list[str], payload: dict[str, Any]) -> ExtractResponse:
         body_format = self.format_of(request)
@@ -169,12 +220,17 @@ class DiffbotExtractProvider(HttpExtractProvider):
         # Analyze answers 200 and reports a page it could not fetch in `errorCode`.
         if "errorCode" in payload or not objects:
             error = str(payload.get("error") or MSG_EXTRACT_UNSUCCESSFUL)
-            return self._failed(urls[0], error, payload)
+            return ExtractResponse(
+                provider=self.name, failures=[ExtractFailure(url=urls[0], error=error)], raw=[payload]
+            )
 
         page = objects[0]
         content = page.get(DIFFBOT_EXTRACT_RESULT_FIELDS[body_format])
         if not content:
-            return self._failed(urls[0], MSG_DIFFBOT_NO_TEXT.format(page_type=page.get("type")), payload)
+            error = MSG_DIFFBOT_NO_TEXT.format(page_type=page.get("type"))
+            return ExtractResponse(
+                provider=self.name, failures=[ExtractFailure(url=urls[0], error=error)], raw=[payload]
+            )
 
         document = ExtractedDocument(
             url=page.get("pageUrl") or urls[0],
@@ -184,9 +240,6 @@ class DiffbotExtractProvider(HttpExtractProvider):
             extra={k: v for k, v in page.items() if k not in _MAPPED_OBJECT_FIELDS},
         )
         return ExtractResponse(provider=self.name, documents=[document], raw=[payload])
-
-    def _failed(self, url: str, error: str, payload: dict[str, Any]) -> ExtractResponse:
-        return ExtractResponse(provider=self.name, failures=[ExtractFailure(url=url, error=error)], raw=[payload])
 
 
 class DiffbotResearchProvider(HttpResearchProvider):
@@ -222,12 +275,11 @@ class DiffbotResearchProvider(HttpResearchProvider):
         return self._progress(request, await self._apost(self.research_path, self._build_payload(request)))
 
     def _build_payload(self, request: ResearchRequest) -> dict[str, Any]:
-        return build_payload(
-            request,
-            model=DIFFBOT_RESEARCH_MODEL,
-            messages=[{"role": "user", "content": request.query}],
-            stream=True,
+        payload = build_payload(
+            request, model=DIFFBOT_RESEARCH_MODEL, messages=[{"role": "user", "content": request.query}]
         )
+        # After provider_options: the reply is read as a stream, so a caller's stream=False would lose the answer.
+        return {**payload, "stream": True}
 
     def _payload(self, response: httpx.Response) -> dict[str, Any]:
         """The stream's events in order, each decoded.
@@ -253,16 +305,20 @@ class DiffbotResearchProvider(HttpResearchProvider):
 
     def _to_response(self, request: ResearchRequest, payload: dict[str, Any]) -> ResearchResponse:
         events: list[dict[str, Any]] = payload["events"]
-        deltas = (choice.get("delta") or {} for event in events for choice in event.get("choices") or [])
-        answer = "".join(delta.get("content") or "" for delta in deltas)
+        choices = [choice for event in events for choice in event.get("choices") or []]
+        answer = "".join((choice.get("delta") or {}).get("content") or "" for choice in choices)
+        headings = list(_SOURCES_HEADING.finditer(answer))
+        sources = answer[headings[-1].end() :] if headings else ""
+        truncated = any(choice.get("finish_reason") == DIFFBOT_RESEARCH_TRUNCATED for choice in choices)
         return ResearchResponse(
             provider=self.name,
             query=request.query,
             answer=answer or None,
             citations=[
                 Citation(url=url, title=title, field=f"[{number}]", extra={"note": note} if note else {})
-                for number, title, url, note in _SOURCE.findall(answer)
+                for number, title, url, note in _SOURCE.findall(sources)
             ],
+            outcome="partial" if truncated else "complete",
             request_id=next((event["id"] for event in events if event.get("id")), None),
             raw=events,
         )

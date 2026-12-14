@@ -138,7 +138,7 @@ which ones this environment can use.
 | `Provider.YOUTUBE_CAPTIONS` | `youtube-captions` | [YouTube captions](/extract#youtube-captions), opt-in | **none**: yt-dlp on `PATH` | `text` |
 | `Provider.BROWSERBASE` | `browserbase` | [Browserbase Fetch](https://docs.browserbase.com/features/fetch) — a plain fetch, never a rendered page; the one backend that maps `profile` | `BROWSERBASE_API_KEY` | `markdown`, `html` |
 | `Provider.SPECSTREAM` | `specstream` | [SpecStream Extract](https://specstream.ai/agents.md) | `SPECSTREAM_API_KEY` | `markdown`, `text` |
-| `Provider.DIFFBOT` | `diffbot` | [Diffbot Extract](https://www.diffbot.com/docs/extract/) (Analyze) | `DIFFBOT_API_TOKEN`, sent as the `token` query parameter | `markdown`, or `text` (only supported for article type pages) |
+| `Provider.DIFFBOT` | `diffbot` | [Diffbot Extract](https://www.diffbot.com/docs/extract/) (Analyze) | `DIFFBOT_API_TOKEN`, sent as the `token` query parameter | `markdown`, or `text` (only supported for article type pages). Sends `useProxy=none` (1 credit a page); pass `provider_options={"useProxy": None}` to let Diffbot proxy where needed (up to 2 credits). |
 | `Provider.APIFY` | `apify` | [Apify Web Fetch](https://apify.com/apify/web-fetch) | `APIFY_TOKEN` | `markdown` *(default)*, `html`, `text` |
 | `Provider.AUTO` *(default)* | `auto` | — | the original backends you hold a key for, then the keyless ones, then Linkup, Exa, WebIQ, Keenable, DeepSeek, Browserbase, SpecStream, Apify and Diffbot | `markdown` *(default)*, `html`, `text`, each routed to a member that returns it; `profile` routed to one that maps it |
 | `Provider.MAX` | `max` |  | the same members as `auto`, **all at once**; the first document back wins, and every fetch started is paid for -- see [The fastest answer any backend can give](/extract#the-fastest-answer-any-backend-can-give-max) | as `auto` |
@@ -224,7 +224,7 @@ lists the rest.
 ## Research
 
 `[research]` installs all of these. Unlike the other two methods there is no
-keyless tier: every agentic backend bills for the run, so `auto` here tries the
+keyless tier, so `auto` here tries the
 backends you hold a key for and then stops, naming the variables that would fix
 it.
 
@@ -278,7 +278,7 @@ Every backend you hold a key for is a candidate, in a fixed order:
 | --- | --- | --- | --- |
 | `search` | Perplexity, Nimble, WebIQ, Linkup, Tavily, Exa, Parallel, Brave, You.com | Nimble keyless, Tavily keyless, You.com MCP, Exa MCP, Parallel MCP, Keenable keyless | Keenable, DeepSeek, AgentCore, Exa LiteLLM, Tavily LiteLLM, Parallel LiteLLM, Valyu, Seltz, Octen, Keirolabs, SpecStream, Firecrawl, Apify, Context.dev, Diffbot |
 | `extract` | Nimble, Tavily, Firecrawl, Oxylabs, Bright Data | Nimble keyless, Tavily keyless, Jina Reader, Firecrawl keyless, Keenable keyless | Linkup, Exa, WebIQ, Keenable, DeepSeek, Browserbase, SpecStream, Apify, Diffbot |
-| `research` | Nimble, Parallel, Perplexity, Linkup, You.com, Diffbot | nothing — every run bills | — |
+| `research` | Nimble, Parallel, Perplexity, Linkup, You.com, Diffbot | nothing | — |
 
 Search's keyed order is generated, not hand-written: `make chains` ranks the
 backends by accuracy on committed benchmark results; only backends too close in
@@ -290,8 +290,7 @@ Perplexity's say, serves your plain searches too. Keenable, DeepSeek, AgentCore,
 Firecrawl, Apify and Diffbot have no rows in those results, so they come after the keyless tier until a scan places them: with a gateway set up, a plain
 `WebRouter().search()` is still served by a keyless member first, so name `Provider.AGENTCORE` to reach it. For extract, the backends that
 joined later come after the keyless tier, so holding one more key never moves a
-call that was already being served. Research has no free tier, so Linkup, You.com and then
-Diffbot simply follow the others there. None of extract's, research's or browse's orders is
+call that was already being served. None of extract's, research's or browse's orders is
 ranked: extract's is measured on pages returned, not graded, and research's and browse's are
 unmeasured and hand-ordered.
 To choose your own order, pass a `chain`.

@@ -48,7 +48,7 @@ These were `run_template`, `templates` and `template`; the old names, and the
 
 **`research`** — an agentic run: the backend reasons over several turns and
 answers in minutes rather than milliseconds. Nimble, Parallel, Perplexity,
-Linkup, You.com, Diffbot, and `auto`. It has no keyless tier, because every backend bills for the run.
+Linkup, You.com, Diffbot, and `auto`. It has no keyless tier.
 
 **`answer`** — one question, answered in one call: the backend searches and
 writes the answer itself, and the response carries it with the sources it rests

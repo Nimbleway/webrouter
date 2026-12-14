@@ -10,6 +10,7 @@ an ``Authorization`` header, and a page it cannot fetch is a 200 carrying
 
 from __future__ import annotations
 
+import logging
 import os
 import traceback
 
@@ -163,8 +164,18 @@ def _extractor(body: dict, sent: list[httpx.Request] | None = None) -> DiffbotEx
 
 def test_markdown_is_mode_llm_and_text_is_analyze_without_it() -> None:
     provider = DiffbotExtractProvider(**KEY)
-    assert provider._build_payload(ExtractRequest(urls=[PAGE]), [PAGE]) == {"url": PAGE, "mode": "llm"}
-    assert provider._build_payload(ExtractRequest(urls=[PAGE], format="text"), [PAGE]) == {"url": PAGE}
+    fixed = {"url": PAGE, "useProxy": "none"}
+    assert provider._build_payload(ExtractRequest(urls=[PAGE]), [PAGE]) == {**fixed, "mode": "llm"}
+    assert provider._build_payload(ExtractRequest(urls=[PAGE], format="text"), [PAGE]) == fixed
+
+
+def test_a_caller_can_hand_the_choice_of_proxy_back_to_diffbot() -> None:
+    sent: list[httpx.Request] = []
+    request = ExtractRequest(urls=[PAGE], provider_options={"useProxy": None})
+
+    _extractor(MARKDOWN_PAGE, sent).extract(request)
+
+    assert "useProxy" not in sent[0].url.params
 
 
 def test_the_token_travels_in_the_query_and_in_no_header() -> None:
@@ -173,18 +184,51 @@ def test_the_token_travels_in_the_query_and_in_no_header() -> None:
     _extractor(MARKDOWN_PAGE, sent).extract(ExtractRequest(urls=[PAGE]))
 
     assert (sent[0].method, sent[0].url.host, sent[0].url.path) == ("GET", "api.diffbot.com", "/v3/analyze")
-    assert dict(sent[0].url.params) == {"token": "test-token", "url": PAGE, "mode": "llm"}
+    assert dict(sent[0].url.params) == {"token": "test-token", "url": PAGE, "useProxy": "none", "mode": "llm"}
     assert "authorization" not in sent[0].headers
 
 
-def test_an_http_error_and_its_traceback_never_show_the_token() -> None:
-    provider = DiffbotExtractProvider(**KEY, transport=httpx.MockTransport(lambda r: httpx.Response(429, text="slow")))
+def _shown(error: BaseException) -> str:
+    """Everything a failure exposes: its traceback, and the URL of each request its chain still holds."""
+    held, link = [], error
+    while link is not None:
+        held += [str(getattr(link, name).url) for name in ("request", "_request") if getattr(link, name, None)]
+        link = getattr(link, "original", None) or link.__cause__
+    return "".join(traceback.format_exception(error)) + "".join(held)
+
+
+@pytest.mark.parametrize("status", [302, 429, 500])
+def test_an_http_error_and_its_traceback_never_show_the_token(status: int) -> None:
+    reply = httpx.Response(status, text="slow", headers={"location": "https://elsewhere.example/"})
+    provider = DiffbotExtractProvider(**KEY, transport=httpx.MockTransport(lambda r: reply))
 
     with pytest.raises(ProviderError) as caught:
         provider.extract(ExtractRequest(urls=[PAGE]))
 
-    assert caught.value.status_code == 429
-    assert "test-token" not in "".join(traceback.format_exception(caught.value))
+    assert caught.value.status_code == status
+    assert "test-token" not in _shown(caught.value)
+
+
+async def test_a_connection_failure_never_shows_the_token() -> None:
+    def refuse(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("refused", request=request)
+
+    provider = DiffbotExtractProvider(**KEY, transport=httpx.MockTransport(refuse))
+    with pytest.raises(ProviderError) as caught:
+        provider.extract(ExtractRequest(urls=[PAGE]))
+    with pytest.raises(ProviderError) as caught_async:
+        await provider.aextract(ExtractRequest(urls=[PAGE]))
+
+    assert "test-token" not in _shown(caught.value) + _shown(caught_async.value)
+
+
+def test_the_request_httpx_logs_has_the_token_masked(caplog: pytest.LogCaptureFixture) -> None:
+    with caplog.at_level(logging.INFO, logger="httpx"):
+        _extractor(MARKDOWN_PAGE).extract(ExtractRequest(urls=[PAGE]))
+
+    (line,) = [record.getMessage() for record in caplog.records if record.name == "httpx"]
+    assert "token=%2A%2A%2A" in line or "token=***" in line
+    assert "test-token" not in line
 
 
 def test_redirects_stay_refused_though_the_token_is_not_a_header() -> None:

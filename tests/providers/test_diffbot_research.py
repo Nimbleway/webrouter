@@ -96,6 +96,29 @@ def test_the_answer_is_the_streamed_content_and_its_source_list_becomes_citation
     )
 
 
+def test_a_caller_cannot_turn_the_stream_off() -> None:
+    sent: list[httpx.Request] = []
+    request = ResearchRequest(query="q", provider_options={"stream": False, "temperature": 0})
+
+    assert _provider(_stream(EVENTS), sent).research(request).answer == ANSWER
+    body = json.loads(sent[0].content)
+    assert (body["stream"], body["temperature"]) == (True, 0)
+
+
+def test_an_answer_cut_at_the_output_limit_is_partial() -> None:
+    events = [_event(content="Mike Tung founded"), _event("length")]
+    response = _provider(_stream(events)).research(ResearchRequest(query="q"))
+    assert (response.answer, response.outcome) == ("Mike Tung founded", "partial")
+
+
+def test_only_the_closing_source_list_is_cited() -> None:
+    body = "Two companies:\n\n1. **[Acme](https://acme.example)** makes anvils.[1]\n\n"
+    events = [_event(content=body + ANSWER), _event("stop")]
+    response = _provider(_stream(events)).research(ResearchRequest(query="q"))
+    assert [citation.field for citation in response.citations] == ["[1]", "[2]"]
+    assert "https://acme.example" not in [citation.url for citation in response.citations]
+
+
 def test_an_answer_with_no_source_list_has_no_citations() -> None:
     events = [_event(content="Paris."), _event("stop")]
     response = _provider(_stream(events)).research(ResearchRequest(query="q"))

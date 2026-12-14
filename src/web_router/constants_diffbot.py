@@ -43,6 +43,10 @@ MSG_DIFFBOT_NO_RESULTS = "Diffbot answered without a search_results list (fields
 DIFFBOT_EXTRACT_BASE_URL = "https://api.diffbot.com"
 DIFFBOT_EXTRACT_PATH = "/v3/analyze"
 DIFFBOT_EXTRACT_TOKEN_PARAM = "token"
+DIFFBOT_EXTRACT_MASK = "***"
+
+DIFFBOT_EXTRACT_FIXED: dict[str, Any] = {"useProxy": "none"}
+"""Sent with every call: without it Diffbot proxies some domains on its own, at two credits a page rather than one."""
 
 DIFFBOT_EXTRACT_FORMATS: dict[ExtractFormat, dict[str, Any]] = {
     "markdown": {"mode": "llm"},
@@ -72,6 +76,9 @@ MSG_DIFFBOT_NO_TEXT = (
 
 DIFFBOT_RESEARCH_PATH = "/v1/chat/completions"
 DIFFBOT_RESEARCH_MODEL = "diffbot-search-agent"
+
+DIFFBOT_RESEARCH_TRUNCATED = "length"
+"""The ``finish_reason`` of an answer that stopped at the output limit."""
 
 MSG_DIFFBOT_RESEARCH_ERROR = "Diffbot's search agent reported an error mid-stream: {error}"
 MSG_DIFFBOT_RESEARCH_CUT = "Diffbot's search agent stream ended before a finish_reason, after {count} events"
