@@ -11,6 +11,7 @@ from web_router.constants import PROVIDER_AUTO
 from web_router.constants_candidates import AUTO_GETTERS
 from web_router.exceptions import BrowseTimeoutError, ResearchTimeoutError
 from web_router.exceptions_budget import BudgetExceededError
+from web_router.hooks import arun_before, gate_job, hooked_call
 from web_router.providers._deadline import current_deadline
 from web_router.providers.base import BrowseJob, ResearchJob
 from web_router.routing.attempts import CallRoute, in_route
@@ -65,12 +66,14 @@ class AsyncPlanJobs(PlanRun, AsyncRouted):
 
         Return the job, its answer if ready, and the polling window allowed after startup. The reported cost then
         settles the estimate. A pending job's decision includes the start's charge, and its answer is metered and
-        logged once when first seen.
+        logged once when first seen. The router's hooks see the request before the start and the answer once after
+        it is logged, as :func:`~web_router.routing.submitted.asubmitted` holds a job to them.
         """
         started = monotonic()
         # The router's costs, as run() has them: its plan priced the start, so the start's admission must too.
         with self._priced(), self._spending(plan.tool), ExitStack() as stack:
             chain, request, scope = self._run_scope(stack, plan, budget)
+            await arun_before(self._hooks, hooked_call(plan.tool, request))
             job: ResearchJob | BrowseJob = await chain.asubmit(request)
             job.decision = charged(scope, self._record(plan), job.provider)
             costs = measured_costs_in_force()  # its start's pricing, not that of whichever call first polls it
@@ -86,6 +89,7 @@ class AsyncPlanJobs(PlanRun, AsyncRouted):
                     ledger=scope.ledger,
                 )
             )
+            gate_job(job, self._hooks, plan.tool, request)  # aresult() below, and every later poll, await it
             deadline = current_deadline()
             waited = wait if deadline is None else min(wait, max(0.0, deadline.left()))
             try:
