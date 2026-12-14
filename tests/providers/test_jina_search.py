@@ -68,6 +68,10 @@ def test_max_results_is_sent_as_num(monkeypatch: pytest.MonkeyPatch) -> None:
     assert dict(_sent(monkeypatch, SearchRequest(query="q", max_results=4)).url.params) == {"q": "q", "num": "4"}
 
 
+def test_max_results_above_jinas_limit_is_lowered_to_it(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert dict(_sent(monkeypatch, SearchRequest(query="q", max_results=50)).url.params) == {"q": "q", "num": "20"}
+
+
 def test_lite_reads_no_page_and_deep_drops_the_header(monkeypatch: pytest.MonkeyPatch) -> None:
     assert _sent(monkeypatch, SearchRequest(query="q", search_depth="lite")).headers["x-respond-with"] == "no-content"
     assert "x-respond-with" not in _sent(monkeypatch, SearchRequest(query="q", search_depth="deep")).headers

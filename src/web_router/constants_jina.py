@@ -62,7 +62,7 @@ JINA_SEARCH_BASE_URL: Final = "https://s.jina.ai"
 JINA_SEARCH_PATH: Final = "/"
 
 JINA_SEARCH_PARAMETERS = frozenset({"max_results", "search_depth"})
-"""What Jina search maps: ``max_results`` as ``num``, and ``search_depth``.
+"""What Jina search maps: ``max_results`` as ``num``, at most :data:`JINA_SEARCH_MAX_RESULTS`, and ``search_depth``.
 
 ``X-Respond-With: no-content`` is Jina's own knob, and the default here: each
 result is a title, a link and a description, at Jina's fixed minimum per
@@ -73,7 +73,8 @@ tokens it returns. There is no size between the two, so ``fast`` raises.
 filters raise.
 """
 
-JINA_SEARCH_NAMES: Final = {"max_results": "num"}
+JINA_SEARCH_MAX_RESULTS: Final = 20
+"""The largest ``num`` Jina search accepts; a larger ``max_results`` is lowered to it."""
 
 JINA_RESPOND_WITH_HEADER: Final = "X-Respond-With"
 JINA_NO_CONTENT: Final = "no-content"

@@ -33,7 +33,7 @@ from web_router.constants_jina import (
     JINA_EXTRACT_PATH,
     JINA_RETURN_FORMAT_HEADER,
     JINA_SEARCH_BASE_URL,
-    JINA_SEARCH_NAMES,
+    JINA_SEARCH_MAX_RESULTS,
     JINA_SEARCH_PARAMETERS,
     JINA_SEARCH_PATH,
     MSG_JINA_NO_RESULTS,
@@ -81,7 +81,8 @@ class JinaProvider(HttpSearchProvider):
         return compact({"params": self._build_payload(request), "headers": headers or None})
 
     def _build_payload(self, request: SearchRequest) -> dict[str, Any]:
-        return build_payload(request, JINA_SEARCH_NAMES, q=request.query)
+        num = min(request.max_results, JINA_SEARCH_MAX_RESULTS) if request.max_results else None
+        return build_payload(request, q=request.query, num=num)
 
     def _to_response(self, request: SearchRequest, payload: dict[str, Any]) -> SearchResponse:
         hits = payload.get("data")
