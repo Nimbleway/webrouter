@@ -1309,7 +1309,7 @@ def write(folder: Path, rows: list[dict[str, Any]], setup: dict[str, Any]) -> st
 
 
 def read(folder: Path) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-    return jsonl.read(folder / ROWS_FILE), json.loads((folder / RUN_FILE).read_text(encoding="utf-8"))
+    return list(jsonl.read(folder / ROWS_FILE)), json.loads((folder / RUN_FILE).read_text(encoding="utf-8"))
 
 
 def combine(  # noqa: C901

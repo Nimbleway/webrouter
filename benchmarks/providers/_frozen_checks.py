@@ -253,4 +253,4 @@ def measures(row: Mapping[str, Any]) -> dict[str, Any]:
 def read_run(folder: Path) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     """A scan folder's ``run.json``, with :data:`RUN_DEFAULTS` under it, and its rows."""
     setup = {**RUN_DEFAULTS, **json.loads((folder / "run.json").read_text(encoding="utf-8"))}
-    return setup, read_jsonl(folder / "rows.jsonl")
+    return setup, list(read_jsonl(folder / "rows.jsonl"))

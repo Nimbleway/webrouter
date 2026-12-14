@@ -140,7 +140,7 @@ def combine_scans(
         repeated = [p for p in theirs["providers"] if p in setup["providers"]]
         if repeated:
             raise SystemExit(MSG_REPEATED_BACKEND.format(folder=folder, providers=", ".join(repeated)))
-        theirs_rows = read_jsonl(folder / "rows.jsonl")
+        theirs_rows = list(read_jsonl(folder / "rows.jsonl"))
         if rows and {identity(r) for r in theirs_rows} != {identity(r) for r in rows}:
             raise SystemExit(other_rows.format(folder=folder))
         setup["providers"] += theirs["providers"]

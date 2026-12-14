@@ -63,7 +63,7 @@ ROWS_FILE, SPEND_FILE, RUN_FILE = "rows.jsonl", "spend.jsonl", "run.json"
 
 def written(path: Path) -> list[dict[str, Any]]:
     """A run file's rows so far: none before the run's first write to it."""
-    return read_jsonl(path) if path.is_file() else []
+    return list(read_jsonl(path)) if path.is_file() else []
 
 
 def done_keys(rows: Iterable[Mapping[str, Any]]) -> set[tuple[str, str, str, str]]:
