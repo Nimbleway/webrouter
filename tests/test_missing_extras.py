@@ -113,7 +113,7 @@ def test_the_keyless_chains_need_no_extra(monkeypatch: pytest.MonkeyPatch) -> No
 
     project = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]
     core = {re.split(r"[<>=!~;\[ ]", dep)[0] for dep in project["dependencies"]}
-    assert {"httpx", "nimble-python", "tavily-python"} <= core
+    assert {"httpx", "nimble-python"} <= core and "tavily-python" not in core
     assert "youtube-captions" not in {name for name, _ in AUTO_EXTRACT_KEYLESS}
     monkeypatch.setattr(builtins, "__import__", _failing_import("win32api", "win32api"))
     for name, _ in AUTO_KEYLESS:

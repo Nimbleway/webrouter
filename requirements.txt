@@ -95,7 +95,6 @@ httpx==0.28.1
     #   langchain-core
     #   litellm
     #   nimble-python
-    #   tavily-python
     #   webrouter
 httpx2==2.16.0
     # via
@@ -236,7 +235,6 @@ requests==2.34.2
     # via
     #   langsmith
     #   requests-toolbelt
-    #   tavily-python
     #   tiktoken
 requests-toolbelt==1.0.0
     # via langsmith
@@ -260,14 +258,10 @@ starlette==1.10.0
     # via
     #   mcp
     #   sse-starlette
-tavily-python==0.8.5
-    # via webrouter
 tenacity==9.2.1
     # via langchain-core
 tiktoken==0.14.0
-    # via
-    #   litellm
-    #   tavily-python
+    # via litellm
 tokenizers==0.23.3
     # via litellm
 tqdm==4.70.1
