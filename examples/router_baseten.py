@@ -27,6 +27,9 @@ over the committed benchmark results, one model call per question::
     uv run --all-extras --env-file .env python benchmarks/providers/route_eval.py \
         --set tools-effort-60 --router examples/router_baseten.py:route \
         --joined benchmarks/providers/results/frozen-joined
+
+The report's cost columns count the backends only: what Baseten bills for each
+model call is not in them, so add it when you compare against the static order.
 """
 
 from __future__ import annotations
