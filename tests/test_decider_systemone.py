@@ -43,10 +43,9 @@ async def test_each_preset_asks_one_choice_question_and_ranks_by_probability(
     assert decision.reason == f"systemone({sent.url.host}): answer:perplexity, p=0.70"
 
 
-async def test_a_vendors_key_keeps_its_own_auth_header_on_a_base_url(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("BASETEN_API_KEY", TOKEN)
+async def test_a_host_keeps_its_own_auth_header_however_the_key_is_given(monkeypatch: pytest.MonkeyPatch) -> None:
     server = serve(monkeypatch, systemone("search:exa"))
-    config = {"base_url": "https://inference.baseten.co", "model": "m", "api_key_env": "BASETEN_API_KEY"}
+    config = {"base_url": "https://inference.baseten.co", "model": "m", "api_key": TOKEN}  # as the MCP server builds it
     await systemone_router(**config).aroute(request())
     assert server.requests[0].headers["Authorization"] == f"Api-Key {TOKEN}"
 

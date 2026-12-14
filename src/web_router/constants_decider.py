@@ -113,8 +113,8 @@ KEY_HOMES: dict[str, str] = {
 }
 """A preset's key variable -> the one host it is sent to: a vendor's key never goes to another server."""
 
-KEY_AUTH: dict[str, tuple[str, str]] = {"BASETEN_API_KEY": (REMOTE_AUTH_HEADER, "Api-Key {key}")}
-"""A key variable -> the header its vendor reads the key from and its value, where that is not a bearer."""
+HOST_AUTH: dict[str, tuple[str, str]] = {"inference.baseten.co": (REMOTE_AUTH_HEADER, "Api-Key {key}")}
+"""A host -> the header it reads a key from and its value, where that is not a bearer: however the key is given."""
 
 SYSTEMONE_QUESTION = "route"
 """The name of the one ``choice`` question a ``systemone`` request asks."""
