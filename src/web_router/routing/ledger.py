@@ -76,6 +76,8 @@ class Ledger(Settling):
     """The ``decision_id`` and ``prompt_sha256`` of a record this ledger starts, with no router's to write into."""
     closed: bool = False
     """Set when the call ends: an attempt made later by work it left running is not this call's to check."""
+    enclosing: tuple[Ledger, ...] = field(default=(), repr=False, compare=False)
+    """The calls that counted this call's attempts, even if a job reports its cost from another context."""
     _lock: threading.Lock = field(default_factory=threading.Lock, repr=False, compare=False)
 
     def admit(self, attempt: Attempt, *, reserve: bool = True) -> bool:
@@ -119,11 +121,12 @@ class Ledger(Settling):
                 self.pool.release(cost)
                 self.reserved -= cost
 
-    def close(self) -> float:
-        """End the call: later attempts are not its to check. Returns what it reserved, for the pool to settle."""
+    def close(self) -> None:
+        """Move the reservation to spend before a late job bill can adjust that spend."""
         with self._lock:
             self.closed = True
-            return self.reserved
+            if self.pool is not None:
+                self.pool.settle(self.reserved)
 
     def _unreserved(self, cost: float | None) -> str | None:
         """Why the shared budget refused to reserve ``cost``, or ``None`` once reserved (or with no pool)."""

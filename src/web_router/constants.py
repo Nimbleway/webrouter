@@ -455,15 +455,6 @@ TAVILY_EXTRACT_DEFAULT_FORMAT: ExtractFormat = "markdown"
 TAVILY_EXTRACT_RESULT_FIELD = "raw_content"
 """Where Tavily puts the page body, whichever format it was asked for."""
 
-TAVILY_SDK_SEARCH_TIMEOUT = 60.0
-TAVILY_SDK_EXTRACT_TIMEOUT = 30.0
-"""The ``timeout`` tavily-python's ``search`` and ``extract`` default to, in seconds.
-
-Sent only under a per-call deadline, clamped to the time left, when the
-provider was given no ``timeout`` of its own; otherwise nothing is sent and
-the SDK keeps its default.
-"""
-
 TAVILY_EXTRACT_MIN_TIMEOUT = 1.0
 """The shortest ``timeout`` Tavily's extract accepts; with less time left, the call fails before sending."""
 MSG_TAVILY_TOO_LITTLE_TIME = (

@@ -127,6 +127,8 @@ async def test_web_run_pending_handle_carries_the_charge_and_logs_one_answer(
     assert answer["state"] == "completed"
     await ok_on(tools, "research_status", handle=pending["handle"])
 
+    status = (await ok_on(tools, MCP_TOOL_BUDGET_STATUS))["budget"]
+    assert (status["spent_usd"], status["reserved_usd"]) == (0.01, 0.0)
     (entry,) = sink.entries
     assert entry.method == "research" and entry.outcome == "answered"
     assert entry.decision_id == pending["decision"]["decision_id"]

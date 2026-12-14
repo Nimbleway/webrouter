@@ -27,7 +27,7 @@ DECLARING = ("tavily", "linkup", "oxylabs", "nimble", "exa", "browserbase")
 PINS = [(name, part) for name in DECLARING for part in parts(get_extract_provider_class(name))]
 URL = "https://a.example/page"
 CALLER = {"caller_key": 1}
-"""A ``provider_options`` key no mode writes; Nimble's SDK takes only its own fields, so it gets ``country``."""
+"""A ``provider_options`` key no mode writes; Nimble's endpoint takes only its own fields, so it gets ``country``."""
 NIMBLE_CALLER = {"country": "US"}
 
 
@@ -38,8 +38,6 @@ NIMBLE_REPLY = {"task_id": "t", "url": URL, "status": "success", "status_code": 
 def build(pin: str, transport: httpx.MockTransport) -> Any:
     """``pin`` built against ``transport``: each extract backend takes its HTTP client its own way."""
     name = pin.split(":")[0]
-    if name == "tavily":
-        return create_extract_provider(pin, api_key="k", client=httpx.AsyncClient(transport=transport))
     if name == "nimble":
         client = AsyncNimbleClient(api_key="k", http_client=httpx.AsyncClient(transport=transport))
         return create_extract_provider(pin, async_client=client)
