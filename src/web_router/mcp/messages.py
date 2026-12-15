@@ -28,7 +28,7 @@ def failure_result(exc: Exception, text: str | None = None) -> CallToolResult:
     ``WebRouterError`` and ``ValueError`` are the library's failures and bad arguments. Anything else is a bug,
     so the operator gets its traceback, frames only: the exception's own text can quote a key, so it is masked.
     """
-    text = error_text(exc) if text is None else text
+    text = error_text(exc) if text is None else _cleaned(text)
     if not isinstance(exc, WebRouterError | ValueError):
         frames = "".join(traceback.format_tb(exc.__traceback__))
         _LOG.error(MCP_LOG_TOOL_RAISED, type(exc).__name__, text, frames)
@@ -48,9 +48,14 @@ def error_text(exc: Exception) -> str:
     An ordinary message passes through untouched. A backend's failure ends in
     its ``kind`` and ``retryable``, which the text alone would leave a model to guess.
     """
-    message, count = redact(_for_mcp(str(exc)))
+    return _cleaned(_for_mcp(str(exc))) + _facts(exc)
+
+
+def _cleaned(message: str) -> str:
+    """``message`` redacted, then every configured credential masked in it."""
+    text, count = redact(message)
     # Masked after redaction: a short key masked first could break a URL the redactor must still recognise.
-    return mask_configured_text(str(message)) + redaction_note(count) + _facts(exc)
+    return mask_configured_text(str(text)) + redaction_note(count)
 
 
 def _facts(exc: Exception) -> str:
