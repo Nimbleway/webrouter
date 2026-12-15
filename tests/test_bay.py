@@ -141,8 +141,9 @@ def test_run_checks_its_query_and_its_results(monkeypatch: pytest.MonkeyPatch) -
     assert [server.body(i)["check"] for i in range(len(server.requests))] == ["query", "results"]
 
 
-def test_a_key_bay_echoes_is_masked(monkeypatch: pytest.MonkeyPatch) -> None:
-    serve(monkeypatch, bay(query={"decision": "deny", "reason": f"bad key {TOKEN}"}))
+@pytest.mark.parametrize("reason", [f"bad key {TOKEN}", {"detail": f"bad key {TOKEN}"}], ids=["text", "object"])
+def test_a_key_bay_echoes_is_masked(monkeypatch: pytest.MonkeyPatch, reason: object) -> None:
+    serve(monkeypatch, bay(query={"decision": "deny", "reason": reason}))
     with pytest.raises(PolicyError) as caught:
         search()
     assert TOKEN not in str(caught.value) and "bad key ***" in str(caught.value)

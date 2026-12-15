@@ -89,8 +89,8 @@ def _mask_reasons(verdicts: list[Any], key: str) -> None:
     """Mask ``key`` in each verdict's reasons, which reach logs, errors and the model; nothing else is touched."""
     for verdict in verdicts:
         for name in BAY_REASONS:
-            if isinstance(verdict, dict) and isinstance(text := verdict.get(name), str):
-                verdict[name] = mask(text, [key])
+            if isinstance(verdict, dict) and (text := verdict.get(name)):
+                verdict[name] = mask(text if isinstance(text, str) else json.dumps(text, default=str), [key])
 
 
 def denied(bay: BayHook, verdict: dict[str, Any]) -> bool:
