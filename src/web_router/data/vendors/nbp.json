@@ -46,7 +46,7 @@
           ]
         }
       },
-      "job": "fx.rates.latest",
+      "job": "finance.fx.rates",
       "docs_url": "https://api.nbp.pl/en.html",
       "verified": {
         "docs": "https://api.nbp.pl/en.html"
@@ -166,7 +166,7 @@
           ]
         }
       },
-      "job": "fx.rates.historical",
+      "job": "finance.fx.historical",
       "docs_url": "https://api.nbp.pl/en.html",
       "verified": {
         "docs": "https://api.nbp.pl/en.html"
@@ -258,7 +258,7 @@
           ]
         }
       },
-      "job": "fx.rate.latest",
+      "job": "finance.fx.rate",
       "docs_url": "https://api.nbp.pl/en.html",
       "verified": {
         "docs": "https://api.nbp.pl/en.html"
@@ -455,7 +455,7 @@
           ]
         }
       },
-      "job": "fx.rates.timeseries",
+      "job": "finance.fx.timeseries",
       "docs_url": "https://api.nbp.pl/en.html",
       "verified": {
         "docs": "https://api.nbp.pl/en.html"
