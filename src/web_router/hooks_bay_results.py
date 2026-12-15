@@ -11,6 +11,7 @@ from web_router.constants_bay import (
     BAY_DENY,
     BAY_FIELD_CHARS,
     BAY_LIST_FIELDS,
+    BAY_NO_DECISION,
     BAY_NOT_SENT,
     BAY_OVERLAP_CHARS,
     BAY_PIECE_CHARS,
@@ -20,6 +21,7 @@ from web_router.constants_bay import (
 )
 from web_router.constants_policy import MSG_POLICY_REMOVED, POLICY_NO_REASON
 from web_router.exceptions_policy import PolicyError
+from web_router.hooks import no_decision
 from web_router.hooks_bay_http import ask, denied
 
 if TYPE_CHECKING:
@@ -47,10 +49,12 @@ async def checked_data(bay: BayHook, product: str, request_id: str, data: dict[s
             verdicts[item_id] = verdict  # a deny for an item stands, whatever Bay says of it after
     refused: dict[str, Any] = {}
     for item_id, entry in sorted(sent, key=lambda pair: pair[0] != BAY_REST_ID):  # the rest first: its deny wins
-        if denied(bay, verdict := verdicts.get(entry["id"], {})):
+        if (found := verdicts.get(entry["id"])) is not None and denied(bay, found):
             if item_id == BAY_REST_ID:
-                raise PolicyError(verdict.get("reason"))
-            refused[item_id] = verdict
+                raise PolicyError(found.get("reason"))
+            refused[item_id] = found
+    if any(entry["id"] not in verdicts for _, entry in sent):
+        no_decision(bay, BAY_NO_DECISION)  # once for every item Bay left undecided
     return _without(data, lists, refused) if refused else None
 
 

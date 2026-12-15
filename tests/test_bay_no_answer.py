@@ -32,6 +32,7 @@ NO_DECISION = [
     pytest.param(bay(query={"results": [{"id": "input", "decision": "allow"}]}), id="item-verdicts-on-a-query"),
     pytest.param(bay(results={"results": [{"id": "unknown", "decision": "deny"}]}), id="unknown-id"),
     pytest.param(bay(query={"decision": "allow", "failOpenReason": "overloaded"}), id="fail-open-reason"),
+    pytest.param(bay(query={"decision": "allow", "failOpenReason": ""}), id="empty-fail-open-reason"),
     pytest.param(
         bay(results={"failOpenReason": "overloaded", "results": [{"id": "results.0", "decision": "deny"}]}),
         id="fail-open-with-results",
@@ -73,3 +74,12 @@ def test_a_wrong_key_stops_the_call_either_way(monkeypatch: pytest.MonkeyPatch, 
     serve(monkeypatch, lambda req: respond({}, status=401))
     with pytest.raises(Exception, match=r"Bay refused the check \(HTTP 401\)"):
         search(fail_open=fail_open)
+
+
+def test_items_bay_leaves_undecided_warn_once(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    serve(monkeypatch, bay(results={"results": [{"id": "results.0", "decision": "allow"}]}))
+    with caplog.at_level(logging.WARNING, logger="web_router"):
+        assert len(search(fail_open=True).results) == 2
+    assert caplog.text.count("did not answer, so the call goes through") == 1

@@ -115,7 +115,8 @@ Over MCP, the model reads the same text as a tool error, ending in
 WebRouter refuses the call with `PolicyUnavailableError`, whose message says the
 policy service did not answer. This happens on a timeout, a connection error, a
 5xx or any other unexpected status, an answer that is not JSON or holds no
-decision, a result Bay gave no verdict for, or a `failOpenReason`.
+decision, or a result Bay gave no verdict for. A `failOpenReason`, even an empty
+one, counts too.
 
 To let such a call through instead, with one warning on the `web_router` logger:
 

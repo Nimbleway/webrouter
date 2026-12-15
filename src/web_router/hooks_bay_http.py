@@ -77,7 +77,7 @@ async def _post(bay: BayHook, head: dict[str, Any], sent: dict[str, Any], got: l
     found = answer.get("results")
     found = found if isinstance(found, list) else []
     _mask_reasons([answer, *found], bay.key)
-    if found and not answer.get("failOpenReason") and answer.get("decision") != BAY_DENY:
+    if found and answer.get("failOpenReason") is None and answer.get("decision") != BAY_DENY:
         got.extend(found)
     elif denied(bay, answer):
         raise PolicyError(answer.get("reason"))
@@ -97,7 +97,7 @@ def _mask_reasons(verdicts: list[Any], key: str) -> None:
 def denied(bay: BayHook, verdict: dict[str, Any]) -> bool:
     """Whether Bay denied; what it did not decide is :func:`.no_decision`."""
     why, decision = verdict.get("failOpenReason"), verdict.get("decision")
-    if why or decision not in (BAY_ALLOW, BAY_DENY):
+    if why is not None or decision not in (BAY_ALLOW, BAY_DENY):  # an empty reason is still no decision
         no_decision(bay, why or BAY_NO_DECISION)
         return False
     return bool(decision == BAY_DENY)
