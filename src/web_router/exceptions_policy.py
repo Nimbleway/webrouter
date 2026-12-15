@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from web_router.constants_policy import MSG_POLICY_BLOCKED, POLICY_NO_REASON
+from web_router.constants_policy import MSG_POLICY_BLOCKED, MSG_POLICY_UNAVAILABLE, POLICY_NO_REASON
 from web_router.exceptions import WebRouterError
 
 
@@ -17,3 +17,13 @@ class PolicyError(WebRouterError):
         text = " ".join(reason.split()) if isinstance(reason, str) else ""
         self.reason = text.rstrip(".") or POLICY_NO_REASON
         super().__init__(MSG_POLICY_BLOCKED.format(reason=self.reason))
+
+
+class PolicyUnavailableError(WebRouterError):
+    """The policy service gave no decision -- a timeout, an error, an answer without one -- so the call is refused."""
+
+    retryable = True
+
+    def __init__(self, reason: str) -> None:
+        self.reason = reason
+        super().__init__(MSG_POLICY_UNAVAILABLE.format(reason=reason))

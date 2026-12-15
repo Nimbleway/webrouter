@@ -3,13 +3,12 @@
 from __future__ import annotations
 
 import json
-import logging
 from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
 
-from tests.bay_helpers import AUTO, URL, Handler, bay, denying, search, with_fake
+from tests.bay_helpers import AUTO, URL, bay, denying, search, with_fake
 from tests.decider_helpers import TOKEN, respond, serve
 from tests.routing_helpers import Ranker
 from web_router import AsyncWebRouter, ConfigurationError, PolicyError, WebRouter
@@ -66,6 +65,7 @@ def test_a_denied_result_is_dropped(monkeypatch: pytest.MonkeyPatch) -> None:
     verdicts = [
         {"id": "results.0", "decision": "deny", "reason": "prompt injection"},
         {"id": "results.1", "decision": "allow"},
+        {"id": "rest", "decision": "allow"},
     ]
     serve(monkeypatch, bay(results={"results": verdicts}))
     response = search()
@@ -104,27 +104,6 @@ def test_a_wrong_key_or_url_stops_the_call(monkeypatch: pytest.MonkeyPatch, stat
     with pytest.raises(ConfigurationError, match=rf"Bay refused the check \(HTTP {status}\)") as caught:
         search()
     assert TOKEN not in str(caught.value)
-
-
-@pytest.mark.parametrize(
-    "handler",
-    [
-        lambda req: respond({}, status=503),
-        lambda req: respond({"decision": "maybe"}),
-        bay(results={"results": [{"id": "unknown", "decision": "deny"}]}),
-        bay(query={"decision": "allow", "failOpenReason": "overloaded"}, results={"failOpenReason": "not_decided"}),
-        bay(results={"failOpenReason": "overloaded", "results": [{"id": "results.0", "decision": "deny"}]}),
-    ],
-    ids=["5xx", "no-decision", "unknown-id", "fail-open-reason", "fail-open-with-results"],
-)
-def test_bay_not_deciding_lets_the_call_through_with_a_warning(
-    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, handler: Handler
-) -> None:
-    serve(monkeypatch, handler)
-    with caplog.at_level(logging.WARNING, logger="web_router"):
-        response = search()
-    assert len(response.results) == 2 and response.raw == {"from": "vendor"}
-    assert caplog.records and URL not in caplog.text and TOKEN not in caplog.text
 
 
 async def test_the_async_router_checks_too(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -191,12 +170,3 @@ def test_plan_checks_the_prompt_under_each_offered_method_s_policy(
     with WebRouter(provider_config=config, router=Ranker("fake"), hooks=[BayHook.from_env()]) as router:
         router.plan("read https://example.com/a", tool=tool)  # type: ignore[arg-type]
     assert sorted(server.body(i)["product"] for i in range(len(server.requests))) == products
-
-
-def test_item_verdicts_on_a_query_are_no_decision(
-    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
-) -> None:
-    serve(monkeypatch, bay(query={"results": [{"id": "input", "decision": "allow"}]}))
-    with caplog.at_level(logging.WARNING, logger="web_router"):
-        search()
-    assert "no decision in its answer" in caplog.text

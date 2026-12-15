@@ -9,7 +9,7 @@ import pytest
 
 from tests.bay_helpers import TwoResults
 from tests.hook_helpers import Refuser
-from web_router import AsyncWebRouter, PolicyError, WebRouter
+from web_router import AsyncWebRouter, PolicyError, PolicyUnavailableError, WebRouter
 from web_router.registry import register_provider, unregister_provider
 
 
@@ -60,3 +60,19 @@ def test_no_hook_leaves_the_response_as_it_was() -> None:
     with WebRouter("fake") as router:
         response = router.search("a secret")
     assert len(response.results) == 2 and response.raw == {"from": "vendor"}
+
+
+class Silent(Refuser):
+    async def before_call(self, call: Any) -> None:
+        raise PolicyUnavailableError("timed out")
+
+
+@pytest.mark.parametrize("fail_open", [False, True])
+def test_a_hook_with_no_answer_refuses_unless_it_fails_open(fail_open: bool, caplog: pytest.LogCaptureFixture) -> None:
+    with WebRouter("fake", hooks=[Silent(fail_open=fail_open)]) as router:
+        if not fail_open:
+            with pytest.raises(PolicyUnavailableError, match="did not answer"):
+                router.search("q")
+            return
+        assert len(router.search("q").results) == 2
+    assert "did not answer, so the call goes through: timed out" in caplog.text

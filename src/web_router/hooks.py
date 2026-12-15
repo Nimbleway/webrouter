@@ -2,13 +2,16 @@
 
 Pass hooks in code, ``WebRouter(hooks=[...])``, or configure them on the MCP server; with none, nothing runs.
 Hooks run in the order given, and either step refuses by raising
-:class:`~web_router.exceptions_policy.PolicyError`.
+:class:`~web_router.exceptions_policy.PolicyError`. A hook whose service gives no decision raises
+:class:`~web_router.exceptions_policy.PolicyUnavailableError`: the call is refused, unless the hook's ``fail_open``
+is true, when it goes through with a warning.
 """
 
 from __future__ import annotations
 
 import asyncio
 import json
+import logging
 from collections.abc import Collection, Coroutine, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
@@ -18,9 +21,12 @@ from uuid import uuid4
 from pydantic import BaseModel
 
 from web_router._urls import urls_in
+from web_router.constants_policy import LOG_POLICY_FAIL_OPEN
+from web_router.exceptions_policy import PolicyUnavailableError
 
 _ModelT = TypeVar("_ModelT", bound=BaseModel)
 _T = TypeVar("_T")
+_LOG = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -37,6 +43,10 @@ class PolicyCall:
 
 
 class PolicyHook(Protocol):
+    @property
+    def fail_open(self) -> bool:
+        """Whether a call the service gave no decision on goes through, with a warning, instead of being refused."""
+
     async def before_call(self, call: PolicyCall) -> None:
         """Raise :class:`~web_router.exceptions_policy.PolicyError` to refuse ``call`` before anything is sent."""
 
@@ -50,17 +60,35 @@ def policy_call(method: str, data: dict[str, Any]) -> PolicyCall:
     return PolicyCall(uuid4().hex, method, data, tuple(dict.fromkeys(urls_in(text))))
 
 
+def no_decision(hook: PolicyHook, reason: str) -> None:
+    """Refuse a call ``hook``'s service gave no decision on; with its ``fail_open``, log a warning and go on.
+
+    Raises:
+        PolicyUnavailableError: unless ``hook.fail_open``.
+    """
+    if not hook.fail_open:
+        raise PolicyUnavailableError(reason)
+    _LOG.warning(LOG_POLICY_FAIL_OPEN, reason)
+
+
 async def abefore(hooks: Sequence[PolicyHook], call: PolicyCall) -> None:
     """Each hook's :meth:`PolicyHook.before_call`, in order."""
     for hook in hooks:
-        await hook.before_call(call)
+        try:
+            await hook.before_call(call)
+        except PolicyUnavailableError as exc:
+            no_decision(hook, exc.reason)
 
 
 async def aafter(hooks: Sequence[PolicyHook], call: PolicyCall, response: dict[str, Any]) -> dict[str, Any] | None:
     """``response`` as the hooks leave it, each reading what the one before kept; ``None`` when none removed a thing."""
     kept = None
     for hook in hooks:
-        changed = await hook.after_call(call, response if kept is None else kept)
+        try:
+            changed = await hook.after_call(call, response if kept is None else kept)
+        except PolicyUnavailableError as exc:
+            no_decision(hook, exc.reason)
+            changed = None
         kept = kept if changed is None else changed
     return kept
 
@@ -111,4 +139,4 @@ def _run(check: Coroutine[Any, Any, _T]) -> _T:
         return pool.submit(asyncio.run, check).result()
 
 
-__all__ = ["PolicyCall", "PolicyHook", "policy_call"]
+__all__ = ["PolicyCall", "PolicyHook", "no_decision", "policy_call"]

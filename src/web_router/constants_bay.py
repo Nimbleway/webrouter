@@ -60,4 +60,3 @@ MSG_BAY_URL = "BAY_URL must be an https URL (plain http only to localhost) with 
 MSG_BAY_KEY = "BAY_API_KEY must be a string of visible ASCII characters."
 MSG_BAY_REFUSED = "Bay refused the check (HTTP {status}). Check BAY_URL, BAY_API_KEY and the setup in Bay's console."
 LOG_BAY_REMOVED = "Bay's policy removed %s: %s"
-LOG_BAY_FAIL_OPEN = "Bay did not decide, so the call goes through: %s"

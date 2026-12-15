@@ -10,7 +10,7 @@ import pytest
 
 from tests.bay_helpers import bay_on, check
 from tests.decider_helpers import respond, serve
-from web_router import PolicyError
+from web_router import PolicyError, PolicyUnavailableError
 from web_router.hooks_bay import BayHook
 from web_router.hooks_bay_results import checked_data
 
@@ -20,7 +20,10 @@ def _bay_on(monkeypatch: pytest.MonkeyPatch) -> None:
     bay_on(monkeypatch)
 
 
-def test_resends_share_one_timeout_and_keep_the_verdicts_already_in(monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize("fail_open", [False, True])
+def test_resends_share_one_timeout_and_fail_open_keeps_the_verdicts_already_in(
+    monkeypatch: pytest.MonkeyPatch, fail_open: bool
+) -> None:
     async def slow(req: httpx.Request) -> httpx.Response:
         await asyncio.sleep(0.2)
         sent = json.loads(req.content)["results"]
@@ -32,9 +35,12 @@ def test_resends_share_one_timeout_and_keep_the_verdicts_already_in(monkeypatch:
 
     monkeypatch.setattr("web_router.hooks_bay.BAY_TIMEOUT_S", 0.5)
     serve(monkeypatch, slow)  # type: ignore[arg-type]
-    assert check({"results": [{"content": "a"}, {"content": "b"}, {"content": "c"}]}) == {
-        "results": [{"content": "b"}, {"content": "c"}]
-    }
+    sent = {"results": [{"content": "a"}, {"content": "b"}, {"content": "c"}]}
+    if not fail_open:
+        with pytest.raises(PolicyUnavailableError):
+            check(sent)
+        return
+    assert check(sent, fail_open=True) == {"results": [{"content": "b"}, {"content": "c"}]}
 
 
 def test_a_block_in_one_half_stops_the_other(monkeypatch: pytest.MonkeyPatch) -> None:

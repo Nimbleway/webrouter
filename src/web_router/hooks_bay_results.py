@@ -41,9 +41,12 @@ async def checked_data(bay: BayHook, product: str, request_id: str, data: dict[s
     if not answer:
         return None
     verdicts = {str(verdict.get("id")): verdict for verdict in answer if isinstance(verdict, dict)}
-    refused = {item_id: verdict for item_id, entry in sent if denied(verdict := verdicts.get(entry["id"], {}))}
-    if BAY_REST_ID in refused:
-        raise PolicyError(refused[BAY_REST_ID].get("reason"))
+    refused: dict[str, Any] = {}
+    for item_id, entry in sorted(sent, key=lambda pair: pair[0] != BAY_REST_ID):  # the rest first: its deny wins
+        if denied(bay, verdict := verdicts.get(entry["id"], {})):
+            if item_id == BAY_REST_ID:
+                raise PolicyError(verdict.get("reason"))
+            refused[item_id] = verdict
     return _without(data, lists, refused) if refused else None
 
 

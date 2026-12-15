@@ -54,10 +54,12 @@ def bay(query: dict[str, Any] | None = None, results: dict[str, Any] | None = No
 
 
 def denying(text: str) -> Handler:
-    """A Bay that denies each result ``text`` is in."""
+    """A Bay that allows each query and denies each result ``text`` is in."""
 
     def handler(req: httpx.Request) -> httpx.Response:
-        sent = json.loads(req.content).get("results", [])
+        sent = json.loads(req.content).get("results")
+        if sent is None:
+            return respond({"decision": "allow"})
         return respond({"results": [{"id": r["id"], "decision": "deny" if text in str(r) else "allow"} for r in sent]})
 
     return handler

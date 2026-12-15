@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import asyncio
 import json
-import logging
 from typing import TYPE_CHECKING, Any
 
 from web_router.constants_bay import (
@@ -16,12 +15,12 @@ from web_router.constants_bay import (
     BAY_STOP_STATUSES,
     BAY_TOO_BIG,
     BAY_TOO_BIG_REASON,
-    LOG_BAY_FAIL_OPEN,
     MSG_BAY_REFUSED,
 )
 from web_router.constants_remote import REMOTE_WHY_NOT_JSON
 from web_router.exceptions import ConfigurationError
 from web_router.exceptions_policy import PolicyError
+from web_router.hooks import no_decision
 from web_router.routing.decider_http import post_json
 from web_router.routing.remote_errors import RemoteRouterError
 from web_router.vendors.masking import mask
@@ -29,14 +28,13 @@ from web_router.vendors.masking import mask
 if TYPE_CHECKING:
     from web_router.hooks_bay import BayHook
 
-_LOG = logging.getLogger(__name__)
-
 
 async def ask(bay: BayHook, check: str, product: str, request_id: str, sent: dict[str, Any]) -> list[Any]:
-    """Bay's verdict on each result, empty when it gave none and the call goes through; a whole deny raises.
+    """Bay's verdict on each result; empty when it decided the whole check, which a deny raises.
 
     Raises:
         PolicyError: when Bay denies the whole check.
+        PolicyUnavailableError: when Bay decides nothing in time, unless ``bay.fail_open``.
         ConfigurationError: when Bay refuses the key or the URL.
     """
     head = {"check": check, "requestId": request_id, "product": product, "caller": bay.caller}
@@ -46,7 +44,7 @@ async def ask(bay: BayHook, check: str, product: str, request_id: str, sent: dic
         async with asyncio.timeout(bay.target.timeout_s):
             await _post(bay, head, sent, got)
     except TimeoutError:
-        _LOG.warning(LOG_BAY_FAIL_OPEN, BAY_NO_ANSWER)  # verdicts already received still count
+        no_decision(bay, BAY_NO_ANSWER)  # failing open, the verdicts already received still count
     return got
 
 
@@ -61,7 +59,7 @@ async def _post(bay: BayHook, head: dict[str, Any], sent: dict[str, Any], got: l
         if exc.status in BAY_STOP_STATUSES:
             raise ConfigurationError(MSG_BAY_REFUSED.format(status=exc.status)) from None
         if exc.status != BAY_TOO_BIG:
-            _LOG.warning(LOG_BAY_FAIL_OPEN, exc.why)
+            no_decision(bay, exc.why)
             return
         results = sent.get("results", [])
         if not (middle := len(results) // 2):
@@ -80,7 +78,7 @@ async def _post(bay: BayHook, head: dict[str, Any], sent: dict[str, Any], got: l
     _mask_reasons([answer, *(found if isinstance(found, list) else [])], bay.key)
     if found and isinstance(found, list) and not answer.get("failOpenReason") and answer.get("decision") != BAY_DENY:
         got.extend(found)
-    elif denied(answer):
+    elif denied(bay, answer):
         raise PolicyError(answer.get("reason"))
 
 
@@ -92,10 +90,10 @@ def _mask_reasons(verdicts: list[Any], key: str) -> None:
                 verdict[name] = mask(text, [key])
 
 
-def denied(verdict: dict[str, Any]) -> bool:
-    """Whether Bay denied; what it did not decide goes through with a warning."""
+def denied(bay: BayHook, verdict: dict[str, Any]) -> bool:
+    """Whether Bay denied; what it did not decide is :func:`.no_decision`."""
     why, decision = verdict.get("failOpenReason"), verdict.get("decision")
     if why or decision not in (BAY_ALLOW, BAY_DENY):
-        _LOG.warning(LOG_BAY_FAIL_OPEN, why or BAY_NO_DECISION)
+        no_decision(bay, why or BAY_NO_DECISION)
         return False
     return bool(decision == BAY_DENY)

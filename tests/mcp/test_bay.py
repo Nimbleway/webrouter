@@ -69,7 +69,10 @@ def test_the_bay_key_is_masked_like_any_credential() -> None:
 
 
 async def test_bay_refusing_the_key_keeps_the_stored_payload(monkeypatch: pytest.MonkeyPatch) -> None:
-    serve(monkeypatch, lambda req: respond({}, status=401 if json.loads(req.content)["check"] == "results" else 200))
+    def results(req: Any) -> bool:
+        return bool(json.loads(req.content)["check"] == "results")
+
+    serve(monkeypatch, lambda req: respond({"decision": "allow"}, status=401 if results(req) else 200))
     async with AsyncWebRouter(FAKE) as router:
         tools = WebRouterTools(router)
         with_raw(monkeypatch, tools)
@@ -80,7 +83,7 @@ async def test_bay_refusing_the_key_keeps_the_stored_payload(monkeypatch: pytest
 
 async def test_a_key_matching_the_handle_does_not_hide_it_from_cleanup(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("BAY_API_KEY", "search-0001")
-    serve(monkeypatch, bay({"decision": "allow"}, {"results": [{"id": "results.0", "decision": "deny"}]}))
+    serve(monkeypatch, bay({"decision": "allow"}, {"results": [{"id": "rest", "decision": "deny"}]}))
     async with AsyncWebRouter(FAKE) as router:
         tools = WebRouterTools(router)
         with_raw(monkeypatch, tools)
@@ -101,3 +104,15 @@ async def test_one_variable_without_the_other_is_a_tool_error(monkeypatch: pytes
     async with AsyncWebRouter(FAKE) as router:
         result = await call_tool(WebRouterTools(router), "search", {"query": "q"})
     assert result.is_error and "both BAY_URL and BAY_API_KEY" in result.content[0].text
+
+
+@pytest.mark.parametrize(("setting", "refused"), [("", True), ("off", True), ("on", False)])
+async def test_the_fail_open_setting_decides_a_call_bay_does_not_answer(
+    monkeypatch: pytest.MonkeyPatch, setting: str, refused: bool
+) -> None:
+    monkeypatch.setenv("WEB_ROUTER_MCP_POLICY_FAIL_OPEN", setting)
+    serve(monkeypatch, lambda req: respond({}, status=503))
+    async with AsyncWebRouter(FAKE) as router:
+        result = await call_tool(WebRouterTools(router), "search", {"query": "q"})
+    assert bool(result.is_error) == refused
+    assert not refused or "Refused: the policy service did not answer" in result.content[0].text

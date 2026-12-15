@@ -19,7 +19,7 @@ from collections.abc import Mapping
 
 from web_router.constants import INTEGRATION_RESULT_CHARS
 from web_router.exceptions import DeadlineExceededError, ProviderError
-from web_router.exceptions_policy import PolicyError
+from web_router.exceptions_policy import PolicyError, PolicyUnavailableError
 from web_router.integrations._messages import (
     FACT_RETRY_AFTER,
     FACT_STATUS,
@@ -32,8 +32,8 @@ from web_router.integrations._messages import (
 from web_router.integrations._render import cut_to_budget
 from web_router.types_errors import is_retryable
 
-TOOL_FAILURES = (ProviderError, DeadlineExceededError, PolicyError)
-"""What a tool turns into an error result for the model: the backend failing, the call out of time, or a policy block.
+TOOL_FAILURES = (ProviderError, DeadlineExceededError, PolicyError, PolicyUnavailableError)
+"""What a tool turns into an error result for the model: the backend failing, the call out of time, or a policy refusal.
 
 Every other error is the caller's setup -- a missing key, an option the
 provider does not map -- and raises, because no retry by the model fixes it.

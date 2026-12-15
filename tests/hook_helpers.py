@@ -14,6 +14,7 @@ class Refuser:
     """Refuses any call, or response, whose text holds ``word``; drops each such item of a ``results`` list."""
 
     word: str = "secret"
+    fail_open: bool = False
     calls: list[PolicyCall] = field(default_factory=list)
 
     async def before_call(self, call: PolicyCall) -> None:

@@ -2,11 +2,9 @@
 
 from __future__ import annotations
 
-import asyncio
 from collections.abc import Iterator
 from typing import Any
 
-import httpx
 import pytest
 
 from tests.bay_helpers import bay, search, with_fake
@@ -53,23 +51,6 @@ def test_a_nan_option_is_checked_not_crashed_on(monkeypatch: pytest.MonkeyPatch)
     with WebRouter("fake", hooks=[BayHook.from_env()]) as router:
         router.search("q", provider_options={"ratio": float("nan")})
     assert server.body(0)["input"]["provider_options"] == {"ratio": "NaN"}
-
-
-def _slow_deny() -> Any:
-    async def slow(req: httpx.Request) -> httpx.Response:
-        await asyncio.sleep(5)
-        return respond({"decision": "deny"})
-
-    return slow
-
-
-def test_a_check_stops_waiting_at_its_timeout(
-    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
-) -> None:
-    serve(monkeypatch, _slow_deny())
-    monkeypatch.setattr("web_router.hooks_bay.BAY_TIMEOUT_S", 0.01)
-    response = search()
-    assert len(response.results) == 2 and "no whole answer in time" in caplog.text
 
 
 def test_a_sync_check_does_not_need_the_routers_shared_loop(monkeypatch: pytest.MonkeyPatch) -> None:
