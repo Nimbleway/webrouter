@@ -2531,7 +2531,7 @@
         "title": {
           "in": "path",
           "type": "string",
-          "description": "Page title. To format the title, replace spaces with underscores, and then URL-encode the result (example: Steller%27s_jay). In the API sandbox, replace spaces with underscores, but do not URL-encode (example:...",
+          "description": "Page title with spaces as underscores (example: Steller's_jay). Pass it unencoded: the router encodes path values.",
           "required": true,
           "example": "Paris"
         },
@@ -2560,7 +2560,7 @@
         "title": {
           "in": "path",
           "type": "string",
-          "description": "Page title. To format the title, replace spaces with underscores, and then URL-encode the result (example: Steller%27s_jay). In the API sandbox, replace spaces with underscores, but do not URL-encode (example:...",
+          "description": "Page title with spaces as underscores (example: Steller's_jay). Pass it unencoded: the router encodes path values.",
           "required": true,
           "example": "Paris"
         },
@@ -2586,7 +2586,7 @@
         "title": {
           "in": "path",
           "type": "string",
-          "description": "Page title. To format the title, replace spaces with underscores, and then URL-encode the result (example: Steller%27s_jay). In the API sandbox, replace spaces with underscores, but do not URL-encode (example:...",
+          "description": "Page title with spaces as underscores (example: Steller's_jay). Pass it unencoded: the router encodes path values.",
           "required": true,
           "example": "Paris"
         },
@@ -2628,7 +2628,7 @@
         "title": {
           "in": "path",
           "type": "string",
-          "description": "Page title. To format the title, replace spaces with underscores, and then URL-encode the result (example: Steller%27s_jay). In the API sandbox, replace spaces with underscores, but do not URL-encode (example:...",
+          "description": "Page title with spaces as underscores (example: Steller's_jay). Pass it unencoded: the router encodes path values.",
           "required": true,
           "example": "Paris"
         },
@@ -2654,7 +2654,7 @@
         "title": {
           "in": "path",
           "type": "string",
-          "description": "Page title. To format the title, replace spaces with underscores, and then URL-encode the result (example: Steller%27s_jay). In the API sandbox, replace spaces with underscores, but do not URL-encode (example:...",
+          "description": "Page title with spaces as underscores (example: Steller's_jay). Pass it unencoded: the router encodes path values.",
           "required": true,
           "example": "Paris"
         }
@@ -2675,7 +2675,7 @@
         "title": {
           "in": "path",
           "type": "string",
-          "description": "Page title. To format the title, replace spaces with underscores, and then URL-encode the result (example: Steller%27s_jay). In the API sandbox, replace spaces with underscores, but do not URL-encode (example:...",
+          "description": "Page title with spaces as underscores (example: Steller's_jay). Pass it unencoded: the router encodes path values.",
           "required": true,
           "example": "Paris"
         }
@@ -2696,7 +2696,7 @@
         "title": {
           "in": "path",
           "type": "string",
-          "description": "Page title. To format the title, replace spaces with underscores, and then URL-encode the result (example: Steller%27s_jay). In the API sandbox, replace spaces with underscores, but do not URL-encode (example:...",
+          "description": "Page title with spaces as underscores (example: Steller's_jay). Pass it unencoded: the router encodes path values.",
           "required": true,
           "example": "Paris"
         },
@@ -2741,7 +2741,7 @@
         "title": {
           "in": "path",
           "type": "string",
-          "description": "Page title. To format the title, replace spaces with underscores, and then URL-encode the result (example: Steller%27s_jay). In the API sandbox, replace spaces with underscores, but do not URL-encode (example:...",
+          "description": "Page title with spaces as underscores (example: Steller's_jay). Pass it unencoded: the router encodes path values.",
           "required": true,
           "example": "Paris"
         },

@@ -16,18 +16,6 @@
         "api.sandbox.namecheap.com"
       ],
       "description": "api.namecheap.com for production, api.sandbox.namecheap.com for the sandbox account."
-    },
-    "api_user": {
-      "env": [
-        "NAMECHEAP_API_USER"
-      ],
-      "description": "Your Namecheap username; sent as both ApiUser and UserName."
-    },
-    "client_ip": {
-      "env": [
-        "NAMECHEAP_CLIENT_IP"
-      ],
-      "description": "The whitelisted IPv4 address the calls come from; sent as ClientIp."
     }
   },
   "auth": {
@@ -37,6 +25,18 @@
           "NAMECHEAP_API_KEY"
         ],
         "description": "Namecheap API key (Profile > Tools > Business & Dev Tools > Namecheap API Access). Production access has account requirements; the sandbox has none."
+      },
+      "api_user": {
+        "env": [
+          "NAMECHEAP_API_USER"
+        ],
+        "description": "Your Namecheap username; sent as both ApiUser and UserName."
+      },
+      "client_ip": {
+        "env": [
+          "NAMECHEAP_CLIENT_IP"
+        ],
+        "description": "The whitelisted IPv4 address the calls come from; sent as ClientIp."
       }
     },
     "inject": [

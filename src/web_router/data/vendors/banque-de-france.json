@@ -366,7 +366,10 @@
       "docs_url": "https://webstat.banque-france.fr/api/explore/v2.1/console",
       "verified": {
         "docs": "https://webstat.banque-france.fr/api/explore/v2.1/console"
-      }
+      },
+      "credentials": [
+        "api_key"
+      ]
     },
     {
       "id": "banque-de-france.records.search",
@@ -464,7 +467,10 @@
       "docs_url": "https://webstat.banque-france.fr/api/explore/v2.1/console",
       "verified": {
         "docs": "https://webstat.banque-france.fr/api/explore/v2.1/console"
-      }
+      },
+      "credentials": [
+        "api_key"
+      ]
     },
     {
       "id": "banque-de-france.records.get",
@@ -519,7 +525,10 @@
       "docs_url": "https://webstat.banque-france.fr/api/explore/v2.1/console",
       "verified": {
         "docs": "https://webstat.banque-france.fr/api/explore/v2.1/console"
-      }
+      },
+      "credentials": [
+        "api_key"
+      ]
     },
     {
       "id": "banque-de-france.datasets.facets",
@@ -583,7 +592,10 @@
       "docs_url": "https://webstat.banque-france.fr/api/explore/v2.1/console",
       "verified": {
         "docs": "https://webstat.banque-france.fr/api/explore/v2.1/console"
-      }
+      },
+      "credentials": [
+        "api_key"
+      ]
     },
     {
       "id": "banque-de-france.datasets.attachments",
@@ -604,7 +616,10 @@
       "docs_url": "https://webstat.banque-france.fr/api/explore/v2.1/console",
       "verified": {
         "docs": "https://webstat.banque-france.fr/api/explore/v2.1/console"
-      }
+      },
+      "credentials": [
+        "api_key"
+      ]
     },
     {
       "id": "banque-de-france.datasets.export_formats",
@@ -625,7 +640,10 @@
       "docs_url": "https://webstat.banque-france.fr/api/explore/v2.1/console",
       "verified": {
         "docs": "https://webstat.banque-france.fr/api/explore/v2.1/console"
-      }
+      },
+      "credentials": [
+        "api_key"
+      ]
     },
     {
       "id": "banque-de-france.datasets.export",
@@ -746,7 +764,10 @@
       "docs_url": "https://webstat.banque-france.fr/api/explore/v2.1/console",
       "verified": {
         "docs": "https://webstat.banque-france.fr/api/explore/v2.1/console"
-      }
+      },
+      "credentials": [
+        "api_key"
+      ]
     },
     {
       "id": "banque-de-france.datasets.export_csv",
@@ -796,7 +817,10 @@
       "docs_url": "https://webstat.banque-france.fr/api/explore/v2.1/console",
       "verified": {
         "docs": "https://webstat.banque-france.fr/api/explore/v2.1/console"
-      }
+      },
+      "credentials": [
+        "api_key"
+      ]
     },
     {
       "id": "banque-de-france.datasets.export_parquet",
@@ -826,7 +850,10 @@
       "docs_url": "https://webstat.banque-france.fr/api/explore/v2.1/console",
       "verified": {
         "docs": "https://webstat.banque-france.fr/api/explore/v2.1/console"
-      }
+      },
+      "credentials": [
+        "api_key"
+      ]
     },
     {
       "id": "banque-de-france.datasets.export_gpx",
@@ -862,7 +889,10 @@
       "docs_url": "https://webstat.banque-france.fr/api/explore/v2.1/console",
       "verified": {
         "docs": "https://webstat.banque-france.fr/api/explore/v2.1/console"
-      }
+      },
+      "credentials": [
+        "api_key"
+      ]
     }
   ]
 }
