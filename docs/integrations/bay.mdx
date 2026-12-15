@@ -4,17 +4,23 @@ description: "Check every WebRouter query and result against your organization's
 ---
 
 [Bay](https://bay.io) checks an AI agent's traffic against the policy your
-organization sets in Bay's console. With Bay turned on, WebRouter sends each
-call's input to Bay before it runs and its results before they go back. It
-then obeys the answer: allow, block, or drop a result.
+organization sets in Bay's console. WebRouter runs Bay as a
+[policy hook](/policy-hooks): it sends each call's input to Bay before it runs
+and its results before they go back. It then obeys the answer: allow, block, or
+drop a result.
 
-Bay is off unless both `BAY_URL` and `BAY_API_KEY` are set. With neither set,
-WebRouter sends nothing to Bay and behaves exactly as before.
+Bay is off unless you turn it on. With it off, WebRouter sends nothing to Bay.
 
 ## Turn it on
 
 1. Ask Bay for your Hook URL and API key.
-2. Set both in the environment of the process that runs WebRouter: the MCP server's `env` block, or your shell.
+2. Set them as `BAY_URL` and `BAY_API_KEY`.
+3. Turn the hook on where WebRouter runs, as below.
+4. Make one search. A blocked query returns the error shown below; an allowed one runs as usual.
+
+### In the MCP server
+
+The MCP server turns Bay on when both variables are in its `env` block:
 
 ```json
 {
@@ -31,14 +37,27 @@ WebRouter sends nothing to Bay and behaves exactly as before.
 }
 ```
 
-3. Make one search. A blocked query returns the error shown below; an allowed one runs as usual.
+### In Python
+
+Pass the hook when you build the router. The variables alone turn nothing on:
+
+```python
+from web_router import WebRouter
+from web_router.hooks_bay import BayHook
+
+with WebRouter(hooks=[BayHook.from_env()]) as router:
+    router.search("latest nvidia earnings")
+```
+
+`AsyncWebRouter(hooks=[...])` takes it the same way.
+
+### Settings
 
 WebRouter reads both values from the process environment only, never from a
 `.env` file or the `load_env` tool. It posts to `BAY_URL` exactly as given.
 
 - `BAY_URL` must use `https`. Plain `http` is allowed only to `localhost`, `127.0.0.0/8` or `::1`.
-- One variable without the other raises `ConfigurationError` when the router is built, or when the MCP server starts.
-- A router built with `use_environment=False` reads neither, so Bay is off for it.
+- One variable without the other raises `ConfigurationError`: from `BayHook.from_env()`, or on each MCP tool call.
 
 ## What is sent to Bay
 
@@ -70,53 +89,54 @@ it is checked. If Bay denies one of them, the whole item is dropped.
 
 | Answer | Effect |
 | --- | --- |
-| Query denied | The call never runs. It raises `BayPolicyError` |
-| Result denied | The whole item is dropped, with a warning on the `web_router.bay` logger. A dropped page's URL joins `failures`. Over MCP, denied page text is replaced by a note that Bay removed it |
-| Anything else denied, or the whole check | The call raises `BayPolicyError` |
+| Query denied | The call never runs. It raises `PolicyError` |
+| Result denied | The whole item is dropped, with a warning on the `web_router` logger. A dropped page's URL joins `failures`. Over MCP, denied page text is replaced by a note that the policy removed it |
+| Anything else denied, or the whole check | The call raises `PolicyError` |
 
 When any result is dropped, the response's `raw` is set to `None`, so the
-unchecked provider payload is not handed back. Over MCP, `fetch_raw` has
-no payload for that call after a drop or a block, and a research or browse job
-Bay blocked cannot be polled again. Over MCP, a tool's error text is checked as
-a result too.
+unchecked provider payload is not handed back. Over MCP, `fetch_raw` has no
+payload for that call after a drop or a block, and a research job Bay blocked
+cannot be polled again. A tool's error text is checked as a result too.
 
 ## What a block looks like
 
-From Python, a block raises `BayPolicyError`, with `kind="policy"` and
-`retryable=False`:
+A block raises `PolicyError`, with `kind="policy"` and `retryable=False`:
 
 ```text
-Blocked by your organization's Bay policy: <reason>. Don't retry or reword; tell the user.
+Blocked by your organization's policy: <reason>. Don't retry or reword; tell the user.
 ```
 
 Over MCP, the model reads the same text as a tool error, ending in
-`(kind=policy, retryable=false)`. Rewording the query would be blocked the
-same way, so the message asks the model to tell the user instead. The LangChain,
-Claude and OpenAI tools also return it as a tool error.
+`(kind=policy, retryable=false)`. See [Policy hooks](/policy-hooks#what-the-model-reads).
 
 ## When Bay does not answer
 
-WebRouter fails open: the call goes through and one warning is logged on the
-`web_router.bay` logger. This happens on a timeout, a connection error, a 5xx,
-an answer that is not JSON or holds no decision, or a `failOpenReason`.
+WebRouter refuses the call with `PolicyUnavailableError`, whose message says the
+policy service did not answer. This happens on a timeout, a connection error, a
+5xx or any other unexpected status, an answer that is not JSON or holds no
+decision, a result Bay gave no verdict for, or a `failOpenReason`.
+
+To let such a call through instead, with one warning on the `web_router` logger:
+
+- in Python, build the hook with `BayHook.from_env(fail_open=True)`;
+- over MCP, set `WEB_ROUTER_MCP_POLICY_FAIL_OPEN=on`.
 
 Each check waits at most 2 seconds in all, however little of the call's own
 time limit is left. If Bay answers 413, the results are sent again in halves. A
-query, or a single result, that is still too large is blocked. If the time runs
-out after some halves were answered, their verdicts still apply.
+query, or a single result, that is still too large is blocked. With `fail_open`,
+if the time runs out after some halves were answered, their verdicts still apply.
 
 A 401, 403 or 404 means the key, the URL or the setup in Bay's console is wrong.
-The call stops with `ConfigurationError`.
+The call stops with `ConfigurationError`, with or without `fail_open`.
 
-## What is not covered from Python
+## What is not covered
 
-The MCP server checks every tool call. From the Python library, these calls
-are checked: `search`, `extract`, `answer`, `research`, `browse` and `run()`, and
-`plan()`'s prompt before a router reads it, under the policy of each method it
-offers.
-These are not:
+The MCP server checks every tool call it serves. From Python, the hook runs on
+`search`, `extract`, `answer`, `research`, `browse`, `run()` and `plan()`'s
+prompt, under the policy of each method it offers. It does not run on:
 
-- Submitted jobs: `submit_research` and `submit_browse`.
-- `live_data` and the live data source lookups.
-- Data APIs: `call_data_api`.
-- Browser sessions opened with `open_browser`.
+- submitted jobs: `submit_research` and `submit_browse`;
+- `live_data` and the live data source lookups;
+- data APIs: `call_data_api`;
+- browser sessions opened with `open_browser`;
+- the `web-router` CLI, which builds its router with no hooks.
