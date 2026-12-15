@@ -1114,11 +1114,11 @@
         "is_enrichment_available": {
           "in": "body",
           "type": "boolean",
-          "description": "Run realtime enrichment when the stored record is incomplete. Consumes credits. The response echoes whether it ran in `metadata.is_enrichment_available`.",
-          "example": true
+          "description": "Run realtime enrichment when the stored record is incomplete. Consumes credits. The response echoes whether it ran in `metadata.is_enrichment_available`."
         }
       },
       "notes": [
+        "Billed when is_enrichment_available is true: the realtime enrichment spends credits. Without it the lookup reads the stored record.",
         "Read over POST. Always fast; pubrio.companies.enrich refreshes the record."
       ],
       "job": "company.enrich",
@@ -2509,11 +2509,11 @@
         "is_enrichment_available": {
           "in": "body",
           "type": "boolean",
-          "description": "Run realtime enrichment when the stored record is incomplete. Consumes credits. The response echoes whether it ran in `metadata.is_enrichment_available`.",
-          "example": true
+          "description": "Run realtime enrichment when the stored record is incomplete. Consumes credits. The response echoes whether it ran in `metadata.is_enrichment_available`."
         }
       },
       "notes": [
+        "Billed when is_enrichment_available is true: the realtime enrichment spends credits. Without it the lookup reads the stored record.",
         "Read over POST."
       ],
       "job": "company.technographics",
@@ -3072,8 +3072,7 @@
         "is_enrichment_available": {
           "in": "body",
           "type": "boolean",
-          "description": "Run realtime enrichment when the stored record is incomplete — fills in contact details, employment history and social profiles. Consumes credits. Leave unset for a cache-only read.",
-          "example": true
+          "description": "Run realtime enrichment when the stored record is incomplete — fills in contact details, employment history and social profiles. Consumes credits. Leave unset for a cache-only read."
         },
         "is_profile_metadata_available": {
           "in": "body",
@@ -3088,6 +3087,7 @@
         }
       },
       "notes": [
+        "Billed when is_enrichment_available is true: the realtime enrichment spends credits. Without it the lookup reads the stored record.",
         "Read over POST."
       ],
       "job": "person.enrich",
@@ -5083,11 +5083,6 @@
           "type": "string",
           "required": true,
           "description": "Unique identifier of the monitor to look up."
-        },
-        "is_signature_reveal": {
-          "in": "body",
-          "type": "boolean",
-          "description": "When true, the full webhook signature is included in the response. Defaults to false."
         }
       },
       "notes": [

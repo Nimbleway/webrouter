@@ -4,13 +4,12 @@
   "category": "finance",
   "summary": "Keyless SDMX REST API over the UNdata datamarts of the UN Statistics Division: dataflows, data structures, codelists and observations, as XML, JSON or CSV.",
   "docs_url": "https://data.un.org/Host.aspx?Content=API",
-  "base_url": "https://data.un.org/ws/rest",
+  "base_url": "https://data.un.org/legacy/ws/rest",
   "notes": [
     "Free and keyless; governed by the UNdata Terms of Use.",
     "Only some UNdata datamarts are exposed through the API: those with an SDMX data structure. List them with undata.dataflows.list.",
     "A data key lists one code per dimension in the data structure's order, joined by dots; leave a position empty for all codes and join several codes with +.",
-    "The default answer is SDMX-ML generic XML. Send Accept: text/json for JSON (the structure is appended to the data), Accept: text/csv for CSV, or Accept: application/vnd.sdmx.structurespecificdata+xml;version=2.1.",
-    "The documented address answers with a redirect to https://data.un.org/legacy/ws/rest/ on the same host."
+    "The default answer is SDMX-ML generic XML. Send Accept: text/json for JSON (the structure is appended to the data), Accept: text/csv for CSV, or Accept: application/vnd.sdmx.structurespecificdata+xml;version=2.1."
   ],
   "sources": [
     "https://data.un.org/Host.aspx?Content=API"
@@ -188,6 +187,16 @@
         "detail": {
           "in": "query",
           "description": "serieskeysonly lists the matching series without observations."
+        },
+        "accept": {
+          "in": "header",
+          "wire_name": "Accept",
+          "description": "Answer format: text/json, text/csv or application/vnd.sdmx.structurespecificdata+xml;version=2.1; SDMX-ML generic XML when left out.",
+          "enum": [
+            "text/json",
+            "text/csv",
+            "application/vnd.sdmx.structurespecificdata+xml;version=2.1"
+          ]
         }
       },
       "job": "economy.series.get",
