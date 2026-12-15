@@ -11,7 +11,8 @@ web APIs, across seven methods.
 **`search`** — Nimble, Tavily, You.com, Brave, Exa, Parallel, Perplexity,
 Linkup, WebIQ, Keenable, DeepSeek, AWS AgentCore Web Search, Keirolabs, SpecStream, Firecrawl, Apify, Jina
 and Oxylabs (one page of Google), plus the keyless `you-mcp`, `exa-mcp` and `parallel-mcp`, and `auto`, the default, which
-tries the backends you hold keys for and falls back to the keyless ones.
+tries the backends you hold keys for and falls back to the keyless ones. Backends that joined after the
+frozen ranking (Keenable through Apify, Jina and Oxylabs) come after the keyless tier, so a keyless hit can end the call first.
 
 **`extract`** — page contents for a URL you already have: Nimble, Tavily, Exa,
 Firecrawl, Linkup, Oxylabs, Bright Data, WebIQ, Keenable, DeepSeek, Browserbase, SpecStream, Apify,
