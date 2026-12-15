@@ -75,8 +75,9 @@ async def _post(bay: BayHook, head: dict[str, Any], sent: dict[str, Any], got: l
     if not isinstance(answer, dict):
         answer = {"failOpenReason": REMOTE_WHY_NOT_JSON}
     found = answer.get("results")
-    _mask_reasons([answer, *(found if isinstance(found, list) else [])], bay.key)
-    if found and isinstance(found, list) and not answer.get("failOpenReason") and answer.get("decision") != BAY_DENY:
+    found = found if isinstance(found, list) else []
+    _mask_reasons([answer, *found], bay.key)
+    if found and not answer.get("failOpenReason") and answer.get("decision") != BAY_DENY:
         got.extend(found)
     elif denied(bay, answer):
         raise PolicyError(answer.get("reason"))

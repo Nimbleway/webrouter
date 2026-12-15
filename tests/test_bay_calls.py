@@ -7,8 +7,9 @@ from typing import Any
 
 import pytest
 
-from tests.bay_helpers import bay, search, with_fake
+from tests.bay_helpers import AUTO, bay, search, with_fake
 from tests.decider_helpers import respond, serve
+from tests.routing_helpers import Ranker
 from web_router import PolicyError, WebRouter
 from web_router.hooks_bay import BayHook
 from web_router.providers._deadline import call_deadline
@@ -27,17 +28,28 @@ def test_a_short_time_limit_does_not_cut_the_checks(monkeypatch: pytest.MonkeyPa
     assert [r.extensions["timeout"]["read"] for r in server.requests] == [2.0, 2.0]
 
 
-def test_the_query_check_sees_the_options_a_router_set(monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize(
+    ("router", "seen"),
+    [(None, ["set by the budget"]), (Ranker("fake"), ["patient MRN 448120", "set by the budget"])],
+    ids=["no-router-checked-once", "checked-before-the-router-reads-it"],
+)
+def test_the_query_check_sees_the_options_a_router_or_budget_set(
+    monkeypatch: pytest.MonkeyPatch, router: Any, seen: list[str]
+) -> None:
     server = serve(monkeypatch, bay())
     prepared = WebRouter._prepared
 
-    def routed(self: Any, *args: Any) -> Any:
+    def changed(self: Any, *args: Any) -> Any:
         route, request, record = prepared(self, *args)
-        return route, request.model_copy(update={"query": "set by the router"}), record
+        return route, request.model_copy(update={"query": "set by the budget"}), record
 
-    monkeypatch.setattr(WebRouter, "_prepared", routed)
-    search()
-    assert [server.body(i)["input"]["query"] for i in range(2)] == ["patient MRN 448120", "set by the router"]
+    monkeypatch.setattr(WebRouter, "_prepared", changed)
+    with WebRouter(provider_config=AUTO, router=router, hooks=[BayHook.from_env()]) as web:
+        web.search("patient MRN 448120")
+    queries = [
+        server.body(i)["input"]["query"] for i in range(len(server.requests)) if server.body(i)["check"] == "query"
+    ]
+    assert queries == seen
 
 
 def test_a_query_too_big_for_bay_is_blocked(monkeypatch: pytest.MonkeyPatch) -> None:

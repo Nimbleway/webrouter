@@ -40,8 +40,8 @@ class BayHook:
 
     target: Endpoint
     key: str = field(repr=False)
-    caller: dict[str, str] = field(default_factory=lambda: dict(BAY_CALLER_LIBRARY))
-    fail_open: bool = False
+    caller: dict[str, str]
+    fail_open: bool
 
     @classmethod
     def from_env(cls, caller: dict[str, str] | None = None, *, fail_open: bool = False) -> BayHook:

@@ -74,8 +74,11 @@ def _entries(item_id: str, item: Any) -> list[dict[str, str]]:
     repeats the other texts, so a long one of those goes with the content.
     """
     fields = item if isinstance(item, dict) else {"content": item}
-    texts = {name: text for name in BAY_RESULT_TEXT if isinstance(text := fields.get(name), str) and text}
-    texts = {name: text for name, text in texts.items() if name == "content" or len(text) <= BAY_FIELD_CHARS}
+    texts = {
+        name: text
+        for name in BAY_RESULT_TEXT
+        if isinstance(text := fields.get(name), str) and text and (name == "content" or len(text) <= BAY_FIELD_CHARS)
+    }
     others = {key: value for key, value in fields.items() if key not in texts and isinstance(value, str | list | dict)}
     others = {key: value for key, value in others.items() if value}
     content = texts.pop("content", "")

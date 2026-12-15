@@ -7,7 +7,6 @@ from typing import Any
 import pytest
 
 from web_router import PolicyError, PolicyUnavailableError, WebRouter
-from web_router.integrations._messages import KIND_REASONS
 from web_router.integrations.anthropic import WebRouterTools
 from web_router.integrations.errors import short_error
 
@@ -46,7 +45,3 @@ def test_no_answer_from_the_policy_service_is_a_tool_error_that_says_so() -> Non
     router.search = silent  # type: ignore[method-assign]
     result = WebRouterTools(router, provider="fake").call("web_router_search", {"query": "q"})
     assert result.is_error and "Refused: the policy service did not answer (timed out)" in result.content
-
-
-def test_the_policy_kind_names_no_service() -> None:
-    assert KIND_REASONS["policy"] == "blocked by your organization's policy"

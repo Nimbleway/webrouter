@@ -60,11 +60,13 @@ class SyncRouted(RouterSetup):
         with self._priced(tool, chain):
             request, chosen = named(chain, request, limited(budget, self))  # before the scope, which admits a named one
             with self._spending(tool), lent(self._runtime), budget_scope(budget, tool, chain, request, self) as scope:
-                checked = check_request(self._hooks, tool, request)
                 routed = self._route_request(chain, request, scope.budget)
+                checked = (
+                    None if routed is None else check_request(self._hooks, tool, request)
+                )  # before a router reads it
                 outcome = None if routed is None else self._attached().call(routed[0])
                 route, prepared, record = self._prepared(chain, request, scope.budget, routed, outcome)
-                if prepared != request:  # what a router or the budget changed is checked too
+                if checked is None or prepared != request:  # what a router or the budget changed is checked too
                     checked = check_request(self._hooks, tool, prepared)
                 request = prepared
                 with logged_route(scope, route) as logged, noting(self._runtime, chain) as noted:
@@ -86,11 +88,11 @@ class AsyncRouted(RouterSetup):
         with self._priced(tool, chain):
             request, chosen = named(chain, request, limited(budget, self))  # before the scope, which admits a named one
             with self._spending(tool), lent(self._runtime), budget_scope(budget, tool, chain, request, self) as scope:
-                checked = await acheck_request(self._hooks, tool, request)
                 routed = self._route_request(chain, request, scope.budget)
+                checked = None if routed is None else await acheck_request(self._hooks, tool, request)
                 outcome = None if routed is None else await self._attached().acall(routed[0])
                 route, prepared, record = self._prepared(chain, request, scope.budget, routed, outcome)
-                if prepared != request:  # what a router or the budget changed is checked too
+                if checked is None or prepared != request:  # what a router or the budget changed is checked too
                     checked = await acheck_request(self._hooks, tool, prepared)
                 request = prepared
                 with logged_route(scope, route) as logged, noting(self._runtime, chain) as noted:
