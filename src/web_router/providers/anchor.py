@@ -39,7 +39,6 @@ mapping one properly is a welcome PR, see CONTRIBUTING.md.
 from __future__ import annotations
 
 import contextlib
-import json
 import math
 from collections.abc import Mapping
 from types import MappingProxyType
@@ -69,7 +68,7 @@ from web_router.constants_anchor import (
 )
 from web_router.exceptions import DeadlineExceededError, ProviderError
 from web_router.providers._http import HttpBrowseProvider, HttpBrowserProvider, ReleaseMethod
-from web_router.providers._utils import build_browser_payload, build_payload
+from web_router.providers._utils import build_browser_payload, build_payload, nonempty_text, structured_answer
 from web_router.types import (
     BrowseRequest,
     BrowseResponse,
@@ -251,7 +250,7 @@ class AnchorBrowseProvider(HttpBrowseProvider):
 
     def _progress(self, request: BrowseRequest, job_id: str, state: JobState, task: dict[str, Any]) -> BrowseProgress:
         if state == "failed":
-            return BrowseProgress(job_id=job_id, state=state, detail=_text(task.get("error")))
+            return BrowseProgress(job_id=job_id, state=state, detail=nonempty_text(task.get("error")))
         result = task.get("result")
         outcome = result if isinstance(result, dict) else {}
         if state == "completed" and outcome.get("status") != ANCHOR_TASK_SUCCESS:
@@ -259,7 +258,7 @@ class AnchorBrowseProvider(HttpBrowseProvider):
             # COMPLETED, read as the failure -- or the cancel -- it reports.
             state = "cancelled" if job_id in self._cancelled else "failed"
             return BrowseProgress(
-                job_id=job_id, state=state, detail=_text(outcome.get("error") or outcome.get("result"))
+                job_id=job_id, state=state, detail=nonempty_text(outcome.get("error") or outcome.get("result"))
             )
         response = self._to_response(request, job_id, task, outcome) if state == "completed" else None
         return BrowseProgress(job_id=job_id, state=state, response=response)
@@ -269,8 +268,8 @@ class AnchorBrowseProvider(HttpBrowseProvider):
     ) -> BrowseResponse:
         # The answer is a string either way; asked for a schema, it is that
         # schema's JSON as text, parsed here. One that does not parse stays prose.
-        answer = _text(outcome.get("result"))
-        structured = _structured(answer) if request.output_schema is not None else None
+        answer = nonempty_text(outcome.get("result"))
+        structured = structured_answer(answer) if request.output_schema is not None else None
         return BrowseResponse(
             provider=self.name,
             task=request.task,
@@ -285,17 +284,3 @@ def _data(payload: dict[str, Any]) -> dict[str, Any]:
     # Anchor wraps each answer in `data`; the task calls repeat its fields at the top level too.
     data = payload.get("data")
     return data if isinstance(data, dict) else payload
-
-
-def _text(value: Any) -> str | None:
-    return value if isinstance(value, str) and value else None
-
-
-def _structured(answer: str | None) -> dict[str, Any] | list[Any] | None:
-    if answer is None:
-        return None
-    try:
-        parsed = json.loads(answer)
-    except json.JSONDecodeError:
-        return None
-    return parsed if isinstance(parsed, (dict, list)) else None
