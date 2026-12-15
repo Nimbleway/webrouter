@@ -28,7 +28,7 @@ import pytest
 
 from web_router.exceptions import ProviderError, UnsupportedParameterError
 from web_router.providers import base
-from web_router.providers.anchor import AnchorBrowseProvider
+from web_router.providers.anchor_browse import AnchorBrowseProvider
 from web_router.types import BrowseRequest
 
 KEY = "test-key"

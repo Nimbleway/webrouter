@@ -1,7 +1,7 @@
 {
   "provider": "anchor",
   "method": "browse",
-  "class": "web_router.providers.anchor.AnchorBrowseProvider",
+  "class": "web_router.providers.anchor_browse.AnchorBrowseProvider",
   "transport": {
     "kind": "http",
     "base_url": "https://api.anchorbrowser.io",
