@@ -85,6 +85,16 @@ def test_a_deny_for_an_item_stands_after_a_later_allow_for_it(monkeypatch: pytes
     assert check({"results": [{"content": "a"}, {"content": "b"}]}) == {"results": [{"content": "b"}]}
 
 
+@pytest.mark.parametrize("fail_open", [False, True])
+def test_a_decided_deny_stands_after_an_undecided_one(monkeypatch: pytest.MonkeyPatch, fail_open: bool) -> None:
+    undecided = {"id": "results.0", "decision": "deny", "failOpenReason": ""}
+    verdicts = [undecided, {"id": "results.0", "decision": "deny"}, {"id": "results.1", "decision": "allow"}]
+    serve(monkeypatch, lambda req: respond({"results": verdicts}))
+    assert check({"results": [{"content": "a"}, {"content": "b"}]}, fail_open=fail_open) == {
+        "results": [{"content": "b"}]
+    }
+
+
 def test_a_result_that_is_only_a_number_is_checked(monkeypatch: pytest.MonkeyPatch) -> None:
     serve(monkeypatch, denying("4111111111111111"))
     assert check({"results": [4111111111111111, "fine"]}) == {"results": ["fine"]}

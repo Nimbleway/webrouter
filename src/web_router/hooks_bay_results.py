@@ -7,6 +7,7 @@ import logging
 from typing import TYPE_CHECKING, Any
 
 from web_router.constants_bay import (
+    BAY_ALLOW,
     BAY_COUNTS,
     BAY_DENY,
     BAY_FIELD_CHARS,
@@ -45,8 +46,8 @@ async def checked_data(bay: BayHook, product: str, request_id: str, data: dict[s
         return None
     verdicts: dict[str, Any] = {}
     for verdict in (verdict for verdict in answer if isinstance(verdict, dict)):
-        if verdicts.get(item_id := str(verdict.get("id")), {}).get("decision") != BAY_DENY:
-            verdicts[item_id] = verdict  # a deny for an item stands, whatever Bay says of it after
+        if (item_id := str(verdict.get("id"))) not in verdicts or _weight(verdict) >= _weight(verdicts[item_id]):
+            verdicts[item_id] = verdict  # the strongest verdict for an item stands, whatever Bay says of it after
     refused: dict[str, Any] = {}
     for item_id, entry in sorted(sent, key=lambda pair: pair[0] != BAY_REST_ID):  # the rest first: its deny wins
         if (found := verdicts.get(entry["id"])) is not None and denied(bay, found):
@@ -56,6 +57,13 @@ async def checked_data(bay: BayHook, product: str, request_id: str, data: dict[s
     if any(entry["id"] not in verdicts for _, entry in sent):
         no_decision(bay, BAY_NO_DECISION)  # once for every item Bay left undecided
     return _without(data, lists, refused) if refused else None
+
+
+def _weight(verdict: dict[str, Any]) -> int:
+    """How much a verdict counts against its item: a decided deny most, then no decision, then an allow."""
+    if verdict.get("failOpenReason") is not None or verdict.get("decision") not in (BAY_ALLOW, BAY_DENY):
+        return 1
+    return 2 if verdict.get("decision") == BAY_DENY else 0
 
 
 def _without(data: dict[str, Any], lists: dict[str, list[Any]], refused: dict[str, Any]) -> dict[str, Any]:
