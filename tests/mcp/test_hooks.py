@@ -15,6 +15,7 @@ from web_router.mcp.raw_tool import MIN_PAGE_CHARS
 from web_router.mcp.server import call_tool
 from web_router.mcp.shaping import ToolOutput
 from web_router.mcp.tools import WebRouterTools
+from web_router.routing.plan_type import Plan
 
 
 @pytest.fixture
@@ -146,3 +147,16 @@ async def test_a_hook_that_edits_a_tool_error_shows_its_edit(
         monkeypatch.setattr(tools, "call", failing)
         result = await call_tool(tools, "search", {"query": "q"})
     assert result.is_error and "[hidden]" in str(result) and "internal-host-42" not in str(result)
+
+
+async def test_web_run_checks_the_call_its_plan_will_run(hook: Refuser, monkeypatch: pytest.MonkeyPatch) -> None:
+    async def planned(prompt: str, **options: Any) -> Plan:
+        return Plan(prompt=prompt, tool="search", params={"query": "the secret the plan added"})
+
+    async with AsyncWebRouter(FAKE) as router:
+        tools = WebRouterTools(router)
+        monkeypatch.setattr(router, "plan", planned)
+        monkeypatch.setattr(router, "run", lambda *args, **options: pytest.fail("the planned call ran"))
+        result = await call_tool(tools, "web_run", {"prompt": "find it"})
+    assert result.is_error and "Blocked by your organization's policy" in result.content[0].text
+    assert [call.method for call in hook.calls] == ["web_run", "search"]

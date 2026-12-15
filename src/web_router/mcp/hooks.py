@@ -28,6 +28,15 @@ if TYPE_CHECKING:
     from web_router.mcp.tools import WebRouterTools
 
 
+async def check_plan(tool: str, params: Mapping[str, Any]) -> None:
+    """The hooks' check of the call a ``web_run`` plan will run, as a call of its own method.
+
+    Raises:
+        PolicyError: when a hook refuses it.
+    """
+    await abefore(configured_hooks(), policy_call(tool, dict(params)))
+
+
 class ToolChecks:
     """One tool call's hooks: none for a tool the server does not serve, which never runs."""
 
