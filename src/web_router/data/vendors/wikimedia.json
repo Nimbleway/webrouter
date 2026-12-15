@@ -19,7 +19,7 @@
   },
   "notes": [
     "Keyless; every request needs an informative User-Agent (set WIKIMEDIA_USER_AGENT). Data is CC0.",
-    "Every input is a path segment: project is a domain such as en.wikipedia.org (or all-projects / all-wikipedia-projects where the description allows); page titles and file paths are URL-encoded with spaces as underscores.",
+    "Every input is a path segment: project is a domain such as en.wikipedia.org (or all-projects / all-wikipedia-projects where the description allows); page titles and file paths take underscores for spaces and are passed unencoded: the router encodes path values.",
     "Dates are strings: YYYYMMDD for start and end on most calls (YYYYMMDDHH for page-view and legacy counts, YYYYMM01 for Commons), year YYYY, month MM, day DD or all-days on top lists.",
     "Page views start on 2015-07-01; legacy pagecounts cover 2008-2016. Commons metrics cover only categories on the Commons Impact Metrics allow list and their subcategories.",
     "Rate limits depend on the client's identity; wait for each request to finish before sending the next. A 404 often means no data for that range rather than a bad path."
@@ -1261,7 +1261,7 @@
           "in": "path",
           "type": "string",
           "required": true,
-          "description": "Page title in URL-encoded format. The API sandbox encodes titles automatically.",
+          "description": "Page title with underscores for spaces, unencoded: the router encodes path values.",
           "example": "Solar_System",
           "wire_name": "page-title"
         },
@@ -1404,7 +1404,7 @@
           "in": "path",
           "type": "string",
           "required": true,
-          "description": "Page title in URL-encoded format. The API sandbox encodes titles automatically.",
+          "description": "Page title with underscores for spaces, unencoded: the router encodes path values.",
           "example": "Solar_System",
           "wire_name": "page-title"
         },
@@ -1920,7 +1920,7 @@
           "in": "path",
           "type": "string",
           "required": true,
-          "description": "Page title in URL-encoded format. The API sandbox encodes titles automatically.",
+          "description": "Page title with underscores for spaces, unencoded: the router encodes path values.",
           "example": "Solar_System",
           "wire_name": "page-title"
         },
@@ -2140,7 +2140,7 @@
           "in": "path",
           "type": "string",
           "required": true,
-          "description": "Path to the file on upload.wikimedia.org in URL-encoded format. The API sandbox encodes paths automatically.",
+          "description": "Path to the file on upload.wikimedia.org, unencoded: the router encodes path values.",
           "example": "/wikipedia/commons/1/1c/Manhattan_Bridge_Construction_1909.jpg",
           "wire_name": "file-path"
         },
@@ -2322,7 +2322,7 @@
           "in": "path",
           "type": "string",
           "required": true,
-          "description": "Path to the file on upload.wikimedia.org in URL-encoded format.",
+          "description": "Path to the file on upload.wikimedia.org, unencoded: the router encodes path values.",
           "example": "/wikipedia/commons/4/4e/Sample_video.ogv"
         },
         "granularity": {
@@ -2576,7 +2576,7 @@
           "in": "path",
           "type": "string",
           "required": true,
-          "description": "Page title in URL-encoded format. The API sandbox encodes titles automatically.",
+          "description": "Page title with underscores for spaces, unencoded: the router encodes path values.",
           "example": "Jupiter"
         },
         "granularity": {
