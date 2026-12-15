@@ -91,8 +91,10 @@ A refusal raises `PolicyError`, with `kind="policy"` and `retryable=False`:
 Blocked by your organization's policy: <reason>. Don't retry or reword; tell the user.
 ```
 
-The LangChain, Claude and OpenAI tools return it as a tool error. So does the
-MCP server, ending in `(kind=policy, retryable=false)`.
+The MCP server returns this text as a tool error, ending in
+`(kind=policy, retryable=false)`. The LangChain, Claude and OpenAI tools return
+one line instead: `... failed: blocked by your organization's policy: <reason>
+(kind=policy, retryable=false).`
 
 ## Over MCP
 
@@ -101,7 +103,8 @@ router. A hook sees:
 
 - the tool's name and arguments, before the tool runs;
 - the result the model would read, after;
-- a browser tool's page text, as one item of a `page_text` list;
+- a browser tool's page text, as one item of a `page_text` list; the model
+  reads the page as the hook leaves it;
 - a failed tool's error text, as `{"error": ...}`.
 
 A tool the server does not serve is never sent. When a hook refuses or changes a
@@ -120,4 +123,5 @@ From Python, hooks run on `search`, `extract`, `answer`, `research`, `browse`,
 - `live_data` and the live data source lookups;
 - data APIs: `call_data_api`;
 - browser sessions opened with `open_browser`;
+- `benchmark`, `benchmark_extract`, `evaluate` and `github_read`;
 - the `webrouter` CLI, which builds its router with no hooks.
