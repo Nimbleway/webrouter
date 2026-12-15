@@ -120,7 +120,12 @@ def check_request(hooks: Sequence[PolicyHook], method: str, request: BaseModel |
 
 async def acheck_prompt(hooks: Sequence[PolicyHook], methods: Collection[str], prompt: str) -> None:
     """The hooks' check of a ``plan()`` prompt, as a call of each method it may run."""
-    await asyncio.gather(*(abefore(hooks, policy_call(method, {"prompt": prompt})) for method in methods))
+    checks = [asyncio.ensure_future(abefore(hooks, policy_call(method, {"prompt": prompt}))) for method in methods]
+    try:
+        await asyncio.gather(*checks)
+    finally:
+        for check in checks:
+            check.cancel()  # a refusal in one stops the others
 
 
 def check_prompt(hooks: Sequence[PolicyHook], methods: Collection[str], prompt: str) -> None:

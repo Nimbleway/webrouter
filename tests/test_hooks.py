@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Iterator
 from typing import Any
 
@@ -10,7 +11,7 @@ import pytest
 from tests.bay_helpers import TwoResults
 from tests.hook_helpers import Refuser
 from web_router import AsyncWebRouter, PolicyError, PolicyUnavailableError, WebRouter
-from web_router.hooks import acheck_response, policy_call
+from web_router.hooks import acheck_prompt, acheck_response, policy_call
 from web_router.registry import register_provider, unregister_provider
 from web_router.types import ExtractedDocument, ExtractResponse
 
@@ -93,3 +94,22 @@ async def test_an_extract_whose_every_page_a_hook_removed_raises() -> None:
 def test_a_url_is_found_as_written_whatever_follows_it() -> None:
     call = policy_call("search", {"query": 'read https://a.example/x\nthen "https://b.example/y"'})
     assert call.urls == ("https://a.example/x", "https://b.example/y")
+
+
+async def test_a_refused_prompt_stops_the_other_methods_checks() -> None:
+    stopped: list[str] = []
+
+    class Slow(Refuser):
+        async def before_call(self, call: Any) -> None:
+            if call.method == "search":
+                raise PolicyError("no")
+            try:
+                await asyncio.sleep(5)
+            except asyncio.CancelledError:
+                stopped.append(call.method)
+                raise
+
+    with pytest.raises(PolicyError):
+        await acheck_prompt((Slow(),), ["search", "extract"], "a prompt")
+    await asyncio.sleep(0)
+    assert stopped == ["extract"]
