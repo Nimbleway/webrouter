@@ -62,13 +62,10 @@ def policy_call(method: str, data: dict[str, Any]) -> PolicyCall:
 
 def _strings(value: Any) -> Iterator[str]:
     """Every string in ``value``, keys and items included; anything else as ``str`` gives it."""
-    if isinstance(value, Mapping):
-        for key, item in value.items():
-            yield from (*_strings(key), *_strings(item))
-    elif isinstance(value, list | tuple | set):
-        for item in value:
+    if isinstance(value, Mapping | list | tuple | set):
+        for item in value.items() if isinstance(value, Mapping) else value:
             yield from _strings(item)
-    elif value is not None:
+    else:
         yield str(value)
 
 
@@ -144,7 +141,7 @@ async def acheck_response(hooks: Sequence[PolicyHook], call: PolicyCall | None, 
     if data is None:
         return response
     if isinstance(response, ExtractResponse) and response.documents and not data.get("documents"):
-        raise PolicyError(POLICY_EVERY_PAGE_REMOVED)  # an extract where nothing came back raises
+        raise PolicyError(POLICY_EVERY_PAGE_REMOVED)
     return type(response).model_validate({**data, "raw": None})
 
 

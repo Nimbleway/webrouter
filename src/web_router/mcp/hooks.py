@@ -18,7 +18,7 @@ from mcp_types import CallToolResult
 from web_router.constants import MCP_ARG_HANDLE, MCP_TOOL_FETCH_RAW
 from web_router.constants_policy import MSG_POLICY_PAGE_REMOVED, POLICY_PAGE_FIELD
 from web_router.exceptions_policy import PolicyError
-from web_router.hooks import PolicyCall, aafter, abefore, policy_call
+from web_router.hooks import PolicyCall, aafter, abefore, acheck_request, policy_call
 from web_router.mcp.hooks_config import configured_hooks
 from web_router.mcp.masking import mask_configured, render_masked
 from web_router.mcp.messages import error_text, failure_result
@@ -38,9 +38,7 @@ async def check_plan(tool: str, params: Mapping[str, Any]) -> None:
     Raises:
         PolicyError: when a hook refuses it.
     """
-    call = policy_call(tool, dict(params))
-    await abefore(configured_hooks(), call)
-    _PLANNED.set(call)  # what web_run returns is then checked as this call's response
+    _PLANNED.set(await acheck_request(configured_hooks(), tool, dict(params)))
 
 
 class ToolChecks:

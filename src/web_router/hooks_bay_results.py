@@ -83,7 +83,7 @@ def _entries(item_id: str, item: Any) -> list[dict[str, str]]:
         for name in BAY_RESULT_TEXT
         if isinstance(text := fields.get(name), str) and text and (name == "content" or len(text) <= BAY_FIELD_CHARS)
     }
-    others = {key: value for key, value in fields.items() if key not in texts and value}  # numbers too
+    others = {key: value for key, value in fields.items() if key not in texts and value}
     content = texts.pop("content", "")
     if others:
         content += "\n" + json.dumps(others, ensure_ascii=False, default=str)

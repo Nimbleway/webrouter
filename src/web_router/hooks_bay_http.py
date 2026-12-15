@@ -87,11 +87,11 @@ async def _post(bay: BayHook, head: dict[str, Any], sent: dict[str, Any], got: l
 
 def _mask_reasons(verdicts: list[Any], key: str) -> None:
     """Mask ``key`` in each verdict's reasons, which reach logs, errors and the model; nothing else is touched."""
+    keys = [key, json.dumps(key)[1:-1]]  # as written, and as JSON escaped it
     for verdict in verdicts:
         for name in BAY_REASONS:
             if isinstance(verdict, dict) and (text := verdict.get(name)):
-                as_text = text if isinstance(text, str) else json.dumps(text, default=str)
-                verdict[name] = mask(as_text, [key, json.dumps(key)[1:-1]])  # as written, and as JSON escaped it
+                verdict[name] = mask(text if isinstance(text, str) else json.dumps(text, default=str), keys)
 
 
 def denied(bay: BayHook, verdict: dict[str, Any]) -> bool:
