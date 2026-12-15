@@ -14,6 +14,7 @@ import pytest
 from pydantic import BaseModel
 
 import web_router
+from tests.use_environment_helpers import SEARCH_SETTINGS, search_settings_set
 from web_router import AsyncWebRouter, WebRouter
 from web_router.constants import ENV_BY_PROVIDER
 from web_router.exceptions import ProviderError, UnsupportedParameterError
@@ -53,7 +54,7 @@ def _translates(name: str) -> bool:
 TRANSLATING = [name for name in available_providers() if _translates(name)]
 
 
-SDK_BACKED = {"nimble": ("nimble_python", "Nimble"), "tavily": ("tavily", "TavilyClient")}
+SDK_BACKED = {"nimble": ("nimble_python", "Nimble")}
 """Providers wrapping a vendor SDK, whose search signature we can check against."""
 
 SAMPLE_VALUES: dict[str, object] = {
@@ -67,10 +68,6 @@ SAMPLE_VALUES: dict[str, object] = {
     "effort": "low",
 }
 
-SDK_FORWARDED: dict[str, set[str]] = {"tavily": {"filter_by_published_date"}}
-"""Fields the vendor documents for this endpoint that the SDK's ``search`` does not declare yet but writes into the
-request body from ``**kwargs`` (tavily-python's ``_search``: ``data.update(kwargs)``). Only such fields belong here."""
-
 ENV_VARS = (
     "NIMBLE_API_KEY",
     "TAVILY_API_KEY",
@@ -79,6 +76,7 @@ ENV_VARS = (
     "EXA_API_KEY",
     "PARALLEL_API_KEY",
     "PERPLEXITY_API_KEY",
+    *SEARCH_SETTINGS,
 )
 
 
@@ -201,8 +199,10 @@ def test_every_depth_level_is_a_distinct_request(name: str, monkeypatch: pytest.
 
     provider = get_provider_class(name)(api_key="test-key")
     served = [depth for depth in DEPTHS if depth in provider.depth_levels]
+    # The whole call where a provider builds one, since a depth can travel as a header (Jina search's does).
+    build = getattr(provider, "_call_kwargs", provider._build_payload)
     try:
-        payloads = {depth: provider._build_payload(SearchRequest(query="hi", search_depth=depth)) for depth in served}
+        payloads = {depth: build(SearchRequest(query="hi", search_depth=depth)) for depth in served}
     finally:
         provider.close()
 
@@ -212,14 +212,7 @@ def test_every_depth_level_is_a_distinct_request(name: str, monkeypatch: pytest.
 
 @pytest.mark.parametrize("name", sorted(SDK_BACKED))
 def test_every_mapped_key_is_a_parameter_the_sdk_declares(name: str, monkeypatch: pytest.MonkeyPatch) -> None:
-    """A key the SDK does not declare is forwarded and ignored, not rejected.
-
-    Both SDK-backed clients take **kwargs, so an option belonging to a
-    different endpoint rides along and is dropped server-side in silence. That
-    is how Tavily's `fast` depth came to carry `chunks_per_source`, which is an
-    extract and crawl parameter -- it made `fast` an exact duplicate of `lite`
-    while still building a payload that *looked* distinct.
-    """
+    """An SDK can silently forward fields the endpoint does not accept."""
     module_name, class_name = SDK_BACKED[name]
     module = pytest.importorskip(module_name, reason=f"{name} extra not installed")
     declared = set(inspect.signature(getattr(module, class_name).search).parameters)
@@ -237,7 +230,7 @@ def test_every_mapped_key_is_a_parameter_the_sdk_declares(name: str, monkeypatch
     finally:
         provider.close()
 
-    sent = {key for payload in payloads for key in payload} - SDK_FORWARDED.get(name, set())
+    sent = {key for payload in payloads for key in payload}
     assert sent <= declared, f"{name} sends {sorted(sent - declared)}, which {class_name}.search does not declare"
 
 
@@ -287,6 +280,7 @@ def test_provider_repr_never_leaks_a_credential(name: str, monkeypatch: pytest.M
     secret = "SEKRIT-0123456789abcdef"
     for env_var in ("NIMBLE_API_KEY", "TAVILY_API_KEY", "YOU_API_KEY"):
         monkeypatch.setenv(env_var, secret)
+    search_settings_set(monkeypatch)
 
     provider = get_provider_class(name)(api_key=secret)
     try:

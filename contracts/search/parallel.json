@@ -99,6 +99,7 @@
     }
   },
   "not_mapped": [
+    "index",
     "locale"
   ],
   "offers": [

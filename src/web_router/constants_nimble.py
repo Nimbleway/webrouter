@@ -28,6 +28,10 @@ NIMBLE_INDEX_ENTRY = re.compile(
 NIMBLE_MARKER = "[{number}]"
 """How the prose cites list entry ``number`` inline."""
 
+NIMBLE_CLIENT_SOURCE = "webrouter_oss"
+"""The ``X-Client-Source`` the clients built here send, so Nimble attributes their calls (keyless ones above all) to
+WebRouter rather than to the bare SDK. A label only, never a credential; a caller's own client keeps its own."""
+
 NIMBLE_SDK_BASE_URL = "https://sdk.nimbleway.com"
 """The Nimble SDK's own host, given explicitly where the SDK would otherwise take ``NIMBLE_BASE_URL``."""
 

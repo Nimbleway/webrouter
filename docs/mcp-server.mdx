@@ -430,6 +430,8 @@ handle — calling `research` again would start, and pay for, a second run.
 `research_status` waits too: up to 25 seconds, or less if the budget has less
 left, answering the moment the run finishes. So a model can call it again
 right away, and a run of a few minutes takes a handful of polls, not hundreds.
+Once the time limit has run out, a poll can't wait at all, so its note says so
+and tells the model to answer with what it has rather than call again.
 `browse` and `browse_status` work the same way, and each status tool refuses a
 handle from the other.
 

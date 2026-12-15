@@ -1,0 +1,1 @@
+A router's options (such as research `effort`) are now checked on the backends it ranked that are still in the order, or on every backend when none is. A fallback it did not rank stays only if it takes those options and they fit the budget there; otherwise it is left out, with a note in the decision record. The order is never emptied.

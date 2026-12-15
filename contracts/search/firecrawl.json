@@ -55,6 +55,7 @@
   "not_mapped": [
     "country",
     "effort",
+    "index",
     "locale",
     "recency"
   ],

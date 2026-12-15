@@ -37,6 +37,7 @@ from web_router.constants_remote import (
     REMOTE_WHY_NOT_JSON,
     REMOTE_WHY_TRANSPORT,
 )
+from web_router.providers._user_agent import with_user_agent
 from web_router.routing.contract import Prefer, RouteDecision, RouteRequest
 from web_router.routing.remote_close import PoolCloser, close_failed
 from web_router.routing.remote_config import bearer_key, checked_timeout, load_httpx, request_headers
@@ -158,7 +159,7 @@ class RemoteRouter(PoolCloser):
         # No redirect followed, so a 3xx is a router error and the key goes nowhere else; no proxy, netrc or
         # certificate setting read from the environment, so no HTTP_PROXY ever sees the key.
         client: httpx.AsyncClient = self._httpx.AsyncClient(
-            headers=self._request_headers, follow_redirects=False, trust_env=False
+            headers=with_user_agent(self._request_headers), follow_redirects=False, trust_env=False
         )
         return client
 

@@ -1,0 +1,1 @@
+A Tavily provider no longer takes the SDK-only options `session=`, `client=`, `proxies=`, `client_source=`, `project_id=`, `org_id=`, `session_id=`, `human_id=` and `client_name=`: each raises `ConfigurationError` naming the httpx option to use instead (`transport=`, `proxy=` or `headers=`).

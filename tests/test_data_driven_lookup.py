@@ -81,10 +81,10 @@ def test_a_row_with_no_call_is_matched_at_the_fast_depth() -> None:
 
 
 def test_a_row_that_ran_outside_web_router_is_left_out() -> None:
-    ids, left_out = _kept(row("jina"), row("brave", id=None), row("brave"))
+    ids, left_out = _kept(row("browserbase"), row("brave", id=None), row("brave"))
     assert ids == ["search:brave"], "with no id given, its default sends the measured request"
     assert left_out == [
-        {"arm": "jina.search@base", "why": WHY_NO_BACKEND},
+        {"arm": "browserbase.search@base", "why": WHY_NO_BACKEND},
         {"arm": "brave.search@base", "why": WHY_NO_BACKEND},
     ]
 

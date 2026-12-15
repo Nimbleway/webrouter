@@ -1,0 +1,1 @@
+The Jina and Oxylabs constants (`JINA_*`, `OXYLABS_*`) now live in `web_router.constants_jina` and `web_router.constants_oxylabs`; import them from there. `web_router.constants` still re-exports them, and `web_router.mcp.env_credentials.OPTIONAL_KEYS` stays importable.

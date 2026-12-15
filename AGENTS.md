@@ -9,8 +9,10 @@ Guidance for AI coding agents working in this repository. Humans: see
 web APIs, across seven methods.
 
 **`search`** — Nimble, Tavily, You.com, Brave, Exa, Parallel, Perplexity,
-Linkup, WebIQ, Keenable, DeepSeek, AWS AgentCore Web Search, Keirolabs, SpecStream, Firecrawl and Apify, plus the keyless `you-mcp`, `exa-mcp` and `parallel-mcp`, and `auto`, the default, which
-tries the backends you hold keys for and falls back to the keyless ones.
+Linkup, WebIQ, Keenable, DeepSeek, AWS AgentCore Web Search, Keirolabs, SpecStream, Firecrawl, Apify, Jina
+and Oxylabs (one page of Google), plus the keyless `you-mcp`, `exa-mcp` and `parallel-mcp`, and `auto`, the default, which
+tries the backends you hold keys for and falls back to the keyless ones. Backends that joined after the
+frozen ranking (Keenable through Apify, Jina and Oxylabs) come after the keyless tier, so a keyless hit can end the call first.
 
 **`extract`** — page contents for a URL you already have: Nimble, Tavily, Exa,
 Firecrawl, Linkup, Oxylabs, Bright Data, WebIQ, Keenable, DeepSeek, Browserbase, SpecStream, Apify,
@@ -87,7 +89,7 @@ JSON file each in `src/web_router/data/vendors/`, read by vendor-blind code in
 `web_router/vendors/`. See "Adding a vendor" below.
 
 A name does not imply every method. `brave` searches and cannot extract,
-`oxylabs` extracts and cannot search, `nimble` searches, extracts, runs
+`keirolabs` searches and nothing else, `nimble` searches, extracts, runs
 live data and researches through four classes, and `browserbase` opens
 sessions, runs browse tasks and extracts through three. Each method has its own registry,
 and asking one for another's backend reports it as unknown.
@@ -464,9 +466,9 @@ src/web_router/
     ├── oxylabs_scrapers.py      the Web API's scraper list, how each is run, each as a source
     ├── oxylabs_jobs.py          an Oxylabs job: its id, where it is read, and when it is done
     ├── oxylabs_response.py      a scrape's answer, from either API, as a live data response
-    ├── tavily.py       search, via the tavily-python SDK; re-exports tavily_extract.py
-    ├── tavily_extract.py  extract, and the key and timeout both classes share
-    ├── tavily_clients.py  the SDK clients both classes hold, each built on first use
+    ├── tavily.py       search, via httpx; re-exports tavily_extract.py
+    ├── tavily_extract.py  extract, via httpx
+    ├── tavily_http.py  what both classes share: key, keyless tier, per-call timeout, error statuses
     ├── exa.py          search + extract, via httpx (its research API is retired);
     │                   re-exports exa_answer.py
     ├── exa_answer.py   answer, via httpx
@@ -639,7 +641,9 @@ score, `score` stays `None`. Do not synthesize, estimate, or backfill.
 `supported_parameters`; anything outside it raises `UnsupportedParameterError`.
 A search that quietly ignores `country="US"` is worse than one that fails. If a
 provider gains support for a parameter, add it to that set — do not special-case
-it at the call site.
+it at the call site. The one exception is `index` under `auto`: when no member
+serves the index, `auto` searches the general web and says so with
+`response.index = None` (`providers/_auto_index.py`, docs/search.mdx).
 
 **`benchmark()` is a consumer of `search()`, not a sixth method, and
 `benchmark_extract()` the same consumer of `extract()`.** Each fans one
@@ -1695,7 +1699,7 @@ not a secret either and comes from the real environment only, since no file can
 set it. `ENV_BY_PROVIDER`, `EXTRACT_ENV_BY_PROVIDER`,
 `RESEARCH_ENV_BY_PROVIDER`, `ANSWER_ENV_BY_PROVIDER`, `BROWSER_ENV_BY_PROVIDER` and
 `BROWSE_ENV_BY_PROVIDER` in `constants.py` are the machine-readable versions.
-`auto`, `max`, `you-mcp`, `exa-mcp`, `parallel-mcp`, `jina`, `liteparse`, `obscura` and `local` need none, and
+`auto`, `max`, `you-mcp`, `exa-mcp`, `parallel-mcp`, `jina`'s Reader, `liteparse`, `obscura` and `local` need none (Jina search does), and
 Nimble, Tavily, Firecrawl and Keenable run keyless with `allow_keyless`, as `auto` uses them. `OPENAI_API_KEY` and
 `ANTHROPIC_API_KEY` are the two library keys that are not a provider's: each is
 read only by its judge behind `evaluate()` (the `evals` extra) —
@@ -1736,7 +1740,7 @@ keys but never replace the user's; the capabilities resource's `env` object
 names the file each variable came from, and reports a `WEB_ROUTER_ENV_FILE`
 naming no file, never skipping it silently. Every file, from
 wherever, is read on the same terms: only `credential_variables()` — every
-variable `ALL_ENV_TABLES` in `mcp/env_credentials.py` names, and Jina's optional key — a user-scoped server can be started from any
+variable `ALL_ENV_TABLES` in `mcp/env_credentials.py` names — a user-scoped server can be started from any
 workspace, and a foreign `.env` must not flip `WEB_ROUTER_MCP_ALLOW_FILE_URLS`
 or aim `CHROME_PATH` or `OBSCURA_PATH` at its own binary; a variable already set wins; nothing is
 interpolated, so `${OTHER}` cannot copy another secret into a provider's key;
