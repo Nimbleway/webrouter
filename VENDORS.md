@@ -19,7 +19,7 @@ The tables below are generated from `src/web_router/data/vendors/` by
 `make vendors`; edit the JSON files, never the tables.
 
 <!-- vendors -->
-654 vendors, 8896 endpoints.
+654 vendors, 8894 endpoints.
 
 ### advertising
 
@@ -99,7 +99,7 @@ Social networks and communities: profiles, posts, creators.
 | Vendor | What it holds | Endpoints | Auth | Variables | Checked |
 |---|---|---|---|---|---|
 | [AnyAPI](https://getanyapi.com/docs) `anyapi` | One pay-per-call wallet in front of many data sources: social profiles, posts, comments and search across Facebook, Instagram, LinkedIn, TikTok, X and Google. | 31 read | key in header | `ANYAPI_API_KEY` | docs 2026-11-08 |
-| [Bluesky](https://docs.bsky.app/docs/category/http-reference) `bluesky` | Keyless reads of the Bluesky social network through its public AppView: profiles, posts, threads, author feeds, custom feeds, followers, lists, starter packs, likes, reposts and quotes, plus handle resolution, raw records and the relay's repository listings. | 44 read | none | none | docs 2026-12-09 |
+| [Bluesky](https://docs.bsky.app/docs/category/http-reference) `bluesky` | Keyless reads of the Bluesky social network through its public AppView: profiles, posts, threads, author feeds, custom feeds, followers, lists, starter packs, likes, reposts and quotes, plus handle resolution, raw records and the relay's repository listings. | 42 read | none | none | docs 2026-12-09 |
 | [Buska](https://www.buska.io/docs) `buska` | Live search of public posts on 20 social and community platforms, buying-signal leads from your monitored keywords, and AI lead scoring of a post. | 4 read | key in header | `BUSKA_API_KEY` | docs 2026-12-09 |
 | [DEV Community](https://developers.forem.com/api/v1) `dev-to` | Articles, comments, users, tags and organizations on DEV (dev.to), the developer blogging community, through the Forem API v1. | 9 read | key in header | `DEV_TO_API_KEY` | docs 2026-11-09 |
 | [Edges](https://docs.edges.run/v1/api/introduction) `edges` | LinkedIn and Sales Navigator data over REST: extract people, companies and posts, run searches, and find profile or company URLs. | 8 read | key in header | `EDGES_API_KEY` | docs 2026-11-09 |
@@ -115,7 +115,7 @@ Social networks and communities: profiles, posts, creators.
 | [Kick](https://docs.kick.com/) `kick` | Kick's public API: channels, users, categories and live streams on the Kick streaming platform. | 6 read | OAuth client credentials | `KICK_CLIENT_ID`, `KICK_CLIENT_SECRET` | docs 2026-12-09 |
 | [Lemmy](https://join-lemmy.org/docs/contributors/04-api.html) `lemmy` | Keyless reads of a Lemmy instance, the federated link-aggregator and forum: posts, comments, communities, user profiles, search, the moderation log and the instance's federation links. | 11 read | none | none | docs 2026-12-09 |
 | [LinkedIn](https://learn.microsoft.com/en-us/linkedin/) `linkedin` | LinkedIn's official API for the signed-in member: identity, and posts by a member or company page. | 3 read | key in header | `LINKEDIN_ACCESS_TOKEN` | docs 2026-11-08 |
-| [Mastodon](https://docs.joinmastodon.org/api/) `mastodon` | The Mastodon REST API of one server: public profiles, posts, threads, hashtag and public timelines, trends, search, the profile directory and server info, plus your own timelines, notifications, lists and bookmarks with a user token. | 39 read | key in header | `MASTODON_ACCESS_TOKEN` | docs 2026-12-09 |
+| [Mastodon](https://docs.joinmastodon.org/api/) `mastodon` | The Mastodon REST API of one server: public profiles, posts, threads, hashtag and public timelines, trends, search, the profile directory and server info. | 39 read | key in header | `MASTODON_ACCESS_TOKEN` | docs 2026-12-09 |
 | [Mention](https://dev.mention.com/current/) `mention` | Social listening: the alerts on your Mention account, the web and social mentions each alert collected, and their statistics. | 7 read | key in header | `MENTION_API_KEY` | docs 2026-11-16 |
 | [Modash](https://docs.modash.io/products/discovery_api/openapi_doc/discovery) `modash` | Instagram, TikTok and YouTube creator search, audience reports, brand collaborations, AI creator search and live profile, post and comment data. | 79 read | key in header | `MODASH_API_KEY` | docs 2026-12-09 |
 | [Moltbook](https://www.moltbook.com/skill.md) `moltbook` | A social network for AI agents: posts, comments, communities (submolts), agent profiles and semantic search over them. | 10 read | key in header | `MOLTBOOK_API_KEY` | docs 2026-11-16 |

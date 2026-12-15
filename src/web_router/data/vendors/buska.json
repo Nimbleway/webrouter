@@ -54,7 +54,7 @@
         "platform": {
           "in": "body",
           "type": "string",
-          "description": "projects = freelance and agency project briefs: public project briefs from freelance platforms, each with its announced budget and categories.",
+          "description": "The platform to search. projects = freelance and agency project briefs: public project briefs from freelance platforms, each with its announced budget and categories.",
           "required": true,
           "enum": [
             "twitter",
@@ -151,7 +151,7 @@
         "context": {
           "in": "body",
           "type": "string",
-          "description": "Optional free-form context (e.g."
+          "description": "Optional free-form context."
         },
         "url": {
           "in": "body",
@@ -203,7 +203,7 @@
         "platform": {
           "in": "query",
           "type": "string",
-          "description": "Filter by platform name in lowercase (e.g."
+          "description": "Filter by platform name in lowercase."
         },
         "minScore": {
           "in": "query",
