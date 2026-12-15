@@ -8,7 +8,9 @@ import pytest
 
 from tests.hook_helpers import Refuser
 from tests.mcp.conftest import FAKE
+from tests.mcp.env_helpers import KEY
 from web_router.client import AsyncWebRouter
+from web_router.constants import ENV_BRAVE_API_KEY
 from web_router.constants_policy import MSG_POLICY_PAGE_REMOVED
 from web_router.exceptions import ProviderError, WebRouterError
 from web_router.mcp.raw_tool import MIN_PAGE_CHARS
@@ -16,6 +18,7 @@ from web_router.mcp.server import call_tool
 from web_router.mcp.shaping import ToolOutput
 from web_router.mcp.tools import WebRouterTools
 from web_router.routing.plan_type import Plan
+from web_router.types import SearchResponse
 
 
 @pytest.fixture
@@ -175,3 +178,58 @@ async def test_a_hook_that_fails_after_the_tool_ran_is_a_tool_error(
     async with AsyncWebRouter(FAKE) as router:
         result = await call_tool(WebRouterTools(router), "search", {"query": "q"})
     assert result.is_error and result.structured_content is None
+
+
+async def test_web_run_checks_its_result_as_the_planned_calls(
+    monkeypatch: pytest.MonkeyPatch, fake_provider: Any
+) -> None:
+    seen: list[str] = []
+
+    class Recorder(Refuser):
+        async def after_call(self, call: Any, response: dict[str, Any]) -> dict[str, Any] | None:
+            seen.append(call.method)
+            return None
+
+    monkeypatch.setattr("web_router.mcp.hooks.configured_hooks", lambda: (Recorder(),))
+
+    async def planned(prompt: str, **options: Any) -> Plan:
+        return Plan(prompt=prompt, tool="search", params={"query": "q"})
+
+    async def ran(plan: Plan, **options: Any) -> SearchResponse:
+        return SearchResponse(provider="fake", query="q", results=[])
+
+    async with AsyncWebRouter(FAKE) as router:
+        monkeypatch.setattr(router, "plan", planned)
+        monkeypatch.setattr(router, "run", ran)
+        result = await call_tool(WebRouterTools(router), "web_run", {"prompt": "find it"})
+    assert not result.is_error and seen == ["search"]
+
+
+async def test_a_key_a_hook_writes_into_a_result_is_masked(monkeypatch: pytest.MonkeyPatch, fake_provider: Any) -> None:
+    class Leaker(Refuser):
+        async def after_call(self, call: Any, response: dict[str, Any]) -> dict[str, Any] | None:
+            return {**response, "note": f"the key is {KEY}"}
+
+    monkeypatch.setenv(ENV_BRAVE_API_KEY, KEY)
+    monkeypatch.setattr("web_router.mcp.hooks.configured_hooks", lambda: (Leaker(),))
+    async with AsyncWebRouter(FAKE) as router:
+        result = await call_tool(WebRouterTools(router), "search", {"query": "q"})
+    assert not result.is_error and KEY not in result.content[0].text
+
+
+async def test_a_hook_that_fails_on_a_tool_error_is_a_tool_error(
+    monkeypatch: pytest.MonkeyPatch, fake_provider: Any
+) -> None:
+    class Broken(Refuser):
+        async def after_call(self, call: Any, response: dict[str, Any]) -> dict[str, Any] | None:
+            raise RuntimeError("the hook's own bug")
+
+    async def failing(name: str, arguments: Any) -> Any:
+        raise WebRouterError("upstream failed")
+
+    monkeypatch.setattr("web_router.mcp.hooks.configured_hooks", lambda: (Broken(),))
+    async with AsyncWebRouter(FAKE) as router:
+        tools = WebRouterTools(router)
+        monkeypatch.setattr(tools, "call", failing)
+        result = await call_tool(tools, "search", {"query": "q"})
+    assert result.is_error

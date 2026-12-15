@@ -10,22 +10,26 @@ from __future__ import annotations
 import json
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
+from contextvars import ContextVar
 from typing import TYPE_CHECKING, Any
 
 from mcp_types import CallToolResult
 
 from web_router.constants import MCP_ARG_HANDLE, MCP_TOOL_FETCH_RAW
 from web_router.constants_policy import MSG_POLICY_PAGE_REMOVED, POLICY_PAGE_FIELD
-from web_router.exceptions import WebRouterError
 from web_router.exceptions_policy import PolicyError
 from web_router.hooks import PolicyCall, aafter, abefore, policy_call
 from web_router.mcp.hooks_config import configured_hooks
+from web_router.mcp.masking import mask_configured, render_masked
 from web_router.mcp.messages import error_text, failure_result
 from web_router.mcp.raw_tool import fetch_raw_tool
-from web_router.mcp.shaping import render
 
 if TYPE_CHECKING:
     from web_router.mcp.tools import WebRouterTools
+
+
+_PLANNED: ContextVar[PolicyCall | None] = ContextVar("web_router_planned_call", default=None)
+"""The call a ``web_run`` plan ran, whose response the tool's result is checked as."""
 
 
 async def check_plan(tool: str, params: Mapping[str, Any]) -> None:
@@ -34,7 +38,9 @@ async def check_plan(tool: str, params: Mapping[str, Any]) -> None:
     Raises:
         PolicyError: when a hook refuses it.
     """
-    await abefore(configured_hooks(), policy_call(tool, dict(params)))
+    call = policy_call(tool, dict(params))
+    await abefore(configured_hooks(), call)
+    _PLANNED.set(call)  # what web_run returns is then checked as this call's response
 
 
 class ToolChecks:
@@ -50,6 +56,7 @@ class ToolChecks:
         Raises:
             PolicyError: when a hook refuses the call.
         """
+        _PLANNED.set(None)
         if self._name in self._tools.served and (hooks := configured_hooks()):
             call = policy_call(self._name, {"tool": self._name, "arguments": dict(self._arguments)})
             await abefore(hooks, call)
@@ -62,13 +69,13 @@ class ToolChecks:
         try:  # the error text can quote a backend's reply
             with self._checking():
                 checked = await aafter(configured_hooks(), self._call, {"error": error_text(exc)})
-        except WebRouterError as refused:
+        except Exception as refused:  # a hook's own failure too
             handle = str(self._arguments.get("handle", ""))
             polled = self._tools.store.get(handle) if isinstance(refused, PolicyError) else None
             if polled and self._name == f"{polled.tool}_status":
                 self._tools.store.drop(handle)  # a job whose poll was refused is not polled again
             return failure_result(refused)
-        return failure_result(exc, None if checked is None else str(checked.get("error", "")))
+        return failure_result(exc, None if checked is None else mask_configured(str(checked.get("error", ""))))
 
     async def after(self, text: str, page: str | None, handle: str) -> tuple[str, str | None]:
         """The result ``text`` and a browser tool's ``page`` text as the hooks leave them, the page as a notice.
@@ -84,7 +91,7 @@ class ToolChecks:
         sent = data if page is None else {**data, POLICY_PAGE_FIELD: [{"content": page}]}
         try:
             with self._checking(handle):
-                checked = await aafter(configured_hooks(), self._call, sent)
+                checked = await aafter(configured_hooks(), _PLANNED.get() or self._call, sent)
         except PolicyError:
             self._tools.store.drop(handle)
             raise
@@ -94,8 +101,8 @@ class ToolChecks:
         pages = checked.pop(POLICY_PAGE_FIELD, None)
         if page is not None:
             kept = pages[0].get("content") if isinstance(pages, list) and pages and isinstance(pages[0], dict) else None
-            page = kept if isinstance(kept, str) else MSG_POLICY_PAGE_REMOVED
-        return render(checked), page
+            page = mask_configured(kept) if isinstance(kept, str) else MSG_POLICY_PAGE_REMOVED
+        return render_masked(checked), page  # a hook's edit is masked like any result
 
     @contextmanager
     def _checking(self, handle: str = "") -> Iterator[None]:
