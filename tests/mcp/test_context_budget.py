@@ -39,8 +39,8 @@ SpecStream's name in the ``search`` and ``extract`` provider lists brings it to 
 arguments take it from 26,666 to 26,767, and Apify's name in the ``search`` and ``extract`` provider lists to
 26,783.
 The document parsers ``liteparse`` and ``llamaparse`` in ``extract``'s ``provider`` list bring it to 26,790.
-``search``'s ``index``, its nine names and a five-word description, brings it to 27,006.
-Jina and Oxylabs in ``search``'s ``provider`` list add 17 bytes, measured 26,987 before them and 27,004 after.
+``search``'s ``index``, its nine names and a five-word description, brings it to 26,987 (27,006 as first
+recorded), and Jina and Oxylabs in ``search``'s ``provider`` list to 27,004.
 """
 
 TOOL_BUDGET = 2_850
