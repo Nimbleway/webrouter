@@ -38,6 +38,7 @@ mapping one properly is a welcome PR, see CONTRIBUTING.md.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import math
 from collections.abc import Mapping
@@ -66,6 +67,7 @@ from web_router.constants_anchor import (
     ANCHOR_TASK_STATUS_PATH,
     ANCHOR_TASK_SUCCESS,
 )
+from web_router.exceptions import DeadlineExceededError, ProviderError
 from web_router.providers._http import HttpBrowseProvider, HttpBrowserProvider, ReleaseMethod
 from web_router.providers._utils import build_browser_payload, build_payload
 from web_router.types import (
@@ -192,17 +194,26 @@ class AnchorBrowseProvider(HttpBrowseProvider):
 
     def _fetch(self, request: BrowseRequest, job_id: str) -> BrowseProgress:
         task = _data(self._get(self._task_path(self.status_path, job_id)))
-        state = self._state(task)
-        if state != "running" and (session_id := task.get("sessionId")):
-            self._call("DELETE", self._session(str(session_id)))
-        return self._progress(request, job_id, state, task)
+        progress = self._progress(request, job_id, self._state(task), task)
+        if progress.state != "running" and (session := self._ended_session(task)):
+            with contextlib.suppress(ProviderError, DeadlineExceededError):
+                self._call("DELETE", session)
+        return progress
 
     async def _afetch(self, request: BrowseRequest, job_id: str) -> BrowseProgress:
         task = _data(await self._aget(self._task_path(self.status_path, job_id)))
-        state = self._state(task)
-        if state != "running" and (session_id := task.get("sessionId")):
-            await self._acall("DELETE", self._session(str(session_id)))
-        return self._progress(request, job_id, state, task)
+        progress = self._progress(request, job_id, self._state(task), task)
+        if progress.state != "running" and (session := self._ended_session(task)):
+            with contextlib.suppress(ProviderError, DeadlineExceededError):
+                await self._acall("DELETE", session)
+        return progress
+
+    def _ended_session(self, task: dict[str, Any]) -> str | None:
+        # Ending the session is best effort: the task is over, and an answer it
+        # was billed for must not be lost to a failed cleanup. A session left
+        # running ends at Anchor's own timeout.
+        session_id = task.get("sessionId")
+        return self._session(str(session_id)) if session_id else None
 
     def _cancel(self, job_id: str) -> bool:
         task = _data(self._get(self._task_path(self.status_path, job_id)))

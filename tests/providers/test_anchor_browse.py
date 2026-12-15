@@ -77,8 +77,9 @@ WORKFLOW_FAILED = _status("FAILED", error="Workflow crashed")
 class _Anchor:
     """A recorded Anchor API: answers each call from a script and remembers what it was sent."""
 
-    def __init__(self, polled: list[dict[str, Any]] | None = None) -> None:
+    def __init__(self, polled: list[dict[str, Any]] | None = None, end_status: int = 200) -> None:
         self.polled = polled or [ANSWERED]
+        self.end_status = end_status
         self.calls: list[tuple[str, str]] = []
         self.bodies: list[dict[str, Any]] = []
         self.headers: list[httpx.Headers] = []
@@ -87,7 +88,7 @@ class _Anchor:
         self.calls.append((request.method, request.url.raw_path.decode()))
         self.headers.append(request.headers)
         if request.method == "DELETE":
-            return httpx.Response(200, json={"data": {"status": "success"}})
+            return httpx.Response(self.end_status, json={"data": {"status": "success"}})
         if request.method == "POST":
             self.bodies.append(json.loads(request.content))
             return httpx.Response(200, json=STARTED)
@@ -178,6 +179,27 @@ def test_a_task_is_polled_until_it_answers_and_its_session_is_then_ended() -> No
     assert response.request_id == WORKFLOW
     assert response.steps == [], "Anchor reports a step count, not the steps"
     assert response.raw == [ANSWERED["data"]]
+
+
+@pytest.mark.usefixtures("key")
+@pytest.mark.parametrize("end_status", [404, 503])
+def test_a_session_that_cannot_be_ended_does_not_lose_the_answer(end_status: int) -> None:
+    api = _Anchor(polled=[ANSWERED], end_status=end_status)
+
+    response = _provider(api).browse(BrowseRequest(task=TASK))
+
+    assert api.calls[-1] == END_SESSION
+    assert response.answer == "Example Domain"
+
+
+@pytest.mark.usefixtures("key")
+async def test_a_session_that_cannot_be_ended_does_not_lose_the_answer_on_the_async_path() -> None:
+    api = _Anchor(polled=[ANSWERED], end_status=503)
+
+    response = await _provider(api).abrowse(BrowseRequest(task=TASK))
+
+    assert api.calls[-1] == END_SESSION
+    assert response.answer == "Example Domain"
 
 
 @pytest.mark.usefixtures("key")
