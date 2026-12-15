@@ -17,6 +17,7 @@ from typing import Any
 from web_router.constants import ENV_AGENTCORE_GATEWAY_URL
 from web_router.constants_vendors import VENDOR_MASK, VENDOR_MASK_INSIDE_MIN
 from web_router.mcp.env_credentials import credential_variables, free_variables
+from web_router.mcp.hooks_config import HOOK_SECRETS
 from web_router.mcp.masking_forms import encoded_pattern, mask_encoded
 from web_router.mcp.shaping import render
 from web_router.vendors.masking import answer_masker, map_strings, mask
@@ -31,8 +32,8 @@ def configured_secrets() -> list[str]:
 
     A setting in :data:`_NOT_SECRET` is not masked, so an error can still show it.
     """
-    names = credential_variables() - free_variables() - _NOT_SECRET
-    return [value for name in sorted(names) if (value := os.environ.get(name))]
+    names = credential_variables() - free_variables() - _NOT_SECRET | set(HOOK_SECRETS)
+    return [value for name in sorted(names) if (value := os.environ.get(name, "").strip())]  # as sent, trimmed
 
 
 def mask_configured_text(text: str) -> str:

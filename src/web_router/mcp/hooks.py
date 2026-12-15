@@ -1,0 +1,114 @@
+"""Policy hooks around a whole MCP tool call: its name and arguments before it runs, what the model reads after.
+
+Every served tool is checked, a browser tool's page text and a tool's error text included, and a handle whose
+result a hook refused or filtered is dropped, so neither ``fetch_raw`` nor a poll brings it back. The router inside
+the server runs no hooks of its own, so nothing is checked twice.
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager
+from contextvars import ContextVar
+from typing import TYPE_CHECKING, Any
+
+from mcp_types import CallToolResult
+
+from web_router.constants import MCP_ARG_HANDLE, MCP_TOOL_FETCH_RAW
+from web_router.constants_policy import MSG_POLICY_PAGE_REMOVED, POLICY_PAGE_FIELD
+from web_router.exceptions_policy import PolicyError
+from web_router.hooks import PolicyCall, aafter, abefore, acheck_request, policy_call
+from web_router.mcp.hooks_config import configured_hooks
+from web_router.mcp.masking import mask_configured, render_masked
+from web_router.mcp.messages import error_text, failure_result
+from web_router.mcp.raw_tool import fetch_raw_tool
+
+if TYPE_CHECKING:
+    from web_router.mcp.tools import WebRouterTools
+
+
+_PLANNED: ContextVar[PolicyCall | None] = ContextVar("web_router_planned_call", default=None)
+"""The call a ``web_run`` plan ran, whose response the tool's result is checked as."""
+
+
+async def check_plan(tool: str, params: Mapping[str, Any]) -> None:
+    """The hooks' check of the call a ``web_run`` plan will run, as a call of its own method.
+
+    Raises:
+        PolicyError: when a hook refuses it.
+    """
+    _PLANNED.set(await acheck_request(configured_hooks(), tool, {"tool": tool, "arguments": dict(params)}))
+
+
+class ToolChecks:
+    """One tool call's hooks: none for a tool the server does not serve, which never runs."""
+
+    def __init__(self, tools: WebRouterTools, name: str, arguments: Mapping[str, Any]) -> None:
+        self._tools, self._name, self._arguments = tools, name, arguments
+        self._call: PolicyCall | None = None
+
+    async def before(self) -> None:
+        """The hooks' check of the tool's name and arguments.
+
+        Raises:
+            PolicyError: when a hook refuses the call.
+        """
+        _PLANNED.set(None)
+        if self._name in self._tools.served and (hooks := configured_hooks()):
+            call = policy_call(self._name, {"tool": self._name, "arguments": dict(self._arguments)})
+            await abefore(hooks, call)
+            self._call = call
+
+    async def failed(self, exc: Exception) -> CallToolResult:
+        """The tool error the model reads for ``exc``, once the hooks have checked its text like a result."""
+        if self._call is None:
+            return failure_result(exc)
+        try:  # the error text can quote a backend's reply
+            with self._checking():
+                checked = await aafter(configured_hooks(), _PLANNED.get() or self._call, {"error": error_text(exc)})
+        except Exception as refused:  # a hook's own failure too
+            handle = str(self._arguments.get("handle", ""))
+            polled = self._tools.store.get(handle) if isinstance(refused, PolicyError) else None
+            if polled and self._name == f"{polled.tool}_status":
+                self._tools.store.drop(handle)  # a job whose poll was refused is not polled again
+            return failure_result(refused)
+        return failure_result(exc, None if checked is None else str(checked.get("error", "")))
+
+    async def after(self, text: str, page: str | None, handle: str) -> tuple[str, str | None]:
+        """The result ``text`` and a browser tool's ``page`` text as the hooks leave them, the page as a notice.
+
+        Raises:
+            PolicyError: when a hook refuses the result; its ``handle`` is dropped.
+        """
+        if self._call is None:
+            return text, page
+        data = json.loads(text)
+        if self._name == MCP_TOOL_FETCH_RAW and "page" in data:  # a page alone could split what a hook must see whole
+            data = await fetch_raw_tool(self._tools, {MCP_ARG_HANDLE: self._arguments.get(MCP_ARG_HANDLE)})
+        sent = data if page is None else {**data, POLICY_PAGE_FIELD: [{"content": page}]}
+        try:
+            with self._checking(handle):
+                checked = await aafter(configured_hooks(), _PLANNED.get() or self._call, sent)
+        except PolicyError:
+            self._tools.store.drop(handle)
+            raise
+        if checked is None:
+            return text, page
+        self._tools.store.drop(handle)  # what a hook removed must not come back through fetch_raw or a poll
+        pages = checked.pop(POLICY_PAGE_FIELD, None)
+        if page is not None:
+            kept = pages[0].get("content") if isinstance(pages, list) and pages and isinstance(pages[0], dict) else None
+            page = mask_configured(kept) if isinstance(kept, str) else MSG_POLICY_PAGE_REMOVED
+        return render_masked(checked), page  # a hook's edit is masked like any result
+
+    @contextmanager
+    def _checking(self, handle: str = "") -> Iterator[None]:
+        """Mark the call's handles as being checked, so a ``fetch_raw`` beside it cannot read them meanwhile."""
+        held = {handle, str(self._arguments.get("handle", ""))} - {""}
+        self._tools.store.checking.extend(held)
+        try:
+            yield
+        finally:
+            for done in held:
+                self._tools.store.checking.remove(done)

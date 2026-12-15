@@ -91,7 +91,8 @@
             "pages": [
               "production",
               "benchmarks",
-              "custom-providers"
+              "custom-providers",
+              "policy-hooks"
             ]
           },
           {
@@ -151,6 +152,12 @@
               "integrations/deeptutor",
               "integrations/ragflow",
               "integrations/links/astrbot"
+            ]
+          },
+          {
+            "group": "Security",
+            "pages": [
+              "integrations/bay"
             ]
           },
           {

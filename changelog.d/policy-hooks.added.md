@@ -1,0 +1,1 @@
+Policy hooks: `WebRouter(hooks=[...])` checks each call before it runs and its response before it returns, and a hook can refuse either or drop items. The MCP server runs them around every tool call. A call the service does not answer is refused unless the hook fails open. Bay ships as one hook: `BayHook.from_env()`, or `BAY_URL` and `BAY_API_KEY` for MCP.

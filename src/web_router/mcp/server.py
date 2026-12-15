@@ -55,6 +55,7 @@ from web_router.constants import (
 )
 from web_router.mcp.browser_profiles import configured_profiles, require_local_stdio
 from web_router.mcp.env import EnvSources
+from web_router.mcp.hooks import ToolChecks
 from web_router.mcp.masking import mask_configured, render_masked
 from web_router.mcp.messages import failure_result
 from web_router.mcp.resources import list_resource_templates, list_resources, read_resource
@@ -79,16 +80,22 @@ async def call_tool(tools: WebRouterTools, name: str, arguments: Mapping[str, An
     comes back as content the model reads, not as a JSON-RPC error it never sees.
     """
     name, renamed_note = renamed_tool(name)
+    checks = ToolChecks(tools, name, arguments)
     try:
+        await checks.before()
         payload = with_renamed_note(await tools.call(name, arguments), renamed_note)
     except Exception as exc:
         # Any failure, a bug's too: its text can quote a key, so every one goes through error_text's masking.
-        return with_renamed_note(failure_result(exc), renamed_note)
+        return with_renamed_note(await checks.failed(exc), renamed_note)
     output = tool_output(name, payload)
-    text = render_masked(output.payload)
+    page = None if output.text is None else mask_configured(output.text)
+    try:
+        text, page = await checks.after(render_masked(output.payload), page, str(output.payload.get("handle", "")))
+    except Exception as exc:  # a hook's own failure too: a tool error, masked, never a transport one
+        return with_renamed_note(failure_result(exc), renamed_note)
     content: list[ContentBlock] = [TextContent(text=text)]
-    if output.text is not None:
-        content.append(TextContent(text=mask_configured(output.text)))
+    if page is not None:
+        content.append(TextContent(text=page))
     if output.png is not None:
         content.append(ImageContent(data=base64.b64encode(output.png).decode("ascii"), mime_type=MCP_MIME_PNG))
     # The same object as the first text block, for a client that reads structured results; parsed back from the

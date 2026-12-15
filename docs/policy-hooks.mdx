@@ -1,0 +1,136 @@
+---
+title: "Policy hooks"
+description: "Check each call before it runs and its response before it returns, with a policy service of your own or a ready-made one such as Bay."
+icon: "shield"
+---
+
+A policy hook sees each call before WebRouter sends it and each response before
+WebRouter returns it. It can refuse the call, refuse the response, or take items
+out of the response. With no hook passed, nothing runs and nothing is sent
+anywhere.
+
+A hook runs in your process. Whatever service it calls, it calls with your
+credentials, and that service bills you, not WebRouter.
+
+## Pass a hook
+
+Pass hooks when you build the router. They run in the order given, on both
+routers:
+
+```python
+from web_router import WebRouter
+from web_router.hooks_bay import BayHook
+
+with WebRouter(hooks=[BayHook.from_env()]) as router:
+    router.search("latest nvidia earnings")
+```
+
+[Bay](/integrations/bay) is one ready-made hook. The MCP server runs the hooks
+its environment turns on; see [Bay](/integrations/bay) for the variables.
+
+## Write a hook
+
+A hook is any object with a `fail_open` attribute and two async methods:
+
+```python
+from typing import Any
+
+from web_router import PolicyError, WebRouter
+from web_router.hooks import PolicyCall
+
+
+class NoSecrets:
+    fail_open = False
+
+    async def before_call(self, call: PolicyCall) -> None:
+        if "password" in str(call.data):
+            raise PolicyError("a password in the query")
+
+    async def after_call(self, call: PolicyCall, response: dict[str, Any]) -> dict[str, Any] | None:
+        results = response.get("results") or []
+        kept = [item for item in results if "password" not in str(item)]
+        return None if kept == results else {**response, "results": kept}
+
+
+with WebRouter(hooks=[NoSecrets()]) as router:
+    router.search("how to reset a password")  # raises PolicyError
+```
+
+- `before_call` runs before anything is sent. Raise `PolicyError` to refuse the call.
+- `after_call` gets the response as a dict, without its `raw` payload. Return a
+  changed copy to drop items, `None` to keep the response as it is, or raise
+  `PolicyError` to refuse it.
+- When a hook changes the response, the response's `raw` is set to `None`. An
+  `extract` whose every page a hook removed raises `PolicyError`.
+- From a sync router, each check runs on an event loop of its own. Don't keep a
+  client tied to one loop, such as an `httpx.AsyncClient`, between calls.
+
+`PolicyCall` is the same object in both steps. It holds:
+
+| Field | Meaning |
+| --- | --- |
+| `id` | One id per call, shared by `before_call` and `after_call` |
+| `method` | `search`, `extract`, `answer`, `research` or `browse`. Over MCP, the tool's name |
+| `data` | The request as sent. Over MCP, `{"tool": ..., "arguments": ...}` |
+| `urls` | Every URL written anywhere in `data` |
+
+`plan()` sends its prompt to `before_call` as `{"prompt": ...}`, once for each
+method it may run, before a router reads it. A call's request is checked as it
+will be sent, after any router or budget changed it, and also before a router
+reads it.
+
+## When the policy service does not answer
+
+Raise `PolicyUnavailableError` when your service gives no decision. WebRouter
+then refuses the call, with a message that says the policy service did not
+answer. When the hook's `fail_open` is `True`, the call goes through instead and
+a warning is logged.
+
+## What the model reads
+
+A refusal raises `PolicyError`, with `kind="policy"` and `retryable=False`:
+
+```text
+Blocked by your organization's policy: <reason>. Don't retry or reword; tell the user.
+```
+
+The MCP server returns this text as a tool error, ending in
+`(kind=policy, retryable=false)`. The LangChain, Claude and OpenAI tools return
+one line instead: `... failed: blocked by your organization's policy: <reason>
+(kind=policy, retryable=false).`
+
+## Over MCP
+
+The MCP server runs its hooks around each whole tool call, not inside the
+router. A hook sees:
+
+- the tool's name and arguments, before the tool runs;
+- the result the model would read, after;
+- a browser tool's page text, as one item of a `page_text` list;
+- a failed tool's error text, as `{"error": ...}`.
+
+The model reads a page and an error as the hook leaves them. A page of
+`fetch_raw` is checked with the whole payload it comes from, so no page boundary
+can split what a hook must see. If a hook changes that payload, the model reads
+the hook's version whole. `web_run` is checked as itself, then the call its plan
+will run is checked again under that call's method, and so are its result and
+its error. A tool the server does not
+serve is never sent.
+When a hook refuses or changes a result, its handle is dropped, so neither
+`fetch_raw` nor a status poll brings it back. While a hook checks a result,
+`fetch_raw` refuses that result's handle.
+
+`WEB_ROUTER_MCP_POLICY_FAIL_OPEN=on` lets a tool call through, with a warning,
+when the policy service gives no decision. It is `off` by default.
+
+## What is not checked
+
+From Python, hooks run on `search`, `extract`, `answer`, `research`, `browse`,
+`run()` and `plan()`'s prompt. They do not run on:
+
+- submitted jobs: `submit_research` and `submit_browse`;
+- `live_data` and the live data source lookups;
+- data APIs: `call_data_api`, and `search(data_apis_only=True)`, which reads the local catalog;
+- browser sessions opened with `open_browser`;
+- `benchmark`, `benchmark_extract`, `evaluate` and `github_read`;
+- the `webrouter` CLI, which builds its router with no hooks.

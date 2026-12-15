@@ -169,6 +169,7 @@ MCP_LOG_TOOL_RAISED = "A tool raised %s: %s\n%s"
 
 
 MCP_MSG_NO_RAW = "The backend returned no raw payload for handle {handle!r}."
+MCP_MSG_RAW_CHECKING = "Handle {handle!r} is still being checked by your organization's policy; try again shortly."
 
 MCP_ARG_OFFSET = "offset"
 """Where a page of ``fetch_raw``'s payload starts; its size is ``max_chars``, as a browser snapshot's is."""
