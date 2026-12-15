@@ -33,7 +33,7 @@ def configured_secrets() -> list[str]:
     A setting in :data:`_NOT_SECRET` is not masked, so an error can still show it.
     """
     names = credential_variables() - free_variables() - _NOT_SECRET | set(HOOK_SECRETS)
-    return [value for name in sorted(names) if (value := os.environ.get(name))]
+    return [value for name in sorted(names) if (value := os.environ.get(name, "").strip())]  # as sent, trimmed
 
 
 def mask_configured_text(text: str) -> str:

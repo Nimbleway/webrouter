@@ -68,6 +68,11 @@ def test_the_bay_key_is_masked_like_any_credential() -> None:
     assert TOKEN in configured_secrets()
 
 
+def test_a_key_set_with_spaces_is_masked_as_it_is_sent(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("BAY_API_KEY", f" {TOKEN} ")
+    assert TOKEN in configured_secrets()
+
+
 async def test_bay_refusing_the_key_keeps_the_stored_payload(monkeypatch: pytest.MonkeyPatch) -> None:
     def results(req: Any) -> bool:
         return bool(json.loads(req.content)["check"] == "results")
