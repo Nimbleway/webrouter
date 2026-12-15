@@ -1,0 +1,1 @@
+When a backend returns raw PDF data with a stream dictionary reduced to `<>` in Markdown, `extract` now retries that URL on the next backend under `auto`. A named backend returns the document with a warning.

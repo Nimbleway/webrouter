@@ -24,7 +24,7 @@ from web_router.registry import (
     register_browse_provider,
     unregister_browse_provider,
 )
-from web_router.types import ResearchProgress, ResearchRequest
+from web_router.types import BrowseProgress, BrowseRequest, ResearchProgress, ResearchRequest
 
 # -- a measured run longer than the wait still starts --------------------------------------
 
@@ -127,10 +127,53 @@ async def test_web_run_pending_handle_carries_the_charge_and_logs_one_answer(
     assert answer["state"] == "completed"
     await ok_on(tools, "research_status", handle=pending["handle"])
 
+    status = (await ok_on(tools, MCP_TOOL_BUDGET_STATUS))["budget"]
+    assert (status["spent_usd"], status["reserved_usd"]) == (0.01, 0.0)
     (entry,) = sink.entries
     assert entry.method == "research" and entry.outcome == "answered"
     assert entry.decision_id == pending["decision"]["decision_id"]
     assert (entry.call_estimate_usd, entry.cost_usd, entry.cost_source) == (0.04, 0.01, COST_REPORTED)
+
+
+class _BilledHigh(FakeBrowseProvider):
+    """A browse run still going at the end of the wait that then reports $0.09, over its $0.04 price."""
+
+    polls_before_done = 2
+
+    def _progress(self, request: BrowseRequest) -> BrowseProgress:
+        progress = super()._progress(request)
+        if progress.response is None:
+            return progress
+        reported = {"cost_usd": 0.09, "cost_source": COST_REPORTED}
+        return progress.model_copy(update={"response": progress.response.model_copy(update=reported)})
+
+
+@pytest.fixture
+def billed_high_browse() -> Iterator[None]:
+    for name in MEMBERS:
+        register_browse_provider(name, type(f"_BilledHigh_{name}", (_BilledHigh,), {"name": name}))
+    yield
+    for name in MEMBERS:
+        unregister_browse_provider(name)
+
+
+@pytest.mark.usefixtures("billed_high_browse")
+async def test_a_planned_browse_answered_after_the_wait_spends_its_higher_reported_cost(priced: Table) -> None:
+    priced.update(first=0.04)
+    routing = McpRouting.from_environ({ENV_MCP_ROUTER: f"{__name__}:route_to_browse"})
+    tools = WebRouterTools(routing.build(provider_config=CONFIG), routing=routing, browse_wait=0.0)
+    await ok_on(tools, MCP_TOOL_BUDGET_START, max_cost_usd=1.0, time_limit_s=300)
+
+    pending = await ok_on(tools, MCP_TOOL_WEB_RUN, prompt="q")
+    assert (pending["tool"], pending["state"]) == ("browse", "running")
+    assert (await ok_on(tools, MCP_TOOL_BUDGET_STATUS))["budget"]["spent_usd"] == 0.04
+
+    tools.browse_wait = 5.0
+    assert (await ok_on(tools, "browse_status", handle=pending["handle"]))["state"] == "completed"
+    await ok_on(tools, "browse_status", handle=pending["handle"])
+
+    status = (await ok_on(tools, MCP_TOOL_BUDGET_STATUS))["budget"]
+    assert (status["spent_usd"], status["reserved_usd"]) == (0.09, 0.0)
 
 
 class _FailsToStart(FakeResearchProvider):

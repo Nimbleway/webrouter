@@ -96,6 +96,8 @@ Keys are read from the environment. Copy [`.env.example`](https://github.com/Nim
 names every variable and where to get it, and fill in the ones you hold. To pass them in code instead, and never
 from the environment, see [keys from code only](https://docs.webrouter.net/configuration#keys-from-code-only).
 
+Looking for a managed solution? [Web Router Managed Solution](https://docs.nimbleway.com/nimble-sdk/web-router/overview) runs WebRouter for you: one Nimble key reaches many providers, with no vendor accounts or keys to manage.
+
 ## Methods
 
 | Method | What it does | Keyless |
@@ -125,7 +127,7 @@ Every method has an async twin on `AsyncWebRouter`.
 
 | Method | Providers |
 | --- | --- |
-| Search | Nimble, Tavily, Exa, Brave, Context.dev, Perplexity, Parallel, Linkup, You.com, WebIQ, Keenable, DeepSeek, AWS AgentCore, Valyu, Seltz, Octen, Keirolabs, SpecStream, Firecrawl, Apify, plus the keyless You.com, Exa and Parallel MCP endpoints |
+| Search | Nimble, Tavily, Exa, Brave, Context.dev, Perplexity, Parallel, Linkup, You.com, WebIQ, Keenable, DeepSeek, AWS AgentCore, Valyu, Seltz, Octen, Keirolabs, SpecStream, Firecrawl, Apify, Jina, Oxylabs, plus the keyless You.com, Exa and Parallel MCP endpoints |
 | Extract | Nimble, Tavily, Firecrawl, Exa, Linkup, Oxylabs, Bright Data, Jina Reader, WebIQ, Keenable, DeepSeek, Browserbase, SpecStream, Apify, plus Obscura run on your machine, and LiteParse and LlamaParse for documents |
 | Answer | Perplexity, You.com, Linkup, Parallel, Exa, Brave |
 | Research | Nimble, Parallel, Perplexity, Linkup, You.com |
@@ -187,7 +189,7 @@ prices.estimate("tavily", "search")  # 0.008: list price of one request
 
 Every response carries `cost_usd`: the backend's own figure where it states
 one (`cost_source="reported"`), `0` for a call on a backend's keyless tier
-(`cost_source="keyless"`), else an estimate. The `data-driven` router, when attached, orders measured search candidates in `plan()`,
+(`cost_source="keyless"`), else an estimate. The `data-driven` router, when attached, orders measured candidates in `plan()`,
 `run()` and MCP `web_run`. When no router orders the backends, a cost cap makes
 `auto` try the cheaper of the backends that score alike first.
 

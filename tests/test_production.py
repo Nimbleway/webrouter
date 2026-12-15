@@ -131,9 +131,9 @@ async def test_a_member_the_caller_cancels_is_logged_as_cancelled(caplog: pytest
 
 def test_tavily_builds_neither_client_until_a_call_needs_one() -> None:
     provider = TavilyProvider(api_key="test-key")
-    assert provider._clients._sync is None and provider._clients._async is None
+    assert provider._sync is None and provider._async is None
     assert provider._async_client is provider._async_client, "built once, then reused"
-    assert provider._clients._sync is None, "an async call never builds the sync client"
+    assert provider._sync is None, "an async call never builds the sync client"
     provider.close()  # closing what was never built is a no-op
 
 

@@ -79,7 +79,10 @@ def _data_driven(cls: type = WebRouter) -> WebRouter:
         ("Quel est le prix du bitcoin ?", "search"),  # the expressions read English
         ("why is the sky blue", "research"),  # a research word alone is enough: billed, so documented
         ("read https://example.com/a", "extract"),
-        ("summarize https://example.com/a", "research"),  # a URL does not always mean extract
+        (
+            "summarize https://example.com/a",
+            "search",
+        ),  # a URL does not always mean extract; the model reads a short ask
     ],
 )
 def test_what_data_driven_plans_for_a_prompt(prompt: str, tool: str) -> None:

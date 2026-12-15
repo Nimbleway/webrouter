@@ -322,6 +322,30 @@ search through `provider_options` costs the same. Billed to the account that own
 | `apify` | default (Google) | Titles, URLs, a snippet and a date per result; the engine's own search block in `raw` | $1.50 per 1k; per search of one results page, on the Starter plan's Bronze Store tier; $5 per 1k on the Free plan, $1.25 on Silver, $1 on Gold and above; DuckDuckGo through provider_options is charged the same | [apify.com](https://apify.com/apify/web-search) | 2026-11-25 |
 <!-- /prices -->
 
+### Jina
+
+Billed by tokens from one balance shared with Reader ([pricing](https://jina.ai/reader)): each search costs a
+fixed number, from 10,000; reading each result's page adds the tokens it returns. Unlike Reader, search
+needs a key.
+
+<!-- prices: method=search provider=jina -->
+| Mode | Setup | What web-router sends | What it returns | Estimated price | Source | Checked |
+|---|---|---|---|---|---|---|
+| `lite` (default) | `jina`, `jina:lite` | `X-Respond-With: no-content` (the default) | Titles, URLs and descriptions; no page read | billed by tokens; a fixed number of tokens per search, from 10,000, at about $50 per 1B tokens (Standard); 10M free tokens with a new key | [jina.ai](https://jina.ai/reader) | 2026-11-24 |
+| `deep` | `jina:deep` | No `X-Respond-With` | The whole page | billed by tokens; each result's page is read, and billed by the tokens it returns on top of the search's own | [jina.ai](https://jina.ai/reader) | 2026-11-24 |
+<!-- /prices -->
+
+### Oxylabs (Web Scraper API)
+
+Per successful result ([pricing](https://oxylabs.io/products/scraper-api/serps)): one parsed Google page of the
+`google_search` source is $1.00 per 1k without JavaScript rendering on the entry plan, less on larger plans.
+
+<!-- prices: method=search provider=oxylabs -->
+| Setup | What web-router sends | What it returns | Estimated price | Source | Checked |
+|---|---|---|---|---|---|
+| `oxylabs` | `google_search`, parsed | Titles, URLs and Google's snippets | $1 per 1k; Google without JavaScript rendering, $1.00 per 1k on the entry plan and less on larger plans; the estimate takes the top | [oxylabs.io](https://oxylabs.io/products/scraper-api/serps) | 2026-11-24 |
+<!-- /prices -->
+
 ### AWS AgentCore Web Search
 
 Billed by AWS to the account that owns the gateway: per query, plus the

@@ -38,6 +38,8 @@ classifiers = [
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
     "Topic :: Internet :: WWW/HTTP :: Indexing/Search",
     "Topic :: Software Development :: Libraries :: Python Modules",
     "Typing :: Typed",
@@ -45,14 +47,13 @@ classifiers = [
 
 # The keyless search and extract chain runs on these alone, so a plain
 # `pip install webrouter` or `uvx --from webrouter webrouter search ...` works
-# with no extra and no key. nimble-python and tavily-python are those two
-# providers' SDKs; every other backend talks to its REST API over httpx.
+# with no extra and no key. nimble-python is Nimble's SDK; every other backend,
+# Tavily included, talks to its REST API over httpx.
 dependencies = [
     "pydantic>=2.0.0,<3",
     "typing-extensions>=4.10",
     "httpx>=0.27",
     "nimble-python>=1.5.0,<2",
-    "tavily-python>=0.5.0",
 ]
 
 [project.optional-dependencies]
@@ -191,7 +192,7 @@ path = "src/web_router/_version.py"
 packages = ["src/web_router"]
 
 [tool.hatch.build.targets.sdist]
-include = ["src/web_router", "tests", "scripts", "contracts", "README.md", "CHANGELOG.md", "VENDORS.md", "server.json"]
+include = ["src/web_router", "tests", "scripts", "contracts", "README.md", "CHANGELOG.md", "VENDORS.md", "server.json", "/plugin.json", "/mcp.json", "/skills"]
 
 [tool.uv]
 managed = true

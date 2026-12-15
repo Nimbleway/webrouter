@@ -1,49 +1,45 @@
-"""A Tavily mode the SDK refuses reads as refused: its SDK's errors carry no status, so a bad request stands for 400.
+"""A Tavily mode refused with a 400 reads as refused, and the next mode runs; a usage limit stops the backend.
 
-Offline: Tavily's SDK client is faked; nothing is sent, and no key is real.
+Offline: Tavily's API is a mock transport; nothing is sent, and no key is real.
 """
 
 from __future__ import annotations
 
-from typing import Any
+import json
 
+import httpx
 import pytest
-
-pytest.importorskip("tavily", reason="tavily extra not installed")
-
-from tavily import TavilyClient
-from tavily.errors import BadRequestError, UsageLimitExceededError
 
 from tests.candidates_helpers import Shown, clear_keys, set_keys
 from web_router import AllProvidersFailedError, Budget, RouteDecision, WebRouter
 
 FAST, ULTRA = "search:tavily:tavily-fast", "search:tavily:tavily-ultra-fast"
+ANSWER = {"results": [{"url": "https://t.example/", "title": "T", "content": "c"}]}
 
 
-def _tavily(monkeypatch: pytest.MonkeyPatch, *replies: Exception) -> list[Any]:
-    """Key Tavily and fake its SDK: each search raises the next of ``replies``, then answers; the depths sent."""
+def _tavily(monkeypatch: pytest.MonkeyPatch, sent: list[str], *refusals: int) -> httpx.MockTransport:
+    """Key Tavily; its API answers each search with the next status of ``refusals``, then with results."""
     set_keys(clear_keys(monkeypatch), "tavily")
-    sent: list[Any] = []
-    queue = list(replies)
+    queue = list(refusals)
 
-    def search(self: Any, **fields: Any) -> dict[str, Any]:
-        sent.append(fields.get("search_depth"))
+    def handle(request: httpx.Request) -> httpx.Response:
+        sent.append(json.loads(request.content).get("search_depth"))
         if queue:
-            raise queue.pop(0)
-        return {"results": [{"url": "https://t.example/", "title": "T", "content": "c"}]}
+            return httpx.Response(queue.pop(0), json={"detail": {"error": "refused"}})
+        return httpx.Response(200, json=ANSWER)
 
-    monkeypatch.setattr(TavilyClient, "search", search)
-    return sent
+    return httpx.MockTransport(handle)
 
 
-def _routed() -> WebRouter:
+def _routed(transport: httpx.MockTransport) -> WebRouter:
     router = Shown(RouteDecision(attempts=[FAST, ULTRA]), route_modes=True)
-    return WebRouter(provider_config={"auto": {"chain": {"search": ["tavily"]}}}, router=router)
+    config = {"auto": {"chain": {"search": ["tavily"]}}, "tavily": {"transport": transport}}
+    return WebRouter(provider_config=config, router=router)
 
 
-def test_a_mode_the_sdk_refuses_is_taken_back_and_the_next_mode_runs(monkeypatch: pytest.MonkeyPatch) -> None:
-    sent = _tavily(monkeypatch, BadRequestError("bad mode"))
-    with _routed() as wr:
+def test_a_mode_tavily_refuses_is_taken_back_and_the_next_mode_runs(monkeypatch: pytest.MonkeyPatch) -> None:
+    sent: list[str] = []
+    with _routed(_tavily(monkeypatch, sent, 400)) as wr:
         response = wr.search("q", budget=Budget(max_cost_usd=1.0))
     record = response.decision
     assert sent == ["fast", "ultra-fast"] and record is not None
@@ -52,7 +48,7 @@ def test_a_mode_the_sdk_refuses_is_taken_back_and_the_next_mode_runs(monkeypatch
 
 
 def test_a_usage_limit_still_stops_the_backend(monkeypatch: pytest.MonkeyPatch) -> None:
-    sent = _tavily(monkeypatch, UsageLimitExceededError("Too many requests"))
-    with _routed() as wr, pytest.raises(AllProvidersFailedError):
+    sent: list[str] = []
+    with _routed(_tavily(monkeypatch, sent, 429)) as wr, pytest.raises(AllProvidersFailedError):
         wr.search("q")
     assert sent == ["fast"]

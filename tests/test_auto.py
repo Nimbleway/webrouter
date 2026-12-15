@@ -8,6 +8,7 @@ from typing import Any
 
 import pytest
 
+from tests.use_environment_helpers import EVERY_SEARCH_KEY
 from web_router import AsyncWebRouter, WebRouter
 from web_router._chains import chains
 from web_router.constants import (
@@ -70,7 +71,6 @@ from web_router.types import (
     SearchResult,
 )
 
-_EVERY_SEARCH_KEY = [env_var for env_var in ENV_BY_PROVIDER.values() if env_var] + ["LITELLM_PROXY_API_BASE"]
 _EVERY_RESEARCH_KEY = sorted({env_var for env_vars in RESEARCH_ENV_BY_PROVIDER.values() for env_var in env_vars})
 _EVERY_EXTRACT_KEY = sorted({env_var for env_vars in EXTRACT_ENV_BY_PROVIDER.values() for env_var in env_vars})
 
@@ -338,7 +338,7 @@ def test_auto_declares_every_option_some_member_maps() -> None:
 
 def test_every_search_backend_is_a_member(monkeypatch: pytest.MonkeyPatch) -> None:
     """Each keyed backend joins, in the order make chains generated, ranked ones ahead of the keyless tier."""
-    for env_var in _EVERY_SEARCH_KEY:
+    for env_var in EVERY_SEARCH_KEY:
         monkeypatch.setenv(env_var, "test-key")
 
     chain = [name for name, _ in AutoProvider.default_chain()]
@@ -355,7 +355,7 @@ def test_every_search_backend_is_a_member(monkeypatch: pytest.MonkeyPatch) -> No
 
 def test_a_keyed_provider_is_preferred_over_an_anonymous_tier(monkeypatch: pytest.MonkeyPatch) -> None:
     """A key in the environment says which backend you want; auto must not ignore it."""
-    for env_var in _EVERY_SEARCH_KEY:
+    for env_var in EVERY_SEARCH_KEY:
         monkeypatch.delenv(env_var, raising=False)
     monkeypatch.setenv(ENV_BRAVE_API_KEY, "test-key")
     monkeypatch.setenv(ENV_PERPLEXITY_API_KEY, "test-key")
@@ -376,7 +376,7 @@ def test_a_keyed_provider_is_preferred_over_an_anonymous_tier(monkeypatch: pytes
 
 
 def test_with_no_credentials_the_chain_is_the_keyless_one(monkeypatch: pytest.MonkeyPatch) -> None:
-    for env_var in _EVERY_SEARCH_KEY:
+    for env_var in EVERY_SEARCH_KEY:
         monkeypatch.delenv(env_var, raising=False)
 
     assert AutoProvider.default_chain() == AUTO_KEYLESS
@@ -391,7 +391,7 @@ def _stand_ins(recorder: _Recorder, *names: str, supported: frozenset[str]) -> N
 def test_a_failing_keyed_member_falls_through_to_the_free_tier(
     chain_members: _Recorder, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    for env_var in _EVERY_SEARCH_KEY:
+    for env_var in EVERY_SEARCH_KEY:
         monkeypatch.delenv(env_var, raising=False)
     monkeypatch.setenv(ENV_PERPLEXITY_API_KEY, "test-key")
     _member(
@@ -413,7 +413,7 @@ def test_a_key_held_for_any_search_backend_serves_before_the_free_tier(
     chain_members: _Recorder, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A Perplexity key, even one held for research, now serves plain searches: every key precedes the free tier."""
-    for env_var in _EVERY_SEARCH_KEY:
+    for env_var in EVERY_SEARCH_KEY:
         monkeypatch.delenv(env_var, raising=False)
     monkeypatch.setenv(ENV_PERPLEXITY_API_KEY, "test-key")
     _stand_ins(
@@ -435,7 +435,7 @@ def test_a_depth_request_skips_the_members_without_depth_for_the_keyless_tier(
     They are read as the real classes they are, and never built; the keyless
     tier stands in for Nimble and Tavily, both of which map depth.
     """
-    for env_var in _EVERY_SEARCH_KEY:
+    for env_var in EVERY_SEARCH_KEY:
         monkeypatch.delenv(env_var, raising=False)
     monkeypatch.setenv(ENV_PERPLEXITY_API_KEY, "test-key")
     monkeypatch.setenv(ENV_BRAVE_API_KEY, "test-key")
@@ -462,7 +462,7 @@ def test_a_depth_request_skips_the_members_without_depth_for_the_keyless_tier(
 
 
 def test_a_depth_request_no_member_serves_names_each_ones_reason(monkeypatch: pytest.MonkeyPatch) -> None:
-    for env_var in _EVERY_SEARCH_KEY:
+    for env_var in EVERY_SEARCH_KEY:
         monkeypatch.delenv(env_var, raising=False)
 
     router = WebRouter(provider_config={"auto": {"chain": [PROVIDER_PERPLEXITY, PROVIDER_PARALLEL_MCP]}})
@@ -775,7 +775,7 @@ def test_a_backend_s_provider_config_reaches_it_through_auto_and_the_chain_s_opt
 
 
 def test_a_key_given_in_code_puts_its_backend_in_auto_s_default_chain(monkeypatch: pytest.MonkeyPatch) -> None:
-    for env_var in _EVERY_SEARCH_KEY:
+    for env_var in EVERY_SEARCH_KEY:
         monkeypatch.delenv(env_var, raising=False)
 
     assert PROVIDER_PERPLEXITY not in AutoProvider().members
@@ -791,7 +791,7 @@ async def test_a_client_given_in_code_puts_nimble_in_auto_s_chain_and_serves_on_
     """A caller with no service key, only a per-user ``AsyncNimble``: ``auto`` still reaches Nimble on it."""
     nimble_python = pytest.importorskip("nimble_python", reason="nimble extra not installed")
     httpx = pytest.importorskip("httpx")
-    for env_var in _EVERY_SEARCH_KEY:
+    for env_var in EVERY_SEARCH_KEY:
         monkeypatch.delenv(env_var, raising=False)
     seen: list[Any] = []
 
@@ -815,7 +815,7 @@ def test_a_client_given_to_a_backend_that_takes_none_adds_nothing_to_auto_s_chai
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Only Nimble's classes take ``async_client``; another backend would fail to start on it."""
-    for env_var in _EVERY_SEARCH_KEY:
+    for env_var in EVERY_SEARCH_KEY:
         monkeypatch.delenv(env_var, raising=False)
 
     assert PROVIDER_BRAVE not in AutoProvider(members_config={PROVIDER_BRAVE: {"async_client": object()}}).members
@@ -826,7 +826,7 @@ def test_a_client_given_to_a_backend_that_takes_none_adds_nothing_to_auto_s_chai
 def test_a_nimble_client_given_in_code_puts_nimble_in_every_method_s_auto(
     monkeypatch: pytest.MonkeyPatch, auto_class: type[Any]
 ) -> None:
-    for env_var in (*_EVERY_SEARCH_KEY, *_EVERY_EXTRACT_KEY, *_EVERY_RESEARCH_KEY):
+    for env_var in (*EVERY_SEARCH_KEY, *_EVERY_EXTRACT_KEY, *_EVERY_RESEARCH_KEY):
         monkeypatch.delenv(env_var, raising=False)
 
     def nimble(auto: Any) -> list[dict[str, Any]]:
@@ -978,7 +978,7 @@ def test_extract_auto_falls_through_a_backend_configured_in_code_that_fails(
 def test_an_explicit_members_config_joins_the_sibling_entries_and_matches_any_spelling(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    for env_var in _EVERY_SEARCH_KEY:
+    for env_var in EVERY_SEARCH_KEY:
         monkeypatch.delenv(env_var, raising=False)
     config = {
         "Brave": {"api_key": "sibling"},

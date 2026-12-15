@@ -116,7 +116,9 @@ def attempt_mode(attempt: Attempt) -> str | None:
     other request's pinned mode (an extract, an answer, a browse task), when it has one."""
     request = attempt.request
     if isinstance(request, SearchRequest):
-        return request.mode or request.search_depth
+        from web_router.providers._index import index_depth  # the providers import the routing package
+
+        return request.mode or request.search_depth or index_depth(split_pin(attempt.provider)[0], request.index)
     if isinstance(request, ResearchRequest):
         return request.effort
     return getattr(request, "mode", None)
