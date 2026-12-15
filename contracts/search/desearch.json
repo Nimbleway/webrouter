@@ -1,0 +1,50 @@
+{
+  "provider": "desearch",
+  "method": "search",
+  "class": "web_router.providers.desearch.DesearchProvider",
+  "transport": {
+    "kind": "http",
+    "base_url": "https://api.desearch.ai",
+    "paths": {
+      "search_path": "/web"
+    },
+    "method": "GET",
+    "auth_header": "Authorization"
+  },
+  "credentials": [
+    "DESEARCH_API_KEY"
+  ],
+  "keyless": null,
+  "always_sent": {
+    "query.query": "probe query"
+  },
+  "options": {
+    "max_results": {
+      "sample": {
+        "unchanged": "no wire change"
+      }
+    }
+  },
+  "not_mapped": [
+    "country",
+    "effort",
+    "exclude_domains",
+    "include_domains",
+    "locale",
+    "recency",
+    "search_depth"
+  ],
+  "source": [
+    "https://www.desearch.ai/docs/api-reference/get-web",
+    "https://api.desearch.ai/pricing.json"
+  ],
+  "verified": {
+    "max_results": "live: tests/providers/test_desearch.py::test_live_desearch_search"
+  },
+  "vendor_options": {
+    "start": {
+      "status": "passthrough",
+      "note": "Zero-based result offset from 0 to 100; the provider returns at most 20 results per request."
+    }
+  }
+}

@@ -20,6 +20,7 @@ README_NAMES = {
     "Tavily": "tavily",
     "Brave": "brave",
     "Context.dev": "context",
+    "Desearch": "desearch",
     "WebIQ": "webiq",
     "Parallel": "parallel",
     "Exa": "exa",

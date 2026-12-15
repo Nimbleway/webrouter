@@ -1,0 +1,16 @@
+{
+  "data": [
+    {
+      "title": "PostgreSQL: Documentation: 19: CREATE INDEX",
+      "link": "https://www.postgresql.org/docs/current/sql-createindex.html",
+      "snippet": "Description CREATE INDEX constructs an index on the specified column (s) of the specified relation, which can be a table or a materialized view. Indexes are primarily used to enhance database performance (though inappropriate use can result in slower performance). The key field (s) for the index are specified as column names, or alternatively as expressions written in parentheses. Multiple ..."
+    },
+    {
+      "title": "PostgreSQL: Documentation: 19: Chapter 11. Indexes",
+      "link": "https://www.postgresql.org/docs/current/indexes.html",
+      "snippet": "An index allows the database server to find and retrieve specific rows much faster than it could do without an index. But indexes also add overhead to the database system as a whole, so they should be used sensibly."
+    }
+  ],
+  "cost_usd": 0.001,
+  "currency": "USD"
+}
