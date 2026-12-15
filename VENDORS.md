@@ -19,7 +19,7 @@ The tables below are generated from `src/web_router/data/vendors/` by
 `make vendors`; edit the JSON files, never the tables.
 
 <!-- vendors -->
-644 vendors, 8517 endpoints.
+643 vendors, 8516 endpoints.
 
 ### advertising
 
@@ -781,8 +781,7 @@ Vulnerabilities, advisories and threat intelligence.
 | [Have I Been Pwned](https://haveibeenpwned.com/API/v3) `haveibeenpwned` | Data breaches and pastes an email address appears in, breached addresses on your verified domains, and the breach catalogue. | 10 read | key in header | `HIBP_API_KEY` | docs 2026-11-16 |
 | [HSTS Preload List (hstspreload.org)](https://hstspreload.org/) `hstspreload` | Keyless lookup of a domain's status on Chromium's HSTS preload list, live checks of whether it can be preloaded or removed, and the pending queues. | 6 read | none | none | docs 2026-12-09 |
 | [Hybrid Analysis](https://hybrid-analysis.com/docs/api/v2) `hybrid-analysis` | Malware sandbox reports from the free Falcon Sandbox service: search by hash or by file, network, family and ATT&CK terms, file overviews, report summaries and the latest detonations. | 10 read | key in header | `HYBRID_ANALYSIS_API_KEY` | docs 2026-11-16 |
-| [MalShare](https://malshare.com/doc.php) `malshare` | Free malware sample repository: recent sample hashes and sources, sample details and downloads, file-type listings and hash/name search. | 11 read | key in query | `MALSHARE_API_KEY` | docs 2026-12-09 |
-| [MDN HTTP Observatory](https://github.com/mdn/mdn-http-observatory/blob/main/README.md) `mdn-observatory` | Keyless scan of a website's HTTP security headers and settings (CSP, HSTS, cookies, redirects), with a letter grade, score and passed/failed test counts. | 1 read | none | none | docs 2026-12-09 |
+| [MalShare](https://malshare.com/doc.php) `malshare` | Free malware sample repository: recent sample hashes and sources, sample details, file-type listings and hash/name search. | 11 read | key in query | `MALSHARE_API_KEY` | docs 2026-12-09 |
 | [NIST National Vulnerability Database (NVD)](https://nvd.nist.gov/developers/start-here) `nvd` | CVE records enriched by NIST with CVSS scores, CWE weaknesses, CPE applicability and KEV dates, their change history, and the CPE product dictionary. | 3 read | key in header | `NVD_API_KEY` | docs 2026-11-16 |
 | [OSV.dev](https://google.github.io/osv.dev/api/) `osv` | Open source vulnerabilities by package and version, commit hash or ID (GHSA, PYSEC, RUSTSEC, Go, OSS-Fuzz and more) in the OSV format, from Google's free OSV.dev API. | 3 read | none | none | docs 2026-11-09 |
 | [Public Interest Registry RDAP (.org)](https://rdap.publicinterestregistry.org/rdap/help) `pir-rdap` | The .org registry's RDAP service run by Public Interest Registry: domain registration status, dates, registrar and name servers, and name server and entity lookups. | 5 read | none | none | docs 2026-11-16 |
@@ -812,7 +811,7 @@ Package registries, code hosting, cloud platforms and their prices.
 | [Google Cloud Billing Catalog](https://docs.cloud.google.com/billing/v1/how-tos/catalog-api) `google-cloud-billing` | Public list prices of Google Cloud: every service and each service's SKUs with description, regions and pricing tiers, from the Cloud Billing Catalog API. | 2 read | key in query | `GOOGLE_CLOUD_BILLING_API_KEY` | docs 2026-11-09 |
 | [IBM Cloud Global Catalog](https://cloud.ibm.com/apidocs/resource-catalog/global-catalog) `ibm-global-catalog` | IBM Cloud's catalog of services, plans and deployments with their public pricing, from the Global Catalog API. | 5 read | none | none | docs 2026-11-09 |
 | [Libraries.io](https://libraries.io/api) `libraries-io` | Open source package metadata across 30+ package managers: cross-registry search, versions, dependencies, dependents, dependent repositories and SourceRank scores. | 11 read | key in query | `LIBRARIES_IO_API_KEY` | docs 2026-11-16 |
-| [Namecheap](https://www.namecheap.com/support/api/intro/) `namecheap` | Domain registrar API: check domain availability, TLD list and prices, and read your Namecheap account's domains, DNS hosts, name servers, transfers, SSL certificates, balances and privacy subscriptions. | 21 read | key in query | `NAMECHEAP_API_KEY` | docs 2026-12-09 |
+| [Namecheap](https://www.namecheap.com/support/api/intro/) `namecheap` | Domain registrar API: check domain availability, TLD list and prices, and read your Namecheap account's domains, DNS hosts, name servers, transfers, SSL certificates, balances and privacy subscriptions. | 21 read | key in query | `NAMECHEAP_API_KEY`, `NAMECHEAP_API_USER`, `NAMECHEAP_CLIENT_IP` | docs 2026-12-09 |
 | [npm registry](https://github.com/npm/registry/blob/main/docs/REGISTRY-API.md) `npm` | Public npm registry: package metadata, single versions, full-text package search, and daily download counts. | 5 read | none | none | docs 2026-11-09 |
 | [Oracle Cloud Infrastructure price list](https://docs.oracle.com/en-us/iaas/Content/Billing/Tasks/signingup_topic-Estimating_Costs.htm) `oci-price-list` | Public list prices of Oracle Cloud Infrastructure products by part number: display name, billing metric, service category and pay-as-you-go price, with tiers where they apply. | 1 read | none | none | docs 2026-11-09 |
 | [PyPI](https://docs.pypi.org/api/) `pypi` | Python Package Index metadata: a project's latest info, every release and file with hashes, known vulnerabilities, the simple index, and PyPI-wide size stats. | 5 read | none | none | docs 2026-11-09 |
