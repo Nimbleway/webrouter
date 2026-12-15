@@ -286,7 +286,8 @@ def structured_answer(answer: str | None) -> dict[str, Any] | list[Any] | None:
         return None
     try:
         parsed = json.loads(answer)
-    except json.JSONDecodeError:
+    except (json.JSONDecodeError, RecursionError):
+        # Nesting deeper than the parser's recursion limit is not an answer to read as data either.
         return None
     return parsed if isinstance(parsed, (dict, list)) else None
 

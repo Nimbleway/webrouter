@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from web_router.exceptions import ConfigurationError
-from web_router.providers._utils import credential_given, resolve_api_key, resolve_setting
+from web_router.providers._utils import credential_given, resolve_api_key, resolve_setting, structured_answer
 
 ENV_VAR = "ACME_TEST_VALUE"
 
@@ -74,3 +74,9 @@ def test_site_operators_keep_a_domain_and_a_path() -> None:
         "site:docs.python.org/3/library OR site:en.wikipedia.org",
         "-site:x.co",
     ]
+
+
+def test_an_answer_nested_past_the_recursion_limit_stays_prose() -> None:
+    answer = "[" * 100_000 + "]" * 100_000
+
+    assert structured_answer(answer) is None
