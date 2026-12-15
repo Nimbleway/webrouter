@@ -102,7 +102,6 @@ _BUILTIN_PROVIDERS: dict[str, tuple[str, str, str]] = {
     PROVIDER_FIRECRAWL: ("web_router.providers.firecrawl", "FirecrawlProvider", EXTRA_SEARCH),
     Provider.APIFY.value: ("web_router.providers.apify", "ApifySearchProvider", EXTRA_SEARCH),
     PROVIDER_JINA: ("web_router.providers.jina", "JinaProvider", EXTRA_SEARCH),
-    PROVIDER_BRIGHTDATA: ("web_router.providers.brightdata", "BrightDataProvider", EXTRA_SEARCH),
     PROVIDER_OXYLABS: ("web_router.providers.oxylabs", "OxylabsProvider", EXTRA_SEARCH),
     PROVIDER_AGENTCORE: ("web_router.providers.agentcore", "AgentCoreProvider", EXTRA_AWS),
     PROVIDER_YOU_MCP: ("web_router.providers.you_mcp", "YouMcpProvider", EXTRA_SEARCH),

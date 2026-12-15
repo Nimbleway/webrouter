@@ -335,17 +335,6 @@ needs a key.
 | `deep` | `jina:deep` | No `X-Respond-With` | The whole page | billed by tokens; each result's page is read, and billed by the tokens it returns on top of the search's own | [jina.ai](https://jina.ai/reader) | 2026-11-24 |
 <!-- /prices -->
 
-### Bright Data (SERP API)
-
-Per successful request ([pricing](https://brightdata.com/pricing/serp)): $1.50 per 1k pay-as-you-go, $1.30 to
-$1.00 per 1k on Scale plans. One request is one parsed Google page.
-
-<!-- prices: method=search provider=brightdata -->
-| Setup | What web-router sends | What it returns | Estimated price | Source | Checked |
-|---|---|---|---|---|---|
-| `brightdata` | One Google page, parsed (`brd_json=1`) | Titles, URLs and Google's snippets | $1.50 per 1k; SERP API pay-as-you-go, successes only; $1.30–1.00 per 1k on Scale plans | [brightdata.com](https://brightdata.com/pricing/serp) | 2026-11-24 |
-<!-- /prices -->
-
 ### Oxylabs (Web Scraper API)
 
 Per successful result ([pricing](https://oxylabs.io/products/scraper-api/serps)): one parsed Google page of the

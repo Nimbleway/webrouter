@@ -7,10 +7,7 @@ import pytest
 from web_router.mcp import key_maps
 from web_router.registry import configured_providers
 
-BACKENDS = [
-    ("oxylabs", "OXYLABS_PASSWORD", "OXYLABS_USERNAME"),
-    ("brightdata", "BRIGHTDATA_API_TOKEN", "BRIGHTDATA_ZONE"),
-]
+BACKENDS = [("oxylabs", "OXYLABS_PASSWORD", "OXYLABS_USERNAME")]
 
 
 @pytest.mark.parametrize(("name", "credential", "setting"), BACKENDS)

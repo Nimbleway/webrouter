@@ -24,8 +24,6 @@ def test_an_mcp_argument_without_a_description_fails_instead_of_publishing_null(
     [
         ("constants_jina", "JINA_BASE_URL"),
         ("constants_jina", "JINA_EXTRACT_FORMATS"),
-        ("constants_brightdata", "BRIGHTDATA_BASE_URL"),
-        ("constants_brightdata", "BRIGHTDATA_EXTRACT_FORMATS"),
         ("constants_oxylabs", "OXYLABS_BASE_URL"),
         ("constants_oxylabs", "OXYLABS_EXTRACT_FORMATS"),
     ],

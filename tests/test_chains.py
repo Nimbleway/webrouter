@@ -34,7 +34,6 @@ README_NAMES = {
     "Firecrawl": "firecrawl",
     "Apify": "apify",
     "Jina": "jina",
-    "Bright Data": "brightdata",
     "Oxylabs": "oxylabs",
     "AgentCore": "agentcore",
     "Exa LiteLLM": "exa-litellm",

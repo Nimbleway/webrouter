@@ -33,8 +33,8 @@ EVERY_SEARCH_KEY = [var for var in ENV_BY_PROVIDER.values() if var] + [
 ]
 """Every variable a search backend reads its key or setting from."""
 
-SEARCH_SETTINGS = {"OXYLABS_USERNAME": "user", "BRIGHTDATA_ZONE": "zone"}
-"""The settings Oxylabs and Bright Data search need beside their key."""
+SEARCH_SETTINGS = {"OXYLABS_USERNAME": "user"}
+"""The setting Oxylabs search needs beside its key."""
 
 ENV_KEY = "key-from-the-environment"
 MINE = {PROVIDER_EXA: {"api_key": "key-passed-in-code"}}
@@ -54,6 +54,6 @@ def no_key_set(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def search_settings_set(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The settings Oxylabs and Bright Data search need beside their key, set."""
+    """The setting Oxylabs search needs beside its key, set."""
     for var, value in SEARCH_SETTINGS.items():
         monkeypatch.setenv(var, value)

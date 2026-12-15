@@ -41,7 +41,6 @@
       "apify",
       "context",
       "jina",
-      "brightdata",
       "oxylabs"
     ],
     "unmeasured": [
@@ -60,7 +59,6 @@
       "apify",
       "context",
       "jina",
-      "brightdata",
       "oxylabs"
     ],
     "too_few_questions": [],

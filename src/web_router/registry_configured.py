@@ -36,7 +36,7 @@ def configured_providers() -> list[str]:
     This reads environment variables only. A key passed as ``provider_config`` is invisible here, and a key that is
     present may still be rejected by the service -- so treat this as "worth trying", not as a guarantee, and let the
     provider itself raise when a credential is actually missing or bad. A backend that needs a setting beside its
-    credential -- Oxylabs' username, Bright Data's zone, a LiteLLM proxy's URL -- is reported only when it has both.
+    credential -- Oxylabs' username, a LiteLLM proxy's URL -- is reported only when it has both.
     """
     return sorted(
         name
