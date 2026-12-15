@@ -1,0 +1,101 @@
+"""Bay's transport: one check posted, sent again in halves on a 413, and the verdicts read back."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+from typing import TYPE_CHECKING, Any
+
+from web_router.constants_bay import (
+    BAY_ALLOW,
+    BAY_DENY,
+    BAY_NO_ANSWER,
+    BAY_NO_DECISION,
+    BAY_REASONS,
+    BAY_STOP_STATUSES,
+    BAY_TOO_BIG,
+    BAY_TOO_BIG_REASON,
+    LOG_BAY_FAIL_OPEN,
+    MSG_BAY_REFUSED,
+)
+from web_router.constants_remote import REMOTE_WHY_NOT_JSON
+from web_router.exceptions import ConfigurationError
+from web_router.exceptions_policy import PolicyError
+from web_router.routing.decider_http import post_json
+from web_router.routing.remote_errors import RemoteRouterError
+from web_router.vendors.masking import mask
+
+if TYPE_CHECKING:
+    from web_router.hooks_bay import BayHook
+
+_LOG = logging.getLogger(__name__)
+
+
+async def ask(bay: BayHook, check: str, product: str, request_id: str, sent: dict[str, Any]) -> list[Any]:
+    """Bay's verdict on each result, empty when it gave none and the call goes through; a whole deny raises.
+
+    Raises:
+        PolicyError: when Bay denies the whole check.
+        ConfigurationError: when Bay refuses the key or the URL.
+    """
+    head = {"check": check, "requestId": request_id, "product": product, "caller": bay.caller}
+    got: list[Any] = []
+    try:
+        # One deadline for the check, resends included; never the call's time left, so a late page is still checked.
+        async with asyncio.timeout(bay.target.timeout_s):
+            await _post(bay, head, sent, got)
+    except TimeoutError:
+        _LOG.warning(LOG_BAY_FAIL_OPEN, BAY_NO_ANSWER)  # verdicts already received still count
+    return got
+
+
+async def _post(bay: BayHook, head: dict[str, Any], sent: dict[str, Any], got: list[Any]) -> None:
+    """:func:`ask`'s POST, its verdicts added to ``got``; sent again in halves on a 413, blocked if it cannot halve."""
+    # Half a surrogate pair, NaN, or an object JSON cannot hold must not fail the call or skip its check.
+    text = json.dumps({**head, **sent}, ensure_ascii=False, default=str).encode(errors="replace")
+    body = json.loads(text, parse_constant=str)
+    try:
+        answer = await post_json(bay.target, body, bay.target.timeout_s)
+    except RemoteRouterError as exc:
+        if exc.status in BAY_STOP_STATUSES:
+            raise ConfigurationError(MSG_BAY_REFUSED.format(status=exc.status)) from None
+        if exc.status != BAY_TOO_BIG:
+            _LOG.warning(LOG_BAY_FAIL_OPEN, exc.why)
+            return
+        results = sent.get("results", [])
+        if not (middle := len(results) // 2):
+            raise PolicyError(BAY_TOO_BIG_REASON) from None  # padding a call must not skip its check
+        parts = (results[:middle], results[middle:])
+        halves = [asyncio.create_task(_post(bay, head, {"results": part}, got)) for part in parts]
+        try:
+            await asyncio.gather(*halves)
+        finally:
+            for half in halves:
+                half.cancel()  # a block or a refusal in one half stops the other
+        return
+    if not isinstance(answer, dict):
+        answer = {"failOpenReason": REMOTE_WHY_NOT_JSON}
+    found = answer.get("results")
+    _mask_reasons([answer, *(found if isinstance(found, list) else [])], bay.key)
+    if found and isinstance(found, list) and not answer.get("failOpenReason") and answer.get("decision") != BAY_DENY:
+        got.extend(found)
+    elif denied(answer):
+        raise PolicyError(answer.get("reason"))
+
+
+def _mask_reasons(verdicts: list[Any], key: str) -> None:
+    """Mask ``key`` in each verdict's reasons, which reach logs, errors and the model; nothing else is touched."""
+    for verdict in verdicts:
+        for name in BAY_REASONS:
+            if isinstance(verdict, dict) and isinstance(text := verdict.get(name), str):
+                verdict[name] = mask(text, [key])
+
+
+def denied(verdict: dict[str, Any]) -> bool:
+    """Whether Bay denied; what it did not decide goes through with a warning."""
+    why, decision = verdict.get("failOpenReason"), verdict.get("decision")
+    if why or decision not in (BAY_ALLOW, BAY_DENY):
+        _LOG.warning(LOG_BAY_FAIL_OPEN, why or BAY_NO_DECISION)
+        return False
+    return bool(decision == BAY_DENY)

@@ -1,0 +1,79 @@
+"""Policy hooks around a whole MCP tool call: its name and arguments before it runs, what the model reads after.
+
+Every served tool is checked, a browser tool's page text and a tool's error text included, and a handle whose
+result a hook refused or filtered is dropped, so neither ``fetch_raw`` nor a poll brings it back. The router inside
+the server runs no hooks of its own, so nothing is checked twice.
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Mapping
+from typing import TYPE_CHECKING, Any
+
+from mcp_types import CallToolResult
+
+from web_router.constants_policy import MSG_POLICY_PAGE_REMOVED, POLICY_PAGE_FIELD
+from web_router.exceptions import WebRouterError
+from web_router.exceptions_policy import PolicyError
+from web_router.hooks import PolicyCall, aafter, abefore, policy_call
+from web_router.mcp.hooks_config import configured_hooks
+from web_router.mcp.messages import error_text, failure_result
+from web_router.mcp.shaping import render
+
+if TYPE_CHECKING:
+    from web_router.mcp.tools import WebRouterTools
+
+
+class ToolChecks:
+    """One tool call's hooks: none for a tool the server does not serve, which never runs."""
+
+    def __init__(self, tools: WebRouterTools, name: str, arguments: Mapping[str, Any]) -> None:
+        self._tools, self._name, self._arguments = tools, name, arguments
+        self._call: PolicyCall | None = None
+
+    async def before(self) -> None:
+        """The hooks' check of the tool's name and arguments.
+
+        Raises:
+            PolicyError: when a hook refuses the call.
+        """
+        if self._name in self._tools.served and (hooks := configured_hooks()):
+            call = policy_call(self._name, {"tool": self._name, "arguments": dict(self._arguments)})
+            await abefore(hooks, call)
+            self._call = call
+
+    async def failed(self, exc: Exception) -> CallToolResult:
+        """The tool error the model reads for ``exc``, once the hooks have checked its text like a result."""
+        if self._call is None:
+            return failure_result(exc)
+        try:  # the error text can quote a backend's reply
+            await aafter(configured_hooks(), self._call, {"error": error_text(exc)})
+        except WebRouterError as refused:
+            handle = str(self._arguments.get("handle", ""))
+            polled = self._tools.store.get(handle) if isinstance(refused, PolicyError) else None
+            if polled and self._name == f"{polled.tool}_status":
+                self._tools.store.drop(handle)  # a job whose poll was refused is not polled again
+            return failure_result(refused)
+        return failure_result(exc)
+
+    async def after(self, text: str, page: str | None, handle: str) -> tuple[str, str | None]:
+        """The result ``text`` and a browser tool's ``page`` text as the hooks leave them, the page as a notice.
+
+        Raises:
+            PolicyError: when a hook refuses the result; its ``handle`` is dropped.
+        """
+        if self._call is None:
+            return text, page
+        data = json.loads(text)
+        sent = data if page is None else {**data, POLICY_PAGE_FIELD: [{"content": page}]}
+        try:
+            checked = await aafter(configured_hooks(), self._call, sent)
+        except PolicyError:
+            self._tools.store.drop(handle)
+            raise
+        if checked is None:
+            return text, page
+        self._tools.store.drop(handle)  # what a hook removed must not come back through fetch_raw or a poll
+        pages = checked.pop(POLICY_PAGE_FIELD, None)
+        return render(checked), page if pages or page is None else MSG_POLICY_PAGE_REMOVED

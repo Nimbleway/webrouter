@@ -24,12 +24,12 @@ import asyncio
 from contextlib import ExitStack
 from time import monotonic
 
-from web_router.bay import acheck_prompt, acheck_query, acheck_results, check_prompt, check_query, check_results
 from web_router.client_plan_jobs import AsyncPlanJobs, PlanRun
 from web_router.constants import PROVIDER_AUTO
 from web_router.constants_candidates import ONE_PAGE_URL
 from web_router.constants_urls import MSG_PLAN_EXTRACT_NO_URL, MSG_PLAN_EXTRACT_REFUSED
 from web_router.exceptions import MissingParameterError
+from web_router.hooks import acheck_prompt, acheck_request, acheck_response, check_prompt, check_request, check_response
 from web_router.providers._deadline import call_deadline
 from web_router.routing.candidates import CandidateSet, base_params, build_candidates, default_requests
 from web_router.routing.contract import Budget, RouteRequest, ToolName
@@ -118,7 +118,7 @@ class SyncPlan(_Planner, SyncRouted):
             parts = self._plan_request(prompt, budget, tool, self._screen(prompt))
             outcome = None
             if self._router is not None and self._asks(parts[0]):
-                check_prompt(self._bay, {offered.tool for offered in parts[0].candidates}, prompt)
+                check_prompt(self._hooks, {offered.tool for offered in parts[0].candidates}, prompt)
                 outcome = self._router.call(parts[0])
             return self._planned(parts, outcome)
 
@@ -134,11 +134,11 @@ class SyncPlan(_Planner, SyncRouted):
                 stack.enter_context(call_deadline(None if budget is None else budget.time_limit_s))
                 plan = self.plan(plan, budget=budget, tool=tool)
             chain, request, scope = self._run_scope(stack, plan, budget)
-            bay_id = check_query(self._bay, plan.tool, request)
+            checked = check_request(self._hooks, plan.tool, request)
             answered = scope.settle(self._settled(getattr(chain, plan.tool)(request), plan))
         with self._priced():
             answered = self._spent(metered(answered, plan.tool, request, started), plan.tool)
-        return check_results(self._bay, plan.tool, bay_id, answered)  # type: ignore[no-any-return]
+        return check_response(self._hooks, checked, answered)  # type: ignore[no-any-return]
 
 
 class AsyncPlan(_Planner, AsyncPlanJobs):
@@ -148,7 +148,7 @@ class AsyncPlan(_Planner, AsyncPlanJobs):
             parts = self._plan_request(prompt, budget, tool, await asyncio.to_thread(self._screen, prompt))
             outcome = None
             if self._router is not None and self._asks(parts[0]):
-                await acheck_prompt(self._bay, {offered.tool for offered in parts[0].candidates}, prompt)
+                await acheck_prompt(self._hooks, {offered.tool for offered in parts[0].candidates}, prompt)
                 outcome = await self._router.acall(parts[0])
             return self._planned(parts, outcome)
 
@@ -160,11 +160,11 @@ class AsyncPlan(_Planner, AsyncPlanJobs):
                 stack.enter_context(call_deadline(None if budget is None else budget.time_limit_s))
                 plan = await self.plan(plan, budget=budget, tool=tool)
             chain, request, scope = self._run_scope(stack, plan, budget)
-            bay_id = await acheck_query(self._bay, plan.tool, request)
+            checked = await acheck_request(self._hooks, plan.tool, request)
             answered = scope.settle(self._settled(await getattr(chain, f"a{plan.tool}")(request), plan))
         with self._priced():
             answered = self._spent(metered(answered, plan.tool, request, started), plan.tool)
-        return await acheck_results(self._bay, plan.tool, bay_id, answered)
+        return await acheck_response(self._hooks, checked, answered)
 
 
 __all__ = ["AsyncPlan", "RunResponse", "SyncPlan"]

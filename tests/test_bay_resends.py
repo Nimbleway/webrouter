@@ -8,15 +8,16 @@ import json
 import httpx
 import pytest
 
-from tests.decider_helpers import bay_on, respond, serve
-from tests.test_bay import URL, check
-from web_router import BayPolicyError
-from web_router.bay import acheck_data, bay_from_env
+from tests.bay_helpers import bay_on, check
+from tests.decider_helpers import respond, serve
+from web_router import PolicyError
+from web_router.hooks_bay import BayHook
+from web_router.hooks_bay_results import checked_data
 
 
 @pytest.fixture(autouse=True)
 def _bay_on(monkeypatch: pytest.MonkeyPatch) -> None:
-    bay_on(monkeypatch, URL)
+    bay_on(monkeypatch)
 
 
 def test_resends_share_one_timeout_and_keep_the_verdicts_already_in(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -29,7 +30,7 @@ def test_resends_share_one_timeout_and_keep_the_verdicts_already_in(monkeypatch:
             else respond({"results": [{"id": sent[0]["id"], "decision": "deny"}]})
         )
 
-    monkeypatch.setattr("web_router.bay.BAY_TIMEOUT_S", 0.5)
+    monkeypatch.setattr("web_router.hooks_bay.BAY_TIMEOUT_S", 0.5)
     serve(monkeypatch, slow)  # type: ignore[arg-type]
     assert check({"results": [{"content": "a"}, {"content": "b"}, {"content": "c"}]}) == {
         "results": [{"content": "b"}, {"content": "c"}]
@@ -48,10 +49,8 @@ def test_a_block_in_one_half_stops_the_other(monkeypatch: pytest.MonkeyPatch) ->
         )
 
     async def blocked_then_count() -> tuple[int, int]:
-        bay = bay_from_env({"client": "t"})
-        assert bay is not None
-        with pytest.raises(BayPolicyError):
-            await acheck_data(bay, "extract", "r1", {"results": [{"content": c} for c in "abcd"]})
+        with pytest.raises(PolicyError):
+            await checked_data(BayHook.from_env(), "extract", "r1", {"results": [{"content": c} for c in "abcd"]})
         sent = len(server.requests)
         await asyncio.sleep(0.3)
         return sent, len(server.requests)

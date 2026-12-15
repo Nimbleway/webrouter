@@ -1,0 +1,114 @@
+"""Policy hooks: a service that sees each call before it runs, and its response before it is returned.
+
+Pass hooks in code, ``WebRouter(hooks=[...])``, or configure them on the MCP server; with none, nothing runs.
+Hooks run in the order given, and either step refuses by raising
+:class:`~web_router.exceptions_policy.PolicyError`.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+from collections.abc import Collection, Coroutine, Sequence
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
+from typing import Any, Protocol, TypeVar
+from uuid import uuid4
+
+from pydantic import BaseModel
+
+from web_router._urls import urls_in
+
+_ModelT = TypeVar("_ModelT", bound=BaseModel)
+_T = TypeVar("_T")
+
+
+@dataclass(frozen=True)
+class PolicyCall:
+    """One call as a hook sees it: the same object before the call and after it."""
+
+    id: str
+    method: str
+    """The library method, such as ``search`` or ``extract``, or the MCP tool's name."""
+    data: dict[str, Any]
+    """The request as JSON data, or ``{"tool": ..., "arguments": ...}`` for an MCP tool call."""
+    urls: tuple[str, ...]
+    """Every URL written anywhere in ``data``."""
+
+
+class PolicyHook(Protocol):
+    async def before_call(self, call: PolicyCall) -> None:
+        """Raise :class:`~web_router.exceptions_policy.PolicyError` to refuse ``call`` before anything is sent."""
+
+    async def after_call(self, call: PolicyCall, response: dict[str, Any]) -> dict[str, Any] | None:
+        """``response`` without what the policy removes, ``None`` to keep it whole; raise to refuse all of it."""
+
+
+def policy_call(method: str, data: dict[str, Any]) -> PolicyCall:
+    """A new :class:`PolicyCall` for ``data``, with the URLs found in it."""
+    text = json.dumps(data, ensure_ascii=False, default=str)
+    return PolicyCall(uuid4().hex, method, data, tuple(dict.fromkeys(urls_in(text))))
+
+
+async def abefore(hooks: Sequence[PolicyHook], call: PolicyCall) -> None:
+    """Each hook's :meth:`PolicyHook.before_call`, in order."""
+    for hook in hooks:
+        await hook.before_call(call)
+
+
+async def aafter(hooks: Sequence[PolicyHook], call: PolicyCall, response: dict[str, Any]) -> dict[str, Any] | None:
+    """``response`` as the hooks leave it, each reading what the one before kept; ``None`` when none removed a thing."""
+    kept = None
+    for hook in hooks:
+        changed = await hook.after_call(call, response if kept is None else kept)
+        kept = kept if changed is None else changed
+    return kept
+
+
+async def acheck_request(
+    hooks: Sequence[PolicyHook], method: str, request: BaseModel | dict[str, Any]
+) -> PolicyCall | None:
+    """The hooks' check of a library call's request: the call its response is checked under, ``None`` with none."""
+    if not hooks:
+        return None
+    call = policy_call(method, request if isinstance(request, dict) else request.model_dump(exclude_unset=True))
+    await abefore(hooks, call)
+    return call
+
+
+def check_request(hooks: Sequence[PolicyHook], method: str, request: BaseModel | dict[str, Any]) -> PolicyCall | None:
+    """:func:`acheck_request` from sync code."""
+    return _run(acheck_request(hooks, method, request)) if hooks else None
+
+
+async def acheck_prompt(hooks: Sequence[PolicyHook], methods: Collection[str], prompt: str) -> None:
+    """The hooks' check of a ``plan()`` prompt, as a call of each method it may run."""
+    await asyncio.gather(*(abefore(hooks, policy_call(method, {"prompt": prompt})) for method in methods))
+
+
+def check_prompt(hooks: Sequence[PolicyHook], methods: Collection[str], prompt: str) -> None:
+    """:func:`acheck_prompt` from sync code."""
+    if hooks:
+        _run(acheck_prompt(hooks, methods, prompt))
+
+
+async def acheck_response(hooks: Sequence[PolicyHook], call: PolicyCall | None, response: _ModelT) -> _ModelT:
+    """``response`` as the hooks leave it; without ``raw`` when they removed anything, which ``raw`` may repeat."""
+    if call is None:
+        return response
+    data = await aafter(hooks, call, response.model_dump(exclude={"raw"}))
+    return response if data is None else type(response).model_validate({**data, "raw": None})
+
+
+def check_response(hooks: Sequence[PolicyHook], call: PolicyCall | None, response: _ModelT) -> _ModelT:
+    """:func:`acheck_response` from sync code."""
+    return response if call is None else _run(acheck_response(hooks, call, response))
+
+
+def _run(check: Coroutine[Any, Any, _T]) -> _T:
+    """``check`` on a thread and a loop of its own, so it ends in a forked process and inside a running loop too."""
+    with ThreadPoolExecutor(1) as pool:
+        return pool.submit(asyncio.run, check).result()
+
+
+__all__ = ["PolicyCall", "PolicyHook", "policy_call"]

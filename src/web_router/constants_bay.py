@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from web_router.constants_policy import POLICY_PAGE_FIELD
+
 ENV_BAY_URL = "BAY_URL"
 """The Hook URL Bay gives you, posted to exactly as given. Read from the process environment only."""
 ENV_BAY_API_KEY = "BAY_API_KEY"
@@ -37,9 +39,7 @@ BAY_PRODUCT = {
 BAY_PRODUCT_OTHER = "agent"
 """The product of an MCP tool the table does not name, such as a browser action or a data API."""
 
-BAY_PAGE_FIELD = "page_text"
-"""Where an MCP browser tool's page text rides in the results check, as one result of its own."""
-BAY_LIST_FIELDS = ("results", "documents", BAY_PAGE_FIELD)
+BAY_LIST_FIELDS = ("results", "documents", POLICY_PAGE_FIELD)
 """The fields whose items Bay checks one by one: a denied one is dropped."""
 BAY_COUNTS = {"results": "result_count", "documents": "document_count"}
 """The count an MCP result shows of each list, lowered by the items Bay denied."""
@@ -51,17 +51,13 @@ BAY_RESULT_TEXT = ("url", "title", "description", "content")
 
 BAY_ALLOW = "allow"
 BAY_DENY = "deny"
-BAY_NO_REASON = "no reason given"
 BAY_REASONS = ("reason", "failOpenReason")
 BAY_NO_DECISION = "no decision in its answer"
 BAY_NO_ANSWER = "no whole answer in time"
 
-MSG_BAY_BOTH = "Set both BAY_URL and BAY_API_KEY to check calls with Bay, or neither."
+MSG_BAY_BOTH = "Set both BAY_URL and BAY_API_KEY to check calls with Bay."
 MSG_BAY_URL = "BAY_URL must be an https URL (plain http only to localhost) with no query or fragment."
 MSG_BAY_KEY = "BAY_API_KEY must be a string of visible ASCII characters."
 MSG_BAY_REFUSED = "Bay refused the check (HTTP {status}). Check BAY_URL, BAY_API_KEY and the setup in Bay's console."
-MSG_BAY_PAGE_REMOVED = "The page text was removed by your organization's Bay policy."
-MSG_BAY_BLOCKED = "Blocked by your organization's Bay policy: {reason}. Don't retry or reword; tell the user."
-MSG_BAY_REMOVED = "Removed by your organization's Bay policy: {reason}"
 LOG_BAY_REMOVED = "Bay's policy removed %s: %s"
 LOG_BAY_FAIL_OPEN = "Bay did not decide, so the call goes through: %s"

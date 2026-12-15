@@ -1,0 +1,62 @@
+"""Policy hooks on library calls, with a hook that is not Bay: passed in code, run in order, refusing or filtering."""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from typing import Any
+
+import pytest
+
+from tests.bay_helpers import TwoResults
+from tests.hook_helpers import Refuser
+from web_router import AsyncWebRouter, PolicyError, WebRouter
+from web_router.registry import register_provider, unregister_provider
+
+
+@pytest.fixture(autouse=True)
+def _fake() -> Iterator[None]:
+    register_provider("fake", TwoResults)
+    yield
+    unregister_provider("fake")
+
+
+def test_a_hook_refuses_a_call_before_it_runs(monkeypatch: pytest.MonkeyPatch) -> None:
+    ran: list[Any] = []
+    monkeypatch.setattr(TwoResults, "_respond", lambda self, request: ran.append(request))
+    with WebRouter("fake", hooks=[Refuser()]) as router, pytest.raises(PolicyError, match="secret in the call"):
+        router.search("a secret")
+    assert ran == []
+
+
+def test_a_hook_sees_the_method_the_request_and_its_urls() -> None:
+    hook = Refuser()
+    with WebRouter("fake", hooks=[hook]) as router:
+        router.search("read https://a.example/x and https://b.example")
+    call = hook.calls[0]
+    assert call.method == "search" and call.data["query"].startswith("read")
+    assert call.urls == ("https://a.example/x", "https://b.example")
+
+
+async def test_a_hook_filters_a_response_and_raw_goes() -> None:
+    async with AsyncWebRouter("fake", hooks=[Refuser("page 0")]) as router:
+        response = await router.search("q")
+    assert [r.title for r in response.results] == ["T1"] and response.raw is None
+
+
+def test_hooks_run_in_order_each_reading_what_the_one_before_kept() -> None:
+    seen: list[int] = []
+
+    class Counter(Refuser):
+        async def after_call(self, call: Any, response: dict[str, Any]) -> dict[str, Any] | None:
+            seen.append(len(response["results"]))
+            return await super().after_call(call, response)
+
+    with WebRouter("fake", hooks=[Counter("page 0"), Counter("page 1")]) as router:
+        assert router.search("q").results == []
+    assert seen == [2, 1]
+
+
+def test_no_hook_leaves_the_response_as_it_was() -> None:
+    with WebRouter("fake") as router:
+        response = router.search("a secret")
+    assert len(response.results) == 2 and response.raw == {"from": "vendor"}

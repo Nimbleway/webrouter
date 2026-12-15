@@ -11,7 +11,7 @@ import pytest
 from tests.conftest import FakeExtractProvider, FakeProvider
 from web_router import AsyncWebRouter, WebRouter
 from web_router.exceptions import ConfigurationError, DeadlineExceededError, ProviderError
-from web_router.exceptions_bay import BayPolicyError
+from web_router.exceptions_policy import PolicyError
 from web_router.exceptions_typed import InvalidParameterError
 from web_router.integrations._messages import INTEGRATION_TIMEOUT
 from web_router.integrations.anthropic import WebRouterTools
@@ -107,18 +107,18 @@ def test_a_failure_reaches_the_model_from_its_fields_and_the_vendor_text_stays_w
     ("name", "tool_input"),
     [("web_router_search", {"query": "q"}), ("web_router_extract", {"urls": ["https://a.example"]})],
 )
-def test_a_bay_block_reaches_the_model_with_bay_s_reason(
+def test_a_policy_block_reaches_the_model_with_its_reason(
     monkeypatch: pytest.MonkeyPatch, name: str, tool_input: Any
 ) -> None:
     def blocked(*args: Any, **options: Any) -> Any:
-        raise BayPolicyError("health data")
+        raise PolicyError("health data")
 
     router = WebRouter()
     for method in ("search", "extract"):
         monkeypatch.setattr(router, method, blocked)
     result = WebRouterTools(router, provider="fake").call(name, tool_input)
-    assert result.is_error and isinstance(result.error, BayPolicyError)
-    assert "Bay policy: health data. Don't retry or reword; tell the user." in result.content
+    assert result.is_error and isinstance(result.error, PolicyError)
+    assert "policy: health data. Don't retry or reword; tell the user." in result.content
 
 
 def test_a_failure_is_cut_to_result_chars() -> None:
@@ -212,5 +212,5 @@ def test_a_timeout_the_router_would_refuse_is_refused_when_the_tools_are_built(t
         WebRouterTools(router=WebRouter(), timeout=timeout)
 
 
-def test_a_multiline_bay_reason_keeps_the_no_retry_advice() -> None:
-    assert "Don't retry or reword" in short_error(BayPolicyError("health data\nin the query"))
+def test_a_multiline_policy_reason_keeps_the_no_retry_advice() -> None:
+    assert "Don't retry or reword" in short_error(PolicyError("health data\nin the query"))
