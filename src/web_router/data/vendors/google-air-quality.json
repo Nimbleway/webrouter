@@ -25,7 +25,7 @@
   },
   "notes": [
     "Billed per request by Google Maps Platform.",
-    "The same Maps Platform key as GOOGLE_MAPS_API_KEY works if the project has this API enabled.",
+    "The key in GOOGLE_MAPS_API_KEY works here too if its project has this API enabled; set it in GOOGLE_AIR_QUALITY_API_KEY as well, since this entry reads only that variable.",
     "Lookups are reads sent as POST with a JSON body; timestamps are RFC 3339 UTC and are rounded down to the hour."
   ],
   "sources": [

@@ -386,20 +386,23 @@
         "system": {
           "in": "path",
           "required": true,
-          "description": "Ecosystem: GO, RUBYGEMS, NPM, CARGO, MAVEN, PYPI or NUGET.",
-          "example": "NPM"
+          "description": "Ecosystem; the capability analysis covers Go only.",
+          "example": "GO",
+          "enum": [
+            "GO"
+          ]
         },
         "name": {
           "in": "path",
           "required": true,
           "description": "Package name. Maven: <group ID>:<artifact ID>; PyPI names are normalized per PEP 503; NuGet lowercased.",
-          "example": "react"
+          "example": "github.com/gorilla/mux"
         },
         "version": {
           "in": "path",
           "required": true,
           "description": "Version string.",
-          "example": "18.2.0"
+          "example": "v1.8.1"
         }
       },
       "notes": [

@@ -512,7 +512,7 @@
         }
       },
       "notes": [
-        "A paid reveal that returns data: email 2 credits, LinkedIn 1, debited on start and refunded per channel when nothing is found; a channel already revealed is free.",
+        "Starts a billed job: a paid reveal that returns data: email 2 credits, LinkedIn 1, debited on start and refunded per channel when nothing is found; a channel already revealed is free.",
         "Set includeEmail or includeLinkedIn, and identify the person by positionId, linkedinUrl, or first and last name with a company."
       ],
       "job": "people.contact",

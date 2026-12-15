@@ -54,7 +54,7 @@
     "Calls use an application-only token (client credentials), so only public data is reachable. Reads that need a signed-in user are left out: your account, prefs, karma and trophies, messages, saved and voted items, your subscriptions and custom feeds, flair you can set, submit rules, modmail, mod notes, mod logs and queues, traffic, stylesheet and wiki settings.",
     "Listings page with after or before (a fullname such as t3_abc123 from the previous answer), plus count; limit is 25 by default and 100 at most.",
     "Fullnames are a type prefix plus an ID36: t1_ comment, t2_ account, t3_ post, t4_ message, t5_ subreddit.",
-    "Text fields escape <, > and & as HTML entities; add raw_json=1 to any call to get them unescaped."
+    "Text fields escape <, > and & as HTML entities."
   ],
   "sites": [
     "reddit.com"
