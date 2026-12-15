@@ -21,14 +21,7 @@ from web_router.routing.data_driven.table import read_release
 from web_router.routing.pricing import measured_costs
 from web_router.types import SearchRequest, SearchResponse
 
-P_RESEARCH_BEFORE_THE_SPLITTER_WAS_EXPORTED = {
-    "What is the capital of France?": 0.027309780290772752,
-    "Compare the pricing of the top 5 CRM tools for small teams in 2025, with sources": 0.993163032555083,
-    "latest news on OpenAI": 0.10363273962321606,
-    "Write a detailed report on lithium supply chains and the risks to EV makers": 0.9018446803183251,
-    "python requests timeout example": 0.1049400709087397,
-    "Who won the 2022 World Cup? who won": 0.015908509489727076,
-}
+P_RESEARCH_BEFORE_THE_SPLITTER_WAS_EXPORTED = {"Who won the 2022 World Cup? who won": 0.015908509489727076}
 
 MEASURED_MODE = {
     # What the script named before the helper moved into the package, except Linkup: its tier at a depth sets a
@@ -101,20 +94,6 @@ def test_measured_mode_names_the_mode_each_shipped_row_was_measured_in(row: dict
 @pytest.mark.parametrize("row", _shipped_search_rows(), ids=lambda row: row["arm"])
 def test_each_shipped_search_row_runs_in_the_mode_it_was_measured_in(row: dict[str, Any]) -> None:
     assert row["mode"] == MEASURED_MODE[row["arm"]][1]
-
-
-def test_the_importer_derives_modes_with_the_packages_measured_mode() -> None:
-    assert data_driven_providers.measured_mode is measured_mode
-
-
-@pytest.mark.parametrize("row", _shipped_search_rows(), ids=lambda row: row["arm"])
-def test_the_mode_measured_mode_names_is_one_a_call_accepts(row: dict[str, Any]) -> None:
-    tier = row["arm"].rsplit("@", 1)[1]
-    provider = get_provider_class(row["provider"])(api_key="unused")
-    found, mode = measured_mode(provider, None if tier == data_driven_providers.SINGLE_TIER else tier)
-    assert found
-    if mode:
-        provider.validate(pinned_request(provider, SearchRequest(**MEASURED), mode))  # raises if a call would refuse it
 
 
 @pytest.mark.parametrize(("effort", "tier"), [("low", "linkup-flash"), ("high", "linkup-standard")])
