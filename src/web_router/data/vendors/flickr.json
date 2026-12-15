@@ -240,7 +240,9 @@
         },
         "user_id": {
           "in": "query",
-          "description": "A member's NSID (e.g. 8623220@N02); find it with people.findByUsername or urls.lookupUser."
+          "description": "A member's NSID (e.g. 8623220@N02); find it with people.findByUsername or urls.lookupUser.",
+          "required": true,
+          "example": "8623220@N02"
         }
       },
       "docs_url": "https://www.flickr.com/services/api/flickr.collections.getTree.html",
@@ -364,7 +366,9 @@
         },
         "user_id": {
           "in": "query",
-          "description": "A member's NSID (e.g. 8623220@N02); find it with people.findByUsername or urls.lookupUser."
+          "description": "A member's NSID (e.g. 8623220@N02); find it with people.findByUsername or urls.lookupUser.",
+          "required": true,
+          "example": "8623220@N02"
         },
         "min_fave_date": {
           "in": "query",
@@ -933,7 +937,9 @@
         },
         "user_id": {
           "in": "query",
-          "description": "A member's NSID (e.g. 8623220@N02); find it with people.findByUsername or urls.lookupUser."
+          "description": "A member's NSID (e.g. 8623220@N02); find it with people.findByUsername or urls.lookupUser.",
+          "required": true,
+          "example": "8623220@N02"
         },
         "extras": {
           "in": "query",
@@ -2388,7 +2394,9 @@
         },
         "user_id": {
           "in": "query",
-          "description": "A member's NSID (e.g. 8623220@N02); find it with people.findByUsername or urls.lookupUser."
+          "description": "A member's NSID (e.g. 8623220@N02); find it with people.findByUsername or urls.lookupUser.",
+          "required": true,
+          "example": "8623220@N02"
         },
         "page": {
           "in": "query",
@@ -3160,7 +3168,9 @@
         },
         "user_id": {
           "in": "query",
-          "description": "A member's NSID (e.g. 8623220@N02); find it with people.findByUsername or urls.lookupUser."
+          "description": "A member's NSID (e.g. 8623220@N02); find it with people.findByUsername or urls.lookupUser.",
+          "required": true,
+          "example": "8623220@N02"
         }
       },
       "docs_url": "https://www.flickr.com/services/api/flickr.tags.getListUser.html",
@@ -3187,7 +3197,9 @@
         },
         "user_id": {
           "in": "query",
-          "description": "A member's NSID (e.g. 8623220@N02); find it with people.findByUsername or urls.lookupUser."
+          "description": "A member's NSID (e.g. 8623220@N02); find it with people.findByUsername or urls.lookupUser.",
+          "required": true,
+          "example": "8623220@N02"
         },
         "count": {
           "in": "query",
@@ -3405,7 +3417,9 @@
         },
         "user_id": {
           "in": "query",
-          "description": "A member's NSID (e.g. 8623220@N02); find it with people.findByUsername or urls.lookupUser."
+          "description": "A member's NSID (e.g. 8623220@N02); find it with people.findByUsername or urls.lookupUser.",
+          "required": true,
+          "example": "8623220@N02"
         }
       },
       "docs_url": "https://www.flickr.com/services/api/flickr.urls.getUserPhotos.html",
@@ -3432,7 +3446,9 @@
         },
         "user_id": {
           "in": "query",
-          "description": "A member's NSID (e.g. 8623220@N02); find it with people.findByUsername or urls.lookupUser."
+          "description": "A member's NSID (e.g. 8623220@N02); find it with people.findByUsername or urls.lookupUser.",
+          "required": true,
+          "example": "8623220@N02"
         }
       },
       "docs_url": "https://www.flickr.com/services/api/flickr.urls.getUserProfile.html",

@@ -214,59 +214,6 @@
       }
     },
     {
-      "id": "deribit.public.get_last_settlements_by_currency",
-      "name": "Get last settlements by currency",
-      "summary": "Retrieves historical settlement, delivery, and bankruptcy events from all instruments within a given currency.",
-      "kind": "read",
-      "method": "GET",
-      "path": "/public/get_last_settlements_by_currency",
-      "params": {
-        "currency": {
-          "in": "query",
-          "required": true,
-          "description": "The currency symbol.",
-          "example": "BTC",
-          "enum": [
-            "BTC",
-            "ETH",
-            "USDC",
-            "USDT",
-            "EURR"
-          ]
-        },
-        "type": {
-          "in": "query",
-          "description": "Settlement type",
-          "enum": [
-            "settlement",
-            "delivery",
-            "bankruptcy"
-          ]
-        },
-        "count": {
-          "in": "query",
-          "type": "integer",
-          "description": "Number of requested items, default - 20, maximum - 1000"
-        },
-        "continuation": {
-          "in": "query",
-          "description": "Continuation token for pagination"
-        },
-        "search_start_timestamp": {
-          "in": "query",
-          "type": "integer",
-          "description": "The latest timestamp to return result from (milliseconds since the UNIX epoch)"
-        }
-      },
-      "notes": [
-        "Deribit's docs mark this method temporarily disabled for all connections."
-      ],
-      "docs_url": "https://docs.deribit.com/api-reference/market-data/public-get_last_settlements_by_currency",
-      "verified": {
-        "docs": "https://docs.deribit.com/api-reference/market-data/public-get_last_settlements_by_currency"
-      }
-    },
-    {
       "id": "deribit.public.get_book_summary_by_currency",
       "name": "Get book summary by currency",
       "summary": "Retrieves summary information such as open interest, 24-hour volume, best bid/ask prices, last trade price, and other market statistics for all instruments in a given currency.",
@@ -322,52 +269,6 @@
       "docs_url": "https://docs.deribit.com/api-reference/market-data/public-get_book_summary_by_instrument",
       "verified": {
         "docs": "https://docs.deribit.com/api-reference/market-data/public-get_book_summary_by_instrument"
-      }
-    },
-    {
-      "id": "deribit.public.get_last_settlements_by_instrument",
-      "name": "Get last settlements by instrument",
-      "summary": "Retrieves historical settlement, delivery, and bankruptcy events for a specific instrument.",
-      "kind": "read",
-      "method": "GET",
-      "path": "/public/get_last_settlements_by_instrument",
-      "params": {
-        "instrument_name": {
-          "in": "query",
-          "required": true,
-          "description": "Instrument name",
-          "example": "BTC-PERPETUAL"
-        },
-        "type": {
-          "in": "query",
-          "description": "Settlement type",
-          "enum": [
-            "settlement",
-            "delivery",
-            "bankruptcy"
-          ]
-        },
-        "count": {
-          "in": "query",
-          "type": "integer",
-          "description": "Number of requested items, default - 20, maximum - 1000"
-        },
-        "continuation": {
-          "in": "query",
-          "description": "Continuation token for pagination"
-        },
-        "search_start_timestamp": {
-          "in": "query",
-          "type": "integer",
-          "description": "The latest timestamp to return result from (milliseconds since the UNIX epoch)"
-        }
-      },
-      "notes": [
-        "Deribit's docs mark this method temporarily disabled for all connections."
-      ],
-      "docs_url": "https://docs.deribit.com/api-reference/market-data/public-get_last_settlements_by_instrument",
-      "verified": {
-        "docs": "https://docs.deribit.com/api-reference/market-data/public-get_last_settlements_by_instrument"
       }
     },
     {
