@@ -21,6 +21,16 @@ def _fake(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     yield from with_fake(monkeypatch)
 
 
+@pytest.mark.parametrize("hooked", [False, True])
+def test_the_variables_alone_send_nothing_the_hook_passed_in_code_does(
+    monkeypatch: pytest.MonkeyPatch, hooked: bool
+) -> None:
+    server = serve(monkeypatch, bay())
+    with WebRouter("fake", hooks=[BayHook.from_env()] if hooked else ()) as router:
+        response = router.search("q")
+    assert len(server.requests) == (2 if hooked else 0) and len(response.results) == 2
+
+
 @pytest.mark.parametrize("unset", ["BAY_URL", "BAY_API_KEY"])
 def test_a_missing_variable_stops_at_setup(monkeypatch: pytest.MonkeyPatch, unset: str) -> None:
     monkeypatch.delenv(unset)
