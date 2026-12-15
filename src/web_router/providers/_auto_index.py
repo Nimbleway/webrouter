@@ -45,9 +45,7 @@ class IndexFirst:
         try:
             return run(self._first(request), request).response  # type: ignore[no-any-return]
         except INDEX_UNSERVED as exc:
-            if _ends_the_call(request, exc):
-                raise
-            plain = _without_index(request)
+            plain = _fallback(request, exc)
             return run(self._plain(plain, request), plain).response  # type: ignore[no-any-return]
 
     async def _asearch(self, request: SearchRequest) -> SearchResponse:
@@ -55,9 +53,7 @@ class IndexFirst:
         try:
             return (await arun(self._first(request), request)).response  # type: ignore[no-any-return]
         except INDEX_UNSERVED as exc:
-            if _ends_the_call(request, exc):
-                raise
-            plain = _without_index(request)
+            plain = _fallback(request, exc)
             return (await arun(self._plain(plain, request), plain)).response  # type: ignore[no-any-return]
 
     def _first(self, request: SearchRequest) -> Walk:
@@ -83,9 +79,12 @@ class IndexFirst:
         return replace(walk, order=[*walk.order, *rest])
 
 
-def _ends_the_call(request: SearchRequest, exc: WebRouterError) -> bool:
-    """Whether the failure stands: no index was named, or the error is one that stops ``auto``'s chain."""
-    return request.index is None or getattr(exc, "kind", None) in CHAIN_STOPPING_KINDS
+def _fallback(request: SearchRequest, exc: WebRouterError) -> SearchRequest:
+    """The general web's request after the index walk failed with ``exc``; ``exc`` again when it stands: no index
+    was named, or the error is one that stops ``auto``'s chain."""
+    if request.index is None or getattr(exc, "kind", None) in CHAIN_STOPPING_KINDS:
+        raise exc
+    return _without_index(request)
 
 
 def _served(response: SearchResponse) -> bool:
