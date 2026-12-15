@@ -9,10 +9,12 @@ Reads ``ANCHOR_API_KEY`` unless a key is passed explicitly.
 as before. ``stealth``, ``solve_captchas`` and ``proxy_country`` were read from
 https://docs.anchorbrowser.io/essentials/stealth and
 https://docs.anchorbrowser.io/advanced/proxy on 2026-09-24, and checked live on
-2026-12-10 by the live integration test in
-``tests/providers/test_anchor_browser.py``: a session opened with all three got
-past a Cloudflare challenge page. That test cannot tell whether stealth or the
-CAPTCHA solver cleared it. Anchor's docs describe one stealth tier (``extra_stealth``), not two,
+2026-12-10. The live integration test in ``tests/providers/test_anchor_browser.py``
+opens a session with all three and gets past a Cloudflare challenge page; it
+cannot tell whether stealth or the CAPTCHA solver cleared it, and it does not
+check the exit country. ``proxy_country`` was confirmed by a separate session
+that exited from the requested country on 2026-12-10.
+Anchor's docs describe one stealth tier (``extra_stealth``), not two,
 so ``stealth="low"`` and ``stealth="high"`` send the same field; nothing in the
 docs distinguishes a stronger level. The docs say extra stealth is silently
 turned off by Anchor when its proxy is not active, so ``stealth`` in

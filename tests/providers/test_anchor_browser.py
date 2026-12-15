@@ -8,9 +8,9 @@ because nothing else could be confirmed at the time.
 
 ``stealth``, ``solve_captchas`` and ``proxy_country`` were read from
 https://docs.anchorbrowser.io/essentials/stealth and
-https://docs.anchorbrowser.io/advanced/proxy on 2026-09-24, and checked live on
-2026-12-10 by ``test_live_session_serves_stealth_solve_captchas_and_proxy_country``
-below: the session got past the challenge page. The spec types a session's ``status`` as a bare string, so the
+https://docs.anchorbrowser.io/advanced/proxy on 2026-09-24. On 2026-12-10 a session
+with all three got past the challenge page in the live test below, and a separate
+session exited from the requested country. The spec types a session's ``status`` as a bare string, so the
 status table is built from the values its examples and webhook events show.
 The integration tests below are the checks that matter; run them once a key is
 available. See CONTRIBUTING.md on verifying against the live API.
@@ -381,7 +381,7 @@ async def test_live_async_session_opens_and_releases() -> None:
 @pytest.mark.integration
 @pytest.mark.skipif(not os.getenv("ANCHOR_API_KEY"), reason="ANCHOR_API_KEY not set")
 def test_live_session_serves_stealth_solve_captchas_and_proxy_country() -> None:
-    """The check that confirms the doc-derived mappings: stealth, solve_captchas and proxy_country, live.
+    """Opens a session with stealth, solve_captchas and proxy_country, live, and checks the challenge page.
 
     Opens with all three, reads the session back from Anchor, then loads a
     real bot-check page and records whether the title moves past "Just a
