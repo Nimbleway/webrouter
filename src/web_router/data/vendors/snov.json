@@ -697,7 +697,7 @@
         }
       },
       "notes": [
-        "Starts a verification job; read it with snov.emails.verify_result."
+        "Starts a billed job: each email verified spends credits. Read it with snov.emails.verify_result."
       ],
       "job": "email.verify",
       "docs_url": "https://snov.io/api",

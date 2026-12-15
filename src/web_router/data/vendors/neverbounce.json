@@ -123,12 +123,12 @@
         "auto_parse": {
           "in": "body",
           "type": "boolean",
-          "description": "Index the list right after creation; default false (then call jobs.parse)."
+          "description": "Index the list right after creation; default false. Set it: parsing a job later is not in this entry."
         },
         "auto_start": {
           "in": "body",
           "type": "boolean",
-          "description": "Verify right after parsing and deduct credits; default false (then call jobs.start)."
+          "description": "Verify right after parsing and deduct credits; default false. Starting a job later is not in this entry."
         },
         "run_sample": {
           "in": "body",
@@ -158,62 +158,6 @@
       "docs_url": "https://developers.neverbounce.com/reference/jobs-create",
       "verified": {
         "docs": "https://developers.neverbounce.com/reference/jobs-create"
-      }
-    },
-    {
-      "id": "neverbounce.jobs.parse",
-      "name": "Parse a job",
-      "summary": "Starts indexing a job created without auto_parse.",
-      "kind": "read",
-      "method": "POST",
-      "path": "/jobs/parse",
-      "params": {
-        "job_id": {
-          "in": "body",
-          "type": "integer",
-          "description": "The job to parse.",
-          "required": true
-        },
-        "auto_start": {
-          "in": "body",
-          "type": "boolean",
-          "description": "Start verifying right after parsing; default false."
-        }
-      },
-      "notes": [
-        "Moves a job you created to its next step; with auto_start it starts the billed verification. A read over POST."
-      ],
-      "docs_url": "https://developers.neverbounce.com/reference/jobs-parse",
-      "verified": {
-        "docs": "https://developers.neverbounce.com/reference/jobs-parse"
-      }
-    },
-    {
-      "id": "neverbounce.jobs.start",
-      "name": "Start a job",
-      "summary": "Starts verifying a parsed job, or runs a free sample.",
-      "kind": "read",
-      "method": "POST",
-      "path": "/jobs/start",
-      "params": {
-        "job_id": {
-          "in": "body",
-          "type": "integer",
-          "description": "The job to start.",
-          "required": true
-        },
-        "run_sample": {
-          "in": "body",
-          "type": "boolean",
-          "description": "Run a free sample instead; default false."
-        }
-      },
-      "notes": [
-        "Starts a billed job: credits are deducted for the full list unless run_sample is true. A read over POST."
-      ],
-      "docs_url": "https://developers.neverbounce.com/reference/jobs-start",
-      "verified": {
-        "docs": "https://developers.neverbounce.com/reference/jobs-start"
       }
     },
     {
