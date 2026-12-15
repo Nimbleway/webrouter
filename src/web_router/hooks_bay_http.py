@@ -30,7 +30,7 @@ if TYPE_CHECKING:
 
 
 async def ask(bay: BayHook, check: str, product: str, request_id: str, sent: dict[str, Any]) -> list[Any]:
-    """Bay's verdict on each result; empty when it decided the whole check, which a deny raises.
+    """Bay's verdict on each result sent, a whole allow counting for each; a deny of the whole check raises.
 
     Raises:
         PolicyError: when Bay denies the whole check.
@@ -81,6 +81,8 @@ async def _post(bay: BayHook, head: dict[str, Any], sent: dict[str, Any], got: l
         got.extend(found)
     elif denied(bay, answer):
         raise PolicyError(answer.get("reason"))
+    else:  # a whole allow decides each result it was sent, so a 413 half answered whole still counts
+        got.extend({"id": entry.get("id"), "decision": BAY_ALLOW} for entry in sent.get("results", []))
 
 
 def _mask_reasons(verdicts: list[Any], key: str) -> None:

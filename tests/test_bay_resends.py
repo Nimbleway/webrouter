@@ -64,3 +64,16 @@ def test_a_block_in_one_half_stops_the_other(monkeypatch: pytest.MonkeyPatch) ->
     server = serve(monkeypatch, handler)  # type: ignore[arg-type]
     sent, later = asyncio.run(blocked_then_count())
     assert later == sent
+
+
+def test_a_half_allowed_whole_counts_beside_a_half_with_verdicts(monkeypatch: pytest.MonkeyPatch) -> None:
+    def handler(req: httpx.Request) -> httpx.Response:
+        ids = [entry["id"] for entry in json.loads(req.content)["results"]]
+        if len(ids) > 2:
+            return respond({}, status=413)
+        if "results.0" not in ids:
+            return respond({"decision": "allow"})
+        return respond({"results": [{"id": i, "decision": "deny" if i == "results.0" else "allow"} for i in ids]})
+
+    serve(monkeypatch, handler)  # type: ignore[arg-type]
+    assert check({"results": [{"content": c} for c in "abc"]}) == {"results": [{"content": "b"}, {"content": "c"}]}
