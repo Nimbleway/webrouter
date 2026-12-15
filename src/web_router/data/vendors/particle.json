@@ -62,32 +62,32 @@
         },
         "ids": {
           "in": "query",
-          "type": "array",
+          "type": "string",
           "description": "Bulk multi-get: one or more company slugs (e.g. 'apple'), domains (e.g. 'apple.com'), or IDs, comma-separated (max 100) — the same identifiers GET /v1/companies/{id} accepts."
         },
         "ticker": {
           "in": "query",
-          "type": "array",
+          "type": "string",
           "description": "Filter by stock ticker symbol(s), comma-separated"
         },
         "domain": {
           "in": "query",
-          "type": "array",
+          "type": "string",
           "description": "Filter by company domain(s), comma-separated"
         },
         "cik": {
           "in": "query",
-          "type": "array",
+          "type": "string",
           "description": "Filter by SEC CIK(s), comma-separated"
         },
         "qid": {
           "in": "query",
-          "type": "array",
+          "type": "string",
           "description": "Filter by Wikidata QID(s), comma-separated"
         },
         "entity_id": {
           "in": "query",
-          "type": "array",
+          "type": "string",
           "description": "Entity slug(s) (e.g., 'apple', 'nvidia') or ID(s), comma-separated"
         }
       },
@@ -298,7 +298,7 @@
         },
         "guest_frequency": {
           "in": "query",
-          "type": "array",
+          "type": "string",
           "description": "Filter by how often episodes feature a guest. Pass a comma-separated list to match any of several buckets — e.g. regular,always for interview-driven shows, or never for shows that don't host guests.",
           "enum": [
             "never",
@@ -310,7 +310,7 @@
         },
         "format_signal": {
           "in": "query",
-          "type": "array",
+          "type": "string",
           "description": "Filter by detected production format. Pass a comma-separated list to match any of several formats — e.g. panel,call_in. Values mirror the format.signals field on podcast responses; a show can carry several signals.",
           "enum": [
             "interview",
@@ -873,13 +873,10 @@
         },
         "identifier": {
           "in": "query",
-          "type": "array",
+          "type": "string",
           "required": true,
           "description": "One or more episode identifiers or links to resolve. Pass a comma-separated list to look up many at once (max 100 per call); links from different platforms may be mixed.",
-          "example": [
-            "1000785846210",
-            "https://open.spotify.com/episode/4nREPHunYQprNJQiZeuJcy"
-          ]
+          "example": "1000785846210,https://open.spotify.com/episode/4nREPHunYQprNJQiZeuJcy"
         }
       },
       "notes": [
@@ -1065,7 +1062,7 @@
         },
         "speaker_role": {
           "in": "query",
-          "type": "array",
+          "type": "string",
           "description": "Keep only lines whose speaker held one of these roles in the episode, comma-separated and case-insensitive: guest, panelist, host, correspondent, or speaker for any of them.",
           "enum": [
             "guest",
@@ -1280,7 +1277,7 @@
         },
         "role": {
           "in": "query",
-          "type": "array",
+          "type": "string",
           "description": "Comma-separated speaker role filter, case-insensitive. Defaults to host,guest,panelist,correspondent — the people taking part in the conversation.",
           "enum": [
             "host",
@@ -1706,13 +1703,10 @@
         },
         "identifier": {
           "in": "query",
-          "type": "array",
+          "type": "string",
           "required": true,
           "description": "One or more platform-native identifiers or show links to resolve. Pass a comma-separated list to look up many at once (max 100 per call); links from different platforms may be mixed.",
-          "example": [
-            "1535809341",
-            "https://open.spotify.com/show/2dR1MUZEHCOnz1LVfNac0j"
-          ]
+          "example": "1535809341,https://open.spotify.com/show/2dR1MUZEHCOnz1LVfNac0j"
         }
       },
       "notes": [
@@ -2480,7 +2474,7 @@
         },
         "guest_frequency": {
           "in": "query",
-          "type": "array",
+          "type": "string",
           "description": "Filter by how often episodes feature a guest. Pass a comma-separated list to match any of several buckets — e.g. regular,always for interview-driven shows, or never for shows that don't host guests.",
           "enum": [
             "never",
@@ -2492,7 +2486,7 @@
         },
         "format_signal": {
           "in": "query",
-          "type": "array",
+          "type": "string",
           "description": "Filter by detected production format. Pass a comma-separated list to match any of several formats — e.g. panel,call_in. Values mirror the format.signals field on podcast responses; a show can carry several signals.",
           "enum": [
             "interview",

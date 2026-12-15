@@ -2157,65 +2157,6 @@
       }
     },
     {
-      "id": "apple-ads.impression_share.create",
-      "name": "Request an impression share report",
-      "summary": "Starts an impression share report (share of voice by search term) and returns its reportId.",
-      "kind": "read",
-      "method": "POST",
-      "path": "/custom-reports",
-      "params": {
-        "name": {
-          "in": "body",
-          "type": "string",
-          "required": true,
-          "description": "A label for the report, up to 50 characters.",
-          "example": "weekly share of voice"
-        },
-        "granularity": {
-          "in": "body",
-          "type": "string",
-          "description": "DAILY (default) or WEEKLY; WEEKLY takes dateRange, not startTime/endTime.",
-          "enum": [
-            "DAILY",
-            "WEEKLY"
-          ]
-        },
-        "startTime": {
-          "in": "body",
-          "type": "string",
-          "description": "First day, YYYY-MM-DD, after 2020-04-12; the range is at most 30 days."
-        },
-        "endTime": {
-          "in": "body",
-          "type": "string",
-          "description": "Last day, YYYY-MM-DD."
-        },
-        "dateRange": {
-          "in": "body",
-          "type": "string",
-          "description": "For WEEKLY reports.",
-          "enum": [
-            "LAST_WEEK",
-            "LAST_2_WEEKS",
-            "LAST_4_WEEKS"
-          ]
-        },
-        "selector": {
-          "in": "body",
-          "type": "object",
-          "description": "{conditions} on countryOrRegion (alpha-2) or adamId, operator IN."
-        }
-      },
-      "notes": [
-        "Starts a report job on Apple's side and returns its id; fetch the result with impression_share.get. Limited to 10 reports per 24 hours.",
-        "A report can't be edited or removed once created."
-      ],
-      "docs_url": "https://developer.apple.com/documentation/apple_ads/impression-share-report",
-      "verified": {
-        "docs": "https://developer.apple.com/documentation/apple_ads/impression-share-report"
-      }
-    },
-    {
       "id": "apple-ads.impression_share.get",
       "name": "Get an impression share report",
       "summary": "One impression share report's status and, when complete, its download URL and metadata.",
@@ -2227,7 +2168,7 @@
           "in": "path",
           "type": "integer",
           "required": true,
-          "description": "The id impression_share.create returned."
+          "description": "The id of an impression share report already requested in Apple Ads."
         }
       },
       "docs_url": "https://developer.apple.com/documentation/apple_ads/get-a-single-impression-share-report",

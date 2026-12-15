@@ -1018,18 +1018,11 @@
         "CountLimit": {
           "in": "body",
           "type": "integer"
-        },
-        "Title": {
-          "in": "body",
-          "type": "string"
-        },
-        "Comment": {
-          "in": "body",
-          "type": "string"
         }
       },
       "notes": [
-        "Starts a background export job that counts toward the monthly screener export limit; poll hithorizons.screener.get_export. Exports are kept for 30 days."
+        "Starts a background export job that counts toward the monthly screener export limit; poll hithorizons.screener.get_export. Exports are kept for 30 days.",
+        "Title and Comment are left out: they file the export under a name in the subscription's export list."
       ],
       "docs_url": "https://www.hithorizons.com/download/HitHorizons_API_Documentation.pdf",
       "verified": {

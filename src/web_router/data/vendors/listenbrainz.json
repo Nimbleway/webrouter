@@ -216,7 +216,10 @@
       "docs_url": "https://listenbrainz.readthedocs.io/en/latest/users/api/core.html#get--1-user-(mb_username-user_name)-services",
       "verified": {
         "docs": "https://listenbrainz.readthedocs.io/en/latest/users/api/core.html#get--1-user-(mb_username-user_name)-services"
-      }
+      },
+      "credentials": [
+        "token"
+      ]
     },
     {
       "id": "listenbrainz.metadata.recordings",
@@ -360,7 +363,10 @@
       "docs_url": "https://listenbrainz.readthedocs.io/en/latest/users/api/metadata.html#get--1-metadata-lookup-",
       "verified": {
         "docs": "https://listenbrainz.readthedocs.io/en/latest/users/api/metadata.html#get--1-metadata-lookup-"
-      }
+      },
+      "credentials": [
+        "token"
+      ]
     },
     {
       "id": "listenbrainz.metadata.lookup_batch",
@@ -389,7 +395,10 @@
       "docs_url": "https://listenbrainz.readthedocs.io/en/latest/users/api/metadata.html#post--1-metadata-lookup-",
       "verified": {
         "docs": "https://listenbrainz.readthedocs.io/en/latest/users/api/metadata.html#post--1-metadata-lookup-"
-      }
+      },
+      "credentials": [
+        "token"
+      ]
     },
     {
       "id": "listenbrainz.popularity.artist_top_recordings",
