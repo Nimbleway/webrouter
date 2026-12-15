@@ -10,7 +10,9 @@ import pytest
 from tests.bay_helpers import TwoResults
 from tests.hook_helpers import Refuser
 from web_router import AsyncWebRouter, PolicyError, PolicyUnavailableError, WebRouter
+from web_router.hooks import acheck_response, policy_call
 from web_router.registry import register_provider, unregister_provider
+from web_router.types import ExtractedDocument, ExtractResponse
 
 
 @pytest.fixture(autouse=True)
@@ -76,3 +78,13 @@ def test_a_hook_with_no_answer_refuses_unless_it_fails_open(fail_open: bool, cap
             return
         assert len(router.search("q").results) == 2
     assert "did not answer, so the call goes through: timed out" in caplog.text
+
+
+async def test_an_extract_whose_every_page_a_hook_removed_raises() -> None:
+    class DropPages(Refuser):
+        async def after_call(self, call: Any, response: dict[str, Any]) -> dict[str, Any] | None:
+            return {**response, "documents": []}
+
+    response = ExtractResponse(provider="fake", documents=[ExtractedDocument(url="https://a.example")])
+    with pytest.raises(PolicyError, match="every page was removed"):
+        await acheck_response([DropPages()], policy_call("extract", {}), response)

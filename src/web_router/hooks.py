@@ -21,8 +21,9 @@ from uuid import uuid4
 from pydantic import BaseModel
 
 from web_router._urls import urls_in
-from web_router.constants_policy import LOG_POLICY_FAIL_OPEN
-from web_router.exceptions_policy import PolicyUnavailableError
+from web_router.constants_policy import LOG_POLICY_FAIL_OPEN, POLICY_EVERY_PAGE_REMOVED
+from web_router.exceptions_policy import PolicyError, PolicyUnavailableError
+from web_router.types import ExtractResponse
 
 _ModelT = TypeVar("_ModelT", bound=BaseModel)
 _T = TypeVar("_T")
@@ -121,11 +122,19 @@ def check_prompt(hooks: Sequence[PolicyHook], methods: Collection[str], prompt: 
 
 
 async def acheck_response(hooks: Sequence[PolicyHook], call: PolicyCall | None, response: _ModelT) -> _ModelT:
-    """``response`` as the hooks leave it; without ``raw`` when they removed anything, which ``raw`` may repeat."""
+    """``response`` as the hooks leave it; without ``raw`` when they removed anything, which ``raw`` may repeat.
+
+    Raises:
+        PolicyError: when a hook refuses the response, or removes every page of an extract.
+    """
     if call is None:
         return response
     data = await aafter(hooks, call, response.model_dump(exclude={"raw"}))
-    return response if data is None else type(response).model_validate({**data, "raw": None})
+    if data is None:
+        return response
+    if isinstance(response, ExtractResponse) and response.documents and not data.get("documents"):
+        raise PolicyError(POLICY_EVERY_PAGE_REMOVED)  # an extract where nothing came back raises
+    return type(response).model_validate({**data, "raw": None})
 
 
 def check_response(hooks: Sequence[PolicyHook], call: PolicyCall | None, response: _ModelT) -> _ModelT:
