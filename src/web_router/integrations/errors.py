@@ -45,17 +45,20 @@ def short_error(exc: BaseException, *, limit: int = INTEGRATION_RESULT_CHARS) ->
 
     A backend's failure is told from its fields -- ``kind``, ``retryable``,
     ``status_code``, ``retry_after`` and, for ``auto``, each member's kind --
-    never from the vendor's text. An error without a ``kind`` (a setup
-    mistake), or a policy's refusal, is its message's first line: both are web-router's own.
+    never from the vendor's text; a policy's refusal adds the policy's reason. An error without a ``kind`` (a setup
+    mistake, whose message is web-router's own) is its message's first line.
     """
     kind = getattr(exc, "kind", None)
-    if not isinstance(kind, str) or isinstance(exc, PolicyError):
+    if not isinstance(kind, str):
         lines = str(exc).strip().splitlines()
         return cut_to_budget(lines[0] if lines else type(exc).__name__, limit)
     provider = getattr(exc, "provider", None)
+    reason = KIND_REASONS.get(kind, GENERIC_REASON)
+    if isinstance(exc, PolicyError):
+        reason += f": {exc.reason}"
     text = SHORT_ERROR.format(
         who=f"{provider}: " if isinstance(provider, str) else "",
-        reason=KIND_REASONS.get(kind, GENERIC_REASON),
+        reason=reason,
         facts=error_facts(exc),
     )
     return cut_to_budget(text + _tried(getattr(exc, "failures", None)), limit)
