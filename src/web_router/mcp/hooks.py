@@ -52,14 +52,14 @@ class ToolChecks:
             return failure_result(exc)
         try:  # the error text can quote a backend's reply
             with self._checking():
-                await aafter(configured_hooks(), self._call, {"error": error_text(exc)})
+                checked = await aafter(configured_hooks(), self._call, {"error": error_text(exc)})
         except WebRouterError as refused:
             handle = str(self._arguments.get("handle", ""))
             polled = self._tools.store.get(handle) if isinstance(refused, PolicyError) else None
             if polled and self._name == f"{polled.tool}_status":
                 self._tools.store.drop(handle)  # a job whose poll was refused is not polled again
             return failure_result(refused)
-        return failure_result(exc)
+        return failure_result(exc if checked is None else WebRouterError(str(checked.get("error", ""))))
 
     async def after(self, text: str, page: str | None, handle: str) -> tuple[str, str | None]:
         """The result ``text`` and a browser tool's ``page`` text as the hooks leave them, the page as a notice.
@@ -84,7 +84,8 @@ class ToolChecks:
         self._tools.store.drop(handle)  # what a hook removed must not come back through fetch_raw or a poll
         pages = checked.pop(POLICY_PAGE_FIELD, None)
         if page is not None:
-            page = pages[0]["content"] if pages else MSG_POLICY_PAGE_REMOVED
+            kept = pages[0].get("content") if pages and isinstance(pages[0], dict) else None
+            page = kept if isinstance(kept, str) else MSG_POLICY_PAGE_REMOVED
         return render(checked), page
 
     @contextmanager

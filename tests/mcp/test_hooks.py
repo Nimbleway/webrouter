@@ -64,6 +64,7 @@ async def test_a_filtered_response_drops_its_handle(hook: Refuser, monkeypatch: 
         ([], MSG_POLICY_PAGE_REMOVED),
         (None, "the secret"),
         ([{"content": "the [hidden]"}], "the [hidden]"),
+        ([{"text": "a shape it does not know"}], MSG_POLICY_PAGE_REMOVED),
     ],
 )
 async def test_browser_page_text_is_checked_as_an_item(
@@ -126,3 +127,22 @@ async def test_a_page_of_fetch_raw_is_checked_with_the_whole_payload(hook: Refus
         handle = tools.store.add("search", raw={"note": "the secret"}).handle
         result = await call_tool(tools, "fetch_raw", {"handle": handle, "offset": 0, "max_chars": MIN_PAGE_CHARS})
     assert result.is_error and "secret in the response" in result.content[0].text and len(tools.store) == 0
+
+
+async def test_a_hook_that_edits_a_tool_error_shows_its_edit(
+    monkeypatch: pytest.MonkeyPatch, fake_provider: Any
+) -> None:
+    class Redactor(Refuser):
+        async def after_call(self, call: Any, response: dict[str, Any]) -> dict[str, Any] | None:
+            return {"error": "upstream failed: [hidden]"}
+
+    monkeypatch.setattr("web_router.mcp.hooks.configured_hooks", lambda: (Redactor(),))
+
+    async def failing(name: str, arguments: Any) -> Any:
+        raise WebRouterError("upstream said: internal-host-42")
+
+    async with AsyncWebRouter(FAKE) as router:
+        tools = WebRouterTools(router)
+        monkeypatch.setattr(tools, "call", failing)
+        result = await call_tool(tools, "search", {"query": "q"})
+    assert result.is_error and "[hidden]" in str(result) and "internal-host-42" not in str(result)
