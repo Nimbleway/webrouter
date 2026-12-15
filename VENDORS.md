@@ -19,7 +19,7 @@ The tables below are generated from `src/web_router/data/vendors/` by
 `make vendors`; edit the JSON files, never the tables.
 
 <!-- vendors -->
-551 vendors, 6232 endpoints.
+551 vendors, 6230 endpoints.
 
 ### advertising
 
@@ -309,7 +309,7 @@ Markets, crypto, filings and economic statistics.
 | [currencylayer](https://docs.apilayer.com/currencylayer/docs/api-documentation) `currencylayer` | Live and historical foreign exchange rates for 170+ currencies and precious metals, with conversion, time frames and rate changes. | 5 read | key in query | `CURRENCYLAYER_API_KEY` | docs 2026-11-16 |
 | [DataSinking](https://datasink.ing/docs) `datasinking` | Full-text company financial reports (annual, semi-annual, quarterly) from the US, China, Japan, Korea, Taiwan and Europe as Markdown, whole or by section. | 7 read | key in query | `DATASINK_API_KEY` | docs 2026-12-09 |
 | [DefiLlama](https://api-docs.defillama.com/) `defillama` | DeFi protocol and chain TVL, token prices by contract, stablecoin supply, yield pools, DEX volumes and protocol fees, keyless. | 10 read | none | none | docs 2026-11-09 |
-| [Deribit](https://docs.deribit.com) `deribit` | Public market data from the Deribit crypto derivatives exchange: instruments, order books, tickers, trades, index and mark prices, funding rates, volatility and settlements. | 35 read | none | none | docs 2026-12-09 |
+| [Deribit](https://docs.deribit.com) `deribit` | Public market data from the Deribit crypto derivatives exchange: instruments, order books, tickers, trades, index and mark prices, funding rates, volatility and settlements. | 33 read | none | none | docs 2026-12-09 |
 | [DEX Screener](https://docs.dexscreener.com/api/reference) `dexscreener` | Keyless DEX pair data across chains: pair prices, liquidity and volume, token pools, search, boosts, profiles and trending themes. | 13 read | none | none | docs 2026-12-09 |
 | [Dune](https://docs.dune.com/api-reference/apis/quickstart-dashboards) `dune` | Onchain analytics from Dune: results of saved SQL queries over blockchain data, fetched from the query's latest run. | 4 read | key in header | `DUNE_API_KEY` | docs 2026-11-16 |
 | [European Central Bank](https://data.ecb.europa.eu/help/api/overview) `ecb` | ECB Data Portal SDMX API: euro reference exchange rates, ECB interest rates, inflation, money and banking statistics, keyless. | 4 read | none | none | docs 2026-11-09 |
