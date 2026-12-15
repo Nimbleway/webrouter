@@ -16,6 +16,7 @@ from web_router.constants_urls import (
     IPV4_COMPATIBLE_PREFIX,
     LEGACY_IPV4_PATTERN,
     LOOPBACK_NAMES,
+    MAX_HOSTNAME_LENGTH,
     METADATA_HOSTS,
     NAT64_PREFIX,
 )
@@ -30,10 +31,14 @@ def as_browser_host(host: str) -> str | None:
     A non-ASCII name is mapped by IDNA (full-width digits, ideographic dots), then -- for every host -- one
     trailing dot is dropped and the name lowercased, so ``127.0.0.1\u3002`` is judged as ``127.0.0.1``.
     """
+    if len(host) > MAX_HOSTNAME_LENGTH:
+        return None
     if not host.isascii():
         try:
             host = host.encode("idna").decode("ascii")
         except UnicodeError:
+            return None
+        if len(host) > MAX_HOSTNAME_LENGTH:
             return None
     return host.removesuffix(".").lower()
 
