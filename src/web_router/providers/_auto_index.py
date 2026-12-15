@@ -11,15 +11,21 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import replace
+from typing import TYPE_CHECKING
 
 from web_router.constants_index import INDEX_CALLS, INDEX_FIELD, MSG_INDEX_SELECTOR
 from web_router.exceptions import UnsupportedParameterError, WebRouterError
 from web_router.exceptions_typed import InvalidParameterError
 from web_router.providers._attempt_loop import Walk, arun, run
 from web_router.providers._chain import RECOVERABLE
+from web_router.providers._index import refuse_unindexed
+from web_router.providers.base import SearchProvider
 from web_router.routing.attempts import current_route
 from web_router.types import SearchRequest, SearchResponse
 from web_router.types_errors import CHAIN_STOPPING_KINDS
+
+if TYPE_CHECKING:
+    from web_router.client import WebRouter
 
 INDEX_UNSERVED: tuple[type[WebRouterError], ...] = (UnsupportedParameterError, InvalidParameterError, *RECOVERABLE)
 """How the index walk ends when no member served the index: none maps it, each refused the request, or each failed.
@@ -115,6 +121,24 @@ def refuse_selector(request: SearchRequest) -> None:
     selectors = {key for call in INDEX_CALLS[request.index].values() for key in call.options}
     if taken := ", ".join(sorted(selectors & request.provider_options.keys())):
         raise InvalidParameterError(INDEX_FIELD, MSG_INDEX_SELECTOR.format(index=request.index, keys=taken))
+
+
+def refuse_index(router: WebRouter, provider: str | SearchProvider | None, request: SearchRequest) -> SearchProvider:
+    """The call's backend, built once the request's index is known to suit it.
+
+    Raises:
+        UnsupportedIndexError: the backend maps no index, before it is built when named, as a missing key says less.
+        InvalidParameterError: under ``auto``, a ``provider_options`` key selects an index, before a router is asked.
+    """
+    from web_router.registry import get_provider_class  # the registry imports the providers
+
+    if request.index is not None and not isinstance(provider, SearchProvider):
+        refuse_unindexed(get_provider_class(provider or router.default_provider), request)
+    chain = router.get_provider(provider)
+    refuse_unindexed(chain, request)
+    if isinstance(chain, IndexFirst):
+        refuse_selector(request)
+    return chain
 
 
 def _without_index(request: SearchRequest) -> SearchRequest:
