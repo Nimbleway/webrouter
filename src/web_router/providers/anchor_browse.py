@@ -12,7 +12,7 @@ states, and the session it leaves running were checked against live tasks on
 
 from __future__ import annotations
 
-import contextlib
+import logging
 from typing import Any, ClassVar
 from urllib.parse import quote
 
@@ -29,6 +29,7 @@ from web_router.constants_anchor import (
     ANCHOR_TASK_STATES,
     ANCHOR_TASK_STATUS_PATH,
     ANCHOR_TASK_SUCCESS,
+    LOG_ANCHOR_SESSION_NOT_ENDED,
 )
 from web_router.exceptions import DeadlineExceededError, ProviderError
 from web_router.providers._http import HttpBrowseProvider
@@ -39,6 +40,8 @@ from web_router.types_browse import BrowseProgress
 _CLEANUP_ERRORS = (ProviderError, DeadlineExceededError, httpx.HTTPError)
 """What ending a finished task's session may raise without losing its answer: an error answer, the deadline,
 or a connection that dropped."""
+
+logger = logging.getLogger(__name__)
 
 
 class AnchorBrowseProvider(HttpBrowseProvider):
@@ -86,16 +89,20 @@ class AnchorBrowseProvider(HttpBrowseProvider):
         task = _data(self._get(self._task_path(self.status_path, job_id)))
         progress = self._progress(request, job_id, self._state(task), task)
         if progress.state != "running" and (session := self._ended_session(task)):
-            with contextlib.suppress(*_CLEANUP_ERRORS):
+            try:
                 self._call("DELETE", session)
+            except _CLEANUP_ERRORS as error:
+                logger.debug(LOG_ANCHOR_SESSION_NOT_ENDED, session, error)
         return progress
 
     async def _afetch(self, request: BrowseRequest, job_id: str) -> BrowseProgress:
         task = _data(await self._aget(self._task_path(self.status_path, job_id)))
         progress = self._progress(request, job_id, self._state(task), task)
         if progress.state != "running" and (session := self._ended_session(task)):
-            with contextlib.suppress(*_CLEANUP_ERRORS):
+            try:
                 await self._acall("DELETE", session)
+            except _CLEANUP_ERRORS as error:
+                logger.debug(LOG_ANCHOR_SESSION_NOT_ENDED, session, error)
         return progress
 
     def _ended_session(self, task: dict[str, Any]) -> str | None:

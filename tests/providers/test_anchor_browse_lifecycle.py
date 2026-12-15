@@ -17,6 +17,8 @@ The live checks are in ``test_anchor_browse.py``.
 
 from __future__ import annotations
 
+import logging
+
 import httpx
 import pytest
 
@@ -71,13 +73,17 @@ def test_a_task_is_polled_until_it_answers_and_its_session_is_then_ended() -> No
 @pytest.mark.parametrize(
     "end_status", [404, 503, httpx.ConnectError("connection dropped")], ids=["404", "503", "dropped"]
 )
-def test_a_session_that_cannot_be_ended_does_not_lose_the_answer(end_status: int | Exception) -> None:
+def test_a_session_that_cannot_be_ended_does_not_lose_the_answer(
+    end_status: int | Exception, caplog: pytest.LogCaptureFixture
+) -> None:
     api = Anchor(polled=[ANSWERED], end_status=end_status)
 
-    response = provider_on(api).browse(BrowseRequest(task=TASK))
+    with caplog.at_level(logging.DEBUG, logger="web_router.providers.anchor_browse"):
+        response = provider_on(api).browse(BrowseRequest(task=TASK))
 
     assert api.calls[-1] == END_SESSION
     assert response.answer == "Example Domain"
+    assert "could not end task session" in caplog.text
 
 
 @pytest.mark.usefixtures("key")

@@ -138,3 +138,6 @@ ANCHOR_TASK_SUCCESS = "success"
 """``result.status`` on a task whose agent finished; anything else is a failure, its reason in ``result.error``."""
 
 # Kernel's endpoints, field table and session states are in constants_kernel.py.
+
+LOG_ANCHOR_SESSION_NOT_ENDED = "anchor: could not end task session %s (%s); it ends at Anchor's own timeout"
+"""Debug log when ending a finished task's session fails; the task's answer is kept either way."""
