@@ -79,7 +79,9 @@ class ToolChecks:
             return text, page
         self._tools.store.drop(handle)  # what a hook removed must not come back through fetch_raw or a poll
         pages = checked.pop(POLICY_PAGE_FIELD, None)
-        return render(checked), page if pages or page is None else MSG_POLICY_PAGE_REMOVED
+        if page is not None:
+            page = pages[0]["content"] if pages else MSG_POLICY_PAGE_REMOVED
+        return render(checked), page
 
     @contextmanager
     def _checking(self, handle: str = "") -> Iterator[None]:

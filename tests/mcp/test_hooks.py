@@ -57,18 +57,22 @@ async def test_a_filtered_response_drops_its_handle(hook: Refuser, monkeypatch: 
     assert result.structured_content["results"] == [{"title": "fine"}] and len(tools.store) == 0
 
 
-@pytest.mark.parametrize(("page", "shown"), [("the secret", MSG_POLICY_PAGE_REMOVED), ("fine", "fine")])
+@pytest.mark.parametrize(
+    ("left", "shown"),
+    [([], MSG_POLICY_PAGE_REMOVED), (None, "the secret"), ([{"content": "the [hidden]"}], "the [hidden]")],
+)
 async def test_browser_page_text_is_checked_as_an_item(
-    monkeypatch: pytest.MonkeyPatch, fake_provider: Any, page: str, shown: str
+    monkeypatch: pytest.MonkeyPatch, fake_provider: Any, left: list[Any] | None, shown: str
 ) -> None:
-    class PageRefuser(Refuser):
+    class PageHook(Refuser):
         async def after_call(self, call: Any, response: dict[str, Any]) -> dict[str, Any] | None:
-            return {**response, "page_text": []} if self.word in str(response["page_text"]) else None
+            assert response["page_text"] == [{"content": "the secret"}]
+            return None if left is None else {**response, "page_text": left}
 
-    monkeypatch.setattr("web_router.mcp.hooks.configured_hooks", lambda: (PageRefuser(),))
+    monkeypatch.setattr("web_router.mcp.hooks.configured_hooks", lambda: (PageHook(),))
 
     async def snapshot(name: str, arguments: Any) -> ToolOutput:
-        return ToolOutput({"url": "https://a.test"}, text=page)
+        return ToolOutput({"url": "https://a.test"}, text="the secret")
 
     async with AsyncWebRouter(FAKE) as router:
         tools = WebRouterTools(router)
