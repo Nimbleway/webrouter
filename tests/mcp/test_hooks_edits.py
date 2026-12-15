@@ -54,8 +54,9 @@ async def test_a_hook_that_edits_a_tool_error_shows_its_edit(
 ) -> None:
     class Redactor(Refuser):
         async def after_call(self, call: Any, response: dict[str, Any]) -> dict[str, Any] | None:
-            return {"error": "upstream failed: [hidden]"}
+            return {"error": "upstream failed: [hidden] idk3y99x"}
 
+    monkeypatch.setenv(ENV_BRAVE_API_KEY, "k3y99")  # short: masked in an error wherever it sits
     monkeypatch.setattr("web_router.mcp.hooks.configured_hooks", lambda: (Redactor(),))
 
     async def failing(name: str, arguments: Any) -> Any:
@@ -67,6 +68,7 @@ async def test_a_hook_that_edits_a_tool_error_shows_its_edit(
         result = await call_tool(tools, "search", {"query": "q"})
     text = result.content[0].text
     assert result.is_error and "[hidden]" in text and "internal-host-42" not in text and '"origin":"web page"' in text
+    assert "k3y99" not in text
 
 
 async def test_a_hook_that_fails_after_the_tool_ran_is_a_tool_error(

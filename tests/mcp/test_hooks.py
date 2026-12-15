@@ -113,8 +113,9 @@ async def test_web_run_checks_the_call_its_plan_will_run(hook: Refuser, monkeypa
     assert [call.method for call in hook.calls] == ["web_run", "search"]
 
 
+@pytest.mark.parametrize("fails", [False, True])
 async def test_web_run_checks_its_result_as_the_planned_calls(
-    monkeypatch: pytest.MonkeyPatch, fake_provider: Any
+    monkeypatch: pytest.MonkeyPatch, fake_provider: Any, fails: bool
 ) -> None:
     seen: list[str] = []
 
@@ -129,10 +130,12 @@ async def test_web_run_checks_its_result_as_the_planned_calls(
         return Plan(prompt=prompt, tool="search", params={"query": "q"})
 
     async def ran(plan: Plan, **options: Any) -> SearchResponse:
+        if fails:
+            raise WebRouterError("upstream failed")
         return SearchResponse(provider="fake", query="q", results=[])
 
     async with AsyncWebRouter(FAKE) as router:
         monkeypatch.setattr(router, "plan", planned)
         monkeypatch.setattr(router, "run", ran)
         result = await call_tool(WebRouterTools(router), "web_run", {"prompt": "find it"})
-    assert not result.is_error and seen == ["search"]
+    assert result.is_error == fails and seen == ["search"]

@@ -20,7 +20,7 @@ from web_router.constants_policy import MSG_POLICY_PAGE_REMOVED, POLICY_PAGE_FIE
 from web_router.exceptions_policy import PolicyError
 from web_router.hooks import PolicyCall, aafter, abefore, acheck_request, policy_call
 from web_router.mcp.hooks_config import configured_hooks
-from web_router.mcp.masking import mask_configured, render_masked
+from web_router.mcp.masking import mask_configured, mask_configured_text, render_masked
 from web_router.mcp.messages import error_text, failure_result
 from web_router.mcp.raw_tool import fetch_raw_tool
 
@@ -66,14 +66,14 @@ class ToolChecks:
             return failure_result(exc)
         try:  # the error text can quote a backend's reply
             with self._checking():
-                checked = await aafter(configured_hooks(), self._call, {"error": error_text(exc)})
+                checked = await aafter(configured_hooks(), _PLANNED.get() or self._call, {"error": error_text(exc)})
         except Exception as refused:  # a hook's own failure too
             handle = str(self._arguments.get("handle", ""))
             polled = self._tools.store.get(handle) if isinstance(refused, PolicyError) else None
             if polled and self._name == f"{polled.tool}_status":
                 self._tools.store.drop(handle)  # a job whose poll was refused is not polled again
             return failure_result(refused)
-        return failure_result(exc, None if checked is None else mask_configured(str(checked.get("error", ""))))
+        return failure_result(exc, None if checked is None else mask_configured_text(str(checked.get("error", ""))))
 
     async def after(self, text: str, page: str | None, handle: str) -> tuple[str, str | None]:
         """The result ``text`` and a browser tool's ``page`` text as the hooks leave them, the page as a notice.
