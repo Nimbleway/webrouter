@@ -83,3 +83,8 @@ def test_a_deny_for_an_item_stands_after_a_later_allow_for_it(monkeypatch: pytes
     verdicts = [{"id": "results.0", "decision": "deny"}, {"id": "results.0", "decision": "allow"}]
     serve(monkeypatch, lambda req: respond({"results": [*verdicts, {"id": "results.1", "decision": "allow"}]}))
     assert check({"results": [{"content": "a"}, {"content": "b"}]}) == {"results": [{"content": "b"}]}
+
+
+def test_a_result_that_is_only_a_number_is_checked(monkeypatch: pytest.MonkeyPatch) -> None:
+    serve(monkeypatch, denying("4111111111111111"))
+    assert check({"results": [4111111111111111, "fine"]}) == {"results": ["fine"]}
