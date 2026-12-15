@@ -60,7 +60,10 @@ with WebRouter(hooks=[NoSecrets()]) as router:
 - `after_call` gets the response as a dict, without its `raw` payload. Return a
   changed copy to drop items, `None` to keep the response as it is, or raise
   `PolicyError` to refuse it.
-- When a hook changes the response, the response's `raw` is set to `None`.
+- When a hook changes the response, the response's `raw` is set to `None`. An
+  `extract` whose every page a hook removed raises `PolicyError`.
+- From a sync router, each check runs on an event loop of its own. Don't keep a
+  client tied to one loop, such as an `httpx.AsyncClient`, between calls.
 
 `PolicyCall` is the same object in both steps. It holds:
 
@@ -103,13 +106,15 @@ router. A hook sees:
 
 - the tool's name and arguments, before the tool runs;
 - the result the model would read, after;
-- a browser tool's page text, as one item of a `page_text` list; the model
-  reads the page as the hook leaves it;
+- a browser tool's page text, as one item of a `page_text` list;
 - a failed tool's error text, as `{"error": ...}`.
 
-A tool the server does not serve is never sent. When a hook refuses or changes a
-result, its handle is dropped, so neither `fetch_raw` nor a status poll brings
-it back. While a hook checks a result, `fetch_raw` refuses that result's handle.
+The model reads a page and an error as the hook leaves them. A page of
+`fetch_raw` is checked with the whole payload it comes from, so no page boundary
+can split what a hook must see. A tool the server does not serve is never sent.
+When a hook refuses or changes a result, its handle is dropped, so neither
+`fetch_raw` nor a status poll brings it back. While a hook checks a result,
+`fetch_raw` refuses that result's handle.
 
 `WEB_ROUTER_MCP_POLICY_FAIL_OPEN=on` lets a tool call through, with a warning,
 when the policy service gives no decision. It is `off` by default.
