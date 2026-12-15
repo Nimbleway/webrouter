@@ -17,6 +17,7 @@ The live checks are in ``test_anchor_browse.py``.
 
 from __future__ import annotations
 
+import httpx
 import pytest
 
 from tests.providers._anchor_browse import (  # noqa: F401  (fixtures)
@@ -44,6 +45,8 @@ from web_router.types import BrowseRequest
 
 pytestmark = pytest.mark.usefixtures("no_waiting")
 
+DROPPED = httpx.ConnectError("connection dropped")
+
 
 # -- Answers -------------------------------------------------------------------
 
@@ -65,8 +68,10 @@ def test_a_task_is_polled_until_it_answers_and_its_session_is_then_ended() -> No
 
 
 @pytest.mark.usefixtures("key")
-@pytest.mark.parametrize("end_status", [404, 503])
-def test_a_session_that_cannot_be_ended_does_not_lose_the_answer(end_status: int) -> None:
+@pytest.mark.parametrize(
+    "end_status", [404, 503, httpx.ConnectError("connection dropped")], ids=["404", "503", "dropped"]
+)
+def test_a_session_that_cannot_be_ended_does_not_lose_the_answer(end_status: int | Exception) -> None:
     api = Anchor(polled=[ANSWERED], end_status=end_status)
 
     response = provider_on(api).browse(BrowseRequest(task=TASK))
@@ -76,8 +81,11 @@ def test_a_session_that_cannot_be_ended_does_not_lose_the_answer(end_status: int
 
 
 @pytest.mark.usefixtures("key")
-async def test_a_session_that_cannot_be_ended_does_not_lose_the_answer_on_the_async_path() -> None:
-    api = Anchor(polled=[ANSWERED], end_status=503)
+@pytest.mark.parametrize("end_status", [503, DROPPED], ids=["503", "dropped"])
+async def test_a_session_that_cannot_be_ended_does_not_lose_the_answer_on_the_async_path(
+    end_status: int | Exception,
+) -> None:
+    api = Anchor(polled=[ANSWERED], end_status=end_status)
 
     response = await provider_on(api).abrowse(BrowseRequest(task=TASK))
 

@@ -62,7 +62,7 @@ WORKFLOW_FAILED = task_status("FAILED", error="Workflow crashed")
 class Anchor:
     """A recorded Anchor API: answers each call from a script and remembers what it was sent."""
 
-    def __init__(self, polled: list[dict[str, Any]] | None = None, end_status: int = 200) -> None:
+    def __init__(self, polled: list[dict[str, Any]] | None = None, end_status: int | Exception = 200) -> None:
         self.polled = polled or [ANSWERED]
         self.end_status = end_status
         self.calls: list[tuple[str, str]] = []
@@ -73,6 +73,8 @@ class Anchor:
         self.calls.append((request.method, request.url.raw_path.decode()))
         self.headers.append(request.headers)
         if request.method == "DELETE":
+            if isinstance(self.end_status, Exception):
+                raise self.end_status
             return httpx.Response(self.end_status, json={"data": {"status": "success"}})
         if request.method == "POST":
             self.bodies.append(json.loads(request.content))

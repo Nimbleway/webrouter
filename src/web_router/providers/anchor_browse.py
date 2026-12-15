@@ -16,6 +16,8 @@ import contextlib
 from typing import Any, ClassVar
 from urllib.parse import quote
 
+import httpx
+
 from web_router.constants import ENV_ANCHOR_API_KEY, PROVIDER_ANCHOR
 from web_router.constants_anchor import (
     ANCHOR_API_KEY_HEADER,
@@ -33,6 +35,10 @@ from web_router.providers._http import HttpBrowseProvider
 from web_router.providers._utils import build_payload, nonempty_text, structured_answer
 from web_router.types import BrowseRequest, BrowseResponse, JobState
 from web_router.types_browse import BrowseProgress
+
+_CLEANUP_ERRORS = (ProviderError, DeadlineExceededError, httpx.HTTPError)
+"""What ending a finished task's session may raise without losing its answer: an error answer, the deadline,
+or a connection that dropped."""
 
 
 class AnchorBrowseProvider(HttpBrowseProvider):
@@ -80,7 +86,7 @@ class AnchorBrowseProvider(HttpBrowseProvider):
         task = _data(self._get(self._task_path(self.status_path, job_id)))
         progress = self._progress(request, job_id, self._state(task), task)
         if progress.state != "running" and (session := self._ended_session(task)):
-            with contextlib.suppress(ProviderError, DeadlineExceededError):
+            with contextlib.suppress(*_CLEANUP_ERRORS):
                 self._call("DELETE", session)
         return progress
 
@@ -88,7 +94,7 @@ class AnchorBrowseProvider(HttpBrowseProvider):
         task = _data(await self._aget(self._task_path(self.status_path, job_id)))
         progress = self._progress(request, job_id, self._state(task), task)
         if progress.state != "running" and (session := self._ended_session(task)):
-            with contextlib.suppress(ProviderError, DeadlineExceededError):
+            with contextlib.suppress(*_CLEANUP_ERRORS):
                 await self._acall("DELETE", session)
         return progress
 
