@@ -72,7 +72,8 @@ Both checks also carry a `requestId` shared by the two, a `product` and a
 `caller` naming the client (`webrouter` or `webrouter-mcp`). `search`, `answer`
 and `research` are product `search`; `extract`, `browse` and `fetch_raw` are
 product `extract`. Over MCP, `research_status` and `browse_status` take their
-job's product. Every other MCP tool is product `agent`.
+job's product. Every other MCP tool is product `agent`; `web_run`'s planned call
+then goes as a query check of its own method's product.
 
 Content longer than 16,000 characters goes as several results with ids such as
 `results.0` and `results.0.1`. Each repeats the end of the one before, so all of

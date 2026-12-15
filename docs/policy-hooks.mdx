@@ -111,7 +111,10 @@ router. A hook sees:
 
 The model reads a page and an error as the hook leaves them. A page of
 `fetch_raw` is checked with the whole payload it comes from, so no page boundary
-can split what a hook must see. A tool the server does not serve is never sent.
+can split what a hook must see; if a hook changes that payload, the model reads
+the hook's version whole. `web_run` is checked as itself, then the call its plan
+will run is checked again under that call's method. A tool the server does not
+serve is never sent.
 When a hook refuses or changes a result, its handle is dropped, so neither
 `fetch_raw` nor a status poll brings it back. While a hook checks a result,
 `fetch_raw` refuses that result's handle.
