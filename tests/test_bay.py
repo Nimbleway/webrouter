@@ -149,6 +149,14 @@ def test_a_key_bay_echoes_is_masked(monkeypatch: pytest.MonkeyPatch, reason: obj
     assert TOKEN not in str(caught.value) and "bad key ***" in str(caught.value)
 
 
+def test_a_key_bay_echoes_json_escaped_is_masked(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("BAY_API_KEY", 'k"ey-123')
+    serve(monkeypatch, bay(query={"decision": "deny", "reason": {"detail": 'bad key k"ey-123'}}))
+    with pytest.raises(PolicyError) as caught:
+        search()
+    assert "ey-123" not in str(caught.value)
+
+
 def test_a_key_that_matches_a_field_value_does_not_hide_a_deny(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("BAY_API_KEY", "deny")
     serve(monkeypatch, bay(query={"decision": "deny", "reason": "deny it"}))

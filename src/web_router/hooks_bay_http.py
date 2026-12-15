@@ -90,7 +90,8 @@ def _mask_reasons(verdicts: list[Any], key: str) -> None:
     for verdict in verdicts:
         for name in BAY_REASONS:
             if isinstance(verdict, dict) and (text := verdict.get(name)):
-                verdict[name] = mask(text if isinstance(text, str) else json.dumps(text, default=str), [key])
+                as_text = text if isinstance(text, str) else json.dumps(text, default=str)
+                verdict[name] = mask(as_text, [key, json.dumps(key)[1:-1]])  # as written, and as JSON escaped it
 
 
 def denied(bay: BayHook, verdict: dict[str, Any]) -> bool:
