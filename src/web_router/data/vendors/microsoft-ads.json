@@ -113,7 +113,6 @@
         "CustomerId": {
           "in": "body",
           "type": "string",
-          "required": true,
           "description": "The identifier of the customer whose accounts you want to get. If null, the operation searches for a match among all of the accounts of the customers that the user manages and owns.",
           "example": "123456789"
         },
@@ -747,7 +746,6 @@
         "EndDate": {
           "in": "body",
           "type": "string",
-          "required": true,
           "description": "The end date to use for specifying the billing documents to get. To specify today's date as the end date, set EndDate to NULL. The end date cannot be earlier than the start date. You must specify the date in Coordinated Universal Time (UTC)."
         },
         "ReturnInvoiceNumber": {
@@ -1018,7 +1016,6 @@
         "AssociationType": {
           "in": "body",
           "type": "string",
-          "required": true,
           "description": "A value that filters the extensions based on whether they?re associated with a specific entity type. For possible values, see AssociationType. To get all extensions including those not associated with any entity, set this element to NULL."
         },
         "CustomerAccountId": {
@@ -1189,7 +1186,6 @@
         "AdGroupCriterionIds": {
           "in": "body",
           "type": "array",
-          "required": true,
           "description": "A list of unique identifiers that identify the criterions to get. You can include up to 1,000 ad group criterion identifiers per request. If this element is null, all criterions for the specified AdGroupId will be retrieved."
         },
         "AdGroupId": {
@@ -1758,7 +1754,8 @@
         "CustomerAccountId": {
           "in": "header",
           "type": "string",
-          "description": "The ad account the call acts on; Microsoft asks for it on most calls. Must equal the AccountId body field when both are sent."
+          "description": "The ad account the call acts on; Microsoft asks for it on most calls. Must equal the AccountId body field when both are sent.",
+          "required": true
         }
       },
       "notes": [
@@ -1922,7 +1919,6 @@
         "CampaignCriterionIds": {
           "in": "body",
           "type": "array",
-          "required": true,
           "description": "A list of unique identifiers that identify the campaign criterions to get. You can include up to 100 campaign criterion identifiers per request. If this element is null, all criterions for the specified CampaignId will be retrieved."
         },
         "CampaignId": {
@@ -2193,7 +2189,6 @@
         "ConversionGoalIds": {
           "in": "body",
           "type": "array",
-          "required": true,
           "description": "A maximum of 100 identifiers of the conversion goals that you want to get. If ConversionGoalIds is null or empty, then you are effectively requesting all conversion goals of the specified types for the account."
         },
         "ConversionGoalTypes": {
@@ -3358,7 +3353,6 @@
         "UploadChannelFilter": {
           "in": "body",
           "type": "string",
-          "required": true,
           "description": "A bitwise combination of upload channel flags. If null, the report includes data from all channels."
         },
         "CustomerAccountId": {
@@ -3755,34 +3749,6 @@
       }
     },
     {
-      "id": "microsoft-ads.campaign.get_uet_tag_auth_key",
-      "name": "Get UET tag auth key",
-      "summary": "Gets an authentication key for a UET (Universal Event Tracking) tag.",
-      "kind": "read",
-      "method": "POST",
-      "path": "/UetTagAuthKey/Query",
-      "params": {
-        "UetTagId": {
-          "in": "body",
-          "type": "string",
-          "required": true,
-          "description": "The unique identifier of the UET tag used to retrieve or generate an authentication key."
-        },
-        "CustomerAccountId": {
-          "in": "header",
-          "type": "string",
-          "description": "The ad account the call acts on; Microsoft asks for it on most calls. Must equal the AccountId body field when both are sent."
-        }
-      },
-      "notes": [
-        "A read over POST."
-      ],
-      "docs_url": "https://learn.microsoft.com/en-us/advertising/campaign-management-service/getuettagauthkey?view=bingads-13",
-      "verified": {
-        "docs": "https://learn.microsoft.com/en-us/advertising/campaign-management-service/getuettagauthkey?view=bingads-13"
-      }
-    },
-    {
       "id": "microsoft-ads.campaign.get_uet_tags_by_ids",
       "name": "Get UET tags by IDs",
       "summary": "Gets the specified Universal Event Tracking (UET) tags.",
@@ -3798,7 +3764,6 @@
         "TagIds": {
           "in": "body",
           "type": "array",
-          "required": true,
           "description": "A maximum of 100 identifiers of the UET tags that you want to get. If TagIds is null or empty, then you are effectively requesting all UET tags that are available for the customer."
         },
         "CustomerAccountId": {
@@ -4528,7 +4493,6 @@
         "CurrencyCode": {
           "in": "body",
           "type": "string",
-          "required": true,
           "description": "The ISO code for the monetary unit to use to calculate the cost estimates and suggested bid value. If not set, the service determines the currency from the account specified in the CustomerAccountId header element."
         },
         "EntityLevelBid": {
@@ -4630,7 +4594,6 @@
         "CurrencyCode": {
           "in": "body",
           "type": "string",
-          "required": true,
           "description": "The ISO code for the monetary unit to use to calculate the cost estimates and suggested bid value. If not set, the service determines the currency from the account specified in the CustomerAccountId header element."
         },
         "Keywords": {
