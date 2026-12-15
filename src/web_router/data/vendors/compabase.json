@@ -47,7 +47,8 @@
       "docs_url": "https://compabase.com/docs/",
       "verified": {
         "docs": "https://compabase.com/docs/"
-      }
+      },
+      "credentials": []
     },
     {
       "id": "compabase.companies.search",
@@ -72,7 +73,7 @@
         "limit": {
           "in": "query",
           "type": "integer",
-          "description": "Page size. **Default:** `20`. `GET /companies` caps at **100** per request. For bulk pulls use `GET /companies/export` (or `limit` &gt; 100 on `/companies` via API key), capped at **500** per page."
+          "description": "Page size. **Default:** `20`. `GET /companies` caps at **100** per request. For bulk pulls use `GET /companies/export` (or `limit` > 100 on `/companies` via API key), capped at **500** per page."
         },
         "offset": {
           "in": "query",
@@ -108,7 +109,7 @@
         "voivodeship": {
           "in": "query",
           "type": "string",
-          "description": "Voivodeship / region filter. Compared to `company_search.region` **case-insensitively** (lowercased on the server). Use the same spelling as stored in data (e.g.",
+          "description": "Voivodeship / region filter. Compared to `company_search.region` **case-insensitively** (lowercased on the server).",
           "example": "mazowieckie"
         },
         "postal_code": {
@@ -125,7 +126,7 @@
         "revenue_min": {
           "in": "query",
           "type": "number",
-          "description": "Minimum **total revenue** (`revenue_total`). Currency depends on `currency` query param (`PLN`/`USD`/`EUR`). If `currency` is omitted, PLN is used. Values are in **full currency units** (not thousands), e.g."
+          "description": "Minimum **total revenue** (`revenue_total`). Currency depends on `currency` query param (`PLN`/`USD`/`EUR`). If `currency` is omitted, PLN is used."
         },
         "revenue_max": {
           "in": "query",
@@ -355,7 +356,7 @@
         "voivodeship": {
           "in": "query",
           "type": "string",
-          "description": "Voivodeship / region filter. Compared to `company_search.region` **case-insensitively** (lowercased on the server). Use the same spelling as stored in data (e.g.",
+          "description": "Voivodeship / region filter. Compared to `company_search.region` **case-insensitively** (lowercased on the server).",
           "example": "mazowieckie"
         },
         "postal_code": {
@@ -372,7 +373,7 @@
         "revenue_min": {
           "in": "query",
           "type": "number",
-          "description": "Minimum **total revenue** (`revenue_total`). Currency depends on `currency` query param (`PLN`/`USD`/`EUR`). If `currency` is omitted, PLN is used. Values are in **full currency units** (not thousands), e.g."
+          "description": "Minimum **total revenue** (`revenue_total`). Currency depends on `currency` query param (`PLN`/`USD`/`EUR`). If `currency` is omitted, PLN is used."
         },
         "revenue_max": {
           "in": "query",
@@ -1592,12 +1593,22 @@
         "revenue_min": {
           "in": "query",
           "type": "number",
-          "description": "Minimum **total revenue** (`revenue_total`). Currency depends on `currency` query param (`PLN`/`USD`/`EUR`). If `currency` is omitted, PLN is used. Values are in **full currency units** (not thousands), e.g."
+          "description": "Minimum **total revenue** (`revenue_total`). Currency depends on `currency` query param (`PLN`/`USD`/`EUR`). If `currency` is omitted, PLN is used."
         },
         "revenue_max": {
           "in": "query",
           "type": "number",
           "description": "Maximum **total revenue** threshold in full units. Currency depends on `currency` query param (`PLN`/`USD`/`EUR`). If `currency` is omitted, PLN is used."
+        },
+        "currency": {
+          "in": "query",
+          "type": "string",
+          "description": "Display/filter currency context for financial threshold filters. Allowed values: `PLN`, `USD`, `EUR` (case-insensitive). Default is `PLN`.",
+          "enum": [
+            "PLN",
+            "USD",
+            "EUR"
+          ]
         }
       },
       "notes": [
