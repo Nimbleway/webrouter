@@ -8,7 +8,8 @@ the server runs no hooks of its own, so nothing is checked twice.
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager
 from typing import TYPE_CHECKING, Any
 
 from mcp_types import CallToolResult
@@ -48,7 +49,8 @@ class ToolChecks:
         if self._call is None:
             return failure_result(exc)
         try:  # the error text can quote a backend's reply
-            await aafter(configured_hooks(), self._call, {"error": error_text(exc)})
+            with self._checking():
+                await aafter(configured_hooks(), self._call, {"error": error_text(exc)})
         except WebRouterError as refused:
             handle = str(self._arguments.get("handle", ""))
             polled = self._tools.store.get(handle) if isinstance(refused, PolicyError) else None
@@ -68,7 +70,8 @@ class ToolChecks:
         data = json.loads(text)
         sent = data if page is None else {**data, POLICY_PAGE_FIELD: [{"content": page}]}
         try:
-            checked = await aafter(configured_hooks(), self._call, sent)
+            with self._checking(handle):
+                checked = await aafter(configured_hooks(), self._call, sent)
         except PolicyError:
             self._tools.store.drop(handle)
             raise
@@ -77,3 +80,14 @@ class ToolChecks:
         self._tools.store.drop(handle)  # what a hook removed must not come back through fetch_raw or a poll
         pages = checked.pop(POLICY_PAGE_FIELD, None)
         return render(checked), page if pages or page is None else MSG_POLICY_PAGE_REMOVED
+
+    @contextmanager
+    def _checking(self, handle: str = "") -> Iterator[None]:
+        """Mark the call's handles as being checked, so a ``fetch_raw`` beside it cannot read them meanwhile."""
+        held = {handle, str(self._arguments.get("handle", ""))} - {""}
+        self._tools.store.checking.extend(held)
+        try:
+            yield
+        finally:
+            for done in held:
+                self._tools.store.checking.remove(done)

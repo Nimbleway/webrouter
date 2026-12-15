@@ -115,6 +115,8 @@ class HandleStore:
         self.limit = limit
         self._records: OrderedDict[str, Record] = OrderedDict()
         self._issued = 0
+        self.checking: list[str] = []
+        """Handles whose result a policy hook is checking, once per check: ``fetch_raw`` refuses them until it ends."""
 
     def add(self, tool: str, *, raw: Any = None, job: ResearchJob | BrowseJob | None = None) -> Record:
         """Store what a call left behind and return the record, handle included."""

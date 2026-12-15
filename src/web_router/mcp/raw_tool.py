@@ -14,6 +14,7 @@ from web_router.constants_mcp_context import (
     MCP_ARG_OFFSET,
     MCP_MSG_NO_RAW,
     MCP_MSG_RAW_BAD_PAGE,
+    MCP_MSG_RAW_CHECKING,
     MCP_MSG_RAW_NEXT_PAGE,
     MCP_MSG_RAW_PAGE,
     MCP_MSG_RAW_PAST_END,
@@ -50,6 +51,8 @@ async def fetch_raw_tool(tools: WebRouterTools, arguments: Mapping[str, Any]) ->
     With ``offset`` or ``max_chars``, one page of the payload's JSON instead of the whole of it.
     """
     record = tools.record(MCP_TOOL_FETCH_RAW, arguments)
+    if record.handle in tools.store.checking:
+        raise ValueError(MCP_MSG_RAW_CHECKING.format(handle=record.handle))
     if record.raw is None:
         raise ValueError(MCP_MSG_NO_RAW.format(handle=record.handle))
     offset = _page_argument(arguments, MCP_ARG_OFFSET, minimum=0)
