@@ -2,7 +2,7 @@
   "vendor": "malshare",
   "name": "MalShare",
   "category": "security",
-  "summary": "Free malware sample repository: recent sample hashes and sources, sample details and downloads, file-type listings and hash/name search.",
+  "summary": "Free malware sample repository: recent sample hashes and sources, sample details, file-type listings and hash/name search.",
   "docs_url": "https://malshare.com/doc.php",
   "base_url": "https://malshare.com",
   "auth": {

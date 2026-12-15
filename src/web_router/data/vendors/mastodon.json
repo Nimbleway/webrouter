@@ -2,7 +2,7 @@
   "vendor": "mastodon",
   "name": "Mastodon",
   "category": "social",
-  "summary": "The Mastodon REST API of one server: public profiles, posts, threads, hashtag and public timelines, trends, search, the profile directory and server info, plus your own timelines, notifications, lists and bookmarks with a user token.",
+  "summary": "The Mastodon REST API of one server: public profiles, posts, threads, hashtag and public timelines, trends, search, the profile directory and server info.",
   "docs_url": "https://docs.joinmastodon.org/api/",
   "base_url": "https://{instance}",
   "settings": {
@@ -33,7 +33,7 @@
         "mastodon.scot",
         "aus.social"
       ],
-      "description": "Which Mastodon server to call (its host name). Each server holds its own accounts and IDs."
+      "description": "Which Mastodon server to call (its host name). Each server holds its own accounts and IDs. MASTODON_ACCESS_TOKEN, when set, is sent to this server: change the two together."
     }
   },
   "auth": {

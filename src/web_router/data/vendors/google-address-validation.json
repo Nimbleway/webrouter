@@ -25,7 +25,7 @@
   },
   "notes": [
     "Billed per request by Google Maps Platform; the USPS CASS mode is billed at a higher rate.",
-    "The same Maps Platform key as GOOGLE_MAPS_API_KEY works if the project has this API enabled."
+    "The key in GOOGLE_MAPS_API_KEY works here too if its project has this API enabled; set it in GOOGLE_ADDRESS_VALIDATION_API_KEY as well, since this entry reads only that variable."
   ],
   "sources": [
     "https://developers.google.com/maps/documentation/address-validation",

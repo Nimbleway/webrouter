@@ -153,7 +153,8 @@
         "userName": {
           "in": "query",
           "type": "string",
-          "description": "Screen name; userId wins when both are given."
+          "description": "Screen name; userId wins when both are given.",
+          "example": "elonmusk"
         },
         "cursor": {
           "in": "query",
@@ -186,7 +187,9 @@
         "userId": {
           "in": "query",
           "type": "string",
-          "description": "Numeric user id."
+          "description": "Numeric user id.",
+          "required": true,
+          "example": "44196397"
         },
         "includeReplies": {
           "in": "query",
@@ -295,7 +298,8 @@
         "userName": {
           "in": "query",
           "type": "string",
-          "description": "Screen name; give userName or userId."
+          "description": "Screen name; give userName or userId.",
+          "example": "elonmusk"
         },
         "userId": {
           "in": "query",

@@ -47,7 +47,8 @@
       "docs_url": "https://panel.rtbhouse.com/api/docs",
       "verified": {
         "docs": "https://panel.rtbhouse.com/api/docs"
-      }
+      },
+      "credentials": []
     },
     {
       "id": "rtb-house.user.info",

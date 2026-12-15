@@ -28,7 +28,7 @@
   },
   "notes": [
     "One balance of NCC credits pays for news search and agent runs; only successful work is charged. account.subscription is free and shows the balance.",
-    "Creating, renaming, copying, continuing, cancelling or deleting runs, lists and monitors, webhook delivery and the streaming progress endpoints are not in this entry."
+    "Apart from starting a run with newscatcher.agent.runs.create (a billed job), creating, renaming, copying, continuing, cancelling or deleting runs, lists and monitors, webhook delivery and the streaming progress endpoints are not in this entry."
   ],
   "sources": [
     "https://www.newscatcherapi.com/docs/llms.txt",
@@ -53,7 +53,7 @@
         },
         "effort": {
           "in": "query",
-          "description": "How much work goes into the ranking, and the price: low ranks by relevance, authority, coverage and freshness (1 NCC); medium adds a cross-encoder rerank of the top stories (5 NCC);",
+          "description": "How much work goes into the ranking, and the price: low ranks by relevance, authority, coverage and freshness (1 NCC); medium adds a cross-encoder rerank of the top stories (5 NCC); high costs more, see the vendor's pricing page.",
           "enum": [
             "low",
             "medium",
@@ -118,7 +118,7 @@
         },
         "content_type": {
           "in": "query",
-          "description": "news (default) keeps only articles classified as news_report, analysis or interview;",
+          "description": "news (default) keeps only articles classified as news_report, analysis or interview.",
           "enum": [
             "news",
             "all"
@@ -155,7 +155,7 @@
         },
         "effort": {
           "in": "body",
-          "description": "How much work goes into the ranking, and the price: low ranks by relevance, authority, coverage and freshness (1 NCC); medium adds a cross-encoder rerank of the top stories (5 NCC);",
+          "description": "How much work goes into the ranking, and the price: low ranks by relevance, authority, coverage and freshness (1 NCC); medium adds a cross-encoder rerank of the top stories (5 NCC); high costs more, see the vendor's pricing page.",
           "enum": [
             "low",
             "medium",
@@ -220,7 +220,7 @@
         },
         "content_type": {
           "in": "body",
-          "description": "news (default) keeps only articles classified as news_report, analysis or interview;",
+          "description": "news (default) keeps only articles classified as news_report, analysis or interview.",
           "enum": [
             "news",
             "all"
@@ -275,7 +275,7 @@
         "q": {
           "in": "query",
           "required": true,
-          "description": "The boolean query: AND, OR and NOT (upper case: lower case is read as ordinary words;",
+          "description": "The boolean query: AND, OR and NOT (upper case: lower case is read as ordinary words).",
           "example": "\"electric vehicles\" AND battery"
         },
         "search_in": {
@@ -288,7 +288,7 @@
         },
         "to_date": {
           "in": "query",
-          "description": "End of the window, in the same formats and read the same way (an invalid date may be read another way). A date without a time (2026-10-03) is the end of that day (23:59:59), so the day is included;"
+          "description": "End of the window, in the same formats and read the same way (an invalid date may be read another way). A date without a time (2026-10-03) is the end of that day (23:59:59), so the day is included."
         },
         "sources": {
           "in": "query",
@@ -394,7 +394,7 @@
         "q": {
           "in": "body",
           "required": true,
-          "description": "The boolean query: AND, OR and NOT (upper case: lower case is read as ordinary words;",
+          "description": "The boolean query: AND, OR and NOT (upper case: lower case is read as ordinary words).",
           "example": "\"electric vehicles\" AND battery"
         },
         "search_in": {
@@ -407,7 +407,7 @@
         },
         "to_date": {
           "in": "body",
-          "description": "End of the window, in the same formats and read the same way (an invalid date may be read another way). A date without a time (2026-10-03) is the end of that day (23:59:59), so the day is included;"
+          "description": "End of the window, in the same formats and read the same way (an invalid date may be read another way). A date without a time (2026-10-03) is the end of that day (23:59:59), so the day is included."
         },
         "sources": {
           "in": "body",
@@ -527,10 +527,6 @@
           "description": "What to find, e.g. 'Bank M&A deals announced in the US since Sep 15'. Required without companies. With companies it is optional: only stories about it are kept, e.g. 'funding and acquisitions' (blank: every story about the companies).",
           "example": "Bank M&A deals announced in the US in the last month"
         },
-        "companies": {
-          "in": "body",
-          "description": "Find news about these companies instead of events from the question."
-        },
         "lookback_days": {
           "in": "body",
           "type": "integer",
@@ -569,7 +565,7 @@
       "host": "agent",
       "notes": [
         "Starts a billed job: answers 202 with a run_id; poll agent.runs.get until status is succeeded, failed or cancelled. fast mode takes about 1-3 minutes, deeper modes longer.",
-        "keep_updated, webhook_ids and project_id are left out: they create monitors, send results elsewhere or file the run."
+        "keep_updated, webhook_ids, project_id and companies are left out: they create monitors, send results elsewhere, file the run or save a company list."
       ],
       "docs_url": "https://www.newscatcherapi.com/docs/api-reference/runs/create-run",
       "verified": {

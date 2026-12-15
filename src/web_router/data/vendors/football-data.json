@@ -80,7 +80,10 @@
       "docs_url": "https://docs.football-data.org/general/v4/area.html",
       "verified": {
         "docs": "https://docs.football-data.org/general/v4/area.html"
-      }
+      },
+      "credentials": [
+        "api_key"
+      ]
     },
     {
       "id": "football-data.competitions.list",
@@ -121,7 +124,10 @@
       "docs_url": "https://docs.football-data.org/general/v4/competition.html",
       "verified": {
         "docs": "https://docs.football-data.org/general/v4/competition.html"
-      }
+      },
+      "credentials": [
+        "api_key"
+      ]
     },
     {
       "id": "football-data.competitions.standings",
@@ -158,7 +164,10 @@
       "docs_url": "https://docs.football-data.org/general/v4/competition.html#_standings",
       "verified": {
         "docs": "https://docs.football-data.org/general/v4/competition.html#_standings"
-      }
+      },
+      "credentials": [
+        "api_key"
+      ]
     },
     {
       "id": "football-data.competitions.scorers",
@@ -188,7 +197,10 @@
       "docs_url": "https://docs.football-data.org/general/v4/competition.html#_top_scorers",
       "verified": {
         "docs": "https://docs.football-data.org/general/v4/competition.html#_top_scorers"
-      }
+      },
+      "credentials": [
+        "api_key"
+      ]
     },
     {
       "id": "football-data.competitions.matches",
@@ -316,7 +328,10 @@
       "docs_url": "https://docs.football-data.org/general/v4/competition.html#_matches",
       "verified": {
         "docs": "https://docs.football-data.org/general/v4/competition.html#_matches"
-      }
+      },
+      "credentials": [
+        "api_key"
+      ]
     },
     {
       "id": "football-data.competitions.teams",
@@ -341,7 +356,10 @@
       "docs_url": "https://docs.football-data.org/general/v4/competition.html#_teams",
       "verified": {
         "docs": "https://docs.football-data.org/general/v4/competition.html#_teams"
-      }
+      },
+      "credentials": [
+        "api_key"
+      ]
     },
     {
       "id": "football-data.matches.list",
@@ -411,7 +429,10 @@
       "docs_url": "https://docs.football-data.org/general/v4/match.html",
       "verified": {
         "docs": "https://docs.football-data.org/general/v4/match.html"
-      }
+      },
+      "credentials": [
+        "api_key"
+      ]
     },
     {
       "id": "football-data.matches.get",
@@ -432,7 +453,10 @@
       "docs_url": "https://docs.football-data.org/general/v4/match.html",
       "verified": {
         "docs": "https://docs.football-data.org/general/v4/match.html"
-      }
+      },
+      "credentials": [
+        "api_key"
+      ]
     },
     {
       "id": "football-data.matches.head2head",
@@ -453,7 +477,10 @@
       "docs_url": "https://docs.football-data.org/general/v4/match.html",
       "verified": {
         "docs": "https://docs.football-data.org/general/v4/match.html"
-      }
+      },
+      "credentials": [
+        "api_key"
+      ]
     },
     {
       "id": "football-data.teams.list",
@@ -477,7 +504,10 @@
       "docs_url": "https://docs.football-data.org/general/v4/team.html",
       "verified": {
         "docs": "https://docs.football-data.org/general/v4/team.html"
-      }
+      },
+      "credentials": [
+        "api_key"
+      ]
     },
     {
       "id": "football-data.teams.get",
@@ -498,7 +528,10 @@
       "docs_url": "https://docs.football-data.org/general/v4/team.html",
       "verified": {
         "docs": "https://docs.football-data.org/general/v4/team.html"
-      }
+      },
+      "credentials": [
+        "api_key"
+      ]
     },
     {
       "id": "football-data.teams.matches",
@@ -585,7 +618,10 @@
       "docs_url": "https://docs.football-data.org/general/v4/team.html#_matches",
       "verified": {
         "docs": "https://docs.football-data.org/general/v4/team.html#_matches"
-      }
+      },
+      "credentials": [
+        "api_key"
+      ]
     },
     {
       "id": "football-data.persons.get",
@@ -606,7 +642,10 @@
       "docs_url": "https://docs.football-data.org/general/v4/person.html",
       "verified": {
         "docs": "https://docs.football-data.org/general/v4/person.html"
-      }
+      },
+      "credentials": [
+        "api_key"
+      ]
     },
     {
       "id": "football-data.persons.matches",
@@ -703,7 +742,10 @@
       "docs_url": "https://docs.football-data.org/general/v4/person.html#_matches",
       "verified": {
         "docs": "https://docs.football-data.org/general/v4/person.html#_matches"
-      }
+      },
+      "credentials": [
+        "api_key"
+      ]
     },
     {
       "id": "football-data.trends.list",
@@ -741,7 +783,10 @@
       "docs_url": "https://docs.football-data.org/general/v4/trend.html",
       "verified": {
         "docs": "https://docs.football-data.org/general/v4/trend.html"
-      }
+      },
+      "credentials": [
+        "api_key"
+      ]
     }
   ]
 }

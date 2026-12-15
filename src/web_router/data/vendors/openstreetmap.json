@@ -79,7 +79,8 @@
             "jsonv2",
             "geojson",
             "geocodejson"
-          ]
+          ],
+          "required": true
         },
         "limit": {
           "in": "query",

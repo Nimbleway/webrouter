@@ -2260,7 +2260,10 @@
       "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/Instagram-Raw-Data/paths/~1raw~1ig~1search/get",
       "verified": {
         "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/Instagram-Raw-Data/paths/~1raw~1ig~1search/get"
-      }
+      },
+      "notes": [
+        "Billed: each Raw API request, each further page included, counts against the plan's Raw API request quota."
+      ]
     },
     {
       "id": "modash.raw_instagram.search_hashtags",
@@ -2280,7 +2283,10 @@
       "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/Instagram-Raw-Data/paths/~1raw~1ig~1search-hashtags/get",
       "verified": {
         "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/Instagram-Raw-Data/paths/~1raw~1ig~1search-hashtags/get"
-      }
+      },
+      "notes": [
+        "Billed: each Raw API request, each further page included, counts against the plan's Raw API request quota."
+      ]
     },
     {
       "id": "modash.raw_instagram.user_info",
@@ -2301,7 +2307,10 @@
       "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/Instagram-Raw-Data/paths/~1raw~1ig~1user-info/get",
       "verified": {
         "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/Instagram-Raw-Data/paths/~1raw~1ig~1user-info/get"
-      }
+      },
+      "notes": [
+        "Billed: each Raw API request, each further page included, counts against the plan's Raw API request quota."
+      ]
     },
     {
       "id": "modash.raw_instagram.user_feed",
@@ -2328,7 +2337,10 @@
       "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/Instagram-Raw-Data/paths/~1raw~1ig~1user-feed/get",
       "verified": {
         "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/Instagram-Raw-Data/paths/~1raw~1ig~1user-feed/get"
-      }
+      },
+      "notes": [
+        "Billed: each Raw API request, each further page included, counts against the plan's Raw API request quota."
+      ]
     },
     {
       "id": "modash.raw_instagram.user_reels",
@@ -2355,7 +2367,10 @@
       "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/Instagram-Raw-Data/paths/~1raw~1ig~1user-reels/get",
       "verified": {
         "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/Instagram-Raw-Data/paths/~1raw~1ig~1user-reels/get"
-      }
+      },
+      "notes": [
+        "Billed: each Raw API request, each further page included, counts against the plan's Raw API request quota."
+      ]
     },
     {
       "id": "modash.raw_instagram.user_tags_feed",
@@ -2382,7 +2397,10 @@
       "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/Instagram-Raw-Data/paths/~1raw~1ig~1user-tags-feed/get",
       "verified": {
         "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/Instagram-Raw-Data/paths/~1raw~1ig~1user-tags-feed/get"
-      }
+      },
+      "notes": [
+        "Billed: each Raw API request, each further page included, counts against the plan's Raw API request quota."
+      ]
     },
     {
       "id": "modash.raw_instagram.hashtag_feed",
@@ -2416,7 +2434,10 @@
       "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/Instagram-Raw-Data/paths/~1raw~1ig~1hashtag-feed/get",
       "verified": {
         "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/Instagram-Raw-Data/paths/~1raw~1ig~1hashtag-feed/get"
-      }
+      },
+      "notes": [
+        "Billed: each Raw API request, each further page included, counts against the plan's Raw API request quota."
+      ]
     },
     {
       "id": "modash.raw_instagram.media_info",
@@ -2437,7 +2458,10 @@
       "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/Instagram-Raw-Data/paths/~1raw~1ig~1media-info/get",
       "verified": {
         "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/Instagram-Raw-Data/paths/~1raw~1ig~1media-info/get"
-      }
+      },
+      "notes": [
+        "Billed: each Raw API request, each further page included, counts against the plan's Raw API request quota."
+      ]
     },
     {
       "id": "modash.raw_instagram.media_comments",
@@ -2464,7 +2488,10 @@
       "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/Instagram-Raw-Data/paths/~1raw~1ig~1media-comments/get",
       "verified": {
         "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/Instagram-Raw-Data/paths/~1raw~1ig~1media-comments/get"
-      }
+      },
+      "notes": [
+        "Billed: each Raw API request, each further page included, counts against the plan's Raw API request quota."
+      ]
     },
     {
       "id": "modash.raw_instagram.media_comment_replies",
@@ -2497,7 +2524,10 @@
       "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/Instagram-Raw-Data/paths/~1raw~1ig~1media-comment-replies/get",
       "verified": {
         "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/Instagram-Raw-Data/paths/~1raw~1ig~1media-comment-replies/get"
-      }
+      },
+      "notes": [
+        "Billed: each Raw API request, each further page included, counts against the plan's Raw API request quota."
+      ]
     },
     {
       "id": "modash.raw_instagram.audio_info",
@@ -2524,7 +2554,10 @@
       "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/Instagram-Raw-Data/paths/~1raw~1ig~1audio-info/get",
       "verified": {
         "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/Instagram-Raw-Data/paths/~1raw~1ig~1audio-info/get"
-      }
+      },
+      "notes": [
+        "Billed: each Raw API request, each further page included, counts against the plan's Raw API request quota."
+      ]
     },
     {
       "id": "modash.raw_youtube.channel_info",
@@ -2545,7 +2578,10 @@
       "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/YouTube-Raw-Data/paths/~1raw~1youtube~1channel-info/get",
       "verified": {
         "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/YouTube-Raw-Data/paths/~1raw~1youtube~1channel-info/get"
-      }
+      },
+      "notes": [
+        "Billed: each Raw API request, each further page included, counts against the plan's Raw API request quota."
+      ]
     },
     {
       "id": "modash.raw_youtube.uploaded_videos",
@@ -2576,7 +2612,10 @@
       "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/YouTube-Raw-Data/paths/~1raw~1youtube~1uploaded-videos/get",
       "verified": {
         "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/YouTube-Raw-Data/paths/~1raw~1youtube~1uploaded-videos/get"
-      }
+      },
+      "notes": [
+        "Billed: each Raw API request, each further page included, counts against the plan's Raw API request quota."
+      ]
     },
     {
       "id": "modash.raw_youtube.uploaded_shorts",
@@ -2607,7 +2646,10 @@
       "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/YouTube-Raw-Data/paths/~1raw~1youtube~1uploaded-shorts/get",
       "verified": {
         "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/YouTube-Raw-Data/paths/~1raw~1youtube~1uploaded-shorts/get"
-      }
+      },
+      "notes": [
+        "Billed: each Raw API request, each further page included, counts against the plan's Raw API request quota."
+      ]
     },
     {
       "id": "modash.raw_youtube.uploaded_lives",
@@ -2638,7 +2680,10 @@
       "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/YouTube-Raw-Data/paths/~1raw~1youtube~1uploaded-lives/get",
       "verified": {
         "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/YouTube-Raw-Data/paths/~1raw~1youtube~1uploaded-lives/get"
-      }
+      },
+      "notes": [
+        "Billed: each Raw API request, each further page included, counts against the plan's Raw API request quota."
+      ]
     },
     {
       "id": "modash.raw_youtube.playlist_videos",
@@ -2664,7 +2709,10 @@
       "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/YouTube-Raw-Data/paths/~1raw~1youtube~1playlist-videos/get",
       "verified": {
         "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/YouTube-Raw-Data/paths/~1raw~1youtube~1playlist-videos/get"
-      }
+      },
+      "notes": [
+        "Billed: each Raw API request, each further page included, counts against the plan's Raw API request quota."
+      ]
     },
     {
       "id": "modash.raw_youtube.video_info",
@@ -2685,7 +2733,10 @@
       "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/YouTube-Raw-Data/paths/~1raw~1youtube~1video-info/get",
       "verified": {
         "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/YouTube-Raw-Data/paths/~1raw~1youtube~1video-info/get"
-      }
+      },
+      "notes": [
+        "Billed: each Raw API request, each further page included, counts against the plan's Raw API request quota."
+      ]
     },
     {
       "id": "modash.raw_youtube.video_subtitles",
@@ -2706,7 +2757,10 @@
       "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/YouTube-Raw-Data/paths/~1raw~1youtube~1video-subtitles/get",
       "verified": {
         "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/YouTube-Raw-Data/paths/~1raw~1youtube~1video-subtitles/get"
-      }
+      },
+      "notes": [
+        "Billed: each Raw API request, each further page included, counts against the plan's Raw API request quota."
+      ]
     },
     {
       "id": "modash.raw_youtube.short_info",
@@ -2727,7 +2781,10 @@
       "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/YouTube-Raw-Data/paths/~1raw~1youtube~1short-info/get",
       "verified": {
         "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/YouTube-Raw-Data/paths/~1raw~1youtube~1short-info/get"
-      }
+      },
+      "notes": [
+        "Billed: each Raw API request, each further page included, counts against the plan's Raw API request quota."
+      ]
     },
     {
       "id": "modash.raw_youtube.video_comments",
@@ -2762,7 +2819,10 @@
       "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/YouTube-Raw-Data/paths/~1raw~1youtube~1video-comments/get",
       "verified": {
         "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/YouTube-Raw-Data/paths/~1raw~1youtube~1video-comments/get"
-      }
+      },
+      "notes": [
+        "Billed: each Raw API request, each further page included, counts against the plan's Raw API request quota."
+      ]
     },
     {
       "id": "modash.raw_youtube.video_comment_replies",
@@ -2790,7 +2850,10 @@
       "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/YouTube-Raw-Data/paths/~1raw~1youtube~1video-comment-replies/get",
       "verified": {
         "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/YouTube-Raw-Data/paths/~1raw~1youtube~1video-comment-replies/get"
-      }
+      },
+      "notes": [
+        "Billed: each Raw API request, each further page included, counts against the plan's Raw API request quota."
+      ]
     },
     {
       "id": "modash.raw_tiktok.user_info",
@@ -2811,7 +2874,10 @@
       "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/TikTok-Raw-Data/paths/~1raw~1tiktok~1user-info/get",
       "verified": {
         "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/TikTok-Raw-Data/paths/~1raw~1tiktok~1user-info/get"
-      }
+      },
+      "notes": [
+        "Billed: each Raw API request, each further page included, counts against the plan's Raw API request quota."
+      ]
     },
     {
       "id": "modash.raw_tiktok.user_feed",
@@ -2837,7 +2903,10 @@
       "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/TikTok-Raw-Data/paths/~1raw~1tiktok~1user-feed/get",
       "verified": {
         "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/TikTok-Raw-Data/paths/~1raw~1tiktok~1user-feed/get"
-      }
+      },
+      "notes": [
+        "Billed: each Raw API request, each further page included, counts against the plan's Raw API request quota."
+      ]
     },
     {
       "id": "modash.raw_tiktok.challenge_feed",
@@ -2863,7 +2932,10 @@
       "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/TikTok-Raw-Data/paths/~1raw~1tiktok~1challenge-feed/get",
       "verified": {
         "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/TikTok-Raw-Data/paths/~1raw~1tiktok~1challenge-feed/get"
-      }
+      },
+      "notes": [
+        "Billed: each Raw API request, each further page included, counts against the plan's Raw API request quota."
+      ]
     },
     {
       "id": "modash.raw_tiktok.challenge_info",
@@ -2884,7 +2956,10 @@
       "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/TikTok-Raw-Data/paths/~1raw~1tiktok~1challenge-info/get",
       "verified": {
         "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/TikTok-Raw-Data/paths/~1raw~1tiktok~1challenge-info/get"
-      }
+      },
+      "notes": [
+        "Billed: each Raw API request, each further page included, counts against the plan's Raw API request quota."
+      ]
     },
     {
       "id": "modash.raw_tiktok.comments",
@@ -2910,7 +2985,10 @@
       "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/TikTok-Raw-Data/paths/~1raw~1tiktok~1comments/get",
       "verified": {
         "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/TikTok-Raw-Data/paths/~1raw~1tiktok~1comments/get"
-      }
+      },
+      "notes": [
+        "Billed: each Raw API request, each further page included, counts against the plan's Raw API request quota."
+      ]
     },
     {
       "id": "modash.raw_tiktok.comments_replies",
@@ -2943,7 +3021,10 @@
       "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/TikTok-Raw-Data/paths/~1raw~1tiktok~1comments-replies/get",
       "verified": {
         "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/TikTok-Raw-Data/paths/~1raw~1tiktok~1comments-replies/get"
-      }
+      },
+      "notes": [
+        "Billed: each Raw API request, each further page included, counts against the plan's Raw API request quota."
+      ]
     },
     {
       "id": "modash.raw_tiktok.music_info",
@@ -2969,7 +3050,10 @@
       "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/TikTok-Raw-Data/paths/~1raw~1tiktok~1music-info/get",
       "verified": {
         "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/TikTok-Raw-Data/paths/~1raw~1tiktok~1music-info/get"
-      }
+      },
+      "notes": [
+        "Billed: each Raw API request, each further page included, counts against the plan's Raw API request quota."
+      ]
     },
     {
       "id": "modash.raw_tiktok.music_feed",
@@ -2995,7 +3079,10 @@
       "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/TikTok-Raw-Data/paths/~1raw~1tiktok~1music-feed/get",
       "verified": {
         "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/TikTok-Raw-Data/paths/~1raw~1tiktok~1music-feed/get"
-      }
+      },
+      "notes": [
+        "Billed: each Raw API request, each further page included, counts against the plan's Raw API request quota."
+      ]
     },
     {
       "id": "modash.raw_tiktok.search_users",
@@ -3016,7 +3103,10 @@
       "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/TikTok-Raw-Data/paths/~1raw~1tiktok~1search-users/get",
       "verified": {
         "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/TikTok-Raw-Data/paths/~1raw~1tiktok~1search-users/get"
-      }
+      },
+      "notes": [
+        "Billed: each Raw API request, each further page included, counts against the plan's Raw API request quota."
+      ]
     },
     {
       "id": "modash.raw_tiktok.search_challenges",
@@ -3037,7 +3127,10 @@
       "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/TikTok-Raw-Data/paths/~1raw~1tiktok~1search-challenges/get",
       "verified": {
         "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/TikTok-Raw-Data/paths/~1raw~1tiktok~1search-challenges/get"
-      }
+      },
+      "notes": [
+        "Billed: each Raw API request, each further page included, counts against the plan's Raw API request quota."
+      ]
     },
     {
       "id": "modash.raw_tiktok.media_info",
@@ -3058,7 +3151,10 @@
       "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/TikTok-Raw-Data/paths/~1raw~1tiktok~1media-info/get",
       "verified": {
         "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/TikTok-Raw-Data/paths/~1raw~1tiktok~1media-info/get"
-      }
+      },
+      "notes": [
+        "Billed: each Raw API request, each further page included, counts against the plan's Raw API request quota."
+      ]
     },
     {
       "id": "modash.raw_tiktok.media_download_url",
@@ -3079,7 +3175,10 @@
       "docs_url": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/TikTok-Raw-Data/paths/~1raw~1tiktok~1media-download-url/get",
       "verified": {
         "docs": "https://docs.modash.io/products/raw_api/openapi_doc/raw#tag/TikTok-Raw-Data/paths/~1raw~1tiktok~1media-download-url/get"
-      }
+      },
+      "notes": [
+        "Billed: each Raw API request, each further page included, counts against the plan's Raw API request quota."
+      ]
     }
   ]
 }
