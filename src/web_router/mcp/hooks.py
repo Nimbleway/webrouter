@@ -68,7 +68,7 @@ class ToolChecks:
             if polled and self._name == f"{polled.tool}_status":
                 self._tools.store.drop(handle)  # a job whose poll was refused is not polled again
             return failure_result(refused)
-        return failure_result(exc if checked is None else WebRouterError(str(checked.get("error", ""))))
+        return failure_result(exc, None if checked is None else str(checked.get("error", "")))
 
     async def after(self, text: str, page: str | None, handle: str) -> tuple[str, str | None]:
         """The result ``text`` and a browser tool's ``page`` text as the hooks leave them, the page as a notice.
@@ -80,7 +80,7 @@ class ToolChecks:
             return text, page
         data = json.loads(text)
         if self._name == MCP_TOOL_FETCH_RAW and "page" in data:  # a page alone could split what a hook must see whole
-            data = await fetch_raw_tool(self._tools, {MCP_ARG_HANDLE: data["handle"]})
+            data = await fetch_raw_tool(self._tools, {MCP_ARG_HANDLE: self._arguments.get(MCP_ARG_HANDLE)})
         sent = data if page is None else {**data, POLICY_PAGE_FIELD: [{"content": page}]}
         try:
             with self._checking(handle):
@@ -93,7 +93,7 @@ class ToolChecks:
         self._tools.store.drop(handle)  # what a hook removed must not come back through fetch_raw or a poll
         pages = checked.pop(POLICY_PAGE_FIELD, None)
         if page is not None:
-            kept = pages[0].get("content") if pages and isinstance(pages[0], dict) else None
+            kept = pages[0].get("content") if isinstance(pages, list) and pages and isinstance(pages[0], dict) else None
             page = kept if isinstance(kept, str) else MSG_POLICY_PAGE_REMOVED
         return render(checked), page
 

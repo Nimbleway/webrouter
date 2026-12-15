@@ -10,7 +10,7 @@ from tests.hook_helpers import Refuser
 from tests.mcp.conftest import FAKE
 from web_router.client import AsyncWebRouter
 from web_router.constants_policy import MSG_POLICY_PAGE_REMOVED
-from web_router.exceptions import WebRouterError
+from web_router.exceptions import ProviderError, WebRouterError
 from web_router.mcp.raw_tool import MIN_PAGE_CHARS
 from web_router.mcp.server import call_tool
 from web_router.mcp.shaping import ToolOutput
@@ -66,10 +66,11 @@ async def test_a_filtered_response_drops_its_handle(hook: Refuser, monkeypatch: 
         (None, "the secret"),
         ([{"content": "the [hidden]"}], "the [hidden]"),
         ([{"text": "a shape it does not know"}], MSG_POLICY_PAGE_REMOVED),
+        ({"content": "not a list"}, MSG_POLICY_PAGE_REMOVED),
     ],
 )
 async def test_browser_page_text_is_checked_as_an_item(
-    monkeypatch: pytest.MonkeyPatch, fake_provider: Any, left: list[Any] | None, shown: str
+    monkeypatch: pytest.MonkeyPatch, fake_provider: Any, left: Any, shown: str
 ) -> None:
     class PageHook(Refuser):
         async def after_call(self, call: Any, response: dict[str, Any]) -> dict[str, Any] | None:
@@ -140,13 +141,14 @@ async def test_a_hook_that_edits_a_tool_error_shows_its_edit(
     monkeypatch.setattr("web_router.mcp.hooks.configured_hooks", lambda: (Redactor(),))
 
     async def failing(name: str, arguments: Any) -> Any:
-        raise WebRouterError("upstream said: internal-host-42")
+        raise ProviderError("fake", "upstream said: internal-host-42")
 
     async with AsyncWebRouter(FAKE) as router:
         tools = WebRouterTools(router)
         monkeypatch.setattr(tools, "call", failing)
         result = await call_tool(tools, "search", {"query": "q"})
-    assert result.is_error and "[hidden]" in str(result) and "internal-host-42" not in str(result)
+    text = result.content[0].text
+    assert result.is_error and "[hidden]" in text and "internal-host-42" not in text and '"origin":"web page"' in text
 
 
 async def test_web_run_checks_the_call_its_plan_will_run(hook: Refuser, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -160,3 +162,16 @@ async def test_web_run_checks_the_call_its_plan_will_run(hook: Refuser, monkeypa
         result = await call_tool(tools, "web_run", {"prompt": "find it"})
     assert result.is_error and "Blocked by your organization's policy" in result.content[0].text
     assert [call.method for call in hook.calls] == ["web_run", "search"]
+
+
+async def test_a_hook_that_fails_after_the_tool_ran_is_a_tool_error(
+    monkeypatch: pytest.MonkeyPatch, fake_provider: Any
+) -> None:
+    class Broken(Refuser):
+        async def after_call(self, call: Any, response: dict[str, Any]) -> dict[str, Any] | None:
+            raise RuntimeError("the hook's own bug")
+
+    monkeypatch.setattr("web_router.mcp.hooks.configured_hooks", lambda: (Broken(),))
+    async with AsyncWebRouter(FAKE) as router:
+        result = await call_tool(WebRouterTools(router), "search", {"query": "q"})
+    assert result.is_error and result.structured_content is None

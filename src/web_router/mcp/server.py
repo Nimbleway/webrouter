@@ -53,7 +53,6 @@ from web_router.constants import (
     MCP_MIME_PNG,
     MCP_SERVER_NAME,
 )
-from web_router.exceptions import WebRouterError
 from web_router.mcp.browser_profiles import configured_profiles, require_local_stdio
 from web_router.mcp.env import EnvSources
 from web_router.mcp.hooks import ToolChecks
@@ -92,7 +91,7 @@ async def call_tool(tools: WebRouterTools, name: str, arguments: Mapping[str, An
     page = None if output.text is None else mask_configured(output.text)
     try:
         text, page = await checks.after(render_masked(output.payload), page, str(output.payload.get("handle", "")))
-    except WebRouterError as exc:
+    except Exception as exc:  # a hook's own failure too: a tool error, masked, never a transport one
         return with_renamed_note(failure_result(exc), renamed_note)
     content: list[ContentBlock] = [TextContent(text=text)]
     if page is not None:
