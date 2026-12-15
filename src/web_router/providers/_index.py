@@ -22,8 +22,8 @@ from web_router.constants_index import (
     IndexCall,
 )
 from web_router.constants_modes import MODE_FIELD
-from web_router.exceptions import UnsupportedIndexError, UnsupportedParameterError
-from web_router.exceptions_typed import InvalidParameterError
+from web_router.exceptions import UnsupportedParameterError
+from web_router.exceptions_typed import InvalidParameterError, UnsupportedIndexError
 from web_router.providers._modes import _wires, slots
 from web_router.providers.base import SearchProvider
 from web_router.types import SearchRequest

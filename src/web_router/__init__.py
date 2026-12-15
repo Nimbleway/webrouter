@@ -68,14 +68,18 @@ from web_router.exceptions import (
     RouterError,
     StaleElementError,
     UnsupportedFormatError,
-    UnsupportedIndexError,
     UnsupportedParameterError,
     WebRouterError,
 )
 from web_router.exceptions_budget import BudgetExceededError
 from web_router.exceptions_live_data import LiveDataJobError, LiveDataSourceNotFoundError
 from web_router.exceptions_merchant import MerchantNotValidatedError, MerchantRouteError
-from web_router.exceptions_typed import AllProvidersFailedError, ExtractFailedError, InvalidParameterError
+from web_router.exceptions_typed import (
+    AllProvidersFailedError,
+    ExtractFailedError,
+    InvalidParameterError,
+    UnsupportedIndexError,
+)
 from web_router.exceptions_vendors import VendorNotFoundError, VendorWriteRefusedError
 from web_router.github_read import GitHubReadResponse
 from web_router.live_data_search import NativeSourceSearch
