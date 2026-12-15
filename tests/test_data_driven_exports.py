@@ -143,8 +143,8 @@ def test_a_backend_with_no_payload_builder_has_no_measured_mode_rather_than_rais
     assert measured_mode(provider, "low") == (False, None)
 
 
-# What WeBench sent for Perplexity search: ``max_results=10, search_depth="fast", effort=<tier>`` through web-router
-# 0.14.0 (vendor_configs.toml in webench-internal-oss-v0), whose Perplexity backend wrote these bodies.
+# What WeBench sent for Perplexity search: max_results=10, search_depth="fast", effort=<tier>, through WebRouter
+# 0.14.0, whose Perplexity backend wrote these bodies.
 PERPLEXITY_MEASURED_REQUEST = {
     "low": {"query": "q", "max_results": 10, "max_tokens_per_page": 1024, "search_type": "fast"},
     "high": {"query": "q", "max_results": 10, "max_tokens_per_page": 1024},
