@@ -10,9 +10,8 @@ is true, when it goes through with a warning.
 from __future__ import annotations
 
 import asyncio
-import json
 import logging
-from collections.abc import Collection, Coroutine, Sequence
+from collections.abc import Collection, Coroutine, Iterator, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from typing import Any, Protocol, TypeVar
@@ -56,9 +55,21 @@ class PolicyHook(Protocol):
 
 
 def policy_call(method: str, data: dict[str, Any]) -> PolicyCall:
-    """A new :class:`PolicyCall` for ``data``, with the URLs found in it."""
-    text = json.dumps(data, ensure_ascii=False, default=str)
+    """A new :class:`PolicyCall` for ``data``, with the URLs found in its strings as written."""
+    text = "\n".join(_strings(data))
     return PolicyCall(uuid4().hex, method, data, tuple(dict.fromkeys(urls_in(text))))
+
+
+def _strings(value: Any) -> Iterator[str]:
+    """Every string in ``value``, keys and items included; anything else as ``str`` gives it."""
+    if isinstance(value, Mapping):
+        for key, item in value.items():
+            yield from (*_strings(key), *_strings(item))
+    elif isinstance(value, list | tuple | set):
+        for item in value:
+            yield from _strings(item)
+    elif value is not None:
+        yield str(value)
 
 
 def no_decision(hook: PolicyHook, reason: str) -> None:

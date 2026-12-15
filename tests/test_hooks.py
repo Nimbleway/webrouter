@@ -88,3 +88,8 @@ async def test_an_extract_whose_every_page_a_hook_removed_raises() -> None:
     response = ExtractResponse(provider="fake", documents=[ExtractedDocument(url="https://a.example")])
     with pytest.raises(PolicyError, match="every page was removed"):
         await acheck_response([DropPages()], policy_call("extract", {}), response)
+
+
+def test_a_url_is_found_as_written_whatever_follows_it() -> None:
+    call = policy_call("search", {"query": 'read https://a.example/x\nthen "https://b.example/y"'})
+    assert call.urls == ("https://a.example/x", "https://b.example/y")
