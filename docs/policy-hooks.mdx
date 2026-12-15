@@ -72,8 +72,9 @@ with WebRouter(hooks=[NoSecrets()]) as router:
 | `urls` | Every URL written anywhere in `data` |
 
 `plan()` sends its prompt to `before_call` as `{"prompt": ...}`, once for each
-method it may run, before a router reads it. A router or a budget that changes
-the request has the new request checked again.
+method it may run, before a router reads it. A call's request is checked as it
+will be sent, after any router or budget changed it, and also before a router
+reads it.
 
 ## When the policy service does not answer
 

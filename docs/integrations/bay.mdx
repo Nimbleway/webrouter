@@ -65,7 +65,7 @@ Each call makes two checks, one POST each, with `BAY_API_KEY` as a bearer key.
 
 | Check | When | What it carries |
 | --- | --- | --- |
-| `query` | Before the call runs, and again if a router or the budget changed the request | The request as it will be sent. Over MCP, the tool name and its arguments |
+| `query` | Before the call runs, as it will be sent. With a router attached, also before the router reads it | The request as it will be sent. Over MCP, the tool name and its arguments |
 | `results` | Before the answer goes back | One result for each item of `results` or `documents`, with its `url`, `title`, `description` and `content`. Every other field, such as an answer or a report, goes as one result with the id `rest`. Over MCP, a browser tool's page text, such as the page tree of `browser_snapshot`, is a result too |
 
 Both checks also carry a `requestId` shared by the two, a `product` and a
