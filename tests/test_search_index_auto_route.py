@@ -101,3 +101,11 @@ def test_a_vendor_key_that_selects_another_index_is_refused_before_the_router_is
         web.search("ai labs", data_apis=False, index="finance", provider_options={"topic": "news"})
 
     assert (router.reqs, sent.calls) == ([], [])
+
+
+def test_an_index_fallback_is_metered_at_the_general_web_price(sent: Sent) -> None:
+    fell_back = search_with(chain=["nimble"], index="code", recency="week")
+    indexed = search_with(chain=["nimble"], index="code")
+
+    assert (fell_back.index, indexed.index) == (None, "code")
+    assert (fell_back.cost_usd, indexed.cost_usd) == (0.005, 0.0011)
