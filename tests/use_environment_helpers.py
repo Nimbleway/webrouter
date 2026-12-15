@@ -33,6 +33,9 @@ EVERY_SEARCH_KEY = [var for var in ENV_BY_PROVIDER.values() if var] + [
 ]
 """Every variable a search backend reads its key or setting from."""
 
+SEARCH_SETTINGS = {"OXYLABS_USERNAME": "user", "BRIGHTDATA_ZONE": "zone"}
+"""The settings Oxylabs and Bright Data search need beside their key."""
+
 ENV_KEY = "key-from-the-environment"
 MINE = {PROVIDER_EXA: {"api_key": "key-passed-in-code"}}
 """The ``provider_config`` the tests pass: one backend keyed in code."""
@@ -48,3 +51,9 @@ def no_key_set(monkeypatch: pytest.MonkeyPatch) -> None:
     """An environment holding no backend variable at all."""
     for var in EVERY_VARIABLE:
         monkeypatch.delenv(var, raising=False)
+
+
+def search_settings_set(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The settings Oxylabs and Bright Data search need beside their key, set."""
+    for var, value in SEARCH_SETTINGS.items():
+        monkeypatch.setenv(var, value)

@@ -17,7 +17,8 @@ import pytest
 
 from web_router import WebRouter
 from web_router.exceptions import ConfigurationError, ProviderError, UnsupportedParameterError
-from web_router.providers.oxylabs import OxylabsProvider, basic_auth
+from web_router.providers.oxylabs import OxylabsProvider
+from web_router.providers.oxylabs_auth import basic_auth
 from web_router.types import SearchRequest
 
 

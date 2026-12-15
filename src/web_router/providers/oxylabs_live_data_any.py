@@ -28,7 +28,7 @@ from web_router.exceptions import ConfigurationError, ProviderError
 from web_router.providers._http_live_data import HttpLiveDataProvider
 from web_router.providers._utils import credential_given
 from web_router.providers.base import LiveDataProvider
-from web_router.providers.oxylabs import refuse_one_base_url
+from web_router.providers.oxylabs_auth import refuse_one_base_url
 from web_router.providers.oxylabs_classic import OxylabsClassicLiveDataProvider
 from web_router.providers.oxylabs_live_data import OxylabsWebApiLiveDataProvider
 from web_router.types_live_data import (

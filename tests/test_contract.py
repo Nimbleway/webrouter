@@ -14,6 +14,7 @@ import pytest
 from pydantic import BaseModel
 
 import web_router
+from tests.use_environment_helpers import SEARCH_SETTINGS, search_settings_set
 from web_router import AsyncWebRouter, WebRouter
 from web_router.constants import ENV_BY_PROVIDER
 from web_router.exceptions import ProviderError, UnsupportedParameterError
@@ -75,10 +76,8 @@ ENV_VARS = (
     "EXA_API_KEY",
     "PARALLEL_API_KEY",
     "PERPLEXITY_API_KEY",
-    "OXYLABS_USERNAME",
-    "BRIGHTDATA_ZONE",
+    *SEARCH_SETTINGS,
 )
-"""Set before building every backend: the keys, and the settings Oxylabs and Bright Data need beside theirs."""
 
 
 @pytest.mark.parametrize("method", [WebRouter.search, AsyncWebRouter.search], ids=["sync", "async"])
@@ -281,8 +280,7 @@ def test_provider_repr_never_leaks_a_credential(name: str, monkeypatch: pytest.M
     secret = "SEKRIT-0123456789abcdef"
     for env_var in ("NIMBLE_API_KEY", "TAVILY_API_KEY", "YOU_API_KEY"):
         monkeypatch.setenv(env_var, secret)
-    monkeypatch.setenv("OXYLABS_USERNAME", "user")
-    monkeypatch.setenv("BRIGHTDATA_ZONE", "zone")
+    search_settings_set(monkeypatch)
 
     provider = get_provider_class(name)(api_key=secret)
     try:

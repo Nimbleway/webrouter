@@ -48,7 +48,7 @@ from web_router.constants_oxylabs_classic import (
 from web_router.exceptions_live_data import LiveDataSourceNotFoundError
 from web_router.providers._http_live_data import HttpLiveDataProvider
 from web_router.providers._utils import resolve_setting
-from web_router.providers.oxylabs import basic_auth
+from web_router.providers.oxylabs_auth import basic_auth
 from web_router.providers.oxylabs_response import WEB_SCRAPER_API, to_response
 from web_router.types_live_data import (
     LIVE_DATA_PARAMETERS,

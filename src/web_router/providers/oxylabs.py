@@ -24,7 +24,6 @@ see CONTRIBUTING.md.
 
 from __future__ import annotations
 
-from base64 import b64encode
 from typing import Any, ClassVar
 
 from web_router.constants import (
@@ -32,10 +31,9 @@ from web_router.constants import (
     ENV_OXYLABS_USERNAME,
     PROVIDER_OXYLABS,
 )
-from web_router.constants_live_data_vendors import ENV_OXYLABS_WEB_API_KEY, OXYLABS_FAILED_FETCH_FLOOR
+from web_router.constants_live_data_vendors import ENV_OXYLABS_WEB_API_KEY
 from web_router.constants_mode_parts_extract import OXYLABS_EXTRACT_TIERS
 from web_router.constants_oxylabs import (
-    MSG_OXYLABS_SEARCH_NOT_PARSED,
     OXYLABS_BASE_URL,
     OXYLABS_EXTRACT_DEFAULT_FORMAT,
     OXYLABS_EXTRACT_FORMATS,
@@ -47,17 +45,14 @@ from web_router.constants_oxylabs import (
     OXYLABS_SEARCH_SOURCE,
     OXYLABS_UNIVERSAL_SOURCE,
 )
-from web_router.constants_oxylabs_classic import (
-    MSG_OXYLABS_EXTRACT_NO_CREDENTIALS,
-    MSG_OXYLABS_ONE_BASE_URL,
-    OXYLABS_PARSE_STATUS,
-    OXYLABS_PARSED,
-)
-from web_router.exceptions import ConfigurationError, ProviderError
+from web_router.constants_oxylabs_classic import MSG_OXYLABS_EXTRACT_NO_CREDENTIALS
+from web_router.exceptions import ConfigurationError
 from web_router.providers._http import HttpExtractProvider, HttpSearchProvider, _HttpProvider
 from web_router.providers._search_text import named_result
-from web_router.providers._utils import build_payload, credential_given, field_names, resolve_setting
+from web_router.providers._utils import build_payload, credential_given, resolve_setting
 from web_router.providers.base import ExtractProvider
+from web_router.providers.oxylabs_auth import basic_auth, refuse_one_base_url
+from web_router.providers.oxylabs_response import google_page
 from web_router.providers.oxylabs_web_api_extract import OxylabsWebApiExtractProvider
 from web_router.types import (
     EXTRACT_FORMAT_ONLY,
@@ -70,21 +65,6 @@ from web_router.types import (
 )
 
 _MAPPED_RESULT_FIELDS = frozenset({"url", "content", "status_code", "type"})
-
-
-def basic_auth(username: str, password: str) -> str:
-    """The Web Scraper API's HTTP Basic credentials, not a bearer token: extract's and live data's alike."""
-    return "Basic " + b64encode(f"{username}:{password}".encode()).decode()
-
-
-def refuse_one_base_url(*, realtime: bool, web_api: bool, base_url: str | None) -> None:
-    """Refuse a host override beside both APIs' credentials: it cannot tell whose host it is.
-
-    Raises:
-        ConfigurationError: when ``realtime`` and ``web_api`` are both set and so is ``base_url``.
-    """
-    if realtime and web_api and base_url:
-        raise ConfigurationError(MSG_OXYLABS_ONE_BASE_URL)
 
 
 class _OxylabsRealtime(_HttpProvider):
@@ -147,7 +127,7 @@ class OxylabsProvider(_OxylabsRealtime, HttpSearchProvider):
         )
 
     def _to_response(self, request: SearchRequest, payload: dict[str, Any]) -> SearchResponse:
-        organic = self._google_page(payload).get(OXYLABS_ORGANIC)
+        organic = google_page(self.name, payload).get(OXYLABS_ORGANIC)
         hits = [hit for hit in organic if isinstance(hit, dict) and hit.get("url")] if isinstance(organic, list) else []
         job = payload.get("job")
         job_id = job.get("id") if isinstance(job, dict) else None
@@ -158,24 +138,6 @@ class OxylabsProvider(_OxylabsRealtime, HttpSearchProvider):
             request_id=str(job_id) if job_id is not None else None,
             raw=payload,
         )
-
-    def _google_page(self, payload: dict[str, Any]) -> dict[str, Any]:
-        """The parsed Google page Oxylabs answered with.
-
-        Raises:
-            ProviderError: for no result, a fetch that failed, or a page the parser could not read --
-                an error, not a search that found nothing.
-        """
-        pages = payload.get("results")
-        first = pages[0] if isinstance(pages, list) and pages and isinstance(pages[0], dict) else {}
-        found = first.get("content")
-        content: dict[str, Any] = found if isinstance(found, dict) else {}
-        status, code, page = first.get("status_code"), content.get(OXYLABS_PARSE_STATUS), content.get("results")
-        fetched = not (isinstance(status, int) and status >= OXYLABS_FAILED_FETCH_FLOOR)
-        if fetched and (code is None or code in OXYLABS_PARSED) and isinstance(page, dict):
-            return page
-        fields = field_names(payload)
-        raise ProviderError(self.name, MSG_OXYLABS_SEARCH_NOT_PARSED.format(status=status, code=code, fields=fields))
 
 
 class OxylabsRealtimeExtractProvider(_OxylabsRealtime, HttpExtractProvider):
