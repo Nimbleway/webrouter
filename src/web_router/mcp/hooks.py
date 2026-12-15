@@ -14,12 +14,14 @@ from typing import TYPE_CHECKING, Any
 
 from mcp_types import CallToolResult
 
+from web_router.constants import MCP_ARG_HANDLE, MCP_TOOL_FETCH_RAW
 from web_router.constants_policy import MSG_POLICY_PAGE_REMOVED, POLICY_PAGE_FIELD
 from web_router.exceptions import WebRouterError
 from web_router.exceptions_policy import PolicyError
 from web_router.hooks import PolicyCall, aafter, abefore, policy_call
 from web_router.mcp.hooks_config import configured_hooks
 from web_router.mcp.messages import error_text, failure_result
+from web_router.mcp.raw_tool import fetch_raw_tool
 from web_router.mcp.shaping import render
 
 if TYPE_CHECKING:
@@ -68,6 +70,8 @@ class ToolChecks:
         if self._call is None:
             return text, page
         data = json.loads(text)
+        if self._name == MCP_TOOL_FETCH_RAW and "page" in data:  # a page alone could split what a hook must see whole
+            data = await fetch_raw_tool(self._tools, {MCP_ARG_HANDLE: data["handle"]})
         sent = data if page is None else {**data, POLICY_PAGE_FIELD: [{"content": page}]}
         try:
             with self._checking(handle):

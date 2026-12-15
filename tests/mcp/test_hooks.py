@@ -11,6 +11,7 @@ from tests.mcp.conftest import FAKE
 from web_router.client import AsyncWebRouter
 from web_router.constants_policy import MSG_POLICY_PAGE_REMOVED
 from web_router.exceptions import WebRouterError
+from web_router.mcp.raw_tool import MIN_PAGE_CHARS
 from web_router.mcp.server import call_tool
 from web_router.mcp.shaping import ToolOutput
 from web_router.mcp.tools import WebRouterTools
@@ -59,7 +60,11 @@ async def test_a_filtered_response_drops_its_handle(hook: Refuser, monkeypatch: 
 
 @pytest.mark.parametrize(
     ("left", "shown"),
-    [([], MSG_POLICY_PAGE_REMOVED), (None, "the secret"), ([{"content": "the [hidden]"}], "the [hidden]")],
+    [
+        ([], MSG_POLICY_PAGE_REMOVED),
+        (None, "the secret"),
+        ([{"content": "the [hidden]"}], "the [hidden]"),
+    ],
 )
 async def test_browser_page_text_is_checked_as_an_item(
     monkeypatch: pytest.MonkeyPatch, fake_provider: Any, left: list[Any] | None, shown: str
@@ -113,3 +118,11 @@ async def test_a_refused_poll_drops_only_its_own_job(
         result = await call_tool(tools, poll, {"handle": record.handle})
     kept = tools.store.get(record.handle)
     assert result.is_error and (kept is None) == gone
+
+
+async def test_a_page_of_fetch_raw_is_checked_with_the_whole_payload(hook: Refuser) -> None:
+    async with AsyncWebRouter(FAKE) as router:
+        tools = WebRouterTools(router)
+        handle = tools.store.add("search", raw={"note": "the secret"}).handle
+        result = await call_tool(tools, "fetch_raw", {"handle": handle, "offset": 0, "max_chars": MIN_PAGE_CHARS})
+    assert result.is_error and "secret in the response" in result.content[0].text and len(tools.store) == 0
