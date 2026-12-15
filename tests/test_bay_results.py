@@ -77,3 +77,9 @@ def test_text_json_cannot_hold_is_still_checked(monkeypatch: pytest.MonkeyPatch)
     }
     with WebRouter("fake", hooks=[BayHook.from_env()]) as router:
         assert len(router.search("q", provider_options={"at": object()}).results) == 2
+
+
+def test_a_deny_for_an_item_stands_after_a_later_allow_for_it(monkeypatch: pytest.MonkeyPatch) -> None:
+    verdicts = [{"id": "results.0", "decision": "deny"}, {"id": "results.0", "decision": "allow"}]
+    serve(monkeypatch, lambda req: respond({"results": [*verdicts, {"id": "results.1", "decision": "allow"}]}))
+    assert check({"results": [{"content": "a"}, {"content": "b"}]}) == {"results": [{"content": "b"}]}

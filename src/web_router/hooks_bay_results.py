@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any
 
 from web_router.constants_bay import (
     BAY_COUNTS,
+    BAY_DENY,
     BAY_FIELD_CHARS,
     BAY_LIST_FIELDS,
     BAY_NOT_SENT,
@@ -40,7 +41,10 @@ async def checked_data(bay: BayHook, product: str, request_id: str, data: dict[s
     answer = await ask(bay, "results", product, request_id, {"results": [entry for _, entry in sent]}) if sent else []
     if not answer:
         return None
-    verdicts = {str(verdict.get("id")): verdict for verdict in answer if isinstance(verdict, dict)}
+    verdicts: dict[str, Any] = {}
+    for verdict in (verdict for verdict in answer if isinstance(verdict, dict)):
+        if verdicts.get(item_id := str(verdict.get("id")), {}).get("decision") != BAY_DENY:
+            verdicts[item_id] = verdict  # a deny for an item stands, whatever Bay says of it after
     refused: dict[str, Any] = {}
     for item_id, entry in sorted(sent, key=lambda pair: pair[0] != BAY_REST_ID):  # the rest first: its deny wins
         if denied(bay, verdict := verdicts.get(entry["id"], {})):
