@@ -111,6 +111,7 @@ async def test_web_run_checks_the_call_its_plan_will_run(hook: Refuser, monkeypa
         result = await call_tool(tools, "web_run", {"prompt": "find it"})
     assert result.is_error and "Blocked by your organization's policy" in result.content[0].text
     assert [call.method for call in hook.calls] == ["web_run", "search"]
+    assert hook.calls[1].data == {"tool": "search", "arguments": {"query": "the secret the plan added"}}
 
 
 @pytest.mark.parametrize("fails", [False, True])

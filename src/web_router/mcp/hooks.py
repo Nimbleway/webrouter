@@ -38,7 +38,7 @@ async def check_plan(tool: str, params: Mapping[str, Any]) -> None:
     Raises:
         PolicyError: when a hook refuses it.
     """
-    _PLANNED.set(await acheck_request(configured_hooks(), tool, dict(params)))
+    _PLANNED.set(await acheck_request(configured_hooks(), tool, {"tool": tool, "arguments": dict(params)}))
 
 
 class ToolChecks:
