@@ -52,7 +52,7 @@ def test_main_with_a_lookup_publishes_it_and_lists_what_it_left_out(
     release: tuple[Path, Path, Path], monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     source, output, table = release
-    monkeypatch.setattr(importer, "golden_rows", lambda source: [])
+    monkeypatch.setattr(importer, "golden_rows", lambda source, model: [])
     argv = ["data-driven-router", "--source", str(source), "--version", "0.1.1", "--lookup", str(table)]
     monkeypatch.setattr(importer.sys, "argv", argv)
     assert importer.main() == 0

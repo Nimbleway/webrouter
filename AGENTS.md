@@ -640,7 +640,9 @@ score, `score` stays `None`. Do not synthesize, estimate, or backfill.
 `supported_parameters`; anything outside it raises `UnsupportedParameterError`.
 A search that quietly ignores `country="US"` is worse than one that fails. If a
 provider gains support for a parameter, add it to that set — do not special-case
-it at the call site.
+it at the call site. The one exception is `index` under `auto`: when no member
+serves the index, `auto` searches the general web and says so with
+`response.index = None` (`providers/_auto_index.py`, docs/search.mdx).
 
 **`benchmark()` is a consumer of `search()`, not a sixth method, and
 `benchmark_extract()` the same consumer of `extract()`.** Each fans one

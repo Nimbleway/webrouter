@@ -62,7 +62,7 @@ _PDF_OVER_LINES: Final = r"\s(?:\s|%[^\r\n]*+[\r\n])*+"
 
 EXTRACT_RAW_PDF: Final = re.compile(
     rf"\A\s*%PDF-\d\.\d(?=\s.{{0,1024}}?{_PDF_OBJECT})(?:{_PDF_ON_ONE_LINE}|{_PDF_OVER_LINES}){_PDF_OBJECT}"
-    rf"\s*(?:<<|\[|{_PDF_SCALAR}\s*endobj\b)",
+    rf"\s*(?:<<|<>\s+stream(?!\S)|\[|{_PDF_SCALAR}\s*endobj\b)",
     re.DOTALL,
 )
 """How a PDF file's body begins: its version header, then only whitespace and comments up to an object
@@ -71,8 +71,9 @@ EXTRACT_RAW_PDF: Final = re.compile(
 
 Neither the header nor ``1 0 obj`` is enough on its own: a guide to the format can open with ``%PDF-1.7`` and
 quote an object header in its prose or in a comment line, and either keeps it a page. A backend that collapsed the
-file's whitespace (``%PDF-1.4 %âã 1 0 obj <<``) still matches. A string or stream body alone is not recognized: such
-a file comes back unflagged, as before. Only the first :data:`EXTRACT_RAW_PDF_PREFIX` characters are matched.
+file's whitespace (``%PDF-1.4 %âã 1 0 obj <<``) still matches. Markdown can also reduce a stream dictionary to
+``<>``. Require the following ``stream`` keyword in that case since ``<>`` alone is an empty hex string.
+Only the first :data:`EXTRACT_RAW_PDF_PREFIX` characters are matched.
 """
 
 EXTRACT_RAW_PDF_PREFIX: Final = 2048
