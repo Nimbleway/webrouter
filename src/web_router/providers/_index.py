@@ -35,6 +35,12 @@ def index_call(index: SearchIndex, provider: str) -> IndexCall | None:
     return INDEX_CALLS[index].get(provider)
 
 
+def index_depth(provider: str, index: SearchIndex | None) -> str | None:
+    """The one depth ``index`` is served at on ``provider``, which an unset depth is priced at."""
+    call = index_call(index, provider) if index else None
+    return next(iter(call.depths)) if call and call.depths and len(call.depths) == 1 else None
+
+
 def providers_with(index: SearchIndex) -> list[str]:
     """The backends that have ``index``."""
     return list(INDEX_CALLS[index])
