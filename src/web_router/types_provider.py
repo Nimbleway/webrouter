@@ -36,6 +36,7 @@ class Provider(str, Enum):
     DEEPSEEK = "deepseek"
     VALYU = "valyu"
     SPECSTREAM = "specstream"
+    DIFFBOT = "diffbot"
     AGENTCORE = "agentcore"
     YOU_MCP = "you-mcp"
     EXA_MCP = "exa-mcp"

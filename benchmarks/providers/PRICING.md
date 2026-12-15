@@ -322,6 +322,16 @@ search through `provider_options` costs the same. Billed to the account that own
 | `apify` | default (Google) | Titles, URLs, a snippet and a date per result; the engine's own search block in `raw` | $1.50 per 1k; per search of one results page, on the Starter plan's Bronze Store tier; $5 per 1k on the Free plan, $1.25 on Silver, $1 on Gold and above; DuckDuckGo through provider_options is charged the same | [apify.com](https://apify.com/apify/web-search) | 2026-11-25 |
 <!-- /prices -->
 
+### Diffbot
+
+Per query ([Web Search API](https://www.diffbot.com/docs/web-search/)): 1 credit, at the base rate of $1 per 1k credits.
+
+<!-- prices: method=search provider=diffbot -->
+| Setup | What web-router sends | What it returns | Estimated price | Source | Checked |
+|---|---|---|---|---|---|
+| `diffbot` | default | Each search result includes relevance score, highlight chunks, and a publish date if found. | $1 per 1k; 1 credit per query. Credit pricing starts at $1/1k credits. Free plan includes 10k monthly credits. | [www.diffbot.com](https://www.diffbot.com/docs/web-search/) | 2026-12-11 |
+<!-- /prices -->
+
 ### AWS AgentCore Web Search
 
 Billed by AWS to the account that owns the gateway: per query, plus the
@@ -396,6 +406,7 @@ key at the proxy's own cost map. These are LiteLLM's published defaults; an oper
 | browserbase | `browserbase-proxies` | `browserbase:browserbase-proxies` (unverified) | `proxies=true` | Fetched through Browserbase's proxies | $4 per 1k; $4 per 1k with proxies against $1 without | [www.browserbase.com](https://www.browserbase.com/pricing) | 2026-11-17 |
 | specstream | default | — | markdown (default) or text | — | $0.80 per 1k; per page read; a page that gives no text is not charged | [specstream.ai](https://specstream.ai/agents.md) | 2026-11-19 |
 | apify | default | — | markdown (default), html or text | — | $1.50 per 1k; per successful fetch through Apify's unblocker, Free and Starter (Bronze) Store tiers; $1.25 on Silver, $1 on Gold and above | [apify.com](https://apify.com/apify/web-fetch) | 2026-11-25 |
+| diffbot | default | — | markdown (`mode=llm`, default) or text | — | $1 per 1k; 1 credit per page. Credit pricing starts at $1/1k credits. Free plan includes 10k monthly credits. | [www.diffbot.com](https://www.diffbot.com/docs/credits) | 2026-12-11 |
 <!-- /prices -->
 
 ## Templates (Extract Templates)
@@ -473,6 +484,7 @@ request. Each row is the vendor tier web-router's normalized `effort` maps to
 | linkup | `high` (default) | `L`, 5 to 10 minutes | $1.50 per run; Linkup's own default | [docs.linkup.so](https://docs.linkup.so/pages/documentation/endpoints/research/overview.md) | 2026-10-07 |
 | linkup | `max` | `XL`, 10 to 20 minutes | $2.50 per run | [docs.linkup.so](https://docs.linkup.so/pages/documentation/endpoints/research/overview.md) | 2026-10-07 |
 | you | default | — | no price recorded here yet | — | — |
+| diffbot | default | — | free | — | — |
 <!-- /prices -->
 
 **Perplexity has no per-run price.** A run costs its tokens plus each tool call:

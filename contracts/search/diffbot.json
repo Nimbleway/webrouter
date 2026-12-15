@@ -1,0 +1,52 @@
+{
+  "provider": "diffbot",
+  "method": "search",
+  "class": "web_router.providers.diffbot.DiffbotProvider",
+  "transport": {
+    "kind": "http",
+    "base_url": "https://llm.diffbot.com",
+    "paths": {
+      "search_path": "/api/v1/web_search"
+    },
+    "method": "POST",
+    "auth_header": "Authorization"
+  },
+  "credentials": [
+    "DIFFBOT_API_TOKEN"
+  ],
+  "keyless": null,
+  "always_sent": {
+    "body.text": [
+      "probe query"
+    ]
+  },
+  "options": {
+    "max_results": {
+      "sample": {
+        "body.size": 3
+      }
+    }
+  },
+  "not_mapped": [
+    "country",
+    "effort",
+    "exclude_domains",
+    "include_domains",
+    "locale",
+    "recency",
+    "search_depth"
+  ],
+  "source": [
+    "https://www.diffbot.com/docs/web-search/post",
+    "https://www.diffbot.com/docs/web-search/"
+  ],
+  "verified": {
+    "max_results": "live: tests/providers/test_diffbot.py::test_live_search_returns_results"
+  },
+  "vendor_options": {
+    "maxTokens": {
+      "status": "passthrough",
+      "note": "Caps the whole response; each result's passage is shortened to fit."
+    }
+  }
+}

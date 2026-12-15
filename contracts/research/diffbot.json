@@ -1,0 +1,45 @@
+{
+  "provider": "diffbot",
+  "method": "research",
+  "class": "web_router.providers.diffbot.DiffbotResearchProvider",
+  "transport": {
+    "kind": "http",
+    "base_url": "https://llm.diffbot.com",
+    "paths": {
+      "research_path": "/v1/chat/completions"
+    },
+    "auth_header": "Authorization"
+  },
+  "credentials": [
+    "DIFFBOT_API_TOKEN"
+  ],
+  "keyless": null,
+  "always_sent": {
+    "body.messages": [
+      {
+        "content": "probe query",
+        "role": "user"
+      }
+    ],
+    "body.model": "diffbot-search-agent",
+    "body.stream": true
+  },
+  "options": {},
+  "not_mapped": [
+    "effort",
+    "exclude_domains",
+    "include_domains",
+    "output_schema",
+    "records"
+  ],
+  "source": [
+    "https://www.diffbot.com/blog/introducing-diffbot-search-agent"
+  ],
+  "verified": {},
+  "vendor_options": {
+    "response_format": {
+      "status": "passthrough",
+      "note": "OpenAI's response_format; unchecked on the search agent, so output_schema is not mapped onto it."
+    }
+  }
+}

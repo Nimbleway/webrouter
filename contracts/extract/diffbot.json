@@ -1,0 +1,70 @@
+{
+  "provider": "diffbot",
+  "method": "extract",
+  "class": "web_router.providers.diffbot.DiffbotExtractProvider",
+  "transport": {
+    "kind": "http",
+    "base_url": "https://api.diffbot.com",
+    "paths": {
+      "extract_path": "/v3/analyze"
+    },
+    "method": "GET",
+    "auth_header": null,
+    "auth_param": "token"
+  },
+  "credentials": [
+    "DIFFBOT_API_TOKEN"
+  ],
+  "keyless": null,
+  "always_sent": {
+    "query.mode": "llm",
+    "query.url": "https://example.com",
+    "query.useProxy": "none"
+  },
+  "options": {
+    "format": {
+      "markdown": {
+        "unchanged": "no wire change"
+      },
+      "html": {
+        "refused": "UnsupportedFormatError"
+      },
+      "text": {
+        "query.mode": "<removed>"
+      }
+    }
+  },
+  "not_mapped": [
+    "profile"
+  ],
+  "default_format": "markdown",
+  "batches_urls": false,
+  "source": [
+    "https://www.diffbot.com/docs/extract/analyze"
+  ],
+  "verified": {
+    "format": "live: tests/providers/test_diffbot.py::test_live_extract_returns_markdown_and_an_articles_text"
+  },
+  "vendor_options": {
+    "fields": {
+      "status": "passthrough",
+      "note": "Optional fields to add to the classified page's object (listed at https://www.diffbot.com/docs/extract/optional-fields); appears in response schema under `extra`."
+    },
+    "timeout": {
+      "status": "passthrough",
+      "note": "Milliseconds Diffbot waits for the page; its default is 30000."
+    },
+    "paging": {
+      "status": "passthrough",
+      "note": "false stops Diffbot joining a multi-page article."
+    },
+    "discussion": {
+      "status": "passthrough",
+      "note": "false skips extracting a page's comments."
+    },
+    "proxy": {
+      "status": "passthrough",
+      "note": "A proxy of your own for Diffbot to fetch through."
+    }
+  }
+}
