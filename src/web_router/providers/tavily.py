@@ -1,11 +1,11 @@
-"""Tavily providers, backed by the official ``tavily-python`` SDK.
+"""Tavily providers, calling its REST API over httpx.
 
-Search and extract are separate classes over one SDK client. Install with
-the ``search`` extra or ``[extract]``. Both read
+Search and extract are separate classes, each over its own endpoint; what they
+share is in :mod:`web_router.providers.tavily_http`. Both read
 ``TAVILY_API_KEY`` unless a key is passed explicitly, and both can run keyless
 against Tavily's anonymous tier -- see ``allow_keyless``.
-:class:`TavilyExtractProvider` and what both classes share live in
-:mod:`web_router.providers.tavily_extract`; the class is re-exported here.
+:class:`TavilyExtractProvider` lives in :mod:`web_router.providers.tavily_extract`
+and is re-exported here.
 
 Search maps every shared option but ``effort``: Tavily's latency tiers share
 the ``search_depth`` field our depth uses. ``country`` reaches the country names
@@ -18,12 +18,7 @@ from __future__ import annotations
 
 from typing import Any, ClassVar
 
-from web_router.constants import (
-    MSG_SEARCH_FAILED,
-    PROVIDER_TAVILY,
-    TAVILY_PARAMS_BY_DEPTH,
-    TAVILY_SDK_SEARCH_TIMEOUT,
-)
+from web_router.constants import PROVIDER_TAVILY, TAVILY_PARAMS_BY_DEPTH
 from web_router.constants_mode_parts import TAVILY_TIERS
 from web_router.constants_tavily import (
     MSG_TAVILY_COUNTRY,
@@ -33,16 +28,18 @@ from web_router.constants_tavily import (
     TAVILY_PARAM_NAMES,
     TAVILY_RECENCY_FILTER,
     TAVILY_SEARCH_PARAMETERS,
+    TAVILY_SEARCH_PATH,
+    TAVILY_SEARCH_TIMEOUT,
+    TAVILY_SEARCH_TIMEOUT_CAP,
     TAVILY_TIME_RANGE,
 )
 from web_router.providers._cost import keyless_cost
+from web_router.providers._http import HttpSearchProvider
 from web_router.providers._language import language_code
 from web_router.providers._search_text import lite_body
 from web_router.providers._utils import best_text, build_payload, mapped
-from web_router.providers.base import SearchProvider
-from web_router.providers.tavily_clients import TavilyClients, TavilyClientsMixin, sdk_errors
 from web_router.providers.tavily_extract import TavilyExtractProvider as TavilyExtractProvider
-from web_router.providers.tavily_extract import clamped_timeout, tavily_key
+from web_router.providers.tavily_http import TavilyHttp, clamped_timeout
 from web_router.snippet import as_snippet
 from web_router.types import (
     SearchRequest,
@@ -54,7 +51,7 @@ _MAPPED_RESULT_FIELDS = frozenset({"url", "title", "content", "raw_content", "sc
 
 
 def search_fields(request: SearchRequest, *, timeout: float | None = None, modes: Any = None) -> dict[str, Any]:
-    """Tavily's search fields for ``request``: its SDK's ``search()`` keywords, which are its REST body's fields."""
+    """Tavily's search fields for ``request``: its REST body's fields, and the call's ``timeout``."""
     depth = mapped(TAVILY_PARAMS_BY_DEPTH, request.search_depth)
     return build_payload(
         request,
@@ -72,52 +69,27 @@ def search_fields(request: SearchRequest, *, timeout: float | None = None, modes
     )
 
 
-class TavilyProvider(TavilyClientsMixin, SearchProvider):
-    """Routes searches to the Tavily Search API."""
+class TavilyProvider(TavilyHttp, HttpSearchProvider):
+    """Routes searches to the Tavily Search API.
+
+    Built with ``api_key`` (else ``TAVILY_API_KEY``), ``api_base_url``,
+    ``timeout`` -- seconds per search, as Tavily takes it per call -- and
+    ``allow_keyless``: run on Tavily's rate-limited anonymous tier when no key
+    is available. Off by default: a missing key on a provider the caller named
+    should say so, not quietly downgrade the account it searches under. Other
+    keywords go to the ``httpx`` clients, as on every HTTP backend.
+    """
 
     name: ClassVar[str] = PROVIDER_TAVILY
     tiers = TAVILY_TIERS
     supported_parameters: ClassVar[frozenset[str]] = TAVILY_SEARCH_PARAMETERS
     refusal_reasons: ClassVar[dict[str, str]] = {"country": MSG_TAVILY_COUNTRY}
+    search_path: ClassVar[str] = TAVILY_SEARCH_PATH
+    default_timeout: ClassVar[float] = TAVILY_SEARCH_TIMEOUT
+    timeout_cap: ClassVar[float | None] = TAVILY_SEARCH_TIMEOUT_CAP
 
-    def __init__(
-        self,
-        *,
-        api_key: str | None = None,
-        api_base_url: str | None = None,
-        timeout: float | None = None,
-        allow_keyless: bool = False,
-        **kwargs: Any,
-    ) -> None:
-        """
-        Args:
-            api_key: Tavily key. Falls back to ``TAVILY_API_KEY``.
-            allow_keyless: Run without a credential when none is available.
-                Tavily's SDK supports this and the service rate-limits it. Off
-                by default: a missing key on a provider the caller named should
-                say so, not quietly downgrade the account it searches under.
-            api_base_url: Override the API host.
-            timeout: Per-request timeout in seconds. Tavily takes this per call
-                rather than on the client, so it is applied to every search.
-            **kwargs: Forwarded to both Tavily clients, but ``session`` (a
-                ``requests.Session``) only to the sync one and ``client`` (an
-                ``httpx.AsyncClient``) only to the async one.
-        """
-        key = tavily_key(api_key, allow_keyless=allow_keyless, provider=self.name)
-        super().__init__(api_key=key, api_base_url=api_base_url, **kwargs)
-
-        self._timeout = timeout
-        self._clients = TavilyClients(key, api_base_url, kwargs)
-
-    def _search(self, request: SearchRequest) -> SearchResponse:
-        with sdk_errors(self.name, MSG_SEARCH_FAILED):
-            payload = self._client.search(**self._build_payload(request))
-        return self._to_response(request, payload)
-
-    async def _asearch(self, request: SearchRequest) -> SearchResponse:
-        with sdk_errors(self.name, MSG_SEARCH_FAILED):
-            payload = await self._async_client.search(**self._build_payload(request))
-        return self._to_response(request, payload)
+    def _call_kwargs(self, request: SearchRequest) -> dict[str, Any]:
+        return self._send(self._build_payload(request))
 
     @classmethod
     def refused_options(cls, request: SearchRequest) -> dict[str, Any]:
@@ -128,8 +100,8 @@ class TavilyProvider(TavilyClientsMixin, SearchProvider):
         return {}
 
     def _build_payload(self, request: SearchRequest) -> dict[str, Any]:
-        """Translate a normalized request into Tavily ``search()`` keyword arguments."""
-        return clamped_timeout(search_fields(request, timeout=self._timeout, modes=self), TAVILY_SDK_SEARCH_TIMEOUT)
+        """Translate a normalized request into Tavily's search fields."""
+        return clamped_timeout(search_fields(request, timeout=self._timeout, modes=self), TAVILY_SEARCH_TIMEOUT)
 
     def _to_response(self, request: SearchRequest, payload: dict[str, Any]) -> SearchResponse:
         results = []

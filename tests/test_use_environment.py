@@ -65,13 +65,14 @@ def test_no_member_built_for_a_call_carries_an_environment_key(monkeypatch: pyte
             assert member.holds_credential == (name == PROVIDER_EXA), name
 
 
-def test_the_keyless_sdk_clients_never_pick_up_the_environment_key(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Tavily's and Nimble's SDKs read their variable for a key of ``None``, so they are never handed one."""
+def test_the_keyless_clients_never_pick_up_the_environment_key(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Nimble's SDK reads its variable for a key of ``None``, so it is never handed one; Tavily sends no key."""
     every_key_set(monkeypatch)
     auto = WebRouter(use_environment=False).get_provider()
     members = {name: auto._member(position) for position, name in enumerate(auto.members)}
 
-    assert members[PROVIDER_TAVILY]._client.api_key is None
+    assert members[PROVIDER_TAVILY].api_key is None
+    assert "Authorization" not in members[PROVIDER_TAVILY]._client.headers
     assert members[PROVIDER_NIMBLE]._async_client.api_key == ""
 
 

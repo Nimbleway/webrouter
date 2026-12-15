@@ -79,7 +79,7 @@ and what `response.provider` and `configured_providers()` report back.
 | Pass | Name | Provider | Backed by | Options mapped |
 | --- | --- | --- | --- | --- |
 | `Provider.NIMBLE` | `nimble` | [Nimble](https://nimbleway.com) | `nimble-python` | all but `effort` |
-| `Provider.TAVILY` | `tavily` | [Tavily](https://tavily.com) | `tavily-python` | all but `effort` |
+| `Provider.TAVILY` | `tavily` | [Tavily](https://tavily.com) | direct HTTP | all but `effort` |
 | `Provider.YOU` | `you` | [You.com](https://you.com/platform) | direct HTTP | all but `effort` |
 | `Provider.BRAVE` | `brave` | [Brave](https://brave.com/search/api/) | direct HTTP | all but `effort`; `search_depth` at `lite` only |
 | `Provider.CONTEXT` | `context` | [Context.dev Search](https://docs.context.dev/api-reference/web-scraping/search) | direct HTTP; `CONTEXT_DEV_API_KEY` | `max_results` (at most 100); Highlights by default, or the description if unavailable. `partial` stays in `raw`. |

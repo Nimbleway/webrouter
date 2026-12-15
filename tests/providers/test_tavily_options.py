@@ -8,13 +8,9 @@ import httpx
 import pytest
 
 from web_router.constants import SNIPPET_LIMIT
-from web_router.constants_user_agent import WEB_ROUTER_USER_AGENT
 from web_router.exceptions import UnsupportedParameterError
 from web_router.providers.tavily import TavilyProvider
 from web_router.types import SearchRequest
-
-pytest.importorskip("tavily", reason="tavily extra not installed")
-
 
 BODY = "word " * 300
 """1,500 characters: what ``basic`` can return as three chunks of about 500."""
@@ -84,70 +80,12 @@ async def test_a_country_tavily_cannot_boost_is_refused_unsent(
     transport: httpx.MockTransport, sent: list[httpx.Request], request_: SearchRequest
 ) -> None:
     """Only the 166 countries it names, and only on topic general."""
-    provider = TavilyProvider(api_key="test-key", client=httpx.AsyncClient(transport=transport))
+    provider = TavilyProvider(api_key="test-key", transport=transport)
     with pytest.raises(UnsupportedParameterError, match="country=") as caught:
         await provider.asearch(request_)
     assert caught.value.values == {"country": request_.country}
     assert sent == []
     assert TavilyProvider.refused_values(request_) == {"country": request_.country}
-
-
-def test_a_session_goes_to_the_sync_client_and_a_client_to_the_async_one() -> None:
-    """Each SDK client gets only the transport argument it takes, so neither raises."""
-    import requests
-
-    from web_router.providers.tavily_extract import TavilyExtractProvider
-
-    session, client = requests.Session(), httpx.AsyncClient()
-    for cls in (TavilyProvider, TavilyExtractProvider):
-        provider = cls(api_key="test-key", session=session, client=client)
-        assert provider._client.session is session
-        assert provider._async_client._client is client
-
-
-def test_the_sdks_own_session_names_webrouter_as_its_user_agent(provider: TavilyProvider) -> None:
-    assert provider._client.session.headers["User-Agent"] == WEB_ROUTER_USER_AGENT
-
-
-async def test_an_async_search_sends_webrouter_as_its_user_agent(provider: TavilyProvider) -> None:
-    seen: list[httpx.Request] = []
-
-    def handle(request: httpx.Request) -> httpx.Response:
-        seen.append(request)
-        return httpx.Response(200, json={"query": "q", "results": [{"url": "https://a.com", "content": "c"}]})
-
-    provider._async_client._client._transport = httpx.MockTransport(handle)
-
-    await provider.asearch(SearchRequest(query="q"))
-
-    assert seen[0].headers["user-agent"] == WEB_ROUTER_USER_AGENT
-
-
-def test_a_callers_own_session_and_client_keep_their_user_agent() -> None:
-    import requests
-
-    session = requests.Session()
-    session.headers["User-Agent"] = "my-app/1"
-    client = httpx.AsyncClient(headers={"User-Agent": "my-app/1"})
-    provider = TavilyProvider(api_key="test-key", session=session, client=client)
-
-    assert provider._client.session.headers["User-Agent"] == "my-app/1"
-    assert provider._async_client._client.headers["User-Agent"] == "my-app/1"
-
-
-def test_an_sdk_without_the_session_attributes_still_builds_both_clients(monkeypatch: pytest.MonkeyPatch) -> None:
-    from web_router.providers import tavily_clients
-
-    class BareClient:
-        def __init__(self, **kwargs: object) -> None:
-            self.kwargs = kwargs
-
-    monkeypatch.setattr(tavily_clients, "TavilyClient", BareClient)
-    monkeypatch.setattr(tavily_clients, "AsyncTavilyClient", BareClient)
-    provider = TavilyProvider(api_key="test-key")
-
-    assert isinstance(provider._client, BareClient)
-    assert isinstance(provider._async_client, BareClient)
 
 
 @pytest.mark.integration

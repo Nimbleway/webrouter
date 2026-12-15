@@ -85,8 +85,7 @@
   ],
   "source": [
     "https://docs.litellm.ai/docs/search",
-    "https://docs.tavily.com/documentation/api-reference/endpoint/search",
-    "tavily-python TavilyClient.search"
+    "https://docs.tavily.com/documentation/api-reference/endpoint/search"
   ],
   "verified": {
     "max_results": "live: tests/providers/test_litellm_live.py::test_live_search_returns_results",
