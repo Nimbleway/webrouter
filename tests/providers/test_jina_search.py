@@ -122,6 +122,12 @@ def test_results_map_with_the_date_kept_and_usage_in_extra(provider: JinaProvide
     assert second.published_date is None
 
 
+def test_a_longer_reply_is_cut_to_max_results(provider: JinaProvider) -> None:
+    payload = {"data": [{"title": "T", "url": f"https://e.com/{i}", "description": "d"} for i in range(20)]}
+    assert len(provider._to_response(SearchRequest(query="q", max_results=5), payload).results) == 5
+    assert len(provider._to_response(SearchRequest(query="q"), payload).results) == 20
+
+
 def test_deep_content_is_the_page_jina_read(provider: JinaProvider) -> None:
     payload = {"data": [{"title": "T", "url": "https://e.com", "description": "d", "content": "# The page"}]}
     (result,) = provider._to_response(SearchRequest(query="q", search_depth="deep"), payload).results

@@ -93,7 +93,7 @@ class JinaProvider(HttpSearchProvider):
             query=request.query,
             results=[
                 named_result(hit, request.search_depth, body="content", date="date") for hit in hits if hit.get("url")
-            ],
+            ][: request.max_results],
             raw=payload,
         )
 
