@@ -36,7 +36,12 @@
       "seltz",
       "octen",
       "keirolabs",
-      "specstream"
+      "specstream",
+      "firecrawl",
+      "apify",
+      "context",
+      "jina",
+      "oxylabs"
     ],
     "unmeasured": [
       "keenable",
@@ -49,7 +54,12 @@
       "seltz",
       "octen",
       "keirolabs",
-      "specstream"
+      "specstream",
+      "firecrawl",
+      "apify",
+      "context",
+      "jina",
+      "oxylabs"
     ],
     "too_few_questions": [],
     "no_row_served": [],

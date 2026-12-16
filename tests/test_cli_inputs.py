@@ -60,6 +60,13 @@ def test_a_file_that_is_not_text_is_refused(tmp_path: Path, capsys: pytest.Captu
     assert (status, out, err["error"]["type"]) == (EXIT_USAGE, None, "CliInputError")
 
 
+def test_a_file_with_an_unknown_home_is_a_usage_error(capsys: pytest.CaptureFixture[str]) -> None:
+    path = "~webrouter-missing-home-2b462/schema.json"
+    status, out, err = _run(capsys, "research", "q", "--schema", f"@{path}")
+    assert (status, out, err["error"]["type"]) == (EXIT_USAGE, None, "CliInputError")
+    assert path in err["error"]["message"]
+
+
 def test_a_users_own_raw_key_is_kept_in_output() -> None:
     response = ResearchResponse(
         provider="fake",

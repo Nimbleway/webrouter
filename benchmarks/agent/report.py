@@ -30,7 +30,10 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+import jsonl  # benchmarks/agent/jsonl.py
 import page  # benchmarks/agent/page.py, beside this module
+import sections  # and sections.py
+from money import usd
 
 CLAUDE, OPENAI = "claude", "openai"
 PLATFORMS = (CLAUDE, OPENAI)
@@ -383,6 +386,7 @@ def _arm(arm: str, rows: list[dict[str, Any]]) -> dict[str, Any]:
     latencies = sorted(r["latency"] for r in served)
     low, high = _wilson(correct, len(served))
     providers = Counter(p for r in rows for p in r.get("providers", []))
+    answer_chars = sorted(len(r["answer"]) for r in served if r.get("answer"))
     return {
         "arm": arm,
         "runs": len(rows),
@@ -406,6 +410,8 @@ def _arm(arm: str, rows: list[dict[str, Any]]) -> dict[str, Any]:
         "output_tokens": _mean(served, "output_tokens"),
         "tool_chars": _mean_known(served, "tool_chars"),
         "tool_chars_p50": _median_known(served, "tool_chars"),
+        "answer_chars_p50": statistics.median(answer_chars) if answer_chars else None,
+        "answer_chars_p95": _pct(answer_chars, 0.95),
         "web_searches": _mean(served, "web_searches"),
         "list_cost_p50": _median_known(served, "list_cost_usd"),
         "list_cost_total": _total_known(rows, "list_cost_usd"),
@@ -839,7 +845,7 @@ def _markdown(summary: dict[str, Any]) -> str:  # noqa: C901, PLR0915
             f"| {_p(a['failure_rate'])} | {_n(a['tool_calls'], 1)} | {_n(a['model_calls'], 1)} "
             f"| {_n(a['input_tokens_p50'])} | {_n(a['input_tokens'])} / {_n(a['input_tokens_max'])} "
             f"| {_n(a['output_tokens'])} | {_n(a['tool_chars_p50'])} | {_n(a['web_searches'], 1)} "
-            f"| {_usd(a['list_cost_p50'])} / {_usd(a['list_cost_total'])} "
+            f"| {usd(a['list_cost_p50'])} / {usd(a['list_cost_total'])} "
             f"| {_s(a['latency_p50'])} | {_s(a['latency_p95'])} |"
         )
     w("")
@@ -969,7 +975,8 @@ def _markdown(summary: dict[str, Any]) -> str:  # noqa: C901, PLR0915
         w("")
 
     if any(a.get("withheld_total") or a.get("answer_key_seen_runs") for a in arms.values()):
-        _write_answer_key(w, arms)
+        sections.write_answer_key(w, arms)
+    sections.write_answer_length(w, arms, summary["baselines"])
 
     w("## Every question\n")
     w("| # | Question | Gold | " + " | ".join(f"`{a}`" for a in arms) + " |")
@@ -1070,20 +1077,20 @@ def backend_lines(config: dict[str, Any]) -> list[tuple[str, str, str]]:
     Shared with ``page.py`` so the report and the page describe a request the same way.
     """
     lines = []
+    routed = (config.get("router") or {}).get("router")
     for tool in ("search", "extract"):
-        entry = config.get(tool)
-        if not entry:
+        if not (entry := config.get(tool)):
             continue
-        # A member auto passes over for this request is sent nothing, so it is left out of the order.
+        # A member auto passes over is sent nothing; a routed arm's search tries its router's picks first.
         chain = [m for m in entry.get("chain") or [] if "skipped" not in m]
         if chain:
             first, rest = chain[0], [m["provider"] for m in chain[1:]]
-            backend = f"auto: {first['provider']} first" + (f", then {', '.join(rest)}" if rest else "")
-            lines.append((tool, backend, _request(first)))
+            picks = f"{routed}: per-call picks if available; fallback " if tool == "search" and routed else ""
+            backend = picks + f"auto: {first['provider']} first" + (f", then {', '.join(rest)}" if rest else "")
+            lines.append((tool, backend, "per-call routed requests are not recorded" if picks else _request(first)))
         else:
             lines.append((tool, entry["provider"], _request(entry)))
-    # An mcp: arm: each of its servers, with the tools the agent was given.
-    lines += [("mcp", entry["provider"], _request(entry)) for entry in config.get("mcp") or []]
+    lines += [("mcp", entry["provider"], _request(entry)) for entry in config.get("mcp") or []]  # an mcp: arm's servers
     return lines
 
 
@@ -1099,11 +1106,11 @@ def _request(entry: dict[str, Any]) -> str:
 
 
 def _write_backends(w: Callable[[str], None], backends: dict[str, dict[str, Any]]) -> None:
-    w("### What each backend was sent\n")
+    w("### Backend request setup\n")
     w(
-        "The request body each web-router arm's backends received, built by the providers' own translation with "
-        "the model's query or URL as a placeholder. A field that is not here was not sent, so the backend's own "
-        "default decided it — Nimble's search depth, for one. Page reads go to the arm's own backend when it "
+        "Static requests built by the providers' translation; routed search requests vary per call and are not "
+        "recorded here. Described bodies use query or URL placeholders; absent fields use the backend's own "
+        "defaults — Nimble's search depth, for one. Page reads go to the arm's own backend when it "
         "reads pages, else to `auto`, which tries its members in order. An `mcp:` arm's row is its server and the "
         "tools the agent was given: the platform builds that request, and the model picks its arguments.\n"
     )
@@ -1164,25 +1171,8 @@ def _axis_value(unit: str, axis: str, value: float) -> str:
     if unit == "s":
         return _s(value)
     if axis.startswith("list_cost"):
-        return _usd(value)
+        return usd(value)
     return _n(value, 1 if unit == "abs" else 0)
-
-
-def _write_answer_key(w: Callable[[str], None], arms: dict[str, dict[str, Any]]) -> None:
-    w("## Answer-key pages\n")
-    w(
-        "Pages that may hold this question set's own answers -- its dataset, its paper and their copies. An arm whose "
-        "tools run here (`web-router:`, `direct:`) never shows them to the agent: a search drops them and a read "
-        "fails, and they are counted under *withheld*. A native or `mcp:` arm's tools run on the platform, which "
-        "shows the agent the page before this benchmark sees it, so those runs are counted, not filtered: read their "
-        "accuracy knowing some answers may have been looked up rather than found.\n"
-    )
-    w("| Arm | Withheld from the agent | Runs that saw one | Of those, correct |\n|---|---|---|---|")
-    for arm, a in arms.items():
-        # Every arm, a zero included: an arm that never met one is part of the comparison.
-        withheld, seen = a.get("withheld_total") or 0, a.get("answer_key_seen_runs") or 0
-        w(f"| `{arm}` | {withheld} | {seen} | {a.get('answer_key_seen_correct') or 0} |")
-    w("")
 
 
 def _describe(arm: str, text: dict[str, str], setup: dict[str, Any]) -> str:
@@ -1205,13 +1195,13 @@ def _describe(arm: str, text: dict[str, str], setup: dict[str, Any]) -> str:
         vendor = arm.removeprefix(DIRECT)
         return (
             f"`{vendor}`'s own REST API as two plain tools, search and page read, its JSON returned as it comes "
-            "back -- no web-router, no routing guide; the request is under what each backend was sent"
+            "back -- no web-router, no routing guide; the request is under backend request setup"
         )
     spec = arm.removeprefix("web-router:")
     provider, _, extra = spec.partition(":")
     tools = f"web-router `web_router_search` + `web_router_extract`, provider `{provider}`"
     if provider.startswith("auto"):
-        tools += " (tries its chain in order, falls back on failure; the order is under what each backend was sent)"
+        tools += " (tries its chain in order, falls back on failure; the order is under backend request setup)"
     return tools + (", no routing guide" if extra == "no-guide" else ", with `routing_guide()` in the system prompt")
 
 
@@ -1278,10 +1268,6 @@ def _n(value: float | None, digits: int = 0) -> str:
     return "n/a" if value is None else f"{value:,.{digits}f}"
 
 
-def _usd(value: float | None) -> str:
-    return "n/a" if value is None else f"${value:,.2f}"
-
-
 def _title_tools(arms: Any) -> str:
     """The title's account of the arms: native against web-router where both ran, else a claim of nothing more."""
     specs = [_spec(arm) for arm in arms]
@@ -1323,8 +1309,7 @@ def write(folder: Path, rows: list[dict[str, Any]], setup: dict[str, Any]) -> st
 
 
 def read(folder: Path) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-    rows = [json.loads(line) for line in (folder / ROWS_FILE).read_text(encoding="utf-8").splitlines() if line]
-    return rows, json.loads((folder / RUN_FILE).read_text(encoding="utf-8"))
+    return list(jsonl.read(folder / ROWS_FILE)), json.loads((folder / RUN_FILE).read_text(encoding="utf-8"))
 
 
 def combine(  # noqa: C901

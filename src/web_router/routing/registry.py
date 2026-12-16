@@ -2,10 +2,10 @@
 
 Experimental. A name maps to a factory, called with ``router_config``'s
 entries as keyword arguments when a router is built; what it returns is
-attached as any ``router=`` object is. ``rules``, the routers' default,
+attached as any ``router=`` object is. ``data-driven``,
 ``remote``, ``llm``, ``systemone``, ``gemini``, ``fallback``, which asks a list of
-routers in turn, and ``cheapest_first`` are built in and imported only when
-used; registering a name overrides a built-in one of that name, and
+routers in turn, ``preferred``, its deprecated ``cheapest_first`` alias and the deprecated
+``rules`` router are built in and imported only when used; registering a name overrides a built-in one of that name, and
 unregistering it brings the built-in back.
 
 A router the routers build by name is theirs: closing them calls its
@@ -19,11 +19,12 @@ from __future__ import annotations
 import importlib
 import inspect
 from collections.abc import Callable, Mapping
-from typing import Any
+from typing import Any, get_args
 
+from web_router.constants_data_driven import DATA_DRIVEN_ROUTER_NAME
 from web_router.constants_decider import LLM_ROUTER_NAME, SYSTEMONE_ROUTER_NAME
 from web_router.constants_decider_gemini import GEMINI_ROUTER_NAME
-from web_router.constants_fallback import FALLBACK_ROUTER_NAME
+from web_router.constants_fallback import FALLBACK_NAME_KEY, FALLBACK_ROUTER_NAME
 from web_router.constants_invoke import (
     MSG_ROUTER_BUILT_NONE,
     MSG_ROUTER_CONFIG_MISSING,
@@ -33,10 +34,12 @@ from web_router.constants_invoke import (
     MSG_ROUTER_NAME,
     MSG_ROUTER_UNKNOWN,
 )
+from web_router.constants_prefer import PREFERRED_ROUTER_NAME
 from web_router.constants_remote import REMOTE_ROUTER_NAME
 from web_router.constants_routing import CHEAPEST_ROUTER_NAME, RULES_ROUTER_NAME
 from web_router.exceptions import ConfigurationError
 from web_router.routing._runner import _on_private_loop
+from web_router.routing.contract import ToolName
 from web_router.routing.invoke import RouterLike
 
 RouterFactory = Callable[..., RouterLike]
@@ -44,14 +47,58 @@ RouterFactory = Callable[..., RouterLike]
 
 _BUILTIN_ROUTERS: dict[str, tuple[str, str]] = {
     RULES_ROUTER_NAME: ("web_router.routing.rules", "RulesRouter"),
+    DATA_DRIVEN_ROUTER_NAME: ("web_router.routing.data_driven", "DataDrivenRouter"),
     REMOTE_ROUTER_NAME: ("web_router.routing.remote", "RemoteRouter"),
     LLM_ROUTER_NAME: ("web_router.routing.decider_llm", "llm_router"),
     SYSTEMONE_ROUTER_NAME: ("web_router.routing.decider_systemone", "systemone_router"),
     GEMINI_ROUTER_NAME: ("web_router.routing.decider_gemini", "gemini_router"),
     FALLBACK_ROUTER_NAME: ("web_router.routing.fallback", "FallbackRouter"),
     CHEAPEST_ROUTER_NAME: ("web_router.routing.cheapest", "cheapest_router"),
+    PREFERRED_ROUTER_NAME: ("web_router.routing.preferred", "PreferredRouter"),
 }
 """Built-in name -> (module, factory), imported on first use so ``import web_router`` pulls in none of them."""
+
+_EVERY_METHOD: frozenset[ToolName] = frozenset(get_args(ToolName))
+
+
+def _data_driven_methods(config: Mapping[str, Any]) -> frozenset[ToolName]:
+    """Every method but answer; browse only when its config turns browse on."""
+    left_out: set[ToolName] = {"answer"} if config.get("browse") else {"answer", "browse"}
+    return _EVERY_METHOD - left_out
+
+
+def _fallback_methods(config: Mapping[str, Any]) -> frozenset[ToolName]:
+    """What any member can pick, and search, which a plan runs when no member decides."""
+    found: set[ToolName] = {"search"}
+    for member in config.get("routers") or ():
+        if isinstance(member, Mapping):  # a name beside that router's own config, as the chain builds it
+            own = {key: value for key, value in member.items() if key != FALLBACK_NAME_KEY}
+            found |= router_methods(member.get(FALLBACK_NAME_KEY), own)
+        else:
+            found |= router_methods(member, None)
+    return frozenset(found)
+
+
+_BUILTIN_METHODS: dict[str, Callable[[Mapping[str, Any]], frozenset[ToolName]]] = {
+    RULES_ROUTER_NAME: lambda config: frozenset({"search", "extract", "research"}),
+    DATA_DRIVEN_ROUTER_NAME: _data_driven_methods,
+    REMOTE_ROUTER_NAME: lambda config: _EVERY_METHOD,
+    LLM_ROUTER_NAME: lambda config: _EVERY_METHOD,
+    SYSTEMONE_ROUTER_NAME: lambda config: _EVERY_METHOD,
+    GEMINI_ROUTER_NAME: lambda config: _EVERY_METHOD,
+    FALLBACK_ROUTER_NAME: _fallback_methods,
+    CHEAPEST_ROUTER_NAME: lambda config: frozenset({"search"}),
+    PREFERRED_ROUTER_NAME: lambda config: frozenset({"search"}),
+}
+"""Built-in name -> the methods that router can pick for its config; every built-in router has one."""
+
+
+def router_methods(router: object, config: Mapping[str, Any] | None) -> frozenset[ToolName]:
+    """The methods ``router`` can pick: known for a built-in router's name, every method for any other router."""
+    if not isinstance(router, str) or not is_builtin(router):
+        return _EVERY_METHOD
+    return _BUILTIN_METHODS[router](config or {})
+
 
 _CUSTOM_ROUTERS: dict[str, RouterFactory] = {}
 
@@ -82,6 +129,11 @@ def unregister_router(name: str) -> None:
 def available_routers() -> list[str]:
     """Every router name ``router=`` takes: the built-in ones and those registered."""
     return sorted({*_BUILTIN_ROUTERS, *_CUSTOM_ROUTERS})
+
+
+def is_builtin(name: str) -> bool:
+    """Whether ``name`` builds the library's own router: a built-in name no registered factory has overridden."""
+    return name in _BUILTIN_ROUTERS and name not in _CUSTOM_ROUTERS
 
 
 def _factory(key: str) -> RouterFactory:

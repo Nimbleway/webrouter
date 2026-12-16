@@ -33,87 +33,21 @@ from web_router.types_options import (
     RECENCY_DESCRIPTION,
     SEARCH_DEPTH_DESCRIPTION,
     SEARCH_EFFORT_DESCRIPTION,
+    SEARCH_INDEX_DESCRIPTION,
+    SERVED_INDEX_DESCRIPTION,
     NonBlankText,
 )
+from web_router.types_options import ExtractFormat as ExtractFormat
 from web_router.types_options import Recency as Recency
 from web_router.types_options import ResearchEffort as ResearchEffort
 from web_router.types_options import SearchDepth as SearchDepth
+from web_router.types_options import SearchIndex as SearchIndex
 from web_router.types_page import PageFormat as PageFormat
 from web_router.types_page import PageLoadState as PageLoadState
 from web_router.types_page import PageSnapshot as PageSnapshot
 from web_router.types_page import PageState as PageState
 from web_router.types_page import Screenshot as Screenshot
-
-ExtractFormat = Literal["markdown", "html", "text"]
-"""Which representation of a page to return.
-
-- ``markdown``: the page as markdown -- structure kept, markup dropped.
-- ``html``: the page's HTML, as the backend fetched it.
-- ``text``: the visible text, with no markup at all.
-
-Backends do not all offer all three: one that cannot produce the format you asked for raises
-:class:`~web_router.exceptions.UnsupportedFormatError` rather than returning a different one under the same name.
-See the format table at https://docs.webrouter.net/extract#formats
-"""
-
-
-class Provider(str, Enum):
-    """The providers built into web-router.
-
-    Every argument that names a provider also accepts a plain string; this exists so the built-in names are
-    discoverable from an editor rather than remembered. Backends added with :func:`web_router.register_provider`
-    are named by string, which is why the string form is never going away.
-
-    Not every name serves every method: ``oxylabs``, ``brightdata``, ``firecrawl`` and ``jina`` extract but do not
-    search, and most search backends do not extract. ``steel``, ``browserbase``, ``hyperbrowser``, ``anchor``,
-    ``kernel`` and ``local`` only open browser sessions, ``browser-use`` and ``skyvern`` only run browse tasks, and
-    ``apify`` only runs live data. :func:`web_router.available_providers` and its per-method counterparts list each
-    method's own set. ``auto`` serves every method by trying its backends in turn; ``max`` serves extract alone, by
-    trying every backend at once and returning the first document back.
-    """
-
-    NIMBLE = "nimble"
-    TAVILY = "tavily"
-    YOU = "you"
-    BRAVE = "brave"
-    EXA = "exa"
-    PARALLEL = "parallel"
-    PERPLEXITY = "perplexity"
-    LINKUP = "linkup"
-    SELTZ = "seltz"
-    WEBIQ = "webiq"
-    OCTEN = "octen"
-    KEIROLABS = "keirolabs"
-    KEENABLE = "keenable"
-    DEEPSEEK = "deepseek"
-    VALYU = "valyu"
-    SPECSTREAM = "specstream"
-    AGENTCORE = "agentcore"
-    YOU_MCP = "you-mcp"
-    EXA_MCP = "exa-mcp"
-    PARALLEL_MCP = "parallel-mcp"
-    EXA_LITELLM = "exa-litellm"
-    TAVILY_LITELLM = "tavily-litellm"
-    PARALLEL_LITELLM = "parallel-litellm"
-    OXYLABS = "oxylabs"
-    BRIGHTDATA = "brightdata"
-    FIRECRAWL = "firecrawl"
-    JINA = "jina"
-    STEEL = "steel"
-    BROWSERBASE = "browserbase"
-    HYPERBROWSER = "hyperbrowser"
-    ANCHOR = "anchor"
-    KERNEL = "kernel"
-    SKYVERN = "skyvern"
-    LOCAL = "local"
-    APIFY = "apify"
-    BROWSER_USE = "browser-use"
-    AUTO = "auto"
-    MAX = "max"
-
-    # A str-mixin enum otherwise renders as "Provider.NIMBLE" in f-strings and
-    # str(), which would reach users through error messages and `raw` payloads.
-    __str__ = str.__str__
+from web_router.types_provider import Provider as Provider
 
 
 def provider_name(provider: str | Provider) -> str:
@@ -171,6 +105,7 @@ class SearchRequest(NormalizedRequest):
     locale: str | None = Field(default=None, description="Language code, e.g. 'en'.")
     recency: Recency | None = Field(default=None, description=RECENCY_DESCRIPTION)
     effort: ResearchEffort | None = Field(default=None, description=SEARCH_EFFORT_DESCRIPTION)
+    index: SearchIndex | None = Field(default=None, description=SEARCH_INDEX_DESCRIPTION)
     mode: str | None = Field(default=None, description="The vendor mode a pinned id set, e.g. 'exa-instant+lite'.")
 
 
@@ -222,8 +157,8 @@ class SearchResult(BaseModel):
     description: str = Field(
         default="",
         description=(
-            "A snippet-length summary: the provider's own when it gives one, otherwise "
-            "the head of the page body so the field means the same thing everywhere."
+            "A snippet of at most 500 characters: the backend's own when it sends one, otherwise the head of "
+            "the page body. Each backend's mapping cuts it, so it never repeats the full text in `content`."
         ),
     )
     content: str = Field(
@@ -250,6 +185,7 @@ class SearchResponse(BaseModel):
     query: str
     results: list[SearchResult] = Field(default_factory=list)
     answer: str | None = Field(default=None, description="Synthesized answer, when the provider returned one.")
+    index: SearchIndex | None = Field(default=None, description=SERVED_INDEX_DESCRIPTION)
     request_id: str | None = None
     raw: dict[str, Any] | None = Field(default=None, description="The provider's untouched response payload.")
     decision: DecisionRecord | None = Field(default=None, description=DECISION_DESCRIPTION)
@@ -260,6 +196,10 @@ class SearchResponse(BaseModel):
 
     def __len__(self) -> int:
         return len(self.results)
+
+    def _served(self, provider: str, request: SearchRequest) -> SearchResponse:
+        """This answer naming the request's index, when ``provider`` itself gave it: a chain's keeps its member's."""
+        return self.model_copy(update={"index": request.index}) if request.index and self.provider == provider else self
 
     @property
     def urls(self) -> list[str]:
@@ -274,7 +214,7 @@ class ExtractedDocument(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     url: str
-    title: str = Field(default="", description="The page title, when the provider returned one.")
+    title: str = Field(default="", description="The page title, from the provider or the page's title, og:title or H1.")
     content: str = Field(default="", description="The page body, in the representation :attr:`format` names.")
     format: ExtractFormat | None = Field(
         default=None,
@@ -351,9 +291,8 @@ def __getattr__(name: str) -> Any:
 JobState = Literal["queued", "running", "completed", "failed", "cancelled"]
 """Where a job -- work the backend carries on with after the call that started it -- currently is.
 
-``queued`` and ``running`` are the two non-terminal states; a job in any of the
-other three will not change again. Every method that is a job shares it, so
-what "finished" means cannot drift from one method to the next.
+``queued`` and ``running`` are the two non-terminal states; a job in any of the other three will not change again. Every
+method that is a job shares it, so what "finished" means cannot drift from one method to the next.
 """
 
 ResearchState = JobState
@@ -362,9 +301,8 @@ ResearchState = JobState
 ResearchOutcome = Literal["complete", "partial"]
 """Whether a finished run answered the whole question or stopped early.
 
-``partial`` only when the backend itself said so -- an exhausted budget, a
-truncated generation. A run that simply found little is ``complete``: it
-finished the work it was asked to do.
+``partial`` only when the backend itself said so -- an exhausted budget, a truncated generation. A run that simply
+found little is ``complete``: it finished the work it was asked to do.
 """
 
 

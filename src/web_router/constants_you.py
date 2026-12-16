@@ -8,9 +8,28 @@ place in ``auto`` stay there, beside every other backend's.
 from __future__ import annotations
 
 import re
+from typing import Any
 
-from web_router.types import ResearchEffort, ResearchState
+from web_router.types import ResearchEffort, ResearchState, SearchDepth
 from web_router.types_answer import Recency
+
+# --- You.com ----------------------------------------------------------------
+# You.com publishes no Python SDK, so the wire details are ours to maintain.
+
+YOU_BASE_URL = "https://ydc-index.io"
+YOU_SEARCH_PATH = "/v1/search"
+YOU_API_KEY_HEADER = "X-API-Key"
+YOU_RESULT_SECTIONS = ("web", "news")
+YOU_KNOWLEDGE_ANSWER_TYPE = "answer"
+
+YOU_EXTRACTION_BY_DEPTH: dict[SearchDepth, dict[str, Any] | None] = {
+    # You.com always returns snippets; extraction controls how much page body
+    # comes with them. `full_page` yields markdown on its own -- sending the
+    # documented `extraction_formats` alongside it is rejected with a 422.
+    "lite": None,
+    "fast": {"extraction_mode": "highlights"},
+    "deep": {"extraction_mode": "full_page"},
+}
 
 # Verified live on 2026-10-16. Research lives on api.you.com, not on the
 # ydc-index.io host search uses: there the same path answers 403. POST with
@@ -126,15 +145,37 @@ MSG_YOU_SEARCH_VALUES = (
     "those, leave it unset, or name another provider -- see the search table at https://docs.webrouter.net/providers#search."
 )
 
-MSG_YOU_SEARCH_DOMAINS_EXCLUSIVE = (
-    "You.com searches with one domain list, not both: send include_domains or exclude_domains."
+YOU_DOMAIN_LIMITS: dict[str, int] = {"include_domains": 500, "exclude_domains": 5000}
+"""The most entries each domain list takes. Checked live on 2026-11-24: 500 and 5,000 were served with the last entry
+honored, and one more in either list answered 422 "invalid request parameter(s)"."""
+
+# Checked live on 2026-11-24 against the REST API: include_domains=["github.com/python"] returned the same 10
+# results as github.com, 2 of them under /python, and exclude_domains=["github.com/python"] dropped every
+# github.com result.
+MSG_YOU_SEARCH_DOMAINS = (
+    "You.com matches a domain filter on the host alone and ignores a path, so each entry must be a host name with no"
+    " path (github.com, not github.com/python); it also searches with one domain list, not both, of at most"
+    f" {YOU_DOMAIN_LIMITS['include_domains']:,} include_domains or {YOU_DOMAIN_LIMITS['exclude_domains']:,}"
+    " exclude_domains."
 )
+"""Why ``you`` refuses a domain with a path, both domain lists at once, or a list past its limit; ``you-mcp`` too."""
 
 # The MCP tool `you-search` (tools/list on api.you.com/mcp?profile=free, and
 # keyless calls on 2026-11-09): it has no country, language or include_domains
 # argument; it reads them from `loc:`, `lang:` and `site:` in the query, strips
 # them (metadata.query came back without them), and several `site:` keep each
 # site. An inline site: cannot be combined with its exclude_domains argument.
+
+# Checked keyless on 2026-11-20: a site: with a path keeps the host and drops the
+# path (site:github.com/python returned 0 of 10 results under /python, Exa 10 of
+# 10), and exclude_domains=["github.com/python"] dropped every github.com result.
+
+MSG_YOU_MCP_SITE_HOST = (
+    "include_domains goes into the query as site:, which You.com matches on the host alone and not on a path,"
+    " so each must be a host name with no path (github.com, not github.com/python), and at most"
+    f" {YOU_DOMAIN_LIMITS['include_domains']:,} of them."
+)
+"""Why ``you-mcp`` refuses an ``include_domains`` value with a path, one that is not a host name, or too many."""
 
 YOU_MCP_PARAM_NAMES: dict[str, str] = {"max_results": "count", "exclude_domains": "exclude_domains"}
 """Normalized parameter -> argument of ``you-search``; the other filters go into the query, below."""

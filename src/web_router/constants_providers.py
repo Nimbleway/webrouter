@@ -7,14 +7,14 @@ from web_router.constants import INSTALL_EXTRA
 MSG_PROVIDER_WRONG_METHOD = "Provider {name!r} does not serve this method. The providers that do: {available}."
 """A built-in provider asked for a method it has no backend for: ``brave`` for an extract, say."""
 
-MSG_OXYLABS_TWO_CREDENTIALS = (
-    " OXYLABS_USERNAME and OXYLABS_PASSWORD are set, but those are the Realtime API's, which extract uses: live data"
-    " runs on the Web API, whose key is a separate credential from the Oxylabs dashboard."
-)
-"""Added when Oxylabs' extract credentials are set and its live data key is not, so the two are not confused."""
-
 MSG_EXTRA_MISSING = "{what} needs the {module!r} package, which the {extra!r} extra installs: " + INSTALL_EXTRA + "."
 """A missing optional dependency, named with the install line that fixes it."""
 
 HTTPX_MODULE = "httpx"
 """The HTTP client the REST-backed providers need, which every method extra installs."""
+
+MCP_UVX_COMMAND = 'uvx --python ">=3.11" --from "webrouter[mcp]" web-router-mcp'
+"""The command the MCP docs register with a client: it fetches the server with its extra, nothing to install."""
+
+MSG_MCP_EXTRA_MISSING = MSG_EXTRA_MISSING + " Or run the server without installing it: {command}"
+"""The MCP server's missing extra: the install line, then ``MCP_UVX_COMMAND`` with the flags the caller gave."""

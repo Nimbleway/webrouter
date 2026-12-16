@@ -12,9 +12,6 @@ from web_router.exceptions import UnsupportedParameterError
 from web_router.providers.tavily import TavilyProvider
 from web_router.types import SearchRequest
 
-pytest.importorskip("tavily", reason="tavily extra not installed")
-
-
 BODY = "word " * 300
 """1,500 characters: what ``basic`` can return as three chunks of about 500."""
 
@@ -30,8 +27,8 @@ def test_lite_is_cut_to_a_snippet_and_raw_keeps_the_full_text(provider: TavilyPr
     payload = {"results": [{"url": "https://a.com", "content": BODY}]}
     response = provider._to_response(SearchRequest(query="q", search_depth=depth), payload)  # type: ignore[arg-type]
     result = response.results[0]
-    for text in (result.content, result.description):
-        assert (len(text) <= SNIPPET_LIMIT + 1) is cut and (text == BODY) is not cut
+    assert (len(result.content) <= SNIPPET_LIMIT + 1) is cut and (result.content == BODY) is not cut
+    assert len(result.description) <= SNIPPET_LIMIT  # a snippet at every depth
     assert response.raw["results"][0]["content"] == BODY
 
 
@@ -45,6 +42,7 @@ def test_every_shared_option_but_effort_is_mapped(provider: TavilyProvider) -> N
         "country",
         "locale",
         "recency",
+        "index",
     }
     with pytest.raises(UnsupportedParameterError, match="effort"):
         provider.validate(SearchRequest(query="hi", effort="max"))
@@ -83,25 +81,12 @@ async def test_a_country_tavily_cannot_boost_is_refused_unsent(
     transport: httpx.MockTransport, sent: list[httpx.Request], request_: SearchRequest
 ) -> None:
     """Only the 166 countries it names, and only on topic general."""
-    provider = TavilyProvider(api_key="test-key", client=httpx.AsyncClient(transport=transport))
+    provider = TavilyProvider(api_key="test-key", transport=transport)
     with pytest.raises(UnsupportedParameterError, match="country=") as caught:
         await provider.asearch(request_)
     assert caught.value.values == {"country": request_.country}
     assert sent == []
     assert TavilyProvider.refused_values(request_) == {"country": request_.country}
-
-
-def test_a_session_goes_to_the_sync_client_and_a_client_to_the_async_one() -> None:
-    """Each SDK client gets only the transport argument it takes, so neither raises."""
-    import requests
-
-    from web_router.providers.tavily_extract import TavilyExtractProvider
-
-    session, client = requests.Session(), httpx.AsyncClient()
-    for cls in (TavilyProvider, TavilyExtractProvider):
-        provider = cls(api_key="test-key", session=session, client=client)
-        assert provider._client.session is session
-        assert provider._async_client._client is client
 
 
 @pytest.mark.integration

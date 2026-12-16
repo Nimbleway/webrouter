@@ -1,0 +1,155 @@
+---
+title: "Haystack"
+description: "Search the web and fetch the result pages in a Haystack pipeline with the webrouter-haystack package."
+---
+
+[`webrouter-haystack`](https://pypi.org/project/webrouter-haystack/) adds two
+WebRouter components to [Haystack](https://haystack.deepset.ai/). deepset
+maintains the package.
+
+- `WebRouterWebSearch` searches the web and returns the results as Haystack
+  documents, plus their URLs.
+- `WebRouterFetcher` reads web pages and returns their main content as Haystack
+  documents.
+
+Both work without an API key. They use WebRouter's keyless backends unless you
+pass a provider key yourself.
+
+## Install
+
+```bash
+pip install webrouter-haystack
+```
+
+The package needs Python 3.11 or later. It installs `haystack-ai` and
+`webrouter`.
+
+## Search and fetch in one pipeline
+
+Connect the search component's `links` output to the fetcher's `urls` input.
+Every search result is then fetched:
+
+```python
+from haystack import Pipeline
+from haystack_integrations.components.fetchers.webrouter import WebRouterFetcher
+from haystack_integrations.components.websearch.webrouter import WebRouterWebSearch
+
+pipeline = Pipeline()
+pipeline.add_component("search", WebRouterWebSearch(top_k=3))
+pipeline.add_component("fetch", WebRouterFetcher())
+pipeline.connect("search.links", "fetch.urls")
+
+result = pipeline.run({"search": {"query": "What is new in Python 3.14?"}})
+
+for document in result["fetch"]["documents"]:
+    print(document.meta["url"], len(document.content))
+```
+
+This needs no key and no LLM. Add a prompt builder and a generator after the
+fetcher to answer questions from the pages.
+
+## Use each component alone
+
+Each component also runs on its own:
+
+```python
+from haystack_integrations.components.fetchers.webrouter import WebRouterFetcher
+from haystack_integrations.components.websearch.webrouter import WebRouterWebSearch
+
+search = WebRouterWebSearch(top_k=5)
+found = search.run(query="Haystack pipelines by deepset")
+print(found["links"])
+
+fetcher = WebRouterFetcher()
+fetched = fetcher.run(urls=["https://docs.python.org/3/whatsnew/3.14.html"])
+print(fetched["documents"][0].content[:300])
+```
+
+## Read the results
+
+`WebRouterWebSearch` returns two outputs:
+
+- `documents`: one document per search result. `content` holds the result's
+  text, and `meta` holds `title`, `url`, `provider` and, when known,
+  `published_date`.
+- `links`: the result URLs, in the same order.
+
+`WebRouterFetcher` returns two outputs:
+
+- `documents`: one document per page it read. `content` holds the page as
+  Markdown by default. Set `content_format` to `"html"` or `"text"` for another
+  format. `meta` holds `url`, `title`, `provider` and, when known,
+  `published_date`.
+- `meta`: `provider`, the backend that served the call, and `failures`.
+
+The source URL of each document is `document.meta["url"]`.
+
+## Find a failed fetch
+
+A fetch of several URLs can partly succeed. The pages that could not be read
+are missing from `documents`. Each one is listed in `meta["failures"]` as
+`{"url": ..., "error": ...}` and logged as a warning:
+
+```python
+for failure in result["fetch"]["meta"]["failures"]:
+    print(f"Could not fetch {failure['url']}: {failure['error']}")
+```
+
+If no URL could be read, the fetcher raises `web_router.WebRouterError`. In a
+pipeline, Haystack raises it as a `PipelineRuntimeError` that names the
+component.
+
+## Run it async
+
+Both components have `run_async`, so the same pipeline runs in an event loop:
+
+```python
+import asyncio
+
+result = asyncio.run(pipeline.run_async({"search": {"query": "What is new in Python 3.14?"}}))
+```
+
+## Use a provider key
+
+The components never read provider keys from the environment. A key in your
+shell or `.env` is ignored until you pass it in `provider_keys`, as a Haystack
+`Secret`:
+
+```python
+from haystack.utils import Secret
+from haystack_integrations.components.websearch.webrouter import WebRouterWebSearch
+
+search = WebRouterWebSearch(
+    top_k=5,
+    provider_keys={"tavily": Secret.from_env_var("TAVILY_API_KEY")},
+)
+```
+
+- Each entry is sent to that backend as its `api_key`. Only the named Secrets
+  are resolved.
+- With keys set, WebRouter tries those backends first, then the keyless ones.
+  Add `provider="tavily"` to send every call to one backend.
+- Only backends that need just an API key fit here. Backends that need other
+  credentials, such as Oxylabs or Bright Data, are not supported by these
+  components.
+- A serialized pipeline keeps the Secret reference, not the key.
+
+[Configuration](/configuration) lists each backend's key variable.
+[Keys from code only](/configuration#keys-from-code-only) explains this mode.
+
+## Full parameters
+
+- [`webrouter-haystack` on PyPI](https://pypi.org/project/webrouter-haystack/)
+- [Haystack API reference](https://docs.haystack.deepset.ai/reference/integrations-webrouter)
+
+`search_params` passes options such as `include_domains` or `recency` to
+[WebRouter search](/search). `extract_params` passes options such as `timeout`
+to [WebRouter extract](/extract).
+
+## Runnable example
+
+[`examples/haystack/search_and_fetch.py`](https://github.com/Nimbleway/webrouter/blob/main/examples/haystack/search_and_fetch.py)
+runs the pipeline above and prints each fetched page with its source URL. It
+needs no key and no LLM.
+
+[Back to Integrations](/integrations/overview).

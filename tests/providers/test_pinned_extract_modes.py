@@ -11,13 +11,13 @@ from typing import Any
 
 import httpx
 import pytest
-from nimble_python import AsyncNimble
 
 from scripts.contracts_modes import parts
 from tests.providers._pin_helpers import recording, sent
 from web_router import AsyncWebRouter, Budget
 from web_router.exceptions_budget import BudgetExceededError
 from web_router.exceptions_typed import InvalidParameterError
+from web_router.providers._nimble_http import AsyncNimbleClient
 from web_router.providers.auto import AutoExtractProvider
 from web_router.registry import create_extract_provider, get_extract_provider_class
 from web_router.routing.metered import combined_cost, metered
@@ -27,7 +27,7 @@ DECLARING = ("tavily", "linkup", "oxylabs", "nimble", "exa", "browserbase")
 PINS = [(name, part) for name in DECLARING for part in parts(get_extract_provider_class(name))]
 URL = "https://a.example/page"
 CALLER = {"caller_key": 1}
-"""A ``provider_options`` key no mode writes; Nimble's SDK takes only its own fields, so it gets ``country``."""
+"""A ``provider_options`` key no mode writes; Nimble's endpoint takes only its own fields, so it gets ``country``."""
 NIMBLE_CALLER = {"country": "US"}
 
 
@@ -38,13 +38,12 @@ NIMBLE_REPLY = {"task_id": "t", "url": URL, "status": "success", "status_code": 
 def build(pin: str, transport: httpx.MockTransport) -> Any:
     """``pin`` built against ``transport``: each extract backend takes its HTTP client its own way."""
     name = pin.split(":")[0]
-    if name == "tavily":
-        return create_extract_provider(pin, api_key="k", client=httpx.AsyncClient(transport=transport))
     if name == "nimble":
-        client = AsyncNimble(api_key="k", http_client=httpx.AsyncClient(transport=transport))
+        client = AsyncNimbleClient(api_key="k", http_client=httpx.AsyncClient(transport=transport))
         return create_extract_provider(pin, async_client=client)
     provider = create_extract_provider(pin, api_key="k", **({"username": "u"} if name == "oxylabs" else {}))
-    provider._async = httpx.AsyncClient(**provider._client_kwargs, transport=transport)
+    http = getattr(provider, "api", provider)
+    http._async = httpx.AsyncClient(**http._client_kwargs, transport=transport)
     return provider
 
 
@@ -94,7 +93,7 @@ def test_a_pin_that_names_another_method_is_refused() -> None:
 async def test_the_urls_one_member_failed_are_retried_in_the_next_members_mode() -> None:
     other = "https://b.example/page"
     answered = {
-        "results": [{"url": URL, "text": "body"}],
+        "results": [{"url": URL, "text": "body " * 20}],
         "statuses": [{"id": URL, "status": "success"}, {"id": other, "status": "error", "error": "blocked"}],
     }
     tavily: list[dict[str, Any]] = []
@@ -122,7 +121,7 @@ async def test_a_chain_prices_a_pinned_answer_at_its_mode_and_leaves_an_unpriced
 @pytest.mark.parametrize(("cap", "sends"), [(0.001, 0), (0.01, 1)])
 async def test_a_named_pin_is_priced_at_its_mode_before_the_budget_lets_it_send(cap: float, sends: int) -> None:
     bodies: list[dict[str, Any]] = []
-    client = AsyncNimble(api_key="k", http_client=httpx.AsyncClient(transport=recording(bodies, NIMBLE_REPLY)))
+    client = AsyncNimbleClient(api_key="k", http_client=httpx.AsyncClient(transport=recording(bodies, NIMBLE_REPLY)))
     router = AsyncWebRouter(provider_config={"nimble": {"async_client": client}})
     refused = pytest.raises(BudgetExceededError) if sends == 0 else contextlib.nullcontext()
     with refused:  # nimble-max is $0.0025 a page; Nimble's default row, $0.001, would slip under the lower cap

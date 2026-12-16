@@ -17,7 +17,7 @@ ENV_MCP_TIME_LIMIT_S = "WEB_ROUTER_MCP_TIME_LIMIT_S"
 ENV_MCP_ROUTER = "WEB_ROUTER_MCP_ROUTER"
 """``<module>:<attribute>``, the router ``web_run`` plans with; ``remote`` for a router service at
 ``WEB_ROUTER_REMOTE_ROUTER_URL``; another built-in router by name, configured by
-``WEB_ROUTER_MCP_ROUTER_CONFIG``; ``off`` for none. The built-in rules router when unset.
+``WEB_ROUTER_MCP_ROUTER_CONFIG``; ``off`` for none, as when unset.
 
 The three are read once, when the server starts, from the process environment
 only: no ``.env`` file and no ``load_env`` call can set or change them.
@@ -51,7 +51,7 @@ MCP_MSG_URL_REFUSED = (
 """A URL an agent passed that fails :data:`MCP_URL_POLICY`, each named by its scheme and host only."""
 
 MCP_ROUTER_IN_PROCESS = "in_process"
-"""Where ``web_run``'s router runs with the built-in rules router or none: in this process, sending nothing out."""
+"""Where ``web_run``'s router runs with the built-in ``data-driven`` router or none: in this process."""
 
 MCP_ROUTER_OPERATOR = "operator"
 MCP_ROUTER_OPERATOR_NOTE = (
@@ -92,10 +92,14 @@ _MCP_TIME_PROPERTY: dict[str, Any] = {
 }
 
 MCP_WEB_RUN_PROPERTIES: dict[str, dict[str, Any]] = {
-    "prompt": {"type": "string", "description": "What to find or read, in words; a URL in it is read as one to fetch."},
+    "prompt": {
+        "type": "string",
+        "description": "What to look up.",
+    },
     "max_cost_usd": {
         **_MCP_COST_PROPERTY,
-        "description": "Caps this call, within the session's budget, in US dollars.",
+        "description": "Admits this call by estimated cost in US dollars, within the session's budget; "
+        "the final bill can exceed it.",
     },
     "time_limit_s": {**_MCP_TIME_PROPERTY, "description": "Caps this call's wait, within the session's budget."},
     "dry_run": {
@@ -109,12 +113,34 @@ MCP_BUDGET_START_PROPERTIES: dict[str, dict[str, Any]] = {
     "time_limit_s": {**_MCP_TIME_PROPERTY, "description": "The most seconds the task may run billed calls, from now."},
 }
 
-MCP_DESC_WEB_RUN = (
-    "Hand a request in plain words to web-router's router, which picks the method and backends and runs "
-    "it (by default: a URL is read, a report or comparison researched -- billed, minutes long, so set "
-    "`max_cost_usd` -- anything else searched). Call a tool directly for its options. "
-    "`dry_run=true` returns the plan and bills nothing."
+_MCP_WEB_RUN_COST = (
+    "`max_cost_usd` admits it by estimated cost; the bill can exceed it. `dry_run=true` previews the plan."
 )
+MCP_DESC_WEB_RUN = "Runs a request in plain words: by default a search. " + _MCP_WEB_RUN_COST
+MCP_DESC_WEB_RUN_ROUTED = (
+    "Ask for one thing per call: {asks}. The router chooses from the methods available here ({methods}). "
+    + _MCP_WEB_RUN_COST
+)
+MCP_DESC_WEB_RUN_SEARCH_ONLY = "A search: the router orders its backends. " + _MCP_WEB_RUN_COST
+MCP_WEB_RUN_ASK_FACT = "a fact"
+MCP_WEB_RUN_ASK_PAGE = "a page"
+MCP_WEB_RUN_ASK_LIST = "a list or table compiled across sources"
+MCP_WEB_RUN_BROWSE_BILL = " Browse is billed per step, so a long run can bill more than `max_cost_usd`."
+MCP_DESC_WEB_RUN_UNAVAILABLE = "No method this router can run is served here."
+MCP_WEB_RUN_PROMPT_ROUTED = "One request in plain words, with any URL to start from."
+MCP_WEB_RUN_VERIFY = " Check a draft research report's key facts and entity against the pages it cites."
+MCP_WEB_RUN_EXTRACT = " Read cited pages with `extract`."
+MCP_WEB_RUN_NO_EXTRACT = " Use another page reader to verify citations."
+MCP_WEB_RUN_JOB = " {method} is billed and takes minutes. Poll `{status}` if it is still running."
+
+MCP_DESC_RESEARCH_STATUS_ROUTED = (
+    "Waits up to {wait:g}s on a research handle from `research` or `web_run`: its state or the answer. Free."
+)
+MCP_DESC_BROWSE_STATUS_ROUTED = (
+    "Waits up to {wait:g}s on a browse handle from `browse` or `web_run`: its state or the answer and steps. Free."
+)
+MCP_DESC_STATUS_ONLY = "Waits up to {wait:g}s on an existing {method} handle. Free."
+
 
 MCP_DESC_BUDGET_START = (
     "Start a task budget, `max_cost_usd` at list prices and `time_limit_s` from now, that every billed "
@@ -156,7 +182,8 @@ MCP_NO_ARGUMENTS = "no arguments"
 """An argument the tool does not declare -- a typo, a guessed option -- refused rather than dropped."""
 
 MCP_MSG_ROUTER_SPEC = (
-    "{env_var}={value!r} names no router: expected <module>:<attribute>, a built-in router's name, or 'off'."
+    "{env_var}={value!r} names no router: expected <module>:<attribute>, a built-in router's name, or 'off'. "
+    "Known: {known}."
 )
 MCP_MSG_ROUTER_IMPORT = "{env_var}={value!r}: {error}"
 MCP_MSG_REMOTE_URL = "{env_var}=remote needs {url_var}, the router service's https URL, set in the same environment."

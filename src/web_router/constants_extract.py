@@ -30,12 +30,79 @@ MSG_EXTRACT_NEAR_EMPTY: Final = (
 """The warning on a document with under :data:`EXTRACT_NEAR_EMPTY_CHARS` characters of text."""
 
 EXTRACT_NEAR_EMPTY_CHARS: Final = 64
-"""Below this many characters of text a page is near-empty: kept, with a warning.
+"""Below this many characters of text a page is near-empty: it carries a warning.
 
 A script-rendered shell comes back as a few dozen characters. Some real
 answers are that short too -- a plain-text endpoint, a one-line JSON reply --
-which is why such a page stays a document rather than a failure.
+which is why such a page stays a document rather than a failure, and ``auto``
+does not try another backend for it.
 """
+
+MSG_EXTRACT_TRACKER_PIXEL: Final = "the backend got a tracking pixel instead of the page"
+"""The warning on a page that is a 1x1 image or a tracking pixel; ``auto`` tries the next backend for its URL."""
+
+MSG_EXTRACT_OFF_SITE: Final = "the backend landed on another site than the one asked for"
+"""The warning on a page a redirect took to another site; ``auto`` tries the next backend for its URL."""
+
+MSG_EXTRACT_RAW_PDF: Final = "the backend returned the PDF file's raw bytes, not its text"
+"""The warning on a page whose body is a PDF file as it came; ``auto`` tries the next backend for its URL."""
+
+_PDF_SCALAR: Final = r"(?:[-+]?(?:\d+(?:\.\d*)?|\.\d+)|true|false|null|/[^\s/<>\[\]()%]+|\d+\s+\d+\s+R)"
+"""A PDF object's body when it is a single value: a number, a boolean, null, a name or a reference (``5 0 R``)."""
+
+_PDF_OBJECT: Final = r"\d+\s+\d+\s+obj\b"
+"""An object header, ``1 0 obj``."""
+
+_PDF_ON_ONE_LINE: Final = rf"[^\S\r\n](?:[^\S\r\n]|%[^%\r\n]*?(?=%|[^\S\r\n]+{_PDF_OBJECT}))*+"
+"""A body whose newlines were collapsed: on the header's line, spaces and comments that each run to the next ``%``
+or to the object header (``%PDF-1.4 %âã %Made by a tool 1 0 obj <<``)."""
+
+_PDF_OVER_LINES: Final = r"\s(?:\s|%[^\r\n]*+[\r\n])*+"
+"""A body with its newlines: whitespace and comments that each run to the end of their line (``%âãÏÓ``)."""
+
+EXTRACT_RAW_PDF: Final = re.compile(
+    rf"\A\s*%PDF-\d\.\d(?=\s.{{0,1024}}?{_PDF_OBJECT})(?:{_PDF_ON_ONE_LINE}|{_PDF_OVER_LINES}){_PDF_OBJECT}"
+    rf"\s*(?:<<|<>\s+stream(?!\S)|\[|{_PDF_SCALAR}\s*endobj\b)",
+    re.DOTALL,
+)
+"""How a PDF file's body begins: its version header, then only whitespace and comments up to an object
+(``1 0 obj``) within the next kilobyte, whose body opens a dictionary or an array, or is one value closed by
+``endobj`` (``1 0 obj 612 endobj``).
+
+Neither the header nor ``1 0 obj`` is enough on its own: a guide to the format can open with ``%PDF-1.7`` and
+quote an object header in its prose or in a comment line, and either keeps it a page. A backend that collapsed the
+file's whitespace (``%PDF-1.4 %âã 1 0 obj <<``) still matches. Markdown can also reduce a stream dictionary to
+``<>``. Require the following ``stream`` keyword in that case since ``<>`` alone is an empty hex string.
+Only the first :data:`EXTRACT_RAW_PDF_PREFIX` characters are matched.
+"""
+
+EXTRACT_RAW_PDF_PREFIX: Final = 2048
+"""How much of a body :data:`EXTRACT_RAW_PDF` reads: the header, the kilobyte after it and a whole first object.
+
+The body is a backend's untrusted text. Matching a fixed prefix keeps the check's cost the same whatever the page's
+length, such as a long run of digits that never reaches ``endobj``.
+"""
+
+MSG_EXTRACT_JUNK: Final = "[{provider}] {reason}"
+"""Why ``auto`` failed a junk page's URL on to the next backend: the backend, and the page's warning."""
+
+EXTRACT_COUNTRY_SECOND_LEVELS: Final = frozenset({"ac", "co", "com", "edu", "go", "gov", "ne", "net", "or", "org"})
+"""Labels before a country code that make a suffix (``co.uk``, ``com.au``): ``bar.co`` is a site, ``co.uk`` is not."""
+
+EXTRACT_PIXEL_MAX_CHARS: Final = 200
+"""A tracking pixel's text is shorter than this: a longer page that mentions one is an article about it."""
+
+EXTRACT_PIXEL_TEXT: Final = re.compile(
+    r"\b1\s*[x\u00d7]\s*1(?:\s*px)?\s+(?:transparent\s+)?(?:image|pixel|gif|png)\b"
+    r"|\b(?:tracking|tracker|transparent|spacer)\s+(?:pixel|gif|image)\b",
+    re.IGNORECASE,
+)
+"""What a tracking pixel's title or text says: ``A 1x1 image``, ``tracking pixel``, ``transparent gif``."""
+
+EXTRACT_SHORTENER_HOSTS: Final = frozenset(
+    {"t.co", "bit.ly", "goo.gl", "tinyurl.com", "ow.ly", "lnkd.in", "buff.ly", "is.gd", "cutt.ly", "rebrand.ly"}
+)
+"""Link shorteners: landing on another site is what a link from one is for, so it is never read as off-site."""
 
 EXTRACT_WALL_MAX_CHARS: Final = 3000
 """Text markers count only on a page shorter than this; an article that mentions a challenge page is not one."""
@@ -97,8 +164,11 @@ HTML_TITLE: Final = re.compile(r"<title[^>]*>(.*?)</title>", re.IGNORECASE | re.
 Markers in the body are not read on a long HTML page: a protected site's own pages carry the challenge scripts too.
 """
 
-# `profile` is left out on purpose, as on `browser_open`: a saved, logged-in
-# identity is the user's own, set in code, never from a conversation.
+HTML_NON_TEXT: Final = re.compile(r"<(script|style)\b.*?</\1>|<[^>]*>", re.IGNORECASE | re.DOTALL)
+"""What an HTML body holds besides its text: scripts, styles and tags, dropped before its text is measured."""
+
+# The SDK accepts raw profile names. MCP browser_open offers only operator-configured aliases.
+# MCP extract does not expose saved identities.
 MCP_EXTRACT_PROPERTIES: dict[str, dict[str, Any]] = {
     "urls": {
         "type": "array",

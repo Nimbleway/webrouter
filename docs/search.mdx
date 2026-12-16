@@ -1,6 +1,6 @@
 ---
 title: "Search options"
-description: "Search the web through any provider with one call: result count, search depth, effort, recency and refused values."
+description: "Search the web through any provider with one call: result count, search depth, effort, recency, vertical indexes and refused values."
 sidebarTitle: "Search"
 icon: "magnifying-glass"
 ---
@@ -18,6 +18,8 @@ response = router.search(
     effort="low",  # "low" | "medium" | "high" | "max"
 )
 ```
+
+`index` is the one option only a few providers map: see [Vertical indexes](#vertical-indexes).
 
 Every option except `query` is optional. Which ones a given provider maps is in
 the [search support table](/providers#search); setting one it does not map raises rather than being
@@ -45,14 +47,14 @@ the same as `budget=Budget(time_limit_s=5)`; see
 [Running in production](/production#timeouts).
 ## Data APIs that match the search
 
-A search also lists the data APIs whose catalog entries match the query — a
-vendor's own API, such as Datadog's monitors or Google Ads' reports (see
-[Vendor data](/vendors)) — under `response.data_apis`, beside the web
+A search also lists the [data APIs](/vendors) whose catalog entries match the query — a
+vendor's own API, such as Datadog's monitors or Google Ads' reports (browse them all in the
+[Web Catalog](/data-apis)) — under `response.data_apis`, beside the web
 results:
 
 ```python
 response = router.search("datadog monitors")
-response.data_apis[0].endpoint  # 'datadog.monitors.list', the name call_data_api takes
+response.data_apis[0].endpoint  # 'datadog.monitors.search', the name call_data_api takes
 response.data_apis[0].configured  # False until its credentials are set
 response.data_apis[0].missing  # the variable to set for each one that is not
 ```
@@ -84,8 +86,8 @@ less under its name.
 | `deep` | The whole page | `standard` + `full_content` | `advanced` + raw content | `full_page` | whole text | `text` | refused | refused | refused | refused | `need_content` |
 
 Octen serves `fast` (`full_content` at its default of 2,048 tokens a page) and `deep` (100,000 tokens, its
-maximum), and refuses `lite`: its default highlight runs to about 2,000 characters. Linkup, AgentCore and
-Parallel MCP do not map it. Where a vendor's size setting
+maximum), and refuses `lite`: its default highlight runs to about 2,000 characters. Linkup, AgentCore,
+Parallel MCP, Valyu, Seltz, Keirolabs and SpecStream do not map it. Where a vendor's size setting
 does not bind (Tavily's `basic` returns up to three chunks of about 500
 characters, You.com's snippets can run past 500, Exa's highlights cap,
 Parallel's excerpt cap and Perplexity's token budget are soft, DeepSeek's default carries its whole
@@ -97,11 +99,13 @@ Unset, Exa asks for the whole text and Exa MCP for highlights, as before.
 the body in the field others use for the snippet; that is normalized away, so
 `content` is the field to read whatever the backend did.
 
-`result.description` is the provider's snippet **when it returns one as a
-separate field**. Not every backend does at every depth: Nimble at `fast`
-returns the page body and no snippet, so `description` holds that body and is
-identical to `content`. Read `description` when you want the short form and
-have checked your backend supplies one; read `content` when you want text.
+`result.description` is a snippet of at most about 500 characters. It is the
+backend's own snippet when it sends one. When it sends none, or puts the page
+body where the snippet goes (Nimble at `fast`, a long Tavily `content`), each
+backend's mapping takes a snippet from the text, cut at a word boundary with a
+trailing `…`, and the full text goes to `content`. So `description` never
+repeats a whole page. Read `description` for the short form and `content` for
+the text.
 
 ## Effort
 
@@ -143,22 +147,95 @@ date gets today (UTC) minus 1, 7, 30 or 365 days.
 | Seltz | `from_date` as an offset from now (`now-1d`, `now-7d`, `now-1M`, `now-1y`): month and year are calendar ones |
 | Octen | `time_range` (`day`, `week`, `month`, `year`) |
 
-WebIQ and Parallel MCP do not map it.
+WebIQ, Parallel MCP, Keirolabs and SpecStream do not map it.
+
+## Vertical indexes
+
+`index` searches one kind of thing instead of the general web. You name the
+kind once, and WebRouter sends the option of the backend that serves the call.
+
+```python
+response = router.search("AI labs in Paris", provider="exa", index="company")
+print(response.index)  # "company"
+```
+
+A provider whose cell is empty has no such index. Providers that are not in the
+table have none.
+
+| `index` | Nimble (`focus`) | Exa (`category`) | Tavily (`topic`) | Perplexity (`search_type`) |
+| --- | --- | --- | --- | --- |
+| `company` | `company` | `company` | | |
+| `people` | | `people` | | `people` |
+| `news` | `news` | `news` | `news` | |
+| `academic` | `academic` | `publication` | | |
+| `finance` | | | `finance` | |
+| `code` | `coding` | | | |
+| `places` | `location` | | | |
+| `shopping` | `shopping` | | | |
+| `social` | `social` | | | |
+
+`response.index` is the index that served the call. It is `None` when the
+general web did.
+
+### With a named provider
+
+A provider without the index raises `UnsupportedIndexError` before anything is
+sent. The error lists the providers that have the index in `providers`.
+
+A provider also refuses some options beside an index:
+
+| Provider | Index | Refused beside it |
+| --- | --- | --- |
+| Nimble | `news`, `academic`, `code`, `places`, `shopping`, `social` | A `search_depth` other than `lite`, and `recency` (or `time_range`, `start_date`, `end_date` in `provider_options`) |
+| Nimble | `company` | `recency` (or `time_range`, `start_date`, `end_date` in `provider_options`), and `include_answer` in `provider_options` |
+| Exa | `company`, `people` | `recency` (or `startPublishedDate`, `endPublishedDate` in `provider_options`) |
+| Exa | `people` | `exclude_domains` (or `excludeDomains` in `provider_options`) |
+| Tavily | `news`, `finance` | `country`, shared or in `provider_options` |
+| Perplexity | `people` | `effort` |
+
+A shared option raises `UnsupportedParameterError`. These raise
+`InvalidParameterError`:
+
+- A key of `provider_options` in the table above.
+- The vendor option of the table above (`focus`, `category`, `topic` or `search_type`) set in `provider_options` beside `index`.
+
+### With `auto`
+
+`auto` works in this order:
+
+1. It tries the backends in its chain that have the index, in chain order.
+2. It passes over a backend that refuses an option you set beside the index.
+3. When no backend has the index, or each one fails, it searches the general web as a call without `index` does. A backend a router left out of the call stays out.
+
+An index that answers with no results counts as served: `auto` returns that empty answer, and asks neither another backend with the index nor the general web.
+
+A vendor option of the first table (`focus`, `category`, `topic`, `search_type`) set in `provider_options` beside `index` raises `InvalidParameterError` before anything is sent, when a backend with that index selects it by that key.
+
+In the third case `response.index` is `None`, and no error is raised for the index.
+
+Records a backend returns for an index stay where that backend puts them, in
+each result's `extra` (Nimble's company records are under `extra["entities"]`).
 
 ## Values a backend refuses
 
 Each of these raises `UnsupportedParameterError` before anything is sent. A
-query too long for its operators raises `ProviderError` instead. `auto` moves
-on to the next eligible backend.
+query too long for its operators raises `ProviderError` instead, or
+`InvalidParameterError` on Firecrawl. `auto` moves on to the next eligible
+backend.
 
 | Backend | Refused |
 | --- | --- |
-| You.com, You.com MCP | A `country` off its 36 codes; a `locale` off its 51-language list (`pt` or `zh` alone; give `pt-BR`, `zh-TW`); both domain lists at once |
+| Nimble | `recency` at `search_depth="lite"`, which does not filter by it |
+| You.com, You.com MCP | A `country` off its 36 codes; a `locale` off its 51-language list (`pt` or `zh` alone; give `pt-BR`, `zh-TW`); both domain lists at once; a path in either list (`github.com/python`, not `github.com`), since You.com matches both on the host alone; more than 500 `include_domains` or 5,000 `exclude_domains` |
 | Brave | A `country` off its 37 codes; a `locale` off the same language list; a query past 600 characters or 75 words with its `site:` operators |
 | Tavily | A `country` off the 166 it names, or with a `topic` other than general (`country` is a ranking boost there; `locale` is a filter) |
 | Parallel | A `country` off its 37 codes; both domain lists at once; more than 200 domains |
 | Perplexity | Both domain lists at once; more than 20 domains; a `locale` that is not a bare two-letter language (`en`, not `en-US`) |
-| WebIQ | A `country` or `locale` that is not two letters (a regional locale sends its language); a query past 1,000 characters with its `site:` operators |
+| Valyu | A `country` off its 36 codes |
+| Octen | A `locale` whose language is not among the 18 it lists (`pt-BR` is checked as `pt`) |
+| WebIQ | A `country` or `locale` that is not two letters (a regional locale sends its language); a query past 1,000 characters; a domain filter that is not a host name, optionally with a path; more than 250 domains in either list |
 | Keenable | More than one `include_domains` entry |
+| Firecrawl | Both domain lists at once; a domain entry that is not a host name (`github.com`, not `github.com/python` or `https://github.com`); a query past 2,048 characters with its `site:` operators |
 | DeepSeek | A query past 128 characters with its operators |
-| Brave, WebIQ, DeepSeek, You.com MCP | A domain filter that is not a host name, optionally with a path, because it goes into the query as `site:`. For You.com MCP, this applies only to `include_domains`; `exclude_domains` is a tool argument |
+| Brave, DeepSeek | A domain filter that is not a host name, optionally with a path, because it goes into the query as `site:` |
+| You.com MCP | An `include_domains` entry that is not a host name, because it goes into the query as `site:` |

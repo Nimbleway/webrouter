@@ -1,0 +1,13 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "webrouter": {
+        "type": "local",
+        "command": ["/bin/sh", "./webrouter-mcp.sh"],
+        "protocol": "2026-07-28",
+        "codemode": false
+      }
+    }
+  }
+}

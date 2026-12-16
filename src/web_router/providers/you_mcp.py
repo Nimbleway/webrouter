@@ -28,8 +28,8 @@ from web_router.constants import (
     YOU_MCP_SEARCH_PATH,
     YOU_MCP_SEARCH_TOOL,
 )
-from web_router.constants_search import MSG_SITE_DOMAINS
 from web_router.constants_you import (
+    MSG_YOU_MCP_SITE_HOST,
     YOU_FRESHNESS_FIELD,
     YOU_MCP_COUNTRY,
     YOU_MCP_LANGUAGE,
@@ -56,8 +56,11 @@ class YouMcpProvider(McpSearchMixin, YouProvider):
 
     name: ClassVar[str] = PROVIDER_YOU_MCP
     mcp_tool: ClassVar[str] = YOU_MCP_SEARCH_TOOL
-    # Only ``include_domains`` goes in as ``site:``; with both lists set, ``exclude_domains`` gives the REST reason.
-    refusal_reasons: ClassVar[dict[str, str]] = {**YouProvider.refusal_reasons, "include_domains": MSG_SITE_DOMAINS}
+    # include_domains travels as site:, so its refusal names that; exclude's, inherited, covers a path and both lists.
+    refusal_reasons: ClassVar[dict[str, str]] = {
+        **YouProvider.refusal_reasons,
+        "include_domains": MSG_YOU_MCP_SITE_HOST,
+    }
 
     base_url: ClassVar[str] = YOU_MCP_BASE_URL
     search_path: ClassVar[str] = YOU_MCP_SEARCH_PATH
@@ -65,7 +68,7 @@ class YouMcpProvider(McpSearchMixin, YouProvider):
 
     @classmethod
     def refused_options(cls, request: SearchRequest) -> dict[str, Any]:
-        """The REST API's refusals, and an ``include_domains`` that cannot go into the query as ``site:``."""
+        """The REST API's refusals, and an ``include_domains`` that cannot go in as ``site:``."""
         return {**super().refused_options(request), **unsited_domains(request, ("include_domains",))}
 
     def _build_payload(self, request: SearchRequest) -> dict[str, Any]:

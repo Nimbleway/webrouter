@@ -8,15 +8,11 @@ import pytest
 
 from web_router.constants import RESEARCH_HTTP_TIMEOUT
 from web_router.exceptions import ConfigurationError, UnsupportedFormatError
-from web_router.types import ExtractFormat, ExtractRequest, SearchDepth, SearchRequest
-
-pytest.importorskip("nimble_python", reason="nimble extra not installed")
-
-from nimble_python import AsyncNimble
-
 from web_router.providers._deadline import research_deadline
+from web_router.providers._nimble_http import AsyncNimbleClient
 from web_router.providers.nimble import NimbleExtractProvider, NimbleProvider, NimbleResearchProvider
 from web_router.providers.nimble_live_data import NimbleLiveDataProvider
+from web_router.types import ExtractFormat, ExtractRequest, SearchDepth, SearchRequest
 
 URL = "https://example.com"
 
@@ -109,6 +105,14 @@ def test_nimble_payload_is_normalized(provider: NimbleProvider) -> None:
     assert response.raw == payload
 
 
+def test_a_result_field_nimble_does_not_map_is_kept_in_extra(provider: NimbleProvider) -> None:
+    """focus='company' returns each company's record in `entities`, beside the fields that are mapped."""
+    entities = [{"type": "company", "name": "Example Inc."}]
+    payload = {"results": [{"url": "https://example.com", "title": "Example", "metadata": {}, "entities": entities}]}
+    result = provider._to_response(SearchRequest(query="hi"), payload).results[0]
+    assert result.extra == {"metadata": {}, "entities": entities}
+
+
 def test_missing_optional_fields_become_empty_strings(provider: NimbleProvider) -> None:
     response = provider._to_response(SearchRequest(query="hi"), {"results": [{"url": "https://a.com"}]})
     result = response.results[0]
@@ -179,6 +183,7 @@ def test_nimble_extract_payload_is_normalized(extractor: NimbleExtractProvider) 
         "status_code": 200.0,
         "data": {"markdown": "# Example", "html": None, "links": ["https://iana.org"]},
         "metadata": {"driver": "vx6"},
+        "warnings": ["render is ignored because driver is configured"],
     }
 
     response = extractor._to_response(ExtractRequest(urls=[URL], format="markdown"), [URL], payload)
@@ -194,6 +199,9 @@ def test_nimble_extract_payload_is_normalized(extractor: NimbleExtractProvider) 
     assert document.status_code == 200, "Nimble sends its status code as a float"
     assert document.extra["metadata"] == {"driver": "vx6"}
     assert document.extra["links"] == ["https://iana.org"]
+    assert document.warnings == ["render is ignored because driver is configured"], (
+        "Nimble's own warning on a fetched page stays on the document"
+    )
     assert response.raw == [payload]
 
 
@@ -229,15 +237,15 @@ def test_live_extract_returns_page_content() -> None:
 _PROVIDER_CLASSES = [NimbleProvider, NimbleExtractProvider, NimbleLiveDataProvider, NimbleResearchProvider]
 
 
-def _caller_client(seen: list[httpx.Request] | None = None) -> AsyncNimble:
-    """An ``AsyncNimble`` built the way an app holding one per end user builds it."""
+def _caller_client(seen: list[httpx.Request] | None = None) -> AsyncNimbleClient:
+    """An ``AsyncNimbleClient`` built the way an app holding one per end user builds it."""
 
     def handle(request: httpx.Request) -> httpx.Response:
         if seen is not None:
             seen.append(request)
         return httpx.Response(200, json={"results": [{"url": "https://a.com", "title": "A"}]})
 
-    return AsyncNimble(
+    return AsyncNimbleClient(
         api_key="end-user-key",
         default_headers={"X-Custom-Header": "value"},
         http_client=httpx.AsyncClient(transport=httpx.MockTransport(handle)),
@@ -305,7 +313,7 @@ def test_options_given_beside_the_client_are_laid_over_it_on_the_same_connection
     provider = NimbleProvider(async_client=client, timeout=5)
 
     assert provider._async_client.timeout == 5
-    assert provider._async_client._client is client._client
+    assert provider._async_client._http is client._http
     assert client.timeout != 5, "the caller's own client is left as it was"
 
 
@@ -326,14 +334,14 @@ def test_research_keeps_the_caller_s_client_timeout(
     Connect, write and pool stay as the caller set them, and a client with no
     read limit keeps none rather than taking our 120 seconds.
     """
-    client = AsyncNimble(api_key="end-user-key", timeout=client_timeout)
+    client = AsyncNimbleClient(api_key="end-user-key", timeout=client_timeout)
 
     assert NimbleResearchProvider(async_client=client)._abudgeted().timeout == expected
     assert NimbleResearchProvider(async_client=client, timeout=3)._abudgeted().timeout == 3, "a timeout given wins"
 
 
 def test_the_research_budget_clamps_only_the_read_limit_of_the_caller_s_client() -> None:
-    client = AsyncNimble(api_key="end-user-key", timeout=httpx.Timeout(2.0, read=None))
+    client = AsyncNimbleClient(api_key="end-user-key", timeout=httpx.Timeout(2.0, read=None))
 
     with research_deadline(time.monotonic() + 30):
         timeout = NimbleResearchProvider(async_client=client)._abudgeted().timeout

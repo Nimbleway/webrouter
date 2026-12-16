@@ -20,35 +20,31 @@ router picks it without URLs.
 
 from __future__ import annotations
 
+import asyncio
+from collections.abc import Collection
 from contextlib import ExitStack
 from time import monotonic
-from typing import Any
 
-from web_router._urls import urls_in
+from web_router.client_plan_jobs import AsyncPlanJobs, PlanRun
 from web_router.constants import PROVIDER_AUTO
-from web_router.constants_candidates import AUTO_GETTERS, ONE_PAGE_URL
+from web_router.constants_candidates import ONE_PAGE_URL
+from web_router.constants_routing import MSG_PLAN_PIN_NOT_ALLOWED
 from web_router.constants_urls import MSG_PLAN_EXTRACT_NO_URL, MSG_PLAN_EXTRACT_REFUSED
 from web_router.exceptions import MissingParameterError
-from web_router.exceptions_budget import BudgetExceededError
 from web_router.providers._deadline import call_deadline
-from web_router.routing.attempts import CallRoute, in_route
-from web_router.routing.budget import budget_scope, recorded
-from web_router.routing.candidates import REQUEST_OF, CandidateSet, base_params, build_candidates, default_requests
-from web_router.routing.contract import Budget, Plan, RouteRequest, ToolName
-from web_router.routing.decide import decided, router_set
-from web_router.routing.eligible import budget_dropped
+from web_router.routing.candidates import CandidateSet, base_params, build_candidates, default_requests
+from web_router.routing.contract import Budget, RouteRequest, ToolName
+from web_router.routing.decide import decided
 from web_router.routing.invoke import RouterOutcome
 from web_router.routing.metered import metered
+from web_router.routing.plan_type import Plan
 from web_router.routing.pool import limited
-from web_router.routing.record import stamp
 from web_router.routing.request_modes import runnable
-from web_router.routing.routed import AsyncRouted, RouterSetup, SyncRouted
-from web_router.routing.url_policy import screened
+from web_router.routing.routed import SyncRouted
 from web_router.types import (
     BrowseResponse,
     ExtractRequest,
     ExtractResponse,
-    NormalizedRequest,
     ResearchResponse,
     SearchResponse,
 )
@@ -58,28 +54,35 @@ RunResponse = SearchResponse | ExtractResponse | AnswerResponse | ResearchRespon
 """What :meth:`~web_router.WebRouter.run` returns: the planned method's own response."""
 
 
-class _Planner(RouterSetup):
+class _Planner(PlanRun):
     """What both routers share for plan and run: the request a router is shown, the plan, the call it makes."""
 
     def _plan_request(
-        self, prompt: str, budget: Budget | None, tool: ToolName | None
+        self,
+        prompt: str,
+        budget: Budget | None,
+        tool: ToolName | None,
+        screen: tuple[list[str], dict[str, str]],
+        allowed_tools: Collection[str] | None = None,
     ) -> tuple[RouteRequest, CandidateSet, list[str], dict[str, str]]:
         """The router's request for ``prompt``, its candidates, the URLs kept, and those the URL policy refused."""
-        assert self._url_check is not None  # set by every router's constructor
+        if tool is not None and allowed_tools is not None and tool not in allowed_tools:
+            raise ValueError(MSG_PLAN_PIN_NOT_ALLOWED.format(tool=tool, allowed=", ".join(sorted(allowed_tools))))
         budget = limited(budget, self)  # a shared budget in force caps the plan as it caps a call
-        kept, refused = screened(list(dict.fromkeys(urls_in(prompt))), self._url_check)  # each URL once
+        kept, refused = screen
         requests = default_requests(prompt, kept)
         if not kept and self._router is not None:
             # A router may supply the URLs itself; offered at one page, extract is chosen only if it does.
             requests["extract"] = ExtractRequest(urls=[ONE_PAGE_URL])
         if tool is not None:
             requests = {tool: requests[tool]} if tool in requests else {}
-        found = build_candidates(self, requests, budget=budget, modes=self._route_modes)
-        deadline = 0.0 if self._router is None else self._router.deadline(budget)
+        if allowed_tools is not None:
+            requests = {name: request for name, request in requests.items() if name in allowed_tools}
+        found = build_candidates(self, requests, budget=budget, modes=self._route_modes, extra_modes=self._extra_modes)
         req = RouteRequest(
             prompt=prompt,
             candidates=found.candidates,
-            deadline_s=deadline,
+            deadline_s=0.0 if self._router is None else self._router.deadline(budget),
             urls=tuple(kept),
             budget=budget,
             pinned_tool=tool,
@@ -105,61 +108,36 @@ class _Planner(RouterSetup):
     def _asks(self, req: RouteRequest) -> bool:
         return self._router is not None and runnable(req.candidates)
 
-    def _run_scope(self, stack: ExitStack, plan: Plan, budget: Budget | None) -> tuple[Any, NormalizedRequest, Any]:
-        """The ``auto`` the plan runs on, its request, and the budget's scope, entered with the plan's order."""
-        chain = getattr(self, AUTO_GETTERS[plan.tool])(PROVIDER_AUTO)
-        request = REQUEST_OF[plan.tool](**{k: v for k, v in plan.params.items() if v is not None})
-        scope = stack.enter_context(
-            recorded(stack.enter_context(budget_scope(budget, plan.tool, chain, request, self)))
-        )
-        _ordered(stack, plan)
-        return chain, request, scope
-
-
-def _ordered(stack: ExitStack, plan: Plan) -> None:
-    """Put the plan's order for its method in force beside the budget's hook.
-
-    A plan that names no order for its method, as one made by hand may, leaves ``auto``'s own. An empty order
-    runs nothing: planning left the method no backend. When the budget left them out, that is
-    :class:`~web_router.BudgetExceededError`, naming each, as a budgeted call raises when nothing fits;
-    otherwise ``auto``, offered no member, raises as it does with none to try.
-
-    Raises:
-        BudgetExceededError: for an empty order whose record says the budget dropped the method's backends.
-    """
-    providers = plan.providers.get(plan.tool)
-    if providers is None:
-        return
-    if not providers and (skipped := budget_dropped(plan)):
-        raise BudgetExceededError(skipped)
-    route = CallRoute(order={plan.tool: list(providers)}, router_params=router_set(plan.decision))
-    stack.enter_context(in_route(route))
-
-
-def _settled(response: Any, plan: Plan) -> Any:
-    """``response`` with the plan's record; a plan made by hand, whose record has no id, is stamped here."""
-    record = plan.decision if plan.decision.decision_id else plan.decision.model_copy(update=stamp(plan.prompt))
-    return response.model_copy(update={"decision": record})
-
 
 class SyncPlan(_Planner, SyncRouted):
-    def plan(self, prompt: str, *, budget: Budget | None = None, tool: ToolName | None = None) -> Plan:
+    def plan(
+        self,
+        prompt: str,
+        *,
+        budget: Budget | None = None,
+        tool: ToolName | None = None,
+        allowed_tools: Collection[str] | None = None,
+    ) -> Plan:
         """Work out, without running it, the method, options and backends ``prompt`` would run with (experimental).
 
         Args:
-            prompt: What the caller asks, in words; any ``http(s)`` URL in it is read as one to fetch.
+            prompt: What the caller asks, in words. The router chooses the method; a URL can lead to billed
+                research. Set ``tool="extract"`` to require extraction.
             budget: Caps the plan's candidates and maps research's effort, as on any routed call.
             tool: Pins the method; the router then orders its backends only.
+            allowed_tools: Offers the router only these methods. When none of them fits, the plan can still
+                fall back to search, so check ``plan.tool`` before running it.
 
         Raises:
             MissingParameterError: for extract -- pinned with ``tool="extract"``, or the only method offered -- when
                 the prompt names no URL to fetch, or ``url_policy`` refused every one it names, and no router
                 supplied one: a plan ``run`` could not execute.
+            ValueError: for a ``tool`` pinned outside ``allowed_tools``.
         """
-        parts = self._plan_request(prompt, budget, tool)
-        req = parts[0]
-        outcome = self._router.call(req) if self._router is not None and self._asks(req) else None
-        return self._planned(parts, outcome)
+        with self._priced():
+            parts = self._plan_request(prompt, budget, tool, self._screen(prompt), allowed_tools)
+            outcome = self._router.call(parts[0]) if self._router is not None and self._asks(parts[0]) else None
+            return self._planned(parts, outcome)
 
     def run(self, plan: Plan | str, *, budget: Budget | None = None, tool: ToolName | None = None) -> RunResponse:
         """Run ``plan``, or plan ``plan`` the prompt and run it, returning the method's own response (experimental).
@@ -168,33 +146,44 @@ class SyncPlan(_Planner, SyncRouted):
         run; for a prompt it holds the planning too. ``tool`` pins the method of a prompt's plan.
         """
         started = monotonic()
-        with self._spending(lambda: getattr(plan, "tool", tool)), ExitStack() as stack:
+        with self._priced(), self._spending(lambda: getattr(plan, "tool", tool)), ExitStack() as stack:
             if isinstance(plan, str):
                 stack.enter_context(call_deadline(None if budget is None else budget.time_limit_s))
                 plan = self.plan(plan, budget=budget, tool=tool)
             chain, request, scope = self._run_scope(stack, plan, budget)
-            answered = scope.settle(_settled(getattr(chain, plan.tool)(request), plan))
-        return self._spent(metered(answered, plan.tool, request, started), plan.tool)  # type: ignore[no-any-return]
+            answered = scope.settle(self._settled(getattr(chain, plan.tool)(request), plan))
+        with self._priced():
+            return self._spent(metered(answered, plan.tool, request, started), plan.tool)  # type: ignore[no-any-return]
 
 
-class AsyncPlan(_Planner, AsyncRouted):
-    async def plan(self, prompt: str, *, budget: Budget | None = None, tool: ToolName | None = None) -> Plan:
+class AsyncPlan(_Planner, AsyncPlanJobs):
+    async def plan(
+        self,
+        prompt: str,
+        *,
+        budget: Budget | None = None,
+        tool: ToolName | None = None,
+        allowed_tools: Collection[str] | None = None,
+    ) -> Plan:
         """As :meth:`SyncPlan.plan`, asking the router without blocking the event loop."""
-        parts = self._plan_request(prompt, budget, tool)
-        req = parts[0]
-        outcome = await self._router.acall(req) if self._router is not None and self._asks(req) else None
-        return self._planned(parts, outcome)
+        with self._priced():
+            parts = self._plan_request(
+                prompt, budget, tool, await asyncio.to_thread(self._screen, prompt), allowed_tools
+            )
+            outcome = await self._router.acall(parts[0]) if self._router is not None and self._asks(parts[0]) else None
+            return self._planned(parts, outcome)
 
     async def run(self, plan: Plan | str, *, budget: Budget | None = None, tool: ToolName | None = None) -> RunResponse:
         """As :meth:`SyncPlan.run`."""
         started = monotonic()
-        with self._spending(lambda: getattr(plan, "tool", tool)), ExitStack() as stack:
+        with self._priced(), self._spending(lambda: getattr(plan, "tool", tool)), ExitStack() as stack:
             if isinstance(plan, str):
                 stack.enter_context(call_deadline(None if budget is None else budget.time_limit_s))
                 plan = await self.plan(plan, budget=budget, tool=tool)
             chain, request, scope = self._run_scope(stack, plan, budget)
-            answered = scope.settle(_settled(await getattr(chain, f"a{plan.tool}")(request), plan))
-        return self._spent(metered(answered, plan.tool, request, started), plan.tool)  # type: ignore[no-any-return]
+            answered = scope.settle(self._settled(await getattr(chain, f"a{plan.tool}")(request), plan))
+        with self._priced():
+            return self._spent(metered(answered, plan.tool, request, started), plan.tool)  # type: ignore[no-any-return]
 
 
 __all__ = ["AsyncPlan", "RunResponse", "SyncPlan"]

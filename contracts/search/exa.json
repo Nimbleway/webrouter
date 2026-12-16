@@ -85,9 +85,41 @@
         "body.type": "deep"
       }
     },
+    "index": {
+      "company": {
+        "body.category": "company"
+      },
+      "people": {
+        "body.category": "people"
+      },
+      "news": {
+        "body.category": "news"
+      },
+      "academic": {
+        "body.category": "publication"
+      },
+      "finance": {
+        "refused": "UnsupportedIndexError"
+      },
+      "code": {
+        "refused": "UnsupportedIndexError"
+      },
+      "places": {
+        "refused": "UnsupportedIndexError"
+      },
+      "shopping": {
+        "refused": "UnsupportedIndexError"
+      },
+      "social": {
+        "refused": "UnsupportedIndexError"
+      }
+    },
     "mode": {
       "exa-instant": {
         "body.type": "instant"
+      },
+      "exa-lite": {
+        "body.type": "lite"
       },
       "exa-fast": {
         "body.type": "fast"
@@ -112,6 +144,7 @@
   ],
   "offers": [
     "exa-instant",
+    "exa-lite",
     "exa-fast",
     "exa-deep-lite",
     "exa-deep",
@@ -133,20 +166,22 @@
     "search_depth": "live: 2026-11-09 search-options check: fast at most 3,000 characters and deep past 3,000; one lite highlight ran to 995 against the 500 cap, so lite is cut to a snippet in the provider (re-checked keyless on exa-mcp: at most 500)",
     "effort": "live: 2026-11-09 search-options check: low with every filter, high (deep-lite) and max (deep) answered",
     "mode.exa-instant": "docs: https://exa.ai/docs/reference/search",
+    "mode.exa-lite": "live: 2026-11-09 search-options check: type=lite, which effort low sends, answered with every filter",
     "mode.exa-fast": "docs: https://exa.ai/docs/reference/search",
     "mode.exa-deep-lite": "docs: https://exa.ai/docs/reference/search",
     "mode.exa-deep": "docs: https://exa.ai/docs/reference/search",
     "mode.exa-deep-reasoning": "docs: https://exa.ai/docs/reference/search",
-    "mode.exa-highlights": "docs: https://exa.ai/docs/reference/search"
+    "mode.exa-highlights": "docs: https://exa.ai/docs/reference/search",
+    "index": "docs: https://exa.ai/docs/reference/search (category; company and people take no startPublishedDate or endPublishedDate, people no excludeDomains, each a 400). Not called live: no key on 2026-12-08"
   },
   "vendor_options": {
+    "category=<other>": {
+      "status": "passthrough",
+      "note": "personal site | financial report, which index does not name."
+    },
     "additionalQueries": {
       "status": "passthrough",
       "note": "1-10 extra queries; deep types only."
-    },
-    "category": {
-      "status": "passthrough",
-      "note": "company | publication | news | personal site | financial report | people."
     },
     "endPublishedDate": {
       "status": "passthrough",

@@ -22,6 +22,8 @@ from html import escape
 from pathlib import Path
 from typing import Any
 
+from money import usd
+
 QUESTION_SET_TEXT: dict[str, dict[str, str]] = {
     "frames": {
         "name": "FRAMES",
@@ -470,7 +472,7 @@ def _results(arms: list[dict[str, Any]], both: bool) -> str:
             f'<td class="num">{_num(a.get("tool_calls"), 1)}</td>',
             f'<td class="num">{_num(a.get("input_tokens_p50"))}</td>',
             f'<td class="num">{_num(a.get("tool_chars_p50"))}</td>',
-            f'<td class="num">{_usd(a.get("list_cost_p50"))}</td>',
+            f'<td class="num">{usd(a.get("list_cost_p50"))}</td>',
             f'<td class="num">{_secs(a.get("latency_p50"))}</td>',
             f'<td class="num">{_secs(a.get("latency_p95"))}</td>',
         ]
@@ -504,9 +506,9 @@ def _backends(setup: dict[str, Any]) -> str:
         for tool, backend, request in backend_lines(config)
     ]
     return (
-        '<section><h2>What each backend was sent</h2><p class="section-lede">The request each web-router arm\'s '
-        "backends received, with the model's query or URL as a placeholder. A field that is not listed was not "
-        "sent, so the backend's own default decided it. Page reads go to the arm's own backend when it reads "
+        '<section><h2>Backend request setup</h2><p class="section-lede">Per-call routed search requests are '
+        "not recorded. Static bodies use query or URL placeholders; absent fields use backend defaults. "
+        "Page reads go to the arm's own backend when it reads "
         "pages, else to <code>auto</code>, which tries its members in order.</p>"
         '<div class="scroll"><table class="results"><thead><tr><th>Arm</th><th>Tool</th><th>Backend</th>'
         f"<th>Request</th></tr></thead><tbody>{''.join(rows)}</tbody></table></div></section>"
@@ -571,10 +573,6 @@ def _pct(value: float | None) -> str:
 
 def _num(value: float | None, digits: int = 0) -> str:
     return "n/a" if value is None else f"{value:,.{digits}f}"
-
-
-def _usd(value: float | None) -> str:
-    return "n/a" if value is None else f"${value:,.2f}"
 
 
 def _secs(value: float | None) -> str:

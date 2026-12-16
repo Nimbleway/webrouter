@@ -11,10 +11,12 @@ import argparse
 import math
 from typing import Any, NoReturn, get_args
 
+from web_router._version import __version__
 from web_router.constants_cli import (
     CLI_DESCRIPTION,
     CLI_EPILOG,
     CLI_PROG,
+    CLI_VERSION,
     HELP,
     HELP_COMMAND,
     MSG_BAD_NUMBER,
@@ -22,7 +24,7 @@ from web_router.constants_cli import (
     MSG_NOT_POSITIVE,
 )
 from web_router.types import ExtractFormat
-from web_router.types_options import Recency, ResearchEffort, SearchDepth
+from web_router.types_options import Recency, ResearchEffort, SearchDepth, SearchIndex
 
 _Commands = argparse._SubParsersAction  # argparse exports no public name for what add_subparsers returns
 
@@ -86,6 +88,9 @@ def build_parser() -> argparse.ArgumentParser:
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     _output_flags(parser, default=False)
+    parser.add_argument(
+        "--version", action="version", version=CLI_VERSION.format(version=__version__), help=HELP["version"]
+    )
     commands = parser.add_subparsers(dest="command", required=True, metavar="COMMAND", parser_class=_Parser)
     _search(commands)
     _extract(commands)
@@ -132,6 +137,7 @@ def _search(commands: _Commands[_Parser]) -> None:
     sub.add_argument("-n", "--max-results", type=int, metavar="N", help=HELP["max_results"])
     sub.add_argument("--depth", choices=get_args(SearchDepth), help=HELP["depth"])
     sub.add_argument("--effort", choices=get_args(ResearchEffort), help=HELP["search_effort"])
+    sub.add_argument("--index", choices=get_args(SearchIndex), help=HELP["index"])
     sub.add_argument("--data-apis-only", action="store_true", help=HELP["data_apis_only"])
     sub.add_argument("--no-data-apis", dest="data_apis", action="store_false", help=HELP["no_data_apis"])
     sub.add_argument("--configured-only", action="store_true", help=HELP["configured_only"])

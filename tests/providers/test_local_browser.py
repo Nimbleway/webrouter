@@ -12,7 +12,6 @@ the process; they skip when no browser is found. Run them with
 from __future__ import annotations
 
 import asyncio
-import base64
 import contextlib
 import json
 import os
@@ -20,10 +19,8 @@ import re
 import socket
 import subprocess
 import sys
-import tempfile
 import textwrap
 import threading
-import time
 from pathlib import Path
 from typing import Any, ClassVar
 from urllib.parse import urlsplit
@@ -31,131 +28,31 @@ from urllib.parse import urlsplit
 import httpx
 import pytest
 
+from tests.providers import local_browser_helpers
+from tests.providers._local_cdp import evaluate, http_base
+from tests.providers.local_browser_helpers import BROWSER_GUID, PORT, FakeProcess, eventually, needs_browser
 from web_router import AsyncWebRouter, WebRouter
 from web_router.constants import (
     BROWSER_TIMEOUT,
     ENV_LOCAL_BROWSER_PATH,
     ENV_PLAYWRIGHT_BROWSERS_PATH,
     LOCAL_BROWSER_RESERVED_SWITCHES,
-    LOCAL_BROWSER_TEMP_PREFIX,
-    LOCAL_DEVTOOLS_PORT_FILE,
 )
 from web_router.exceptions import ConfigurationError, ProviderError, UnsupportedParameterError
 from web_router.providers import local
 from web_router.providers.local import LocalBrowserProvider, find_browser
 from web_router.types import BrowserRequest, Viewport
 
-BROWSER_GUID = "4c837e26-20e7-431d-92a8-7307962392f9"
-PORT = 61860
+launch = local_browser_helpers.launch
 
 
-class _FakeProcess:
-    """Stands in for the browser: announces itself the way the test asks, then waits to be stopped."""
-
-    instances: ClassVar[list[_FakeProcess]] = []
-
-    def __init__(
-        self,
-        command: list[str],
-        *,
-        announce: str,
-        exit_code: int | None,
-        stubborn: bool,
-        undying: bool,
-        port: int,
-        **kwargs: Any,
-    ) -> None:
-        self.command = command
-        self.pid = 4242
-        self.returncode: int | None = None
-        self.terminated = self.killed = False
-        self.stubborn = stubborn or undying
-        self.undying = undying
-        # Each real browser mints its own id; the first launch keeps the recorded one.
-        guid = BROWSER_GUID if not _FakeProcess.instances else f"{BROWSER_GUID[:-1]}{len(_FakeProcess.instances)}"
-        profile = Path(next(arg for arg in command if arg.startswith("--user-data-dir=")).split("=", 1)[1])
-        port_file = f"{port}\n/devtools/browser/{guid}\n"
-        if announce == "port-file":
-            profile.mkdir(parents=True)
-            (profile / LOCAL_DEVTOOLS_PORT_FILE).write_text(port_file)
-        elif announce == "late":
-            profile.mkdir(parents=True)
-            threading.Timer(0.3, (profile / LOCAL_DEVTOOLS_PORT_FILE).write_text, args=(port_file,)).start()
-        elif announce == "stderr":
-            kwargs["stdout"].write(f"DevTools listening on ws://127.0.0.1:{port}/devtools/browser/{guid}\n".encode())
-        else:
-            kwargs["stdout"].write(b"[FATAL] cannot open display\n")
-        self.returncode = exit_code
-        _FakeProcess.instances.append(self)
-
-    def poll(self) -> int | None:
-        return self.returncode
-
-    def terminate(self) -> None:
-        self.terminated = True
-        if not self.stubborn:
-            self.returncode = -15
-
-    def kill(self) -> None:
-        self.killed = True
-        if not self.undying:
-            self.returncode = -9
-
-    def wait(self, timeout: float | None = None) -> int:
-        if self.returncode is None:
-            raise subprocess.TimeoutExpired("browser", timeout or 0)
-        return self.returncode
+def _process() -> FakeProcess:
+    return FakeProcess.instances[-1]
 
 
-@pytest.fixture
-def launch(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Any:
-    """Point the provider at a fake executable and a fake process; returns a setter for the process's behaviour.
-
-    Profiles go under ``tmp_path`` rather than the system temp dir, and the
-    fixture fails a test that leaves one behind.
-    """
-    executable = tmp_path / "chrome"
-    executable.write_text("")
-    executable.chmod(0o755)
-    profiles = tmp_path / "profiles"
-    profiles.mkdir()
-    monkeypatch.setattr(tempfile, "tempdir", str(profiles))
-    monkeypatch.setenv(ENV_LOCAL_BROWSER_PATH, str(executable))
-    monkeypatch.setattr(local, "LOCAL_BROWSER_STARTUP_TIMEOUT", 0.2)
-    _FakeProcess.instances = []
-    behaviour: dict[str, Any] = {
-        "announce": "port-file",
-        "exit_code": None,
-        "stubborn": False,
-        "undying": False,
-        "port": PORT,
-    }
-
-    def popen(command: list[str], **kwargs: Any) -> _FakeProcess:
-        return _FakeProcess(command, **behaviour, **kwargs)
-
-    monkeypatch.setattr(local.subprocess, "Popen", popen)
-    yield behaviour
-    leftovers = list(profiles.glob(f"{LOCAL_BROWSER_TEMP_PREFIX}*"))
-    assert leftovers == [], f"a test left a profile behind: {leftovers}"
-
-
-def _process() -> _FakeProcess:
-    return _FakeProcess.instances[-1]
-
-
-def _profile_root(process: _FakeProcess) -> Path:
+def _profile_root(process: FakeProcess) -> Path:
     arg = next(arg for arg in process.command if arg.startswith("--user-data-dir="))
     return Path(arg.split("=", 1)[1]).parent
-
-
-def _eventually(condition: Any, within: float = 2.0) -> bool:
-    deadline = time.monotonic() + within
-    while time.monotonic() < deadline:
-        if condition():
-            return True
-        time.sleep(0.01)
-    return bool(condition())
 
 
 # -- Launching -------------------------------------------------------------------
@@ -208,7 +105,7 @@ def _spellings(name: str) -> list[str]:
 def test_a_reserved_switch_is_refused_however_it_is_spelled(launch: Any, key: str) -> None:
     with pytest.raises(ConfigurationError, match="provider_options may not set"):
         LocalBrowserProvider().open(BrowserRequest(provider_options={key: "1"}))
-    assert _FakeProcess.instances == []
+    assert FakeProcess.instances == []
 
 
 def test_the_loopback_pin_and_origin_check_are_among_the_reserved_switches() -> None:
@@ -237,7 +134,7 @@ def test_no_sandbox_stays_allowed(launch: Any) -> None:
 def test_options_a_local_browser_cannot_honour_are_rejected(launch: Any, option: dict[str, Any]) -> None:
     with pytest.raises(UnsupportedParameterError):
         LocalBrowserProvider().open(BrowserRequest(**option))
-    assert _FakeProcess.instances == []
+    assert FakeProcess.instances == []
 
 
 class _FakeDevTools:
@@ -340,7 +237,7 @@ def test_a_switch_that_sizes_the_window_is_refused_beside_viewport(launch: Any, 
         LocalBrowserProvider().open(
             BrowserRequest(viewport=Viewport(width=800, height=600), provider_options={key: "1"})
         )
-    assert _FakeProcess.instances == []
+    assert FakeProcess.instances == []
 
 
 @pytest.mark.parametrize("value", [False, None])
@@ -571,7 +468,7 @@ def test_close_stops_the_rest_when_one_browser_will_not_stop(launch: Any) -> Non
     provider.open(BrowserRequest())
     launch["undying"] = False
     provider.open(BrowserRequest())
-    stuck, fine = _FakeProcess.instances
+    stuck, fine = FakeProcess.instances
 
     with pytest.raises(ProviderError, match="could not fully stop 1"):
         provider.close()
@@ -588,7 +485,7 @@ def test_the_exit_hook_stops_the_rest_when_one_browser_will_not_stop(launch: Any
     provider.open(BrowserRequest())
     launch["undying"] = False
     provider.open(BrowserRequest())
-    stuck, fine = _FakeProcess.instances
+    stuck, fine = FakeProcess.instances
 
     provider._finalizer()
 
@@ -634,8 +531,8 @@ def test_closing_the_router_stops_every_browser_it_launched(launch: Any) -> None
     router.open_browser()
     router.open_browser()
     router.close()
-    assert len(_FakeProcess.instances) == 2
-    assert all(process.terminated for process in _FakeProcess.instances)
+    assert len(FakeProcess.instances) == 2
+    assert all(process.terminated for process in FakeProcess.instances)
 
 
 async def test_the_async_path_opens_and_releases(launch: Any) -> None:
@@ -726,67 +623,11 @@ def test_windows_looks_under_each_install_root(nowhere: Path, monkeypatch: pytes
 # -- Against the real browser ----------------------------------------------------
 
 
-def _installed_browser() -> str | None:
-    try:
-        return find_browser()
-    except ConfigurationError:
-        return None
-
-
-needs_browser = pytest.mark.skipif(_installed_browser() is None, reason="no Chromium-family browser is installed")
-
-
-def _http_base(cdp_url: str) -> str:
-    # Plain HTTP beside the websocket: the same port serves /json/version and /json/list.
-    return f"http://{urlsplit(cdp_url).netloc}"
-
-
 def _version(cdp_url: str) -> dict[str, Any]:
-    response = httpx.get(f"{_http_base(cdp_url)}/json/version", timeout=10)
+    response = httpx.get(f"{http_base(cdp_url)}/json/version", timeout=10)
     response.raise_for_status()
     payload: dict[str, Any] = response.json()
     return payload
-
-
-def _evaluate(cdp_url: str, expression: str) -> Any:
-    """Run ``expression`` in the session's first page over CDP, with a bare stdlib websocket."""
-    targets = httpx.get(f"{_http_base(cdp_url)}/json/list", timeout=10).json()
-    page = urlsplit(next(target for target in targets if target["type"] == "page")["webSocketDebuggerUrl"])
-    with socket.create_connection((page.hostname, page.port), timeout=10) as sock:
-        key = base64.b64encode(os.urandom(16)).decode()
-        sock.sendall(
-            f"GET {page.path} HTTP/1.1\r\nHost: {page.netloc}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
-            f"Sec-WebSocket-Key: {key}\r\nSec-WebSocket-Version: 13\r\n\r\n".encode()
-        )
-        buffer = b""
-        while b"\r\n\r\n" not in buffer:
-            buffer += sock.recv(4096)
-        head, buffer = buffer.split(b"\r\n\r\n", 1)
-        assert b" 101 " in head.split(b"\r\n", 1)[0]
-
-        message = {"id": 1, "method": "Runtime.evaluate", "params": {"expression": expression, "returnByValue": True}}
-        payload = json.dumps(message).encode()
-        mask = os.urandom(4)
-        size = len(payload)
-        length = bytes([0x80 | size]) if size < 126 else bytes([0x80 | 126]) + size.to_bytes(2, "big")
-        sock.sendall(bytes([0x81]) + length + mask + bytes(b ^ mask[i % 4] for i, b in enumerate(payload)))
-
-        def read(count: int) -> bytes:
-            nonlocal buffer
-            while len(buffer) < count:
-                buffer += sock.recv(65536)
-            chunk, buffer = buffer[:count], buffer[count:]
-            return chunk
-
-        while True:
-            size = read(2)[1] & 0x7F
-            if size == 126:
-                size = int.from_bytes(read(2), "big")
-            elif size == 127:
-                size = int.from_bytes(read(8), "big")
-            reply = json.loads(read(size))
-            if reply.get("id") == 1:
-                return reply["result"]["result"]["value"]
 
 
 def _gone(pid: int) -> bool:
@@ -846,9 +687,9 @@ def test_a_real_session_is_stopped_when_its_lifetime_runs_out() -> None:
     pid = browser.session.raw["pid"]  # type: ignore[index]
     assert browser.status() == "running"
 
-    assert _eventually(lambda: browser.status() == "expired", within=10)
+    assert eventually(lambda: browser.status() == "expired", within=10)
     # The state is recorded as the stop begins, so a release racing the timer is a no-op.
-    assert _eventually(lambda: _gone(pid), within=10)
+    assert eventually(lambda: _gone(pid), within=10)
     router.close()
 
 
@@ -859,9 +700,9 @@ def test_window_size_is_the_outer_window_which_is_why_viewport_does_not_use_it()
     sizes: list[list[int]] = []
     with WebRouter("local").open_browser(provider_options={"window-size": "800,600"}) as browser:
         # A page asked the moment the browser starts can report 0x0 before its window is laid out.
-        assert _eventually(
+        assert eventually(
             lambda: (
-                sizes.append(_evaluate(browser.cdp_url, "[innerWidth, innerHeight, outerWidth, outerHeight]"))
+                sizes.append(evaluate(browser.cdp_url, "[innerWidth, innerHeight, outerWidth, outerHeight]"))
                 or sizes[-1][2] > 0
             ),
             within=10,
@@ -876,7 +717,7 @@ def test_window_size_is_the_outer_window_which_is_why_viewport_does_not_use_it()
 @needs_browser
 def test_a_real_session_renders_a_page_of_exactly_the_viewport() -> None:
     with WebRouter("local").open_browser(viewport=Viewport(width=1440, height=900)) as browser:
-        assert _evaluate(browser.cdp_url, "[innerWidth, innerHeight]") == [1440, 900]
+        assert evaluate(browser.cdp_url, "[innerWidth, innerHeight]") == [1440, 900]
 
 
 @pytest.mark.browser
@@ -894,5 +735,5 @@ def test_a_browser_left_open_is_stopped_when_python_exits(tmp_path: Path) -> Non
     result = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True, timeout=60, check=True)
     raw = json.loads(result.stdout.strip().splitlines()[-1])
 
-    assert _eventually(lambda: _gone(raw["pid"]), within=10)
+    assert eventually(lambda: _gone(raw["pid"]), within=10)
     assert not Path(raw["user_data_dir"]).parent.exists()

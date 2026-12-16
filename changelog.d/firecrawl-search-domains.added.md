@@ -1,0 +1,1 @@
+Firecrawl search maps `include_domains` and `exclude_domains` to its `includeDomains` and `excludeDomains` fields. It takes one list at a time, of host names only, and refuses a query past 2,048 characters with its `site:` operators before sending it, since Firecrawl returns no results for one.

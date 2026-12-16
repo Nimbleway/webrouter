@@ -27,9 +27,9 @@ from web_router.constants_parallel import (
     PARALLEL_ANSWER_WHOLE_FIELD,
 )
 from web_router.providers._http import HttpAnswerProvider
+from web_router.providers._parallel_basis import _citations_from_basis
 from web_router.providers._utils import build_payload
 from web_router.providers.parallel_research import ParallelResearchProvider as ParallelResearchProvider
-from web_router.providers.parallel_research import _citations_from_basis
 from web_router.providers.parallel_search import ParallelProvider as ParallelProvider
 from web_router.types_answer import AnswerRequest, AnswerResponse
 

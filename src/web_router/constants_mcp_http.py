@@ -21,6 +21,19 @@ MCP_HTTP_TOKENLESS_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 ENV_MCP_TOKEN = "WEB_ROUTER_MCP_TOKEN"
 """The bearer token every HTTP request must carry; required to listen anywhere but the tokenless hosts."""
 
+ENV_MCP_ALLOWED_ORIGINS = "WEB_ROUTER_MCP_ALLOWED_ORIGINS"
+"""Extra browser origins the server accepts, comma-separated, such as a browser extension's; none by default."""
+
+MCP_HTTP_WILDCARD_SCHEMES = frozenset({"chrome-extension", "moz-extension", "safari-web-extension"})
+"""The schemes an allowed origin may name with ``://*``: an extension, never a web page, has these origins."""
+
+MCP_HTTP_ORIGIN_WILDCARD = "*"
+MCP_HTTP_CORS_METHODS = ("GET", "POST", "DELETE")
+MCP_HTTP_CORS_HEADERS = ("*",)
+MCP_HTTP_CORS_EXPOSE = ("mcp-session-id",)
+"""The response header a browser client must read to keep its session; CORS hides it unless named."""
+MCP_HTTP_ORIGIN = b"origin"
+
 MCP_HTTP_BEARER = "bearer"
 MCP_HTTP_AUTHORIZATION = b"authorization"
 MCP_HTTP_CHALLENGE = {"WWW-Authenticate": "Bearer"}
@@ -34,6 +47,23 @@ MCP_MSG_HTTP_NEEDS_TOKEN = (
     "Refusing to listen on {host} without a token: anyone who can reach that address could spend your keys. "
     "Set {env} to a long random secret, and have clients send it as 'Authorization: Bearer <token>'. "
     "Only 127.0.0.1, ::1 and localhost, written exactly so, may run without one."
+)
+
+MCP_MSG_HTTP_ORIGIN_USERINFO = (
+    "{env} takes origins, which carry no user name or password; the entry with an '@' is not shown here."
+)
+
+MCP_MSG_HTTP_UNPARSABLE_ORIGIN = (
+    "{env} holds an entry that does not parse as a URL; it is not shown here, in case it carries a secret."
+)
+
+MCP_MSG_HTTP_BAD_ORIGIN = (
+    "{env} takes origins such as chrome-extension://<id> or https://app.example, comma-separated, not {value!r}."
+)
+
+MCP_MSG_HTTP_WILD_ORIGIN = (
+    "{env} may use '://*' only for an extension scheme ({schemes}), not {value!r}: "
+    "any web page could then drive the server."
 )
 
 MCP_MSG_HTTP_UNAUTHORIZED = "Missing or wrong bearer token."

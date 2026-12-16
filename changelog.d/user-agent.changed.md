@@ -1,0 +1,1 @@
+Provider, vendor, remote-router and decider calls now send `User-Agent: webrouter/<version>`. A `User-Agent` you set (headers, your own client or session) or one a vendor requires (NWS, Discogs) is kept. Nimble clients WebRouter builds also send `X-Client-Source: webrouter_oss`. `youtube_captions` (yt-dlp) and `obscura` keep their own, since they fetch the target page itself.

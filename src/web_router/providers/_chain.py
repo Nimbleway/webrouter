@@ -30,6 +30,7 @@ from web_router.constants import (
     MSG_OPTION_VALUE,
     RESEARCH_ENV_BY_PROVIDER,
 )
+from web_router.constants_live_data import AUTO_KEY_SETTINGS
 from web_router.exceptions import (
     ConfigurationError,
     ProviderError,
@@ -136,6 +137,7 @@ def _configured_in(members_config: Mapping[str, Mapping[str, Any]]) -> frozenset
         if config.get("api_key")
         or (name in AUTO_CLIENT_PROVIDERS and config.get(AUTO_CLIENT_OPTION))
         or (name in AUTO_SETTING_PROVIDERS and config.get(AUTO_SETTING_PROVIDERS[name]))
+        or (name in AUTO_KEY_SETTINGS and config.get(AUTO_KEY_SETTINGS[name]))
     )
 
 
@@ -205,9 +207,9 @@ def nothing_started(exc: WebRouterError) -> bool:
       with a 4xx status, an answer that refused;
     - a :class:`ProviderError` whose ``original`` is an ``httpx.ConnectError``
       or ``httpx.ConnectTimeout``, a request that never reached the backend;
-    - the same two, as the ``nimble-python`` SDK reports them: an
-      ``APIStatusError`` with a 4xx status, or an ``APIConnectionError`` raised
-      from one of those two ``httpx`` errors.
+    - the same two, as the Nimble client reports them: a
+      ``NimbleStatusError`` with a 4xx status, or a ``NimbleConnectionError``
+      raised from one of those two ``httpx`` errors.
 
     Everything else raises: a read that timed out, a 5xx from a gateway in
     front of the backend, a 200 that could not be read. The backend may have
@@ -228,26 +230,26 @@ def nothing_started(exc: WebRouterError) -> bool:
         return bool(original.response.is_client_error)
     if isinstance(original, (httpx.ConnectError, httpx.ConnectTimeout)):
         return True
-    return _sdk_refused(original)
+    return _nimble_refused(original)
 
 
-def _sdk_refused(original: BaseException | None) -> bool:
-    """The same two shapes as the ``nimble-python`` SDK reports them, which are not httpx errors.
+def _nimble_refused(original: BaseException | None) -> bool:
+    """The same two shapes as the Nimble client reports them, which are not httpx errors.
 
-    Its ``APIStatusError`` carries the status; a 4xx is an answer that
-    refused. Its ``APIConnectionError`` wraps every transport failure, a
+    Its ``NimbleStatusError`` carries the status; a 4xx is an answer that
+    refused. Its ``NimbleConnectionError`` wraps every transport failure, a
     connection dropped after the request went out among them, so only one
     raised from a connect error proves the request never reached the backend.
     """
     try:
         import httpx
-        from nimble_python import APIConnectionError, APIStatusError
-    except ImportError:
+
+        from web_router.providers._nimble_errors import NimbleConnectionError, NimbleStatusError
+    except ImportError:  # pragma: no cover - httpx ships with every extra
         return False
-    if isinstance(original, APIStatusError):
-        # bool(): the SDK is typed, but a mypy run without it installed sees Any here.
-        return bool(HTTPStatus.BAD_REQUEST <= original.status_code < HTTPStatus.INTERNAL_SERVER_ERROR)
-    return isinstance(original, APIConnectionError) and isinstance(
+    if isinstance(original, NimbleStatusError):
+        return HTTPStatus.BAD_REQUEST <= original.status_code < HTTPStatus.INTERNAL_SERVER_ERROR
+    return isinstance(original, NimbleConnectionError) and isinstance(
         original.__cause__, (httpx.ConnectError, httpx.ConnectTimeout)
     )
 

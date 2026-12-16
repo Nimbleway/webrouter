@@ -1,12 +1,10 @@
-"""Nimble providers, backed by the official ``nimble-python`` SDK.
+"""Nimble providers, over Nimble's REST API.
 
-Search, extract and research are separate classes over one SDK client: the
+Search, extract and research are separate classes over one client: the
 Search API ranks the web, the Extract API fetches a page you already have the
 URL of, and the Web Search Agent researches a question over several turns.
-The Extract Template class is next door in :mod:`web_router.providers.nimble_live_data`,
-on the same clients. Install with the ``search`` extra, ``[extract]`` or
-``[research]``. All of them read ``NIMBLE_API_KEY`` unless a key is passed
-explicitly, or use a caller's own ``AsyncNimble`` passed as ``async_client``.
+The Extract Template class in :mod:`web_router.providers.nimble_live_data` uses the same clients.
+A core install suffices. Providers read ``NIMBLE_API_KEY`` unless given a key or an ``async_client``.
 """
 
 from __future__ import annotations
@@ -15,7 +13,6 @@ import math
 from typing import Any, ClassVar
 
 import httpx
-from nimble_python import APIError, AsyncNimble, Nimble
 
 from web_router.constants import (
     JSON_SCHEMA_DEFINITIONS,
@@ -41,14 +38,19 @@ from web_router.constants import (
 )
 from web_router.constants_extract import MSG_EXTRACT_FETCHED_NOTHING
 from web_router.constants_mode_parts_extract import NIMBLE_EXTRACT_TIERS
+from web_router.constants_nimble import MSG_NIMBLE_LITE_RECENCY
 from web_router.exceptions import ProviderError
 from web_router.providers._cost import keyless_cost
 from web_router.providers._deadline import research_budget
+from web_router.providers._index import IndexedSearchProvider
 from web_router.providers._nimble_clients import _NimbleClients, _NimbleKeyless
+from web_router.providers._nimble_errors import NimbleAPIError
+from web_router.providers._nimble_http import AsyncNimbleClient, NimbleClient
 from web_router.providers._research_start import aread_or_running, read_or_running
 from web_router.providers._utils import best_text, build_payload, compact, mapped, model_to_dict
-from web_router.providers.base import ExtractProvider, ResearchProvider, SearchProvider
+from web_router.providers.base import ExtractProvider, ResearchProvider
 from web_router.providers.nimble_citations import research_citations
+from web_router.snippet import as_snippet
 from web_router.types import (
     EXTRACT_FORMAT_ONLY,
     RESEARCH_PARAMETERS,
@@ -66,12 +68,19 @@ from web_router.types import (
     SearchResult,
 )
 
+_MAPPED_RESULT_FIELDS = frozenset({"url", "title", "description", "content", "metadata", "additional_data"})
 
-class NimbleProvider(_NimbleKeyless, SearchProvider):
+
+class NimbleProvider(_NimbleKeyless, IndexedSearchProvider):
     """Routes searches to the Nimble Search API."""
 
     name: ClassVar[str] = PROVIDER_NIMBLE
-    supported_parameters: ClassVar[frozenset[str]] = frozenset(NIMBLE_PARAM_NAMES) | {"search_depth"}
+    supported_parameters: ClassVar[frozenset[str]] = frozenset(NIMBLE_PARAM_NAMES) | {"search_depth", "index"}
+    refusal_reasons: ClassVar[dict[str, str]] = {"recency": MSG_NIMBLE_LITE_RECENCY}
+
+    @classmethod
+    def refused_options(cls, request: SearchRequest) -> dict[str, Any]:
+        return {"recency": request.recency} if request.recency and request.search_depth == "lite" else {}
 
     def _search(self, request: SearchRequest) -> SearchResponse:
         raw = self._within_deadline(self._sync_client).search(**self._authed(self._build_payload(request)))
@@ -84,7 +93,7 @@ class NimbleProvider(_NimbleKeyless, SearchProvider):
     def _build_payload(self, request: SearchRequest) -> dict[str, Any]:
         """Translate a normalized request into Nimble ``search()`` keyword arguments."""
         depth = NIMBLE_PARAMS_BY_DEPTH[request.search_depth] if request.search_depth else {}
-        return build_payload(request, NIMBLE_PARAM_NAMES, query=request.query, **depth)
+        return build_payload(request, NIMBLE_PARAM_NAMES, query=request.query, **depth, **self._index(request))
 
     def _to_response(self, request: SearchRequest, payload: dict[str, Any]) -> SearchResponse:
         results = []
@@ -95,10 +104,14 @@ class NimbleProvider(_NimbleKeyless, SearchProvider):
                 SearchResult(
                     url=item.get("url", ""),
                     title=item.get("title") or "",
-                    description=description,
+                    description=as_snippet(description),
                     content=best_text(item.get("content"), description),
                     published_date=additional.get("publish_date") or additional.get("published_date"),
-                    extra={"metadata": item.get("metadata") or {}, **additional},
+                    extra={
+                        **{key: value for key, value in item.items() if key not in _MAPPED_RESULT_FIELDS},
+                        "metadata": item.get("metadata") or {},
+                        **additional,
+                    },
                 )
             )
 
@@ -143,12 +156,13 @@ class NimbleExtractProvider(_NimbleKeyless, ExtractProvider):
         url = payload.get("url") or urls[0]
         status = payload.get("status")
         data = payload.get("data") or {}
+        warnings = [str(warning) for warning in payload.get("warnings") or []]
 
         # Nimble answers 200 and says in `status` whether it got the page: a block or a fatal fetch error is a
         # successful call with no content, which reported as an empty document would be hidden.
         if status != NIMBLE_EXTRACT_SUCCESS_STATUS:
             detail = MSG_EXTRACT_FETCHED_NOTHING.format(status=status)
-            reason = "; ".join([detail, *(payload.get("warnings") or [])])
+            reason = "; ".join([detail, *warnings])
             failure = ExtractFailure(url=url, error=reason, status_code=_as_int(payload.get("status_code")))
             return ExtractResponse(provider=self.name, failures=[failure], raw=[payload], **keyless_cost(self))
 
@@ -159,6 +173,7 @@ class NimbleExtractProvider(_NimbleKeyless, ExtractProvider):
             content=data.get(body_field) or "",
             format=body_format,
             status_code=_as_int(payload.get("status_code")),
+            warnings=warnings,
             # Read rather than popped: `data` is `payload["data"]`, so popping would take the body out of `raw` too.
             extra=compact({"metadata": payload.get("metadata"), **{k: v for k, v in data.items() if k != body_field}}),
         )
@@ -184,28 +199,28 @@ class NimbleResearchProvider(_NimbleClients, ResearchProvider):
         api_key: str | None = None,
         base_url: str | None = None,
         timeout: float | None = None,
-        async_client: AsyncNimble | None = None,
+        async_client: Any = None,
         **kwargs: Any,
     ) -> None:
         super().__init__(api_key=api_key, base_url=base_url, timeout=timeout, async_client=async_client, **kwargs)
-        self._research_timeout = timeout if timeout is not None else self._default_timeout(async_client)
+        self._research_timeout = timeout if timeout is not None else self._default_timeout(async_client is not None)
 
-    @staticmethod
-    def _default_timeout(async_client: AsyncNimble | None) -> float | None:
+    def _default_timeout(self, callers: bool) -> float | None:
         """Each request's read limit when no ``timeout`` was passed: the caller's client's own, else ours.
 
         Every research call sets its timeout per request, which would otherwise
         replace the one the caller configured on the client they handed in.
         ``None`` is a caller's client with no read limit, which stays unlimited.
+        A caller's client left at httpx's default 5 seconds counts as unset and gets ours.
         """
-        if async_client is None:
+        if not callers:
             return RESEARCH_HTTP_TIMEOUT
-        configured = async_client.timeout
+        configured = self._async_client.timeout
         if isinstance(configured, httpx.Timeout):
             return configured.read
         return float(configured) if isinstance(configured, (int, float)) else None
 
-    def _request_timeout(self, client: Nimble | AsyncNimble) -> float | httpx.Timeout | None:
+    def _request_timeout(self, client: NimbleClient | AsyncNimbleClient) -> float | httpx.Timeout | None:
         """One request's timeout: the read limit clamped to what the caller has left.
 
         On a caller's client the rest of its ``httpx.Timeout`` -- connect, write,
@@ -218,27 +233,27 @@ class NimbleResearchProvider(_NimbleClients, ResearchProvider):
             return read
         return httpx.Timeout(connect=configured.connect, read=read, write=configured.write, pool=configured.pool)
 
-    def _budgeted(self, retries: int | None = None) -> Nimble:
+    def _budgeted(self, retries: int | None = None) -> NimbleClient:
         """The client, clamped to whatever the caller has left; ``retries=0`` for the call that creates a run.
 
-        The SDK's own timeout knows nothing about the research budget the caller asked for, so a slow run would
+        The client's own timeout knows nothing about the research budget the caller asked for, so a slow run would
         outlast a short one. And a retried create, after a timeout or a 5xx the backend acted on, bills a second run.
         """
         client = self._sync_client
         return client.with_options(timeout=self._request_timeout(client), **compact({"max_retries": retries}))
 
-    def _abudgeted(self, retries: int | None = None) -> AsyncNimble:
+    def _abudgeted(self, retries: int | None = None) -> AsyncNimbleClient:
         """Async counterpart of :meth:`_budgeted`."""
         client = self._async_client
         return client.with_options(timeout=self._request_timeout(client), **compact({"max_retries": retries}))
 
     def _start(self, request: ResearchRequest) -> ResearchProgress:
         run = model_to_dict(self._budgeted(retries=0).agents.run(**self._build_payload(request)))
-        return read_or_running(lambda: self._progress(request, run), _job_id(run), (APIError,))
+        return read_or_running(lambda: self._progress(request, run), _job_id(run), (NimbleAPIError,))
 
     async def _astart(self, request: ResearchRequest) -> ResearchProgress:
         run = model_to_dict(await self._abudgeted(retries=0).agents.run(**self._build_payload(request)))
-        return await aread_or_running(lambda: self._aprogress(request, run), _job_id(run), (APIError,))
+        return await aread_or_running(lambda: self._aprogress(request, run), _job_id(run), (NimbleAPIError,))
 
     def _fetch(self, request: ResearchRequest, job_id: str) -> ResearchProgress:
         agent_id, run_id = _split_job_id(self.name, job_id)
