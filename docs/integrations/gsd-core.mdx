@@ -22,11 +22,12 @@ Set the project flag in `.planning/config.json` with the local GSD CLI.
 node .claude/gsd-core/bin/gsd-tools.cjs config-set webrouter_search true
 ```
 
-Register the server as `webrouter` so the researcher can call `mcp__webrouter__search`.
+Register WebRouter 0.18.0 as `webrouter` so the researcher can call `mcp__webrouter__search`.
+This is the version used to verify the search result below.
 Check that Claude Code reports it as connected.
 
 ```sh
-claude mcp add webrouter -- uvx --python ">=3.11" --from "webrouter[mcp]" web-router-mcp
+claude mcp add webrouter -- uvx --python ">=3.11" --from "webrouter[mcp]==0.18.0" web-router-mcp
 claude mcp get webrouter
 ```
 
