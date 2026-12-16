@@ -1,1 +1,0 @@
-When an `auto` call's members failed and its `Budget` skipped the rest, the `AllProvidersFailedError` now lists each skipped member in `failures` as a `BudgetExceededError` and carries a note naming every skip, so a spending cap no longer reads as an outage. The spend log does not count those skips as failed requests.
