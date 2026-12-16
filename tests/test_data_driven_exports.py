@@ -41,6 +41,8 @@ MEASURED_MODE = {
     "perplexity.search@low": (True, "perplexity-fast+fast"),
     "perplexity.search@high": (True, "fast"),
     "firecrawl.search@base": (True, None),
+    "jina.search@base": (True, None),
+    "oxylabs.search@base": (True, None),
 }
 
 
@@ -87,7 +89,8 @@ def test_every_shipped_search_row_that_web_router_can_run_is_covered() -> None:
 def test_measured_mode_names_the_mode_each_shipped_row_was_measured_in(row: dict[str, Any]) -> None:
     tier = row["arm"].rsplit("@", 1)[1]
     effort = None if tier == data_driven_providers.SINGLE_TIER else tier
-    provider = get_provider_class(row["provider"])(api_key="unused")
+    credentials = {"username": "unused"} if row["provider"] == "oxylabs" else {}  # Oxylabs signs in with a username too
+    provider = get_provider_class(row["provider"])(api_key="unused", **credentials)
     assert measured_mode(provider, effort, MEASURED_DEPTH) == MEASURED_MODE[row["arm"]]
 
 
