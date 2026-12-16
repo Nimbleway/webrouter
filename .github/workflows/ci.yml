@@ -244,6 +244,12 @@ jobs:
           uv pip install --python /tmp/fresh/bin/python dist/*.whl
           /tmp/fresh/bin/python -c "import web_router; print(web_router.__version__)"
 
+      - name: Installs from the source distributions
+        run: |
+          uv venv /tmp/sdist
+          uv pip install --python /tmp/sdist/bin/python dist/webrouter-*.tar.gz dist/webrouter_ddrm-*.tar.gz
+          /tmp/sdist/bin/python -c "import web_router; web_router.WebRouter(router='data-driven').close()"
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dist

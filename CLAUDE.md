@@ -64,7 +64,7 @@ here is the whole update:
 
 ```bash
 uv add --editable "/path/to/webrouter[all]"
-pip install -e "/path/to/webrouter[all]"
+pip install -e /path/to/webrouter/packages/webrouter-ddrm -e "/path/to/webrouter[all]"
 ```
 
 ## Add the MCP server

@@ -26,7 +26,7 @@ Every routing decision's `reason` starts with the version in use.
 ## Versions
 
 `webrouter` accepts any release below the next major version, so a fresh install takes the newest one.
-Release a new major version when the `webrouter` already on PyPI could not read it: a new `schema`, or a
+Release a new major version when any published `webrouter` that accepts this range could not read it: a new `schema`, or a
 feature or method its code does not know. `webrouter` then has to raise its range to use it.
 
 ## Release it

@@ -1,4 +1,4 @@
-# Every pull request here is reviewed by the maintainers.
+# The maintainers review every pull request, except on the paths below.
 * @ilchemla @yogev-nimble
 
 # The data-driven router: its package, code, import scripts, tests and changelog fragments.
