@@ -1,1 +1,0 @@
-`plan(prompt, allowed_tools=...)` offers the router only the methods named, on `WebRouter` and `AsyncWebRouter`. When none of them fits, the plan can still fall back to search, so check `plan.tool` before running it.
