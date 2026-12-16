@@ -12,6 +12,14 @@ from typing import Any, Literal, get_args
 from web_router._chains import chain as _chain
 from web_router.constants_answer import MCP_ANSWER_PROPERTIES, MCP_DESC_ANSWER
 from web_router.constants_extract import MCP_DESC_EXTRACT, MCP_EXTRACT_PROPERTIES
+from web_router.constants_jina import JINA_ACCEPT as JINA_ACCEPT
+from web_router.constants_jina import JINA_API_KEY_PREFIX as JINA_API_KEY_PREFIX
+from web_router.constants_jina import JINA_BASE_URL as JINA_BASE_URL
+from web_router.constants_jina import JINA_BODY_FIELDS as JINA_BODY_FIELDS
+from web_router.constants_jina import JINA_EXTRACT_DEFAULT_FORMAT as JINA_EXTRACT_DEFAULT_FORMAT
+from web_router.constants_jina import JINA_EXTRACT_FORMATS as JINA_EXTRACT_FORMATS
+from web_router.constants_jina import JINA_EXTRACT_PATH as JINA_EXTRACT_PATH
+from web_router.constants_jina import JINA_RETURN_FORMAT_HEADER as JINA_RETURN_FORMAT_HEADER
 from web_router.constants_litellm import LITELLM_AUTO_SETTINGS, LITELLM_ENV_BY_PROVIDER
 from web_router.constants_live_data import (
     ENV_APIFY_TOKEN,
@@ -36,6 +44,12 @@ from web_router.constants_mcp import (
     MCP_WEB_RUN_PROPERTIES,
 )
 from web_router.constants_mcp_env import MCP_DESC_LOAD_ENV, MCP_LOAD_ENV_PROPERTIES
+from web_router.constants_oxylabs import OXYLABS_BASE_URL as OXYLABS_BASE_URL
+from web_router.constants_oxylabs import OXYLABS_EXTRACT_DEFAULT_FORMAT as OXYLABS_EXTRACT_DEFAULT_FORMAT
+from web_router.constants_oxylabs import OXYLABS_EXTRACT_FORMATS as OXYLABS_EXTRACT_FORMATS
+from web_router.constants_oxylabs import OXYLABS_EXTRACT_PATH as OXYLABS_EXTRACT_PATH
+from web_router.constants_oxylabs import OXYLABS_MARKDOWN_PARAM as OXYLABS_MARKDOWN_PARAM
+from web_router.constants_oxylabs import OXYLABS_UNIVERSAL_SOURCE as OXYLABS_UNIVERSAL_SOURCE
 from web_router.constants_search import MCP_DESC_SEARCH, MCP_SEARCH_PROPERTIES
 from web_router.constants_search import described as _described
 from web_router.constants_vendors_mcp import VENDOR_MCP_DESCRIPTIONS, VENDOR_MCP_PROPERTIES, VENDOR_MCP_REQUIRED
@@ -219,6 +233,8 @@ ENV_BY_PROVIDER: dict[str, str | None] = {
     PROVIDER_SPECSTREAM: ENV_SPECSTREAM_API_KEY,
     PROVIDER_FIRECRAWL: ENV_FIRECRAWL_API_KEY,
     PROVIDER_APIFY: ENV_APIFY_TOKEN,
+    PROVIDER_JINA: ENV_JINA_API_KEY,
+    PROVIDER_OXYLABS: ENV_OXYLABS_PASSWORD,
     # Not a credential: the AWS one comes from botocore's chain. The gateway is
     # what has to exist before a call can be worth trying.
     PROVIDER_AGENTCORE: ENV_AGENTCORE_GATEWAY_URL,
@@ -351,7 +367,7 @@ HTTP_ERROR_BODY_LIMIT = 500
 
 # --- Nimble -----------------------------------------------------------------
 
-NIMBLE_PARAM_NAMES = {name: name for name in NORMALIZED_PARAMETERS - {"search_depth", "recency", "effort"}} | {
+NIMBLE_PARAM_NAMES = {name: name for name in NORMALIZED_PARAMETERS - {"search_depth", "recency", "effort", "index"}} | {
     "recency": "time_range"
 }
 """Normalized parameter -> Nimble field; ``search_depth`` maps to two fields, below. Names match but ``recency``'s,
@@ -543,7 +559,8 @@ AUTO_APPENDED: tuple[str, ...] = _chain("search", "appended")
 """Keyed members the frozen results do not rank, tried after the keyless tier, with a credential, in joining order.
 
 From ``data/chains.json``, unmeasured: ``keenable``, ``deepseek``, ``agentcore``, ``valyu``, ``seltz``, ``octen``,
-``keirolabs``, ``specstream``, ``firecrawl`` and ``apify`` joined after the scan that set the order, unranked by it. A
+``keirolabs``, ``specstream``, ``firecrawl``, ``apify``, ``context``, ``jina`` and ``oxylabs`` joined
+after the scan that set the order, unranked by it. A
 backend that joins later goes at the end of the file's ``appended``, so joining changes no environment's routing;
 ``make chains`` moves it ahead of the keyless tier only once frozen results rank it.
 """
@@ -3008,34 +3025,7 @@ KEENABLE_TITLE = "web-router"
 
 # DeepSeek's endpoints, limits and query operators are in constants_deepseek.py.
 
-# --- Oxylabs ----------------------------------------------------------------
-# Extract only: Oxylabs' Web Scraper API fetches a URL, it does not rank the web.
-# Verified live on 2026-11-03. See tests/providers/test_oxylabs.py.
-
-OXYLABS_BASE_URL = "https://realtime.oxylabs.io"
-OXYLABS_EXTRACT_PATH = "/v1/queries"
-"""The realtime endpoint, the only one that returns content in the response.
-
-The push-pull endpoint at ``data.oxylabs.io`` submits a job and hands back an id
-to poll, which is a different shape of integration than ``extract()`` promises.
-"""
-
-OXYLABS_UNIVERSAL_SOURCE = "universal"
-"""The ``source`` that means "any website", as opposed to a per-site parser."""
-
-OXYLABS_MARKDOWN_PARAM = "markdown"
-
-OXYLABS_EXTRACT_FORMATS: dict[ExtractFormat, str] = {
-    # Normalized format -> the `type` Oxylabs tags the matching result with. A
-    # request can ask for several representations at once and each comes back as
-    # its own entry in `results`, in no guaranteed order, so the reply is picked
-    # by `type` rather than by position.
-    "html": "raw",
-    "markdown": "markdown",
-}
-
-OXYLABS_EXTRACT_DEFAULT_FORMAT: ExtractFormat = "html"
-"""Without the ``markdown`` flag Oxylabs returns the raw HTML it fetched."""
+# Oxylabs' realtime endpoint, extract formats and search source are in constants_oxylabs.py.
 
 # --- Bright Data ------------------------------------------------------------
 # Extract only: the Web Unlocker fetches a URL through Bright Data's network.
@@ -3081,43 +3071,7 @@ Read on its own too, so a failure that names only a code is still a failure.
 
 # Firecrawl's endpoints, extract formats and search options are in constants_firecrawl.py.
 
-# --- Jina Reader, the keyless route -----------------------------------------
-# A key only raises the rate limit: 20 requests a minute without one, 500 with.
-# Verified live, keyless.
-
-JINA_BASE_URL = "https://r.jina.ai"
-JINA_EXTRACT_PATH = "/"
-JINA_API_KEY_PREFIX = "Bearer "
-JINA_ACCEPT = "application/json"
-"""Without it the reply is the page itself rather than a JSON envelope.
-
-``Accept`` chooses the envelope and ``X-Return-Format`` chooses what is inside
-it; they are independent, and asking only for a format returns bare text.
-"""
-
-JINA_RETURN_FORMAT_HEADER = "X-Return-Format"
-
-JINA_EXTRACT_FORMATS: dict[ExtractFormat, str] = {
-    # Normalized format -> the X-Return-Format value, which is also the key the
-    # body lands under inside `data` -- except for markdown, which arrives as
-    # `content`. Verified live: asking for html returns `data.html` and omits
-    # `data.content` entirely, so the key has to follow the format.
-    "markdown": "markdown",
-    "html": "html",
-    "text": "text",
-}
-
-JINA_BODY_FIELDS: dict[ExtractFormat, str] = {"markdown": "content", "html": "html", "text": "text"}
-
-JINA_EXTRACT_DEFAULT_FORMAT: ExtractFormat = "markdown"
-"""Verified live: with no ``X-Return-Format`` the body arrives as ``data.content``."""
-
-# Reader may answer from its own cache rather than fetching, and says so in an
-# unmapped `data.warning` -- verified live: "This is a cached snapshot of the
-# original page, consider retry with caching opt-out." That reaches the caller
-# through ExtractedDocument.extra, which is where SECURITY.md points for it.
-# Not mapped onto a normalized field: no other backend reports anything
-# comparable, so there is nothing to normalize it against yet.
+# Jina's Reader and Search endpoints and formats are in constants_jina.py.
 
 
 # --- MCP server -------------------------------------------------------------
@@ -3837,10 +3791,9 @@ MCP_DESC_RESEARCH_STATUS = (
 )
 
 MCP_DESC_BROWSE = (
-    "Hand a task to a hosted browser agent that clicks and types until done: MINUTES, billed per task. "
-    "For forms, a site's own search, pages behind interaction; a URL you have is `extract`'s. After "
-    "{wait:g}s it returns a handle: poll `browse_status`, since calling this again pays for a second "
-    "task."
+    "Hand a task to a hosted browser agent that clicks and types until done: MINUTES, billed per task. For forms, "
+    "a site's own search, pages behind interaction; a URL you have is `extract`'s. After {wait:g}s it returns a "
+    "handle: poll `browse_status`, since calling this again pays for a second task."
 )
 
 MCP_DESC_BROWSE_STATUS = (

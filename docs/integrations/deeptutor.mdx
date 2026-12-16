@@ -1,0 +1,82 @@
+---
+title: "DeepTutor"
+description: "Use WebRouter as DeepTutor's built-in web search provider, with no search API key."
+---
+
+[DeepTutor](https://github.com/HKUDS/DeepTutor) includes WebRouter as a built-in search provider
+from version 1.7.5. Select it in Settings, and DeepTutor's chat and Research modes search the web
+through WebRouter.
+
+- WebRouter is opt-in. With no search provider configured, DeepTutor searches with DuckDuckGo.
+- The search needs no API key and no account. DeepTutor's WebRouter provider uses keyless
+  backends only.
+- It ignores search provider keys in the DeepTutor server's environment, such as `NIMBLE_API_KEY`.
+- Chat and Research also need a language model configured in DeepTutor. If you use a hosted
+  model, its provider may require a key and charge for calls.
+
+## Install or upgrade DeepTutor
+
+Install DeepTutor 1.7.5 or later. The full web app already includes the `webrouter` package:
+
+```bash
+python -m pip install --upgrade "deeptutor[full]>=1.7.5"
+```
+
+This guide was tested with DeepTutor 1.7.5, which installs WebRouter 0.17.0, on Python 3.13.
+DeepTutor 1.7.5 declares support for Python 3.11 to 3.14. Later releases may rename the Settings
+labels below.
+
+For a first install, Docker or the desktop app, follow DeepTutor's [installation guide](https://docs.deeptutor.info/get-started/). Set up a language
+model as its [provider guide](https://docs.deeptutor.info/get-started/providers/) describes, then
+start DeepTutor with `deeptutor start`.
+
+## Select WebRouter in Settings
+
+First add WebRouter as a provider:
+
+1. Open **Settings**, then **Providers**, and select **Add provider**.
+2. Select **WebRouter (no proxy support)**, then **Continue**. The provider has no API key field.
+3. Select **Apply changes**. WebRouter now appears in your list of providers.
+
+Then make it the search engine:
+
+1. Open **Settings**, then **Search**, and select **Add search configuration**.
+2. In **Configured provider**, choose **WebRouter (no proxy support)**, then select **Continue**.
+3. Under **Try a search**, enter a query and select **Search**. Web results appear below the box.
+4. Select **Set as default**, then **Apply changes**. The button now reads **Default search engine**.
+
+The `deeptutor init` setup wizard also lists WebRouter among its search providers.
+
+## Run a first Research question
+
+1. Open **Chat**, open **Mode**, and select **Research**.
+2. In **Research settings**, set **Mode** to **Report** and **Depth** to **Standard**, then select
+   **Confirm**.
+3. Send this prompt:
+
+   ```text
+   What is new in Python 3.14? Cite the official Python documentation.
+   ```
+
+4. Review the proposed research outline, then select **Start Research**.
+
+Expect most sources to come from `docs.python.org` and `peps.python.org`. A Standard run makes
+about 20 searches and can take 15 minutes.
+
+## Check that WebRouter served the search
+
+DeepTutor names the engine that answered each search in the activity trace. While the research
+runs, each search row reads **WebRouter Searching the web**, followed by its query. Expand a row
+to see the query and the results WebRouter returned.
+
+If a search fails, DeepTutor retries it with your other search configurations, then with
+DuckDuckGo. Those rows name the engine that answered instead, for example **DuckDuckGo Searching
+the web**.
+
+WebRouter does not support a search proxy. If the **Proxy** field of the search configuration in
+Settings > Search has a value, every WebRouter search fails and DeepTutor falls back. Clear
+**Proxy** and select **Apply changes** to search with WebRouter.
+
+[DeepTutor search providers](https://docs.deeptutor.info/get-started/providers/#search-providers) ·
+[DeepTutor 1.7.5 release](https://github.com/HKUDS/DeepTutor/releases/tag/v1.7.5) ·
+[WebRouter provider source](https://github.com/HKUDS/DeepTutor/blob/v1.7.5/deeptutor/services/search/providers/webrouter.py)

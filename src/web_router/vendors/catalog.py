@@ -31,6 +31,7 @@ from web_router.constants_vendors import (
 )
 from web_router.exceptions import ConfigurationError
 from web_router.exceptions_vendors import VendorNotFoundError
+from web_router.vendors.limit import check_find_limit
 from web_router.vendors.schema import Vendor, VendorEndpoint
 from web_router.vendors.text import words
 
@@ -101,7 +102,9 @@ class VendorCatalog:
         A plain word-overlap score over the id, name, summary, job and the vendor's own
         name and category, filler words left out of the query, deterministic: enough
         to go from "google ads spend by campaign" to the GAQL endpoint without a model.
+        A ``limit`` that is not a whole number of 1 or more raises :class:`~web_router.InvalidParameterError`.
         """
+        check_find_limit(limit)
         if vendor is not None:
             self.vendor(vendor)
         asked = words(query)

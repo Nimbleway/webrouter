@@ -90,6 +90,7 @@
     }
   },
   "not_mapped": [
+    "index",
     "locale"
   ],
   "source": [

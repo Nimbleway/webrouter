@@ -14,6 +14,7 @@ import pytest
 from pydantic import BaseModel
 
 import web_router
+from tests.use_environment_helpers import SEARCH_SETTINGS, search_settings_set
 from web_router import AsyncWebRouter, WebRouter
 from web_router.constants import ENV_BY_PROVIDER
 from web_router.exceptions import ProviderError, UnsupportedParameterError
@@ -61,6 +62,7 @@ ENV_VARS = (
     "EXA_API_KEY",
     "PARALLEL_API_KEY",
     "PERPLEXITY_API_KEY",
+    *SEARCH_SETTINGS,
 )
 
 
@@ -183,8 +185,10 @@ def test_every_depth_level_is_a_distinct_request(name: str, monkeypatch: pytest.
 
     provider = get_provider_class(name)(api_key="test-key")
     served = [depth for depth in DEPTHS if depth in provider.depth_levels]
+    # The whole call where a provider builds one, since a depth can travel as a header (Jina search's does).
+    build = getattr(provider, "_call_kwargs", provider._build_payload)
     try:
-        payloads = {depth: provider._build_payload(SearchRequest(query="hi", search_depth=depth)) for depth in served}
+        payloads = {depth: build(SearchRequest(query="hi", search_depth=depth)) for depth in served}
     finally:
         provider.close()
 
@@ -238,6 +242,7 @@ def test_provider_repr_never_leaks_a_credential(name: str, monkeypatch: pytest.M
     secret = "SEKRIT-0123456789abcdef"
     for env_var in ("NIMBLE_API_KEY", "TAVILY_API_KEY", "YOU_API_KEY"):
         monkeypatch.setenv(env_var, secret)
+    search_settings_set(monkeypatch)
 
     provider = get_provider_class(name)(api_key=secret)
     try:
