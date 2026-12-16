@@ -451,9 +451,10 @@ existed can't be listed this way.
 The tables the `data-driven` router reads are their own package,
 [`webrouter-ddrm`](packages/webrouter-ddrm/README.md), with its own version, changelog, `ddrm-vX.Y.Z` tags and
 [release workflow](.github/workflows/release-ddrm.yml). Its owners release it without a `webrouter` release, and
-`webrouter` accepts every version below the next major. [CODEOWNERS](.github/CODEOWNERS) names them for the
-package and for the router's code, import scripts and tests. A pull request that only imports a
-release (the package, its golden file and the release facts in `docs/smart-routing.mdx`) notes it in the package's `CHANGELOG.md` and takes the `skip-changelog` label.
+`webrouter` accepts every version below the next major. [CODEOWNERS](.github/CODEOWNERS) names them for the package
+and for the router's code, import scripts and tests. A pull request that only imports a release (the package, its
+golden file and the release facts in `docs/smart-routing.mdx`) notes it in the package's `CHANGELOG.md` and takes
+the `skip-changelog` label.
 
 Publish a `webrouter-ddrm` version before any `webrouter` release that needs it: the Release workflow installs the
 built wheel with `webrouter-ddrm` from PyPI, and fails if no published version fits.
