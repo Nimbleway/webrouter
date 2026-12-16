@@ -72,7 +72,7 @@ def test_the_router_s_owners_review_every_file_of_the_router_and_the_maintainers
     if files.returncode:
         pytest.skip("Needs a git checkout")
     for path in files.stdout.splitlines():
-        ours = path.startswith("packages/webrouter-ddrm/") or re.search(r"data[_-]driven|scripts/ddrm_", path)
+        ours = path.startswith("packages/webrouter-ddrm/") or re.search(r"data[_-]driven", path)
         shared = path == "docs/smart-routing.mdx"
         want = ROUTER_OWNERS if ours else MAINTAINERS | ROUTER_OWNERS if shared else MAINTAINERS
         assert _owners(path) == want, path

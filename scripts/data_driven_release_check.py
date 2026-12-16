@@ -1,4 +1,4 @@
-"""What PyPI says about a ``webrouter-ddrm`` version to release: ``python scripts/ddrm_release_check.py 0.2.1``.
+"""What PyPI says about a ``webrouter-ddrm`` version to release: ``python scripts/data_driven_release_check.py 0.2.1``.
 
 Exits non-zero unless the version is above every one published, since a fresh install takes the highest. Otherwise
 prints each published ``webrouter`` whose range accepts it, for the release workflow to route with. Any answer from
@@ -7,11 +7,14 @@ PyPI it can't read stops the release.
 
 from __future__ import annotations
 
+import json
 import sys
 from collections.abc import Callable
+from http import HTTPStatus
 from typing import Any
+from urllib.error import HTTPError
+from urllib.request import urlopen
 
-import httpx
 from packaging.requirements import Requirement
 from packaging.version import Version
 
@@ -20,11 +23,13 @@ PACKAGE = "webrouter-ddrm"
 
 def pypi(path: str) -> dict[str, Any]:
     """PyPI's JSON for ``path``; no releases for a project it doesn't have yet."""
-    response = httpx.get(f"https://pypi.org/pypi/{path}/json", timeout=30)
-    if response.status_code == httpx.codes.NOT_FOUND:
+    try:
+        with urlopen(f"https://pypi.org/pypi/{path}/json", timeout=30) as response:
+            data: dict[str, Any] = json.load(response)
+    except HTTPError as exc:
+        if exc.code != HTTPStatus.NOT_FOUND:
+            raise
         return {"releases": {}}
-    response.raise_for_status()
-    data: dict[str, Any] = response.json()
     return data
 
 

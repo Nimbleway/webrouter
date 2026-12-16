@@ -7,7 +7,6 @@
 /src/web_router/routing/data_driven/ @ella-sheer @yuvalbrt @michael-levinger @koreng-nimble @eytans-nimble
 /src/web_router/constants_data_driven.py @ella-sheer @yuvalbrt @michael-levinger @koreng-nimble @eytans-nimble
 /scripts/data_driven_*.py @ella-sheer @yuvalbrt @michael-levinger @koreng-nimble @eytans-nimble
-/scripts/ddrm_release_check.py @ella-sheer @yuvalbrt @michael-levinger @koreng-nimble @eytans-nimble
 /tests/data/data_driven/ @ella-sheer @yuvalbrt @michael-levinger @koreng-nimble @eytans-nimble
 /tests/data_driven_*.py @ella-sheer @yuvalbrt @michael-levinger @koreng-nimble @eytans-nimble
 /tests/test_data_driven_*.py @ella-sheer @yuvalbrt @michael-levinger @koreng-nimble @eytans-nimble

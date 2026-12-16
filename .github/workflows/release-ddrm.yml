@@ -55,12 +55,19 @@ jobs:
       - name: The version must be above every one on PyPI
         # Also lists each published webrouter that would install it, for the routing check below.
         run: |
-          uv run --no-project --with 'packaging==24.2' --with 'httpx==0.28.1' \
-            python scripts/ddrm_release_check.py "${TAG#ddrm-v}" > "$RUNNER_TEMP/webrouters"
+          uv run --no-project --with 'packaging==24.2' \
+            python scripts/data_driven_release_check.py "${TAG#ddrm-v}" > "$RUNNER_TEMP/webrouters"
           cat "$RUNNER_TEMP/webrouters"
 
       - run: uv build --package webrouter-ddrm --build-constraints .github/build-constraints.txt --require-hashes
       - run: uvx --from 'twine==7.0.0' twine check --strict dist/*
+
+      # Uploaded before the routing check installs anything, so nothing it runs can change what ships. A failed check
+      # still stops the release: publish needs this whole job.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-ddrm
+          path: dist/
 
       - name: Every webrouter that would install it routes with it, and so does main
         # A fresh install of a published webrouter takes this version at once, so one it can't read must not ship.
@@ -82,11 +89,6 @@ jobs:
             uv pip install --no-sources --python "$RUNNER_TEMP/route/bin/python" dist/webrouter_ddrm-*.whl "$webrouter"
             "$RUNNER_TEMP/route/bin/python" "$RUNNER_TEMP/route.py" "${TAG#ddrm-v}"
           done
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: dist-ddrm
-          path: dist/
 
   publish:
     needs: build

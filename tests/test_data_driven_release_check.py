@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from email.message import Message
 from typing import Any
+from urllib.error import HTTPError
 
 import pytest
 
-from scripts.ddrm_release_check import accepting
+from scripts.data_driven_release_check import accepting, pypi
 
 LIVE, YANKED = [{"yanked": False}], [{"yanked": True}]
 
@@ -39,3 +41,18 @@ def test_the_first_release_needs_nothing_published() -> None:
 def test_a_version_not_above_every_published_one_is_refused(version: str) -> None:
     with pytest.raises(ValueError, match=r"not above 0\.10\.0"):
         accepting(version, _pypi("0.2.0", "0.10.0"))
+
+
+@pytest.mark.parametrize("code", [403, 500])
+def test_a_project_pypi_does_not_have_has_no_releases_and_any_other_refusal_stops(
+    code: int, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    answers = iter([404, code])
+
+    def refuse(url: str, timeout: float) -> Any:
+        raise HTTPError(url, next(answers), "", Message(), None)
+
+    monkeypatch.setattr("scripts.data_driven_release_check.urlopen", refuse)
+    assert pypi("webrouter-ddrm") == {"releases": {}}
+    with pytest.raises(HTTPError):
+        pypi("webrouter")
