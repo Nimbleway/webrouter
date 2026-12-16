@@ -1,1 +1,0 @@
-WebRouter now calls Nimble over HTTP without installing `nimble-python`. Redirects raise an error even with a caller-supplied client. For `async_client`, prefer an `httpx.AsyncClient` carrying your `Authorization` header. `AsyncNimble` still works and is deprecated. A response's `raw` now contains the JSON Nimble sent.
