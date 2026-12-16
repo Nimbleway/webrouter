@@ -1,6 +1,6 @@
 """What PyPI says about a ``webrouter-ddrm`` version to release: ``python scripts/data_driven_release_check.py 0.2.1``.
 
-Exits non-zero unless the version is above every one published, since a fresh install takes the highest. Otherwise
+Exits non-zero unless the version is above every final one published, since a fresh install takes the highest. Otherwise
 prints each published ``webrouter`` whose range accepts it, for the release workflow to route with. Any answer from
 PyPI it can't read stops the release.
 """
@@ -19,12 +19,14 @@ from packaging.requirements import Requirement
 from packaging.version import Version
 
 PACKAGE = "webrouter-ddrm"
+PYPI_JSON_URL = "https://pypi.org/pypi/{path}/json"
+PYPI_TIMEOUT_S = 30
 
 
 def pypi(path: str) -> dict[str, Any]:
     """PyPI's JSON for ``path``; no releases for a ``webrouter-ddrm`` it doesn't have yet."""
     try:
-        with urlopen(f"https://pypi.org/pypi/{path}/json", timeout=30) as response:
+        with urlopen(PYPI_JSON_URL.format(path=path), timeout=PYPI_TIMEOUT_S) as response:
             data: dict[str, Any] = json.load(response)
     except HTTPError as exc:
         if exc.code != HTTPStatus.NOT_FOUND or path != PACKAGE:
@@ -37,9 +39,10 @@ def accepting(version: str, fetch: Callable[[str], dict[str, Any]] = pypi) -> li
     """The published ``webrouter`` versions that would install ``version``.
 
     Raises:
-        ValueError: when ``version`` is not above every published one.
+        ValueError: when ``version`` is not above every final release.
     """
-    highest = max(map(Version, fetch(PACKAGE)["releases"]), default=None)
+    published = map(Version, fetch(PACKAGE)["releases"])
+    highest = max((v for v in published if not v.is_prerelease), default=None)
     if highest is not None and Version(version) <= highest:
         raise ValueError(f"{version} is not above {highest}, the highest {PACKAGE} on PyPI")
     found = []
@@ -47,7 +50,7 @@ def accepting(version: str, fetch: Callable[[str], dict[str, Any]] = pypi) -> li
         if not files or all(file["yanked"] for file in files):
             continue
         wanted = map(Requirement, fetch(f"webrouter/{candidate}")["info"]["requires_dist"] or ())
-        if any(r.name == PACKAGE and r.marker is None and version in r.specifier for r in wanted):
+        if any(r.name == PACKAGE and version in r.specifier for r in wanted):
             found.append(candidate)
     return found
 
