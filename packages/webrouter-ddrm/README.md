@@ -33,7 +33,8 @@ feature or method its code does not know. `webrouter` then has to raise its rang
 
 1. Import the training run's delivery from the repository root. This writes the files and the version:
    `make data-driven-router SOURCE=<folder> VERSION=x.y.z`.
-2. Add the version to [CHANGELOG.md](CHANGELOG.md), open a pull request and merge it.
+2. Add the version to the [changelog](https://github.com/Nimbleway/webrouter/blob/main/packages/webrouter-ddrm/CHANGELOG.md).
+   Update the release facts in `docs/smart-routing.mdx`. Open a pull request and merge it.
 3. Tag that commit on `main` and run the release workflow on the tag:
 
    ```bash
