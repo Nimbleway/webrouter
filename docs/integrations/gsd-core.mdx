@@ -1,0 +1,43 @@
+---
+title: "GSD Core"
+description: "Enable keyless web search for the GSD Core phase researcher in Claude Code."
+---
+
+GSD Core 1.25.0 lets the Claude Code phase researcher use WebRouter for web questions.
+GSD leaves WebRouter off by default.
+
+The [MCP server](/mcp-server) runs locally and sends each query to a search backend.
+Without provider keys, search is free. If the server has provider keys, those providers
+can bill you. Your model's charges still apply.
+
+## Enable WebRouter in Claude Code
+
+Start in a project with [GSD Core 1.25.0](https://github.com/open-gsd/gsd-core/blob/v1.25.0/docs/how-to/enable-webrouter-web-research.md)
+(`@opengsd/gsd-core`) installed locally for Claude Code. Install [uv](https://docs.astral.sh/uv/getting-started/installation/)
+for `uvx`.
+
+Set the project flag in `.planning/config.json` with the local GSD CLI.
+
+```sh
+node .claude/gsd-core/bin/gsd-tools.cjs config-set webrouter_search true
+```
+
+Register the server as `webrouter` so the researcher can call `mcp__webrouter__search`.
+Check that Claude Code reports it as connected.
+
+```sh
+claude mcp add webrouter -- uvx --python ">=3.11" --from "webrouter[mcp]" web-router-mcp
+claude mcp get webrouter
+```
+
+## Verify a web search
+
+Ask the phase researcher to include `"webrouter_search": true` from the project config
+in the `config` object it passes to `research-plan`. The 1.25.0 example input omits this flag.
+Without it, web questions fall back to `websearch` when no other provider is enabled.
+
+Check the plan for `fetch.provider` set to `webrouter`. GSD tries Exa, Tavily, Perplexity,
+Brave and Serply first. Disable those providers in GSD if you want WebRouter to take precedence.
+
+Check the Claude Code tool result for `mcp__webrouter__search` using the plan's `fetch.query`.
+A keyless response includes search results, `"cost_source": "keyless"` and `"cost_usd": 0`.
