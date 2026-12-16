@@ -4,10 +4,9 @@ It covers what the Nimble providers call -- search, extract, Extract Templates
 and the Web Search Agent -- and behaves as Nimble's own Python client did for
 them: the same requests, headers and default limits, the same retries with
 backoff on a connection failure, a timeout, a 408, 409, 429 or 5xx, and errors
-that carry the status and response. One difference: a pool it builds never
-follows a redirect, so no credential header reaches another host, and a
-redirect raises as an error. It reads no environment variable; the providers
-decide what it is given.
+that carry the status and response. Requests never follow redirects, even
+with a caller's pool, so no credential header reaches another host. A
+redirect raises as an error. The providers supply the configuration.
 """
 
 from __future__ import annotations
@@ -50,7 +49,7 @@ class NimbleClient(NimbleBase[httpx.Client]):
         for retries_taken in range(self.max_retries + 1):
             last = retries_taken == self.max_retries
             try:
-                response = self._http.send(request)
+                response = self._http.send(request, follow_redirects=False)
             except Exception as exc:
                 if last:
                     raise _unanswered(request, exc) from exc
@@ -88,7 +87,7 @@ class AsyncNimbleClient(NimbleBase[httpx.AsyncClient]):
         for retries_taken in range(self.max_retries + 1):
             last = retries_taken == self.max_retries
             try:
-                response = await self._http.send(request)
+                response = await self._http.send(request, follow_redirects=False)
             except Exception as exc:
                 if last:
                     raise _unanswered(request, exc) from exc

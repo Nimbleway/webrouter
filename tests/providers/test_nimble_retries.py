@@ -109,6 +109,23 @@ def test_a_given_pool_keeps_its_own_timeout_and_one_left_at_httpx_s_default_gets
     assert AsyncNimbleClient(http_client=pool).timeout == expected
 
 
+@pytest.mark.parametrize("location", ["/moved", "https://sdk.nimbleway.com/other", "https://www.example.com/"])
+async def test_nimble_does_not_follow_redirects_even_if_the_callers_pool_does(location: str) -> None:
+    handler, seen = answers(httpx.Response(307, headers={"Location": location}), httpx.Response(200, json={}))
+    transport = httpx.MockTransport(handler)
+
+    with httpx.Client(transport=transport, follow_redirects=True) as pool:
+        with pytest.raises(NimbleStatusError) as sync_error:
+            NimbleClient(api_key="test-key", http_client=pool).search(query="q")
+        assert (sync_error.value.status_code, len(seen), pool.follow_redirects) == (307, 1, True)
+
+    handler, seen = answers(httpx.Response(307, headers={"Location": location}), httpx.Response(200, json={}))
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler), follow_redirects=True) as async_pool:
+        with pytest.raises(NimbleStatusError) as async_error:
+            await AsyncNimbleClient(api_key="test-key", http_client=async_pool).search(query="q")
+        assert (async_error.value.status_code, len(seen), async_pool.follow_redirects) == (307, 1, True)
+
+
 def _failure(original: BaseException) -> ProviderError:
     return ProviderError("nimble", "failed", original=original)
 

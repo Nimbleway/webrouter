@@ -152,6 +152,10 @@ and gives each request 3 minutes, 5 seconds to connect. To keep another
 limit, set it on the client or pass `timeout` beside it; for exactly 5
 seconds, pass `timeout=5` beside it.
 
+Nimble requests treat redirects as errors, even if the supplied client's
+redirect setting is enabled. This keeps credential headers on the configured
+host. The client's setting stays in effect for calls made outside WebRouter.
+
 One `WebRouter` may be shared across threads, such as the workers of a
 `ThreadPoolExecutor`: each provider builds its HTTP client once and every
 thread reuses it, and `close()` shuts it.

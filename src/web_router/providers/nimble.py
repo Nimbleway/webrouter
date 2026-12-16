@@ -3,10 +3,8 @@
 Search, extract and research are separate classes over one client: the
 Search API ranks the web, the Extract API fetches a page you already have the
 URL of, and the Web Search Agent researches a question over several turns.
-The Extract Template class is next door in :mod:`web_router.providers.nimble_live_data`,
-on the same clients. A core install is all they need, with no extra.
-All of them read ``NIMBLE_API_KEY`` unless a key is passed
-explicitly, or use a caller's own client passed as ``async_client``.
+The Extract Template class in :mod:`web_router.providers.nimble_live_data` uses the same clients.
+A core install suffices. Providers read ``NIMBLE_API_KEY`` unless given a key or an ``async_client``.
 """
 
 from __future__ import annotations
