@@ -9,10 +9,11 @@ from __future__ import annotations
 
 import os
 
+import httpx
 import pytest
 
 from web_router import WebRouter
-from web_router.exceptions import ConfigurationError, UnsupportedFormatError
+from web_router.exceptions import ConfigurationError, ProviderError, UnsupportedFormatError
 from web_router.providers.firecrawl import FirecrawlExtractProvider
 from web_router.types import ExtractFormat, ExtractRequest
 
@@ -83,6 +84,68 @@ def test_an_unsuccessful_scrape_is_a_failure_not_an_empty_document(
     assert not response.documents
     assert response.failures[0].url == URL
     assert "blocked by robots.txt" in response.failures[0].error
+
+
+@pytest.mark.parametrize(
+    ("metadata", "expected_title", "expected_status", "expected_extra"),
+    [
+        ("unknown", "Body heading", None, {}),
+        ({"title": ["Article"], "sourceURL": 123, "statusCode": "?"}, "Body heading", None, {"statusCode": "?"}),
+        ({"title": "Article", "statusCode": "200", "sourceURL": ""}, "Article", 200, {}),
+    ],
+)
+def test_optional_metadata_cannot_discard_a_scrape(
+    metadata: object, expected_title: str, expected_status: int | None, expected_extra: dict[str, str]
+) -> None:
+    payload = {"success": True, "data": {"markdown": "# Body heading", "metadata": metadata}}
+    requests = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        assert request.headers["Authorization"] == "Bearer test-key"
+        requests.append(request)
+        return httpx.Response(200, json=payload)
+
+    with WebRouter(
+        "firecrawl",
+        use_environment=False,
+        provider_config={"firecrawl": {"api_key": "test-key", "transport": httpx.MockTransport(handle)}},
+    ) as router:
+        response = router.extract(URL, format="markdown", data_apis=False)
+
+    assert len(requests) == 1
+    document = response.documents[0]
+    assert document.content == "# Body heading"
+    assert document.extra["metadata"] == expected_extra
+    assert (document.title, document.url, document.status_code) == (expected_title, URL, expected_status)
+    assert response.raw == [payload]
+
+
+@pytest.mark.parametrize("success", ["true", 1])
+def test_a_truthy_non_boolean_success_does_not_return_markdown(
+    provider: FirecrawlExtractProvider, success: object
+) -> None:
+    payload = {"success": success, "warning": "Incomplete scrape", "data": {"markdown": "# Error page"}}
+
+    response = provider._to_response(ExtractRequest(urls=[URL]), [URL], payload)
+
+    assert not response.documents
+    assert response.failures[0].error == "Incomplete scrape"
+    assert response.raw == [payload]
+
+
+def test_named_extract_preserves_vendor_error_with_malformed_data() -> None:
+    payload = {"success": "true", "error": "Scrape was refused", "data": ["unexpected"]}
+    transport = httpx.MockTransport(lambda request: httpx.Response(200, json=payload))
+
+    with (
+        WebRouter(
+            "firecrawl",
+            use_environment=False,
+            provider_config={"firecrawl": {"api_key": "test-key", "transport": transport}},
+        ) as router,
+        pytest.raises(ProviderError, match="Scrape was refused"),
+    ):
+        router.extract(URL, data_apis=False)
 
 
 @pytest.mark.integration

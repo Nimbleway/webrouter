@@ -51,9 +51,9 @@ from web_router.providers._search_text import (
     unsited_domains,
 )
 from web_router.providers._utils import build_payload, field_names, mapped
+from web_router.providers.firecrawl_scrape import scrape_document
 from web_router.types import (
     EXTRACT_FORMAT_ONLY,
-    ExtractedDocument,
     ExtractFailure,
     ExtractFormat,
     ExtractRequest,
@@ -62,8 +62,6 @@ from web_router.types import (
     SearchRequest,
     SearchResponse,
 )
-
-_MAPPED_METADATA_FIELDS = frozenset({"title", "statusCode", "sourceURL"})
 
 
 class _FirecrawlAccount(_HttpProvider):
@@ -174,26 +172,15 @@ class FirecrawlExtractProvider(_FirecrawlAccount, HttpExtractProvider):
     def _to_response(self, request: ExtractRequest, urls: list[str], payload: dict[str, Any]) -> ExtractResponse:
         body_format = self.format_of(request)
         data = payload.get("data") or {}
-        metadata = data.get("metadata") or {}
+        metadata = data.get("metadata") if isinstance(data, dict) else None
+        metadata = metadata if isinstance(metadata, dict) else {}
 
         # Firecrawl answers 200 and says in `success` whether it got the page,
         # so a refused fetch arrives as a successful call carrying no content.
-        if not payload.get("success"):
+        if payload.get("success") is not True:
             error = payload.get("error") or payload.get("warning") or metadata.get("error")
             failure = ExtractFailure(url=urls[0], error=str(error or MSG_EXTRACT_UNSUCCESSFUL))
             return ExtractResponse(provider=self.name, failures=[failure], raw=[payload], **keyless_cost(self))
 
-        document = ExtractedDocument(
-            url=metadata.get("sourceURL") or urls[0],
-            title=metadata.get("title") or "",
-            content=data.get(FIRECRAWL_EXTRACT_FORMATS[body_format]) or "",
-            format=body_format,
-            status_code=metadata.get("statusCode"),
-            # Metadata stays nested rather than merged in: Firecrawl repeats
-            # some of its keys at both levels, and flattening would drop one.
-            extra={
-                "metadata": {k: v for k, v in metadata.items() if k not in _MAPPED_METADATA_FIELDS},
-                **{k: v for k, v in data.items() if k not in {"metadata", *FIRECRAWL_EXTRACT_FORMATS.values()}},
-            },
-        )
+        document = scrape_document(urls[0], body_format, data, metadata)
         return ExtractResponse(provider=self.name, documents=[document], raw=[payload], **keyless_cost(self))
