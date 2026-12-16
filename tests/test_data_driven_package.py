@@ -21,7 +21,7 @@ from web_router.routing.data_driven.table import shipped_table
 
 ROOT = Path(__file__).resolve().parent.parent
 MAINTAINERS = {"@ilchemla", "@yogev-nimble"}
-ROUTER_OWNERS = {"@ella-sheer", "@yuvalbrt", "@michael-levinger"}
+ROUTER_OWNERS = {"@ella-sheer", "@yuvalbrt", "@michael-levinger", "@koreng-nimble", "@eytans-nimble"}
 
 
 @pytest.fixture
