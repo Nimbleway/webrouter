@@ -4,12 +4,9 @@ from __future__ import annotations
 
 import pytest
 
+from tests._search_index_fakes import Sent, built, search_with, sent_fixture  # noqa: F401
 from web_router import AsyncWebRouter, ProviderError
 from web_router.types_errors import ERROR_KIND_TARGET
-
-pytest.importorskip("nimble_python", reason="nimble extra not installed")
-
-from tests._search_index_fakes import Sent, built, search_with, sent_fixture  # noqa: F401
 
 
 def test_auto_serves_an_index_from_the_first_member_that_has_it(sent: Sent) -> None:

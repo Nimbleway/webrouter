@@ -6,6 +6,7 @@ from typing import Any
 
 import pytest
 
+from tests._search_index_fakes import Sent, search_with, sent_fixture  # noqa: F401
 from web_router import (
     InvalidParameterError,
     SearchIndex,
@@ -13,11 +14,8 @@ from web_router import (
     UnsupportedParameterError,
     WebRouter,
 )
-from web_router.types import SearchRequest
-
-pytest.importorskip("nimble_python", reason="nimble extra not installed")
-from tests._search_index_fakes import Sent, search_with, sent_fixture  # noqa: F401
 from web_router.providers.perplexity import PerplexityProvider
+from web_router.types import SearchRequest
 
 
 def test_a_named_provider_without_that_index_is_refused_naming_those_that_have_it(sent: Sent) -> None:
