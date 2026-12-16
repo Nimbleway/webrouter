@@ -52,12 +52,18 @@ jobs:
         with:
           enable-cache: false
 
+      - name: The version must be above every one on PyPI
+        # Also lists each published webrouter that would install it, for the routing check below.
+        run: |
+          uv run --no-project --with 'packaging==24.2' --with 'httpx==0.28.1' \
+            python scripts/ddrm_release_check.py "${TAG#ddrm-v}" > "$RUNNER_TEMP/webrouters"
+          cat "$RUNNER_TEMP/webrouters"
+
       - run: uv build --package webrouter-ddrm --build-constraints .github/build-constraints.txt --require-hashes
       - run: uvx --from 'twine==7.0.0' twine check --strict dist/*
 
-      - name: The webrouter on PyPI and the one on main both route with it
-        # A fresh install of the released webrouter takes this version at once, so one it can't read must not ship.
-        # A webrouter older than the split has its own tables and ignores this package.
+      - name: Every webrouter that would install it routes with it, and so does main
+        # A fresh install of a published webrouter takes this version at once, so one it can't read must not ship.
         run: |
           cat > "$RUNNER_TEMP/route.py" <<'PY'
           import sys
@@ -66,13 +72,12 @@ jobs:
 
           version = sys.argv[1]
           assert metadata.version("webrouter-ddrm") == version, metadata.version("webrouter-ddrm")
-          needs = any(r.startswith("webrouter-ddrm") for r in metadata.requires("webrouter") or ())
           with WebRouter(router="data-driven") as router:
               reason = router.plan("latest news about the James Webb telescope").decision.reason
           print(metadata.version("webrouter"), "|", reason)
-          assert not needs or f"data-driven {version}:" in reason, reason
+          assert f"data-driven {version}:" in reason, reason
           PY
-          for webrouter in webrouter .; do
+          for webrouter in $(sed -n 's/^[0-9]/webrouter==&/p' "$RUNNER_TEMP/webrouters") .; do
             uv venv --clear "$RUNNER_TEMP/route"
             uv pip install --no-sources --python "$RUNNER_TEMP/route/bin/python" dist/webrouter_ddrm-*.whl "$webrouter"
             "$RUNNER_TEMP/route/bin/python" "$RUNNER_TEMP/route.py" "${TAG#ddrm-v}"
