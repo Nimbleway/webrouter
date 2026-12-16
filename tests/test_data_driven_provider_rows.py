@@ -72,7 +72,8 @@ def test_a_damaged_provider_table_is_a_configuration_error(table: Any, error: st
     release["provider_table.json"] = table
     with pytest.raises(ConfigurationError) as refused:
         shipped_providers()
-    assert str(refused.value) == NOT_USABLE + f"it could not be read ({error})."
+    advice = "reinstall webrouter-ddrm; router=None runs without it."
+    assert str(refused.value) == NOT_USABLE + f"its release files could not be read ({error}): {advice}"
 
 
 def test_a_manifest_that_names_no_table_or_names_it_badly(release: dict[str, Any]) -> None:

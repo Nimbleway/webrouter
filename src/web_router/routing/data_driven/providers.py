@@ -20,7 +20,7 @@ from web_router.constants_data_driven import (
     MSG_DATA_DRIVEN_POINT,
     MSG_DATA_DRIVEN_POINT_ID,
     MSG_DATA_DRIVEN_PROVIDERS,
-    MSG_DATA_DRIVEN_PROVIDERS_READ,
+    MSG_DATA_DRIVEN_UNREADABLE,
 )
 from web_router.exceptions import ConfigurationError
 from web_router.providers._pinning import split_pin
@@ -97,5 +97,5 @@ def shipped_providers() -> ProviderTable:
         data = read_release(named["file"], sha256=named["sha256"], message=MSG_DATA_DRIVEN_PROVIDERS)
         return ProviderTable(str(data["measured"]), checked_points(data["search"]))
     except (KeyError, TypeError, AttributeError, ValueError, OSError) as exc:
-        why = MSG_DATA_DRIVEN_PROVIDERS_READ.format(error=type(exc).__name__)
+        why = MSG_DATA_DRIVEN_UNREADABLE.format(error=type(exc).__name__)
         raise ConfigurationError(MSG_DATA_DRIVEN_PROVIDERS.format(why=why)) from exc

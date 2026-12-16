@@ -95,7 +95,6 @@ MSG_DATA_DRIVEN_METHOD_RUN = (
     "it measures {runs} in more than one row; each research or extract backend, mode and effort needs one,"
     " and each search or browse backend and mode, whatever its effort"
 )
-MSG_DATA_DRIVEN_PROVIDERS_READ = "it could not be read ({error})"
 
 MSG_DATA_DRIVEN_METHOD_TABLE = "the data-driven router's method table is not usable: {why}."
 MSG_DATA_DRIVEN_METHOD_ROW = (
