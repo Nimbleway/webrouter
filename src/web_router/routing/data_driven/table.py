@@ -69,7 +69,7 @@ class ToolTable:
 
 
 def read_release(name: str, *, sha256: str | None = None, message: str = MSG_DATA_DRIVEN_TABLE) -> Any:
-    """One JSON file of the shipped release, refused with ``message`` when ``sha256`` is given and is not its
+    """One JSON file of the installed release, refused with ``message`` when ``sha256`` is given and is not its
     checksum."""
     folder = resources.files(DATA_DRIVEN_PACKAGE).joinpath(*DATA_DRIVEN_DATA_DIR)
     content = (folder / name).read_bytes()

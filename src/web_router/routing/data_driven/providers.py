@@ -89,7 +89,7 @@ def checked_points(rows: Iterable[Mapping[str, Any]]) -> tuple[Point, ...]:
 
 @lru_cache(maxsize=1)
 def shipped_providers() -> ProviderTable:
-    """The provider table of the release this package ships, checked once; empty when the release names none."""
+    """The provider table of the installed release, checked once; empty when the release names none."""
     try:
         named = read_release(DATA_DRIVEN_MANIFEST_FILE).get("provider_table")
         if named is None:
