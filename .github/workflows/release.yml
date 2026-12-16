@@ -109,14 +109,15 @@ jobs:
       # The build backend and its dependencies come from a hashed list, and
       # twine is pinned, so a bad upstream release can't change what we ship.
       - run: uv build --build-constraints .github/build-constraints.txt --require-hashes
-      - run: uvx --from 'twine==7.0.0' twine check --strict dist/*
 
-      # Uploaded before anything from PyPI is installed, so nothing that runs can change what ships. A failed check
+      # Uploaded before anything unpinned is installed, so nothing it runs can change what ships. A failed check
       # still stops the release: publish needs this whole job.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dist
           path: dist/
+
+      - run: uvx --from 'twine==7.0.0' twine check --strict dist/*
 
       - name: The wheel installs on its own and imports as this version
         # A broken wheel can't be replaced once it is on PyPI, so try it first. Building the data-driven router

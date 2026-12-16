@@ -60,14 +60,15 @@ jobs:
           cat "$RUNNER_TEMP/webrouters"
 
       - run: uv build --package webrouter-ddrm --build-constraints .github/build-constraints.txt --require-hashes
-      - run: uvx --from 'twine==7.0.0' twine check --strict dist/*
 
-      # Uploaded before the routing check installs anything, so nothing it runs can change what ships. A failed check
+      # Uploaded before anything unpinned is installed, so nothing it runs can change what ships. A failed check
       # still stops the release: publish needs this whole job.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dist-ddrm
           path: dist/
+
+      - run: uvx --from 'twine==7.0.0' twine check --strict dist/*
 
       - name: Every webrouter that would install it routes with it, and so does main
         # A fresh install of a published webrouter takes this version at once, so one it can't read must not ship.
