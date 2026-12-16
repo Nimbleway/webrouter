@@ -22,12 +22,12 @@ PACKAGE = "webrouter-ddrm"
 
 
 def pypi(path: str) -> dict[str, Any]:
-    """PyPI's JSON for ``path``; no releases for a project it doesn't have yet."""
+    """PyPI's JSON for ``path``; no releases for a ``webrouter-ddrm`` it doesn't have yet."""
     try:
         with urlopen(f"https://pypi.org/pypi/{path}/json", timeout=30) as response:
             data: dict[str, Any] = json.load(response)
     except HTTPError as exc:
-        if exc.code != HTTPStatus.NOT_FOUND:
+        if exc.code != HTTPStatus.NOT_FOUND or path != PACKAGE:
             raise
         return {"releases": {}}
     return data

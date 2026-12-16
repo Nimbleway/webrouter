@@ -43,16 +43,20 @@ def test_a_version_not_above_every_published_one_is_refused(version: str) -> Non
         accepting(version, _pypi("0.2.0", "0.10.0"))
 
 
-@pytest.mark.parametrize("code", [403, 500])
-def test_a_project_pypi_does_not_have_has_no_releases_and_any_other_refusal_stops(
-    code: int, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    answers = iter([404, code])
-
+def _refuse(code: int, monkeypatch: pytest.MonkeyPatch) -> None:
     def refuse(url: str, timeout: float) -> Any:
-        raise HTTPError(url, next(answers), "", Message(), None)
+        raise HTTPError(url, code, "", Message(), None)
 
     monkeypatch.setattr("scripts.data_driven_release_check.urlopen", refuse)
+
+
+def test_a_package_pypi_does_not_have_yet_has_no_releases(monkeypatch: pytest.MonkeyPatch) -> None:
+    _refuse(404, monkeypatch)
     assert pypi("webrouter-ddrm") == {"releases": {}}
+
+
+@pytest.mark.parametrize(("path", "code"), [("webrouter-ddrm", 500), ("webrouter", 404), ("webrouter/0.19.0", 404)])
+def test_any_other_refusal_from_pypi_stops_the_release(path: str, code: int, monkeypatch: pytest.MonkeyPatch) -> None:
+    _refuse(code, monkeypatch)
     with pytest.raises(HTTPError):
-        pypi("webrouter")
+        pypi(path)
