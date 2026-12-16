@@ -112,11 +112,12 @@ jobs:
       - run: uvx --from 'twine==7.0.0' twine check --strict dist/*
 
       - name: The wheel installs on its own and imports as this version
-        # A broken wheel can't be replaced once it is on PyPI, so try it first.
+        # A broken wheel can't be replaced once it is on PyPI, so try it first. Building the data-driven router
+        # reads every table of the webrouter-ddrm on PyPI, which a fresh install takes.
         run: |
           uv venv "$RUNNER_TEMP/smoke"
           uv pip install --python "$RUNNER_TEMP/smoke/bin/python" dist/webrouter-*.whl
-          got=$("$RUNNER_TEMP/smoke/bin/python" -c "import web_router; print(web_router.__version__)")
+          got=$("$RUNNER_TEMP/smoke/bin/python" -c "import web_router as w; w.WebRouter(router='data-driven').close(); print(w.__version__)")
           [ "$got" = "${TAG#v}" ] || { echo "::error::the wheel imports as $got, not ${TAG#v}"; exit 1; }
           echo "webrouter $got installs and imports"
 
