@@ -29,7 +29,16 @@ def test_keyless_is_explicit_and_keeps_auto_capabilities_unchanged(monkeypatch: 
     assert "context" not in keyless_by_method()["search"]
 
 
-def test_keyless_redirects_are_refused_with_custom_headers(context_http: str, monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize(
+    "options",
+    [
+        {"headers": {"X-API-Key": KEY}, "follow_redirects": True},
+        {"headers": {"Authorization": KEY + "\u2603"}},
+    ],
+)
+def test_unsafe_http_configuration_is_refused_without_credentials(
+    context_http: str, monkeypatch: pytest.MonkeyPatch, options: dict[str, object]
+) -> None:
     monkeypatch.delenv("CONTEXT_DEV_API_KEY", raising=False)
     with (
         WebRouter(
@@ -38,30 +47,11 @@ def test_keyless_redirects_are_refused_with_custom_headers(context_http: str, mo
                 "context": {
                     "allow_keyless": True,
                     "base_url": context_http,
-                    "headers": {"X-API-Key": KEY},
-                    "follow_redirects": True,
+                    **options,
                 }
             },
         ) as router,
-        pytest.raises(ConfigurationError),
-    ):
-        router.search("keyless")
-
-
-def test_invalid_header_values_do_not_expose_credentials(context_http: str, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("CONTEXT_DEV_API_KEY", raising=False)
-    with (
-        WebRouter(
-            provider="context",
-            provider_config={
-                "context": {
-                    "allow_keyless": True,
-                    "base_url": context_http,
-                    "headers": {"Authorization": KEY + "\u2603"},
-                }
-            },
-        ) as router,
-        pytest.raises((ConfigurationError, ProviderError)) as caught,
+        pytest.raises(ConfigurationError) as caught,
     ):
         router.search("keyless")
     _assert_safe(caught.value)

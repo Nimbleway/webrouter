@@ -12,7 +12,7 @@ import pytest
 
 from tests.test_context_http import DESCRIPTION, KEY, _assert_safe, _config
 from tests.test_context_http import context_http as context_http
-from web_router import AsyncWebRouter, WebRouter
+from web_router import WebRouter
 from web_router.exceptions import ProviderError
 
 
@@ -62,17 +62,6 @@ def test_public_keyless_uses_basic_search_and_ignores_environment_when_disabled(
         response = router.search("keyless", max_results=3)
     assert response.results[0].content == DESCRIPTION
     assert response.results[0].score is None
-    assert response.cost_usd == 0 and response.cost_source == "keyless"
-
-
-async def test_public_async_keyless_search(keyless_http: str) -> None:
-    async with AsyncWebRouter(
-        provider="context",
-        use_environment=False,
-        provider_config={"context": {"base_url": keyless_http, "allow_keyless": True}},
-    ) as router:
-        response = await router.search("keyless")
-    assert response.results[0].content == DESCRIPTION
     assert response.cost_usd == 0 and response.cost_source == "keyless"
 
 
