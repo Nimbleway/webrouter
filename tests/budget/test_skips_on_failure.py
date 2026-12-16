@@ -46,7 +46,7 @@ async def test_the_async_call_names_them_too(chain: Chain, priced: Table) -> Non
 
 
 @pytest.mark.parametrize("tool", ["search"], indirect=True)
-def test_a_shared_budget_names_its_skips_once(chain: Chain, priced: Table) -> None:
+def test_a_shared_budget_names_its_skips(chain: Chain, priced: Table) -> None:
     _setup(chain, priced)
     router = WebRouter()
     with router.budget(CAP) as shared, pytest.raises(AllProvidersFailedError) as caught:

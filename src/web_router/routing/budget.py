@@ -170,9 +170,7 @@ def _name_skips(ledger: Ledger, exc: WebRouterError) -> None:
         for call_id, reason in ledger.skipped.items():
             failures.setdefault(call_id.partition(":")[2], BudgetExceededError({call_id: reason}))
     shown = "; ".join(SKIPPED.format(id=call_id, reason=reason) for call_id, reason in ledger.skipped.items())
-    note = MSG_BUDGET_SKIPPED_REST.format(skipped=shown)
-    if note not in getattr(exc, "__notes__", ()):  # an enclosing budget's ledger may have seen the same skips
-        exc.add_note(note)
+    exc.add_note(MSG_BUDGET_SKIPPED_REST.format(skipped=shown))
 
 
 @contextmanager
