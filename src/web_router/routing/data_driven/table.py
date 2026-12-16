@@ -1,4 +1,4 @@
-"""The data-driven router's tool table: counts of labelled requests by feature values, read from the shipped release.
+"""The data-driven router's tool table: counts of labelled requests by feature values, read from the installed release.
 
 ``tables[n]`` maps the first ``n`` feature values, joined with ``|``, to the count of training requests per
 method and their total. A request is looked up by all its feature values; a row seen fewer than ``min_count``
@@ -18,6 +18,7 @@ from typing import Any, get_args
 from web_router.constants_data_driven import (
     DATA_DRIVEN_DATA_DIR,
     DATA_DRIVEN_MANIFEST_FILE,
+    DATA_DRIVEN_PACKAGE,
     DATA_DRIVEN_SCHEMA,
     MSG_DATA_DRIVEN_CHECKSUM,
     MSG_DATA_DRIVEN_FEATURES,
@@ -70,7 +71,7 @@ class ToolTable:
 def read_release(name: str, *, sha256: str | None = None, message: str = MSG_DATA_DRIVEN_TABLE) -> Any:
     """One JSON file of the shipped release, refused with ``message`` when ``sha256`` is given and is not its
     checksum."""
-    folder = resources.files("web_router").joinpath(*DATA_DRIVEN_DATA_DIR)
+    folder = resources.files(DATA_DRIVEN_PACKAGE).joinpath(*DATA_DRIVEN_DATA_DIR)
     content = (folder / name).read_bytes()
     if sha256 is not None and hashlib.sha256(content).hexdigest() != sha256:
         raise ConfigurationError(message.format(why=MSG_DATA_DRIVEN_CHECKSUM))
@@ -100,14 +101,14 @@ def checked_table(version: str, data: Mapping[str, Any]) -> ToolTable:
 
 @lru_cache(maxsize=1)
 def shipped_table() -> ToolTable:
-    """The tool table of the release this package ships, checked once."""
+    """The tool table of the installed release, checked once."""
     try:
         manifest = read_release(DATA_DRIVEN_MANIFEST_FILE)
         if manifest.get("schema") != DATA_DRIVEN_SCHEMA:
             raise ConfigurationError(MSG_DATA_DRIVEN_SCHEMA.format(got=manifest.get("schema"), want=DATA_DRIVEN_SCHEMA))
         table = manifest["tool_table"]
         return checked_table(manifest["version"], read_release(table["file"], sha256=table["sha256"]))
-    except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+    except (ImportError, OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
         # The data-driven router reads these each time it is built: a stripped or damaged install says so plainly.
         why = MSG_DATA_DRIVEN_UNREADABLE.format(error=type(exc).__name__)
         raise ConfigurationError(MSG_DATA_DRIVEN_TABLE.format(why=why)) from exc

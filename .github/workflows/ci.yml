@@ -228,16 +228,17 @@ jobs:
         with:
           enable-cache: true
 
-      - run: uv build
+      - run: uv build --all-packages
       - name: Validate package metadata
         run: uvx twine check --strict dist/*
 
       - name: Wheel ships the type marker
         run: |
-          unzip -l dist/*.whl | grep -q 'web_router/py.typed' \
+          unzip -l dist/webrouter-*.whl | grep -q 'web_router/py.typed' \
             || { echo "::error::py.typed missing from the wheel"; exit 1; }
 
-      - name: Installs cleanly from the built wheel
+      - name: Installs cleanly from the built wheels
+        # Both: webrouter needs webrouter-ddrm, whose version here may not be on PyPI yet.
         run: |
           uv venv /tmp/fresh
           uv pip install --python /tmp/fresh/bin/python dist/*.whl

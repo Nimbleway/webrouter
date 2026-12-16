@@ -468,8 +468,10 @@ runs after, in `auto`'s order, if it takes the router's options.
 
 ### The release
 
-The tables ship as a versioned release, apart from the
-library's own version: `src/web_router/data/data_driven/manifest.json` names the
+The tables ship in their own package,
+[`webrouter-ddrm`](https://pypi.org/project/webrouter-ddrm/), which `webrouter`
+installs. A fresh install takes the newest release `webrouter` can read; to stay on
+one, pin it, such as `webrouter-ddrm==0.2.0`. The package's `manifest.json` names the
 version, and every decision's `reason` starts with it. The version changes only
 when newly trained or newly measured tables ship. Release `0.2.0` holds tool
 table `0.1.1`, whose own version the manifest keeps beside it, the provider

@@ -22,7 +22,7 @@ from web_router.routing.data_driven.stage2 import checked_stage2
 
 release = delivery_fixtures.release
 GOLDEN = Path(__file__).parent / "data" / "data_driven" / "golden.jsonl.gz"
-SHIPPED = resources.files("web_router").joinpath("data", "data_driven")
+SHIPPED = resources.files("webrouter_ddrm").joinpath("data")
 MODEL = {"features": ["words"], "intercept": 0.5, "onehot": {"words=<15": -2.0}, "terms": {"report": [1.0, 3.0]}}
 TRAINING_CODE = {
     "__init__.py": "",

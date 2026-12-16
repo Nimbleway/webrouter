@@ -14,7 +14,7 @@ from scripts.data_driven_providers import WHY_NO_BACKEND
 from tests.data_driven_lookup_helpers import lookup, row
 from web_router.exceptions import ConfigurationError
 
-SHIPPED = resources.files("web_router").joinpath("data", "data_driven")
+SHIPPED = resources.files("webrouter_ddrm").joinpath("data")
 
 
 @pytest.fixture

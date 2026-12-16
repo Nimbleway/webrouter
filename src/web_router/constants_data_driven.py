@@ -7,8 +7,11 @@ from typing import Literal
 DATA_DRIVEN_ROUTER_NAME = "data-driven"
 """The built-in router that ranks web methods and providers from bundled data, with no routing model call."""
 
-DATA_DRIVEN_DATA_DIR = ("data", "data_driven")
-"""Where the data-driven router's release ships inside the package."""
+DATA_DRIVEN_PACKAGE = "webrouter_ddrm"
+"""The package holding the data-driven router's release, versioned apart from this one."""
+
+DATA_DRIVEN_DATA_DIR = ("data",)
+"""Where the release's files are inside :data:`DATA_DRIVEN_PACKAGE`."""
 
 DATA_DRIVEN_MANIFEST_FILE = "manifest.json"
 """The release's manifest: its version, its schema and each data file with its checksum."""

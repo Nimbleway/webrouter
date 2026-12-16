@@ -14,13 +14,13 @@ import pytest
 
 from scripts import data_driven_router as importer
 from scripts.data_driven_prompts import prompts
-from web_router.constants_data_driven import DATA_DRIVEN_DATA_DIR, DATA_DRIVEN_MANIFEST_FILE
+from web_router.constants_data_driven import DATA_DRIVEN_DATA_DIR, DATA_DRIVEN_MANIFEST_FILE, DATA_DRIVEN_PACKAGE
 from web_router.routing.data_driven.stage2 import shipped_stage2
 from web_router.routing.data_driven.stage2_features import featurize_stage2
 from web_router.routing.data_driven.table import shipped_table
 
 GOLDEN = Path(__file__).parent / "data" / "data_driven" / "golden.jsonl.gz"
-DATA = resources.files("web_router").joinpath(*DATA_DRIVEN_DATA_DIR)
+DATA = resources.files(DATA_DRIVEN_PACKAGE).joinpath(*DATA_DRIVEN_DATA_DIR)
 
 
 def _golden() -> list[list[Any]]:

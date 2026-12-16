@@ -1,2 +1,16 @@
 # Every pull request here is reviewed by the maintainers.
 * @ilchemla @yogev-nimble
+
+# The data-driven router: its package, code, import scripts, tests and changelog fragments.
+# The last match wins, so these replace the maintainers on these paths.
+/packages/webrouter-ddrm/ @ella-sheer @yuvalbrt @michael-levinger
+/src/web_router/routing/data_driven/ @ella-sheer @yuvalbrt @michael-levinger
+/src/web_router/constants_data_driven.py @ella-sheer @yuvalbrt @michael-levinger
+/scripts/data_driven_*.py @ella-sheer @yuvalbrt @michael-levinger
+/tests/data/data_driven/ @ella-sheer @yuvalbrt @michael-levinger
+/tests/data_driven_*.py @ella-sheer @yuvalbrt @michael-levinger
+/tests/test_data_driven_*.py @ella-sheer @yuvalbrt @michael-levinger
+/changelog.d/data-driven-* @ella-sheer @yuvalbrt @michael-levinger
+
+# Its docs page also covers the other routers, so any of them can approve it.
+/docs/smart-routing.mdx @ilchemla @yogev-nimble @ella-sheer @yuvalbrt @michael-levinger

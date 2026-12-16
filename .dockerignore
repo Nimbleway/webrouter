@@ -5,6 +5,7 @@
 !README.md
 !LICENSE
 !src/
+!packages/
 **/__pycache__
 **/.env
 **/.env.*

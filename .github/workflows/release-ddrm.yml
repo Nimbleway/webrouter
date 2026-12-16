@@ -1,0 +1,113 @@
+name: Release webrouter-ddrm
+run-name: Release ${{ inputs.tag }}
+
+# Publishes the data-driven router's tables (packages/webrouter-ddrm) to PyPI, apart
+# from webrouter's own Release workflow and with the same split: the build job checks
+# and builds with no special access, and the publish job only uploads, through trusted
+# publishing, after one of the package's owners approves the `pypi-ddrm` deployment.
+#
+#   gh workflow run release-ddrm.yml --ref ddrm-vX.Y.Z -f tag=ddrm-vX.Y.Z
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag, e.g. ddrm-v0.2.1
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: release-ddrm
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      TAG: ${{ inputs.tag }}
+      RUN_REF: ${{ github.ref }}
+    steps:
+      # The commit the run started on, so a tag moved mid-run can't change what is built.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Tag must be ddrm-vX.Y.Z, the run on it, and the tag this commit on main
+        run: scripts/check_release_tag.sh "$TAG" release-ddrm.yml ddrm-
+
+      - name: Tag must match the manifest's version, and the changelog must name it
+        working-directory: packages/webrouter-ddrm
+        run: |
+          version=$(jq -r .version src/webrouter_ddrm/data/manifest.json)
+          [ "$version" = "${TAG#ddrm-v}" ] || { echo "::error::$TAG does not match the manifest's $version"; exit 1; }
+          grep -qxF "## $version" CHANGELOG.md || { echo "::error::CHANGELOG.md has no '## $version'"; exit 1; }
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+
+      - run: uv build --package webrouter-ddrm --build-constraints .github/build-constraints.txt --require-hashes
+      - run: uvx --from 'twine==7.0.0' twine check --strict dist/*
+
+      - name: The webrouter on PyPI and the one on main both route with it
+        # A fresh install of the released webrouter takes this version at once, so one it can't read must not ship.
+        # A webrouter older than the split has its own tables and ignores this package.
+        run: |
+          cat > "$RUNNER_TEMP/route.py" <<'PY'
+          import sys
+          from importlib import metadata
+          from web_router import WebRouter
+
+          version = sys.argv[1]
+          assert metadata.version("webrouter-ddrm") == version, metadata.version("webrouter-ddrm")
+          needs = any(r.startswith("webrouter-ddrm") for r in metadata.requires("webrouter") or ())
+          with WebRouter(router="data-driven") as router:
+              reason = router.plan("latest news about the James Webb telescope").decision.reason
+          print(metadata.version("webrouter"), "|", reason)
+          assert not needs or f"data-driven {version}:" in reason, reason
+          PY
+          for webrouter in webrouter .; do
+            uv venv --clear "$RUNNER_TEMP/route"
+            uv pip install --no-sources --python "$RUNNER_TEMP/route/bin/python" dist/webrouter_ddrm-*.whl "$webrouter"
+            "$RUNNER_TEMP/route/bin/python" "$RUNNER_TEMP/route.py" "${TAG#ddrm-v}"
+          done
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-ddrm
+          path: dist/
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    # Required reviewers, deployments from ddrm-v* tags only. PyPI's trusted publisher
+    # for webrouter-ddrm names this repository, this workflow and this environment.
+    environment:
+      name: pypi-ddrm
+      url: https://pypi.org/project/webrouter-ddrm/
+    permissions:
+      id-token: write # the OIDC token PyPI checks; nothing else
+    env:
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist-ddrm
+          path: dist/
+
+      - name: Built files must be exactly this version of webrouter-ddrm
+        # Reads the names only; nothing from the files runs.
+        run: |
+          version="${TAG#ddrm-v}"
+          want=$(printf '%s\n' "dist/webrouter_ddrm-$version-py3-none-any.whl" "dist/webrouter_ddrm-$version.tar.gz")
+          got=$(find dist -type f \( -name '*.whl' -o -name '*.tar.gz' \) | LC_ALL=C sort)
+          [ "$got" = "$want" ] || { echo "::error::expected $want, got $got"; exit 1; }
+
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3

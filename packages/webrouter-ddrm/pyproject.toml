@@ -1,0 +1,35 @@
+[project]
+name = "webrouter-ddrm"
+dynamic = ["version"]
+description = "The data-driven router's measured tables and model for webrouter, released on their own."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+requires-python = ">=3.11"
+authors = [
+    { name = "Nimble" },
+]
+
+[project.urls]
+Documentation = "https://docs.webrouter.net/smart-routing"
+Repository = "https://github.com/Nimbleway/webrouter"
+Changelog = "https://github.com/Nimbleway/webrouter/blob/main/packages/webrouter-ddrm/CHANGELOG.md"
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+# One version: the manifest's, which `make data-driven-router` writes and every routing reason names.
+[tool.hatch.version]
+path = "src/webrouter_ddrm/data/manifest.json"
+pattern = '^  "version": "(?P<version>[^"]+)"'
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/webrouter_ddrm"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src/webrouter_ddrm", "README.md", "CHANGELOG.md", "NOTICE"]
+
+# An import changes the version without touching this file, so uv rebuilds on the manifest too.
+[tool.uv]
+cache-keys = [{ file = "pyproject.toml" }, { file = "src/webrouter_ddrm/data/manifest.json" }]

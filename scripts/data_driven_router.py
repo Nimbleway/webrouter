@@ -10,7 +10,7 @@ and ``artifacts/router1.json``, and for a new search-or-research model, ``stage2
    A delivery that keeps the shipped model without its ``stage2_features.py`` runs the table alone, and each
    request takes the model's columns from the shipped golden file, where the training code answered it at the
    same tool with that model;
-2. copies the table to ``src/web_router/data/data_driven/tool_table.json`` and the model to ``stage2.json``, and
+2. copies the table to ``tool_table.json`` in ``packages/webrouter-ddrm`` and the model to ``stage2.json``, and
    writes ``manifest.json`` beside them, with the version, each file's checksum and the delivered training-source
    metadata. A delivery with no model keeps the shipped one, checked against its checksum, and step 1 replays it;
 3. with ``LOOKUP``, the delivered lookup table, writes ``provider_table.json``: each search row web-router can
@@ -67,6 +67,7 @@ from scripts.data_driven_replay import (
 from web_router.constants_data_driven import (
     DATA_DRIVEN_DATA_DIR,
     DATA_DRIVEN_MANIFEST_FILE,
+    DATA_DRIVEN_PACKAGE,
     DATA_DRIVEN_ROUTER_NAME,
     DATA_DRIVEN_SCHEMA,
 )
@@ -76,7 +77,7 @@ from web_router.routing.data_driven.stage2 import STAGE2_ENTRY, checked_stage2
 from web_router.routing.data_driven.table import checked_table
 
 ROOT = Path(__file__).resolve().parent.parent
-DATA = ROOT.joinpath("src", "web_router", *DATA_DRIVEN_DATA_DIR)
+DATA = ROOT.joinpath("packages", "webrouter-ddrm", "src", DATA_DRIVEN_PACKAGE, *DATA_DRIVEN_DATA_DIR)
 GOLDEN = ROOT / "tests" / "data" / "data_driven" / "golden.jsonl.gz"
 SOURCE_TABLE = Path("webrouter") / "artifacts" / "router1.json"
 SOURCE_STAGE2_FEATURES = Path("webrouter") / "stage2_features.py"

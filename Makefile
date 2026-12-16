@@ -83,8 +83,8 @@ cov: ## Unit tests with a coverage report
 
 check: lint typecheck test ## The lint, typecheck and unit-test portion of CI (CI also checks hygiene and the build)
 
-build: ## Build the sdist and wheel
-	uv build
+build: ## Build the sdists and wheels of webrouter and webrouter-ddrm
+	uv build --all-packages
 
 clean: ## Remove build and cache artifacts
 	rm -rf build dist *.egg-info .pytest_cache .ruff_cache .mypy_cache .coverage htmlcov
