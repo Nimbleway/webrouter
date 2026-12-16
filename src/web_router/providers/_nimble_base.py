@@ -107,17 +107,23 @@ class NimbleBase(Generic[_H]):
         body = {**fields, **(params.get("extra_body") or {})} if method == "POST" else None
         query = {**(fields if method == "GET" else {}), **extra_query}
         url = self.base_url.copy_with(path=self.base_url.path.rstrip("/") + path)
-        return self._http.build_request(
+        headers = self._headers(params.get("extra_headers") or {})
+        request = self._http.build_request(
             method,
             url,
             json=body,
             params=query or None,
-            headers=self._headers(params.get("extra_headers") or {}),
+            headers={name: value for name, value in headers.items() if value is not OMIT},
             timeout=params.get("timeout", self.timeout),
         )
+        # HTTPX merges the pool's headers when it builds the request.
+        for name, value in headers.items():
+            if value is OMIT:
+                request.headers.pop(name, None)
+        return request
 
-    def _headers(self, extra: dict[str, Any]) -> dict[str, str]:
-        """Every header the request carries, later sources winning by name in any case, :data:`OMIT` dropped."""
+    def _headers(self, extra: dict[str, Any]) -> dict[str, Any]:
+        """Merge Nimble's header layers by name in any case, retaining explicit omissions."""
         own = dict(NIMBLE_JSON_HEADERS)
         if self.api_key:
             own[NIMBLE_AUTH_HEADER] = f"{NIMBLE_BEARER}{self.api_key}"
@@ -128,7 +134,7 @@ class NimbleBase(Generic[_H]):
             for name, value in source.items():
                 merged = {key: kept for key, kept in merged.items() if key.lower() != name.lower()}
                 merged[name] = value
-        return {name: value for name, value in merged.items() if value is not OMIT}
+        return merged
 
 
 def _default_timeout(http_client: httpx.Client | httpx.AsyncClient | None) -> httpx.Timeout:

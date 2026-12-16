@@ -15,6 +15,7 @@ from web_router.providers._nimble_errors import (
     NimbleStatusError,
     NimbleTimeoutError,
 )
+from web_router.providers._nimble_http import AsyncNimbleClient
 
 
 @pytest.fixture(autouse=True)
@@ -56,6 +57,20 @@ def test_headers_override_by_name_in_any_case_and_omit_drops_one() -> None:
 
     assert seen[0].headers.get_list("authorization") == ["Bearer mine"]
     assert "x-client-source" not in seen[0].headers
+
+
+async def test_omit_removes_a_pools_header_without_changing_the_pool() -> None:
+    handler, seen = answers(httpx.Response(200, json={}), httpx.Response(200, json={}))
+    async with httpx.AsyncClient(
+        transport=httpx.MockTransport(handler), headers={"Authorization": "Bearer caller"}
+    ) as pool:
+        client = AsyncNimbleClient(http_client=pool, default_headers={"authorization": OMIT})
+        await client.search(query="q")
+        await client.search(query="q", extra_headers={"AUTHORIZATION": "Bearer override"})
+        assert pool.headers["authorization"] == "Bearer caller"
+
+    assert "authorization" not in seen[0].headers
+    assert seen[1].headers.get_list("authorization") == ["Bearer override"]
 
 
 def test_extra_query_a_per_call_timeout_and_a_base_url_s_own_path_are_kept() -> None:
@@ -110,3 +125,16 @@ def test_no_answer_after_every_retry_raises_from_the_httpx_error(
 
     assert len(seen) == 3
     assert caught.value.__cause__ is failure
+
+
+@pytest.mark.parametrize("client_kind", ["sync", "async"])
+def test_a_non_transport_error_is_not_retried_or_wrapped(client_kind: str, _no_waiting: list[float]) -> None:
+    error = RuntimeError("bad client state")
+    handler, seen = answers(error, httpx.Response(200, json={}))
+
+    with pytest.raises(RuntimeError) as caught:
+        search(client_kind, handler, max_retries=2)
+
+    assert caught.value is error
+    assert len(seen) == 1
+    assert not _no_waiting

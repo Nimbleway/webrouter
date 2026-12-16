@@ -50,7 +50,7 @@ class NimbleClient(NimbleBase[httpx.Client]):
             last = retries_taken == self.max_retries
             try:
                 response = self._http.send(request, follow_redirects=False)
-            except Exception as exc:
+            except httpx.TransportError as exc:
                 if last:
                     raise _unanswered(request, exc) from exc
                 time.sleep(retry_delay(retries_taken, None))
@@ -88,7 +88,7 @@ class AsyncNimbleClient(NimbleBase[httpx.AsyncClient]):
             last = retries_taken == self.max_retries
             try:
                 response = await self._http.send(request, follow_redirects=False)
-            except Exception as exc:
+            except httpx.TransportError as exc:
                 if last:
                     raise _unanswered(request, exc) from exc
                 await asyncio.sleep(retry_delay(retries_taken, None))
