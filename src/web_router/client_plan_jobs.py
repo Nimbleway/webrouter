@@ -11,6 +11,7 @@ from web_router.constants import PROVIDER_AUTO
 from web_router.constants_candidates import AUTO_GETTERS
 from web_router.exceptions import BrowseTimeoutError, ResearchTimeoutError
 from web_router.exceptions_budget import BudgetExceededError
+from web_router.policy import policy_scope
 from web_router.providers._deadline import current_deadline
 from web_router.providers.base import BrowseJob, ResearchJob
 from web_router.routing.attempts import CallRoute, in_route
@@ -39,6 +40,7 @@ class PlanRun(RouterSetup):
         scope = stack.enter_context(
             recorded(stack.enter_context(budget_scope(budget, plan.tool, chain, request, self)))
         )
+        stack.enter_context(policy_scope(self._policy))
         _ordered(stack, plan)
         return chain, request, scope
 

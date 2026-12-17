@@ -36,6 +36,7 @@ from typing import Any, Generic, TypeVar
 from web_router.constants import AUTO_AGGREGATE_FAILURE
 from web_router.exceptions import DeadlineExceededError, WebRouterError
 from web_router.exceptions_typed import InvalidParameterError
+from web_router.policy import acheck_policy, check_policy
 from web_router.providers._attempt_step import Failures, Tried, failure, prepared, priced, refused
 from web_router.providers._chain import RECOVERABLE, _held_or_raise
 from web_router.providers._chain_deadline import _held_or_late, _late_answer
@@ -126,6 +127,7 @@ def run(walk: Walk, request: Any) -> Ran[Any]:
             return Ran(late)
         if (attempt := prepared(walk, tried, position, name, mode, request)) is None:
             continue
+        check_policy(attempt)
         try:
             call = getattr(walk.member(position), walk.method)
             last = _last(walk, tried, index)
@@ -152,6 +154,7 @@ async def arun(walk: Walk, request: Any) -> Ran[Any]:
             return Ran(late)
         if (attempt := prepared(walk, tried, position, name, mode, request)) is None:
             continue
+        await acheck_policy(attempt)
         try:
             call = getattr(walk.member(position), f"a{walk.method}")
             last = _last(walk, tried, index)

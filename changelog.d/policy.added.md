@@ -1,0 +1,1 @@
+Both routers accept an optional `policy` callable for search and extract. Each direct provider and each sequential fallback needs its own approval. A denial or missing decision stops the call. Parallel `max` extraction is unavailable with a policy.

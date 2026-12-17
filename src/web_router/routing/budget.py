@@ -48,7 +48,7 @@ from web_router.exceptions import DeadlineExceededError, WebRouterError
 from web_router.exceptions_budget import BudgetExceededError
 from web_router.providers._chain import _empty_response
 from web_router.providers._deadline import Deadline, call_deadline, current_deadline, job_deadline
-from web_router.routing.attempts import Attempt, CallRoute, admitted, call_route, current_route
+from web_router.routing.attempts import Attempt, CallRoute, admits, call_route, current_route
 from web_router.routing.budget_hooks import LEDGERS, answered, check_own, refunds
 from web_router.routing.contract import Budget, ToolName, candidate_id
 from web_router.routing.ledger import Ledger
@@ -68,6 +68,7 @@ class BudgetedCall(Generic[_BackendT]):
 
     backend: _BackendT
     ledger: Ledger | None = None
+    attempt: Attempt | None = None
 
     @property
     def budget(self) -> Budget | None:
@@ -106,13 +107,15 @@ def budget_scope(
     held = LEDGERS.get()
     if budget is None and held:
         budget = Budget()  # a nested call: it caps nothing of its own, but the calls it is made in check it
+    name = getattr(backend, "name", PROVIDER_AUTO)
+    attempt = Attempt(tool=tool, provider=name, request=request)
     if budget is None:
-        yield BudgetedCall(backend)
+        yield BudgetedCall(backend, attempt=attempt)
         return
     ledger = Ledger(budget, _with_enclosing(pool, held), stamp=stamp(prompt_of(tool, request)[0]), enclosing=held)
     token = LEDGERS.set((*held, ledger))
     try:
-        with _held(ledger, held, tool, backend, request) as call:
+        with _held(ledger, held, tool, backend, attempt) as call:
             yield call
     finally:
         LEDGERS.reset(token)
@@ -132,21 +135,21 @@ def _with_enclosing(chain: PoolChain | None, held: tuple[Ledger, ...]) -> PoolCh
 
 @contextmanager
 def _held(
-    ledger: Ledger, held: tuple[Ledger, ...], tool: ToolName, backend: _BackendT, request: NormalizedRequest
+    ledger: Ledger, held: tuple[Ledger, ...], tool: ToolName, backend: _BackendT, attempt: Attempt
 ) -> Iterator[BudgetedCall[_BackendT]]:
     """The block under ``ledger``, inside the calls ``held`` holds: its deadline, its check and its refusal."""
     expires = None if ledger.pool is None else ledger.pool.expires_at()
     outside = current_deadline()
     with call_deadline(ledger.budget.time_limit_s), job_deadline(expires), call_route(_hooked(ledger, held)):
-        name = getattr(backend, "name", PROVIDER_AUTO)
+        name = attempt.provider
         _refuse_late(ledger, candidate_id(tool, name), name, outside)
-        if name != PROVIDER_AUTO and not admitted(tool, name, request):
+        if name != PROVIDER_AUTO and not admits(attempt):
             # Through the same hook auto's members pass, so a route in force can refuse it too;
             # the ledger's admit, last in that hook, reserves it in a shared budget.
             ledger.skipped.setdefault(candidate_id(tool, name), SKIP_ROUTE_REFUSED)
             raise ledger.refusal()
         try:
-            yield BudgetedCall(backend, ledger)
+            yield BudgetedCall(backend, ledger, attempt)
         except WebRouterError as exc:
             refund_unstarted(ledger, candidate_id(tool, name), exc)  # a named backend's refusal; auto's are noted
             # An `auto` chain whose every member the budget skipped ends as one with no backend
