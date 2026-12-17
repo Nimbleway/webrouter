@@ -1,0 +1,801 @@
+{
+  "vendor": "tripadvisor",
+  "name": "Tripadvisor (Terra)",
+  "category": "commerce",
+  "summary": "Tripadvisor hotels, restaurants and attractions: search by name or area, details, ratings, traveler reviews, photos, destinations and place recommendations.",
+  "docs_url": "https://docs.terra.tripadvisor.com/",
+  "pricing_url": "https://docs.terra.tripadvisor.com/docs/usage-based-pricing",
+  "base_url": "https://terra.tripadvisor.com/api",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "TRIPADVISOR_API_KEY"
+        ],
+        "description": "A Terra API key from the Terra Dashboard (sign up at tripadvisor.com/developers). Sent in the X-API-Key header."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "X-API-Key",
+        "value": "{api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Discover (self-serve) pricing is per billable entity: each Location or Geo id returned, or one per reviews or photos call. The first 1,000 entities per account are free once, then about $0.009-$0.015 each. Errors are not billed.",
+    "Discover allows 10 requests per second and 10,000 calls a day per API; an endpoint outside your package returns 403.",
+    "Results are limited to your allowlist: a Location you are not licensed for returns 404.",
+    "Owner responses and review reports (Reputation Management) need the listing owner's OAuth token and are not in this entry; the legacy Content API (api.content.tripadvisor.com) is sunset on 2026-08-31."
+  ],
+  "sites": [
+    "tripadvisor.com"
+  ],
+  "sources": [
+    "https://docs.terra.tripadvisor.com/docs/endpoints-overview",
+    "https://docs.terra.tripadvisor.com/docs/api-access-and-limits",
+    "https://docs.terra.tripadvisor.com/docs/usage-based-pricing",
+    "https://docs.terra.tripadvisor.com/docs/faq",
+    "https://docs.terra.tripadvisor.com/reference/cataloglocationget",
+    "https://docs.terra.tripadvisor.com/reference/cataloglocationsnearbyget",
+    "https://docs.terra.tripadvisor.com/reference/cataloglocationssearch",
+    "https://docs.terra.tripadvisor.com/reference/geoget",
+    "https://docs.terra.tripadvisor.com/reference/geosget",
+    "https://docs.terra.tripadvisor.com/reference/getallowlist",
+    "https://docs.terra.tripadvisor.com/reference/getfileurl",
+    "https://docs.terra.tripadvisor.com/reference/listfiles",
+    "https://docs.terra.tripadvisor.com/reference/locationget",
+    "https://docs.terra.tripadvisor.com/reference/locationphotosget",
+    "https://docs.terra.tripadvisor.com/reference/locationreviewsget",
+    "https://docs.terra.tripadvisor.com/reference/locationsget",
+    "https://docs.terra.tripadvisor.com/reference/locationsnearbyget",
+    "https://docs.terra.tripadvisor.com/reference/locationssearch",
+    "https://docs.terra.tripadvisor.com/reference/recommendationssearch-1"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "tripadvisor.locations.search",
+      "name": "Search locations",
+      "summary": "Hotels, restaurants and attractions matching a name or address, with full details.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/locations/search",
+      "params": {
+        "query": {
+          "in": "query",
+          "type": "string",
+          "description": "Name or address to search for.",
+          "required": true,
+          "example": "Eiffel Tower"
+        },
+        "country_code": {
+          "in": "query",
+          "type": "string",
+          "description": "Two-letter country code."
+        },
+        "geo_name": {
+          "in": "query",
+          "type": "string",
+          "description": "City, town or country name."
+        },
+        "postal_code": {
+          "in": "query",
+          "type": "string",
+          "description": "Postal code; wins over geo_name when both are given and they disagree."
+        },
+        "category": {
+          "in": "query",
+          "type": "string",
+          "description": "Top-level category.",
+          "enum": [
+            "RESTAURANT",
+            "ATTRACTION",
+            "HOTEL"
+          ]
+        },
+        "min_rating": {
+          "in": "query",
+          "type": "string",
+          "description": "At least this many bubbles, 1.0 to 5.0; unrated Locations never match."
+        },
+        "locale": {
+          "in": "query",
+          "type": "array",
+          "description": "Locales for translated fields, in priority order, e.g. en-US; the default locale when omitted."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page, from 1."
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page, at most 20 (the default)."
+        }
+      },
+      "notes": [
+        "Billed per Location id returned."
+      ],
+      "job": "places.search",
+      "docs_url": "https://docs.terra.tripadvisor.com/reference/locationssearch",
+      "verified": {
+        "docs": "https://docs.terra.tripadvisor.com/reference/locationssearch"
+      }
+    },
+    {
+      "id": "tripadvisor.locations.nearby",
+      "name": "Search nearby locations",
+      "summary": "Locations around a point or Location, or inside a bounding box, by distance or rating, with full details.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/locations/nearby",
+      "params": {
+        "location_id": {
+          "in": "query",
+          "type": "string",
+          "description": "A Location id to search around; required unless lat and lon are given."
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Centre latitude; required unless location_id is given.",
+          "example": 48.8584
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Centre longitude; required unless location_id is given.",
+          "example": 2.2945
+        },
+        "radius": {
+          "in": "query",
+          "type": "number",
+          "description": "Search radius; required unless the bounding box is given.",
+          "example": 1
+        },
+        "unit": {
+          "in": "query",
+          "type": "string",
+          "description": "Unit of radius; MI (miles) by default."
+        },
+        "sw_lat": {
+          "in": "query",
+          "type": "string",
+          "description": "Bounding box south-west latitude; required unless radius is given."
+        },
+        "sw_lon": {
+          "in": "query",
+          "type": "string",
+          "description": "Bounding box south-west longitude."
+        },
+        "ne_lat": {
+          "in": "query",
+          "type": "string",
+          "description": "Bounding box north-east latitude."
+        },
+        "ne_lon": {
+          "in": "query",
+          "type": "string",
+          "description": "Bounding box north-east longitude."
+        },
+        "category": {
+          "in": "query",
+          "type": "string",
+          "description": "Top-level category.",
+          "enum": [
+            "RESTAURANT",
+            "ATTRACTION",
+            "HOTEL"
+          ]
+        },
+        "min_rating": {
+          "in": "query",
+          "type": "string",
+          "description": "At least this many bubbles, 1.0 to 5.0."
+        },
+        "include_photo": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include one representative photo per Location; false by default."
+        },
+        "locale": {
+          "in": "query",
+          "type": "array",
+          "description": "Locales for translated fields, in priority order, e.g. en-US; the default locale when omitted."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page, from 1."
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page, at most 20 (the default)."
+        },
+        "sort": {
+          "in": "query",
+          "type": "array",
+          "description": "property,(asc|desc): distance (radius searches only) or rating; rating,desc by default."
+        }
+      },
+      "notes": [
+        "Billed per Location id returned."
+      ],
+      "job": "places.nearby",
+      "docs_url": "https://docs.terra.tripadvisor.com/reference/locationsnearbyget",
+      "verified": {
+        "docs": "https://docs.terra.tripadvisor.com/reference/locationsnearbyget"
+      }
+    },
+    {
+      "id": "tripadvisor.locations.get",
+      "name": "Get location details",
+      "summary": "One Location's names, address, coordinates, contact, categories, hours, ratings, rankings, awards and photo count.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/locations/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Tripadvisor Location id.",
+          "example": 188151
+        },
+        "locale": {
+          "in": "query",
+          "type": "array",
+          "description": "Locales for translated fields, in priority order, e.g. en-US; the default locale when omitted."
+        }
+      },
+      "notes": [
+        "Billed per Location returned. A Location outside your allowlist returns 404."
+      ],
+      "job": "places.details",
+      "docs_url": "https://docs.terra.tripadvisor.com/reference/locationget",
+      "verified": {
+        "docs": "https://docs.terra.tripadvisor.com/reference/locationget"
+      }
+    },
+    {
+      "id": "tripadvisor.locations.get_many",
+      "name": "Get several locations",
+      "summary": "Full details of several Locations in one call, under data.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/locations",
+      "params": {
+        "id": {
+          "in": "query",
+          "type": "array",
+          "description": "Location ids; repeated in the URL.",
+          "required": true,
+          "example": [
+            188151
+          ]
+        },
+        "locale": {
+          "in": "query",
+          "type": "array",
+          "description": "Locales for translated fields, in priority order, e.g. en-US; the default locale when omitted."
+        }
+      },
+      "notes": [
+        "Billed per Location returned, as if fetched one by one."
+      ],
+      "job": "places.details",
+      "docs_url": "https://docs.terra.tripadvisor.com/reference/locationsget",
+      "verified": {
+        "docs": "https://docs.terra.tripadvisor.com/reference/locationsget"
+      }
+    },
+    {
+      "id": "tripadvisor.locations.reviews",
+      "name": "Get location reviews",
+      "summary": "A page of a Location's most recent traveler reviews, filterable by rating, trip type, date and language.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/locations/{id}/reviews",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Tripadvisor Location id.",
+          "example": 188151
+        },
+        "rating_min": {
+          "in": "query",
+          "type": "number",
+          "description": "Only reviews rated at least this."
+        },
+        "trip_type": {
+          "in": "query",
+          "type": "string",
+          "description": "Only reviews with this trip type, e.g. business, family, couples."
+        },
+        "published_after_ts": {
+          "in": "query",
+          "type": "string",
+          "description": "Only reviews published on or after this date, YYYY-MM-DD."
+        },
+        "sort_by": {
+          "in": "query",
+          "type": "string",
+          "description": "Order; MOST_RECENT by default.",
+          "enum": [
+            "MOST_RECENT",
+            "HIGHEST_RATED"
+          ]
+        },
+        "published_after_review_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Keyset cursor: reviews published after the review with this id."
+        },
+        "language": {
+          "in": "query",
+          "type": "string",
+          "description": "Review language code (en, fr), or primary for each review's original language."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page, from 1."
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Reviews per page."
+        }
+      },
+      "notes": [
+        "Billed once per call."
+      ],
+      "job": "reviews.list",
+      "docs_url": "https://docs.terra.tripadvisor.com/reference/locationreviewsget",
+      "verified": {
+        "docs": "https://docs.terra.tripadvisor.com/reference/locationreviewsget"
+      }
+    },
+    {
+      "id": "tripadvisor.locations.photos",
+      "name": "Get location photos",
+      "summary": "A page of a Location's photos from travelers and management, newest first, with CDN links, source and caption.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/locations/{id}/photos",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Tripadvisor Location id.",
+          "example": 188151
+        },
+        "locale": {
+          "in": "query",
+          "type": "array",
+          "description": "Locales for translated fields, in priority order, e.g. en-US; the default locale when omitted."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page index."
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Photos per page."
+        }
+      },
+      "notes": [
+        "Billed once per call."
+      ],
+      "docs_url": "https://docs.terra.tripadvisor.com/reference/locationphotosget",
+      "verified": {
+        "docs": "https://docs.terra.tripadvisor.com/reference/locationphotosget"
+      }
+    },
+    {
+      "id": "tripadvisor.catalog.search",
+      "name": "Search the location catalog",
+      "summary": "Locations matching a name or address, as abbreviated summaries, to resolve text to Location ids.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/catalog/locations/search",
+      "params": {
+        "query": {
+          "in": "query",
+          "type": "string",
+          "description": "Name or address to search for.",
+          "required": true,
+          "example": "Eiffel Tower"
+        },
+        "country_code": {
+          "in": "query",
+          "type": "string",
+          "description": "Two-letter country code."
+        },
+        "geo_name": {
+          "in": "query",
+          "type": "string",
+          "description": "City, town or country name."
+        },
+        "postal_code": {
+          "in": "query",
+          "type": "string",
+          "description": "Postal code; wins over geo_name when both are given and they disagree."
+        },
+        "category": {
+          "in": "query",
+          "type": "string",
+          "description": "Top-level category.",
+          "enum": [
+            "RESTAURANT",
+            "ATTRACTION",
+            "HOTEL"
+          ]
+        },
+        "min_rating": {
+          "in": "query",
+          "type": "string",
+          "description": "At least this many bubbles, 1.0 to 5.0; unrated Locations never match."
+        },
+        "locale": {
+          "in": "query",
+          "type": "array",
+          "description": "Locales for translated fields, in priority order, e.g. en-US; the default locale when omitted."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page, from 1."
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page, at most 20 (the default)."
+        }
+      },
+      "notes": [
+        "Billed per Location id returned."
+      ],
+      "job": "places.search",
+      "docs_url": "https://docs.terra.tripadvisor.com/reference/cataloglocationssearch",
+      "verified": {
+        "docs": "https://docs.terra.tripadvisor.com/reference/cataloglocationssearch"
+      }
+    },
+    {
+      "id": "tripadvisor.catalog.nearby",
+      "name": "Search the location catalog nearby",
+      "summary": "Locations around a point or Location, or in a bounding box, as abbreviated summaries.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/catalog/locations/nearby",
+      "params": {
+        "location_id": {
+          "in": "query",
+          "type": "string",
+          "description": "A Location id to search around; required unless lat and lon are given."
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Centre latitude; required unless location_id is given.",
+          "example": 48.8584
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Centre longitude; required unless location_id is given.",
+          "example": 2.2945
+        },
+        "radius": {
+          "in": "query",
+          "type": "number",
+          "description": "Search radius; required unless the bounding box is given.",
+          "example": 1
+        },
+        "unit": {
+          "in": "query",
+          "type": "string",
+          "description": "Unit of radius; MI (miles) by default."
+        },
+        "sw_lat": {
+          "in": "query",
+          "type": "string",
+          "description": "Bounding box south-west latitude; required unless radius is given."
+        },
+        "sw_lon": {
+          "in": "query",
+          "type": "string",
+          "description": "Bounding box south-west longitude."
+        },
+        "ne_lat": {
+          "in": "query",
+          "type": "string",
+          "description": "Bounding box north-east latitude."
+        },
+        "ne_lon": {
+          "in": "query",
+          "type": "string",
+          "description": "Bounding box north-east longitude."
+        },
+        "category": {
+          "in": "query",
+          "type": "string",
+          "description": "Top-level category.",
+          "enum": [
+            "RESTAURANT",
+            "ATTRACTION",
+            "HOTEL"
+          ]
+        },
+        "min_rating": {
+          "in": "query",
+          "type": "string",
+          "description": "At least this many bubbles, 1.0 to 5.0."
+        },
+        "locale": {
+          "in": "query",
+          "type": "array",
+          "description": "Locales for translated fields, in priority order, e.g. en-US; the default locale when omitted."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page, from 1."
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page, at most 20 (the default)."
+        },
+        "sort": {
+          "in": "query",
+          "type": "array",
+          "description": "property,(asc|desc): distance (radius searches only) or rating; rating,desc by default."
+        }
+      },
+      "notes": [
+        "Billed per Location id returned."
+      ],
+      "job": "places.nearby",
+      "docs_url": "https://docs.terra.tripadvisor.com/reference/cataloglocationsnearbyget",
+      "verified": {
+        "docs": "https://docs.terra.tripadvisor.com/reference/cataloglocationsnearbyget"
+      }
+    },
+    {
+      "id": "tripadvisor.catalog.get",
+      "name": "Get a catalog location",
+      "summary": "An abbreviated summary of one Location by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/catalog/locations/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Tripadvisor Location id.",
+          "example": 188151
+        },
+        "locale": {
+          "in": "query",
+          "type": "array",
+          "description": "Locales for translated fields, in priority order, e.g. en-US; the default locale when omitted."
+        }
+      },
+      "docs_url": "https://docs.terra.tripadvisor.com/reference/cataloglocationget",
+      "verified": {
+        "docs": "https://docs.terra.tripadvisor.com/reference/cataloglocationget"
+      }
+    },
+    {
+      "id": "tripadvisor.geos.get",
+      "name": "Get geo details",
+      "summary": "A destination (city, region, country): names, descriptions, hierarchy and details.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/geos/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Tripadvisor Geo id (a Location's geo_id).",
+          "example": 187147
+        },
+        "locale": {
+          "in": "query",
+          "type": "array",
+          "description": "Locales for translated fields, in priority order, e.g. en-US; the default locale when omitted."
+        }
+      },
+      "notes": [
+        "Billed per Geo returned."
+      ],
+      "docs_url": "https://docs.terra.tripadvisor.com/reference/geoget",
+      "verified": {
+        "docs": "https://docs.terra.tripadvisor.com/reference/geoget"
+      }
+    },
+    {
+      "id": "tripadvisor.geos.get_many",
+      "name": "Get several geos",
+      "summary": "Details of several destinations in one call.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/geos",
+      "params": {
+        "id": {
+          "in": "query",
+          "type": "array",
+          "description": "Geo ids; repeated in the URL.",
+          "required": true,
+          "example": [
+            187147
+          ]
+        },
+        "locale": {
+          "in": "query",
+          "type": "array",
+          "description": "Locales for translated fields, in priority order, e.g. en-US; the default locale when omitted."
+        }
+      },
+      "notes": [
+        "Billed per Geo returned."
+      ],
+      "docs_url": "https://docs.terra.tripadvisor.com/reference/geosget",
+      "verified": {
+        "docs": "https://docs.terra.tripadvisor.com/reference/geosget"
+      }
+    },
+    {
+      "id": "tripadvisor.recommendations.search",
+      "name": "Recommend places for a question",
+      "summary": "Locations and bookable experiences ranked for a natural-language request in a destination, each with the reviews cited for it.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/recommendations/search",
+      "params": {
+        "query": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The request in plain words.",
+          "example": "quiet cafe to work from"
+        },
+        "geo": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "Destination: {id: Geo id} or {name: 'Paris'}, or a search_area.",
+          "example": {
+            "name": "Paris"
+          }
+        },
+        "top_level_categories": {
+          "in": "body",
+          "type": "array",
+          "description": "Categories to focus on, e.g. ['Eat & Drink'], ['Accommodation'], ['Attraction']."
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Results to return; 5 by default."
+        },
+        "exclude_location_ids": {
+          "in": "body",
+          "type": "array",
+          "description": "Location ids to leave out, to page through results."
+        },
+        "response_preference": {
+          "in": "body",
+          "type": "string",
+          "enum": [
+            "quality",
+            "speed"
+          ],
+          "description": "quality (default) or speed."
+        },
+        "locale": {
+          "in": "query",
+          "type": "array",
+          "description": "Locales for translated fields, in priority order, e.g. en-US; the default locale when omitted."
+        }
+      },
+      "notes": [
+        "A read over POST. Returns places with their review citations, not prose."
+      ],
+      "docs_url": "https://docs.terra.tripadvisor.com/reference/recommendationssearch-1",
+      "verified": {
+        "docs": "https://docs.terra.tripadvisor.com/reference/recommendationssearch-1"
+      }
+    },
+    {
+      "id": "tripadvisor.allowlist.get",
+      "name": "List allowlisted location ids",
+      "summary": "The Location ids your key may read, ascending, a cursor page at a time.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/allowlist",
+      "params": {
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Ids per page, 1 to 1000 (default)."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "pagination.next_cursor of the previous page."
+        }
+      },
+      "notes": [
+        "Not billed. Only on packages with the Allowlist API."
+      ],
+      "docs_url": "https://docs.terra.tripadvisor.com/reference/getallowlist",
+      "verified": {
+        "docs": "https://docs.terra.tripadvisor.com/reference/getallowlist"
+      }
+    },
+    {
+      "id": "tripadvisor.feeds.list",
+      "name": "List feed files",
+      "summary": "Bulk feed files (locations, reviews, photos, geos) available to download.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/feeds/files/list",
+      "params": {
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page index."
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Files per page."
+        }
+      },
+      "notes": [
+        "Not billed. Only on packages with the Feed API."
+      ],
+      "docs_url": "https://docs.terra.tripadvisor.com/reference/listfiles",
+      "verified": {
+        "docs": "https://docs.terra.tripadvisor.com/reference/listfiles"
+      }
+    },
+    {
+      "id": "tripadvisor.feeds.file_url",
+      "name": "Get a feed file's download URL",
+      "summary": "A temporary pre-signed URL for one feed file.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/feeds/json/{filename}",
+      "params": {
+        "filename": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "File name from feeds.list."
+        }
+      },
+      "notes": [
+        "Not billed. The URL expires; fetch a new one rather than storing it."
+      ],
+      "docs_url": "https://docs.terra.tripadvisor.com/reference/getfileurl",
+      "verified": {
+        "docs": "https://docs.terra.tripadvisor.com/reference/getfileurl"
+      }
+    }
+  ]
+}

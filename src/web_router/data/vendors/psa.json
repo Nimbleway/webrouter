@@ -1,0 +1,153 @@
+{
+  "vendor": "psa",
+  "name": "PSA (Professional Sports Authenticator)",
+  "category": "commerce",
+  "summary": "Verify PSA-graded trading cards and collectibles by cert number, get cert images and PSA population counts by spec, and track your own grading orders.",
+  "docs_url": "https://www.psacard.com/publicapi/documentation",
+  "base_url": "https://api.psacard.com/publicapi",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "PSA_API_KEY"
+        ],
+        "description": "A PSA Public API access token, generated from your PSA login at psacard.com/publicapi. Sent as a bearer token."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Authorization",
+        "value": "bearer {api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Daily call allowance depends on the account; the docs do not publish it."
+  ],
+  "sources": [
+    "https://www.psacard.com/publicapi/documentation",
+    "https://api.psacard.com/publicapi/swagger"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "psa.cert.get",
+      "name": "Verify a cert number",
+      "summary": "The graded item and grade behind a PSA cert number.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/cert/GetByCertNumber/{certNumber}",
+      "params": {
+        "certNumber": {
+          "in": "path",
+          "required": true,
+          "description": "PSA certification number.",
+          "example": "00000000"
+        }
+      },
+      "job": "collectible.verify",
+      "docs_url": "https://api.psacard.com/publicapi/swagger",
+      "verified": {
+        "docs": "https://api.psacard.com/publicapi/swagger"
+      }
+    },
+    {
+      "id": "psa.cert.get_for_file_append",
+      "name": "Get a cert for file append",
+      "summary": "Cert data for a cert number in the file-append layout.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/cert/GetByCertNumberForFileAppend/{certNumber}",
+      "params": {
+        "certNumber": {
+          "in": "path",
+          "required": true,
+          "description": "PSA certification number.",
+          "example": "00000000"
+        }
+      },
+      "docs_url": "https://api.psacard.com/publicapi/swagger",
+      "verified": {
+        "docs": "https://api.psacard.com/publicapi/swagger"
+      }
+    },
+    {
+      "id": "psa.cert.images",
+      "name": "Get a cert's images",
+      "summary": "Images of the graded item behind a cert number.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/cert/GetImagesByCertNumber/{certNumber}",
+      "params": {
+        "certNumber": {
+          "in": "path",
+          "required": true,
+          "description": "PSA certification number.",
+          "example": "00000000"
+        }
+      },
+      "docs_url": "https://api.psacard.com/publicapi/swagger",
+      "verified": {
+        "docs": "https://api.psacard.com/publicapi/swagger"
+      }
+    },
+    {
+      "id": "psa.population.get",
+      "name": "Get PSA population for a spec",
+      "summary": "PSA population counts for one item spec.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pop/GetPSASpecPopulation/{specID}",
+      "params": {
+        "specID": {
+          "in": "path",
+          "required": true,
+          "description": "PSA spec id (from a cert lookup)."
+        }
+      },
+      "docs_url": "https://api.psacard.com/publicapi/swagger",
+      "verified": {
+        "docs": "https://api.psacard.com/publicapi/swagger"
+      }
+    },
+    {
+      "id": "psa.order.progress",
+      "name": "Get an order's progress",
+      "summary": "Grading progress of one of your PSA orders.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/order/GetProgress/{orderNumber}",
+      "params": {
+        "orderNumber": {
+          "in": "path",
+          "required": true,
+          "description": "Your PSA order number."
+        }
+      },
+      "docs_url": "https://api.psacard.com/publicapi/swagger",
+      "verified": {
+        "docs": "https://api.psacard.com/publicapi/swagger"
+      }
+    },
+    {
+      "id": "psa.submission.progress",
+      "name": "Get a submission's progress",
+      "summary": "Grading progress of one of your PSA submissions.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/order/GetSubmissionProgress/{submissionNumber}",
+      "params": {
+        "submissionNumber": {
+          "in": "path",
+          "required": true,
+          "description": "Your PSA submission number."
+        }
+      },
+      "docs_url": "https://api.psacard.com/publicapi/swagger",
+      "verified": {
+        "docs": "https://api.psacard.com/publicapi/swagger"
+      }
+    }
+  ]
+}

@@ -1,0 +1,252 @@
+{
+  "vendor": "openbeautyfacts",
+  "name": "Open Beauty Facts",
+  "category": "commerce",
+  "summary": "Keyless open database of cosmetics and personal-care products: ingredients, brands, categories, labels, packaging and images by barcode, plus filtered product search and taxonomies.",
+  "docs_url": "https://world.openbeautyfacts.org/data",
+  "base_url": "https://world.openbeautyfacts.org",
+  "settings": {
+    "user_agent": {
+      "env": [
+        "OPENBEAUTYFACTS_USER_AGENT"
+      ],
+      "default": "WebRouter (+https://github.com/Nimbleway/webrouter)",
+      "description": "the custom User-Agent the Open Food Facts project asks every client to send, as AppName/Version (ContactEmail), e.g. 'MyApp/1.0 (me@example.com)'; the default names WebRouter, so set your own with contact details for heavy use."
+    }
+  },
+  "headers": {
+    "User-Agent": "{user_agent}"
+  },
+  "notes": [
+    "Runs the same Product Opener software as Open Food Facts, so the paths and parameters are those of the Open Food Facts API v2.",
+    "Reads need no key, only a custom User-Agent (set OPENBEAUTYFACTS_USER_AGENT).",
+    "Fair use: one API call per real user scan. Scraping the database through the API gets blocked; for bulk work use the CSV/JSONL exports listed on the data page.",
+    "Search v2 has no full-text query: it filters by tags only.",
+    "Data is crowd-sourced; fields can be missing or wrong. Adding or editing products needs an account and is not in this entry."
+  ],
+  "sites": [
+    "openbeautyfacts.org"
+  ],
+  "sources": [
+    "https://world.openbeautyfacts.org/data",
+    "https://openfoodfacts.github.io/openfoodfacts-server/api/",
+    "https://openfoodfacts.github.io/openfoodfacts-server/api/ref-v2/",
+    "https://openfoodfacts.github.io/openfoodfacts-server/api/ref-cheatsheet/",
+    "https://openfoodfacts.github.io/openfoodfacts-server/api/tutorial-off-api/"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "openbeautyfacts.product.get",
+      "name": "Get a product by barcode",
+      "summary": "Name, brand, ingredients, categories, labels, packaging and images for one barcode.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v2/product/{code}",
+      "params": {
+        "code": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The product barcode (EAN/UPC); the data page's own example is 737628064502.",
+          "example": "737628064502"
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated product fields to return, e.g. product_name,brands,categories_tags,ingredients_text,labels_tags. Use it: full products are large."
+        },
+        "lc": {
+          "in": "query",
+          "type": "string",
+          "description": "Language code for localized fields."
+        },
+        "cc": {
+          "in": "query",
+          "type": "string",
+          "description": "Country code for country-specific fields."
+        },
+        "blame": {
+          "in": "query",
+          "type": "integer",
+          "description": "1 to add who last modified each field."
+        }
+      },
+      "notes": [
+        "The answer carries status 1 when the product was found."
+      ],
+      "job": "products.get",
+      "docs_url": "https://openfoodfacts.github.io/openfoodfacts-server/api/ref-v2/",
+      "verified": {
+        "docs": "https://openfoodfacts.github.io/openfoodfacts-server/api/ref-v2/"
+      }
+    },
+    {
+      "id": "openbeautyfacts.products.search",
+      "name": "Search products by filters",
+      "summary": "Products matching tag filters, paged, with total count.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v2/search",
+      "params": {
+        "categories_tags": {
+          "in": "query",
+          "type": "string",
+          "description": "Category filter. Comma = AND, pipe = OR, a '-' prefix excludes; use taxonomy ids like en:france."
+        },
+        "brands_tags": {
+          "in": "query",
+          "type": "string",
+          "description": "Brand filter. Comma = AND, pipe = OR, a '-' prefix excludes; use taxonomy ids like en:france."
+        },
+        "labels_tags": {
+          "in": "query",
+          "type": "string",
+          "description": "Label filter, Comma = AND, pipe = OR, a '-' prefix excludes; use taxonomy ids like en:france."
+        },
+        "countries_tags": {
+          "in": "query",
+          "type": "string",
+          "description": "Country of sale filter, e.g. en:france. Comma = AND, pipe = OR, a '-' prefix excludes; use taxonomy ids like en:france."
+        },
+        "stores_tags": {
+          "in": "query",
+          "type": "string",
+          "description": "Store filter. Comma = AND, pipe = OR, a '-' prefix excludes; use taxonomy ids like en:france."
+        },
+        "code": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated barcodes, to fetch several products in one call."
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated product fields to return, e.g. product_name,brands,categories_tags,ingredients_text,labels_tags. Use it: full products are large."
+        },
+        "sort_by": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort order; default popularity or last modification.",
+          "enum": [
+            "product_name",
+            "last_modified_t",
+            "scans_n",
+            "unique_scans_n",
+            "created_t",
+            "completeness",
+            "popularity_key",
+            "nothing"
+          ]
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Products per page.",
+          "example": 24
+        }
+      },
+      "notes": [
+        "page_count in the answer is the number of products on this page, not the number of pages; total pages = floor((count - 1) / page_size) + 1.",
+        "Language-specific tag filters put the language in the name, e.g. categories_tags_en=orange-juices; send them as a raw call to the same path."
+      ],
+      "job": "products.search",
+      "docs_url": "https://openfoodfacts.github.io/openfoodfacts-server/api/ref-v2/",
+      "verified": {
+        "docs": "https://openfoodfacts.github.io/openfoodfacts-server/api/ref-v2/"
+      }
+    },
+    {
+      "id": "openbeautyfacts.suggest",
+      "name": "Suggest taxonomy terms",
+      "summary": "Autocomplete values of one tag type (categories, labels, brands, ingredients, ...) containing a term.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/cgi/suggest.pl",
+      "params": {
+        "tagtype": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Taxonomy id: categories, labels, ingredients, brands, countries, packaging_shapes, ...",
+          "example": "countries"
+        },
+        "term": {
+          "in": "query",
+          "type": "string",
+          "description": "Text the suggestions contain.",
+          "example": "fra"
+        }
+      },
+      "job": "reference.keywords",
+      "docs_url": "https://openfoodfacts.github.io/openfoodfacts-server/api/ref-v2/",
+      "verified": {
+        "docs": "https://openfoodfacts.github.io/openfoodfacts-server/api/ref-v2/"
+      }
+    },
+    {
+      "id": "openbeautyfacts.taxonomy.get",
+      "name": "Get taxonomy entries",
+      "summary": "Entries of a taxonomy (names, synonyms, parents/children) for given tags.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v2/taxonomy",
+      "params": {
+        "tagtype": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Taxonomy id, e.g. categories, labels, countries.",
+          "example": "countries"
+        },
+        "tags": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Comma-separated tag ids.",
+          "example": "en:france"
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Entry fields to return."
+        },
+        "lc": {
+          "in": "query",
+          "type": "string",
+          "description": "Language codes for names."
+        },
+        "cc": {
+          "in": "query",
+          "type": "string",
+          "description": "Country code."
+        },
+        "include_children": {
+          "in": "query",
+          "type": "integer",
+          "description": "1 to include child entries."
+        },
+        "include_parents": {
+          "in": "query",
+          "type": "integer",
+          "description": "1 to include parent entries."
+        },
+        "include_root_entries": {
+          "in": "query",
+          "type": "integer",
+          "description": "1 to include root entries."
+        }
+      },
+      "job": "reference.taxonomy",
+      "docs_url": "https://openfoodfacts.github.io/openfoodfacts-server/api/ref-cheatsheet/",
+      "verified": {
+        "docs": "https://openfoodfacts.github.io/openfoodfacts-server/api/ref-cheatsheet/"
+      }
+    }
+  ]
+}
