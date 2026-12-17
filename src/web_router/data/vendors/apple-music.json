@@ -787,6 +787,11 @@
           "type": "integer",
           "description": "Number of related resources to return."
         },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results to skip, for the next page: the offset in the answer's next link."
+        },
         "l": {
           "in": "query",
           "type": "string",
@@ -844,6 +849,11 @@
           "in": "query",
           "type": "integer",
           "description": "Number of related resources to return."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results to skip, for the next page: the offset in the answer's next link."
         },
         "with": {
           "in": "query",
@@ -982,6 +992,11 @@
           "type": "integer",
           "description": "Number of related resources to return."
         },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results to skip, for the next page: the offset in the answer's next link."
+        },
         "l": {
           "in": "query",
           "type": "string",
@@ -1032,6 +1047,11 @@
           "in": "query",
           "type": "integer",
           "description": "Number of related resources to return."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results to skip, for the next page: the offset in the answer's next link."
         },
         "with": {
           "in": "query",
@@ -1157,6 +1177,11 @@
           "type": "integer",
           "description": "Number of related resources to return."
         },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results to skip, for the next page: the offset in the answer's next link."
+        },
         "l": {
           "in": "query",
           "type": "string",
@@ -1207,6 +1232,11 @@
           "in": "query",
           "type": "integer",
           "description": "Number of related resources to return."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results to skip, for the next page: the offset in the answer's next link."
         },
         "with": {
           "in": "query",
@@ -1366,6 +1396,11 @@
           "type": "integer",
           "description": "Number of related resources to return."
         },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results to skip, for the next page: the offset in the answer's next link."
+        },
         "l": {
           "in": "query",
           "type": "string",
@@ -1490,6 +1525,11 @@
           "in": "query",
           "type": "integer",
           "description": "Number of related resources to return."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results to skip, for the next page: the offset in the answer's next link."
         },
         "l": {
           "in": "query",
@@ -1673,6 +1713,11 @@
           "type": "integer",
           "description": "Number of related resources to return."
         },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results to skip, for the next page: the offset in the answer's next link."
+        },
         "l": {
           "in": "query",
           "type": "string",
@@ -1786,6 +1831,11 @@
           "type": "integer",
           "description": "Number of playlists to return, max 25."
         },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results to skip, for the next page: the offset in the answer's next link."
+        },
         "l": {
           "in": "query",
           "type": "string",
@@ -1898,6 +1948,11 @@
           "in": "query",
           "type": "integer",
           "description": "Number of related resources to return."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results to skip, for the next page: the offset in the answer's next link."
         },
         "l": {
           "in": "query",
@@ -2017,6 +2072,11 @@
           "in": "query",
           "type": "integer",
           "description": "Number of related resources to return."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results to skip, for the next page: the offset in the answer's next link."
         },
         "with": {
           "in": "query",
