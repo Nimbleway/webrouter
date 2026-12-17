@@ -19,7 +19,7 @@ The tables below are generated from `src/web_router/data/vendors/` by
 `make vendors`; edit the JSON files, never the tables.
 
 <!-- vendors -->
-515 vendors, 5197 endpoints.
+514 vendors, 5153 endpoints.
 
 ### advertising
 
@@ -49,14 +49,13 @@ Web and product analytics, tag management, CRM and marketing data.
 | Vendor | What it holds | Endpoints | Auth | Variables | Checked |
 |---|---|---|---|---|---|
 | [Adjust](https://dev.adjust.com/en/api/rs-api) `adjust` | Your Adjust mobile attribution data: install, revenue, cost and SKAdNetwork reports, events, apps, links and partners. | 18 read | key in header | `ADJUST_API_TOKEN` | docs 2026-12-09 |
-| [Adobe Customer Journey Analytics](https://developer.adobe.com/cja-apis/docs/) `adobe-cja` | Reports and components from your Adobe Customer Journey Analytics: data views, dimensions, metrics, segments, projects, connections and audit logs. | 43 read | OAuth client credentials | `ADOBE_CJA_CLIENT_ID`, `ADOBE_CJA_CLIENT_SECRET` | docs 2026-12-09 |
 | [Affinity](https://developer.affinity.co/pages/external-api-v2/introduction) `affinity` | An Affinity relationship CRM: companies, people and opportunities with their field data, lists and saved views, relationship strength, and notes. | 14 read | key in header | `AFFINITY_API_KEY` | docs 2026-11-16 |
 | [Amplitude](https://amplitude.com/docs/apis/analytics/dashboard-rest) `amplitude` | Product analytics from an Amplitude project: saved chart results, event segmentation, funnels, retention, active users, revenue LTV and a user's event stream. | 11 read | HTTP Basic | `AMPLITUDE_API_KEY`, `AMPLITUDE_SECRET_KEY` | docs 2026-11-16 |
 | [Appfigures](https://docs.appfigures.com/) `appfigures` | App store intelligence: app metadata and search, rank history and top charts, reviews and ratings, and your own apps' sales and usage reports. | 38 read | key in header | `APPFIGURES_API_KEY` | docs 2026-12-09 |
 | [Attio](https://docs.attio.com/rest-api/overview) `attio` | An Attio CRM workspace: people, companies, deals and custom objects, list entries (pipelines), notes, tasks and the workspace's schema. | 11 read | key in header | `ATTIO_API_KEY` | docs 2026-11-16 |
 | [Close](https://developer.close.com/api/overview) `close-crm` | A Close CRM organization: leads, contacts, opportunities, activities and tasks, advanced-filter search, and activity and pipeline reports. | 12 read | HTTP Basic | `CLOSE_API_KEY` | docs 2026-11-16 |
 | [Cloudflare](https://developers.cloudflare.com/api/) `cloudflare` | Zone traffic, firewall and security analytics through Cloudflare's GraphQL Analytics API, plus zones and DNS records from the v4 REST API. | 5 read | key in header | `CLOUDFLARE_API_TOKEN` | docs 2026-11-09 |
-| [Crossbeam](https://developers.crossbeam.com/) `crossbeam` | Read your partner ecosystem: partners, shared populations, account and lead overlaps with partners, and deal signals. | 23 read | OAuth refresh token | `CROSSBEAM_CLIENT_ID`, `CROSSBEAM_CLIENT_SECRET`, `CROSSBEAM_REFRESH_TOKEN` | docs 2026-12-09 |
+| [Crossbeam](https://developers.crossbeam.com/) `crossbeam` | Read your partner ecosystem: partners, shared populations, account and lead overlaps with partners, and deal signals. | 23 read | OAuth refresh token | `CROSSBEAM_CLIENT_ID`, `CROSSBEAM_CLIENT_SECRET`, `CROSSBEAM_REFRESH_TOKEN`, `CROSSBEAM_ORGANIZATION` | docs 2026-12-09 |
 | [Fullstory](https://developer.fullstory.com/server/getting-started/) `fullstory` | Product analytics from Fullstory: users, sessions and their events, segments and segment exports, raw data exports, and recording settings. | 44 read | key in header | `FULLSTORY_API_KEY` | docs 2026-12-09 |
 | [Google Analytics 4 (Data API)](https://developers.google.com/analytics/devguides/reporting/data/v1) `google-analytics` | Reports from your Google Analytics 4 properties: users, sessions, events and conversions by any dimension, plus realtime and the dimension/metric catalog. | 3 read | OAuth refresh token | `GOOGLE_ANALYTICS_CLIENT_ID`, `GOOGLE_ANALYTICS_CLIENT_SECRET`, `GOOGLE_ANALYTICS_REFRESH_TOKEN` | docs 2026-11-08 |
 | [Google Tag Manager](https://developers.google.com/tag-platform/tag-manager/api/reference/rest/v2) `google-tag-manager` | Your Tag Manager accounts, containers and workspaces: read tags, triggers and variables. | 7 read | OAuth refresh token | `GOOGLE_TAG_MANAGER_CLIENT_ID`, `GOOGLE_TAG_MANAGER_CLIENT_SECRET`, `GOOGLE_TAG_MANAGER_REFRESH_TOKEN` | docs 2026-11-08 |
@@ -447,7 +446,7 @@ Your email, SMS, call and chat history.
 |---|---|---|---|---|---|
 | [AgentMail](https://docs.agentmail.to/) `agentmail` | Email inboxes for AI agents: list inboxes and read their messages and threads. | 5 read | key in header | `AGENTMAIL_API_KEY` | docs 2026-11-09 |
 | [AgentPhone](https://docs.agentphone.to/api-reference.md) `agentphone` | Phone numbers for AI agents: SMS/iMessage/WhatsApp messages, conversations, voice calls with transcripts, and usage. | 8 read | key in header | `AGENTPHONE_API_KEY` | docs 2026-11-09 |
-| [Gong](https://gong.app.gong.io/settings/api/documentation) `gong` | Your company's Gong data: calls and transcripts, users, activity and interaction stats, scorecards, trackers, library, Engage flows and CRM objects. | 45 read | HTTP Basic | `GONG_ACCESS_KEY`, `GONG_ACCESS_KEY_SECRET` | docs 2026-12-09 |
+| [Gong](https://gong.app.gong.io/settings/api/documentation) `gong` | Your company's Gong data: calls and transcripts, users, activity and interaction stats, scorecards, trackers, library, Engage flows and CRM objects. | 44 read | HTTP Basic | `GONG_ACCESS_KEY`, `GONG_ACCESS_KEY_SECRET` | docs 2026-12-09 |
 | [Resend](https://resend.com/docs/api-reference/introduction.md) `resend` | Transactional email: sent and received emails, delivery metrics, domains, request logs and usage. | 8 read | key in header | `RESEND_API_KEY` | docs 2026-11-09 |
 | [Saperly](https://saperly.com/docs) `saperly` | Phone carrier for AI agents: numbers, SMS, outbound voice calls with transcripts, consent records and usage. | 8 read | key in header | `SAPERLY_API_KEY` | docs 2026-11-09 |
 | [SendGrid](https://www.twilio.com/docs/sendgrid/api-reference/how-to-use-the-sendgrid-v3-api) `sendgrid` | Twilio SendGrid email: delivery statistics, email activity, bounces and spam reports, and credit balance. | 6 read | key in header | `SENDGRID_API_KEY` | docs 2026-11-09 |
