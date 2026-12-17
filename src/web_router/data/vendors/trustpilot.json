@@ -41,7 +41,8 @@
     "https://developers.trustpilot.com/business-units-api/",
     "https://developers.trustpilot.com/categories-api/",
     "https://developers.trustpilot.com/service-reviews-api/",
-    "https://developers.trustpilot.com/product-reviews-api/"
+    "https://developers.trustpilot.com/product-reviews-api/",
+    "https://developers.trustpilot.com/resources-api/"
   ],
   "curated": "2026-12-09",
   "endpoints": [
@@ -494,6 +495,311 @@
       "docs_url": "https://developers.trustpilot.com/product-reviews-api/",
       "verified": {
         "docs": "https://developers.trustpilot.com/product-reviews-api/"
+      }
+    },
+    {
+      "id": "trustpilot.business_units.all",
+      "name": "List all business units",
+      "summary": "Every business unit on Trustpilot, reviewed or not, with its domain names and country, page by page.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/business-units/all",
+      "params": {
+        "country": {
+          "in": "query",
+          "type": "array",
+          "description": "Only these countries, ISO 3166-1 alpha-2; repeat the key for several.",
+          "example": [
+            "DK"
+          ]
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Business units per page; default 1000.",
+          "wire_name": "perPage"
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "cursor from the previous page's answer."
+        }
+      },
+      "notes": [
+        "Pages by cursor: pass back the answer's cursor until it is null."
+      ],
+      "job": "company.search",
+      "docs_url": "https://developers.trustpilot.com/business-units-api-(public)/",
+      "verified": {
+        "docs": "https://developers.trustpilot.com/business-units-api-(public)/"
+      }
+    },
+    {
+      "id": "trustpilot.business_units.profile_info",
+      "name": "Get a business unit's profile details",
+      "summary": "The company's profile on Trustpilot: contact email and phone, address, description, social links, whether it is claimed.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/business-units/{businessUnitId}/profileinfo",
+      "params": {
+        "business_unit_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The business unit id (from find or search).",
+          "example": "507f191e810c19729de860ea",
+          "wire_name": "businessUnitId"
+        }
+      },
+      "job": "company.enrich",
+      "docs_url": "https://developers.trustpilot.com/business-units-api/",
+      "verified": {
+        "docs": "https://developers.trustpilot.com/business-units-api/"
+      }
+    },
+    {
+      "id": "trustpilot.business_units.web_links",
+      "name": "Get a business unit's web links",
+      "summary": "Links to the business unit's public Trustpilot profile and review pages for one locale.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/business-units/{businessUnitId}/web-links",
+      "params": {
+        "business_unit_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The business unit id (from find or search).",
+          "example": "507f191e810c19729de860ea",
+          "wire_name": "businessUnitId"
+        },
+        "locale": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Locale to build the links for.",
+          "example": "en-US"
+        }
+      },
+      "job": "company.enrich",
+      "docs_url": "https://developers.trustpilot.com/business-units-api/",
+      "verified": {
+        "docs": "https://developers.trustpilot.com/business-units-api/"
+      }
+    },
+    {
+      "id": "trustpilot.business_units.images",
+      "name": "Get a business unit's profile image",
+      "summary": "The company's profile image in each available size.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/business-units/{businessUnitId}/images",
+      "params": {
+        "business_unit_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The business unit id (from find or search).",
+          "example": "507f191e810c19729de860ea",
+          "wire_name": "businessUnitId"
+        }
+      },
+      "docs_url": "https://developers.trustpilot.com/business-units-api/",
+      "verified": {
+        "docs": "https://developers.trustpilot.com/business-units-api/"
+      }
+    },
+    {
+      "id": "trustpilot.business_units.logo",
+      "name": "Get a business unit's logo",
+      "summary": "The URL of the company's logo, or of one business location's logo.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/business-units/{businessUnitId}/images/logo",
+      "params": {
+        "business_unit_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The business unit id (from find or search).",
+          "example": "507f191e810c19729de860ea",
+          "wire_name": "businessUnitId"
+        },
+        "location_id": {
+          "in": "query",
+          "type": "string",
+          "description": "A business location id, for that location's logo.",
+          "wire_name": "locationId"
+        }
+      },
+      "notes": [
+        "logoUrl is null when no logo is set."
+      ],
+      "docs_url": "https://developers.trustpilot.com/business-units-api/",
+      "verified": {
+        "docs": "https://developers.trustpilot.com/business-units-api/"
+      }
+    },
+    {
+      "id": "trustpilot.business_units.header_image",
+      "name": "Get a business unit's header image",
+      "summary": "The URL of the company's profile header image.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/business-units/{businessUnitId}/images/header",
+      "params": {
+        "business_unit_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The business unit id (from find or search).",
+          "example": "507f191e810c19729de860ea",
+          "wire_name": "businessUnitId"
+        }
+      },
+      "notes": [
+        "headerUrl is null when none is set."
+      ],
+      "docs_url": "https://developers.trustpilot.com/business-units-api/",
+      "verified": {
+        "docs": "https://developers.trustpilot.com/business-units-api/"
+      }
+    },
+    {
+      "id": "trustpilot.business_units.promotion_box_image",
+      "name": "Get a business unit's promotion box image",
+      "summary": "The URL of the company's promotion box image.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/business-units/{businessUnitId}/images/promotion-box",
+      "params": {
+        "business_unit_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The business unit id (from find or search).",
+          "example": "507f191e810c19729de860ea",
+          "wire_name": "businessUnitId"
+        }
+      },
+      "notes": [
+        "promotionBoxUrl is null when none is set."
+      ],
+      "docs_url": "https://developers.trustpilot.com/business-units-api/",
+      "verified": {
+        "docs": "https://developers.trustpilot.com/business-units-api/"
+      }
+    },
+    {
+      "id": "trustpilot.business_units.customer_guarantee",
+      "name": "Get a business unit's guarantee box",
+      "summary": "The guarantee the company shows on its Trustpilot profile: header, teaser, body and image.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/business-units/{businessUnitId}/customerguarantee",
+      "params": {
+        "business_unit_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The business unit id (from find or search).",
+          "example": "507f191e810c19729de860ea",
+          "wire_name": "businessUnitId"
+        }
+      },
+      "job": "company.enrich",
+      "docs_url": "https://developers.trustpilot.com/business-units-api-(public)/",
+      "verified": {
+        "docs": "https://developers.trustpilot.com/business-units-api-(public)/"
+      }
+    },
+    {
+      "id": "trustpilot.business_units.profile_promotion",
+      "name": "Get a business unit's key brand messages",
+      "summary": "The brand promotion box on the company's profile: title, description, selling points, contact title and image.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/business-units/{businessUnitId}/profilepromotion",
+      "params": {
+        "business_unit_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The business unit id (from find or search).",
+          "example": "507f191e810c19729de860ea",
+          "wire_name": "businessUnitId"
+        }
+      },
+      "job": "company.enrich",
+      "docs_url": "https://developers.trustpilot.com/business-units-api-(public)/",
+      "verified": {
+        "docs": "https://developers.trustpilot.com/business-units-api-(public)/"
+      }
+    },
+    {
+      "id": "trustpilot.business_units.promotion_box",
+      "name": "Get a business unit's special deals box",
+      "summary": "The current special-deals promotion on the company's profile: header, message, button link and whether it is published.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/business-units/{businessUnitId}/promotion-box",
+      "params": {
+        "business_unit_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The business unit id (from find or search).",
+          "example": "507f191e810c19729de860ea",
+          "wire_name": "businessUnitId"
+        }
+      },
+      "job": "company.enrich",
+      "docs_url": "https://developers.trustpilot.com/business-units-api-(public)/",
+      "verified": {
+        "docs": "https://developers.trustpilot.com/business-units-api-(public)/"
+      }
+    },
+    {
+      "id": "trustpilot.reviews.latest",
+      "name": "Get latest reviews by language",
+      "summary": "The most recent service reviews written in given languages, across all businesses.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/reviews/latest",
+      "params": {
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "Number of reviews to return.",
+          "example": 3
+        },
+        "language": {
+          "in": "query",
+          "type": "array",
+          "required": true,
+          "description": "Review language; repeat the key for several.",
+          "example": [
+            "en"
+          ]
+        },
+        "filter_users_without_images": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true to leave out reviews whose author has no profile image.",
+          "wire_name": "filterUsersWithoutImages"
+        },
+        "locale": {
+          "in": "query",
+          "type": "string",
+          "description": "Locale for the links in the answer.",
+          "example": "en-GB"
+        }
+      },
+      "job": "places.reviews",
+      "docs_url": "https://developers.trustpilot.com/service-reviews-api/",
+      "verified": {
+        "docs": "https://developers.trustpilot.com/service-reviews-api/"
       }
     }
   ]
