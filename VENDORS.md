@@ -19,7 +19,7 @@ The tables below are generated from `src/web_router/data/vendors/` by
 `make vendors`; edit the JSON files, never the tables.
 
 <!-- vendors -->
-626 vendors, 8036 endpoints.
+626 vendors, 8035 endpoints.
 
 ### advertising
 
@@ -509,7 +509,7 @@ Stock images, video, music, films and texts.
 | [Pexels](https://www.pexels.com/api/documentation/) `pexels` | Free stock photos and videos: search, curated and popular feeds, single items with download URLs per size, and collections. | 9 read | key in header | `PEXELS_API_KEY` | docs 2026-11-09 |
 | [Poly Haven](https://redocly.github.io/redoc/?url=https://api.polyhaven.com/api-docs/swagger.json&nocors) `polyhaven` | CC0 HDRIs, textures and 3D models from Poly Haven: list and search assets, read an asset's metadata and its downloadable files by resolution and format. | 6 read | none | none | docs 2026-11-09 |
 | [Sefaria](https://developers.sefaria.org/docs/welcome) `sefaria` | The Sefaria library of Jewish texts: Tanakh, Talmud, commentaries and more in Hebrew and translation, with links between texts, topics, lexicons, calendars and full-text search. | 10 read | none | none | docs 2026-11-09 |
-| [Shutterstock](https://api-reference.shutterstock.com/) `shutterstock` | Search and read Shutterstock's stock images, videos, music tracks, sound effects and editorial media, with reverse image search, contributors, collections and your licenses. | 66 read | key in header | `SHUTTERSTOCK_API_TOKEN` | docs 2026-12-09 |
+| [Shutterstock](https://api-reference.shutterstock.com/) `shutterstock` | Search and read Shutterstock's stock images, videos, music tracks, sound effects and editorial media, with reverse image search, contributors, collections and your licenses. | 65 read | key in header | `SHUTTERSTOCK_API_TOKEN` | docs 2026-12-09 |
 | [Sketchfab](https://docs.sketchfab.com/data-api/v3/index.html) `sketchfab` | Search and read Sketchfab's 3D model library (filters for downloadable, license, face count, PBR, rigging) and get download links for downloadable models. | 7 read | key in header | `SKETCHFAB_API_KEY` | docs 2026-11-09 |
 | [TMDB (The Movie Database)](https://developer.themoviedb.org/docs/getting-started) `tmdb` | Movie, TV series and people metadata: search, details, discovery filters, trending titles and streaming availability. | 9 read | key in query | `TMDB_API_KEY` | docs 2026-11-09 |
 | [TVmaze](https://www.tvmaze.com/api) `tvmaze` | Keyless TV show data: show and people search, lookup by TheTVDB or IMDb id, episodes, seasons, cast and crew, country and streaming schedules, and full indexes with update times. | 31 read | none | none | docs 2026-12-09 |
