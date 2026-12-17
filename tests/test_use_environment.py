@@ -9,7 +9,6 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
-from nimble_python import Omit
 
 from tests.use_environment_helpers import ENV_KEY, MINE, every_key_set, no_key_set
 from web_router import AsyncWebRouter, ConfigurationError, WebRouter
@@ -66,18 +65,17 @@ def test_no_member_built_for_a_call_carries_an_environment_key(monkeypatch: pyte
 
 
 def test_the_keyless_clients_never_pick_up_the_environment_key(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Nimble's SDK reads its variable for a key of ``None``, so it is never handed one; Tavily sends no key."""
     every_key_set(monkeypatch)
     auto = WebRouter(use_environment=False).get_provider()
     members = {name: auto._member(position) for position, name in enumerate(auto.members)}
 
     assert members[PROVIDER_TAVILY].api_key is None
     assert "Authorization" not in members[PROVIDER_TAVILY]._client.headers
-    assert members[PROVIDER_NIMBLE]._async_client.api_key == ""
+    assert members[PROVIDER_NIMBLE]._async_client.api_key is None
 
 
 def test_a_nimble_key_in_code_never_goes_to_the_environments_host_or_headers(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The Nimble SDK reads its host and extra headers from the environment, so they are given it explicitly."""
+    """Nimble's host and extra headers come from the environment only for a router that reads it."""
     every_key_set(monkeypatch)
     monkeypatch.setenv("NIMBLE_BASE_URL", "https://launch-user.example.com")
     monkeypatch.setenv("NIMBLE_CUSTOM_HEADERS", "X-Launch-User: theirs\nX-Mine: launch")
@@ -86,9 +84,8 @@ def test_a_nimble_key_in_code_never_goes_to_the_environments_host_or_headers(mon
     keyed = WebRouter(provider_config=config, use_environment=False).get_provider(PROVIDER_NIMBLE)
     keyless = WebRouter(use_environment=False).get_extract_provider()._member(0)  # auto's first: keyless Nimble
     for client in (keyed._async_client, keyed._client, keyless._async_client):
-        sent = {name: value for name, value in client.default_headers.items() if not isinstance(value, Omit)}
         assert client.base_url.host == "sdk.nimbleway.com"
-        assert "X-Launch-User" not in sent
+        assert "X-Launch-User" not in client.default_headers
     assert keyed._async_client.default_headers["X-Mine"] == "mine"
     assert keyless.name == PROVIDER_NIMBLE
     assert (

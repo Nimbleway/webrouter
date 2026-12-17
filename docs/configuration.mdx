@@ -41,13 +41,13 @@ Keys are read from the environment, or passed explicitly through
 | SpecStream | `SPECSTREAM_API_KEY` | search, extract |
 | AgentCore Web Search | `AGENTCORE_GATEWAY_URL`, plus an AWS credential from botocore's usual chain *(not a key: see [setup](https://github.com/Nimbleway/webrouter/blob/main/docs/agentcore-setup.md))* | search |
 | Firecrawl | `FIRECRAWL_API_KEY` | search, extract |
-| Oxylabs | `OXYLABS_USERNAME` + `OXYLABS_PASSWORD` | extract |
+| Oxylabs | `OXYLABS_USERNAME` + `OXYLABS_PASSWORD` | search, extract |
 | Oxylabs | `OXYLABS_USERNAME` + `OXYLABS_PASSWORD` *(Web Scraper API)* | live data |
 | Oxylabs Web API | `OXYLABS_WEB_API_KEY` | extract, live data |
 | Bright Data | `BRIGHTDATA_API_TOKEN` + `BRIGHTDATA_ZONE` | extract |
 | Bright Data | `BRIGHTDATA_API_TOKEN` *(the token alone, no zone)* | live data |
 | Apify | `APIFY_TOKEN` | search, extract, live data |
-| Jina Reader | `JINA_API_KEY` *(optional: raises the rate limit)* | extract |
+| Jina | `JINA_API_KEY` *(required for search; optional for Reader, where it raises the rate limit)* | search, extract |
 | LlamaParse | `LLAMA_CLOUD_API_KEY` | extract (documents) |
 | Obscura | none; `OBSCURA_PATH` *(optional: the binary, when it is not on `PATH`)* | extract |
 | Steel | `STEEL_API_KEY` | open_browser |
@@ -127,9 +127,9 @@ your own headers and a connection pool shared across your app? Pass it as
 from a key:
 
 ```python
-from nimble_python import AsyncNimble
+import httpx
 
-client = AsyncNimble(api_key=user_key, default_headers={...})
+client = httpx.AsyncClient(headers={"Authorization": f"Bearer {user_key}"})
 
 async with AsyncWebRouter(provider_config={Provider.NIMBLE: {"async_client": client}}) as router:
     await router.search("query")  # auto counts Nimble as configured, no NIMBLE_API_KEY needed
@@ -138,11 +138,23 @@ async with AsyncWebRouter(provider_config={Provider.NIMBLE: {"async_client": cli
 The client stays yours: the provider reads no key, builds no sync client — a
 sync call raises `ConfigurationError`, and so does a synchronous `WebRouter`
 handed one in `provider_config`, rather than letting `auto` pass over Nimble
-unannounced — and never closes it. Its credential is the one used: an
+unannounced — and never closes it. An `httpx.AsyncClient` is the preferred
+form; `web_router.providers.nimble.AsyncNimbleClient` works too. An
+`AsyncNimble` from the `nimble-python` package, which WebRouter no longer
+installs, still works but is deprecated and warns: its key, host, timeout and
+headers are read and sent on a new connection pool. The client's credential is the one used: an
 `api_key` passed beside it raises `ConfigurationError` instead of replacing it.
 Other options passed beside it, such as `timeout`, apply to a copy that shares
 its connection pool, and research keeps the client's own timeouts, clamping
-only the read limit to the run's budget.
+only the read limit to the run's budget. The exception is a client left at
+httpx's default timeout of 5 seconds: every Nimble call treats it as unset
+and gives each request 3 minutes, 5 seconds to connect. To keep another
+limit, set it on the client or pass `timeout` beside it; for exactly 5
+seconds, pass `timeout=5` beside it.
+
+Nimble requests treat redirects as errors, even if the supplied client's
+redirect setting is enabled. This keeps credential headers on the configured
+host. The client's setting stays in effect for calls made outside WebRouter.
 
 One `WebRouter` may be shared across threads, such as the workers of a
 `ThreadPoolExecutor`: each provider builds its HTTP client once and every
