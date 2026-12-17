@@ -1,0 +1,534 @@
+{
+  "vendor": "openstates",
+  "name": "Open States",
+  "category": "government",
+  "summary": "US state legislatures: bills with actions, votes and versions, legislators and their districts, committees and hearings for all 50 states, DC and Puerto Rico.",
+  "docs_url": "https://docs.openstates.org/api-v3/",
+  "base_url": "https://v3.openstates.org",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "OPENSTATES_API_KEY"
+        ],
+        "description": "An Open States API key (free registration on open.pluralpolicy.com). Sent in the X-API-KEY header; an apikey query parameter also works."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "X-API-KEY",
+        "value": "{api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Lists page with page and per_page; each response's pagination block gives max_page and total_items.",
+    "include adds nested data (bill actions, votes, sponsorships...) and is repeated once per value."
+  ],
+  "sources": [
+    "https://docs.openstates.org/api-v3/",
+    "https://v3.openstates.org/docs/",
+    "https://v3.openstates.org/openapi.json"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "openstates.jurisdictions.list",
+      "name": "List jurisdictions",
+      "summary": "States, DC, Puerto Rico and supported municipalities, optionally with sessions and organizations.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/jurisdictions",
+      "params": {
+        "classification": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter returned jurisdictions by type.",
+          "enum": [
+            "state",
+            "municipality",
+            "country"
+          ]
+        },
+        "include": {
+          "in": "query",
+          "type": "array",
+          "description": "Additional information to include in response: organizations, legislative_sessions, latest_runs. Repeat for several."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page."
+        }
+      },
+      "docs_url": "https://v3.openstates.org/docs/",
+      "verified": {
+        "docs": "https://v3.openstates.org/docs/"
+      }
+    },
+    {
+      "id": "openstates.jurisdictions.get",
+      "name": "Get a jurisdiction",
+      "summary": "One jurisdiction with its legislative sessions, organizations and latest scrape runs.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/jurisdictions/{jurisdiction_id}",
+      "params": {
+        "jurisdiction_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "ocd-jurisdiction id, e.g. ocd-jurisdiction/country:us/state:nh, or the jurisdiction name.",
+          "example": "ocd-jurisdiction/country:us/state:nh"
+        },
+        "include": {
+          "in": "query",
+          "type": "array",
+          "description": "Additional includes for the Jurisdiction response: organizations, legislative_sessions, latest_runs. Repeat for several."
+        }
+      },
+      "docs_url": "https://v3.openstates.org/docs/",
+      "verified": {
+        "docs": "https://v3.openstates.org/docs/"
+      }
+    },
+    {
+      "id": "openstates.people.search",
+      "name": "Search people",
+      "summary": "Legislators, governors and other officials by jurisdiction, name, chamber or district.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/people",
+      "params": {
+        "jurisdiction": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by jurisdiction name or id.",
+          "example": "nc"
+        },
+        "name": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by name, case-insensitive match."
+        },
+        "id": {
+          "in": "query",
+          "type": "array",
+          "description": "Filter by id, can be specified multiple times for multiple people."
+        },
+        "org_classification": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by current role.",
+          "enum": [
+            "legislature",
+            "executive",
+            "lower",
+            "upper",
+            "government"
+          ]
+        },
+        "district": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by district name."
+        },
+        "include": {
+          "in": "query",
+          "type": "array",
+          "description": "Additional information to include in response: other_names, other_identifiers, links, sources, offices. Repeat for several."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page."
+        }
+      },
+      "docs_url": "https://v3.openstates.org/docs/",
+      "verified": {
+        "docs": "https://v3.openstates.org/docs/"
+      }
+    },
+    {
+      "id": "openstates.people.by_location",
+      "name": "Find legislators for a location",
+      "summary": "The current legislators whose districts contain a latitude/longitude point.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/people.geo",
+      "params": {
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Latitude of point.",
+          "example": 35.78
+        },
+        "lng": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Longitude of point.",
+          "example": -78.64
+        },
+        "include": {
+          "in": "query",
+          "type": "array",
+          "description": "Additional information to include in the response: other_names, other_identifiers, links, sources, offices. Repeat for several."
+        }
+      },
+      "docs_url": "https://v3.openstates.org/docs/",
+      "verified": {
+        "docs": "https://v3.openstates.org/docs/"
+      }
+    },
+    {
+      "id": "openstates.bills.search",
+      "name": "Search bills",
+      "summary": "State bills and resolutions by jurisdiction, session, chamber, subject, sponsor, dates or full text.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/bills",
+      "params": {
+        "jurisdiction": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by jurisdiction name or ID.",
+          "example": "nc"
+        },
+        "session": {
+          "in": "query",
+          "type": "string",
+          "description": "Legislative session identifier, e.g. 2023."
+        },
+        "chamber": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by chamber of origination."
+        },
+        "identifier": {
+          "in": "query",
+          "type": "array",
+          "description": "Filter to only include bills with this identifier."
+        },
+        "classification": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by classification, e.g. bill or resolution"
+        },
+        "subject": {
+          "in": "query",
+          "type": "array",
+          "description": "Filter by one or more subjects."
+        },
+        "updated_since": {
+          "in": "query",
+          "type": "string",
+          "description": "Only bills updated since this date (YYYY-MM-DD or a datetime)."
+        },
+        "created_since": {
+          "in": "query",
+          "type": "string",
+          "description": "Only bills created since this date."
+        },
+        "action_since": {
+          "in": "query",
+          "type": "string",
+          "description": "Only bills with an action since this date."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Desired sort order for bill results.",
+          "enum": [
+            "updated_asc",
+            "updated_desc",
+            "first_action_asc",
+            "first_action_desc",
+            "latest_action_asc",
+            "latest_action_desc"
+          ]
+        },
+        "sponsor": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter to only include bills sponsored by a given name or person ID."
+        },
+        "sponsor_classification": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter matched sponsors to only include particular types of sponsorships."
+        },
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by full text search term."
+        },
+        "include": {
+          "in": "query",
+          "type": "array",
+          "description": "Additional information to include in response: sponsorships, abstracts, other_titles, other_identifiers, actions, sources, documents, versions, votes, related_bills. Repeat for several."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page."
+        }
+      },
+      "docs_url": "https://v3.openstates.org/docs/",
+      "verified": {
+        "docs": "https://v3.openstates.org/docs/"
+      },
+      "notes": [
+        "Needs jurisdiction or q; other filters only narrow those."
+      ]
+    },
+    {
+      "id": "openstates.bills.get_by_id",
+      "name": "Get a bill by Open States id",
+      "summary": "One bill by its internal id, with optional sponsorships, actions, votes, versions and documents.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/bills/ocd-bill/{openstates_bill_id}",
+      "params": {
+        "openstates_bill_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The bill's Open States id without the 'ocd-bill/' prefix (a UUID)."
+        },
+        "include": {
+          "in": "query",
+          "type": "array",
+          "description": "Additional information to include: sponsorships, abstracts, other_titles, other_identifiers, actions, sources, documents, versions, votes, related_bills. Repeat for several."
+        }
+      },
+      "docs_url": "https://v3.openstates.org/docs/",
+      "verified": {
+        "docs": "https://v3.openstates.org/docs/"
+      }
+    },
+    {
+      "id": "openstates.bills.get",
+      "name": "Get a bill",
+      "summary": "One bill by jurisdiction, session and identifier, with optional sponsorships, actions, votes, versions and documents.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/bills/{jurisdiction}/{session}/{bill_id}",
+      "params": {
+        "jurisdiction": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Jurisdiction name or id, e.g. nc.",
+          "example": "nc"
+        },
+        "session": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Legislative session identifier, e.g. 2019.",
+          "example": "2019"
+        },
+        "bill_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Bill identifier, e.g. HB760.",
+          "example": "HB760"
+        },
+        "include": {
+          "in": "query",
+          "type": "array",
+          "description": "Additional information to include: sponsorships, abstracts, other_titles, other_identifiers, actions, sources, documents, versions, votes, related_bills. Repeat for several."
+        }
+      },
+      "docs_url": "https://v3.openstates.org/docs/",
+      "verified": {
+        "docs": "https://v3.openstates.org/docs/"
+      }
+    },
+    {
+      "id": "openstates.committees.list",
+      "name": "List committees",
+      "summary": "Committees and subcommittees of a jurisdiction, optionally with memberships.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/committees",
+      "params": {
+        "jurisdiction": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by jurisdiction name or ID.",
+          "example": "nc"
+        },
+        "classification": {
+          "in": "query",
+          "type": "string",
+          "description": "An enumeration.",
+          "enum": [
+            "committee",
+            "subcommittee"
+          ]
+        },
+        "parent": {
+          "in": "query",
+          "type": "string",
+          "description": "ocd-organization ID of parent committee."
+        },
+        "chamber": {
+          "in": "query",
+          "type": "string",
+          "description": "Chamber of committee, generally upper or lower.",
+          "enum": [
+            "legislature",
+            "executive",
+            "lower",
+            "upper",
+            "government"
+          ]
+        },
+        "include": {
+          "in": "query",
+          "type": "array",
+          "description": "Additional includes for the Committee response: memberships, links, sources. Repeat for several."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page."
+        }
+      },
+      "docs_url": "https://v3.openstates.org/docs/",
+      "verified": {
+        "docs": "https://v3.openstates.org/docs/"
+      }
+    },
+    {
+      "id": "openstates.committees.get",
+      "name": "Get a committee",
+      "summary": "One committee with optional memberships, links and sources.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/committees/{committee_id}",
+      "params": {
+        "committee_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Committee ocd-organization id."
+        },
+        "include": {
+          "in": "query",
+          "type": "array",
+          "description": "Additional includes for the Committee response: memberships, links, sources. Repeat for several."
+        }
+      },
+      "docs_url": "https://v3.openstates.org/docs/",
+      "verified": {
+        "docs": "https://v3.openstates.org/docs/"
+      }
+    },
+    {
+      "id": "openstates.events.list",
+      "name": "List events",
+      "summary": "Legislative events (hearings, meetings) of a jurisdiction, by date range.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/events",
+      "params": {
+        "jurisdiction": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by jurisdiction name or ID.",
+          "example": "nc"
+        },
+        "deleted": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Return events marked as deleted?"
+        },
+        "before": {
+          "in": "query",
+          "type": "string",
+          "description": "Limit results to those starting before a given datetime."
+        },
+        "after": {
+          "in": "query",
+          "type": "string",
+          "description": "Limit results to events starting after a given datetime."
+        },
+        "require_bills": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Limit results to events with associated bills."
+        },
+        "include": {
+          "in": "query",
+          "type": "array",
+          "description": "Additional includes for the Event response: links, sources, media, documents, participants, agenda. Repeat for several."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page."
+        }
+      },
+      "docs_url": "https://v3.openstates.org/docs/",
+      "verified": {
+        "docs": "https://v3.openstates.org/docs/"
+      }
+    },
+    {
+      "id": "openstates.events.get",
+      "name": "Get an event",
+      "summary": "One event with optional agenda, participants, media and documents.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/events/{event_id}",
+      "params": {
+        "event_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Event ocd-event id."
+        },
+        "include": {
+          "in": "query",
+          "type": "array",
+          "description": "Additional includes for the Event response: links, sources, media, documents, participants, agenda. Repeat for several."
+        }
+      },
+      "docs_url": "https://v3.openstates.org/docs/",
+      "verified": {
+        "docs": "https://v3.openstates.org/docs/"
+      }
+    }
+  ]
+}

@@ -1,0 +1,93 @@
+{
+  "vendor": "usitc-hts",
+  "name": "USITC Harmonized Tariff Schedule",
+  "category": "government",
+  "summary": "The US International Trade Commission's Harmonized Tariff Schedule (HTSUS): search tariff articles by keyword and export ranges of HTS numbers, keyless.",
+  "docs_url": "https://www.usitc.gov/documents/hts/hts_external_user_guide.pdf",
+  "base_url": "https://hts.usitc.gov/reststop",
+  "notes": [
+    "Free and keyless."
+  ],
+  "sites": [
+    "hts.usitc.gov"
+  ],
+  "sources": [
+    "https://www.usitc.gov/documents/hts/hts_external_user_guide.pdf"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "usitc-hts.articles.search",
+      "name": "Search tariff articles",
+      "summary": "Up to the first 100 Harmonized Tariff Schedule articles matching a word or phrase, in HTS number order.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/search",
+      "params": {
+        "keyword": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Search phrase, e.g. copper.",
+          "example": "copper"
+        }
+      },
+      "notes": [
+        "Returns at most 100 articles, as JSON."
+      ],
+      "docs_url": "https://www.usitc.gov/documents/hts/hts_external_user_guide.pdf",
+      "verified": {
+        "docs": "https://www.usitc.gov/documents/hts/hts_external_user_guide.pdf"
+      }
+    },
+    {
+      "id": "usitc-hts.articles.export",
+      "name": "Export a range of tariff articles",
+      "summary": "Every HTS article between two HTS numbers, as JSON, CSV or XLSX.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/exportList",
+      "params": {
+        "from": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "HTS number starting the range, e.g. 0100.",
+          "example": "0100"
+        },
+        "to": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "HTS number ending the range, e.g. 0200.",
+          "example": "0200"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "JSON, CSV or XLSX.",
+          "example": "JSON",
+          "enum": [
+            "JSON",
+            "CSV",
+            "XLSX"
+          ]
+        },
+        "styles": {
+          "in": "query",
+          "type": "string",
+          "description": "false strips underline, bold, italics, subscript and superscript markup from the text.",
+          "enum": [
+            "true",
+            "false"
+          ]
+        }
+      },
+      "docs_url": "https://www.usitc.gov/documents/hts/hts_external_user_guide.pdf",
+      "verified": {
+        "docs": "https://www.usitc.gov/documents/hts/hts_external_user_guide.pdf"
+      }
+    }
+  ]
+}

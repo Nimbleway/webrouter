@@ -1,0 +1,746 @@
+{
+  "vendor": "federalregister",
+  "name": "Federal Register",
+  "category": "government",
+  "summary": "The daily journal of the US government: search and fetch rules, proposed rules, notices and presidential documents since 1994, public inspection documents, agencies and daily tables of contents, keyless.",
+  "docs_url": "https://www.federalregister.gov/developers/documentation/api/v1",
+  "base_url": "https://www.federalregister.gov/api/v1",
+  "notes": [
+    "Free and keyless.",
+    "Search pages with page and per_page (at most 1000, default 20).",
+    "Filters use bracketed names on the wire (conditions[publication_date][gte], conditions[agencies][]); list filters repeat the key once per value.",
+    "Documents are published since 1994; public inspection documents are only those currently on inspection, so use documents.search for published ones."
+  ],
+  "sources": [
+    "https://www.federalregister.gov/developers/documentation/api/v1",
+    "https://github.com/usnationalarchives/federalregister-api-core/blob/main/data/open_api_v3.yml"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "federalregister.documents.get",
+      "name": "Fetch a single Federal Register document",
+      "summary": "Fetch a single Federal Register document",
+      "kind": "read",
+      "method": "GET",
+      "path": "/documents/{document_number}.{format}",
+      "params": {
+        "format": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "json or csv.",
+          "example": "json",
+          "enum": [
+            "json",
+            "csv"
+          ]
+        },
+        "fields": {
+          "in": "query",
+          "type": "array",
+          "description": "Attributes to return for each document; leave out for the default set. Repeat for several.",
+          "wire_name": "fields[]"
+        },
+        "document_number": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Federal Register document number",
+          "example": "2024-08367"
+        }
+      },
+      "docs_url": "https://github.com/usnationalarchives/federalregister-api-core/blob/main/data/open_api_v3.yml",
+      "verified": {
+        "docs": "https://github.com/usnationalarchives/federalregister-api-core/blob/main/data/open_api_v3.yml"
+      }
+    },
+    {
+      "id": "federalregister.documents.get_many",
+      "name": "Fetch multiple Federal Register documents",
+      "summary": "Fetch multiple Federal Register documents",
+      "kind": "read",
+      "method": "GET",
+      "path": "/documents/{document_numbers}.{format}",
+      "params": {
+        "format": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "json or csv.",
+          "example": "json",
+          "enum": [
+            "json",
+            "csv"
+          ]
+        },
+        "fields": {
+          "in": "query",
+          "type": "array",
+          "description": "Attributes to return for each document; leave out for the default set. Repeat for several.",
+          "wire_name": "fields[]"
+        },
+        "document_numbers": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Comma-separated Federal Register document numbers.",
+          "example": "2024-08367,2024-08368"
+        }
+      },
+      "docs_url": "https://github.com/usnationalarchives/federalregister-api-core/blob/main/data/open_api_v3.yml",
+      "verified": {
+        "docs": "https://github.com/usnationalarchives/federalregister-api-core/blob/main/data/open_api_v3.yml"
+      }
+    },
+    {
+      "id": "federalregister.documents.search",
+      "name": "Search all Federal Register documents published since 1994",
+      "summary": "Search all Federal Register documents published since 1994.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/documents.{format}",
+      "params": {
+        "format": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "json or csv.",
+          "example": "json",
+          "enum": [
+            "json",
+            "csv"
+          ]
+        },
+        "fields": {
+          "in": "query",
+          "type": "array",
+          "description": "Attributes to return for each document; leave out for the default set. Repeat for several.",
+          "wire_name": "fields[]"
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "How many documents to return at once; 1000 maximum."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "The page of the result set."
+        },
+        "order": {
+          "in": "query",
+          "type": "string",
+          "description": "relevance, newest, oldest or executive_order_number.",
+          "enum": [
+            "relevance",
+            "newest",
+            "oldest",
+            "executive_order_number"
+          ]
+        },
+        "term": {
+          "in": "query",
+          "type": "string",
+          "description": "Full text search",
+          "example": "greenhouse gas",
+          "wire_name": "conditions[term]"
+        },
+        "publication_date_is": {
+          "in": "query",
+          "type": "string",
+          "description": "Exact publication date match (YYYY-MM-DD)",
+          "wire_name": "conditions[publication_date][is]"
+        },
+        "publication_date_year": {
+          "in": "query",
+          "type": "string",
+          "description": "Find documents published in a given year (YYYY)",
+          "wire_name": "conditions[publication_date][year]"
+        },
+        "publication_date_gte": {
+          "in": "query",
+          "type": "string",
+          "description": "Find documents published on or after a given date (YYYY-MM-DD)",
+          "wire_name": "conditions[publication_date][gte]"
+        },
+        "publication_date_lte": {
+          "in": "query",
+          "type": "string",
+          "description": "Find documents published on or before a given date (YYYY-MM-DD)",
+          "wire_name": "conditions[publication_date][lte]"
+        },
+        "effective_date_is": {
+          "in": "query",
+          "type": "string",
+          "description": "Exact effective date match (YYYY-MM-DD)",
+          "wire_name": "conditions[effective_date][is]"
+        },
+        "effective_date_year": {
+          "in": "query",
+          "type": "string",
+          "description": "Find documents with an effective date in a given year (YYYY)",
+          "wire_name": "conditions[effective_date][year]"
+        },
+        "effective_date_gte": {
+          "in": "query",
+          "type": "string",
+          "description": "Find documents with an effective date on or after a given date (YYYY-MM-DD)",
+          "wire_name": "conditions[effective_date][gte]"
+        },
+        "effective_date_lte": {
+          "in": "query",
+          "type": "string",
+          "description": "Find documents with an effective date on or before a given date (YYYY-MM-DD)",
+          "wire_name": "conditions[effective_date][lte]"
+        },
+        "agencies": {
+          "in": "query",
+          "type": "array",
+          "description": "Publishing agency slug (agencies.list). Repeat for several.",
+          "wire_name": "conditions[agencies][]"
+        },
+        "type": {
+          "in": "query",
+          "type": "array",
+          "description": "Document type: RULE, PRORULE (proposed rule), NOTICE or PRESDOCU (presidential document). Repeat for several.",
+          "wire_name": "conditions[type][]"
+        },
+        "presidential_document_type": {
+          "in": "query",
+          "type": "array",
+          "description": "Presidential document type, e.g. executive_order; presidential documents only.",
+          "wire_name": "conditions[presidential_document_type][]"
+        },
+        "president": {
+          "in": "query",
+          "type": "array",
+          "description": "Signing president identifier, e.g. joe-biden; presidential documents only.",
+          "wire_name": "conditions[president][]"
+        },
+        "docket_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Agency docket number associated with document",
+          "wire_name": "conditions[docket_id]"
+        },
+        "regulation_id_number": {
+          "in": "query",
+          "type": "string",
+          "description": "Regulation ID Number (RIN) associated with document",
+          "wire_name": "conditions[regulation_id_number]"
+        },
+        "sections": {
+          "in": "query",
+          "type": "array",
+          "description": "FederalRegister.gov section slug, e.g. environment. Repeat for several.",
+          "wire_name": "conditions[sections][]"
+        },
+        "topics": {
+          "in": "query",
+          "type": "array",
+          "description": "Topic (CFR indexing term) slug. Repeat for several.",
+          "wire_name": "conditions[topics][]"
+        },
+        "significant": {
+          "in": "query",
+          "type": "string",
+          "description": "1 for documents deemed significant under EO 12866, 0 for not.",
+          "enum": [
+            "0",
+            "1"
+          ],
+          "wire_name": "conditions[significant]"
+        },
+        "cfr_title": {
+          "in": "query",
+          "type": "integer",
+          "description": "documents affecting the associated CFR title",
+          "wire_name": "conditions[cfr][title]"
+        },
+        "cfr_part": {
+          "in": "query",
+          "type": "integer",
+          "description": "Part or part range (eg '17' or '1-50'); requires the CFR title to be provided",
+          "wire_name": "conditions[cfr][part]"
+        },
+        "near_location": {
+          "in": "query",
+          "type": "string",
+          "description": "Location search; enter zipcode or City and State",
+          "wire_name": "conditions[near][location]"
+        },
+        "near_within": {
+          "in": "query",
+          "type": "integer",
+          "description": "Location search; maximum distance from location in miles (max 200)",
+          "wire_name": "conditions[near][within]"
+        }
+      },
+      "docs_url": "https://github.com/usnationalarchives/federalregister-api-core/blob/main/data/open_api_v3.yml",
+      "verified": {
+        "docs": "https://github.com/usnationalarchives/federalregister-api-core/blob/main/data/open_api_v3.yml"
+      }
+    },
+    {
+      "id": "federalregister.documents.facets",
+      "name": "Fetch counts of matching Federal Register Documents grouped by a facet",
+      "summary": "Fetch counts of matching Federal Register Documents grouped by a facet",
+      "kind": "read",
+      "method": "GET",
+      "path": "/documents/facets/{facet}",
+      "params": {
+        "facet": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "What to group the returned documents by for counting (using the \"daily\" grouping may require limiting your request to smaller date ranges)",
+          "example": "agency",
+          "enum": [
+            "daily",
+            "weekly",
+            "monthly",
+            "quarterly",
+            "yearly",
+            "agency",
+            "topic",
+            "section",
+            "type",
+            "subtype"
+          ]
+        },
+        "term": {
+          "in": "query",
+          "type": "string",
+          "description": "Full text search",
+          "wire_name": "conditions[term]"
+        },
+        "publication_date_is": {
+          "in": "query",
+          "type": "string",
+          "description": "Exact publication date match (YYYY-MM-DD)",
+          "wire_name": "conditions[publication_date][is]"
+        },
+        "publication_date_year": {
+          "in": "query",
+          "type": "string",
+          "description": "Find documents published in a given year (YYYY)",
+          "wire_name": "conditions[publication_date][year]"
+        },
+        "publication_date_gte": {
+          "in": "query",
+          "type": "string",
+          "description": "Find documents published on or after a given date (YYYY-MM-DD)",
+          "wire_name": "conditions[publication_date][gte]"
+        },
+        "publication_date_lte": {
+          "in": "query",
+          "type": "string",
+          "description": "Find documents published on or before a given date (YYYY-MM-DD)",
+          "wire_name": "conditions[publication_date][lte]"
+        },
+        "effective_date_is": {
+          "in": "query",
+          "type": "string",
+          "description": "Exact effective date match (YYYY-MM-DD)",
+          "wire_name": "conditions[effective_date][is]"
+        },
+        "effective_date_year": {
+          "in": "query",
+          "type": "string",
+          "description": "Find documents with an effective date in a given year (YYYY)",
+          "wire_name": "conditions[effective_date][year]"
+        },
+        "effective_date_gte": {
+          "in": "query",
+          "type": "string",
+          "description": "Find documents with an effective date on or after a given date (YYYY-MM-DD)",
+          "wire_name": "conditions[effective_date][gte]"
+        },
+        "effective_date_lte": {
+          "in": "query",
+          "type": "string",
+          "description": "Find documents with an effective date on or before a given date (YYYY-MM-DD)",
+          "wire_name": "conditions[effective_date][lte]"
+        },
+        "agencies": {
+          "in": "query",
+          "type": "array",
+          "description": "Publishing agency slug (agencies.list). Repeat for several.",
+          "wire_name": "conditions[agencies][]"
+        },
+        "type": {
+          "in": "query",
+          "type": "array",
+          "description": "Document type: RULE, PRORULE (proposed rule), NOTICE or PRESDOCU (presidential document). Repeat for several.",
+          "wire_name": "conditions[type][]"
+        },
+        "presidential_document_type": {
+          "in": "query",
+          "type": "array",
+          "description": "Presidential document type, e.g. executive_order; presidential documents only.",
+          "wire_name": "conditions[presidential_document_type][]"
+        },
+        "president": {
+          "in": "query",
+          "type": "array",
+          "description": "Signing president identifier, e.g. joe-biden; presidential documents only.",
+          "wire_name": "conditions[president][]"
+        },
+        "docket_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Agency docket number associated with document",
+          "wire_name": "conditions[docket_id]"
+        },
+        "regulation_id_number": {
+          "in": "query",
+          "type": "string",
+          "description": "Regulation ID Number (RIN) associated with document",
+          "wire_name": "conditions[regulation_id_number]"
+        },
+        "sections": {
+          "in": "query",
+          "type": "array",
+          "description": "FederalRegister.gov section slug, e.g. environment. Repeat for several.",
+          "wire_name": "conditions[sections][]"
+        },
+        "significant": {
+          "in": "query",
+          "type": "string",
+          "description": "1 for documents deemed significant under EO 12866, 0 for not.",
+          "enum": [
+            "0",
+            "1"
+          ],
+          "wire_name": "conditions[significant]"
+        },
+        "cfr_title": {
+          "in": "query",
+          "type": "integer",
+          "description": "documents affecting the associated CFR title",
+          "wire_name": "conditions[cfr][title]"
+        },
+        "cfr_part": {
+          "in": "query",
+          "type": "integer",
+          "description": "Part or part range (eg '17' or '1-50'); requires the CFR title to be provided",
+          "wire_name": "conditions[cfr][part]"
+        },
+        "near_location": {
+          "in": "query",
+          "type": "string",
+          "description": "Location search; enter zipcode or City and State",
+          "wire_name": "conditions[near][location]"
+        },
+        "near_within": {
+          "in": "query",
+          "type": "integer",
+          "description": "Location search; maximum distance from location in miles (max 200)",
+          "wire_name": "conditions[near][within]"
+        }
+      },
+      "docs_url": "https://github.com/usnationalarchives/federalregister-api-core/blob/main/data/open_api_v3.yml",
+      "verified": {
+        "docs": "https://github.com/usnationalarchives/federalregister-api-core/blob/main/data/open_api_v3.yml"
+      }
+    },
+    {
+      "id": "federalregister.issues.table_of_contents",
+      "name": "Fetch document table of contents based on the print edition",
+      "summary": "Fetch document table of contents based on the print edition.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/issues/{publication_date}.{format}",
+      "params": {
+        "format": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "json.",
+          "example": "json",
+          "enum": [
+            "json"
+          ]
+        },
+        "publication_date": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Exact publication date match (YYYY-MM-DD)",
+          "example": "2024-04-19"
+        }
+      },
+      "docs_url": "https://github.com/usnationalarchives/federalregister-api-core/blob/main/data/open_api_v3.yml",
+      "verified": {
+        "docs": "https://github.com/usnationalarchives/federalregister-api-core/blob/main/data/open_api_v3.yml"
+      }
+    },
+    {
+      "id": "federalregister.public_inspection.get",
+      "name": "Fetch a single public inspection document",
+      "summary": "Fetch a single public inspection document.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/public-inspection-documents/{document_number}.{format}",
+      "params": {
+        "format": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "json or csv.",
+          "example": "json",
+          "enum": [
+            "json",
+            "csv"
+          ]
+        },
+        "document_number": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Federal Register document number",
+          "example": "2024-08367"
+        }
+      },
+      "docs_url": "https://github.com/usnationalarchives/federalregister-api-core/blob/main/data/open_api_v3.yml",
+      "verified": {
+        "docs": "https://github.com/usnationalarchives/federalregister-api-core/blob/main/data/open_api_v3.yml"
+      }
+    },
+    {
+      "id": "federalregister.public_inspection.get_many",
+      "name": "Fetch multiple public inspection documents",
+      "summary": "Fetch multiple public inspection documents.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/public-inspection-documents/{document_numbers}.{format}",
+      "params": {
+        "format": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "json or csv.",
+          "example": "json",
+          "enum": [
+            "json",
+            "csv"
+          ]
+        },
+        "document_numbers": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Comma-separated Federal Register document numbers.",
+          "example": "2024-08367,2024-08368"
+        }
+      },
+      "docs_url": "https://github.com/usnationalarchives/federalregister-api-core/blob/main/data/open_api_v3.yml",
+      "verified": {
+        "docs": "https://github.com/usnationalarchives/federalregister-api-core/blob/main/data/open_api_v3.yml"
+      }
+    },
+    {
+      "id": "federalregister.public_inspection.current",
+      "name": "Fetch all the public inspection documents that are currently on public inspection",
+      "summary": "Fetch all the public inspection documents that are currently on public inspection.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/public-inspection-documents/current.{format}",
+      "params": {
+        "format": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "json or csv.",
+          "example": "json",
+          "enum": [
+            "json",
+            "csv"
+          ]
+        }
+      },
+      "docs_url": "https://github.com/usnationalarchives/federalregister-api-core/blob/main/data/open_api_v3.yml",
+      "verified": {
+        "docs": "https://github.com/usnationalarchives/federalregister-api-core/blob/main/data/open_api_v3.yml"
+      }
+    },
+    {
+      "id": "federalregister.public_inspection.search",
+      "name": "Search all the public inspection documents that are currently on public inspection; use",
+      "summary": "Search all the public inspection documents that are currently on public inspection; use the document search to find documents that have been published.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/public-inspection-documents.{format}",
+      "params": {
+        "format": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "json or csv.",
+          "example": "json",
+          "enum": [
+            "json",
+            "csv"
+          ]
+        },
+        "fields": {
+          "in": "query",
+          "type": "array",
+          "description": "Attributes to return for each document; leave out for the default set. Repeat for several.",
+          "wire_name": "fields[]"
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "How many documents to return at once; 1000 maximum."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "The page of the result set."
+        },
+        "available_on": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Public Inspection issue date (YYYY-MM-DD)",
+          "example": "2024-04-18",
+          "wire_name": "conditions[available_on]"
+        },
+        "term": {
+          "in": "query",
+          "type": "string",
+          "description": "Full text search",
+          "wire_name": "conditions[term]"
+        },
+        "agencies": {
+          "in": "query",
+          "type": "array",
+          "description": "Publishing agency slug (agencies.list). Repeat for several.",
+          "wire_name": "conditions[agencies][]"
+        },
+        "type": {
+          "in": "query",
+          "type": "array",
+          "description": "Document type: RULE, PRORULE (proposed rule), NOTICE or PRESDOCU (presidential document). Repeat for several.",
+          "wire_name": "conditions[type][]"
+        },
+        "special_filing": {
+          "in": "query",
+          "type": "string",
+          "description": "1 for special filings, 0 for regular.",
+          "enum": [
+            "0",
+            "1"
+          ],
+          "wire_name": "conditions[special_filing]"
+        },
+        "docket_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Agency docket number associated with document",
+          "wire_name": "conditions[docket_id]"
+        }
+      },
+      "docs_url": "https://github.com/usnationalarchives/federalregister-api-core/blob/main/data/open_api_v3.yml",
+      "verified": {
+        "docs": "https://github.com/usnationalarchives/federalregister-api-core/blob/main/data/open_api_v3.yml"
+      }
+    },
+    {
+      "id": "federalregister.agencies.list",
+      "name": "Fetch all agency details",
+      "summary": "Fetch all agency details",
+      "kind": "read",
+      "method": "GET",
+      "path": "/agencies",
+      "docs_url": "https://github.com/usnationalarchives/federalregister-api-core/blob/main/data/open_api_v3.yml",
+      "verified": {
+        "docs": "https://github.com/usnationalarchives/federalregister-api-core/blob/main/data/open_api_v3.yml"
+      }
+    },
+    {
+      "id": "federalregister.agencies.get",
+      "name": "Fetch a particular agency's details",
+      "summary": "Fetch a particular agency's details",
+      "kind": "read",
+      "method": "GET",
+      "path": "/agencies/{slug}",
+      "params": {
+        "slug": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The agency's Federal Register slug (agencies.list gives them).",
+          "example": "environmental-protection-agency"
+        }
+      },
+      "docs_url": "https://github.com/usnationalarchives/federalregister-api-core/blob/main/data/open_api_v3.yml",
+      "verified": {
+        "docs": "https://github.com/usnationalarchives/federalregister-api-core/blob/main/data/open_api_v3.yml"
+      }
+    },
+    {
+      "id": "federalregister.images.get",
+      "name": "Fetch the available image variants and their metadata for a single image identifier",
+      "summary": "Fetch the available image variants and their metadata for a single image identifier",
+      "kind": "read",
+      "method": "GET",
+      "path": "/images/{identifier}",
+      "params": {
+        "identifier": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Federal Register image identifier, as listed in a document's images field."
+        }
+      },
+      "docs_url": "https://github.com/usnationalarchives/federalregister-api-core/blob/main/data/open_api_v3.yml",
+      "verified": {
+        "docs": "https://github.com/usnationalarchives/federalregister-api-core/blob/main/data/open_api_v3.yml"
+      }
+    },
+    {
+      "id": "federalregister.suggested_searches.list",
+      "name": "Fetch all suggested searches or limit by FederalRegister.gov section",
+      "summary": "Fetch all suggested searches or limit by FederalRegister.gov section",
+      "kind": "read",
+      "method": "GET",
+      "path": "/suggested_searches",
+      "params": {
+        "sections": {
+          "in": "query",
+          "type": "array",
+          "description": "FederalRegister.gov section slug, e.g. environment.",
+          "wire_name": "conditions[sections]"
+        }
+      },
+      "docs_url": "https://github.com/usnationalarchives/federalregister-api-core/blob/main/data/open_api_v3.yml",
+      "verified": {
+        "docs": "https://github.com/usnationalarchives/federalregister-api-core/blob/main/data/open_api_v3.yml"
+      }
+    },
+    {
+      "id": "federalregister.suggested_searches.get",
+      "name": "Fetch a particular suggested search",
+      "summary": "Fetch a particular suggested search",
+      "kind": "read",
+      "method": "GET",
+      "path": "/suggested_searches/{slug}",
+      "params": {
+        "slug": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Suggested search slug (suggested_searches.list gives them).",
+          "example": "endangered-threatened-species"
+        }
+      },
+      "docs_url": "https://github.com/usnationalarchives/federalregister-api-core/blob/main/data/open_api_v3.yml",
+      "verified": {
+        "docs": "https://github.com/usnationalarchives/federalregister-api-core/blob/main/data/open_api_v3.yml"
+      }
+    }
+  ]
+}

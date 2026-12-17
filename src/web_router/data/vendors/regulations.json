@@ -1,0 +1,424 @@
+{
+  "vendor": "regulations",
+  "name": "Regulations.gov",
+  "category": "government",
+  "summary": "The US federal rulemaking portal run by GSA: dockets, rules, proposed rules, notices and supporting documents, and public comments, with their attachments.",
+  "docs_url": "https://open.gsa.gov/api/regulationsgov/",
+  "base_url": "https://api.regulations.gov/v4",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "REGULATIONS_GOV_API_KEY"
+        ],
+        "description": "A free api.data.gov key (sign up on the Regulations.gov API page); DEMO_KEY works for trying it out. Sent in the X-Api-Key header."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "X-Api-Key",
+        "value": "{api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Rate limits follow api.data.gov's per-key limits; DEMO_KEY is far lower.",
+    "Paging is capped: page_size 5 to 250 and page_number 1 to 20, so one query reaches at most 5,000 results. For more, sort by lastModifiedDate and restart from the last value with lastModifiedDate_ge.",
+    "comments.search takes the commented document's objectId (from documents.get), not its documentId, in commentOnId.",
+    "Submitting comments (POST /comments and its upload calls) is not in this entry."
+  ],
+  "sources": [
+    "https://open.gsa.gov/api/regulationsgov/",
+    "https://open.gsa.gov/api/regulationsgov/v4/openapi.yaml"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "regulations.documents.search",
+      "name": "Search documents",
+      "summary": "Rules, proposed rules, notices and supporting documents, filtered by agency, docket, type, dates or search term.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/documents",
+      "params": {
+        "agency_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Agency acronym, e.g. EPA; comma-separated for several.",
+          "wire_name": "filter[agencyId]"
+        },
+        "commentEndDate": {
+          "in": "query",
+          "type": "string",
+          "description": "Exact comment end date, yyyy-MM-dd.",
+          "wire_name": "filter[commentEndDate]"
+        },
+        "commentEndDate_ge": {
+          "in": "query",
+          "type": "string",
+          "description": "commentEndDate on or after this value, yyyy-MM-dd.",
+          "wire_name": "filter[commentEndDate][ge]"
+        },
+        "commentEndDate_le": {
+          "in": "query",
+          "type": "string",
+          "description": "commentEndDate on or before this value, yyyy-MM-dd.",
+          "wire_name": "filter[commentEndDate][le]"
+        },
+        "docketId": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters results on the specified docket ID.",
+          "wire_name": "filter[docketId]"
+        },
+        "documentType": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters results on the specified document type.",
+          "enum": [
+            "Notice",
+            "Rule",
+            "Proposed Rule",
+            "Supporting & Related Material",
+            "Other"
+          ],
+          "wire_name": "filter[documentType]"
+        },
+        "frDocNum": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters results on the specified frDocNum.",
+          "wire_name": "filter[frDocNum]"
+        },
+        "searchTerm": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters results on the given term.",
+          "example": "water",
+          "wire_name": "filter[searchTerm]"
+        },
+        "postedDate": {
+          "in": "query",
+          "type": "string",
+          "description": "Exact posted date, yyyy-MM-dd.",
+          "wire_name": "filter[postedDate]"
+        },
+        "postedDate_ge": {
+          "in": "query",
+          "type": "string",
+          "description": "postedDate on or after this value, yyyy-MM-dd.",
+          "wire_name": "filter[postedDate][ge]"
+        },
+        "postedDate_le": {
+          "in": "query",
+          "type": "string",
+          "description": "postedDate on or before this value, yyyy-MM-dd.",
+          "wire_name": "filter[postedDate][le]"
+        },
+        "lastModifiedDate": {
+          "in": "query",
+          "type": "string",
+          "description": "Exact last-modified time, 'yyyy-MM-dd HH:mm:ss' (Eastern time).",
+          "wire_name": "filter[lastModifiedDate]"
+        },
+        "lastModifiedDate_ge": {
+          "in": "query",
+          "type": "string",
+          "description": "lastModifiedDate on or after this value, 'yyyy-MM-dd HH:mm:ss'.",
+          "wire_name": "filter[lastModifiedDate][ge]"
+        },
+        "lastModifiedDate_le": {
+          "in": "query",
+          "type": "string",
+          "description": "lastModifiedDate on or before this value, 'yyyy-MM-dd HH:mm:ss'.",
+          "wire_name": "filter[lastModifiedDate][le]"
+        },
+        "subtype": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters results on the supplied document subtype",
+          "wire_name": "filter[subtype]"
+        },
+        "withinCommentPeriod": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true for documents open for comment (false is not accepted).",
+          "wire_name": "filter[withinCommentPeriod]"
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Field to sort on; prefix '-' for descending, comma-separate several. documents: commentEndDate, postedDate, lastModifiedDate, documentId, title."
+        },
+        "page_number": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, 1 to 20.",
+          "wire_name": "page[number]"
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page, 5 to 250.",
+          "wire_name": "page[size]"
+        }
+      },
+      "docs_url": "https://open.gsa.gov/api/regulationsgov/#openapi",
+      "verified": {
+        "docs": "https://open.gsa.gov/api/regulationsgov/#openapi"
+      }
+    },
+    {
+      "id": "regulations.documents.get",
+      "name": "Get a document",
+      "summary": "One document with its metadata and file formats; include=attachments adds its attachments.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/documents/{documentId}",
+      "params": {
+        "documentId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "ID of document to return",
+          "example": "FDA-2009-N-0501-0012"
+        },
+        "include": {
+          "in": "query",
+          "type": "string",
+          "description": "'attachments' to include the attachments."
+        }
+      },
+      "docs_url": "https://open.gsa.gov/api/regulationsgov/#openapi",
+      "verified": {
+        "docs": "https://open.gsa.gov/api/regulationsgov/#openapi"
+      }
+    },
+    {
+      "id": "regulations.comments.search",
+      "name": "Search comments",
+      "summary": "Public comments, filtered by agency, the document commented on, dates or search term.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/comments",
+      "params": {
+        "agency_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Agency acronym, e.g. EPA; comma-separated for several.",
+          "wire_name": "filter[agencyId]"
+        },
+        "searchTerm": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters results on the given term.",
+          "wire_name": "filter[searchTerm]"
+        },
+        "postedDate": {
+          "in": "query",
+          "type": "string",
+          "description": "Exact posted date, yyyy-MM-dd.",
+          "wire_name": "filter[postedDate]"
+        },
+        "postedDate_ge": {
+          "in": "query",
+          "type": "string",
+          "description": "postedDate on or after this value, yyyy-MM-dd.",
+          "wire_name": "filter[postedDate][ge]"
+        },
+        "postedDate_le": {
+          "in": "query",
+          "type": "string",
+          "description": "postedDate on or before this value, yyyy-MM-dd.",
+          "wire_name": "filter[postedDate][le]"
+        },
+        "lastModifiedDate": {
+          "in": "query",
+          "type": "string",
+          "description": "Exact last-modified time, 'yyyy-MM-dd HH:mm:ss' (Eastern time).",
+          "wire_name": "filter[lastModifiedDate]"
+        },
+        "lastModifiedDate_ge": {
+          "in": "query",
+          "type": "string",
+          "description": "lastModifiedDate on or after this value, 'yyyy-MM-dd HH:mm:ss'.",
+          "wire_name": "filter[lastModifiedDate][ge]"
+        },
+        "lastModifiedDate_le": {
+          "in": "query",
+          "type": "string",
+          "description": "lastModifiedDate on or before this value, 'yyyy-MM-dd HH:mm:ss'.",
+          "wire_name": "filter[lastModifiedDate][le]"
+        },
+        "commentOnId": {
+          "in": "query",
+          "type": "string",
+          "description": "objectId of the document the comments are on (from documents.get), e.g. 09000064846eebaf.",
+          "wire_name": "filter[commentOnId]"
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Field to sort on (postedDate, lastModifiedDate, documentId); prefix '-' for descending, comma-separate several."
+        },
+        "page_number": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, 1 to 20.",
+          "wire_name": "page[number]"
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page, 5 to 250.",
+          "wire_name": "page[size]"
+        }
+      },
+      "docs_url": "https://open.gsa.gov/api/regulationsgov/#openapi",
+      "verified": {
+        "docs": "https://open.gsa.gov/api/regulationsgov/#openapi"
+      }
+    },
+    {
+      "id": "regulations.comments.get",
+      "name": "Get a comment",
+      "summary": "One public comment with its metadata; include=attachments adds its attachments.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/comments/{commentId}",
+      "params": {
+        "commentId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "ID of comment to return",
+          "example": "HHS-OCR-2018-0002-5313"
+        },
+        "include": {
+          "in": "query",
+          "type": "string",
+          "description": "'attachments' to include the attachments."
+        }
+      },
+      "docs_url": "https://open.gsa.gov/api/regulationsgov/#openapi",
+      "verified": {
+        "docs": "https://open.gsa.gov/api/regulationsgov/#openapi"
+      }
+    },
+    {
+      "id": "regulations.dockets.search",
+      "name": "Search dockets",
+      "summary": "Rulemaking and non-rulemaking dockets, filtered by agency, type, last-modified date or search term.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/dockets",
+      "params": {
+        "agency_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Agency acronym, e.g. EPA; comma-separated for several.",
+          "wire_name": "filter[agencyId]"
+        },
+        "searchTerm": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters results on the given term.",
+          "wire_name": "filter[searchTerm]"
+        },
+        "lastModifiedDate": {
+          "in": "query",
+          "type": "string",
+          "description": "Exact last-modified time, 'yyyy-MM-dd HH:mm:ss' (Eastern time).",
+          "wire_name": "filter[lastModifiedDate]"
+        },
+        "lastModifiedDate_ge": {
+          "in": "query",
+          "type": "string",
+          "description": "lastModifiedDate on or after this value, 'yyyy-MM-dd HH:mm:ss'.",
+          "wire_name": "filter[lastModifiedDate][ge]"
+        },
+        "lastModifiedDate_le": {
+          "in": "query",
+          "type": "string",
+          "description": "lastModifiedDate on or before this value, 'yyyy-MM-dd HH:mm:ss'.",
+          "wire_name": "filter[lastModifiedDate][le]"
+        },
+        "docketType": {
+          "in": "query",
+          "type": "string",
+          "description": "Filters results on the specified docket type.",
+          "enum": [
+            "Rulemaking",
+            "Nonrulemaking"
+          ],
+          "wire_name": "filter[docketType]"
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Field to sort on (title, docketId, lastModifiedDate); prefix '-' for descending."
+        },
+        "page_number": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, 1 to 20.",
+          "wire_name": "page[number]"
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page, 5 to 250.",
+          "wire_name": "page[size]"
+        }
+      },
+      "docs_url": "https://open.gsa.gov/api/regulationsgov/#openapi",
+      "verified": {
+        "docs": "https://open.gsa.gov/api/regulationsgov/#openapi"
+      }
+    },
+    {
+      "id": "regulations.dockets.get",
+      "name": "Get a docket",
+      "summary": "One docket with its title, agency, type and RIN.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/dockets/{docketId}",
+      "params": {
+        "docketId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "ID of docket to return",
+          "example": "EPA-HQ-OAR-2003-0129"
+        }
+      },
+      "docs_url": "https://open.gsa.gov/api/regulationsgov/#openapi",
+      "verified": {
+        "docs": "https://open.gsa.gov/api/regulationsgov/#openapi"
+      }
+    },
+    {
+      "id": "regulations.agencies.categories",
+      "name": "List an agency's comment categories",
+      "summary": "The comment categories an agency uses, by agency acronym.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/agency-categories",
+      "params": {
+        "acronym": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "'Filters results for the agency acronym specified in the value. Example: ''EPA'''",
+          "example": "FDA",
+          "wire_name": "filter[acronym]"
+        }
+      },
+      "docs_url": "https://open.gsa.gov/api/regulationsgov/#openapi",
+      "verified": {
+        "docs": "https://open.gsa.gov/api/regulationsgov/#openapi"
+      }
+    }
+  ]
+}
