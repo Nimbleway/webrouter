@@ -876,7 +876,7 @@
           "type": "string",
           "required": true,
           "description": "One or more episode identifiers or links to resolve. Pass a comma-separated list to look up many at once (max 100 per call); links from different platforms may be mixed.",
-          "example": "1000785846210,https://open.spotify.com/episode/4nREPHunYQprNJQiZeuJcy"
+          "example": "https://open.spotify.com/episode/4nREPHunYQprNJQiZeuJcy"
         }
       },
       "notes": [
@@ -1706,7 +1706,7 @@
           "type": "string",
           "required": true,
           "description": "One or more platform-native identifiers or show links to resolve. Pass a comma-separated list to look up many at once (max 100 per call); links from different platforms may be mixed.",
-          "example": "1535809341,https://open.spotify.com/show/2dR1MUZEHCOnz1LVfNac0j"
+          "example": "https://open.spotify.com/show/2dR1MUZEHCOnz1LVfNac0j"
         }
       },
       "notes": [

@@ -205,6 +205,14 @@
           "in": "query",
           "type": "string",
           "description": "(optional) expand subreddits"
+        },
+        "raw_json": {
+          "in": "query",
+          "type": "integer",
+          "enum": [
+            1
+          ],
+          "description": "1 returns <, > and & as themselves instead of HTML entities."
         }
       },
       "docs_url": "https://www.reddit.com/dev/api/#GET_hot",
@@ -256,6 +264,14 @@
           "in": "query",
           "type": "string",
           "description": "(optional) expand subreddits"
+        },
+        "raw_json": {
+          "in": "query",
+          "type": "integer",
+          "enum": [
+            1
+          ],
+          "description": "1 returns <, > and & as themselves instead of HTML entities."
         }
       },
       "docs_url": "https://www.reddit.com/dev/api/#GET_new",
@@ -307,6 +323,14 @@
           "in": "query",
           "type": "string",
           "description": "(optional) expand subreddits"
+        },
+        "raw_json": {
+          "in": "query",
+          "type": "integer",
+          "enum": [
+            1
+          ],
+          "description": "1 returns <, > and & as themselves instead of HTML entities."
         }
       },
       "docs_url": "https://www.reddit.com/dev/api/#GET_rising",
@@ -371,6 +395,14 @@
           "in": "query",
           "type": "string",
           "description": "(optional) expand subreddits"
+        },
+        "raw_json": {
+          "in": "query",
+          "type": "integer",
+          "enum": [
+            1
+          ],
+          "description": "1 returns <, > and & as themselves instead of HTML entities."
         }
       },
       "docs_url": "https://www.reddit.com/dev/api/#GET_{sort}",
@@ -435,6 +467,14 @@
           "in": "query",
           "type": "string",
           "description": "(optional) expand subreddits"
+        },
+        "raw_json": {
+          "in": "query",
+          "type": "integer",
+          "enum": [
+            1
+          ],
+          "description": "1 returns <, > and & as themselves instead of HTML entities."
         }
       },
       "docs_url": "https://www.reddit.com/dev/api/#GET_{sort}",
@@ -455,6 +495,14 @@
           "type": "string",
           "required": true,
           "description": "Comma-separated fullnames."
+        },
+        "raw_json": {
+          "in": "query",
+          "type": "integer",
+          "enum": [
+            1
+          ],
+          "description": "1 returns <, > and & as themselves instead of HTML entities."
         }
       },
       "docs_url": "https://www.reddit.com/dev/api/#GET_by_id_{names}",
@@ -554,6 +602,14 @@
           "in": "query",
           "type": "integer",
           "description": "An integer between 0 and 50"
+        },
+        "raw_json": {
+          "in": "query",
+          "type": "integer",
+          "enum": [
+            1
+          ],
+          "description": "1 returns <, > and & as themselves instead of HTML entities."
         }
       },
       "notes": [
@@ -624,6 +680,14 @@
             "live"
           ],
           "description": "One of (confidence, top, new, controversial, old, random, qa, live)"
+        },
+        "raw_json": {
+          "in": "query",
+          "type": "integer",
+          "enum": [
+            1
+          ],
+          "description": "1 returns <, > and & as themselves instead of HTML entities."
         }
       },
       "notes": [
@@ -696,6 +760,14 @@
           "in": "query",
           "type": "string",
           "description": "(optional) expand subreddits"
+        },
+        "raw_json": {
+          "in": "query",
+          "type": "integer",
+          "enum": [
+            1
+          ],
+          "description": "1 returns <, > and & as themselves instead of HTML entities."
         }
       },
       "docs_url": "https://www.reddit.com/dev/api/#GET_duplicates_{article}",
@@ -725,6 +797,14 @@
           "in": "query",
           "type": "string",
           "description": "A valid URL"
+        },
+        "raw_json": {
+          "in": "query",
+          "type": "integer",
+          "enum": [
+            1
+          ],
+          "description": "1 returns <, > and & as themselves instead of HTML entities."
         }
       },
       "notes": [
@@ -824,6 +904,14 @@
           "in": "query",
           "type": "string",
           "description": "(optional) comma-delimited list of result types (sr, link, user)"
+        },
+        "raw_json": {
+          "in": "query",
+          "type": "integer",
+          "enum": [
+            1
+          ],
+          "description": "1 returns <, > and & as themselves instead of HTML entities."
         }
       },
       "job": "social.search",
@@ -929,6 +1017,14 @@
           "in": "query",
           "type": "string",
           "description": "(optional) comma-delimited list of result types (sr, link, user)"
+        },
+        "raw_json": {
+          "in": "query",
+          "type": "integer",
+          "enum": [
+            1
+          ],
+          "description": "1 returns <, > and & as themselves instead of HTML entities."
         }
       },
       "notes": [
@@ -953,6 +1049,14 @@
           "required": true,
           "description": "Subreddit name without r/; all and popular also work for listings.",
           "example": "python"
+        },
+        "raw_json": {
+          "in": "query",
+          "type": "integer",
+          "enum": [
+            1
+          ],
+          "description": "1 returns <, > and & as themselves instead of HTML entities."
         }
       },
       "job": "social.community",
@@ -975,6 +1079,14 @@
           "required": true,
           "description": "Subreddit name without r/; all and popular also work for listings.",
           "example": "python"
+        },
+        "raw_json": {
+          "in": "query",
+          "type": "integer",
+          "enum": [
+            1
+          ],
+          "description": "1 returns <, > and & as themselves instead of HTML entities."
         }
       },
       "docs_url": "https://www.reddit.com/dev/api/#GET_r_{subreddit}_about_rules",
@@ -996,6 +1108,14 @@
           "required": true,
           "description": "Subreddit name without r/; all and popular also work for listings.",
           "example": "python"
+        },
+        "raw_json": {
+          "in": "query",
+          "type": "integer",
+          "enum": [
+            1
+          ],
+          "description": "1 returns <, > and & as themselves instead of HTML entities."
         }
       },
       "docs_url": "https://www.reddit.com/dev/api/#GET_sidebar",
@@ -1022,6 +1142,14 @@
           "in": "query",
           "type": "integer",
           "description": "An integer between 1 and 2 (default: 1)"
+        },
+        "raw_json": {
+          "in": "query",
+          "type": "integer",
+          "enum": [
+            1
+          ],
+          "description": "1 returns <, > and & as themselves instead of HTML entities."
         }
       },
       "docs_url": "https://www.reddit.com/dev/api/#GET_sticky",
@@ -1078,6 +1206,14 @@
           "in": "query",
           "type": "string",
           "description": "A valid, existing reddit username"
+        },
+        "raw_json": {
+          "in": "query",
+          "type": "integer",
+          "enum": [
+            1
+          ],
+          "description": "1 returns <, > and & as themselves instead of HTML entities."
         }
       },
       "docs_url": "https://www.reddit.com/dev/api/#GET_about_{where}",
@@ -1104,6 +1240,14 @@
           "in": "query",
           "type": "boolean",
           "description": "Boolean value"
+        },
+        "raw_json": {
+          "in": "query",
+          "type": "integer",
+          "enum": [
+            1
+          ],
+          "description": "1 returns <, > and & as themselves instead of HTML entities."
         }
       },
       "docs_url": "https://www.reddit.com/dev/api/#GET_api_widgets",
@@ -1125,6 +1269,14 @@
           "required": true,
           "description": "Subreddit name without r/; all and popular also work for listings.",
           "example": "python"
+        },
+        "raw_json": {
+          "in": "query",
+          "type": "integer",
+          "enum": [
+            1
+          ],
+          "description": "1 returns <, > and & as themselves instead of HTML entities."
         }
       },
       "docs_url": "https://www.reddit.com/dev/api/#GET_api_v1_{subreddit}_emojis_all",
@@ -1200,6 +1352,14 @@
           "in": "query",
           "type": "boolean",
           "description": "Boolean value or None"
+        },
+        "raw_json": {
+          "in": "query",
+          "type": "integer",
+          "enum": [
+            1
+          ],
+          "description": "1 returns <, > and & as themselves instead of HTML entities."
         }
       },
       "docs_url": "https://www.reddit.com/dev/api/#GET_subreddits_search",
@@ -1244,6 +1404,14 @@
           "in": "query",
           "type": "string",
           "description": "(optional) expand subreddits"
+        },
+        "raw_json": {
+          "in": "query",
+          "type": "integer",
+          "enum": [
+            1
+          ],
+          "description": "1 returns <, > and & as themselves instead of HTML entities."
         }
       },
       "docs_url": "https://www.reddit.com/dev/api/#GET_subreddits_{where}",
@@ -1288,6 +1456,14 @@
           "in": "query",
           "type": "string",
           "description": "(optional) expand subreddits"
+        },
+        "raw_json": {
+          "in": "query",
+          "type": "integer",
+          "enum": [
+            1
+          ],
+          "description": "1 returns <, > and & as themselves instead of HTML entities."
         }
       },
       "docs_url": "https://www.reddit.com/dev/api/#GET_subreddits_{where}",
@@ -1332,6 +1508,14 @@
           "in": "query",
           "type": "string",
           "description": "(optional) expand subreddits"
+        },
+        "raw_json": {
+          "in": "query",
+          "type": "integer",
+          "enum": [
+            1
+          ],
+          "description": "1 returns <, > and & as themselves instead of HTML entities."
         }
       },
       "docs_url": "https://www.reddit.com/dev/api/#GET_subreddits_{where}",
@@ -1376,6 +1560,14 @@
           "in": "query",
           "type": "string",
           "description": "(optional) expand subreddits"
+        },
+        "raw_json": {
+          "in": "query",
+          "type": "integer",
+          "enum": [
+            1
+          ],
+          "description": "1 returns <, > and & as themselves instead of HTML entities."
         }
       },
       "docs_url": "https://www.reddit.com/dev/api/#GET_subreddits_{where}",
@@ -1422,6 +1614,14 @@
           "in": "query",
           "type": "boolean",
           "description": "Boolean value or None"
+        },
+        "raw_json": {
+          "in": "query",
+          "type": "integer",
+          "enum": [
+            1
+          ],
+          "description": "1 returns <, > and & as themselves instead of HTML entities."
         }
       },
       "notes": [
@@ -1456,6 +1656,14 @@
           "required": true,
           "description": "A string up to 25 characters long, consisting of printable characters.",
           "example": "pyth"
+        },
+        "raw_json": {
+          "in": "query",
+          "type": "integer",
+          "enum": [
+            1
+          ],
+          "description": "1 returns <, > and & as themselves instead of HTML entities."
         }
       },
       "docs_url": "https://www.reddit.com/dev/api/#GET_api_subreddit_autocomplete",
@@ -1502,6 +1710,14 @@
           "in": "query",
           "type": "boolean",
           "description": "Boolean value or None"
+        },
+        "raw_json": {
+          "in": "query",
+          "type": "integer",
+          "enum": [
+            1
+          ],
+          "description": "1 returns <, > and & as themselves instead of HTML entities."
         }
       },
       "docs_url": "https://www.reddit.com/dev/api/#GET_api_subreddit_autocomplete_v2",
@@ -1533,6 +1749,14 @@
           "in": "query",
           "type": "boolean",
           "description": "Boolean value"
+        },
+        "raw_json": {
+          "in": "query",
+          "type": "integer",
+          "enum": [
+            1
+          ],
+          "description": "1 returns <, > and & as themselves instead of HTML entities."
         }
       },
       "docs_url": "https://www.reddit.com/dev/api/#GET_api_recommend_sr_{srnames}",
@@ -1603,6 +1827,14 @@
           "in": "query",
           "type": "boolean",
           "description": "Boolean value or None"
+        },
+        "raw_json": {
+          "in": "query",
+          "type": "integer",
+          "enum": [
+            1
+          ],
+          "description": "1 returns <, > and & as themselves instead of HTML entities."
         }
       },
       "docs_url": "https://www.reddit.com/dev/api/#GET_users_search",
@@ -1647,6 +1879,14 @@
           "in": "query",
           "type": "string",
           "description": "(optional) expand subreddits"
+        },
+        "raw_json": {
+          "in": "query",
+          "type": "integer",
+          "enum": [
+            1
+          ],
+          "description": "1 returns <, > and & as themselves instead of HTML entities."
         }
       },
       "docs_url": "https://www.reddit.com/dev/api/#GET_users_{where}",
@@ -1691,6 +1931,14 @@
           "in": "query",
           "type": "string",
           "description": "(optional) expand subreddits"
+        },
+        "raw_json": {
+          "in": "query",
+          "type": "integer",
+          "enum": [
+            1
+          ],
+          "description": "1 returns <, > and & as themselves instead of HTML entities."
         }
       },
       "docs_url": "https://www.reddit.com/dev/api/#GET_users_{where}",
@@ -1712,6 +1960,14 @@
           "required": true,
           "description": "Username without u/.",
           "example": "reddit"
+        },
+        "raw_json": {
+          "in": "query",
+          "type": "integer",
+          "enum": [
+            1
+          ],
+          "description": "1 returns <, > and & as themselves instead of HTML entities."
         }
       },
       "job": "social.profile",
@@ -1739,6 +1995,14 @@
           "in": "query",
           "type": "string",
           "description": "A valid, existing reddit username"
+        },
+        "raw_json": {
+          "in": "query",
+          "type": "integer",
+          "enum": [
+            1
+          ],
+          "description": "1 returns <, > and & as themselves instead of HTML entities."
         }
       },
       "docs_url": "https://www.reddit.com/dev/api/#GET_api_v1_user_{username}_trophies",
@@ -1831,6 +2095,14 @@
           "in": "query",
           "type": "string",
           "description": "(optional) expand subreddits"
+        },
+        "raw_json": {
+          "in": "query",
+          "type": "integer",
+          "enum": [
+            1
+          ],
+          "description": "1 returns <, > and & as themselves instead of HTML entities."
         }
       },
       "docs_url": "https://www.reddit.com/dev/api/#GET_user_{username}_{where}",
@@ -1923,6 +2195,14 @@
           "in": "query",
           "type": "string",
           "description": "(optional) expand subreddits"
+        },
+        "raw_json": {
+          "in": "query",
+          "type": "integer",
+          "enum": [
+            1
+          ],
+          "description": "1 returns <, > and & as themselves instead of HTML entities."
         }
       },
       "job": "social.posts",
@@ -2016,6 +2296,14 @@
           "in": "query",
           "type": "string",
           "description": "(optional) expand subreddits"
+        },
+        "raw_json": {
+          "in": "query",
+          "type": "integer",
+          "enum": [
+            1
+          ],
+          "description": "1 returns <, > and & as themselves instead of HTML entities."
         }
       },
       "docs_url": "https://www.reddit.com/dev/api/#GET_user_{username}_{where}",
@@ -2108,6 +2396,14 @@
           "in": "query",
           "type": "string",
           "description": "(optional) expand subreddits"
+        },
+        "raw_json": {
+          "in": "query",
+          "type": "integer",
+          "enum": [
+            1
+          ],
+          "description": "1 returns <, > and & as themselves instead of HTML entities."
         }
       },
       "docs_url": "https://www.reddit.com/dev/api/#GET_user_{username}_{where}",
@@ -2127,6 +2423,14 @@
           "in": "query",
           "type": "string",
           "description": "A valid, unused, username"
+        },
+        "raw_json": {
+          "in": "query",
+          "type": "integer",
+          "enum": [
+            1
+          ],
+          "description": "1 returns <, > and & as themselves instead of HTML entities."
         }
       },
       "docs_url": "https://www.reddit.com/dev/api/#GET_api_username_available",
@@ -2153,6 +2457,14 @@
           "in": "query",
           "type": "boolean",
           "description": "Boolean value"
+        },
+        "raw_json": {
+          "in": "query",
+          "type": "integer",
+          "enum": [
+            1
+          ],
+          "description": "1 returns <, > and & as themselves instead of HTML entities."
         }
       },
       "docs_url": "https://www.reddit.com/dev/api/#GET_api_multi_user_{username}",
@@ -2178,6 +2490,14 @@
           "in": "query",
           "type": "boolean",
           "description": "Boolean value"
+        },
+        "raw_json": {
+          "in": "query",
+          "type": "integer",
+          "enum": [
+            1
+          ],
+          "description": "1 returns <, > and & as themselves instead of HTML entities."
         }
       },
       "docs_url": "https://www.reddit.com/dev/api/#GET_api_multi_{multipath}",
@@ -2198,6 +2518,14 @@
           "type": "string",
           "required": true,
           "description": "Custom feed path, as user/{username}/m/{name}."
+        },
+        "raw_json": {
+          "in": "query",
+          "type": "integer",
+          "enum": [
+            1
+          ],
+          "description": "1 returns <, > and & as themselves instead of HTML entities."
         }
       },
       "docs_url": "https://www.reddit.com/dev/api/#GET_api_multi_{multipath}_description",
@@ -2224,6 +2552,14 @@
           "type": "string",
           "required": true,
           "description": "Subreddit name."
+        },
+        "raw_json": {
+          "in": "query",
+          "type": "integer",
+          "enum": [
+            1
+          ],
+          "description": "1 returns <, > and & as themselves instead of HTML entities."
         }
       },
       "docs_url": "https://www.reddit.com/dev/api/#GET_api_multi_{multipath}_r_{srname}",
@@ -2245,6 +2581,14 @@
           "required": true,
           "description": "Subreddit name without r/; all and popular also work for listings.",
           "example": "python"
+        },
+        "raw_json": {
+          "in": "query",
+          "type": "integer",
+          "enum": [
+            1
+          ],
+          "description": "1 returns <, > and & as themselves instead of HTML entities."
         }
       },
       "docs_url": "https://www.reddit.com/dev/api/#GET_wiki_pages",
@@ -2283,6 +2627,14 @@
           "in": "query",
           "type": "string",
           "description": "A wiki revision ID"
+        },
+        "raw_json": {
+          "in": "query",
+          "type": "integer",
+          "enum": [
+            1
+          ],
+          "description": "1 returns <, > and & as themselves instead of HTML entities."
         }
       },
       "docs_url": "https://www.reddit.com/dev/api/#GET_wiki_{page}",
@@ -2334,6 +2686,14 @@
           "in": "query",
           "type": "string",
           "description": "(optional) expand subreddits"
+        },
+        "raw_json": {
+          "in": "query",
+          "type": "integer",
+          "enum": [
+            1
+          ],
+          "description": "1 returns <, > and & as themselves instead of HTML entities."
         }
       },
       "docs_url": "https://www.reddit.com/dev/api/#GET_wiki_revisions",
@@ -2392,6 +2752,14 @@
           "in": "query",
           "type": "string",
           "description": "(optional) expand subreddits"
+        },
+        "raw_json": {
+          "in": "query",
+          "type": "integer",
+          "enum": [
+            1
+          ],
+          "description": "1 returns <, > and & as themselves instead of HTML entities."
         }
       },
       "docs_url": "https://www.reddit.com/dev/api/#GET_wiki_revisions_{page}",
@@ -2450,6 +2818,14 @@
           "in": "query",
           "type": "string",
           "description": "(optional) expand subreddits"
+        },
+        "raw_json": {
+          "in": "query",
+          "type": "integer",
+          "enum": [
+            1
+          ],
+          "description": "1 returns <, > and & as themselves instead of HTML entities."
         }
       },
       "docs_url": "https://www.reddit.com/dev/api/#GET_wiki_discussions_{page}",
@@ -2469,6 +2845,14 @@
           "in": "query",
           "type": "boolean",
           "description": "Boolean value"
+        },
+        "raw_json": {
+          "in": "query",
+          "type": "integer",
+          "enum": [
+            1
+          ],
+          "description": "1 returns <, > and & as themselves instead of HTML entities."
         }
       },
       "docs_url": "https://www.reddit.com/dev/api/#GET_api_live_happening_now",
@@ -2489,6 +2873,14 @@
           "type": "string",
           "required": true,
           "description": "Comma-separated fullnames."
+        },
+        "raw_json": {
+          "in": "query",
+          "type": "integer",
+          "enum": [
+            1
+          ],
+          "description": "1 returns <, > and & as themselves instead of HTML entities."
         }
       },
       "docs_url": "https://www.reddit.com/dev/api/#GET_api_live_by_id_{names}",
@@ -2539,6 +2931,14 @@
           "in": "query",
           "type": "string",
           "description": "Subreddit name"
+        },
+        "raw_json": {
+          "in": "query",
+          "type": "integer",
+          "enum": [
+            1
+          ],
+          "description": "1 returns <, > and & as themselves instead of HTML entities."
         }
       },
       "docs_url": "https://www.reddit.com/dev/api/#GET_live_{thread}",
@@ -2559,6 +2959,14 @@
           "type": "string",
           "required": true,
           "description": "Live thread id."
+        },
+        "raw_json": {
+          "in": "query",
+          "type": "integer",
+          "enum": [
+            1
+          ],
+          "description": "1 returns <, > and & as themselves instead of HTML entities."
         }
       },
       "docs_url": "https://www.reddit.com/dev/api/#GET_live_{thread}_about",
@@ -2579,6 +2987,14 @@
           "type": "string",
           "required": true,
           "description": "Live thread id."
+        },
+        "raw_json": {
+          "in": "query",
+          "type": "integer",
+          "enum": [
+            1
+          ],
+          "description": "1 returns <, > and & as themselves instead of HTML entities."
         }
       },
       "docs_url": "https://www.reddit.com/dev/api/#GET_live_{thread}_contributors",
@@ -2629,6 +3045,14 @@
           "in": "query",
           "type": "string",
           "description": "(optional) expand subreddits"
+        },
+        "raw_json": {
+          "in": "query",
+          "type": "integer",
+          "enum": [
+            1
+          ],
+          "description": "1 returns <, > and & as themselves instead of HTML entities."
         }
       },
       "docs_url": "https://www.reddit.com/dev/api/#GET_live_{thread}_discussions",
@@ -2655,6 +3079,14 @@
           "type": "string",
           "required": true,
           "description": "Live update id (a UUID)."
+        },
+        "raw_json": {
+          "in": "query",
+          "type": "integer",
+          "enum": [
+            1
+          ],
+          "description": "1 returns <, > and & as themselves instead of HTML entities."
         }
       },
       "docs_url": "https://www.reddit.com/dev/api/#GET_live_{thread}_updates_{update_id}",
@@ -2674,6 +3106,14 @@
           "in": "query",
           "type": "string",
           "description": "(optional) An OAuth2 scope string"
+        },
+        "raw_json": {
+          "in": "query",
+          "type": "integer",
+          "enum": [
+            1
+          ],
+          "description": "1 returns <, > and & as themselves instead of HTML entities."
         }
       },
       "docs_url": "https://www.reddit.com/dev/api/#GET_api_v1_scopes",

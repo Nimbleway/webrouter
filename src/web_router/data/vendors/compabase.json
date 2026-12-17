@@ -1532,7 +1532,7 @@
     {
       "id": "compabase.companies.export",
       "name": "Bulk company search export page",
-      "summary": "Same filters as GET /companies, with page size up to 500 (vs 100 on the standard list).",
+      "summary": "The company filters the export schema accepts, with page size up to 500 (vs 100 on the standard list).",
       "kind": "read",
       "method": "GET",
       "path": "/companies/export",
@@ -1593,22 +1593,12 @@
         "revenue_min": {
           "in": "query",
           "type": "number",
-          "description": "Minimum **total revenue** (`revenue_total`). Currency depends on `currency` query param (`PLN`/`USD`/`EUR`). If `currency` is omitted, PLN is used."
+          "description": "Minimum total revenue (`revenue_total`), in full units."
         },
         "revenue_max": {
           "in": "query",
           "type": "number",
-          "description": "Maximum **total revenue** threshold in full units. Currency depends on `currency` query param (`PLN`/`USD`/`EUR`). If `currency` is omitted, PLN is used."
-        },
-        "currency": {
-          "in": "query",
-          "type": "string",
-          "description": "Display/filter currency context for financial threshold filters. Allowed values: `PLN`, `USD`, `EUR` (case-insensitive). Default is `PLN`.",
-          "enum": [
-            "PLN",
-            "USD",
-            "EUR"
-          ]
+          "description": "Maximum total revenue (`revenue_total`), in full units."
         }
       },
       "notes": [

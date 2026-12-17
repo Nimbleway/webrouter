@@ -53,7 +53,7 @@
         },
         "effort": {
           "in": "query",
-          "description": "How much work goes into the ranking, and the price: low ranks by relevance, authority, coverage and freshness (1 NCC); medium adds a cross-encoder rerank of the top stories (5 NCC); high costs more, see the vendor's pricing page.",
+          "description": "How much work goes into the ranking, and the price: low ranks by relevance, authority, coverage and freshness (1 NCC); medium adds a cross-encoder rerank of the top stories (5 NCC); high adds the deepest rerank (10 NCC).",
           "enum": [
             "low",
             "medium",
@@ -155,7 +155,7 @@
         },
         "effort": {
           "in": "body",
-          "description": "How much work goes into the ranking, and the price: low ranks by relevance, authority, coverage and freshness (1 NCC); medium adds a cross-encoder rerank of the top stories (5 NCC); high costs more, see the vendor's pricing page.",
+          "description": "How much work goes into the ranking, and the price: low ranks by relevance, authority, coverage and freshness (1 NCC); medium adds a cross-encoder rerank of the top stories (5 NCC); high adds the deepest rerank (10 NCC).",
           "enum": [
             "low",
             "medium",
