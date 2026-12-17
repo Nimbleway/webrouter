@@ -1315,7 +1315,7 @@
       "notes": [
         "Needs the products.videos.read permission."
       ],
-      "job": "products.images",
+      "job": "products.videos",
       "docs_url": "https://data.g2.com/api/v2/docs/index.html",
       "verified": {
         "docs": "https://data.g2.com/openapi/v2.yaml"
@@ -1411,7 +1411,7 @@
       "notes": [
         "Needs the products.attachments.read permission."
       ],
-      "job": "products.images",
+      "job": "products.files",
       "docs_url": "https://data.g2.com/api/v2/docs/index.html",
       "verified": {
         "docs": "https://data.g2.com/openapi/v2.yaml"
