@@ -92,6 +92,12 @@
           ],
           "wire_name": "filter[public_detail_url_cont][]"
         },
+        "star_rating": {
+          "in": "query",
+          "type": "array",
+          "wire_name": "filter[star_rating][]",
+          "description": "Star ratings to keep, as G2 shows them (e.g. 4.5)."
+        },
         "fields": {
           "in": "query",
           "type": "string",
@@ -243,6 +249,18 @@
           "type": "array",
           "description": "Derived star ratings, 1-5.",
           "wire_name": "filter[nps_score][]"
+        },
+        "region": {
+          "in": "query",
+          "type": "array",
+          "wire_name": "filter[region][]",
+          "description": "Reviewers' geographic regions."
+        },
+        "category_ids": {
+          "in": "query",
+          "type": "array",
+          "wire_name": "filter[category_ids][]",
+          "description": "Category ids the reviews belong to."
         },
         "fields": {
           "in": "query",
@@ -1297,7 +1315,7 @@
       "notes": [
         "Needs the products.videos.read permission."
       ],
-      "job": "products.images",
+      "job": "products.videos",
       "docs_url": "https://data.g2.com/api/v2/docs/index.html",
       "verified": {
         "docs": "https://data.g2.com/openapi/v2.yaml"
@@ -1393,7 +1411,7 @@
       "notes": [
         "Needs the products.attachments.read permission."
       ],
-      "job": "products.images",
+      "job": "products.files",
       "docs_url": "https://data.g2.com/api/v2/docs/index.html",
       "verified": {
         "docs": "https://data.g2.com/openapi/v2.yaml"
