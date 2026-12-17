@@ -29,6 +29,16 @@ def _pypi(*published: str) -> Any:
     return answers.__getitem__
 
 
+@pytest.mark.parametrize("spelling", ["WebRouter_DDRM", "webrouter.ddrm", "webrouter-ddrm"])
+def test_a_requirement_spelled_another_way_still_counts(spelling: str) -> None:
+    answers: dict[str, Any] = {
+        "webrouter-ddrm": {"releases": {"0.2.0": LIVE}},
+        "webrouter": {"releases": {"0.19.0": LIVE}},
+        "webrouter/0.19.0": {"info": {"requires_dist": [f"{spelling}<1,>=0.2.0"]}},
+    }
+    assert accepting("0.3.0", answers.__getitem__) == ["0.19.0"]
+
+
 @pytest.mark.parametrize(("version", "want"), [("0.3.0", ["0.19.0", "0.21.0"]), ("1.0.0", ["1.0.0", "1.2.0"])])
 def test_every_published_webrouter_that_would_install_it_is_tried(version: str, want: list[str]) -> None:
     assert accepting(version, _pypi("0.2.0")) == want

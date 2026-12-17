@@ -16,6 +16,7 @@ from urllib.error import HTTPError
 from urllib.request import urlopen
 
 from packaging.requirements import Requirement
+from packaging.utils import canonicalize_name
 from packaging.version import Version
 
 PACKAGE = "webrouter-ddrm"
@@ -50,7 +51,7 @@ def accepting(version: str, fetch: Callable[[str], dict[str, Any]] = pypi) -> li
         if not files or all(file["yanked"] for file in files):
             continue
         wanted = map(Requirement, fetch(f"webrouter/{candidate}")["info"]["requires_dist"] or ())
-        if any(r.name == PACKAGE and version in r.specifier for r in wanted):
+        if any(canonicalize_name(r.name) == PACKAGE and version in r.specifier for r in wanted):
             found.append(candidate)
     return found
 
