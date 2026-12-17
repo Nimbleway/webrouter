@@ -1,0 +1,776 @@
+{
+  "vendor": "goplus",
+  "name": "GoPlus Security",
+  "category": "finance",
+  "summary": "Crypto security checks: token, NFT and dApp risk flags, malicious addresses, phishing sites, approvals, transaction simulation and LP locks.",
+  "docs_url": "https://docs.gopluslabs.io/reference/api-overview",
+  "base_url": "https://api.gopluslabs.io",
+  "auth": {
+    "credentials": {
+      "token": {
+        "env": [
+          "GOPLUS_ACCESS_TOKEN"
+        ],
+        "required": false,
+        "description": "A GoPlus access token from POST /api/v1/token (app_key, time and a SHA-1 sign of app_key+time+app_secret), sent as Bearer. Optional: calls work without one at a lower rate. Tokens expire, so refresh it yourself."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Authorization",
+        "value": "Bearer {token}",
+        "optional": true
+      }
+    ]
+  },
+  "notes": [
+    "Most calls work keyless at a limited rate; an access token raises limits. Minting the token needs a signed request this entry does not make.",
+    "Answers wrap data as {code, message, result}; code 1 is success, and a 200 can still carry an error code.",
+    "The Security API for AI agents (paid with x402) is not in this entry."
+  ],
+  "sites": [
+    "gopluslabs.io"
+  ],
+  "sources": [
+    "https://docs.gopluslabs.io/llms.txt",
+    "https://docs.gopluslabs.io/reference/api-overview",
+    "https://docs.gopluslabs.io/reference/getaccesstokenusingpost",
+    "https://docs.gopluslabs.io/reference/tokensecurityusingget_1",
+    "https://docs.gopluslabs.io/reference/addresscontractusingget_1",
+    "https://docs.gopluslabs.io/reference/approvalcontractusingget",
+    "https://docs.gopluslabs.io/reference/addresstokenapprovelistusingget_1",
+    "https://docs.gopluslabs.io/reference/getnftinfousingget_1",
+    "https://docs.gopluslabs.io/reference/getdappinfousingget",
+    "https://docs.gopluslabs.io/reference/phishingsiteusingget",
+    "https://docs.gopluslabs.io/reference/getdefiinfousingget",
+    "https://docs.gopluslabs.io/reference/solanatokensecurityusingget",
+    "https://docs.gopluslabs.io/reference/suitokensecurityusingget",
+    "https://docs.gopluslabs.io/reference/getabidatainfousingpost",
+    "https://docs.gopluslabs.io/reference/gettransactionsecurityinfousingpost",
+    "https://docs.gopluslabs.io/reference/preruntxusingpost",
+    "https://docs.gopluslabs.io/reference/dustattackdetectionusingpost",
+    "https://docs.gopluslabs.io/reference/scanaddressusingget",
+    "https://docs.gopluslabs.io/reference/getscanresultusingget",
+    "https://docs.gopluslabs.io/reference/gettokenlockersusingget",
+    "https://docs.gopluslabs.io/reference/getnftlockersusingget",
+    "https://docs.gopluslabs.io/reference/getv4nftlockersusingget"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "goplus.chains.list",
+      "name": "List supported chains",
+      "summary": "Chains each GoPlus security call supports, by id and name.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/supported_chains",
+      "params": {
+        "name": {
+          "in": "query",
+          "description": "Only chains for this API.",
+          "enum": [
+            "token_security",
+            "address_security",
+            "approval_security",
+            "token_approval_security",
+            "nft721_approval_security",
+            "nft1155_approval_security",
+            "input_decode",
+            "nft_security"
+          ]
+        }
+      },
+      "docs_url": "https://docs.gopluslabs.io/reference/getchainslistusingget",
+      "verified": {
+        "docs": "https://docs.gopluslabs.io/reference/getchainslistusingget"
+      }
+    },
+    {
+      "id": "goplus.token.security",
+      "name": "Check token security",
+      "summary": "Risk flags for EVM tokens: honeypot, buy/sell tax, mintable, proxy, owner privileges, blacklist, holders and LP lock.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/token_security/{chain_id}",
+      "params": {
+        "chain_id": {
+          "in": "path",
+          "required": true,
+          "description": "Chain id (1 Ethereum, 56 BSC, 137 Polygon, 42161 Arbitrum, 8453 Base...); list supported chains gives each call's chains.",
+          "example": "56"
+        },
+        "contract_addresses": {
+          "in": "query",
+          "required": true,
+          "description": "Token contract addresses, comma-separated.",
+          "example": "0x55d398326f99059fF775485246999027B3197955"
+        }
+      },
+      "docs_url": "https://docs.gopluslabs.io/reference/tokensecurityusingget_1",
+      "verified": {
+        "docs": "https://docs.gopluslabs.io/reference/tokensecurityusingget_1"
+      }
+    },
+    {
+      "id": "goplus.token.solana_security",
+      "name": "Check Solana token security",
+      "summary": "Risk flags for Solana tokens: mint and freeze authority, metadata mutability, transfer fees, holders and LP lock.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/solana/token_security",
+      "params": {
+        "contract_addresses": {
+          "in": "query",
+          "required": true,
+          "description": "Solana token mint addresses, comma-separated.",
+          "example": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
+        }
+      },
+      "notes": [
+        "Beta."
+      ],
+      "docs_url": "https://docs.gopluslabs.io/reference/solanatokensecurityusingget",
+      "verified": {
+        "docs": "https://docs.gopluslabs.io/reference/solanatokensecurityusingget"
+      }
+    },
+    {
+      "id": "goplus.token.sui_security",
+      "name": "Check Sui token security",
+      "summary": "Risk flags for Sui tokens.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/sui/token_security",
+      "params": {
+        "contract_addresses": {
+          "in": "query",
+          "required": true,
+          "description": "Sui coin types, comma-separated (address::module::NAME).",
+          "example": "0x40402a987c2f8a71b755561bfbd16c2cbb991e27e609ad148809491c32bacab9::kui::KUI"
+        }
+      },
+      "docs_url": "https://docs.gopluslabs.io/reference/suitokensecurityusingget",
+      "verified": {
+        "docs": "https://docs.gopluslabs.io/reference/suitokensecurityusingget"
+      }
+    },
+    {
+      "id": "goplus.address.security",
+      "name": "Check a malicious address",
+      "summary": "Whether an address is linked to phishing, theft, sanctions, mixers, honeypots or other malicious activity.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/address_security/{address}",
+      "params": {
+        "address": {
+          "in": "path",
+          "required": true,
+          "description": "Address to check.",
+          "example": "0xd90e2f925DA726b50C4Ed8D0Fb90Ad053324F31"
+        },
+        "chain_id": {
+          "in": "query",
+          "description": "Chain id; across chains when omitted.",
+          "example": "1"
+        }
+      },
+      "docs_url": "https://docs.gopluslabs.io/reference/addresscontractusingget_1",
+      "verified": {
+        "docs": "https://docs.gopluslabs.io/reference/addresscontractusingget_1"
+      }
+    },
+    {
+      "id": "goplus.approval.contract",
+      "name": "Check an approval spender",
+      "summary": "Whether a contract that receives token approvals is risky: trust list, open source, malicious behaviour, deployer.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/approval_security/{chain_id}",
+      "params": {
+        "chain_id": {
+          "in": "path",
+          "required": true,
+          "description": "Chain id (1 Ethereum, 56 BSC, 137 Polygon, 42161 Arbitrum, 8453 Base...); list supported chains gives each call's chains.",
+          "example": "1"
+        },
+        "contract_addresses": {
+          "in": "query",
+          "required": true,
+          "description": "Spender contract address.",
+          "example": "0x7a250d5630B4cF539739dF2C5dAcb4c659F2488D"
+        }
+      },
+      "docs_url": "https://docs.gopluslabs.io/reference/approvalcontractusingget",
+      "verified": {
+        "docs": "https://docs.gopluslabs.io/reference/approvalcontractusingget"
+      }
+    },
+    {
+      "id": "goplus.approval.erc20",
+      "name": "List ERC-20 approvals of an address",
+      "summary": "Outstanding ERC-20 approvals an address granted, with allowance, date and the spender's risks.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v2/token_approval_security/{chainId}",
+      "params": {
+        "chainId": {
+          "in": "path",
+          "required": true,
+          "description": "Chain id (1 Ethereum, 56 BSC, 137 Polygon, 42161 Arbitrum, 8453 Base...); list supported chains gives each call's chains.",
+          "example": "1"
+        },
+        "addresses": {
+          "in": "query",
+          "required": true,
+          "description": "The approving address.",
+          "example": "0x28C6c06298d514Db089934071355E5743bf21d60"
+        }
+      },
+      "docs_url": "https://docs.gopluslabs.io/reference/addresstokenapprovelistusingget_1",
+      "verified": {
+        "docs": "https://docs.gopluslabs.io/reference/addresstokenapprovelistusingget_1"
+      }
+    },
+    {
+      "id": "goplus.approval.erc721",
+      "name": "List ERC-721 approvals of an address",
+      "summary": "Outstanding ERC-721 (NFT) approvals an address granted, with the spender's risks.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v2/nft721_approval_security/{chainId}",
+      "params": {
+        "chainId": {
+          "in": "path",
+          "required": true,
+          "description": "Chain id (1 Ethereum, 56 BSC, 137 Polygon, 42161 Arbitrum, 8453 Base...); list supported chains gives each call's chains.",
+          "example": "1"
+        },
+        "addresses": {
+          "in": "query",
+          "required": true,
+          "description": "The approving address.",
+          "example": "0x28C6c06298d514Db089934071355E5743bf21d60"
+        }
+      },
+      "docs_url": "https://docs.gopluslabs.io/reference/addressnft721approvelistusingget_1",
+      "verified": {
+        "docs": "https://docs.gopluslabs.io/reference/addressnft721approvelistusingget_1"
+      }
+    },
+    {
+      "id": "goplus.approval.erc1155",
+      "name": "List ERC-1155 approvals of an address",
+      "summary": "Outstanding ERC-1155 approvals an address granted, with the spender's risks.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v2/nft1155_approval_security/{chainId}",
+      "params": {
+        "chainId": {
+          "in": "path",
+          "required": true,
+          "description": "Chain id (1 Ethereum, 56 BSC, 137 Polygon, 42161 Arbitrum, 8453 Base...); list supported chains gives each call's chains.",
+          "example": "1"
+        },
+        "addresses": {
+          "in": "query",
+          "required": true,
+          "description": "The approving address.",
+          "example": "0x28C6c06298d514Db089934071355E5743bf21d60"
+        }
+      },
+      "docs_url": "https://docs.gopluslabs.io/reference/addressnft1155approvelistusingget_1",
+      "verified": {
+        "docs": "https://docs.gopluslabs.io/reference/addressnft1155approvelistusingget_1"
+      }
+    },
+    {
+      "id": "goplus.nft.security",
+      "name": "Check NFT security",
+      "summary": "Risk data for an NFT collection: verification, open source, privileged minting and burning, trading volume.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/nft_security/{chain_id}",
+      "params": {
+        "chain_id": {
+          "in": "path",
+          "required": true,
+          "description": "Chain id (1 Ethereum, 56 BSC, 137 Polygon, 42161 Arbitrum, 8453 Base...); list supported chains gives each call's chains.",
+          "example": "1"
+        },
+        "contract_addresses": {
+          "in": "query",
+          "required": true,
+          "description": "NFT contract address.",
+          "example": "0xBC4CA0EdA7647A8aB7C2061c2E118A18a936f13D"
+        },
+        "token_id": {
+          "in": "query",
+          "description": "One token id within the collection."
+        }
+      },
+      "docs_url": "https://docs.gopluslabs.io/reference/getnftinfousingget_1",
+      "verified": {
+        "docs": "https://docs.gopluslabs.io/reference/getnftinfousingget_1"
+      }
+    },
+    {
+      "id": "goplus.dapp.security",
+      "name": "Check a dApp",
+      "summary": "Security info for a dApp by URL: audits, trust list, contracts and their risks.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/dapp_security",
+      "params": {
+        "url": {
+          "in": "query",
+          "description": "dApp URL or domain.",
+          "example": "https://app.uniswap.org"
+        }
+      },
+      "docs_url": "https://docs.gopluslabs.io/reference/getdappinfousingget",
+      "verified": {
+        "docs": "https://docs.gopluslabs.io/reference/getdappinfousingget"
+      }
+    },
+    {
+      "id": "goplus.phishing.site",
+      "name": "Check a phishing site",
+      "summary": "Whether a URL is a known phishing site, and the risky contracts it uses.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/phishing_site",
+      "params": {
+        "url": {
+          "in": "query",
+          "required": true,
+          "description": "URL or domain.",
+          "example": "go-ethdenver.com"
+        }
+      },
+      "docs_url": "https://docs.gopluslabs.io/reference/phishingsiteusingget",
+      "verified": {
+        "docs": "https://docs.gopluslabs.io/reference/phishingsiteusingget"
+      }
+    },
+    {
+      "id": "goplus.rugpull.detect",
+      "name": "Check rug-pull risk",
+      "summary": "Rug-pull risks of a DeFi contract: owner privileges, withdraw and approval abuse, proxies.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/rugpull_detecting/{chain_id}",
+      "params": {
+        "chain_id": {
+          "in": "path",
+          "required": true,
+          "description": "Chain id: 1 Ethereum or 56 BSC.",
+          "example": "1"
+        },
+        "contract_addresses": {
+          "in": "query",
+          "required": true,
+          "description": "Contract address.",
+          "example": "0x6B175474E89094C44Da98b954EedeAC495271d0F"
+        }
+      },
+      "notes": [
+        "Beta."
+      ],
+      "docs_url": "https://docs.gopluslabs.io/reference/getdefiinfousingget",
+      "verified": {
+        "docs": "https://docs.gopluslabs.io/reference/getdefiinfousingget"
+      }
+    },
+    {
+      "id": "goplus.abi.decode",
+      "name": "Decode transaction input",
+      "summary": "Function name, parameters and risk notes decoded from a transaction's input data or a signature request.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/abi/input_decode",
+      "params": {
+        "chain_id": {
+          "in": "body",
+          "required": true,
+          "description": "Chain id.",
+          "example": "56"
+        },
+        "data": {
+          "in": "body",
+          "required": true,
+          "description": "Transaction input data, hex.",
+          "example": "0xa9059cbb00000000000000000000000055d398326f99059ff775485246999027b319795500000000000000000000000000000000000000000000000acc749097d9d00000"
+        },
+        "contract_address": {
+          "in": "body",
+          "description": "Called contract; with signer, helps decode more."
+        },
+        "signer": {
+          "in": "body",
+          "description": "Signing address; with contract_address, helps decode more."
+        },
+        "transcation_type": {
+          "in": "body",
+          "description": "Kind of request (the vendor's spelling).",
+          "enum": [
+            "common",
+            "eth_signTypedData_v4",
+            "personal_sign",
+            "eth_sign"
+          ]
+        },
+        "input": {
+          "in": "body",
+          "type": "object",
+          "description": "Extra input info."
+        }
+      },
+      "notes": [
+        "A read over POST: decodes, sends nothing on chain."
+      ],
+      "docs_url": "https://docs.gopluslabs.io/reference/getabidatainfousingpost",
+      "verified": {
+        "docs": "https://docs.gopluslabs.io/reference/getabidatainfousingpost"
+      }
+    },
+    {
+      "id": "goplus.tx.simulate_evm",
+      "name": "Simulate an EVM transaction",
+      "summary": "Pre-runs an unsigned EVM transaction and reports balance changes and risks.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/transaction_simulation",
+      "params": {
+        "chain_id": {
+          "in": "body",
+          "required": true,
+          "description": "Chain id.",
+          "example": "1"
+        },
+        "from": {
+          "in": "body",
+          "description": "Sender address."
+        },
+        "to": {
+          "in": "body",
+          "description": "Recipient or contract address."
+        },
+        "data": {
+          "in": "body",
+          "description": "Input data, hex."
+        },
+        "value": {
+          "in": "body",
+          "description": "Value sent, in wei."
+        },
+        "gas_limit": {
+          "in": "body",
+          "description": "Gas limit."
+        },
+        "gas_price": {
+          "in": "body",
+          "description": "Gas price."
+        },
+        "max_fee_per_gas": {
+          "in": "body",
+          "description": "EIP-1559 max fee per gas."
+        },
+        "max_priority_fee_per_gas": {
+          "in": "body",
+          "description": "EIP-1559 priority fee per gas."
+        },
+        "nonce": {
+          "in": "body",
+          "description": "Nonce."
+        },
+        "url": {
+          "in": "body",
+          "description": "The dApp URL the transaction comes from."
+        },
+        "access_list": {
+          "in": "body",
+          "type": "array",
+          "description": "EIP-2930 access list."
+        }
+      },
+      "notes": [
+        "A read over POST: a simulation, nothing is broadcast."
+      ],
+      "docs_url": "https://docs.gopluslabs.io/reference/gettransactionsecurityinfousingpost",
+      "verified": {
+        "docs": "https://docs.gopluslabs.io/reference/gettransactionsecurityinfousingpost"
+      }
+    },
+    {
+      "id": "goplus.tx.simulate_solana",
+      "name": "Simulate a Solana transaction",
+      "summary": "Pre-runs an encoded Solana transaction and reports its effects and risks.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/pis/api/v1/solana/pre_execution",
+      "params": {
+        "encoded_transaction": {
+          "in": "body",
+          "required": true,
+          "description": "The encoded transaction."
+        }
+      },
+      "notes": [
+        "A read over POST: a simulation, nothing is broadcast."
+      ],
+      "docs_url": "https://docs.gopluslabs.io/reference/preruntxusingpost",
+      "verified": {
+        "docs": "https://docs.gopluslabs.io/reference/preruntxusingpost"
+      }
+    },
+    {
+      "id": "goplus.tx.dust_attack",
+      "name": "Check for a dust or address-poisoning attack",
+      "summary": "Whether a transfer between two addresses looks like a dust or shadow (address-poisoning) attack.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/dust_attack_detection",
+      "params": {
+        "from": {
+          "in": "body",
+          "description": "Sender address."
+        },
+        "to": {
+          "in": "body",
+          "description": "Recipient address."
+        }
+      },
+      "notes": [
+        "Beta. A read over POST."
+      ],
+      "docs_url": "https://docs.gopluslabs.io/reference/dustattackdetectionusingpost",
+      "verified": {
+        "docs": "https://docs.gopluslabs.io/reference/dustattackdetectionusingpost"
+      }
+    },
+    {
+      "id": "goplus.address.scan",
+      "name": "Start an address scan",
+      "summary": "Starts a security scan of an address and returns a request_id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/address/scan/{chain_id}",
+      "params": {
+        "chain_id": {
+          "in": "path",
+          "required": true,
+          "description": "Chain id (1 Ethereum, 56 BSC, 137 Polygon, 42161 Arbitrum, 8453 Base...); list supported chains gives each call's chains.",
+          "example": "1"
+        },
+        "address": {
+          "in": "query",
+          "required": true,
+          "description": "Address to scan.",
+          "example": "0x28C6c06298d514Db089934071355E5743bf21d60"
+        }
+      },
+      "notes": [
+        "Starts a job: read the result with get address scan result and the returned request_id."
+      ],
+      "docs_url": "https://docs.gopluslabs.io/reference/scanaddressusingget",
+      "verified": {
+        "docs": "https://docs.gopluslabs.io/reference/scanaddressusingget"
+      }
+    },
+    {
+      "id": "goplus.address.scan_result",
+      "name": "Get address scan result",
+      "summary": "Result of an address security scan.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/address/result",
+      "params": {
+        "request_id": {
+          "in": "query",
+          "required": true,
+          "description": "request_id from start an address scan."
+        }
+      },
+      "docs_url": "https://docs.gopluslabs.io/reference/getscanresultusingget",
+      "verified": {
+        "docs": "https://docs.gopluslabs.io/reference/getscanresultusingget"
+      }
+    },
+    {
+      "id": "goplus.locks.token",
+      "name": "Get token locks",
+      "summary": "Token locks of a token on a chain: locker, amount and unlock time.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/open/api/v1/locks/token",
+      "params": {
+        "chainId": {
+          "in": "query",
+          "required": true,
+          "description": "Chain id.",
+          "example": "8453"
+        },
+        "tokenAddress": {
+          "in": "query",
+          "required": true,
+          "description": "Token address.",
+          "example": "0x6fd0303649296360f10c07b24521deda9223086d"
+        },
+        "pageNum": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "Page, from 1.",
+          "example": 1
+        },
+        "pageSize": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "Results per page.",
+          "example": 100
+        }
+      },
+      "docs_url": "https://docs.gopluslabs.io/reference/gettokenlockersusingget",
+      "verified": {
+        "docs": "https://docs.gopluslabs.io/reference/gettokenlockersusingget"
+      }
+    },
+    {
+      "id": "goplus.locks.lpv3_pool",
+      "name": "Get Uniswap v3 LP locks of a pool",
+      "summary": "Locked v3 liquidity positions of a pool.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/open/api/v1/locks/lpv3",
+      "params": {
+        "chainId": {
+          "in": "query",
+          "required": true,
+          "description": "Chain id.",
+          "example": "56"
+        },
+        "poolAddress": {
+          "in": "query",
+          "required": true,
+          "description": "Pool address.",
+          "example": "0x579df956c6cE6178fBBD78bbE4f05786cFBA9B76"
+        },
+        "pageNum": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "Page, from 1.",
+          "example": 1
+        },
+        "pageSize": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "Results per page.",
+          "example": 100
+        }
+      },
+      "docs_url": "https://docs.gopluslabs.io/reference/getnftlockersusingget",
+      "verified": {
+        "docs": "https://docs.gopluslabs.io/reference/getnftlockersusingget"
+      }
+    },
+    {
+      "id": "goplus.locks.lpv3_list",
+      "name": "List Uniswap v3 LP locks",
+      "summary": "Locked v3 liquidity positions across pools.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/open/api/v1/locks/lpv3s",
+      "params": {
+        "pageNum": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "Page, from 1.",
+          "example": 1
+        },
+        "pageSize": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "Results per page.",
+          "example": 20
+        }
+      },
+      "docs_url": "https://docs.gopluslabs.io/reference/getnftlockerlockinfoslistusingget",
+      "verified": {
+        "docs": "https://docs.gopluslabs.io/reference/getnftlockerlockinfoslistusingget"
+      }
+    },
+    {
+      "id": "goplus.locks.lpv4_pool",
+      "name": "Get Uniswap v4 LP locks of a pool",
+      "summary": "Locked v4 liquidity positions of a pool.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/open/api/v1/locks/lpv4",
+      "params": {
+        "chainId": {
+          "in": "query",
+          "required": true,
+          "description": "Chain id.",
+          "example": "1"
+        },
+        "poolId": {
+          "in": "query",
+          "required": true,
+          "description": "v4 pool id."
+        },
+        "pageNum": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "Page, from 1.",
+          "example": 1
+        },
+        "pageSize": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "Results per page.",
+          "example": 20
+        }
+      },
+      "docs_url": "https://docs.gopluslabs.io/reference/getv4nftlockersusingget",
+      "verified": {
+        "docs": "https://docs.gopluslabs.io/reference/getv4nftlockersusingget"
+      }
+    },
+    {
+      "id": "goplus.locks.lpv4_list",
+      "name": "List Uniswap v4 LP locks",
+      "summary": "Locked v4 liquidity positions across pools.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/open/api/v1/locks/lpv4s",
+      "params": {
+        "pageNum": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "Page, from 1.",
+          "example": 1
+        },
+        "pageSize": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "Results per page.",
+          "example": 20
+        }
+      },
+      "docs_url": "https://docs.gopluslabs.io/reference/getv4nftlockerlockinfoslistusingget",
+      "verified": {
+        "docs": "https://docs.gopluslabs.io/reference/getv4nftlockerlockinfoslistusingget"
+      }
+    }
+  ]
+}

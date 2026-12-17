@@ -1,0 +1,430 @@
+{
+  "vendor": "rugcheck",
+  "name": "RugCheck",
+  "category": "finance",
+  "summary": "Risk reports for Solana tokens: scores, flagged risks, insider wallets, holders and liquidity, plus token search and recent rugs.",
+  "docs_url": "https://api.rugcheck.xyz/swagger/index.html",
+  "base_url": "https://api.rugcheck.xyz",
+  "notes": [
+    "Keyless for the calls here. Calls that need RugCheck's signed-in token (bulk reports, LP lockers, report refresh, verifying and voting) are not in this entry.",
+    "A report not yet cached is generated on request, so a first call on a new mint can be slow."
+  ],
+  "sites": [
+    "rugcheck.xyz"
+  ],
+  "sources": [
+    "https://api.rugcheck.xyz/swagger/index.html",
+    "https://api.rugcheck.xyz/swagger/doc.json"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "rugcheck.service.ping",
+      "name": "Ping the service",
+      "summary": "Health check of the API.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ping",
+      "docs_url": "https://api.rugcheck.xyz/swagger/index.html",
+      "verified": {
+        "docs": "https://api.rugcheck.xyz/swagger/index.html"
+      }
+    },
+    {
+      "id": "rugcheck.service.maintenance",
+      "name": "Get maintenance status",
+      "summary": "Whether the service is in maintenance.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/maintenance",
+      "docs_url": "https://api.rugcheck.xyz/swagger/index.html",
+      "verified": {
+        "docs": "https://api.rugcheck.xyz/swagger/index.html"
+      }
+    },
+    {
+      "id": "rugcheck.tokens.search",
+      "name": "Search tokens",
+      "summary": "Tokens matching a name, symbol or mint address, with risk scores.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/search",
+      "params": {
+        "q": {
+          "in": "query",
+          "description": "Name, symbol or mint address.",
+          "example": "bonk"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Max results; default 20, capped at 50."
+        },
+        "maxScore": {
+          "in": "query",
+          "type": "integer",
+          "description": "Drop tokens with a risk score above this; default 0 (unfiltered)."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 0."
+        }
+      },
+      "docs_url": "https://api.rugcheck.xyz/swagger/index.html",
+      "verified": {
+        "docs": "https://api.rugcheck.xyz/swagger/index.html"
+      }
+    },
+    {
+      "id": "rugcheck.tokens.report",
+      "name": "Get a full token report",
+      "summary": "Full risk report for a Solana token mint: risks, score, holders, markets, liquidity and authorities.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/tokens/{id}/report",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Token mint address (Solana).",
+          "example": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN"
+        }
+      },
+      "docs_url": "https://api.rugcheck.xyz/swagger/index.html",
+      "verified": {
+        "docs": "https://api.rugcheck.xyz/swagger/index.html"
+      }
+    },
+    {
+      "id": "rugcheck.tokens.report_summary",
+      "name": "Get a token report summary",
+      "summary": "Short risk summary for a token mint: score and the list of risks.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/tokens/{id}/report/summary",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Token mint address (Solana).",
+          "example": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN"
+        },
+        "cacheOnly": {
+          "in": "query",
+          "description": "Only return a cached report, never generate one."
+        }
+      },
+      "docs_url": "https://api.rugcheck.xyz/swagger/index.html",
+      "verified": {
+        "docs": "https://api.rugcheck.xyz/swagger/index.html"
+      }
+    },
+    {
+      "id": "rugcheck.tokens.metadata",
+      "name": "Get token metadata",
+      "summary": "Name, symbol, URI and metadata of a token mint.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/tokens/{id}/metadata",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Token mint address (Solana).",
+          "example": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN"
+        }
+      },
+      "docs_url": "https://api.rugcheck.xyz/swagger/index.html",
+      "verified": {
+        "docs": "https://api.rugcheck.xyz/swagger/index.html"
+      }
+    },
+    {
+      "id": "rugcheck.tokens.image",
+      "name": "Get the token image",
+      "summary": "The token's image.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/tokens/{id}/image",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Token mint address (Solana).",
+          "example": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN"
+        }
+      },
+      "notes": [
+        "Answers with image bytes, not JSON."
+      ],
+      "docs_url": "https://api.rugcheck.xyz/swagger/index.html",
+      "verified": {
+        "docs": "https://api.rugcheck.xyz/swagger/index.html"
+      }
+    },
+    {
+      "id": "rugcheck.tokens.insider_graph",
+      "name": "Get the insider graph",
+      "summary": "Graph of wallets linked to the token's insiders.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/tokens/{id}/insiders/graph",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Token mint address (Solana).",
+          "example": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN"
+        }
+      },
+      "docs_url": "https://api.rugcheck.xyz/swagger/index.html",
+      "verified": {
+        "docs": "https://api.rugcheck.xyz/swagger/index.html"
+      }
+    },
+    {
+      "id": "rugcheck.tokens.insider_networks",
+      "name": "Get insider networks",
+      "summary": "Networks of related insider wallets for a token.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/tokens/{id}/insiders/networks",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Token mint address (Solana).",
+          "example": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN"
+        }
+      },
+      "docs_url": "https://api.rugcheck.xyz/swagger/index.html",
+      "verified": {
+        "docs": "https://api.rugcheck.xyz/swagger/index.html"
+      }
+    },
+    {
+      "id": "rugcheck.tokens.votes",
+      "name": "Get token votes",
+      "summary": "Community up and down votes on a token.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/tokens/{id}/votes",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Token mint address (Solana).",
+          "example": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN"
+        }
+      },
+      "docs_url": "https://api.rugcheck.xyz/swagger/index.html",
+      "verified": {
+        "docs": "https://api.rugcheck.xyz/swagger/index.html"
+      }
+    },
+    {
+      "id": "rugcheck.domains.list",
+      "name": "List registered domains",
+      "summary": "Registered Solana domains known to RugCheck.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/domains",
+      "params": {
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page."
+        },
+        "verified": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only domains with verification set."
+        }
+      },
+      "docs_url": "https://api.rugcheck.xyz/swagger/index.html",
+      "verified": {
+        "docs": "https://api.rugcheck.xyz/swagger/index.html"
+      }
+    },
+    {
+      "id": "rugcheck.domains.lookup",
+      "name": "Look up a domain",
+      "summary": "The address a registered domain name points to.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/domains/lookup/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Domain name.",
+          "example": "bonk.sol"
+        }
+      },
+      "docs_url": "https://api.rugcheck.xyz/swagger/index.html",
+      "verified": {
+        "docs": "https://api.rugcheck.xyz/swagger/index.html"
+      }
+    },
+    {
+      "id": "rugcheck.stats.leaderboard",
+      "name": "Get the leaderboard",
+      "summary": "RugCheck's user leaderboard.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/leaderboard",
+      "params": {
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number; default 0."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page; default 50."
+        }
+      },
+      "docs_url": "https://api.rugcheck.xyz/swagger/index.html",
+      "verified": {
+        "docs": "https://api.rugcheck.xyz/swagger/index.html"
+      }
+    },
+    {
+      "id": "rugcheck.stats.analytics",
+      "name": "Get analytics metrics",
+      "summary": "Platform metrics over a time window.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/stats/analytics",
+      "params": {
+        "window": {
+          "in": "query",
+          "description": "Time window; default 7d.",
+          "enum": [
+            "24h",
+            "1d",
+            "7d",
+            "30d"
+          ]
+        }
+      },
+      "docs_url": "https://api.rugcheck.xyz/swagger/index.html",
+      "verified": {
+        "docs": "https://api.rugcheck.xyz/swagger/index.html"
+      }
+    },
+    {
+      "id": "rugcheck.stats.new_tokens",
+      "name": "List recently detected tokens",
+      "summary": "Tokens RugCheck detected most recently.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/stats/new_tokens",
+      "docs_url": "https://api.rugcheck.xyz/swagger/index.html",
+      "verified": {
+        "docs": "https://api.rugcheck.xyz/swagger/index.html"
+      }
+    },
+    {
+      "id": "rugcheck.stats.most_viewed",
+      "name": "List most viewed tokens",
+      "summary": "Tokens viewed most on RugCheck in a time window.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/stats/recent",
+      "params": {
+        "window": {
+          "in": "query",
+          "description": "Time window; default 24h.",
+          "enum": [
+            "1m",
+            "5m",
+            "30m",
+            "1h",
+            "6h",
+            "24h",
+            "1w"
+          ]
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results; default 10."
+        }
+      },
+      "docs_url": "https://api.rugcheck.xyz/swagger/index.html",
+      "verified": {
+        "docs": "https://api.rugcheck.xyz/swagger/index.html"
+      }
+    },
+    {
+      "id": "rugcheck.stats.trending",
+      "name": "List trending tokens",
+      "summary": "Tokens with the most votes in the past 24 hours.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/stats/trending",
+      "docs_url": "https://api.rugcheck.xyz/swagger/index.html",
+      "verified": {
+        "docs": "https://api.rugcheck.xyz/swagger/index.html"
+      }
+    },
+    {
+      "id": "rugcheck.stats.verified",
+      "name": "List recently verified tokens",
+      "summary": "Tokens most recently verified on RugCheck.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/stats/verified",
+      "docs_url": "https://api.rugcheck.xyz/swagger/index.html",
+      "verified": {
+        "docs": "https://api.rugcheck.xyz/swagger/index.html"
+      }
+    },
+    {
+      "id": "rugcheck.stats.rugs_ticker",
+      "name": "List recent rugs",
+      "summary": "The latest rug events detected.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/stats/rugs/ticker",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Events; default 10, max 50."
+        }
+      },
+      "docs_url": "https://api.rugcheck.xyz/swagger/index.html",
+      "verified": {
+        "docs": "https://api.rugcheck.xyz/swagger/index.html"
+      }
+    },
+    {
+      "id": "rugcheck.stats.rugs_top_liquidity",
+      "name": "List the biggest rugs",
+      "summary": "Rug events ranked by liquidity pulled.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/stats/rugs/top-liquidity",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Events; default 15, max 25."
+        }
+      },
+      "docs_url": "https://api.rugcheck.xyz/swagger/index.html",
+      "verified": {
+        "docs": "https://api.rugcheck.xyz/swagger/index.html"
+      }
+    }
+  ]
+}
