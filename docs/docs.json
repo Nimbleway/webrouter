@@ -82,6 +82,7 @@
               "cli",
               "agent-prompt",
               "budgets",
+              "hooks",
               "smart-routing",
               "vendor-modes"
             ]
