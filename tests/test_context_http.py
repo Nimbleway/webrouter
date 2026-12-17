@@ -37,9 +37,11 @@ def _hit(code: Any = "SUCCESS", passages: list[str] | None = None) -> dict[str, 
 def context_http() -> Iterator[str]:
     class Handler(BaseHTTPRequestHandler):
         def do_POST(self) -> None:
-            query = json.loads(self.rfile.read(int(self.headers["Content-Length"])))["query"]
+            payload = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            query = payload["query"]
             assert self.path == "/v1/web/search"
             assert self.headers["Authorization"] == f"Bearer {KEY}"
+            assert payload.get("highlightsOptions") == {"enabled": True}
             status = int(query.removeprefix("status-")) if query.startswith("status-") else 200
             if query == "slow":
                 time.sleep(1)
