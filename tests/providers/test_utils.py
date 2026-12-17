@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 
 from web_router.exceptions import ConfigurationError
+from web_router.providers import _utils
 from web_router.providers._utils import credential_given, resolve_api_key, resolve_setting, structured_answer
 
 ENV_VAR = "ACME_TEST_VALUE"
@@ -76,7 +77,12 @@ def test_site_operators_keep_a_domain_and_a_path() -> None:
     ]
 
 
-def test_an_answer_nested_past_the_recursion_limit_stays_prose() -> None:
-    answer = "[" * 100_000 + "]" * 100_000
+def test_an_answer_nested_past_the_recursion_limit_stays_prose(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Forced, since the depth that overflows differs by version: from 3.15 json parses 100,000 levels."""
 
-    assert structured_answer(answer) is None
+    def too_deep(text: str) -> object:
+        raise RecursionError("maximum recursion depth exceeded")
+
+    monkeypatch.setattr(_utils.json, "loads", too_deep)
+
+    assert structured_answer("[" * 10 + "]" * 10) is None
