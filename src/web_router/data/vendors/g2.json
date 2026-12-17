@@ -92,6 +92,12 @@
           ],
           "wire_name": "filter[public_detail_url_cont][]"
         },
+        "star_rating": {
+          "in": "query",
+          "type": "array",
+          "wire_name": "filter[star_rating][]",
+          "description": "Star ratings to keep, as G2 shows them (e.g. 4.5)."
+        },
         "fields": {
           "in": "query",
           "type": "string",
@@ -243,6 +249,18 @@
           "type": "array",
           "description": "Derived star ratings, 1-5.",
           "wire_name": "filter[nps_score][]"
+        },
+        "region": {
+          "in": "query",
+          "type": "array",
+          "wire_name": "filter[region][]",
+          "description": "Reviewers' geographic regions."
+        },
+        "category_ids": {
+          "in": "query",
+          "type": "array",
+          "wire_name": "filter[category_ids][]",
+          "description": "Category ids the reviews belong to."
         },
         "fields": {
           "in": "query",
