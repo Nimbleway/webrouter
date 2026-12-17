@@ -166,10 +166,10 @@
         ]
       },
       {
-        "tab": "Web Catalog",
+        "tab": "Data Catalog",
         "groups": [
           {
-            "group": "Web Catalog",
+            "group": "Data Catalog",
             "pages": [
               "data-apis"
             ]
