@@ -84,7 +84,7 @@
         }
       },
       "notes": [
-        "The answer is a JSON array mixing strings with a nested array of jobs: the jobs are the first element that is itself an array.",
+        "The answer is a JSON array in one of two shapes: the job objects at the top level, or strings beside a nested array that holds them. Take the objects from the top level, else from the first element that is itself an array.",
         "An unknown tag or country slug returns an empty list, not an error.",
         "There is no offset or cursor: each call returns the most recent listings up to limit."
       ],

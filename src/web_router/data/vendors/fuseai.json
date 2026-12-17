@@ -389,19 +389,25 @@
         "name": {
           "in": "body",
           "type": "string",
-          "description": "Full name, with companyName or companyDomain, when no linkedinUrl is sent."
+          "description": "Full name, with companyName or companyDomain, when no linkedinUrl is sent.",
+          "example": "Jane Doe"
         },
         "companyName": {
           "in": "body",
           "type": "string",
-          "description": "Current employer's name.",
-          "example": "Stripe"
+          "description": "Current employer's name."
         },
         "companyDomain": {
           "in": "body",
           "type": "string",
           "description": "Employer's website domain; more precise than companyName.",
           "example": "stripe.com"
+        },
+        "idempotency_key": {
+          "in": "header",
+          "type": "string",
+          "wire_name": "X-Idempotency-Key",
+          "description": "Optional; a retry sent with the same key is charged once."
         }
       },
       "notes": [
@@ -430,19 +436,25 @@
         "name": {
           "in": "body",
           "type": "string",
-          "description": "Full name, with companyName or companyDomain, when no linkedinUrl is sent."
+          "description": "Full name, with companyName or companyDomain, when no linkedinUrl is sent.",
+          "example": "Jane Doe"
         },
         "companyName": {
           "in": "body",
           "type": "string",
-          "description": "Current employer's name.",
-          "example": "Stripe"
+          "description": "Current employer's name."
         },
         "companyDomain": {
           "in": "body",
           "type": "string",
           "description": "Employer's website domain; more precise than companyName.",
           "example": "stripe.com"
+        },
+        "idempotency_key": {
+          "in": "header",
+          "type": "string",
+          "wire_name": "X-Idempotency-Key",
+          "description": "Optional; a retry sent with the same key is charged once."
         }
       },
       "notes": [
