@@ -113,7 +113,10 @@
         "slug": {
           "in": "query",
           "type": "array",
-          "description": "Channel slug (max 25 characters); repeat the key for up to 50."
+          "description": "Channel slug (max 25 characters); repeat the key for up to 50.",
+          "example": [
+            "xqc"
+          ]
         }
       },
       "notes": [
@@ -208,11 +211,12 @@
         "id": {
           "in": "query",
           "type": "array",
-          "description": "User ID; repeat the key for several."
+          "description": "User ID; repeat the key for several.",
+          "required": true
         }
       },
       "notes": [
-        "Pass id: with none, the call reads the token's own user, which an app token does not have."
+        "Required here: without id the call reads the token's own user, which an app token does not have."
       ],
       "job": "social.profile",
       "docs_url": "https://docs.kick.com/apis/users",
