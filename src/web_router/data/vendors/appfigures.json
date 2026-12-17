@@ -916,6 +916,11 @@
           "type": "string",
           "description": "Pivots, comma-separated, nesting the answer in that order: product, country, date, store, network; omit for totals."
         },
+        "combine": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Set true when group_by includes store: Appfigures needs it for that pivot."
+        },
         "products": {
           "in": "query",
           "type": "string",
@@ -943,7 +948,7 @@
       },
       "notes": [
         "Covers only apps in your account, and needs the private:read scope.",
-        "Grouping by store needs combine=true, which the docs mention but do not describe; it is not offered here."
+        "Grouping by store needs combine=true."
       ],
       "job": "analytics.report",
       "docs_url": "https://docs.appfigures.com/reference/ads",
@@ -974,6 +979,11 @@
           "type": "string",
           "description": "Pivots, comma-separated, nesting the answer in that order: product, country, date, store, network; omit for totals."
         },
+        "combine": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Set true when group_by includes store: Appfigures needs it for that pivot."
+        },
         "products": {
           "in": "query",
           "type": "string",
@@ -1000,7 +1010,8 @@
         }
       },
       "notes": [
-        "Covers only apps in your account, and needs the private:read scope."
+        "Covers only apps in your account, and needs the private:read scope.",
+        "Grouping by store needs combine=true."
       ],
       "job": "ads.report.query",
       "docs_url": "https://docs.appfigures.com/reference/ad-spend",
@@ -1152,7 +1163,7 @@
           "in": "query",
           "type": "string",
           "required": true,
-          "description": "Last day, yyyy-mm-dd; default today."
+          "description": "Last day, yyyy-mm-dd. Required."
         },
         "products": {
           "in": "query",
