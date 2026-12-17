@@ -1,0 +1,500 @@
+{
+  "vendor": "trustpilot",
+  "name": "Trustpilot",
+  "category": "company-data",
+  "summary": "Trustpilot's public review data: business units by domain or name, TrustScores, service and product reviews, and categories.",
+  "docs_url": "https://developers.trustpilot.com/",
+  "base_url": "https://api.trustpilot.com/v1",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "TRUSTPILOT_API_KEY"
+        ],
+        "description": "A Trustpilot API key (the application's Client ID), from a Trustpilot Business account with API access."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "apikey",
+        "value": "{api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Keys need a Trustpilot for Business account with access to the API module; there is no free self-serve key.",
+    "Only the public, API-key endpoints are here. Private reviews (with customer emails), replies, tags and invitations need a business user OAuth token and are left out.",
+    "Most calls take a business unit id, not a domain: resolve the domain once with business_units.find and keep the id.",
+    "Trustpilot asks callers to stay under 833 calls per 5 minutes or 10,000 per hour."
+  ],
+  "sites": [
+    "trustpilot.com"
+  ],
+  "sources": [
+    "https://developers.trustpilot.com/",
+    "https://developers.trustpilot.com/introduction/",
+    "https://developers.trustpilot.com/authentication/",
+    "https://developers.trustpilot.com/rate-limiting/",
+    "https://developers.trustpilot.com/business-units-api-overview/",
+    "https://developers.trustpilot.com/business-units-api-(public)/",
+    "https://developers.trustpilot.com/business-units-api/",
+    "https://developers.trustpilot.com/categories-api/",
+    "https://developers.trustpilot.com/service-reviews-api/",
+    "https://developers.trustpilot.com/product-reviews-api/"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "trustpilot.business_units.find",
+      "name": "Find a business unit by domain",
+      "summary": "The public business unit (TrustScore, star counts) for a website domain.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/business-units/find",
+      "params": {
+        "name": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The base domain, with no page path.",
+          "example": "trustpilot.com"
+        }
+      },
+      "notes": [
+        "Returns the id every other business-unit call needs; store it, it rarely changes."
+      ],
+      "job": "company.search",
+      "docs_url": "https://developers.trustpilot.com/business-units-api-(public)/",
+      "verified": {
+        "docs": "https://developers.trustpilot.com/business-units-api-(public)/"
+      }
+    },
+    {
+      "id": "trustpilot.business_units.search",
+      "name": "Search business units",
+      "summary": "Business units whose identifying or referring names match a partial name.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/business-units/search",
+      "params": {
+        "query": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Search term, matched against identifying and referring names.",
+          "example": "trustpilot"
+        },
+        "country": {
+          "in": "query",
+          "type": "string",
+          "description": "Preferred country, two-letter code."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page to retrieve; past the last page returns an empty array."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page.",
+          "wire_name": "perpage"
+        }
+      },
+      "job": "company.search",
+      "docs_url": "https://developers.trustpilot.com/business-units-api/",
+      "verified": {
+        "docs": "https://developers.trustpilot.com/business-units-api/"
+      }
+    },
+    {
+      "id": "trustpilot.business_units.get",
+      "name": "Get a business unit",
+      "summary": "A business unit's public profile: name, website, country, TrustScore, stars and review counts by star.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/business-units/{businessUnitId}",
+      "params": {
+        "business_unit_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The business unit id (from find or search).",
+          "example": "507f191e810c19729de860ea",
+          "wire_name": "businessUnitId"
+        }
+      },
+      "job": "company.enrich",
+      "docs_url": "https://developers.trustpilot.com/business-units-api-(public)/",
+      "verified": {
+        "docs": "https://developers.trustpilot.com/business-units-api-(public)/"
+      }
+    },
+    {
+      "id": "trustpilot.business_units.categories",
+      "name": "List a business unit's categories",
+      "summary": "The Trustpilot categories a business unit is listed in.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/business-units/{businessUnitId}/categories",
+      "params": {
+        "business_unit_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The business unit id (from find or search).",
+          "example": "507f191e810c19729de860ea",
+          "wire_name": "businessUnitId"
+        },
+        "country": {
+          "in": "query",
+          "type": "string",
+          "description": "Country, ISO 3166-1 alpha-2.",
+          "example": "US"
+        },
+        "locale": {
+          "in": "query",
+          "type": "string",
+          "description": "Locale for translated category names.",
+          "example": "en-US"
+        }
+      },
+      "docs_url": "https://developers.trustpilot.com/business-units-api/",
+      "verified": {
+        "docs": "https://developers.trustpilot.com/business-units-api/"
+      }
+    },
+    {
+      "id": "trustpilot.business_units.reviews",
+      "name": "List a business unit's reviews",
+      "summary": "Public service reviews of a business unit, filterable by stars, language and responded state.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/business-units/{businessUnitId}/reviews",
+      "params": {
+        "business_unit_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The business unit id (from find or search).",
+          "example": "507f191e810c19729de860ea",
+          "wire_name": "businessUnitId"
+        },
+        "stars": {
+          "in": "query",
+          "type": "string",
+          "description": "Only reviews with this many stars, 1-5.",
+          "example": "5"
+        },
+        "language": {
+          "in": "query",
+          "type": "string",
+          "description": "Only reviews in this language.",
+          "example": "en"
+        },
+        "order_by": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort order: createdat.asc, createdat.desc, stars.asc or stars.desc.",
+          "example": "createdat.desc",
+          "wire_name": "orderBy"
+        },
+        "responded": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only reviews the business has (true) or has not (false) replied to."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page to retrieve; past the last page returns an empty array."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Reviews per page.",
+          "wire_name": "perPage"
+        }
+      },
+      "notes": [
+        "Capped at 100,000 reviews; page past that with all_reviews."
+      ],
+      "job": "places.reviews",
+      "docs_url": "https://developers.trustpilot.com/business-units-api/",
+      "verified": {
+        "docs": "https://developers.trustpilot.com/business-units-api/"
+      }
+    },
+    {
+      "id": "trustpilot.business_units.all_reviews",
+      "name": "Page through all of a business unit's reviews",
+      "summary": "Every public review of a business unit, paged by token; no customer emails or order ids.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/business-units/{businessUnitId}/all-reviews",
+      "params": {
+        "business_unit_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The business unit id (from find or search).",
+          "example": "507f191e810c19729de860ea",
+          "wire_name": "businessUnitId"
+        },
+        "page_token": {
+          "in": "query",
+          "type": "string",
+          "description": "The page token from the previous answer.",
+          "wire_name": "pageToken"
+        }
+      },
+      "notes": [
+        "Pass the previous answer's page token to get the next page; no other filters."
+      ],
+      "docs_url": "https://developers.trustpilot.com/business-units-api/",
+      "verified": {
+        "docs": "https://developers.trustpilot.com/business-units-api/"
+      }
+    },
+    {
+      "id": "trustpilot.reviews.get",
+      "name": "Get a review",
+      "summary": "One review's public information: stars, title, text, consumer display name and dates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/reviews/{reviewId}",
+      "params": {
+        "review_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The review id.",
+          "example": "507f191e810c19729de860ea",
+          "wire_name": "reviewId"
+        }
+      },
+      "docs_url": "https://developers.trustpilot.com/service-reviews-api/",
+      "verified": {
+        "docs": "https://developers.trustpilot.com/service-reviews-api/"
+      }
+    },
+    {
+      "id": "trustpilot.categories.list",
+      "name": "List categories",
+      "summary": "Trustpilot's business categories, or the children of one category.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/categories",
+      "params": {
+        "country": {
+          "in": "query",
+          "type": "string",
+          "description": "Country, ISO 3166-1 alpha-2.",
+          "example": "DK"
+        },
+        "locale": {
+          "in": "query",
+          "type": "string",
+          "description": "Locale for translated names.",
+          "example": "da-DK"
+        },
+        "parent_id": {
+          "in": "query",
+          "type": "string",
+          "description": "List the children of this category id.",
+          "example": "animals_pets",
+          "wire_name": "parentId"
+        }
+      },
+      "job": "reference.categories",
+      "docs_url": "https://developers.trustpilot.com/categories-api/",
+      "verified": {
+        "docs": "https://developers.trustpilot.com/categories-api/"
+      }
+    },
+    {
+      "id": "trustpilot.categories.get",
+      "name": "Get a category",
+      "summary": "One category's details.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/categories/{categoryId}",
+      "params": {
+        "category_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The category id.",
+          "example": "pet_store",
+          "wire_name": "categoryId"
+        },
+        "country": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Country, ISO 3166-1 alpha-2.",
+          "example": "US"
+        },
+        "locale": {
+          "in": "query",
+          "type": "string",
+          "description": "Locale for translated names."
+        }
+      },
+      "docs_url": "https://developers.trustpilot.com/categories-api/",
+      "verified": {
+        "docs": "https://developers.trustpilot.com/categories-api/"
+      }
+    },
+    {
+      "id": "trustpilot.categories.business_units",
+      "name": "List business units in a category",
+      "summary": "The business units listed in one category for a country.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/categories/{categoryId}/business-units",
+      "params": {
+        "category_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The category id.",
+          "example": "building_materials_supplier",
+          "wire_name": "categoryId"
+        },
+        "country": {
+          "in": "query",
+          "type": "string",
+          "description": "Country of the business units.",
+          "example": "US"
+        },
+        "locale": {
+          "in": "query",
+          "type": "string",
+          "description": "Locale for translated names."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page to retrieve."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Business units per page.",
+          "wire_name": "perPage"
+        }
+      },
+      "notes": [
+        "The rank values in the answer are obsolete; do not read them as a ranking."
+      ],
+      "docs_url": "https://developers.trustpilot.com/categories-api/",
+      "verified": {
+        "docs": "https://developers.trustpilot.com/categories-api/"
+      }
+    },
+    {
+      "id": "trustpilot.product_reviews.summary",
+      "name": "Get a product reviews summary",
+      "summary": "Average stars, star distribution and count of a business's product reviews for one or more SKUs.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/product-reviews/business-units/{businessUnitId}",
+      "params": {
+        "business_unit_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The business unit id (from find or search).",
+          "example": "507f191e810c19729de860ea",
+          "wire_name": "businessUnitId"
+        },
+        "sku": {
+          "in": "query",
+          "type": "string",
+          "description": "One SKU, or several comma-separated (summarized together). Required unless customer_product_id is set.",
+          "example": "ABCD-1234"
+        },
+        "customer_product_id": {
+          "in": "query",
+          "type": "string",
+          "description": "The business's own product id, instead of sku.",
+          "wire_name": "customerProductId"
+        }
+      },
+      "job": "products.reviews",
+      "docs_url": "https://developers.trustpilot.com/product-reviews-api/",
+      "verified": {
+        "docs": "https://developers.trustpilot.com/product-reviews-api/"
+      }
+    },
+    {
+      "id": "trustpilot.product_reviews.list",
+      "name": "List product reviews",
+      "summary": "Product reviews by SKU, product URL or the business's product id: text, stars, date and consumer display name.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/product-reviews/business-units/{businessUnitId}/reviews",
+      "params": {
+        "business_unit_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The business unit id (from find or search).",
+          "example": "507f191e810c19729de860ea",
+          "wire_name": "businessUnitId"
+        },
+        "sku": {
+          "in": "query",
+          "type": "string",
+          "description": "One SKU, or several comma-separated.",
+          "example": "ABCD-1234"
+        },
+        "product_url": {
+          "in": "query",
+          "type": "string",
+          "description": "The product's URL.",
+          "wire_name": "productUrl"
+        },
+        "customer_product_id": {
+          "in": "query",
+          "type": "string",
+          "description": "The business's own product id; cannot be combined with sku or product_url.",
+          "wire_name": "customerProductId"
+        },
+        "language": {
+          "in": "query",
+          "type": "string",
+          "description": "Only reviews in this language.",
+          "example": "en"
+        },
+        "stars": {
+          "in": "query",
+          "type": "string",
+          "description": "Only reviews with this many stars.",
+          "example": "5"
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page to retrieve."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Reviews per page.",
+          "wire_name": "perPage"
+        }
+      },
+      "notes": [
+        "Give sku, product_url (or both), or customer_product_id alone; an unmatched value returns an empty result, not an error."
+      ],
+      "job": "products.reviews",
+      "docs_url": "https://developers.trustpilot.com/product-reviews-api/",
+      "verified": {
+        "docs": "https://developers.trustpilot.com/product-reviews-api/"
+      }
+    }
+  ]
+}
