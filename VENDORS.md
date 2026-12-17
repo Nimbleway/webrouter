@@ -19,7 +19,7 @@ The tables below are generated from `src/web_router/data/vendors/` by
 `make vendors`; edit the JSON files, never the tables.
 
 <!-- vendors -->
-682 vendors, 9495 endpoints.
+682 vendors, 9494 endpoints.
 
 ### advertising
 
@@ -680,7 +680,7 @@ Research literature and life-science databases: genes, proteins, compounds.
 | [MorphoSource](https://morphosource.stoplight.io/docs/morphosource-api/rm6bqdolcidct-morpho-source-rest-api) `morphosource` | MorphoSource, a public repository of 3D and 2D scientific media of biological specimens and cultural heritage objects: search media and physical objects, read their metadata, and get download links. | 6 read | key in header | `MORPHOSOURCE_API_KEY` | docs 2026-11-09 |
 | [NASA Open APIs](https://api.nasa.gov/) `nasa` | NASA's api.nasa.gov services: Astronomy Picture of the Day, near-Earth asteroids (NeoWs), space weather events (DONKI), EPIC full-disc Earth imagery and InSight Mars weather. | 20 read | key in query | `NASA_API_KEY` | docs 2026-12-09 |
 | [NASA Exoplanet Archive](https://exoplanetarchive.ipac.caltech.edu/docs/TAP/usingTAP.html) `nasa-exoplanet` | Keyless access to NASA's Exoplanet Archive at Caltech/IPAC: ADQL queries over confirmed planets, TESS and Kepler candidates and host stars, table metadata and name aliases. | 4 read | none | none | docs 2026-12-09 |
-| [NCI Genomic Data Commons (GDC)](https://docs.gdc.cancer.gov/API/Users_Guide/Getting_Started/) `nci-gdc` | The National Cancer Institute's cancer genomics repository: projects, cases with clinical and biospecimen data, files and downloads, somatic mutations, copy number variations, gene expression and survival data. | 42 read | key in header | `NCI_GDC_API_KEY` | docs 2026-12-09 |
+| [NCI Genomic Data Commons (GDC)](https://docs.gdc.cancer.gov/API/Users_Guide/Getting_Started/) `nci-gdc` | The National Cancer Institute's cancer genomics repository: projects, cases with clinical and biospecimen data, files and downloads, somatic mutations, copy number variations, gene expression and survival data. | 41 read | key in header | `NCI_GDC_API_KEY` | docs 2026-12-09 |
 | [NIH RePORTER](https://api.reporter.nih.gov/) `nih-reporter` | NIH RePORTER's API over federally funded research awards (NIH and other agencies): search projects by investigator, organization, fiscal year, text, funding and dates, and find the publications linked to them. | 2 read | none | none | docs 2026-11-09 |
 | [OpenAlex](https://help.openalex.org/how-to-use-the-api/api-overview) `openalex` | Open catalog of scholarly works, authors, institutions, sources and topics, with citations, open-access status and grouping counts. | 8 read | key in query | `OPENALEX_API_KEY` | docs 2026-11-09 |
 | [OpenReview](https://docs.openreview.net/reference/api-v2) `openreview` | Peer-review data from OpenReview venues (ICLR, NeurIPS, TMLR...): submissions, public reviews, comments and decisions as notes, researcher profiles, venues, groups, invitations, tags and edges, plus paper PDFs. | 32 read | key in header | `OPENREVIEW_API_KEY` | docs 2026-12-09 |

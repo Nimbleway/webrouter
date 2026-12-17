@@ -76,7 +76,7 @@
       "params": {
         "filters": {
           "in": "query",
-          "description": "Query as a GDC filters object: {\"op\":\"in\",\"content\":{\"field\":\"cases.project.project_id\",\"value\":[\"TCGA-BRCA\"]}}; ops =, !=, <, <=, >, >=, in, exclude, is, not, and, or.",
+          "description": "Query as a GDC filters object: {\"op\":\"in\",\"content\":{\"field\":\"project_id\",\"value\":[\"TCGA-BRCA\"]}}; ops =, !=, <, <=, >, >=, in, exclude, is, not, and, or.",
           "type": "object",
           "style": "json"
         },
@@ -514,40 +514,6 @@
       "docs_url": "https://docs.gdc.cancer.gov/API/Users_Guide/Search_and_Retrieval/",
       "verified": {
         "docs": "https://docs.gdc.cancer.gov/API/Users_Guide/Search_and_Retrieval/"
-      }
-    },
-    {
-      "id": "nci-gdc.data.download",
-      "name": "Download files",
-      "summary": "The file itself, or a tar.gz of several files.",
-      "kind": "read",
-      "method": "GET",
-      "path": "/data/{file_ids}",
-      "params": {
-        "file_ids": {
-          "in": "path",
-          "required": true,
-          "description": "File UUIDs, comma-separated.",
-          "example": "353efa55-06d3-43a8-adf5-50f3219e9f14"
-        },
-        "related_files": {
-          "in": "query",
-          "description": "Also return the file's related files (index files).",
-          "type": "boolean"
-        },
-        "tarfile": {
-          "in": "query",
-          "description": "Bundle several files as an uncompressed tar instead of tar.gz; on whenever sent.",
-          "type": "boolean"
-        }
-      },
-      "notes": [
-        "Returns file bytes, which can be gigabytes; check file_size from files.get first.",
-        "Controlled-access files need the token (X-Auth-Token) of a dbGaP-authorized user; open files need none."
-      ],
-      "docs_url": "https://docs.gdc.cancer.gov/API/Users_Guide/Downloading_Files/",
-      "verified": {
-        "docs": "https://docs.gdc.cancer.gov/API/Users_Guide/Downloading_Files/"
       }
     },
     {

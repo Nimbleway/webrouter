@@ -130,9 +130,20 @@
       "kind": "read",
       "method": "GET",
       "path": "/neo/rest/v1/neo/browse",
-      "params": {},
+      "params": {
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 0."
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Asteroids per page; default 20."
+        }
+      },
       "notes": [
-        "Paged: follow links.next in the answer to get the next page."
+        "Paged: pass page (from 0), or follow links.next in the answer."
       ],
       "docs_url": "https://api.nasa.gov/",
       "verified": {
