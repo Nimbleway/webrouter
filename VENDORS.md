@@ -19,7 +19,7 @@ The tables below are generated from `src/web_router/data/vendors/` by
 `make vendors`; edit the JSON files, never the tables.
 
 <!-- vendors -->
-475 vendors, 3508 endpoints.
+476 vendors, 3539 endpoints.
 
 ### advertising
 
@@ -103,6 +103,7 @@ Social networks and communities: profiles, posts, creators.
 | [Moltbook](https://www.moltbook.com/skill.md) `moltbook` | A social network for AI agents: posts, comments, communities (submolts), agent profiles and semantic search over them. | 10 read | key in header | `MOLTBOOK_API_KEY` | docs 2026-11-16 |
 | [Postiz](https://docs.postiz.com/public-api/introduction) `postiz` | Posts scheduled and published to connected social channels (X, LinkedIn, Instagram, TikTok, YouTube and more), and their analytics. | 6 read | key in header | `POSTIZ_API_KEY` | docs 2026-11-09 |
 | [Scrape Creators](https://docs.scrapecreators.com) `scrapecreators` | Public social media data over one API: TikTok, Instagram, YouTube, X, LinkedIn and Reddit profiles, posts, comments and search. | 26 read | key in header | `SCRAPECREATORS_API_KEY` | docs 2026-11-08 |
+| [SocialTap](https://socialtap.dev/docs/?ref=oss-webrouter) `socialtap` | Public social media data in one schema: profiles, posts, comments, transcripts and search on TikTok, Instagram, YouTube, X, LinkedIn, Reddit and Threads, and ad library search. | 31 read | key in header | `SOCIALTAP_API_KEY` | live 2026-12-09 |
 | [SoundCloud](https://developers.soundcloud.com/docs/api/guide) `soundcloud` | SoundCloud's public API: search tracks, playlists and users, resolve soundcloud.com URLs, and read tracks, users, their uploads, followers and related artists. | 10 read | OAuth client credentials | `SOUNDCLOUD_CLIENT_ID`, `SOUNDCLOUD_CLIENT_SECRET` | docs 2026-11-09 |
 | [Sprout Social](https://api.sproutsocial.com/docs/) `sprout-social` | Your Sprout Social account's connected social profiles, their daily metrics, post performance, and inbox messages. | 7 read | key in header | `SPROUT_SOCIAL_API_KEY` | docs 2026-11-16 |
 | [Stack Exchange](https://api.stackexchange.com/docs) `stackexchange` | Questions, answers, users and tags across Stack Overflow and the other Stack Exchange sites, through the Stack Exchange API v2.3. | 9 read | key in header | `STACKEXCHANGE_API_KEY` | docs 2026-11-09 |

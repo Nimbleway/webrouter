@@ -1,0 +1,1 @@
+Vendor catalog: SocialTap, with 31 read-only endpoints (profiles, posts, comments, transcripts and search on TikTok, Instagram, YouTube, X, LinkedIn, Reddit and Threads, and the Meta, LinkedIn and Google ad libraries), written from SocialTap's own documentation and each called live.
