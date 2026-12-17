@@ -1,0 +1,1162 @@
+{
+  "vendor": "revenuebase",
+  "name": "RevenueBase",
+  "category": "enrichment",
+  "summary": "Count, sample, retrieve and export B2B contacts and companies by filter, enrich by email or domain, and verify emails.",
+  "docs_url": "https://docs.revenuebase.ai/api-reference/v2/overview",
+  "pricing_url": "https://revenuebase.ai/pricing",
+  "base_url": "https://api.revenuebase.ai",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "REVENUEBASE_API_KEY"
+        ],
+        "description": "A RevenueBase API key (portal > Platform > My API keys) with the Search contacts and/or Verify emails permission. Sent in the x-key header."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "x-key",
+        "value": "{api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Pricing depends on plan: pay-as-you-go is charged per returned row and revealed detail, all-you-can-eat retrieves contacts and companies at 0 credits. Count, estimate, insights and catalogs are free.",
+    "Work an audience as count, then view (free masked sample), then estimate, then preview or export; reuse the same filter object throughout.",
+    "Rate limits: 10 requests per second across contact and company routes per user; email verify 1 per second. On 429 wait for X-RateLimit-Reset.",
+    "Cancelling exports and batches, rotating keys and uploading email batch files are not in this entry."
+  ],
+  "sources": [
+    "https://docs.revenuebase.ai/api-reference/v2/overview",
+    "https://docs.revenuebase.ai/api-reference/authentication",
+    "https://docs.revenuebase.ai/api-reference/v2/rate-limits",
+    "https://docs.revenuebase.ai/api-reference/v2/credits",
+    "https://docs.revenuebase.ai/api-reference/v2/contact-openapi.json"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "revenuebase.contacts.count",
+      "name": "Count matching contacts",
+      "summary": "Contact rows, distinct companies, and rows with email or mobile for a filter.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/contact/count",
+      "params": {
+        "filter": {
+          "in": "body",
+          "type": "object",
+          "description": "Audience filter. A filter tree: {type: group, op: AND/OR, children: [{type: condition, column, operator, value}, ...]}; omitted selects the whole dataset.",
+          "example": {
+            "type": "group",
+            "op": "AND",
+            "children": [
+              {
+                "type": "condition",
+                "column": "COUNTRY_NAME_PER",
+                "operator": "eq",
+                "value": "United States"
+              },
+              {
+                "type": "condition",
+                "column": "JOB_LEVEL_PER",
+                "operator": "eq",
+                "value": "VP"
+              }
+            ]
+          }
+        },
+        "mode": {
+          "in": "body",
+          "type": "string",
+          "description": "fast (default; total exact, others estimated) or exact.",
+          "enum": [
+            "fast",
+            "exact"
+          ]
+        }
+      },
+      "notes": [
+        "Free. A read over POST."
+      ],
+      "job": "people.count",
+      "docs_url": "https://docs.revenuebase.ai/api-reference/count",
+      "verified": {
+        "docs": "https://docs.revenuebase.ai/api-reference/count"
+      }
+    },
+    {
+      "id": "revenuebase.contacts.view",
+      "name": "View a masked contact sample",
+      "summary": "Up to 100 matching rows with email and mobile masked to hasEmail/hasMobile.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/contact/view",
+      "params": {
+        "filter": {
+          "in": "body",
+          "type": "object",
+          "description": "Audience filter. A filter tree: {type: group, op: AND/OR, children: [{type: condition, column, operator, value}, ...]}; omitted selects the whole dataset.",
+          "example": {
+            "type": "group",
+            "op": "AND",
+            "children": [
+              {
+                "type": "condition",
+                "column": "COUNTRY_NAME_PER",
+                "operator": "eq",
+                "value": "United States"
+              },
+              {
+                "type": "condition",
+                "column": "JOB_LEVEL_PER",
+                "operator": "eq",
+                "value": "VP"
+              }
+            ]
+          }
+        },
+        "columns": {
+          "in": "body",
+          "type": "array",
+          "description": "Fields to inspect; RBID_PAO is always included."
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Sample rows, 1-100, default 100."
+        },
+        "includeScores": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Include SmartSearch similarity scores."
+        }
+      },
+      "notes": [
+        "Free, but pay-as-you-go organizations share 5,000 free rows per UTC day across contact view and company preview. A read over POST."
+      ],
+      "job": "people.search",
+      "docs_url": "https://docs.revenuebase.ai/api-reference/view",
+      "verified": {
+        "docs": "https://docs.revenuebase.ai/api-reference/view"
+      }
+    },
+    {
+      "id": "revenuebase.contacts.preview",
+      "name": "Preview matching contacts",
+      "summary": "Matching contact rows returned at once as JSON, up to 50,000, with emails and mobiles you choose to reveal.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/contact/preview",
+      "params": {
+        "filter": {
+          "in": "body",
+          "type": "object",
+          "description": "Audience filter. A filter tree: {type: group, op: AND/OR, children: [{type: condition, column, operator, value}, ...]}; omitted selects the whole dataset.",
+          "example": {
+            "type": "group",
+            "op": "AND",
+            "children": [
+              {
+                "type": "condition",
+                "column": "COUNTRY_NAME_PER",
+                "operator": "eq",
+                "value": "United States"
+              },
+              {
+                "type": "condition",
+                "column": "JOB_LEVEL_PER",
+                "operator": "eq",
+                "value": "VP"
+              }
+            ]
+          }
+        },
+        "columns": {
+          "in": "body",
+          "type": "array",
+          "description": "Fields to return; omitted uses defaults, [\"*\"] all."
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Max rows and the basis of the credit hold; default 1,000, 1-50,000. Not a paging cursor.",
+          "example": 10
+        },
+        "includeScores": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Include similarity fields for SmartSearch filters."
+        },
+        "reveal": {
+          "in": "body",
+          "type": "array",
+          "description": "Contact details to buy: email (+1 per populated value), mobile (+10), both, or [] for neither; omitted buys both."
+        }
+      },
+      "notes": [
+        "Billed on pay-as-you-go: 1 credit per row, +1 per revealed email, +10 per revealed mobile, +10 per SmartSearch node; credits are held first. Unlimited plans pay 0. A read over POST."
+      ],
+      "job": "people.search",
+      "docs_url": "https://docs.revenuebase.ai/api-reference/preview",
+      "verified": {
+        "docs": "https://docs.revenuebase.ai/api-reference/preview"
+      }
+    },
+    {
+      "id": "revenuebase.contacts.enrich",
+      "name": "Enrich contacts",
+      "summary": "Contact records for up to 10,000 emails or RBID_PAO ids.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/contact/enrich",
+      "params": {
+        "emails": {
+          "in": "body",
+          "type": "array",
+          "description": "Emails to match; shares the 10,000 cap with personIds."
+        },
+        "personIds": {
+          "in": "body",
+          "type": "array",
+          "description": "RBID_PAO person-at-company ids, e.g. from contacts.view.",
+          "example": [
+            "rb-pab23456t-rb-oadkxzpcq"
+          ]
+        },
+        "columns": {
+          "in": "body",
+          "type": "array",
+          "description": "Fields to return besides the lookup keys; [\"*\"] does not expand here."
+        },
+        "reveal": {
+          "in": "body",
+          "type": "array",
+          "description": "Contact details to buy: email (+1 per populated value), mobile (+10), both, or [] for neither; omitted buys both."
+        }
+      },
+      "notes": [
+        "Billed on pay-as-you-go: 1 credit per match, +1 per revealed email, +10 per revealed mobile; unmatched inputs are free. A read over POST."
+      ],
+      "job": "people.enrich",
+      "docs_url": "https://docs.revenuebase.ai/api-reference/enrich",
+      "verified": {
+        "docs": "https://docs.revenuebase.ai/api-reference/enrich"
+      }
+    },
+    {
+      "id": "revenuebase.contacts.insights",
+      "name": "Analyze a contact audience",
+      "summary": "Reachability, freshness, coverage or field fill rates for an audience.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/contact/insights",
+      "params": {
+        "filter": {
+          "in": "body",
+          "type": "object",
+          "description": "Audience filter. A filter tree: {type: group, op: AND/OR, children: [{type: condition, column, operator, value}, ...]}; omitted selects the whole dataset."
+        },
+        "section": {
+          "in": "body",
+          "type": "string",
+          "description": "Which analysis, case-sensitive.",
+          "required": true,
+          "example": "reachability",
+          "enum": [
+            "reachability",
+            "freshness",
+            "coverage",
+            "fillRate"
+          ]
+        },
+        "fields": {
+          "in": "body",
+          "type": "array",
+          "description": "For fillRate, up to 12 fields."
+        },
+        "groupField": {
+          "in": "body",
+          "type": "string",
+          "description": "For coverage, the field to group by; default JOB_LEVEL_PER."
+        }
+      },
+      "notes": [
+        "Free. A read over POST."
+      ],
+      "docs_url": "https://docs.revenuebase.ai/api-reference/insights",
+      "verified": {
+        "docs": "https://docs.revenuebase.ai/api-reference/insights"
+      }
+    },
+    {
+      "id": "revenuebase.contacts.export_estimate",
+      "name": "Estimate a contact export",
+      "summary": "Credits a contact export would reserve, without starting it.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/contact/exports/estimate",
+      "params": {
+        "filter": {
+          "in": "body",
+          "type": "object",
+          "description": "Audience filter, as in count. A filter tree: {type: group, op: AND/OR, children: [{type: condition, column, operator, value}, ...]}; omitted selects the whole dataset.",
+          "example": {
+            "type": "group",
+            "op": "AND",
+            "children": [
+              {
+                "type": "condition",
+                "column": "COUNTRY_NAME_PER",
+                "operator": "eq",
+                "value": "United States"
+              },
+              {
+                "type": "condition",
+                "column": "JOB_LEVEL_PER",
+                "operator": "eq",
+                "value": "VP"
+              }
+            ]
+          }
+        },
+        "columns": {
+          "in": "body",
+          "type": "array",
+          "description": "Fields to write; omitted uses the default set, [\"*\"] all."
+        },
+        "format": {
+          "in": "body",
+          "type": "string",
+          "description": "File format, default json.",
+          "enum": [
+            "csv",
+            "json",
+            "parquet"
+          ]
+        },
+        "compression": {
+          "in": "body",
+          "type": "string",
+          "description": "Compression, default gz.",
+          "enum": [
+            "gz",
+            "zip",
+            "none"
+          ]
+        },
+        "maxRows": {
+          "in": "body",
+          "type": "integer",
+          "description": "Row cap, positive; omitted means the 1,000,000 maximum.",
+          "example": 100
+        },
+        "filename": {
+          "in": "body",
+          "type": "string",
+          "description": "Base filename, up to 150 characters."
+        },
+        "reveal": {
+          "in": "body",
+          "type": "array",
+          "description": "Contact details to buy: email (+1 per populated value), mobile (+10), both, or [] for neither; omitted buys both."
+        }
+      },
+      "notes": [
+        "Free. A read over POST."
+      ],
+      "docs_url": "https://docs.revenuebase.ai/api-reference/estimate-export",
+      "verified": {
+        "docs": "https://docs.revenuebase.ai/api-reference/estimate-export"
+      }
+    },
+    {
+      "id": "revenuebase.contacts.export_start",
+      "name": "Start a contact export",
+      "summary": "Starts a file export of up to 1,000,000 matching contacts.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/contact/exports",
+      "params": {
+        "filter": {
+          "in": "body",
+          "type": "object",
+          "description": "Audience filter, as in count. A filter tree: {type: group, op: AND/OR, children: [{type: condition, column, operator, value}, ...]}; omitted selects the whole dataset.",
+          "example": {
+            "type": "group",
+            "op": "AND",
+            "children": [
+              {
+                "type": "condition",
+                "column": "COUNTRY_NAME_PER",
+                "operator": "eq",
+                "value": "United States"
+              },
+              {
+                "type": "condition",
+                "column": "JOB_LEVEL_PER",
+                "operator": "eq",
+                "value": "VP"
+              }
+            ]
+          }
+        },
+        "columns": {
+          "in": "body",
+          "type": "array",
+          "description": "Fields to write; omitted uses the default set, [\"*\"] all."
+        },
+        "format": {
+          "in": "body",
+          "type": "string",
+          "description": "File format, default json.",
+          "enum": [
+            "csv",
+            "json",
+            "parquet"
+          ]
+        },
+        "compression": {
+          "in": "body",
+          "type": "string",
+          "description": "Compression, default gz.",
+          "enum": [
+            "gz",
+            "zip",
+            "none"
+          ]
+        },
+        "maxRows": {
+          "in": "body",
+          "type": "integer",
+          "description": "Row cap, positive; omitted means the 1,000,000 maximum.",
+          "example": 100
+        },
+        "filename": {
+          "in": "body",
+          "type": "string",
+          "description": "Base filename, up to 150 characters."
+        },
+        "reveal": {
+          "in": "body",
+          "type": "array",
+          "description": "Contact details to buy: email (+1 per populated value), mobile (+10), both, or [] for neither; omitted buys both."
+        }
+      },
+      "notes": [
+        "Starts a billed job: credits are reserved up front (1 per row, +1 per revealed email, +10 per mobile, +10 per SmartSearch node) and settled on rows written. Poll contacts.export_status with the exportId.",
+        "A read over POST."
+      ],
+      "docs_url": "https://docs.revenuebase.ai/api-reference/start-export",
+      "verified": {
+        "docs": "https://docs.revenuebase.ai/api-reference/start-export"
+      }
+    },
+    {
+      "id": "revenuebase.contacts.export_status",
+      "name": "Get a contact export's status",
+      "summary": "State of an export and a refreshed signed download URL once complete.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/contact/exports/{export_id}",
+      "params": {
+        "export_id": {
+          "in": "path",
+          "type": "string",
+          "description": "exportId from contacts.export_start.",
+          "required": true
+        }
+      },
+      "notes": [
+        "Free. Stop polling at COMPLETED, ERROR or CANCELLED."
+      ],
+      "docs_url": "https://docs.revenuebase.ai/api-reference/export-status",
+      "verified": {
+        "docs": "https://docs.revenuebase.ai/api-reference/export-status"
+      }
+    },
+    {
+      "id": "revenuebase.contacts.columns",
+      "name": "List contact columns",
+      "summary": "Contact field catalog, optionally with picker values.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/contact/columns",
+      "params": {
+        "include": {
+          "in": "query",
+          "type": "string",
+          "description": "values to embed each field's available values.",
+          "enum": [
+            "values"
+          ]
+        }
+      },
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://docs.revenuebase.ai/api-reference/columns",
+      "verified": {
+        "docs": "https://docs.revenuebase.ai/api-reference/columns"
+      }
+    },
+    {
+      "id": "revenuebase.contacts.column_values",
+      "name": "List a contact column's values",
+      "summary": "Distinct values of one enumerable contact field.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/contact/columns/{column}/values",
+      "params": {
+        "column": {
+          "in": "path",
+          "type": "string",
+          "description": "Enumerable field name from the catalog.",
+          "required": true,
+          "example": "JOB_LEVEL_PER"
+        },
+        "search": {
+          "in": "query",
+          "type": "string",
+          "description": "Text to narrow the values."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Max values, up to the field's valueLimit."
+        }
+      },
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://docs.revenuebase.ai/api-reference/column-values",
+      "verified": {
+        "docs": "https://docs.revenuebase.ai/api-reference/column-values"
+      }
+    },
+    {
+      "id": "revenuebase.search.match_presets",
+      "name": "List SmartSearch match presets",
+      "summary": "Named presets (exact, similar, related, broad) and the distance each means.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/contact/match-presets",
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://docs.revenuebase.ai/api-reference/match-presets",
+      "verified": {
+        "docs": "https://docs.revenuebase.ai/api-reference/match-presets"
+      }
+    },
+    {
+      "id": "revenuebase.credits.prices",
+      "name": "Get credit prices",
+      "summary": "Current per-unit credit prices for rows, emails, mobiles and SmartSearch.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/contact/credits/prices",
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://docs.revenuebase.ai/api-reference/credit-prices",
+      "verified": {
+        "docs": "https://docs.revenuebase.ai/api-reference/credit-prices"
+      }
+    },
+    {
+      "id": "revenuebase.companies.count",
+      "name": "Count matching companies",
+      "summary": "Exact count of companies matching a filter, including companies of matching contacts.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/contact/company/count",
+      "params": {
+        "filter": {
+          "in": "body",
+          "type": "object",
+          "description": "Company or contact conditions. A filter tree: {type: group, op: AND/OR, children: [{type: condition, column, operator, value}, ...]}; omitted selects the whole dataset.",
+          "example": {
+            "type": "group",
+            "op": "AND",
+            "children": [
+              {
+                "type": "condition",
+                "column": "HEADQUARTERS_COUNTRY_NAME_ORG",
+                "operator": "eq",
+                "value": "United States"
+              }
+            ]
+          }
+        }
+      },
+      "notes": [
+        "Free. A read over POST."
+      ],
+      "job": "companies.count",
+      "docs_url": "https://docs.revenuebase.ai/api-reference/company-count",
+      "verified": {
+        "docs": "https://docs.revenuebase.ai/api-reference/company-count"
+      }
+    },
+    {
+      "id": "revenuebase.companies.preview",
+      "name": "Preview matching companies",
+      "summary": "Company records returned at once, one row per company.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/contact/company/preview",
+      "params": {
+        "filter": {
+          "in": "body",
+          "type": "object",
+          "description": "Company conditions only. A filter tree: {type: group, op: AND/OR, children: [{type: condition, column, operator, value}, ...]}; omitted selects the whole dataset.",
+          "example": {
+            "type": "group",
+            "op": "AND",
+            "children": [
+              {
+                "type": "condition",
+                "column": "HEADQUARTERS_COUNTRY_NAME_ORG",
+                "operator": "eq",
+                "value": "United States"
+              }
+            ]
+          }
+        },
+        "columns": {
+          "in": "body",
+          "type": "array",
+          "description": "Company fields; [\"*\"] all."
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Max rows, default 1,000, 1-50,000.",
+          "example": 10
+        },
+        "includeScores": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Include similarity scores."
+        }
+      },
+      "notes": [
+        "0 credits, but pay-as-you-go organizations share 5,000 free rows per UTC day; unlimited plans can take 50,000 per call. A read over POST."
+      ],
+      "job": "companies.search",
+      "docs_url": "https://docs.revenuebase.ai/api-reference/company-preview",
+      "verified": {
+        "docs": "https://docs.revenuebase.ai/api-reference/company-preview"
+      }
+    },
+    {
+      "id": "revenuebase.companies.enrich",
+      "name": "Enrich companies",
+      "summary": "Company records for up to 10,000 domains, LinkedIn URLs or RBID_ORG ids.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/contact/company/enrich",
+      "params": {
+        "domains": {
+          "in": "body",
+          "type": "array",
+          "description": "Domains to look up.",
+          "example": [
+            "stripe.com"
+          ]
+        },
+        "linkedinUrls": {
+          "in": "body",
+          "type": "array",
+          "description": "Company LinkedIn URLs."
+        },
+        "rbidOrgs": {
+          "in": "body",
+          "type": "array",
+          "description": "RevenueBase company ids."
+        },
+        "columns": {
+          "in": "body",
+          "type": "array",
+          "description": "Company fields to return; [\"*\"] all."
+        }
+      },
+      "notes": [
+        "Billed on pay-as-you-go: 1 credit per returned match; the hold uses the submitted entries. A read over POST."
+      ],
+      "job": "companies.enrich",
+      "docs_url": "https://docs.revenuebase.ai/api-reference/company-enrich",
+      "verified": {
+        "docs": "https://docs.revenuebase.ai/api-reference/company-enrich"
+      }
+    },
+    {
+      "id": "revenuebase.companies.lookalike",
+      "name": "Find lookalike companies",
+      "summary": "Companies most similar to a seed company's description.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/contact/company/lookalike",
+      "params": {
+        "domain": {
+          "in": "body",
+          "type": "string",
+          "description": "Seed company domain; or give rbidOrg.",
+          "example": "stripe.com"
+        },
+        "rbidOrg": {
+          "in": "body",
+          "type": "string",
+          "description": "Seed company id; wins over domain."
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Matches, default 25, 1-200."
+        },
+        "columns": {
+          "in": "body",
+          "type": "array",
+          "description": "Company fields; [\"*\"] all."
+        }
+      },
+      "notes": [
+        "Billed on pay-as-you-go: 10 credits for the seed search plus 1 per company returned. A read over POST."
+      ],
+      "job": "companies.similar",
+      "docs_url": "https://docs.revenuebase.ai/api-reference/lookalike",
+      "verified": {
+        "docs": "https://docs.revenuebase.ai/api-reference/lookalike"
+      }
+    },
+    {
+      "id": "revenuebase.companies.insights",
+      "name": "Analyze a company audience",
+      "summary": "Coverage by a field or field fill rates for matching companies.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/contact/company/insights",
+      "params": {
+        "filter": {
+          "in": "body",
+          "type": "object",
+          "description": "Company conditions only. A filter tree: {type: group, op: AND/OR, children: [{type: condition, column, operator, value}, ...]}; omitted selects the whole dataset."
+        },
+        "section": {
+          "in": "body",
+          "type": "string",
+          "description": "Which analysis, case-sensitive.",
+          "required": true,
+          "example": "coverage",
+          "enum": [
+            "coverage",
+            "fillRate"
+          ]
+        },
+        "fields": {
+          "in": "body",
+          "type": "array",
+          "description": "For fillRate, up to 12 company fields."
+        },
+        "groupField": {
+          "in": "body",
+          "type": "string",
+          "description": "For coverage; default EMPLOYEE_COUNT_RANGE_ORG."
+        }
+      },
+      "notes": [
+        "Free. A read over POST."
+      ],
+      "docs_url": "https://docs.revenuebase.ai/api-reference/company-insights",
+      "verified": {
+        "docs": "https://docs.revenuebase.ai/api-reference/company-insights"
+      }
+    },
+    {
+      "id": "revenuebase.companies.export_estimate",
+      "name": "Estimate a company export",
+      "summary": "Credits a company export would reserve, without starting it.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/contact/company/exports/estimate",
+      "params": {
+        "filter": {
+          "in": "body",
+          "type": "object",
+          "description": "Company or contact conditions selecting companies. A filter tree: {type: group, op: AND/OR, children: [{type: condition, column, operator, value}, ...]}; omitted selects the whole dataset.",
+          "example": {
+            "type": "group",
+            "op": "AND",
+            "children": [
+              {
+                "type": "condition",
+                "column": "HEADQUARTERS_COUNTRY_NAME_ORG",
+                "operator": "eq",
+                "value": "United States"
+              }
+            ]
+          }
+        },
+        "columns": {
+          "in": "body",
+          "type": "array",
+          "description": "Fields to write; omitted uses the default set, [\"*\"] all."
+        },
+        "format": {
+          "in": "body",
+          "type": "string",
+          "description": "File format, default json.",
+          "enum": [
+            "csv",
+            "json",
+            "parquet"
+          ]
+        },
+        "compression": {
+          "in": "body",
+          "type": "string",
+          "description": "Compression, default gz.",
+          "enum": [
+            "gz",
+            "zip",
+            "none"
+          ]
+        },
+        "maxRows": {
+          "in": "body",
+          "type": "integer",
+          "description": "Row cap, positive; omitted means the 1,000,000 maximum.",
+          "example": 100
+        },
+        "filename": {
+          "in": "body",
+          "type": "string",
+          "description": "Base filename, up to 150 characters."
+        }
+      },
+      "notes": [
+        "Free. A read over POST."
+      ],
+      "docs_url": "https://docs.revenuebase.ai/api-reference/estimate-company-export",
+      "verified": {
+        "docs": "https://docs.revenuebase.ai/api-reference/estimate-company-export"
+      }
+    },
+    {
+      "id": "revenuebase.companies.export_start",
+      "name": "Start a company export",
+      "summary": "Starts a file export of matching companies, one row each.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/contact/company/exports",
+      "params": {
+        "filter": {
+          "in": "body",
+          "type": "object",
+          "description": "Company or contact conditions selecting companies. A filter tree: {type: group, op: AND/OR, children: [{type: condition, column, operator, value}, ...]}; omitted selects the whole dataset.",
+          "example": {
+            "type": "group",
+            "op": "AND",
+            "children": [
+              {
+                "type": "condition",
+                "column": "HEADQUARTERS_COUNTRY_NAME_ORG",
+                "operator": "eq",
+                "value": "United States"
+              }
+            ]
+          }
+        },
+        "columns": {
+          "in": "body",
+          "type": "array",
+          "description": "Fields to write; omitted uses the default set, [\"*\"] all."
+        },
+        "format": {
+          "in": "body",
+          "type": "string",
+          "description": "File format, default json.",
+          "enum": [
+            "csv",
+            "json",
+            "parquet"
+          ]
+        },
+        "compression": {
+          "in": "body",
+          "type": "string",
+          "description": "Compression, default gz.",
+          "enum": [
+            "gz",
+            "zip",
+            "none"
+          ]
+        },
+        "maxRows": {
+          "in": "body",
+          "type": "integer",
+          "description": "Row cap, positive; omitted means the 1,000,000 maximum.",
+          "example": 100
+        },
+        "filename": {
+          "in": "body",
+          "type": "string",
+          "description": "Base filename, up to 150 characters."
+        }
+      },
+      "notes": [
+        "Starts a billed job on pay-as-you-go: 1 credit per company written plus 10 per SmartSearch node, held up front; 402 when the balance cannot cover it. Poll companies.export_status.",
+        "A read over POST."
+      ],
+      "docs_url": "https://docs.revenuebase.ai/api-reference/start-company-export",
+      "verified": {
+        "docs": "https://docs.revenuebase.ai/api-reference/start-company-export"
+      }
+    },
+    {
+      "id": "revenuebase.companies.export_status",
+      "name": "Get a company export's status",
+      "summary": "State of a company export and its download URL once complete.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/contact/company/exports/{export_id}",
+      "params": {
+        "export_id": {
+          "in": "path",
+          "type": "string",
+          "description": "exportId from companies.export_start.",
+          "required": true
+        }
+      },
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://docs.revenuebase.ai/api-reference/company-export-status",
+      "verified": {
+        "docs": "https://docs.revenuebase.ai/api-reference/company-export-status"
+      }
+    },
+    {
+      "id": "revenuebase.companies.columns",
+      "name": "List company columns",
+      "summary": "Company field catalog, optionally with picker values.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/contact/company/columns",
+      "params": {
+        "include": {
+          "in": "query",
+          "type": "string",
+          "description": "values to embed each field's values.",
+          "enum": [
+            "values"
+          ]
+        }
+      },
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://docs.revenuebase.ai/api-reference/company-columns",
+      "verified": {
+        "docs": "https://docs.revenuebase.ai/api-reference/company-columns"
+      }
+    },
+    {
+      "id": "revenuebase.companies.column_values",
+      "name": "List a company column's values",
+      "summary": "Distinct values of one enumerable company field.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/contact/company/columns/{column}/values",
+      "params": {
+        "column": {
+          "in": "path",
+          "type": "string",
+          "description": "Enumerable company field name.",
+          "required": true,
+          "example": "EMPLOYEE_COUNT_RANGE_ORG"
+        },
+        "search": {
+          "in": "query",
+          "type": "string",
+          "description": "Text to narrow the values."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Max values."
+        }
+      },
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://docs.revenuebase.ai/api-reference/company-column-values",
+      "verified": {
+        "docs": "https://docs.revenuebase.ai/api-reference/company-column-values"
+      }
+    },
+    {
+      "id": "revenuebase.email.verify",
+      "name": "Verify an email",
+      "summary": "Valid, Invalid or Unknown for one address, with optional MX, provider, mail filter and reason.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/email/verify",
+      "params": {
+        "email": {
+          "in": "body",
+          "type": "string",
+          "description": "The address to verify.",
+          "required": true,
+          "example": "jamie@example.com"
+        },
+        "metadata": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include provider, MX, mail filter and reason details at no extra cost."
+        }
+      },
+      "notes": [
+        "Billed: 1 credit per Valid or Invalid result; Unknown is free. Limited to 1 request per second for standard users. A read over POST."
+      ],
+      "job": "email.verify",
+      "docs_url": "https://docs.revenuebase.ai/api-reference/email/verify-a-single-email-address",
+      "verified": {
+        "docs": "https://docs.revenuebase.ai/api-reference/email/verify-a-single-email-address"
+      }
+    },
+    {
+      "id": "revenuebase.email.jobs_active",
+      "name": "List active email batch jobs",
+      "summary": "Email verification batches still queued or processing.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/jobs",
+      "params": {
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page, from 1."
+        },
+        "batch": {
+          "in": "query",
+          "type": "integer",
+          "description": "Jobs per page, default 10."
+        }
+      },
+      "notes": [
+        "Free. Uploading a batch file is not in this entry."
+      ],
+      "docs_url": "https://docs.revenuebase.ai/api-reference/jobs/list-active-batch-jobs",
+      "verified": {
+        "docs": "https://docs.revenuebase.ai/api-reference/jobs/list-active-batch-jobs"
+      }
+    },
+    {
+      "id": "revenuebase.email.jobs_all",
+      "name": "List all email batch jobs",
+      "summary": "Every email verification batch, optionally by status.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/jobs/all",
+      "params": {
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page, from 1."
+        },
+        "batch": {
+          "in": "query",
+          "type": "integer",
+          "description": "Jobs per page, default 10."
+        },
+        "status": {
+          "in": "query",
+          "type": "string",
+          "description": "Only this status.",
+          "enum": [
+            "QUEUED",
+            "PROCESSING",
+            "COMPLETED",
+            "ERROR",
+            "CANCELLING",
+            "CANCELLED"
+          ]
+        }
+      },
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://docs.revenuebase.ai/api-reference/jobs/list-all-batch-jobs",
+      "verified": {
+        "docs": "https://docs.revenuebase.ai/api-reference/jobs/list-all-batch-jobs"
+      }
+    },
+    {
+      "id": "revenuebase.email.job_status",
+      "name": "Get an email batch job's status",
+      "summary": "Status of one email verification batch.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/jobs/{process_id}",
+      "params": {
+        "process_id": {
+          "in": "path",
+          "type": "integer",
+          "description": "The batch's process_id.",
+          "required": true
+        }
+      },
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://docs.revenuebase.ai/api-reference/jobs/get-batch-job-status",
+      "verified": {
+        "docs": "https://docs.revenuebase.ai/api-reference/jobs/get-batch-job-status"
+      }
+    },
+    {
+      "id": "revenuebase.email.job_download",
+      "name": "Download email batch results",
+      "summary": "The processed output file of a completed or cancelled batch.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/jobs/{process_id}/download",
+      "params": {
+        "process_id": {
+          "in": "path",
+          "type": "integer",
+          "description": "The batch's process_id.",
+          "required": true
+        }
+      },
+      "notes": [
+        "Free. Returns file bytes (CSV or JSON); 400 until the job is COMPLETED or CANCELLED."
+      ],
+      "docs_url": "https://docs.revenuebase.ai/api-reference/jobs/download-batch-job-results",
+      "verified": {
+        "docs": "https://docs.revenuebase.ai/api-reference/jobs/download-batch-job-results"
+      }
+    },
+    {
+      "id": "revenuebase.account.balance",
+      "name": "Get credit balance",
+      "summary": "Credits remaining on the account.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/account/balance",
+      "notes": [
+        "Free."
+      ],
+      "job": "account.usage",
+      "docs_url": "https://docs.revenuebase.ai/api-reference/account/get-your-remaining-credit-balance",
+      "verified": {
+        "docs": "https://docs.revenuebase.ai/api-reference/account/get-your-remaining-credit-balance"
+      }
+    }
+  ]
+}

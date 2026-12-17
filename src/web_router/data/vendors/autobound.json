@@ -1,0 +1,2545 @@
+{
+  "vendor": "autobound",
+  "name": "Autobound",
+  "category": "company-data",
+  "summary": "B2B buying signals on companies and people (news, filings, hiring, social posts, reviews and more), buyer-intent topics, signal alerts and email verification.",
+  "docs_url": "https://autobound-api.readme.io/docs/introduction",
+  "pricing_url": "https://autobound-api.readme.io/docs/credits",
+  "base_url": "https://signals.autobound.ai",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "AUTOBOUND_API_KEY"
+        ],
+        "description": "An Autobound API key (Autobound Portal > API Keys). Sent in the X-API-KEY header; Bearer also works."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "X-API-KEY",
+        "value": "{api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Credits: search 2 per result, enrich 2 per signal, buyer intent 1 per contact or company-topic row; zero-result calls and error responses are not charged. The x-credits-charged and x-credits-remaining headers give the charge and balance.",
+    "Most lookups and searches are POSTs with a JSON body and are reads.",
+    "Rate limit: 300 requests a minute per customer by default; 429 with Retry-After when exceeded.",
+    "Get valid signal_types from autobound.signals.types and filter fields from autobound.signals.fields.",
+    "Content generation, record unlock, the monitoring pool and alert create/update/delete are not in this entry."
+  ],
+  "sources": [
+    "https://autobound-api.readme.io/docs/introduction",
+    "https://autobound-api.readme.io/docs/credits",
+    "https://autobound-api.readme.io/llms.txt"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "autobound.companies.enrich",
+      "name": "Get a company's signals",
+      "summary": "Every signal for a company by domain, name or LinkedIn URL (or one Twitter, YouTube or Glassdoor account).",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/companies/enrich",
+      "params": {
+        "domain": {
+          "in": "body",
+          "type": "string",
+          "description": "Company domain (e.g. \"stripe.com\")",
+          "example": "stripe.com"
+        },
+        "company_name": {
+          "in": "body",
+          "type": "string",
+          "description": "Company name"
+        },
+        "linkedin_url": {
+          "in": "body",
+          "type": "string",
+          "description": "Company LinkedIn URL"
+        },
+        "ticker": {
+          "in": "body",
+          "type": "string",
+          "description": "Look up by stock ticker (staged rollout)."
+        },
+        "exchange": {
+          "in": "body",
+          "type": "string",
+          "description": "Optional, with ticker: an exchange code or MIC (NYSE, XNYS, TSX, XTSE, XETRA, ...) that stands for the ticker's suffix."
+        },
+        "twitter_url": {
+          "in": "body",
+          "type": "string",
+          "description": "Look up by account: a Twitter / X profile or post URL (https://x.com/<handle> or https://twitter.com/<handle>)."
+        },
+        "twitter_handle": {
+          "in": "body",
+          "type": "string",
+          "description": "Look up by account: a Twitter / X handle, with or without @ (not case-sensitive)."
+        },
+        "youtube_url": {
+          "in": "body",
+          "type": "string",
+          "description": "Look up by account: a YouTube channel URL (https://www.youtube.com/channel/UC<22 characters>), the bare UC..."
+        },
+        "glassdoor_url": {
+          "in": "body",
+          "type": "string",
+          "description": "Look up by account: a Glassdoor URL that has the employer ID as EI_IE<id> (for example the Overview page)."
+        },
+        "glassdoor_id": {
+          "in": "body",
+          "type": "integer",
+          "description": "Look up by account: the numeric Glassdoor employer ID, as a number or a string of digits."
+        },
+        "signal_types": {
+          "in": "body",
+          "type": "array",
+          "description": "Filter by signal types One or more of: news, hiring-trends, hiring-velocity, glassdoor-company, linkedin-post-company, linkedin-post-contact, linkedin-comments-contact, linkedin-reactions-contact, twitter-company-posts, twitter-contact-posts, github, product-reviews, seo-traffic, youtube-company, youtube-contact, work-milestones, earnings-transcripts, sec-10k, sec-10q, sec-8k, sec-6k, sec-20f, employee-growth, patents-company, patents-contact, reddit-company, financials, producthunt-launch, website-intelligence, sec-form-d-funding, hackernews, federal-contract-award, new-business-formation, conference-speaker, podcast-company, podcast-contact."
+        },
+        "signal_subtype": {
+          "in": "body",
+          "type": "string",
+          "description": "Filter by a single signal subtype."
+        },
+        "signal_subtypes": {
+          "in": "body",
+          "type": "array",
+          "description": "Filter by signal subtypes — OR within the array (a signal matching ANY value passes)."
+        },
+        "detected_after": {
+          "in": "body",
+          "type": "string",
+          "description": "Only return signals detected on or after this date"
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer"
+        },
+        "include_profile": {
+          "in": "body",
+          "type": "boolean",
+          "description": "What to return when we know the company but have no signals for it."
+        }
+      },
+      "notes": [
+        "A read over POST.",
+        "2 credits per signal returned; zero results are free."
+      ],
+      "job": "company.signals",
+      "docs_url": "https://autobound-api.readme.io/reference/enrichcompany",
+      "verified": {
+        "docs": "https://autobound-api.readme.io/reference/enrichcompany"
+      }
+    },
+    {
+      "id": "autobound.companies.search",
+      "name": "Search companies by signal",
+      "summary": "Distinct companies with signals matching the filters, each with its latest signals.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/companies/search",
+      "params": {
+        "signal_types": {
+          "in": "body",
+          "type": "array",
+          "description": "Required, except in a workspace with \"Search without a signal\" (staged rollout): there you can leave it out (or send []) to search every company, with or without a signal. One or more of: news, hiring-trends, hiring-velocity, glassdoor-company, linkedin-post-company, linkedin-post-contact, linkedin-comments-contact, linkedin-reactions-contact, twitter-company-posts, twitter-contact-posts, github, product-reviews, seo-traffic, youtube-company, youtube-contact, work-milestones, earnings-transcripts, sec-10k, sec-10q, sec-8k, sec-6k, sec-20f, employee-growth, patents-company, patents-contact, reddit-company, financials, producthunt-launch, website-intelligence, sec-form-d-funding, hackernews, federal-contract-award, new-business-formation, conference-speaker, podcast-company, podcast-contact."
+        },
+        "signal_subtype": {
+          "in": "body",
+          "type": "string",
+          "description": "Filter by a single signal subtype."
+        },
+        "signal_subtypes": {
+          "in": "body",
+          "type": "array",
+          "description": "Filter by signal subtypes — OR within the array (a signal matching ANY value passes)."
+        },
+        "detected_after": {
+          "in": "body",
+          "type": "string",
+          "description": "ISO-8601 lower bound."
+        },
+        "detected_before": {
+          "in": "body",
+          "type": "string"
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer"
+        },
+        "offset": {
+          "in": "body",
+          "type": "integer"
+        },
+        "signals_per_entity": {
+          "in": "body",
+          "type": "integer",
+          "description": "How many of each company's most-recent signals to attach."
+        },
+        "ticker": {
+          "in": "body",
+          "type": "string",
+          "description": "Look up by stock ticker (staged rollout)."
+        },
+        "exchange": {
+          "in": "body",
+          "type": "string",
+          "description": "Optional, with ticker: an exchange code or MIC (NYSE, XNYS, TSX, XTSE, XETRA, ...) that stands for the ticker's suffix."
+        },
+        "company_domains": {
+          "in": "body",
+          "type": "array",
+          "description": "Filter to signals about these company domains (e.g., [\"snowflake.com\"])."
+        },
+        "company_domain": {
+          "in": "body",
+          "type": "string",
+          "description": "Singular alias for company_domains."
+        },
+        "industries": {
+          "in": "body",
+          "type": "array",
+          "description": "Filter by company industry."
+        },
+        "employee_count_min": {
+          "in": "body",
+          "type": "integer",
+          "description": "Minimum company employee count."
+        },
+        "employee_count_max": {
+          "in": "body",
+          "type": "integer",
+          "description": "Maximum company employee count."
+        },
+        "revenue_min": {
+          "in": "body",
+          "type": "string",
+          "description": "Minimum annual-revenue bucket, inclusive (enrichment-backed)."
+        },
+        "revenue_max": {
+          "in": "body",
+          "type": "string",
+          "description": "Maximum annual-revenue bucket, inclusive."
+        },
+        "country": {
+          "in": "body",
+          "type": "array",
+          "description": "Company HQ country (the response's hq_country)."
+        },
+        "company_country": {
+          "in": "body",
+          "type": "array",
+          "description": "Alias for country (company HQ country)."
+        },
+        "content_filters": {
+          "in": "body",
+          "type": "object",
+          "description": "FISH-892 — search inside the enriched content of social and podcast signals."
+        },
+        "include_total": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Set true to also get total, the number of matching entities (free: 0 credits, the charge stays per entity returned)."
+        },
+        "signal_filters": {
+          "in": "body",
+          "type": "array",
+          "description": "Filters on the data of each signal (for example funding amount, job title, technology tags)."
+        },
+        "query": {
+          "in": "body",
+          "type": "string",
+          "description": "No signal_types only."
+        },
+        "hq_state": {
+          "in": "body",
+          "type": "array",
+          "description": "No signal_types only."
+        },
+        "hq_city": {
+          "in": "body",
+          "type": "array",
+          "description": "No signal_types only."
+        },
+        "founded_year_min": {
+          "in": "body",
+          "type": "integer",
+          "description": "No signal_types only."
+        },
+        "founded_year_max": {
+          "in": "body",
+          "type": "integer",
+          "description": "No signal_types only."
+        },
+        "b2b": {
+          "in": "body",
+          "type": "boolean",
+          "description": "No signal_types only."
+        },
+        "b2c": {
+          "in": "body",
+          "type": "boolean",
+          "description": "No signal_types only."
+        },
+        "has_signals": {
+          "in": "body",
+          "type": "boolean",
+          "description": "No signal_types only."
+        },
+        "signal_types_any": {
+          "in": "body",
+          "type": "array",
+          "description": "No signal_types only. One or more of: news, hiring-trends, hiring-velocity, glassdoor-company, linkedin-post-company, linkedin-post-contact, linkedin-comments-contact, linkedin-reactions-contact, twitter-company-posts, twitter-contact-posts, github, product-reviews, seo-traffic, youtube-company, youtube-contact, work-milestones, earnings-transcripts, sec-10k, sec-10q, sec-8k, sec-6k, sec-20f, employee-growth, patents-company, patents-contact, reddit-company, financials, producthunt-launch, website-intelligence, sec-form-d-funding, hackernews, federal-contract-award, new-business-formation, conference-speaker, podcast-company, podcast-contact."
+        },
+        "signal_subtypes_any": {
+          "in": "body",
+          "type": "array",
+          "description": "No signal_types only."
+        },
+        "signal_window_days": {
+          "in": "body",
+          "type": "integer",
+          "description": "No signal_types only.",
+          "enum": [
+            7,
+            30,
+            90,
+            365
+          ]
+        },
+        "served_only": {
+          "in": "body",
+          "type": "boolean",
+          "description": "No signal_types only."
+        },
+        "cursor": {
+          "in": "body",
+          "type": "string",
+          "description": "No signal_types only."
+        },
+        "like": {
+          "in": "body",
+          "type": "array",
+          "description": "Staged rollout (\"Companies like these\")."
+        }
+      },
+      "notes": [
+        "A read over POST.",
+        "2 credits per company returned."
+      ],
+      "job": "company.search",
+      "docs_url": "https://autobound-api.readme.io/reference/searchcompanies",
+      "verified": {
+        "docs": "https://autobound-api.readme.io/reference/searchcompanies"
+      }
+    },
+    {
+      "id": "autobound.companies.search.preview",
+      "name": "Preview a company search",
+      "summary": "The company search for free, with records masked until unlocked.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/companies/search/preview",
+      "params": {
+        "signal_types": {
+          "in": "body",
+          "type": "array",
+          "description": "Required, except in a workspace with \"Search without a signal\" (staged rollout): there you can leave it out (or send []) to search every company, with or without a signal. One or more of: news, hiring-trends, hiring-velocity, glassdoor-company, linkedin-post-company, linkedin-post-contact, linkedin-comments-contact, linkedin-reactions-contact, twitter-company-posts, twitter-contact-posts, github, product-reviews, seo-traffic, youtube-company, youtube-contact, work-milestones, earnings-transcripts, sec-10k, sec-10q, sec-8k, sec-6k, sec-20f, employee-growth, patents-company, patents-contact, reddit-company, financials, producthunt-launch, website-intelligence, sec-form-d-funding, hackernews, federal-contract-award, new-business-formation, conference-speaker, podcast-company, podcast-contact."
+        },
+        "signal_subtype": {
+          "in": "body",
+          "type": "string",
+          "description": "Filter by a single signal subtype."
+        },
+        "signal_subtypes": {
+          "in": "body",
+          "type": "array",
+          "description": "Filter by signal subtypes — OR within the array (a signal matching ANY value passes)."
+        },
+        "detected_after": {
+          "in": "body",
+          "type": "string",
+          "description": "ISO-8601 lower bound."
+        },
+        "detected_before": {
+          "in": "body",
+          "type": "string"
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer"
+        },
+        "offset": {
+          "in": "body",
+          "type": "integer"
+        },
+        "signals_per_entity": {
+          "in": "body",
+          "type": "integer",
+          "description": "How many of each company's most-recent signals to attach."
+        },
+        "ticker": {
+          "in": "body",
+          "type": "string",
+          "description": "Look up by stock ticker (staged rollout)."
+        },
+        "exchange": {
+          "in": "body",
+          "type": "string",
+          "description": "Optional, with ticker: an exchange code or MIC (NYSE, XNYS, TSX, XTSE, XETRA, ...) that stands for the ticker's suffix."
+        },
+        "company_domains": {
+          "in": "body",
+          "type": "array",
+          "description": "Filter to signals about these company domains (e.g., [\"snowflake.com\"])."
+        },
+        "company_domain": {
+          "in": "body",
+          "type": "string",
+          "description": "Singular alias for company_domains."
+        },
+        "industries": {
+          "in": "body",
+          "type": "array",
+          "description": "Filter by company industry."
+        },
+        "employee_count_min": {
+          "in": "body",
+          "type": "integer",
+          "description": "Minimum company employee count."
+        },
+        "employee_count_max": {
+          "in": "body",
+          "type": "integer",
+          "description": "Maximum company employee count."
+        },
+        "revenue_min": {
+          "in": "body",
+          "type": "string",
+          "description": "Minimum annual-revenue bucket, inclusive (enrichment-backed)."
+        },
+        "revenue_max": {
+          "in": "body",
+          "type": "string",
+          "description": "Maximum annual-revenue bucket, inclusive."
+        },
+        "country": {
+          "in": "body",
+          "type": "array",
+          "description": "Company HQ country (the response's hq_country)."
+        },
+        "company_country": {
+          "in": "body",
+          "type": "array",
+          "description": "Alias for country (company HQ country)."
+        },
+        "content_filters": {
+          "in": "body",
+          "type": "object",
+          "description": "FISH-892 — search inside the enriched content of social and podcast signals."
+        },
+        "include_total": {
+          "in": "body",
+          "type": "boolean",
+          "description": "true adds counts (total, net_new, saved) and total (the count of the chosen view)."
+        },
+        "signal_filters": {
+          "in": "body",
+          "type": "array",
+          "description": "Filters on the data of each signal (for example funding amount, job title, technology tags)."
+        },
+        "query": {
+          "in": "body",
+          "type": "string",
+          "description": "No signal_types only."
+        },
+        "hq_state": {
+          "in": "body",
+          "type": "array",
+          "description": "No signal_types only."
+        },
+        "hq_city": {
+          "in": "body",
+          "type": "array",
+          "description": "No signal_types only."
+        },
+        "founded_year_min": {
+          "in": "body",
+          "type": "integer",
+          "description": "No signal_types only."
+        },
+        "founded_year_max": {
+          "in": "body",
+          "type": "integer",
+          "description": "No signal_types only."
+        },
+        "b2b": {
+          "in": "body",
+          "type": "boolean",
+          "description": "No signal_types only."
+        },
+        "b2c": {
+          "in": "body",
+          "type": "boolean",
+          "description": "No signal_types only."
+        },
+        "has_signals": {
+          "in": "body",
+          "type": "boolean",
+          "description": "No signal_types only."
+        },
+        "signal_types_any": {
+          "in": "body",
+          "type": "array",
+          "description": "No signal_types only. One or more of: news, hiring-trends, hiring-velocity, glassdoor-company, linkedin-post-company, linkedin-post-contact, linkedin-comments-contact, linkedin-reactions-contact, twitter-company-posts, twitter-contact-posts, github, product-reviews, seo-traffic, youtube-company, youtube-contact, work-milestones, earnings-transcripts, sec-10k, sec-10q, sec-8k, sec-6k, sec-20f, employee-growth, patents-company, patents-contact, reddit-company, financials, producthunt-launch, website-intelligence, sec-form-d-funding, hackernews, federal-contract-award, new-business-formation, conference-speaker, podcast-company, podcast-contact."
+        },
+        "signal_subtypes_any": {
+          "in": "body",
+          "type": "array",
+          "description": "No signal_types only."
+        },
+        "signal_window_days": {
+          "in": "body",
+          "type": "integer",
+          "description": "No signal_types only.",
+          "enum": [
+            7,
+            30,
+            90,
+            365
+          ]
+        },
+        "served_only": {
+          "in": "body",
+          "type": "boolean",
+          "description": "No signal_types only."
+        },
+        "cursor": {
+          "in": "body",
+          "type": "string",
+          "description": "No signal_types only."
+        },
+        "like": {
+          "in": "body",
+          "type": "array",
+          "description": "Staged rollout (\"Companies like these\")."
+        },
+        "view": {
+          "in": "body",
+          "type": "string",
+          "description": "total = every match; net_new = not saved by this workspace; saved = saved by this workspace.",
+          "enum": [
+            "total",
+            "net_new",
+            "saved"
+          ]
+        }
+      },
+      "notes": [
+        "A read over POST.",
+        "Free; only for workspaces in the free-search rollout (others get 404)."
+      ],
+      "docs_url": "https://autobound-api.readme.io/reference/previewsearchcompanies",
+      "verified": {
+        "docs": "https://autobound-api.readme.io/reference/previewsearchcompanies"
+      }
+    },
+    {
+      "id": "autobound.companies.search.counts",
+      "name": "Count company search filter values",
+      "summary": "How many companies match each filter value of a company search.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/companies/search/counts",
+      "params": {
+        "query": {
+          "in": "body",
+          "type": "string",
+          "description": "Same as on POST /v1/companies/search."
+        },
+        "company_domains": {
+          "in": "body",
+          "type": "array",
+          "description": "Same as on POST /v1/companies/search."
+        },
+        "company_domain": {
+          "in": "body",
+          "type": "string",
+          "description": "Same as on POST /v1/companies/search."
+        },
+        "industries": {
+          "in": "body",
+          "type": "array",
+          "description": "Same as on POST /v1/companies/search."
+        },
+        "employee_count_min": {
+          "in": "body",
+          "type": "integer",
+          "description": "Same as on POST /v1/companies/search."
+        },
+        "employee_count_max": {
+          "in": "body",
+          "type": "integer",
+          "description": "Same as on POST /v1/companies/search."
+        },
+        "revenue_min": {
+          "in": "body",
+          "type": "string",
+          "description": "Same as on POST /v1/companies/search."
+        },
+        "revenue_max": {
+          "in": "body",
+          "type": "string",
+          "description": "Same as on POST /v1/companies/search."
+        },
+        "country": {
+          "in": "body",
+          "type": "array",
+          "description": "Same as on POST /v1/companies/search."
+        },
+        "company_country": {
+          "in": "body",
+          "type": "array",
+          "description": "Same as on POST /v1/companies/search."
+        },
+        "hq_state": {
+          "in": "body",
+          "type": "array",
+          "description": "Same as on POST /v1/companies/search."
+        },
+        "hq_city": {
+          "in": "body",
+          "type": "array",
+          "description": "Same as on POST /v1/companies/search."
+        },
+        "founded_year_min": {
+          "in": "body",
+          "type": "integer",
+          "description": "Same as on POST /v1/companies/search."
+        },
+        "founded_year_max": {
+          "in": "body",
+          "type": "integer",
+          "description": "Same as on POST /v1/companies/search."
+        },
+        "b2b": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Same as on POST /v1/companies/search."
+        },
+        "b2c": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Same as on POST /v1/companies/search."
+        },
+        "has_signals": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Same as on POST /v1/companies/search."
+        },
+        "served_only": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Same as on POST /v1/companies/search."
+        },
+        "signal_types": {
+          "in": "body",
+          "type": "array",
+          "description": "Signal types (optional)."
+        },
+        "signal_subtype": {
+          "in": "body",
+          "type": "string",
+          "description": "One signal subtype (joined with signal_subtypes)."
+        },
+        "signal_subtypes": {
+          "in": "body",
+          "type": "array",
+          "description": "Signal subtypes, across all signal_types (as the search)."
+        },
+        "detected_after": {
+          "in": "body",
+          "type": "string",
+          "description": "Start of the range."
+        },
+        "detected_before": {
+          "in": "body",
+          "type": "string",
+          "description": "End of the range."
+        },
+        "signal_filters": {
+          "in": "body",
+          "type": "string",
+          "description": "Accepted and not counted (exact false)."
+        },
+        "content_filters": {
+          "in": "body",
+          "type": "string",
+          "description": "Accepted and not counted (exact false)."
+        },
+        "signal_groups": {
+          "in": "body",
+          "type": "array",
+          "description": "Optional."
+        },
+        "employee_ranges": {
+          "in": "body",
+          "type": "array",
+          "description": "Optional."
+        },
+        "facets": {
+          "in": "body",
+          "type": "array",
+          "description": "The facets to count."
+        },
+        "signal_types_any": {
+          "in": "body",
+          "type": "array",
+          "description": "As on the search with no signal_types; joined with signal_types."
+        },
+        "signal_subtypes_any": {
+          "in": "body",
+          "type": "array",
+          "description": "As on the search with no signal_types; joined with signal_subtypes."
+        },
+        "signal_window_days": {
+          "in": "body",
+          "type": "integer",
+          "description": "As on the search with no signal_types (7, 30, 90 or 365)."
+        }
+      },
+      "notes": [
+        "A read over POST.",
+        "Free."
+      ],
+      "docs_url": "https://autobound-api.readme.io/reference/countsearchcompanies",
+      "verified": {
+        "docs": "https://autobound-api.readme.io/reference/countsearchcompanies"
+      }
+    },
+    {
+      "id": "autobound.contacts.enrich",
+      "name": "Get a contact's signals",
+      "summary": "Signals for a contact by email or LinkedIn URL.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/contacts/enrich",
+      "params": {
+        "contact_email": {
+          "in": "body",
+          "type": "string",
+          "description": "Contact email address"
+        },
+        "contact_linkedin_url": {
+          "in": "body",
+          "type": "string",
+          "description": "Contact LinkedIn URL"
+        },
+        "signal_types": {
+          "in": "body",
+          "type": "array",
+          "description": "One or more of: news, hiring-trends, hiring-velocity, glassdoor-company, linkedin-post-company, linkedin-post-contact, linkedin-comments-contact, linkedin-reactions-contact, twitter-company-posts, twitter-contact-posts, github, product-reviews, seo-traffic, youtube-company, youtube-contact, work-milestones, earnings-transcripts, sec-10k, sec-10q, sec-8k, sec-6k, sec-20f, employee-growth, patents-company, patents-contact, reddit-company, financials, producthunt-launch, website-intelligence, sec-form-d-funding, hackernews, federal-contract-award, new-business-formation, conference-speaker, podcast-company, podcast-contact."
+        },
+        "signal_subtype": {
+          "in": "body",
+          "type": "string",
+          "description": "Filter by a single signal subtype."
+        },
+        "signal_subtypes": {
+          "in": "body",
+          "type": "array",
+          "description": "Filter by signal subtypes — OR within the array (a signal matching ANY value passes)."
+        },
+        "detected_after": {
+          "in": "body",
+          "type": "string"
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer"
+        },
+        "include_profile": {
+          "in": "body",
+          "type": "boolean",
+          "description": "What to return when we know the person but have no signals for them."
+        },
+        "person_id": {
+          "in": "body",
+          "type": "string",
+          "description": "Atlas-enabled workspaces, rollout in progress (SIG-242)."
+        }
+      },
+      "notes": [
+        "A read over POST.",
+        "2 credits per signal returned. Contact coverage is low for many signal types."
+      ],
+      "job": "people.signals",
+      "docs_url": "https://autobound-api.readme.io/reference/enrichcontact",
+      "verified": {
+        "docs": "https://autobound-api.readme.io/reference/enrichcontact"
+      }
+    },
+    {
+      "id": "autobound.contacts.search",
+      "name": "Search contacts by signal",
+      "summary": "Distinct contacts with signals matching the filters, each with its latest signals.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/contacts/search",
+      "params": {
+        "signal_types": {
+          "in": "body",
+          "type": "array",
+          "description": "One or more of: news, hiring-trends, hiring-velocity, glassdoor-company, linkedin-post-company, linkedin-post-contact, linkedin-comments-contact, linkedin-reactions-contact, twitter-company-posts, twitter-contact-posts, github, product-reviews, seo-traffic, youtube-company, youtube-contact, work-milestones, earnings-transcripts, sec-10k, sec-10q, sec-8k, sec-6k, sec-20f, employee-growth, patents-company, patents-contact, reddit-company, financials, producthunt-launch, website-intelligence, sec-form-d-funding, hackernews, federal-contract-award, new-business-formation, conference-speaker, podcast-company, podcast-contact."
+        },
+        "signal_subtype": {
+          "in": "body",
+          "type": "string",
+          "description": "Filter by a single signal subtype."
+        },
+        "signal_subtypes": {
+          "in": "body",
+          "type": "array",
+          "description": "Filter by signal subtypes — OR within the array (a signal matching ANY value passes)."
+        },
+        "detected_after": {
+          "in": "body",
+          "type": "string",
+          "description": "ISO-8601 lower bound."
+        },
+        "detected_before": {
+          "in": "body",
+          "type": "string"
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer"
+        },
+        "offset": {
+          "in": "body",
+          "type": "integer"
+        },
+        "signals_per_entity": {
+          "in": "body",
+          "type": "integer"
+        },
+        "company_domains": {
+          "in": "body",
+          "type": "array",
+          "description": "Filter to signals about these company domains."
+        },
+        "company_domain": {
+          "in": "body",
+          "type": "string",
+          "description": "Singular alias for company_domains."
+        },
+        "industries": {
+          "in": "body",
+          "type": "array",
+          "description": "Filter by company industry."
+        },
+        "employee_count_min": {
+          "in": "body",
+          "type": "integer",
+          "description": "Minimum company employee count."
+        },
+        "employee_count_max": {
+          "in": "body",
+          "type": "integer",
+          "description": "Maximum company employee count."
+        },
+        "revenue_min": {
+          "in": "body",
+          "type": "string",
+          "description": "Minimum annual-revenue bucket, inclusive (enrichment-backed)."
+        },
+        "revenue_max": {
+          "in": "body",
+          "type": "string",
+          "description": "Maximum annual-revenue bucket, inclusive."
+        },
+        "country": {
+          "in": "body",
+          "type": "array",
+          "description": "Company HQ country (the response's hq_country)."
+        },
+        "company_country": {
+          "in": "body",
+          "type": "array",
+          "description": "Alias for country (company HQ country)."
+        },
+        "seniority": {
+          "in": "body",
+          "type": "array",
+          "description": "Filter by contact seniority."
+        },
+        "department": {
+          "in": "body",
+          "type": "array",
+          "description": "Filter by contact department."
+        },
+        "job_title": {
+          "in": "body",
+          "type": "string",
+          "description": "Filter by job title keyword (partial match)."
+        },
+        "content_filters": {
+          "in": "body",
+          "type": "object",
+          "description": "FISH-892 — search inside the enriched content of social and podcast signals."
+        },
+        "include_total": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Set true to also get total, the number of matching entities (free: 0 credits, the charge stays per entity returned)."
+        },
+        "signal_filters": {
+          "in": "body",
+          "type": "array",
+          "description": "Filters on the data of each signal (for example funding amount, job title, technology tags)."
+        },
+        "query": {
+          "in": "body",
+          "type": "string",
+          "description": "No signal_types only."
+        },
+        "company_ids": {
+          "in": "body",
+          "type": "array",
+          "description": "No signal_types only."
+        },
+        "company_name": {
+          "in": "body",
+          "type": "string",
+          "description": "No signal_types only."
+        },
+        "hq_state": {
+          "in": "body",
+          "type": "array",
+          "description": "No signal_types only."
+        },
+        "hq_city": {
+          "in": "body",
+          "type": "array",
+          "description": "No signal_types only."
+        },
+        "contact_country": {
+          "in": "body",
+          "type": "array",
+          "description": "No signal_types only."
+        },
+        "contact_state": {
+          "in": "body",
+          "type": "array",
+          "description": "No signal_types only."
+        },
+        "contact_city": {
+          "in": "body",
+          "type": "array",
+          "description": "No signal_types only."
+        },
+        "has_linkedin": {
+          "in": "body",
+          "type": "boolean",
+          "description": "No signal_types only."
+        },
+        "has_work_email": {
+          "in": "body",
+          "type": "boolean",
+          "description": "No signal_types only."
+        },
+        "has_personal_email": {
+          "in": "body",
+          "type": "boolean",
+          "description": "No signal_types only."
+        },
+        "job_start_after": {
+          "in": "body",
+          "type": "string",
+          "description": "No signal_types only."
+        },
+        "job_start_before": {
+          "in": "body",
+          "type": "string",
+          "description": "No signal_types only."
+        },
+        "has_signals": {
+          "in": "body",
+          "type": "boolean",
+          "description": "No signal_types only."
+        },
+        "signal_types_any": {
+          "in": "body",
+          "type": "array",
+          "description": "No signal_types only. One or more of: news, hiring-trends, hiring-velocity, glassdoor-company, linkedin-post-company, linkedin-post-contact, linkedin-comments-contact, linkedin-reactions-contact, twitter-company-posts, twitter-contact-posts, github, product-reviews, seo-traffic, youtube-company, youtube-contact, work-milestones, earnings-transcripts, sec-10k, sec-10q, sec-8k, sec-6k, sec-20f, employee-growth, patents-company, patents-contact, reddit-company, financials, producthunt-launch, website-intelligence, sec-form-d-funding, hackernews, federal-contract-award, new-business-formation, conference-speaker, podcast-company, podcast-contact."
+        },
+        "signal_window_days": {
+          "in": "body",
+          "type": "integer",
+          "description": "No signal_types only.",
+          "enum": [
+            7,
+            30,
+            90,
+            365
+          ]
+        },
+        "cursor": {
+          "in": "body",
+          "type": "string",
+          "description": "No signal_types only."
+        }
+      },
+      "notes": [
+        "A read over POST.",
+        "2 credits per contact returned."
+      ],
+      "job": "people.search",
+      "docs_url": "https://autobound-api.readme.io/reference/searchcontacts",
+      "verified": {
+        "docs": "https://autobound-api.readme.io/reference/searchcontacts"
+      }
+    },
+    {
+      "id": "autobound.contacts.search.preview",
+      "name": "Preview a contact search",
+      "summary": "The contact search for free, with records masked until unlocked.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/contacts/search/preview",
+      "params": {
+        "signal_types": {
+          "in": "body",
+          "type": "array",
+          "description": "One or more of: news, hiring-trends, hiring-velocity, glassdoor-company, linkedin-post-company, linkedin-post-contact, linkedin-comments-contact, linkedin-reactions-contact, twitter-company-posts, twitter-contact-posts, github, product-reviews, seo-traffic, youtube-company, youtube-contact, work-milestones, earnings-transcripts, sec-10k, sec-10q, sec-8k, sec-6k, sec-20f, employee-growth, patents-company, patents-contact, reddit-company, financials, producthunt-launch, website-intelligence, sec-form-d-funding, hackernews, federal-contract-award, new-business-formation, conference-speaker, podcast-company, podcast-contact."
+        },
+        "signal_subtype": {
+          "in": "body",
+          "type": "string",
+          "description": "Filter by a single signal subtype."
+        },
+        "signal_subtypes": {
+          "in": "body",
+          "type": "array",
+          "description": "Filter by signal subtypes — OR within the array (a signal matching ANY value passes)."
+        },
+        "detected_after": {
+          "in": "body",
+          "type": "string",
+          "description": "ISO-8601 lower bound."
+        },
+        "detected_before": {
+          "in": "body",
+          "type": "string"
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer"
+        },
+        "offset": {
+          "in": "body",
+          "type": "integer"
+        },
+        "signals_per_entity": {
+          "in": "body",
+          "type": "integer"
+        },
+        "company_domains": {
+          "in": "body",
+          "type": "array",
+          "description": "Filter to signals about these company domains."
+        },
+        "company_domain": {
+          "in": "body",
+          "type": "string",
+          "description": "Singular alias for company_domains."
+        },
+        "industries": {
+          "in": "body",
+          "type": "array",
+          "description": "Filter by company industry."
+        },
+        "employee_count_min": {
+          "in": "body",
+          "type": "integer",
+          "description": "Minimum company employee count."
+        },
+        "employee_count_max": {
+          "in": "body",
+          "type": "integer",
+          "description": "Maximum company employee count."
+        },
+        "revenue_min": {
+          "in": "body",
+          "type": "string",
+          "description": "Minimum annual-revenue bucket, inclusive (enrichment-backed)."
+        },
+        "revenue_max": {
+          "in": "body",
+          "type": "string",
+          "description": "Maximum annual-revenue bucket, inclusive."
+        },
+        "country": {
+          "in": "body",
+          "type": "array",
+          "description": "Company HQ country (the response's hq_country)."
+        },
+        "company_country": {
+          "in": "body",
+          "type": "array",
+          "description": "Alias for country (company HQ country)."
+        },
+        "seniority": {
+          "in": "body",
+          "type": "array",
+          "description": "Filter by contact seniority."
+        },
+        "department": {
+          "in": "body",
+          "type": "array",
+          "description": "Filter by contact department."
+        },
+        "job_title": {
+          "in": "body",
+          "type": "string",
+          "description": "Filter by job title keyword (partial match)."
+        },
+        "content_filters": {
+          "in": "body",
+          "type": "object",
+          "description": "FISH-892 — search inside the enriched content of social and podcast signals."
+        },
+        "include_total": {
+          "in": "body",
+          "type": "boolean",
+          "description": "true adds counts (total, net_new, saved) and total (the count of the chosen view)."
+        },
+        "signal_filters": {
+          "in": "body",
+          "type": "array",
+          "description": "Filters on the data of each signal (for example funding amount, job title, technology tags)."
+        },
+        "query": {
+          "in": "body",
+          "type": "string",
+          "description": "No signal_types only."
+        },
+        "company_ids": {
+          "in": "body",
+          "type": "array",
+          "description": "No signal_types only."
+        },
+        "company_name": {
+          "in": "body",
+          "type": "string",
+          "description": "No signal_types only."
+        },
+        "hq_state": {
+          "in": "body",
+          "type": "array",
+          "description": "No signal_types only."
+        },
+        "hq_city": {
+          "in": "body",
+          "type": "array",
+          "description": "No signal_types only."
+        },
+        "contact_country": {
+          "in": "body",
+          "type": "array",
+          "description": "No signal_types only."
+        },
+        "contact_state": {
+          "in": "body",
+          "type": "array",
+          "description": "No signal_types only."
+        },
+        "contact_city": {
+          "in": "body",
+          "type": "array",
+          "description": "No signal_types only."
+        },
+        "has_linkedin": {
+          "in": "body",
+          "type": "boolean",
+          "description": "No signal_types only."
+        },
+        "has_work_email": {
+          "in": "body",
+          "type": "boolean",
+          "description": "No signal_types only."
+        },
+        "has_personal_email": {
+          "in": "body",
+          "type": "boolean",
+          "description": "No signal_types only."
+        },
+        "job_start_after": {
+          "in": "body",
+          "type": "string",
+          "description": "No signal_types only."
+        },
+        "job_start_before": {
+          "in": "body",
+          "type": "string",
+          "description": "No signal_types only."
+        },
+        "has_signals": {
+          "in": "body",
+          "type": "boolean",
+          "description": "No signal_types only."
+        },
+        "signal_types_any": {
+          "in": "body",
+          "type": "array",
+          "description": "No signal_types only. One or more of: news, hiring-trends, hiring-velocity, glassdoor-company, linkedin-post-company, linkedin-post-contact, linkedin-comments-contact, linkedin-reactions-contact, twitter-company-posts, twitter-contact-posts, github, product-reviews, seo-traffic, youtube-company, youtube-contact, work-milestones, earnings-transcripts, sec-10k, sec-10q, sec-8k, sec-6k, sec-20f, employee-growth, patents-company, patents-contact, reddit-company, financials, producthunt-launch, website-intelligence, sec-form-d-funding, hackernews, federal-contract-award, new-business-formation, conference-speaker, podcast-company, podcast-contact."
+        },
+        "signal_window_days": {
+          "in": "body",
+          "type": "integer",
+          "description": "No signal_types only.",
+          "enum": [
+            7,
+            30,
+            90,
+            365
+          ]
+        },
+        "cursor": {
+          "in": "body",
+          "type": "string",
+          "description": "No signal_types only."
+        },
+        "view": {
+          "in": "body",
+          "type": "string",
+          "description": "total = every match; net_new = not saved by this workspace; saved = saved by this workspace.",
+          "enum": [
+            "total",
+            "net_new",
+            "saved"
+          ]
+        }
+      },
+      "notes": [
+        "A read over POST.",
+        "Free; only for workspaces in the free-search rollout (others get 404)."
+      ],
+      "docs_url": "https://autobound-api.readme.io/reference/previewsearchcontacts",
+      "verified": {
+        "docs": "https://autobound-api.readme.io/reference/previewsearchcontacts"
+      }
+    },
+    {
+      "id": "autobound.contacts.search.counts",
+      "name": "Count contact search filter values",
+      "summary": "How many contacts match each filter value of a contact search.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/contacts/search/counts",
+      "params": {
+        "query": {
+          "in": "body",
+          "type": "string",
+          "description": "Same as on POST /v1/contacts/search."
+        },
+        "job_title": {
+          "in": "body",
+          "type": "string",
+          "description": "Same as on POST /v1/contacts/search."
+        },
+        "seniority": {
+          "in": "body",
+          "type": "array",
+          "description": "Same as on POST /v1/contacts/search."
+        },
+        "department": {
+          "in": "body",
+          "type": "array",
+          "description": "Same as on POST /v1/contacts/search."
+        },
+        "company_domains": {
+          "in": "body",
+          "type": "array",
+          "description": "Same as on POST /v1/contacts/search."
+        },
+        "company_domain": {
+          "in": "body",
+          "type": "string",
+          "description": "Same as on POST /v1/contacts/search."
+        },
+        "company_ids": {
+          "in": "body",
+          "type": "array",
+          "description": "Same as on POST /v1/contacts/search."
+        },
+        "company_name": {
+          "in": "body",
+          "type": "string",
+          "description": "Same as on POST /v1/contacts/search."
+        },
+        "industries": {
+          "in": "body",
+          "type": "array",
+          "description": "Same as on POST /v1/contacts/search."
+        },
+        "employee_count_min": {
+          "in": "body",
+          "type": "integer",
+          "description": "Same as on POST /v1/contacts/search."
+        },
+        "employee_count_max": {
+          "in": "body",
+          "type": "integer",
+          "description": "Same as on POST /v1/contacts/search."
+        },
+        "revenue_min": {
+          "in": "body",
+          "type": "string",
+          "description": "Same as on POST /v1/contacts/search."
+        },
+        "revenue_max": {
+          "in": "body",
+          "type": "string",
+          "description": "Same as on POST /v1/contacts/search."
+        },
+        "country": {
+          "in": "body",
+          "type": "array",
+          "description": "Same as on POST /v1/contacts/search."
+        },
+        "company_country": {
+          "in": "body",
+          "type": "array",
+          "description": "Same as on POST /v1/contacts/search."
+        },
+        "hq_state": {
+          "in": "body",
+          "type": "array",
+          "description": "Same as on POST /v1/contacts/search."
+        },
+        "hq_city": {
+          "in": "body",
+          "type": "array",
+          "description": "Same as on POST /v1/contacts/search."
+        },
+        "contact_country": {
+          "in": "body",
+          "type": "array",
+          "description": "Same as on POST /v1/contacts/search."
+        },
+        "contact_state": {
+          "in": "body",
+          "type": "array",
+          "description": "Same as on POST /v1/contacts/search."
+        },
+        "contact_city": {
+          "in": "body",
+          "type": "array",
+          "description": "Same as on POST /v1/contacts/search."
+        },
+        "has_linkedin": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Same as on POST /v1/contacts/search."
+        },
+        "has_work_email": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Same as on POST /v1/contacts/search."
+        },
+        "has_personal_email": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Same as on POST /v1/contacts/search."
+        },
+        "job_start_after": {
+          "in": "body",
+          "type": "string",
+          "description": "Same as on POST /v1/contacts/search."
+        },
+        "job_start_before": {
+          "in": "body",
+          "type": "string",
+          "description": "Same as on POST /v1/contacts/search."
+        },
+        "has_signals": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Same as on POST /v1/contacts/search."
+        },
+        "signal_types": {
+          "in": "body",
+          "type": "array",
+          "description": "Signal types (optional)."
+        },
+        "signal_subtype": {
+          "in": "body",
+          "type": "string",
+          "description": "One signal subtype (joined with signal_subtypes)."
+        },
+        "signal_subtypes": {
+          "in": "body",
+          "type": "array",
+          "description": "Signal subtypes, across all signal_types (as the search)."
+        },
+        "detected_after": {
+          "in": "body",
+          "type": "string",
+          "description": "Start of the range."
+        },
+        "detected_before": {
+          "in": "body",
+          "type": "string",
+          "description": "End of the range."
+        },
+        "signal_filters": {
+          "in": "body",
+          "type": "string",
+          "description": "Accepted and not counted (exact false)."
+        },
+        "content_filters": {
+          "in": "body",
+          "type": "string",
+          "description": "Accepted and not counted (exact false)."
+        },
+        "signal_groups": {
+          "in": "body",
+          "type": "array",
+          "description": "Optional."
+        },
+        "employee_ranges": {
+          "in": "body",
+          "type": "array",
+          "description": "Optional."
+        },
+        "facets": {
+          "in": "body",
+          "type": "array",
+          "description": "The facets to count."
+        },
+        "signal_types_any": {
+          "in": "body",
+          "type": "array",
+          "description": "As on the search with no signal_types; joined with signal_types."
+        },
+        "signal_window_days": {
+          "in": "body",
+          "type": "integer",
+          "description": "As on the search with no signal_types (7, 30, 90 or 365)."
+        }
+      },
+      "notes": [
+        "A read over POST.",
+        "Free."
+      ],
+      "docs_url": "https://autobound-api.readme.io/reference/countsearchcontacts",
+      "verified": {
+        "docs": "https://autobound-api.readme.io/reference/countsearchcontacts"
+      }
+    },
+    {
+      "id": "autobound.signals.get",
+      "name": "Get a signal",
+      "summary": "One signal by its signal_id from an enrich or search answer.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/signals/{signal_id}",
+      "params": {
+        "signal_id": {
+          "in": "path",
+          "type": "string",
+          "required": true
+        }
+      },
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://autobound-api.readme.io/reference/getsignalbyid",
+      "verified": {
+        "docs": "https://autobound-api.readme.io/reference/getsignalbyid"
+      }
+    },
+    {
+      "id": "autobound.signals.types",
+      "name": "List signal types",
+      "summary": "Every signal type the API serves, optionally with live counts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/signals/types",
+      "params": {
+        "include_counts": {
+          "in": "query",
+          "type": "string",
+          "description": "When true, returns per-type row counts and association metadata alongside the type list.",
+          "enum": [
+            "true",
+            "false",
+            "1",
+            "0"
+          ]
+        },
+        "include_freshness": {
+          "in": "query",
+          "type": "string",
+          "description": "When true, every type entry (in types, and in signal_types when include_counts is also set) carries newest_detected_at: the ISO-8601 timestamp of the newest signal of that type, or null when none exist.",
+          "enum": [
+            "true",
+            "false",
+            "1",
+            "0"
+          ]
+        },
+        "association": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter returned types by association (company or contact).",
+          "enum": [
+            "company",
+            "contact"
+          ]
+        },
+        "since": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO-8601 date; when counts are requested, only count rows on or after this date."
+        }
+      },
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://autobound-api.readme.io/reference/listsignaltypes",
+      "verified": {
+        "docs": "https://autobound-api.readme.io/reference/listsignaltypes"
+      }
+    },
+    {
+      "id": "autobound.signals.type_history",
+      "name": "Get a signal type's history",
+      "summary": "Detection-date counts over time for one signal type.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/signals/types/{type}/history",
+      "params": {
+        "type": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Canonical signal type slug.",
+          "enum": [
+            "news",
+            "hiring-trends",
+            "hiring-velocity",
+            "glassdoor-company",
+            "linkedin-post-company",
+            "linkedin-post-contact",
+            "linkedin-comments-contact",
+            "linkedin-reactions-contact",
+            "twitter-company-posts",
+            "twitter-contact-posts",
+            "github",
+            "product-reviews",
+            "seo-traffic",
+            "youtube-company",
+            "youtube-contact",
+            "work-milestones",
+            "earnings-transcripts",
+            "sec-10k",
+            "sec-10q",
+            "sec-8k",
+            "sec-6k",
+            "sec-20f",
+            "employee-growth",
+            "patents-company",
+            "patents-contact",
+            "reddit-company",
+            "financials",
+            "producthunt-launch",
+            "website-intelligence",
+            "sec-form-d-funding",
+            "hackernews",
+            "federal-contract-award",
+            "new-business-formation",
+            "conference-speaker",
+            "podcast-company",
+            "podcast-contact"
+          ],
+          "example": "news"
+        },
+        "months": {
+          "in": "query",
+          "type": "integer"
+        },
+        "interval": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "monthly",
+            "weekly"
+          ]
+        }
+      },
+      "docs_url": "https://autobound-api.readme.io/reference/getsignaltypehistory",
+      "verified": {
+        "docs": "https://autobound-api.readme.io/reference/getsignaltypehistory"
+      }
+    },
+    {
+      "id": "autobound.signals.fields",
+      "name": "List filterable signal fields",
+      "summary": "The fields of each signal type that signal_filters can filter on, and their operators.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/signals/fields",
+      "docs_url": "https://autobound-api.readme.io/reference/listsignalfields",
+      "verified": {
+        "docs": "https://autobound-api.readme.io/reference/listsignalfields"
+      }
+    },
+    {
+      "id": "autobound.signals.field_values",
+      "name": "Suggest signal field values",
+      "summary": "Up to 20 known values of a tags or enum field that match a prefix.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/signals/fields/values",
+      "params": {
+        "signal_type": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Canonical signal type slug.",
+          "enum": [
+            "news",
+            "hiring-trends",
+            "hiring-velocity",
+            "glassdoor-company",
+            "linkedin-post-company",
+            "linkedin-post-contact",
+            "linkedin-comments-contact",
+            "linkedin-reactions-contact",
+            "twitter-company-posts",
+            "twitter-contact-posts",
+            "github",
+            "product-reviews",
+            "seo-traffic",
+            "youtube-company",
+            "youtube-contact",
+            "work-milestones",
+            "earnings-transcripts",
+            "sec-10k",
+            "sec-10q",
+            "sec-8k",
+            "sec-6k",
+            "sec-20f",
+            "employee-growth",
+            "patents-company",
+            "patents-contact",
+            "reddit-company",
+            "financials",
+            "producthunt-launch",
+            "website-intelligence",
+            "sec-form-d-funding",
+            "hackernews",
+            "federal-contract-award",
+            "new-business-formation",
+            "conference-speaker",
+            "podcast-company",
+            "podcast-contact"
+          ]
+        },
+        "field": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A field key of the type (from GET /v1/signals/fields)."
+        },
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "The text typed so far (case-insensitive)."
+        }
+      },
+      "docs_url": "https://autobound-api.readme.io/reference/listsignalfieldvalues",
+      "verified": {
+        "docs": "https://autobound-api.readme.io/reference/listsignalfieldvalues"
+      }
+    },
+    {
+      "id": "autobound.filters.list",
+      "name": "List entity filter values",
+      "summary": "Accepted values of every closed-list entity filter and the endpoints that take it.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/filters",
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://autobound-api.readme.io/reference/listfilters",
+      "verified": {
+        "docs": "https://autobound-api.readme.io/reference/listfilters"
+      }
+    },
+    {
+      "id": "autobound.stats.get",
+      "name": "Get corpus statistics",
+      "summary": "Signal counts by type, corpus size and last ingestion time.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/stats",
+      "params": {
+        "since": {
+          "in": "query",
+          "type": "string",
+          "description": "Count only signals detected on or after this date (ISO 8601, such as 2026-10-01)."
+        },
+        "association": {
+          "in": "query",
+          "type": "string",
+          "description": "Count only company signal types (company) or only contact signal types (contact).",
+          "enum": [
+            "company",
+            "contact"
+          ]
+        }
+      },
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://autobound-api.readme.io/reference/getstats",
+      "verified": {
+        "docs": "https://autobound-api.readme.io/reference/getstats"
+      }
+    },
+    {
+      "id": "autobound.buyer_intent.topics",
+      "name": "Browse buyer-intent topics",
+      "summary": "The catalog of about 38,000 buyer-intent topics, searchable and filterable.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/buyer-intent/topics",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Fuzzy search string matched against topic name, description, category, and subcategory."
+        },
+        "category": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by exact category (case-insensitive)."
+        },
+        "sub_category": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by exact subcategory (case-insensitive)."
+        },
+        "is_product": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter to product topics (true) or non-product topics (false).",
+          "enum": [
+            "true",
+            "false"
+          ]
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number (1-indexed)."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page."
+        }
+      },
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://autobound-api.readme.io/reference/listbuyerintenttopics",
+      "verified": {
+        "docs": "https://autobound-api.readme.io/reference/listbuyerintenttopics"
+      }
+    },
+    {
+      "id": "autobound.buyer_intent.filters",
+      "name": "List buyer-intent filter values",
+      "summary": "Accepted seniority, department, revenue, size, country and industry values for buyer-intent contact searches.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/buyer-intent/filters",
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://autobound-api.readme.io/reference/listbuyerintentfilters",
+      "verified": {
+        "docs": "https://autobound-api.readme.io/reference/listbuyerintentfilters"
+      }
+    },
+    {
+      "id": "autobound.buyer_intent.contacts",
+      "name": "Find contacts showing buyer intent",
+      "summary": "Contacts at companies showing intent for the given topics, with contact and company details.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/buyer-intent/contacts",
+      "params": {
+        "topic_ids": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "Topic IDs to find contacts for (1-10)"
+        },
+        "since": {
+          "in": "body",
+          "type": "string",
+          "description": "Lower bound on signal_date (YYYY-MM-DD)."
+        },
+        "seniority": {
+          "in": "body",
+          "type": "array",
+          "description": "Filter by seniority level One or more of: Staff, Manager, Director, Vp, Cxo."
+        },
+        "department": {
+          "in": "body",
+          "type": "array",
+          "description": "Filter by department One or more of: Administrative, Community And Social Services, Education, Engineering, Executive, Finance, Government, Health Services, Human Resources, Information Technology, Legal, Marketing, Media And Communications, Military And Protective Services, Operations, Product Management, Real Estate, Sales."
+        },
+        "job_title": {
+          "in": "body",
+          "type": "string",
+          "description": "Substring match on job title (case-insensitive)"
+        },
+        "industry": {
+          "in": "body",
+          "type": "string",
+          "description": "Substring match on industry (case-insensitive)"
+        },
+        "company_revenue_min": {
+          "in": "body",
+          "type": "string",
+          "description": "Minimum revenue bucket."
+        },
+        "company_size_min": {
+          "in": "body",
+          "type": "string",
+          "description": "Minimum employee-count bucket."
+        },
+        "company_revenue": {
+          "in": "body",
+          "type": "array",
+          "description": "Exact revenue buckets."
+        },
+        "company_size": {
+          "in": "body",
+          "type": "array",
+          "description": "Exact employee-count buckets."
+        },
+        "country": {
+          "in": "body",
+          "type": "array",
+          "description": "Filter by company country (matches the contact's company location, not a contact-level country)."
+        },
+        "company_country": {
+          "in": "body",
+          "type": "array",
+          "description": "Filter by company country."
+        },
+        "company_domain": {
+          "in": "body",
+          "type": "string",
+          "description": "Filter to one company."
+        },
+        "has_email": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Only return contacts with a business email"
+        },
+        "has_linkedin": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Only return contacts with a LinkedIn URL"
+        },
+        "has_mobile": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Only return contacts with a mobile phone number"
+        },
+        "email_validated": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Only return contacts with a validated email address"
+        },
+        "page_size": {
+          "in": "body",
+          "type": "integer"
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Alias of page_size (same bounds)."
+        },
+        "cursor": {
+          "in": "body",
+          "type": "string",
+          "description": "Cursor from a previous response's next_cursor for keyset pagination"
+        }
+      },
+      "notes": [
+        "A read over POST.",
+        "1 credit per contact returned."
+      ],
+      "job": "people.intent",
+      "docs_url": "https://autobound-api.readme.io/reference/searchbuyerintentcontacts",
+      "verified": {
+        "docs": "https://autobound-api.readme.io/reference/searchbuyerintentcontacts"
+      }
+    },
+    {
+      "id": "autobound.buyer_intent.companies",
+      "name": "Find companies showing buyer intent",
+      "summary": "Companies surging on the given topics, ranked by intent score.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/buyer-intent/companies",
+      "params": {
+        "topic_ids": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "Topic IDs to find surging companies for (1-10)"
+        },
+        "composite_min": {
+          "in": "body",
+          "type": "integer",
+          "description": "Minimum composite intent score (>=)."
+        },
+        "industry": {
+          "in": "body",
+          "type": "string",
+          "description": "Substring match on industry (case-insensitive)"
+        },
+        "company_revenue_min": {
+          "in": "body",
+          "type": "string",
+          "description": "Minimum revenue bucket."
+        },
+        "company_size_min": {
+          "in": "body",
+          "type": "string",
+          "description": "Minimum employee-count bucket."
+        },
+        "company_revenue": {
+          "in": "body",
+          "type": "array",
+          "description": "Exact revenue buckets."
+        },
+        "company_size": {
+          "in": "body",
+          "type": "array",
+          "description": "Exact employee-count buckets."
+        },
+        "company_domain": {
+          "in": "body",
+          "type": "string",
+          "description": "Filter to a specific company domain"
+        },
+        "has_linkedin": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Only return companies with a LinkedIn URL"
+        },
+        "country": {
+          "in": "body",
+          "type": "array",
+          "description": "Filter by the company's HQ country."
+        },
+        "company_country": {
+          "in": "body",
+          "type": "array",
+          "description": "Filter by the company's HQ country."
+        },
+        "page_size": {
+          "in": "body",
+          "type": "integer"
+        },
+        "cursor": {
+          "in": "body",
+          "type": "string",
+          "description": "Cursor from a previous response's next_cursor for keyset pagination"
+        }
+      },
+      "notes": [
+        "A read over POST.",
+        "1 credit per company-topic row returned."
+      ],
+      "job": "company.intent",
+      "docs_url": "https://autobound-api.readme.io/reference/searchbuyerintentcompanies",
+      "verified": {
+        "docs": "https://autobound-api.readme.io/reference/searchbuyerintentcompanies"
+      }
+    },
+    {
+      "id": "autobound.buyer_intent.company_timeline",
+      "name": "Get a company's intent timeline",
+      "summary": "Intent scores over time for one company across all topics.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/buyer-intent/companies/{domain}/timeline",
+      "params": {
+        "domain": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Company domain (bare domain, max 253 chars, no whitespace).",
+          "example": "stripe.com"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Max rows to return, highest score first."
+        },
+        "topic_ids": {
+          "in": "query",
+          "type": "array",
+          "description": "Only these topic IDs; comma-separated or repeated, at most 1,000."
+        },
+        "composite_min": {
+          "in": "query",
+          "type": "integer",
+          "description": "Minimum composite score, >= filter."
+        }
+      },
+      "notes": [
+        "1 credit per company-topic row returned; none for an empty answer."
+      ],
+      "docs_url": "https://autobound-api.readme.io/reference/getbuyerintentcompanytimeline",
+      "verified": {
+        "docs": "https://autobound-api.readme.io/reference/getbuyerintentcompanytimeline"
+      }
+    },
+    {
+      "id": "autobound.buyer_intent.contacts.export",
+      "name": "Start a contact intent export",
+      "summary": "Queue a bulk export of intent-scored contacts for the given topics.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/buyer-intent/contacts/export",
+      "params": {
+        "topic_ids": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "Topic IDs to export (1-1000)."
+        },
+        "since": {
+          "in": "body",
+          "type": "string",
+          "description": "Lower bound on signal_date (YYYY-MM-DD)."
+        },
+        "seniority": {
+          "in": "body",
+          "type": "array",
+          "description": "Filter by seniority level One or more of: Staff, Manager, Director, Vp, Cxo."
+        },
+        "department": {
+          "in": "body",
+          "type": "array",
+          "description": "Filter by department One or more of: Administrative, Community And Social Services, Education, Engineering, Executive, Finance, Government, Health Services, Human Resources, Information Technology, Legal, Marketing, Media And Communications, Military And Protective Services, Operations, Product Management, Real Estate, Sales."
+        },
+        "job_title": {
+          "in": "body",
+          "type": "string",
+          "description": "Substring match on job title (case-insensitive)"
+        },
+        "industry": {
+          "in": "body",
+          "type": "string",
+          "description": "Substring match on industry (case-insensitive)"
+        },
+        "company_revenue_min": {
+          "in": "body",
+          "type": "string",
+          "description": "Minimum revenue bucket."
+        },
+        "company_size_min": {
+          "in": "body",
+          "type": "string",
+          "description": "Minimum employee-count bucket."
+        },
+        "company_revenue": {
+          "in": "body",
+          "type": "array",
+          "description": "Exact revenue buckets."
+        },
+        "company_size": {
+          "in": "body",
+          "type": "array",
+          "description": "Exact employee-count buckets."
+        },
+        "country": {
+          "in": "body",
+          "type": "array",
+          "description": "Filter by company HQ country (the country of the contact's company)"
+        },
+        "company_domain": {
+          "in": "body",
+          "type": "string",
+          "description": "Filter to one company."
+        },
+        "has_email": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Only export contacts with a business email"
+        },
+        "has_linkedin": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Only export contacts with a LinkedIn URL"
+        },
+        "has_mobile": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Only export contacts with a mobile phone number"
+        },
+        "email_validated": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Only export contacts with a validated email address"
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Maximum rows to export"
+        }
+      },
+      "notes": [
+        "Starts a billed export job: a 50-credit base plus 5 credits per distinct topic. Poll autobound.buyer_intent.exports.get with the export_id."
+      ],
+      "docs_url": "https://autobound-api.readme.io/reference/submitbuyerintentcontactexport",
+      "verified": {
+        "docs": "https://autobound-api.readme.io/reference/submitbuyerintentcontactexport"
+      }
+    },
+    {
+      "id": "autobound.buyer_intent.companies.export",
+      "name": "Start a company intent export",
+      "summary": "Queue a bulk JSONL export of company intent rows for the given topics.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/buyer-intent/companies/export",
+      "params": {
+        "topic_ids": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "Topic IDs to export (1-1000)."
+        },
+        "composite_min": {
+          "in": "body",
+          "type": "integer"
+        },
+        "industry": {
+          "in": "body",
+          "type": "string"
+        },
+        "company_revenue_min": {
+          "in": "body",
+          "type": "string"
+        },
+        "company_size_min": {
+          "in": "body",
+          "type": "string"
+        },
+        "company_revenue": {
+          "in": "body",
+          "type": "array",
+          "description": "Exact revenue buckets."
+        },
+        "company_size": {
+          "in": "body",
+          "type": "array",
+          "description": "Exact employee-count buckets."
+        },
+        "company_domain": {
+          "in": "body",
+          "type": "string"
+        },
+        "has_linkedin": {
+          "in": "body",
+          "type": "boolean"
+        },
+        "country": {
+          "in": "body",
+          "type": "array",
+          "description": "Filter by the company's HQ country."
+        },
+        "company_country": {
+          "in": "body",
+          "type": "array",
+          "description": "Filter by the company's HQ country."
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer"
+        }
+      },
+      "notes": [
+        "Starts a billed export job: a 50-credit base plus 15 credits per distinct topic. Poll autobound.buyer_intent.exports.get with the export_id."
+      ],
+      "docs_url": "https://autobound-api.readme.io/reference/submitbuyerintentcompanyexport",
+      "verified": {
+        "docs": "https://autobound-api.readme.io/reference/submitbuyerintentcompanyexport"
+      }
+    },
+    {
+      "id": "autobound.buyer_intent.exports.get",
+      "name": "Poll an intent export",
+      "summary": "Status of a contact or company intent export, with a signed download URL when ready.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/buyer-intent/exports/{exportId}",
+      "params": {
+        "exportId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Export job ID.",
+          "example": "exp_a1b2c3d4e5f6"
+        }
+      },
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://autobound-api.readme.io/reference/getbuyerintentexportstatus",
+      "verified": {
+        "docs": "https://autobound-api.readme.io/reference/getbuyerintentexportstatus"
+      }
+    },
+    {
+      "id": "autobound.alerts.list",
+      "name": "List alerts",
+      "summary": "Every alert of the workspace, with last and next send.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/alerts",
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://autobound-api.readme.io/reference/listalerts",
+      "verified": {
+        "docs": "https://autobound-api.readme.io/reference/listalerts"
+      }
+    },
+    {
+      "id": "autobound.alerts.signal_options",
+      "name": "List alert signal options",
+      "summary": "The values alert settings take.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/alerts/signal-options",
+      "docs_url": "https://autobound-api.readme.io/reference/getalertoptions",
+      "verified": {
+        "docs": "https://autobound-api.readme.io/reference/getalertoptions"
+      }
+    },
+    {
+      "id": "autobound.alerts.get",
+      "name": "Get an alert",
+      "summary": "One alert with its settings and its last and next send.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/alerts/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The alert id, from POST /v1/alerts or GET /v1/alerts."
+        }
+      },
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://autobound-api.readme.io/reference/getalert",
+      "verified": {
+        "docs": "https://autobound-api.readme.io/reference/getalert"
+      }
+    },
+    {
+      "id": "autobound.alerts.signals",
+      "name": "Pull an alert's signals",
+      "summary": "The signals of an alert's sends, oldest first, with a cursor.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/alerts/{id}/signals",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The alert id, from POST /v1/alerts or GET /v1/alerts."
+        },
+        "after": {
+          "in": "query",
+          "type": "string",
+          "description": "The cursor of the last call (the start time of a send, ISO 8601)."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The most signals to return."
+        }
+      },
+      "docs_url": "https://autobound-api.readme.io/reference/getalertsignals",
+      "verified": {
+        "docs": "https://autobound-api.readme.io/reference/getalertsignals"
+      }
+    },
+    {
+      "id": "autobound.alerts.runs",
+      "name": "List an alert's sends",
+      "summary": "Recent sends of an alert, newest first.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/alerts/{id}/runs",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The alert id, from POST /v1/alerts or GET /v1/alerts."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The most sends to return."
+        }
+      },
+      "docs_url": "https://autobound-api.readme.io/reference/listalertruns",
+      "verified": {
+        "docs": "https://autobound-api.readme.io/reference/listalertruns"
+      }
+    },
+    {
+      "id": "autobound.alerts.test",
+      "name": "Dry run an alert",
+      "summary": "What a saved alert would have found in the last 7 days and what it would cost; sends nothing.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/alerts/{id}/test",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The alert id, from POST /v1/alerts or GET /v1/alerts."
+        }
+      },
+      "notes": [
+        "A read over POST.",
+        "Uses the free preview search."
+      ],
+      "docs_url": "https://autobound-api.readme.io/reference/testalert",
+      "verified": {
+        "docs": "https://autobound-api.readme.io/reference/testalert"
+      }
+    },
+    {
+      "id": "autobound.emails.verify",
+      "name": "Verify an email address",
+      "summary": "Whether one address can receive mail, with a reason, confidence and risk level.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/emails/verify",
+      "params": {
+        "email": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "example": "support@stripe.com"
+        },
+        "ip_address": {
+          "in": "body",
+          "type": "string",
+          "description": "Optional IPv4 or IPv6 address of the person who gave you the email"
+        }
+      },
+      "notes": [
+        "A read over POST.",
+        "1 credit per verified email; unknown results are free."
+      ],
+      "job": "email.verify",
+      "docs_url": "https://autobound-api.readme.io/reference/verifyemail",
+      "verified": {
+        "docs": "https://autobound-api.readme.io/reference/verifyemail"
+      }
+    },
+    {
+      "id": "autobound.emails.verify_bulk",
+      "name": "Verify up to 1,000 email addresses",
+      "summary": "Deliverability results for 1 to 1,000 addresses in one call.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/emails/verify/bulk",
+      "params": {
+        "emails": {
+          "in": "body",
+          "type": "array",
+          "required": true
+        }
+      },
+      "notes": [
+        "A read over POST.",
+        "1 credit per verified email; duplicates are charged once, unknown results are free."
+      ],
+      "docs_url": "https://autobound-api.readme.io/reference/verifyemailbulk",
+      "verified": {
+        "docs": "https://autobound-api.readme.io/reference/verifyemailbulk"
+      }
+    },
+    {
+      "id": "autobound.account.get",
+      "name": "Get account details",
+      "summary": "Account name, rate limit and credit balance.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/account",
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://autobound-api.readme.io/reference/getaccount",
+      "verified": {
+        "docs": "https://autobound-api.readme.io/reference/getaccount"
+      }
+    },
+    {
+      "id": "autobound.credits.get",
+      "name": "Get credit balance",
+      "summary": "Running credit balance and the per-action cost table.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/credits",
+      "notes": [
+        "Free."
+      ],
+      "job": "account.usage",
+      "docs_url": "https://autobound-api.readme.io/reference/getcredits",
+      "verified": {
+        "docs": "https://autobound-api.readme.io/reference/getcredits"
+      }
+    },
+    {
+      "id": "autobound.credits.costs",
+      "name": "Get credit costs",
+      "summary": "The per-endpoint credit cost table for your workspace.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/credits/costs",
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://autobound-api.readme.io/reference/getcreditcosts",
+      "verified": {
+        "docs": "https://autobound-api.readme.io/reference/getcreditcosts"
+      }
+    },
+    {
+      "id": "autobound.rate_limit.get",
+      "name": "Get rate-limit usage",
+      "summary": "Requests made in the current one-minute window and the limit.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/rate-limit",
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://autobound-api.readme.io/reference/getratelimit",
+      "verified": {
+        "docs": "https://autobound-api.readme.io/reference/getratelimit"
+      }
+    },
+    {
+      "id": "autobound.logs.list",
+      "name": "List recent requests",
+      "summary": "Your API request history for the last 30 days.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/logs",
+      "params": {
+        "type": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "request",
+            "all"
+          ]
+        },
+        "path": {
+          "in": "query",
+          "type": "string"
+        },
+        "method": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "GET",
+            "POST",
+            "PATCH",
+            "DELETE"
+          ]
+        },
+        "status_min": {
+          "in": "query",
+          "type": "integer"
+        },
+        "status_max": {
+          "in": "query",
+          "type": "integer"
+        },
+        "since": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO-8601 lower bound on timestamp."
+        },
+        "before": {
+          "in": "query",
+          "type": "string"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer"
+        }
+      },
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://autobound-api.readme.io/reference/getrequestlogs",
+      "verified": {
+        "docs": "https://autobound-api.readme.io/reference/getrequestlogs"
+      }
+    },
+    {
+      "id": "autobound.health",
+      "name": "Check service health",
+      "summary": "Overall service health; needs no key.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/health",
+      "docs_url": "https://autobound-api.readme.io/reference/healthcheckv1",
+      "verified": {
+        "docs": "https://autobound-api.readme.io/reference/healthcheckv1"
+      }
+    }
+  ]
+}

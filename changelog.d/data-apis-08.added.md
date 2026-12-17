@@ -1,0 +1,1 @@
+Data APIs: 18 more vendors, all read endpoints, written from each vendor's own documentation: Pubrio, Autobound, Intellizence, The Org, Pursuit, Logo.dev, Snov.io, RevenueBase, SMARTe, Live Data Technologies, Surfe, The Swarm, Reed.co.uk Jobseeker API, NeverBounce, Emailable, Meer, ClearoutPhone, Enigma.

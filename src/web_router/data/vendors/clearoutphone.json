@@ -1,0 +1,141 @@
+{
+  "vendor": "clearoutphone",
+  "name": "ClearoutPhone",
+  "category": "verification",
+  "summary": "Validate phone numbers in 248+ countries against live networks: status, line type, carrier and reachability.",
+  "docs_url": "https://docs.clearoutphone.io/developers/overview",
+  "base_url": "https://api.clearoutphone.io/v1",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "CLEAROUTPHONE_API_KEY"
+        ],
+        "description": "A ClearoutPhone API token (app > API). Sent as 'Authorization: Bearer:<token>', with a colon."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Authorization",
+        "value": "Bearer:{api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "No fixed rate limit, but a fair-use throttle: watch the x-ratelimit-limit, -remaining and -reset headers (60-second window).",
+    "Starting a bulk validation takes a CSV or XLSX file upload and is not in this entry; its status and results are.",
+    "The docs say the API base URL can vary by account type; check the one shown on the app's API page."
+  ],
+  "sources": [
+    "https://docs.clearoutphone.io/developers/overview",
+    "https://docs.clearoutphone.io/developers/api/phone-validation-api",
+    "https://docs.clearoutphone.io/developers/api/account-api",
+    "https://docs.clearoutphone.io/openapi.yaml",
+    "https://docs.clearoutphone.io/help-and-support/featured-answers/credits-and-limits"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "clearoutphone.phone.validate",
+      "name": "Validate a phone number",
+      "summary": "Status, line type, carrier, location and reachability of one number; smart mode adds telecom details.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/phonenumber/validate",
+      "params": {
+        "number": {
+          "in": "body",
+          "type": "string",
+          "description": "Phone number to validate.",
+          "required": true,
+          "example": "7766733573"
+        },
+        "country_code": {
+          "in": "body",
+          "type": "string",
+          "description": "Two-letter country of the number.",
+          "example": "GB"
+        },
+        "timeout": {
+          "in": "body",
+          "type": "integer",
+          "description": "Wait in milliseconds, default 10000, max 60000."
+        },
+        "settings": {
+          "in": "body",
+          "type": "object",
+          "description": "{mode: standard or smart}; defaults to the account setting."
+        }
+      },
+      "notes": [
+        "Billed: standard mode 1 credit; smart mode usually 1, up to 5 when deeper checks run. No SMS or call is sent. A read over POST."
+      ],
+      "job": "phone.verify",
+      "docs_url": "https://docs.clearoutphone.io/developers/api/phone-validation-api",
+      "verified": {
+        "docs": "https://docs.clearoutphone.io/developers/api/phone-validation-api"
+      }
+    },
+    {
+      "id": "clearoutphone.bulk.status",
+      "name": "Get bulk validation progress",
+      "summary": "Progress of a bulk validation list uploaded in the app or API.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/phonenumber/validate/bulk/status",
+      "params": {
+        "list_id": {
+          "in": "query",
+          "type": "string",
+          "description": "list_id returned by the bulk upload.",
+          "required": true,
+          "example": "5cc81d0589c374444f03a5a4"
+        }
+      },
+      "docs_url": "https://docs.clearoutphone.io/developers/api/phone-validation-api",
+      "verified": {
+        "docs": "https://docs.clearoutphone.io/developers/api/phone-validation-api"
+      }
+    },
+    {
+      "id": "clearoutphone.bulk.download",
+      "name": "Get bulk validation results",
+      "summary": "Download link for a finished bulk validation list.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/phonenumber/validate/bulk/download",
+      "params": {
+        "list_id": {
+          "in": "body",
+          "type": "string",
+          "description": "list_id of a completed bulk validation.",
+          "required": true
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://docs.clearoutphone.io/developers/api/phone-validation-api",
+      "verified": {
+        "docs": "https://docs.clearoutphone.io/developers/api/phone-validation-api"
+      }
+    },
+    {
+      "id": "clearoutphone.account.credits",
+      "name": "Get available credits",
+      "summary": "Credits left on the account.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/account/credits",
+      "notes": [
+        "Free."
+      ],
+      "job": "account.usage",
+      "docs_url": "https://docs.clearoutphone.io/developers/api/account-api",
+      "verified": {
+        "docs": "https://docs.clearoutphone.io/developers/api/account-api"
+      }
+    }
+  ]
+}

@@ -1,0 +1,996 @@
+{
+  "vendor": "logo-dev",
+  "name": "Logo.dev",
+  "category": "company-data",
+  "summary": "Company logos by domain, name, stock ticker, ISIN or crypto symbol from an image CDN, plus brand profiles (name, description, colors, socials, logo and brandmark) and company name-to-domain search.",
+  "docs_url": "https://www.logo.dev/docs/introduction",
+  "pricing_url": "https://www.logo.dev/pricing",
+  "base_url": "https://api.logo.dev",
+  "hosts": {
+    "img": "https://img.logo.dev"
+  },
+  "auth": {
+    "credentials": {
+      "publishable_key": {
+        "env": [
+          "LOGO_DEV_PUBLISHABLE_KEY"
+        ],
+        "required": false,
+        "description": "Logo.dev publishable key (pk_..., dashboard > API keys) for the image CDN; sent as the token query parameter."
+      },
+      "secret_key": {
+        "env": [
+          "LOGO_DEV_SECRET_KEY"
+        ],
+        "required": false,
+        "description": "Logo.dev secret key (sk_..., dashboard > API keys) for the JSON API; sent as a bearer token."
+      }
+    },
+    "inject": [
+      {
+        "in": "query",
+        "name": "token",
+        "value": "{publishable_key}"
+      },
+      {
+        "in": "header",
+        "name": "Authorization",
+        "value": "Bearer {secret_key}"
+      }
+    ]
+  },
+  "notes": [
+    "API credits (secret key): a brand lookup costs 5, a brandmark 3, a logo 2, search 1 per 1,000; brand, logo and brandmark bill each brand domain once per route per 24 hours, and 202 and 404 answers are free. Out of credits answers 402.",
+    "A brand not indexed yet answers 202 while it is fetched: retry after about 30 seconds.",
+    "Free Community plan: commercial use must show a visible \"Logos provided by Logo.dev\" link.",
+    "Webhook endpoints, subscriptions and the beta Transaction API (separate key) are not in this entry beyond the reads below."
+  ],
+  "sources": [
+    "https://www.logo.dev/docs/introduction",
+    "https://www.logo.dev/docs/api-reference/logo-cdn/get-a-logo",
+    "https://www.logo.dev/docs/api-reference/brands/look-up-a-brand",
+    "https://www.logo.dev/docs/api-reference/search/search-brands",
+    "https://www.logo.dev/docs/platform/credits",
+    "https://www.logo.dev/docs/platform/rate-limits"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "logo-dev.logo.by_domain",
+      "name": "Get a logo image by domain",
+      "summary": "A company's logo image for its domain.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/{domain}",
+      "params": {
+        "domain": {
+          "in": "path",
+          "required": true,
+          "description": "Company domain.",
+          "example": "stripe.com"
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Width and height in pixels, default 128, max 800."
+        },
+        "width": {
+          "in": "query",
+          "type": "integer",
+          "description": "Width in pixels (max 800); overrides size."
+        },
+        "height": {
+          "in": "query",
+          "type": "integer",
+          "description": "Height in pixels (max 800); overrides size."
+        },
+        "format": {
+          "in": "query",
+          "description": "Image format, default jpg.",
+          "enum": [
+            "jpg",
+            "png",
+            "webp"
+          ]
+        },
+        "theme": {
+          "in": "query",
+          "description": "Colors for a light or dark background, default light; use with png or webp.",
+          "enum": [
+            "auto",
+            "light",
+            "dark"
+          ]
+        },
+        "greyscale": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true for a black-and-white logo."
+        },
+        "retina": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true to render at twice the size."
+        },
+        "trimpad": {
+          "in": "query",
+          "type": "integer",
+          "description": "Trim the transparent border, then pad each side by this many pixels."
+        },
+        "fallback": {
+          "in": "query",
+          "description": "When no logo exists: monogram (default, HTTP 200) or 404.",
+          "enum": [
+            "monogram",
+            "404"
+          ]
+        },
+        "redirect": {
+          "in": "query",
+          "description": "When the domain only redirects to another brand: follow (default) or 404.",
+          "enum": [
+            "follow",
+            "404"
+          ]
+        }
+      },
+      "notes": [
+        "Returns image bytes, not JSON. Draws on the monthly CDN allowance, not API credits."
+      ],
+      "job": "company.logo",
+      "host": "img",
+      "credentials": [
+        "publishable_key"
+      ],
+      "docs_url": "https://www.logo.dev/docs/api-reference/logo-cdn/get-a-logo",
+      "verified": {
+        "docs": "https://www.logo.dev/docs/api-reference/logo-cdn/get-a-logo"
+      }
+    },
+    {
+      "id": "logo-dev.logo.by_name",
+      "name": "Get a logo image by brand name",
+      "summary": "The logo of the top brand match for a name.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/name/{brand}",
+      "params": {
+        "brand": {
+          "in": "path",
+          "required": true,
+          "description": "Brand name.",
+          "example": "Stripe"
+        },
+        "strategy": {
+          "in": "query",
+          "description": "match (default) for the closest name, suggest for the most popular prefix match.",
+          "enum": [
+            "match",
+            "suggest"
+          ]
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Width and height in pixels, default 128, max 800."
+        },
+        "width": {
+          "in": "query",
+          "type": "integer",
+          "description": "Width in pixels (max 800); overrides size."
+        },
+        "height": {
+          "in": "query",
+          "type": "integer",
+          "description": "Height in pixels (max 800); overrides size."
+        },
+        "format": {
+          "in": "query",
+          "description": "Image format, default jpg.",
+          "enum": [
+            "jpg",
+            "png",
+            "webp"
+          ]
+        },
+        "theme": {
+          "in": "query",
+          "description": "Colors for a light or dark background, default light; use with png or webp.",
+          "enum": [
+            "auto",
+            "light",
+            "dark"
+          ]
+        },
+        "greyscale": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true for a black-and-white logo."
+        },
+        "retina": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true to render at twice the size."
+        },
+        "trimpad": {
+          "in": "query",
+          "type": "integer",
+          "description": "Trim the transparent border, then pad each side by this many pixels."
+        },
+        "fallback": {
+          "in": "query",
+          "description": "When no logo exists: monogram (default, HTTP 200) or 404.",
+          "enum": [
+            "monogram",
+            "404"
+          ]
+        },
+        "redirect": {
+          "in": "query",
+          "description": "When the domain only redirects to another brand: follow (default) or 404.",
+          "enum": [
+            "follow",
+            "404"
+          ]
+        }
+      },
+      "notes": [
+        "Returns image bytes, not JSON. Draws on the monthly CDN allowance, not API credits."
+      ],
+      "host": "img",
+      "credentials": [
+        "publishable_key"
+      ],
+      "docs_url": "https://www.logo.dev/docs/api-reference/logo-cdn/get-a-logo",
+      "verified": {
+        "docs": "https://www.logo.dev/docs/api-reference/logo-cdn/get-a-logo"
+      }
+    },
+    {
+      "id": "logo-dev.logo.by_ticker",
+      "name": "Get a logo image by stock ticker",
+      "summary": "The listed company's logo for a ticker symbol.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ticker/{symbol}",
+      "params": {
+        "symbol": {
+          "in": "path",
+          "required": true,
+          "description": "Ticker, with an exchange suffix outside the US (7203.T).",
+          "example": "AAPL"
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Width and height in pixels, default 128, max 800."
+        },
+        "width": {
+          "in": "query",
+          "type": "integer",
+          "description": "Width in pixels (max 800); overrides size."
+        },
+        "height": {
+          "in": "query",
+          "type": "integer",
+          "description": "Height in pixels (max 800); overrides size."
+        },
+        "format": {
+          "in": "query",
+          "description": "Image format, default jpg.",
+          "enum": [
+            "jpg",
+            "png",
+            "webp"
+          ]
+        },
+        "theme": {
+          "in": "query",
+          "description": "Colors for a light or dark background, default light; use with png or webp.",
+          "enum": [
+            "auto",
+            "light",
+            "dark"
+          ]
+        },
+        "greyscale": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true for a black-and-white logo."
+        },
+        "retina": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true to render at twice the size."
+        },
+        "trimpad": {
+          "in": "query",
+          "type": "integer",
+          "description": "Trim the transparent border, then pad each side by this many pixels."
+        },
+        "fallback": {
+          "in": "query",
+          "description": "When no logo exists: monogram (default, HTTP 200) or 404.",
+          "enum": [
+            "monogram",
+            "404"
+          ]
+        },
+        "redirect": {
+          "in": "query",
+          "description": "When the domain only redirects to another brand: follow (default) or 404.",
+          "enum": [
+            "follow",
+            "404"
+          ]
+        }
+      },
+      "notes": [
+        "Returns image bytes, not JSON. Draws on the monthly CDN allowance, not API credits."
+      ],
+      "host": "img",
+      "credentials": [
+        "publishable_key"
+      ],
+      "docs_url": "https://www.logo.dev/docs/api-reference/logo-cdn/get-a-logo",
+      "verified": {
+        "docs": "https://www.logo.dev/docs/api-reference/logo-cdn/get-a-logo"
+      }
+    },
+    {
+      "id": "logo-dev.logo.by_isin",
+      "name": "Get a logo image by ISIN",
+      "summary": "The issuer's logo for an ISIN.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/isin/{isin}",
+      "params": {
+        "isin": {
+          "in": "path",
+          "required": true,
+          "description": "ISIN.",
+          "example": "US0378331005"
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Width and height in pixels, default 128, max 800."
+        },
+        "width": {
+          "in": "query",
+          "type": "integer",
+          "description": "Width in pixels (max 800); overrides size."
+        },
+        "height": {
+          "in": "query",
+          "type": "integer",
+          "description": "Height in pixels (max 800); overrides size."
+        },
+        "format": {
+          "in": "query",
+          "description": "Image format, default jpg.",
+          "enum": [
+            "jpg",
+            "png",
+            "webp"
+          ]
+        },
+        "theme": {
+          "in": "query",
+          "description": "Colors for a light or dark background, default light; use with png or webp.",
+          "enum": [
+            "auto",
+            "light",
+            "dark"
+          ]
+        },
+        "greyscale": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true for a black-and-white logo."
+        },
+        "retina": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true to render at twice the size."
+        },
+        "trimpad": {
+          "in": "query",
+          "type": "integer",
+          "description": "Trim the transparent border, then pad each side by this many pixels."
+        },
+        "fallback": {
+          "in": "query",
+          "description": "When no logo exists: monogram (default, HTTP 200) or 404.",
+          "enum": [
+            "monogram",
+            "404"
+          ]
+        },
+        "redirect": {
+          "in": "query",
+          "description": "When the domain only redirects to another brand: follow (default) or 404.",
+          "enum": [
+            "follow",
+            "404"
+          ]
+        }
+      },
+      "notes": [
+        "Returns image bytes, not JSON. Draws on the monthly CDN allowance, not API credits."
+      ],
+      "host": "img",
+      "credentials": [
+        "publishable_key"
+      ],
+      "docs_url": "https://www.logo.dev/docs/api-reference/logo-cdn/get-a-logo",
+      "verified": {
+        "docs": "https://www.logo.dev/docs/api-reference/logo-cdn/get-a-logo"
+      }
+    },
+    {
+      "id": "logo-dev.logo.by_crypto",
+      "name": "Get a crypto token logo",
+      "summary": "A token's logo by its symbol.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/crypto/{symbol}",
+      "params": {
+        "symbol": {
+          "in": "path",
+          "required": true,
+          "description": "Token symbol.",
+          "example": "BTC"
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Width and height in pixels, default 128, max 800."
+        },
+        "width": {
+          "in": "query",
+          "type": "integer",
+          "description": "Width in pixels (max 800); overrides size."
+        },
+        "height": {
+          "in": "query",
+          "type": "integer",
+          "description": "Height in pixels (max 800); overrides size."
+        },
+        "format": {
+          "in": "query",
+          "description": "Image format, default jpg.",
+          "enum": [
+            "jpg",
+            "png",
+            "webp"
+          ]
+        },
+        "theme": {
+          "in": "query",
+          "description": "Colors for a light or dark background, default light; use with png or webp.",
+          "enum": [
+            "auto",
+            "light",
+            "dark"
+          ]
+        },
+        "greyscale": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true for a black-and-white logo."
+        },
+        "retina": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true to render at twice the size."
+        },
+        "trimpad": {
+          "in": "query",
+          "type": "integer",
+          "description": "Trim the transparent border, then pad each side by this many pixels."
+        },
+        "fallback": {
+          "in": "query",
+          "description": "When no logo exists: monogram (default, HTTP 200) or 404.",
+          "enum": [
+            "monogram",
+            "404"
+          ]
+        },
+        "redirect": {
+          "in": "query",
+          "description": "When the domain only redirects to another brand: follow (default) or 404.",
+          "enum": [
+            "follow",
+            "404"
+          ]
+        }
+      },
+      "notes": [
+        "Returns image bytes, not JSON. Draws on the monthly CDN allowance, not API credits."
+      ],
+      "host": "img",
+      "credentials": [
+        "publishable_key"
+      ],
+      "docs_url": "https://www.logo.dev/docs/api-reference/logo-cdn/get-a-logo",
+      "verified": {
+        "docs": "https://www.logo.dev/docs/api-reference/logo-cdn/get-a-logo"
+      }
+    },
+    {
+      "id": "logo-dev.logo.by_exchange",
+      "name": "Get a stock exchange logo",
+      "summary": "An exchange's logo by its code.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/exchange/{code}",
+      "params": {
+        "code": {
+          "in": "path",
+          "required": true,
+          "description": "Exchange code.",
+          "example": "NYSE"
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Width and height in pixels, default 128, max 800."
+        },
+        "width": {
+          "in": "query",
+          "type": "integer",
+          "description": "Width in pixels (max 800); overrides size."
+        },
+        "height": {
+          "in": "query",
+          "type": "integer",
+          "description": "Height in pixels (max 800); overrides size."
+        },
+        "format": {
+          "in": "query",
+          "description": "Image format, default jpg.",
+          "enum": [
+            "jpg",
+            "png",
+            "webp"
+          ]
+        },
+        "theme": {
+          "in": "query",
+          "description": "Colors for a light or dark background, default light; use with png or webp.",
+          "enum": [
+            "auto",
+            "light",
+            "dark"
+          ]
+        },
+        "greyscale": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true for a black-and-white logo."
+        },
+        "retina": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true to render at twice the size."
+        },
+        "trimpad": {
+          "in": "query",
+          "type": "integer",
+          "description": "Trim the transparent border, then pad each side by this many pixels."
+        },
+        "fallback": {
+          "in": "query",
+          "description": "When no logo exists: monogram (default, HTTP 200) or 404.",
+          "enum": [
+            "monogram",
+            "404"
+          ]
+        },
+        "redirect": {
+          "in": "query",
+          "description": "When the domain only redirects to another brand: follow (default) or 404.",
+          "enum": [
+            "follow",
+            "404"
+          ]
+        }
+      },
+      "notes": [
+        "Returns image bytes, not JSON. Draws on the monthly CDN allowance, not API credits."
+      ],
+      "host": "img",
+      "credentials": [
+        "publishable_key"
+      ],
+      "docs_url": "https://www.logo.dev/docs/api-reference/logo-cdn/get-a-logo",
+      "verified": {
+        "docs": "https://www.logo.dev/docs/api-reference/logo-cdn/get-a-logo"
+      }
+    },
+    {
+      "id": "logo-dev.logo.by_index",
+      "name": "Get a market index logo",
+      "summary": "A market index's logo by its symbol.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/index/{symbol}",
+      "params": {
+        "symbol": {
+          "in": "path",
+          "required": true,
+          "description": "Index symbol.",
+          "example": "SPX"
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Width and height in pixels, default 128, max 800."
+        },
+        "width": {
+          "in": "query",
+          "type": "integer",
+          "description": "Width in pixels (max 800); overrides size."
+        },
+        "height": {
+          "in": "query",
+          "type": "integer",
+          "description": "Height in pixels (max 800); overrides size."
+        },
+        "format": {
+          "in": "query",
+          "description": "Image format, default jpg.",
+          "enum": [
+            "jpg",
+            "png",
+            "webp"
+          ]
+        },
+        "theme": {
+          "in": "query",
+          "description": "Colors for a light or dark background, default light; use with png or webp.",
+          "enum": [
+            "auto",
+            "light",
+            "dark"
+          ]
+        },
+        "greyscale": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true for a black-and-white logo."
+        },
+        "retina": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true to render at twice the size."
+        },
+        "trimpad": {
+          "in": "query",
+          "type": "integer",
+          "description": "Trim the transparent border, then pad each side by this many pixels."
+        },
+        "fallback": {
+          "in": "query",
+          "description": "When no logo exists: monogram (default, HTTP 200) or 404.",
+          "enum": [
+            "monogram",
+            "404"
+          ]
+        },
+        "redirect": {
+          "in": "query",
+          "description": "When the domain only redirects to another brand: follow (default) or 404.",
+          "enum": [
+            "follow",
+            "404"
+          ]
+        }
+      },
+      "notes": [
+        "Returns image bytes, not JSON. Draws on the monthly CDN allowance, not API credits."
+      ],
+      "host": "img",
+      "credentials": [
+        "publishable_key"
+      ],
+      "docs_url": "https://www.logo.dev/docs/api-reference/logo-cdn/get-a-logo",
+      "verified": {
+        "docs": "https://www.logo.dev/docs/api-reference/logo-cdn/get-a-logo"
+      }
+    },
+    {
+      "id": "logo-dev.brands.lookup",
+      "name": "Look up a brand profile",
+      "summary": "Name, description, social links, social banners, logo and brandmark URLs, blurhash and color palette for one identifier.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/brands",
+      "params": {
+        "domain": {
+          "in": "query",
+          "description": "Company domain; reduced to its registrable domain. Send exactly one identifier.",
+          "example": "stripe.com"
+        },
+        "ticker": {
+          "in": "query",
+          "description": "Stock or ETF symbol, with an exchange suffix outside the US (7203.T)."
+        },
+        "isin": {
+          "in": "query",
+          "description": "ISIN."
+        },
+        "crypto": {
+          "in": "query",
+          "description": "Crypto token symbol."
+        },
+        "name": {
+          "in": "query",
+          "description": "Brand name, resolved to the top search match."
+        },
+        "nosubscribe": {
+          "in": "query",
+          "required": true,
+          "description": "Always true: skips the automatic subscription to the brand's update webhooks, which would change your account.",
+          "example": "true",
+          "enum": [
+            "true"
+          ]
+        }
+      },
+      "notes": [
+        "Costs 5 API credits, billed once per brand domain per 24 hours and only when the brand is ready."
+      ],
+      "job": "company.brand",
+      "credentials": [
+        "secret_key"
+      ],
+      "docs_url": "https://www.logo.dev/docs/api-reference/brands/look-up-a-brand",
+      "verified": {
+        "docs": "https://www.logo.dev/docs/api-reference/brands/look-up-a-brand"
+      }
+    },
+    {
+      "id": "logo-dev.brands.get",
+      "name": "Get a brand by id",
+      "summary": "The same brand profile, by the stable id from an earlier answer's data.id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/brands/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Brand id (data.id)."
+        },
+        "nosubscribe": {
+          "in": "query",
+          "required": true,
+          "description": "Always true: skips the automatic subscription to the brand's update webhooks, which would change your account.",
+          "example": "true",
+          "enum": [
+            "true"
+          ]
+        }
+      },
+      "notes": [
+        "Billed like a brand lookup."
+      ],
+      "credentials": [
+        "secret_key"
+      ],
+      "docs_url": "https://www.logo.dev/docs/api-reference/brands/get-a-brand-by-id",
+      "verified": {
+        "docs": "https://www.logo.dev/docs/api-reference/brands/get-a-brand-by-id"
+      }
+    },
+    {
+      "id": "logo-dev.brands.logo",
+      "name": "Get a brand's logo file",
+      "summary": "The square logo as JSON: a temporary download URL, source dimensions and blurhash.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/brands/logo",
+      "params": {
+        "domain": {
+          "in": "query",
+          "description": "Company domain; reduced to its registrable domain. Send exactly one identifier.",
+          "example": "stripe.com"
+        },
+        "ticker": {
+          "in": "query",
+          "description": "Stock or ETF symbol, with an exchange suffix outside the US (7203.T)."
+        },
+        "isin": {
+          "in": "query",
+          "description": "ISIN."
+        },
+        "crypto": {
+          "in": "query",
+          "description": "Crypto token symbol."
+        },
+        "name": {
+          "in": "query",
+          "description": "Brand name, resolved to the top search match."
+        }
+      },
+      "notes": [
+        "Costs 2 API credits, once per brand domain per 24 hours; a ready brand without a logo is still billed."
+      ],
+      "credentials": [
+        "secret_key"
+      ],
+      "docs_url": "https://www.logo.dev/docs/api-reference/logos/get-a-logo",
+      "verified": {
+        "docs": "https://www.logo.dev/docs/api-reference/logos/get-a-logo"
+      }
+    },
+    {
+      "id": "logo-dev.brands.brandmark",
+      "name": "Get a brand's brandmark file",
+      "summary": "The wide logo lockup as JSON: a temporary download URL, source dimensions and blurhash.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/brands/brandmark",
+      "params": {
+        "domain": {
+          "in": "query",
+          "description": "Company domain; reduced to its registrable domain. Send exactly one identifier.",
+          "example": "stripe.com"
+        },
+        "ticker": {
+          "in": "query",
+          "description": "Stock or ETF symbol, with an exchange suffix outside the US (7203.T)."
+        },
+        "isin": {
+          "in": "query",
+          "description": "ISIN."
+        },
+        "crypto": {
+          "in": "query",
+          "description": "Crypto token symbol."
+        },
+        "name": {
+          "in": "query",
+          "description": "Brand name, resolved to the top search match."
+        }
+      },
+      "notes": [
+        "Costs 3 API credits, once per brand domain per 24 hours; a ready brand without a brandmark is still billed."
+      ],
+      "credentials": [
+        "secret_key"
+      ],
+      "docs_url": "https://www.logo.dev/docs/api-reference/logos/get-a-brandmark",
+      "verified": {
+        "docs": "https://www.logo.dev/docs/api-reference/logos/get-a-brandmark"
+      }
+    },
+    {
+      "id": "logo-dev.brands.search",
+      "name": "Search brands by name",
+      "summary": "Ranked candidate brands with their domain and logo URL.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/search",
+      "params": {
+        "q": {
+          "in": "query",
+          "required": true,
+          "description": "Name to search for.",
+          "example": "stripe"
+        },
+        "method": {
+          "in": "query",
+          "description": "match (default) for full names and aliases, typeahead for a prefix.",
+          "enum": [
+            "match",
+            "typeahead"
+          ]
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results to return, default 10."
+        }
+      },
+      "notes": [
+        "Billed on every request: 1 credit per 1,000 searches."
+      ],
+      "job": "company.domain_lookup",
+      "credentials": [
+        "secret_key"
+      ],
+      "docs_url": "https://www.logo.dev/docs/api-reference/search/search-brands",
+      "verified": {
+        "docs": "https://www.logo.dev/docs/api-reference/search/search-brands"
+      }
+    },
+    {
+      "id": "logo-dev.account.get",
+      "name": "Get your account",
+      "summary": "Your plan and API credit balances.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/account",
+      "notes": [
+        "Not billed."
+      ],
+      "job": "account.usage",
+      "credentials": [
+        "secret_key"
+      ],
+      "docs_url": "https://www.logo.dev/docs/api-reference/account/get-your-account",
+      "verified": {
+        "docs": "https://www.logo.dev/docs/api-reference/account/get-your-account"
+      }
+    },
+    {
+      "id": "logo-dev.subscription.get",
+      "name": "Get a brand subscription",
+      "summary": "Whether your account is subscribed to a brand's update events.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/brands/{id}/subscription",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Brand id (data.id)."
+        }
+      },
+      "credentials": [
+        "secret_key"
+      ],
+      "docs_url": "https://www.logo.dev/docs/api-reference/subscriptions/get-a-brand-subscription",
+      "verified": {
+        "docs": "https://www.logo.dev/docs/api-reference/subscriptions/get-a-brand-subscription"
+      }
+    },
+    {
+      "id": "logo-dev.webhook_endpoints.list",
+      "name": "List webhook endpoints",
+      "summary": "Every webhook endpoint on your team.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/webhook_endpoints",
+      "notes": [
+        "Needs a paid plan. Not paginated."
+      ],
+      "credentials": [
+        "secret_key"
+      ],
+      "docs_url": "https://www.logo.dev/docs/api-reference/webhook-endpoints/list-webhook-endpoints",
+      "verified": {
+        "docs": "https://www.logo.dev/docs/api-reference/webhook-endpoints/list-webhook-endpoints"
+      }
+    },
+    {
+      "id": "logo-dev.webhook_endpoints.get",
+      "name": "Get a webhook endpoint",
+      "summary": "One webhook endpoint's URL, description, event types and state.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/webhook_endpoints/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Webhook endpoint id."
+        }
+      },
+      "notes": [
+        "Needs a paid plan."
+      ],
+      "credentials": [
+        "secret_key"
+      ],
+      "docs_url": "https://www.logo.dev/docs/api-reference/webhook-endpoints/get-a-webhook-endpoint",
+      "verified": {
+        "docs": "https://www.logo.dev/docs/api-reference/webhook-endpoints/get-a-webhook-endpoint"
+      }
+    }
+  ]
+}

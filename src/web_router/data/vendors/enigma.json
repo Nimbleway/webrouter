@@ -1,0 +1,173 @@
+{
+  "vendor": "enigma",
+  "name": "Enigma",
+  "category": "verification",
+  "summary": "Know-your-business checks on US businesses: match a business to Secretary of State registrations and brands, verify name, address, people and TIN, and screen watchlists.",
+  "docs_url": "https://documentation.enigma.com/reference/kyb-api/",
+  "pricing_url": "https://documentation.enigma.com/guides/credits/",
+  "base_url": "https://api.enigma.com",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "ENIGMA_API_KEY"
+        ],
+        "description": "An Enigma API key (Enigma Console > Settings > API keys). Sent in the x-api-key header."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "x-api-key",
+        "value": "{api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Each KYB request uses credits under your plan; add-ons (watchlist, TIN, SSN, extra attributes) must be enabled on the account.",
+    "A 200 is not a verification: read each task's result in risk_summary.tasks.",
+    "Requests time out after about 29 seconds (504); set the client timeout to about 30 seconds. Rate limits depend on the plan.",
+    "The GraphQL API (https://api.enigma.com/graphql) is not in this entry: the same endpoint also takes mutations that create and delete saved lists."
+  ],
+  "sources": [
+    "https://documentation.enigma.com/reference/kyb-api/",
+    "https://documentation.enigma.com/reference/kyb-api/endpoints/run-a-kyb-check/",
+    "https://documentation.enigma.com/reference/kyb-api/endpoints/retrieve-a-background-task/",
+    "https://documentation.enigma.com/reference/kyb-api/errors/",
+    "https://documentation.enigma.com/reference/authentication/"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "enigma.kyb.check",
+      "name": "Run a KYB check",
+      "summary": "Match a US business to its registrations and brands, run the package's tasks and any add-ons, and return the matched data with a result per task.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/kyb/",
+      "params": {
+        "package": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "identify",
+            "verify"
+          ],
+          "description": "Tasks to run; default verify. Not with products."
+        },
+        "attrs": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated add-on tasks and attributes, e.g. watchlist,bankruptcies. Case-sensitive; unknown values are ignored silently. Not with products."
+        },
+        "products": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated attributes for an attribute-only request (no package, no standard tasks). Not with package or attrs."
+        },
+        "top_n": {
+          "in": "query",
+          "type": "integer",
+          "description": "Most matches to return, default 1. Tasks run only at 1."
+        },
+        "match_threshold": {
+          "in": "query",
+          "type": "number",
+          "description": "Minimum match confidence, 0 to 1."
+        },
+        "name": {
+          "in": "body",
+          "type": "string",
+          "description": "Business legal or trade name. Required unless names or primary_name is sent, or on a person-only screen.",
+          "example": "Enigma Technologies"
+        },
+        "names": {
+          "in": "body",
+          "type": "array",
+          "description": "Up to 2 business names; not with name."
+        },
+        "primary_name": {
+          "in": "body",
+          "type": "string",
+          "description": "Name to put first (leads the TIN check); counts toward the 2-name limit; not with name."
+        },
+        "website": {
+          "in": "body",
+          "type": "string",
+          "description": "Business website URL or bare domain.",
+          "example": "enigma.com"
+        },
+        "websites": {
+          "in": "body",
+          "type": "array",
+          "description": "Up to 1 website; not with website."
+        },
+        "address": {
+          "in": "body",
+          "type": "object",
+          "description": "Address object: street_address1, street_address2, city, state (two letters), postal_code, all strings."
+        },
+        "addresses": {
+          "in": "body",
+          "type": "array",
+          "description": "Up to 2 address objects; not with address."
+        },
+        "person": {
+          "in": "body",
+          "type": "object",
+          "description": "One person tied to the business: first_name, last_name, date_of_birth (YYYY-MM-DD), address, ssn (read only with ssn_verification). Other keys return 400."
+        },
+        "persons": {
+          "in": "body",
+          "type": "array",
+          "description": "Up to 1 person object; not with person."
+        },
+        "tin": {
+          "in": "body",
+          "type": "string",
+          "description": "Business EIN, 9 digits; read only with the tin_verification add-on."
+        },
+        "tins": {
+          "in": "body",
+          "type": "array",
+          "description": "1 or 2 TINs; not with tin."
+        }
+      },
+      "notes": [
+        "A read over POST that uses credits.",
+        "Send Content-Type: application/json exactly, or the body is ignored and the call returns 400.",
+        "Negative news may arrive later: when background_task.id is not null, poll enigma.kyb.background_task.get.",
+        "A person-only watchlist screen sends only person and attrs=watchlist."
+      ],
+      "job": "company.verify",
+      "docs_url": "https://documentation.enigma.com/reference/kyb-api/endpoints/run-a-kyb-check/",
+      "verified": {
+        "docs": "https://documentation.enigma.com/reference/kyb-api/endpoints/run-a-kyb-check/"
+      }
+    },
+    {
+      "id": "enigma.kyb.background_task.get",
+      "name": "Retrieve a KYB background task",
+      "summary": "Negative news results that were not ready when the KYB check returned.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/kyb/{task_id}",
+      "params": {
+        "task_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "background_task.id from the KYB check response.",
+          "example": "f47ac10b-58cc-4372-a567-0e02b2c3d479"
+        }
+      },
+      "notes": [
+        "Poll until status is complete."
+      ],
+      "docs_url": "https://documentation.enigma.com/reference/kyb-api/endpoints/retrieve-a-background-task/",
+      "verified": {
+        "docs": "https://documentation.enigma.com/reference/kyb-api/endpoints/retrieve-a-background-task/"
+      }
+    }
+  ]
+}

@@ -1,0 +1,162 @@
+{
+  "vendor": "reed",
+  "name": "Reed.co.uk Jobseeker API",
+  "category": "company-data",
+  "summary": "Search the UK job ads on reed.co.uk by keywords, location, salary and contract type, and read one job's full details.",
+  "docs_url": "https://www.reed.co.uk/developers/jobseeker",
+  "base_url": "https://www.reed.co.uk/api/1.0",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "REED_API_KEY"
+        ],
+        "description": "A reed.co.uk API key (reed.co.uk/developers, sign up). Sent as the Basic-auth username with an empty password."
+      }
+    },
+    "basic": {
+      "username": "{api_key}",
+      "password": ""
+    }
+  },
+  "notes": [
+    "Salary fields are empty when the employer hid the salary on reed.co.uk.",
+    "An ambiguous locationName is searched with its best match; the alternatives come back with the results."
+  ],
+  "sites": [
+    "reed.co.uk"
+  ],
+  "sources": [
+    "https://www.reed.co.uk/developers/jobseeker"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "reed.jobs.search",
+      "name": "Search jobs",
+      "summary": "Jobs matching keywords, location, employer, salary range and job type, with employer, title, short description, location and salary.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/search",
+      "params": {
+        "keywords": {
+          "in": "query",
+          "type": "string",
+          "description": "Search keywords.",
+          "example": "data engineer"
+        },
+        "locationName": {
+          "in": "query",
+          "type": "string",
+          "description": "Location of the job, e.g. London.",
+          "example": "London"
+        },
+        "distanceFromLocation": {
+          "in": "query",
+          "type": "integer",
+          "description": "Miles from locationName; 10 by default."
+        },
+        "employerId": {
+          "in": "query",
+          "type": "integer",
+          "description": "Only jobs posted by this employer id."
+        },
+        "employerProfileId": {
+          "in": "query",
+          "type": "integer",
+          "description": "Only jobs from this employer profile id; wins over employerId when both are set."
+        },
+        "permanent": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Permanent jobs."
+        },
+        "contract": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Contract jobs."
+        },
+        "temp": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Temporary jobs."
+        },
+        "partTime": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Part-time jobs."
+        },
+        "fullTime": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Full-time jobs."
+        },
+        "minimumSalary": {
+          "in": "query",
+          "type": "integer",
+          "description": "Lowest salary, e.g. 20000."
+        },
+        "maximumSalary": {
+          "in": "query",
+          "type": "integer",
+          "description": "Highest salary, e.g. 30000."
+        },
+        "postedByRecruitmentAgency": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Jobs posted by recruitment agencies."
+        },
+        "postedByDirectEmployer": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Jobs posted directly by employers."
+        },
+        "graduate": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Graduate jobs."
+        },
+        "resultsToTake": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results to return; 100 by default and at most."
+        },
+        "resultsToSkip": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results to skip, for paging with resultsToTake."
+        }
+      },
+      "job": "jobs.search",
+      "docs_url": "https://www.reed.co.uk/developers/jobseeker",
+      "verified": {
+        "docs": "https://www.reed.co.uk/developers/jobseeker"
+      }
+    },
+    {
+      "id": "reed.jobs.get",
+      "name": "Get a job",
+      "summary": "One job's full description, employer, location, salary (with yearly range, currency and type), contract and job type, expiry date and URLs.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/jobs/{jobId}",
+      "params": {
+        "jobId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Job id from jobs.search.",
+          "example": 132
+        }
+      },
+      "notes": [
+        "An unknown id returns a blank job, not a 404."
+      ],
+      "job": "jobs.details",
+      "docs_url": "https://www.reed.co.uk/developers/jobseeker",
+      "verified": {
+        "docs": "https://www.reed.co.uk/developers/jobseeker"
+      }
+    }
+  ]
+}
