@@ -1,0 +1,537 @@
+{
+  "vendor": "vainu",
+  "name": "Vainu",
+  "category": "company-data",
+  "summary": "Company data for Finland, Sweden, Norway, Denmark and the Netherlands: filtered queries, fuzzy search, counts, news and data-change signals, and your saved lists.",
+  "docs_url": "https://developers.vainu.com/docs/vainu-api-overview",
+  "base_url": "https://api.vainu.io",
+  "auth": {
+    "credentials": {
+      "client_id": {
+        "env": [
+          "VAINU_CLIENT_ID"
+        ],
+        "description": "OAuth client id (Vainu > Settings > API Access > Create application)."
+      },
+      "client_secret": {
+        "env": [
+          "VAINU_CLIENT_SECRET"
+        ],
+        "description": "The OAuth client's secret, shown once when the application is created."
+      }
+    },
+    "oauth2": {
+      "grant": "client_credentials",
+      "token_url": "https://api.vainu.io/api/oauth/token/",
+      "client_id": "{client_id}",
+      "client_secret": "{client_secret}",
+      "scope": "vainu:api"
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Authorization",
+        "value": "Bearer {access_token}"
+      }
+    ]
+  },
+  "notes": [
+    "Most data calls are POSTs with a JSON body and are reads.",
+    "Every company call needs a country database (FI, SE, NO, DK, NL) your token has access to; restricted fields return 403.",
+    "Business ids carry a country prefix, e.g. FI25578642.",
+    "Trial tokens: 1,000 requests a week, 20 results per request, one request at a time, /api/v3/organizations/ only.",
+    "List writes (create, update, add, remove, delete, clone) are not in this entry."
+  ],
+  "sources": [
+    "https://developers.vainu.com/docs/vainu-api-overview",
+    "https://developers.vainu.com/docs/client-credentials-authentication",
+    "https://developers.vainu.com/docs/quick-start",
+    "https://developers.vainu.com/docs/filtering-company-data",
+    "https://developers.vainu.com/docs/search-organizations-api",
+    "https://developers.vainu.com/docs/count-organizations-api",
+    "https://developers.vainu.com/docs/asynchronous-requests",
+    "https://developers.vainu.com/docs/signals-api",
+    "https://developers.vainu.com/docs/list-management-apis",
+    "https://developers.vainu.com/docs/formatting-responses",
+    "https://developers.vainu.com/docs/vainu-api-trial"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "vainu.organizations.query",
+      "name": "Query companies",
+      "summary": "Nordic and Dutch company records matching a Vainu Query Language filter, with the fields you ask for.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v3/organizations/",
+      "params": {
+        "query": {
+          "in": "body",
+          "type": "object",
+          "description": "Filter in Vainu Query Language, e.g. {\"?EQ\": {\"business_id\": \"FI25578642\"}}.",
+          "required": true,
+          "example": {
+            "?EQ": {
+              "business_id": "FI25578642"
+            }
+          }
+        },
+        "database": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "enum": [
+            "FI",
+            "SE",
+            "NO",
+            "DK",
+            "NL"
+          ],
+          "description": "Country database.",
+          "example": "FI"
+        },
+        "fields": {
+          "in": "body",
+          "type": "array",
+          "description": "Fields to return, from the Data Reference (e.g. business_id, name, domain, financial_data.revenue)."
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Most rows to return."
+        },
+        "offset": {
+          "in": "body",
+          "type": "integer",
+          "description": "Rows to skip, for paging."
+        },
+        "order": {
+          "in": "body",
+          "type": "string",
+          "description": "Sort field; prefix - for descending, e.g. -vainu_score."
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "json",
+            "jsonl",
+            "csv",
+            "xlsx"
+          ],
+          "description": "Response format; default json."
+        },
+        "headers": {
+          "in": "body",
+          "type": "array",
+          "description": "CSV only: column headers, one per field."
+        },
+        "delimiter": {
+          "in": "body",
+          "type": "string",
+          "description": "CSV only: delimiter, default ;."
+        }
+      },
+      "notes": [
+        "A read over POST.",
+        "Synchronous calls time out after 2 minutes; for big result sets use vainu.organizations.async rather than paging."
+      ],
+      "job": "company.search",
+      "docs_url": "https://developers.vainu.com/docs/quick-start",
+      "verified": {
+        "docs": "https://developers.vainu.com/docs/quick-start"
+      }
+    },
+    {
+      "id": "vainu.organizations.async",
+      "name": "Start an async company query",
+      "summary": "Start a job running the same query as vainu.organizations.query, for result sets too big for one synchronous call.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v3/organizations/async/",
+      "params": {
+        "query": {
+          "in": "body",
+          "type": "object",
+          "description": "Filter in Vainu Query Language, e.g. {\"?EQ\": {\"business_id\": \"FI25578642\"}}.",
+          "required": true,
+          "example": {
+            "?EQ": {
+              "business_id": "FI25578642"
+            }
+          }
+        },
+        "database": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "enum": [
+            "FI",
+            "SE",
+            "NO",
+            "DK",
+            "NL"
+          ],
+          "description": "Country database.",
+          "example": "FI"
+        },
+        "fields": {
+          "in": "body",
+          "type": "array",
+          "description": "Fields to return, from the Data Reference (e.g. business_id, name, domain, financial_data.revenue)."
+        },
+        "order": {
+          "in": "body",
+          "type": "string",
+          "description": "Sort field; prefix - for descending, e.g. -vainu_score."
+        },
+        "headers": {
+          "in": "body",
+          "type": "array",
+          "description": "CSV only: column headers, one per field."
+        },
+        "delimiter": {
+          "in": "body",
+          "type": "string",
+          "description": "CSV only: delimiter, default ;."
+        },
+        "async_format": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "json",
+            "jsonl",
+            "csv",
+            "xlsx"
+          ],
+          "description": "Format of the finished file; default json. Use jsonl or csv for big datasets."
+        }
+      },
+      "notes": [
+        "Starts a temporary job; a read over POST. Poll vainu.async_result.get with the job id until state is completed, then GET download_link (short-lived)."
+      ],
+      "docs_url": "https://developers.vainu.com/docs/asynchronous-requests",
+      "verified": {
+        "docs": "https://developers.vainu.com/docs/asynchronous-requests"
+      }
+    },
+    {
+      "id": "vainu.async_result.get",
+      "name": "Get an async job",
+      "summary": "State, progress and download link of an async company query.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v2/async_result/public-organizations-async-api/{job_id}/",
+      "params": {
+        "job_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Job id from the async call (the last part of its link)."
+        }
+      },
+      "notes": [
+        "States: accepted, process, completed, failure."
+      ],
+      "docs_url": "https://developers.vainu.com/docs/asynchronous-requests",
+      "verified": {
+        "docs": "https://developers.vainu.com/docs/asynchronous-requests"
+      }
+    },
+    {
+      "id": "vainu.organizations.search",
+      "name": "Search companies by name, id or domain",
+      "summary": "Fuzzy free-text company search ranked by relevance.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v3/organizations/search/",
+      "params": {
+        "search": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Company name, business id or domain.",
+          "example": "volvo"
+        },
+        "database": {
+          "in": "body",
+          "type": "string",
+          "description": "Country database, default FI; several are allowed with search.",
+          "example": "SE"
+        },
+        "fields": {
+          "in": "body",
+          "type": "array",
+          "description": "Fields to return."
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Most rows, default 20."
+        },
+        "skip": {
+          "in": "body",
+          "type": "integer",
+          "description": "Rows to skip, default 0."
+        },
+        "is_active": {
+          "in": "body",
+          "type": "boolean",
+          "description": "false to search inactive or dissolved companies; default true."
+        }
+      },
+      "notes": [
+        "A read over POST.",
+        "Restricted fields return 403 without the entitlement."
+      ],
+      "job": "company.match",
+      "docs_url": "https://developers.vainu.com/docs/search-organizations-api",
+      "verified": {
+        "docs": "https://developers.vainu.com/docs/search-organizations-api"
+      }
+    },
+    {
+      "id": "vainu.organizations.count",
+      "name": "Count companies",
+      "summary": "How many companies match a Vainu Query Language filter or a saved list.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v3/organizations/count/",
+      "params": {
+        "query": {
+          "in": "body",
+          "type": "object",
+          "description": "VQL filter; required unless list is set.",
+          "example": {
+            "?GTE": {
+              "financial_data.revenue": 1000000
+            }
+          }
+        },
+        "database": {
+          "in": "body",
+          "type": "string",
+          "enum": [
+            "FI",
+            "SE",
+            "NO",
+            "DK",
+            "NL"
+          ],
+          "description": "Country database; required unless list is set.",
+          "example": "NO"
+        },
+        "list": {
+          "in": "body",
+          "type": "string",
+          "description": "A Vainu list id whose query and database are used."
+        },
+        "async": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Default true: return the cached count at once and recount in the background; poll with the same payload until status is ready."
+        },
+        "recount_if_cache_max_age": {
+          "in": "body",
+          "type": "integer",
+          "description": "Recount when the cached count is older than this many seconds."
+        },
+        "recount": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Force a recount."
+        }
+      },
+      "notes": [
+        "A read over POST.",
+        "status is one of error, process, ready, scheduled; count is null until ready."
+      ],
+      "docs_url": "https://developers.vainu.com/docs/count-organizations-api",
+      "verified": {
+        "docs": "https://developers.vainu.com/docs/count-organizations-api"
+      }
+    },
+    {
+      "id": "vainu.signals.news",
+      "name": "List news signals",
+      "summary": "News, contracts and other external events linked to companies, newest first.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v3/signals/news/",
+      "params": {
+        "query": {
+          "in": "body",
+          "type": "object",
+          "description": "VQL filter on organizations.business_id (use ?IN), organizations.country, tags (signal tag ids) and vainu_date (ISO date or e.g. \"30 days ago\")."
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Items to return, 1-100, default 20."
+        },
+        "offset": {
+          "in": "body",
+          "type": "integer",
+          "description": "Items to skip, 0-100000."
+        },
+        "format": {
+          "in": "body",
+          "type": "string",
+          "enum": [
+            "json",
+            "jsonl"
+          ],
+          "description": "Response format; default json."
+        }
+      },
+      "notes": [
+        "A read over POST.",
+        "Unknown filter fields are dropped silently, widening the results. Do not send order."
+      ],
+      "job": "company.news",
+      "docs_url": "https://developers.vainu.com/docs/signals-api",
+      "verified": {
+        "docs": "https://developers.vainu.com/docs/signals-api"
+      }
+    },
+    {
+      "id": "vainu.signals.data_changes",
+      "name": "List data-change signals",
+      "summary": "Signals generated from changes in company master data (new financials, registry changes, new key people, new technologies), newest first.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v3/signals/data-changes/",
+      "params": {
+        "query": {
+          "in": "body",
+          "type": "object",
+          "description": "VQL filter on organizations.business_id (use ?IN), organizations.country, tags (signal tag ids) and vainu_date (ISO date or e.g. \"30 days ago\")."
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Items to return, 1-100, default 20."
+        },
+        "offset": {
+          "in": "body",
+          "type": "integer",
+          "description": "Items to skip, 0-100000."
+        },
+        "format": {
+          "in": "body",
+          "type": "string",
+          "enum": [
+            "json",
+            "jsonl"
+          ],
+          "description": "Response format; default json."
+        }
+      },
+      "notes": [
+        "A read over POST.",
+        "countries is ignored here; filter by organizations.country."
+      ],
+      "job": "company.signals",
+      "docs_url": "https://developers.vainu.com/docs/signals-api",
+      "verified": {
+        "docs": "https://developers.vainu.com/docs/signals-api"
+      }
+    },
+    {
+      "id": "vainu.lists.list",
+      "name": "List company lists",
+      "summary": "Static and dynamic company lists you can access.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v3/lists/organizations/",
+      "docs_url": "https://developers.vainu.com/docs/list-management-apis",
+      "verified": {
+        "docs": "https://developers.vainu.com/docs/list-management-apis"
+      }
+    },
+    {
+      "id": "vainu.lists.get",
+      "name": "Get a company list",
+      "summary": "Summary of one company list.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v3/lists/organizations/{id}/",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "List id from the list index."
+        }
+      },
+      "docs_url": "https://developers.vainu.com/docs/list-management-apis",
+      "verified": {
+        "docs": "https://developers.vainu.com/docs/list-management-apis"
+      }
+    },
+    {
+      "id": "vainu.lists.static.list",
+      "name": "List static company lists",
+      "summary": "Static company lists you can access.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v3/lists/organizations/static/",
+      "docs_url": "https://developers.vainu.com/docs/list-management-apis",
+      "verified": {
+        "docs": "https://developers.vainu.com/docs/list-management-apis"
+      }
+    },
+    {
+      "id": "vainu.lists.static.get",
+      "name": "Get a static company list",
+      "summary": "Details of one static company list.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v3/lists/organizations/static/{id}/",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "List id from the list index."
+        }
+      },
+      "docs_url": "https://developers.vainu.com/docs/list-management-apis",
+      "verified": {
+        "docs": "https://developers.vainu.com/docs/list-management-apis"
+      }
+    },
+    {
+      "id": "vainu.lists.dynamic.list",
+      "name": "List dynamic company lists",
+      "summary": "Dynamic (query-defined) company lists you can access.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v3/lists/organizations/dynamic/",
+      "docs_url": "https://developers.vainu.com/docs/list-management-apis",
+      "verified": {
+        "docs": "https://developers.vainu.com/docs/list-management-apis"
+      }
+    },
+    {
+      "id": "vainu.lists.dynamic.get",
+      "name": "Get a dynamic company list",
+      "summary": "Details of one dynamic company list, with its query.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v3/lists/organizations/dynamic/{id}/",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "List id from the list index."
+        }
+      },
+      "docs_url": "https://developers.vainu.com/docs/list-management-apis",
+      "verified": {
+        "docs": "https://developers.vainu.com/docs/list-management-apis"
+      }
+    }
+  ]
+}

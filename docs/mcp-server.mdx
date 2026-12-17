@@ -583,7 +583,8 @@ wait no longer than it has left.
 - **The operator's ceiling**: `WEB_ROUTER_MCP_MAX_COST_USD` and
   `WEB_ROUTER_MCP_TIME_LIMIT_S`. It counts what the backends charge; a router
   that bills for itself, such as `llm`, `systemone` or `gemini`, is billed by its vendor
-  and is not counted. With no `budget_start`, the whole connection
+  and is not counted. Neither is `call_data_api`: the vendor bills your own
+  account for it, at prices the router does not track. With no `budget_start`, the whole connection
   is one task under it, its clock running from the connection's start. The
   agent cannot reset or raise it.
 - **`budget_start(max_cost_usd, time_limit_s)`** opens a new task inside the

@@ -1,0 +1,2518 @@
+{
+  "vendor": "dealroom",
+  "name": "Dealroom",
+  "category": "company-data",
+  "summary": "Startups, scale-ups, investors, founders, funding rounds and universities: search, profiles, fundings, investors, team, news, patents and bulk exports.",
+  "docs_url": "https://docs.dealroom.co/docs/premium-api",
+  "pricing_url": "https://dealroom.co/api",
+  "base_url": "https://api.dealroom.co/api/v1",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "DEALROOM_API_KEY"
+        ],
+        "description": "A Dealroom Premium API key, issued under an API agreement with Dealroom. Sent as the HTTP Basic username with an empty password."
+      }
+    },
+    "basic": {
+      "username": "{api_key}",
+      "password": ""
+    }
+  },
+  "notes": [
+    "Searches are POSTs with a JSON body and are reads. Filters go in form_data with must, must_not and should clauses; the *.filters calls list the filters each entity takes.",
+    "Pick response fields with fields (comma-separated, sub-fields in brackets: id,name,similar(id,name)); without it only default fields come back.",
+    "Search returns at most 100 results per call and no offset past 10,000; use the *.bulk calls with next_page_id for more.",
+    "Rate limit: 5 requests per second per key; 429 when exceeded, 503 when the request allowance is used up.",
+    "Notify new entities (a submission to Dealroom) is not in this entry."
+  ],
+  "sources": [
+    "https://docs.dealroom.co/docs/premium-api",
+    "https://docs.dealroom.co/docs/source/v1"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "dealroom.companies.search",
+      "name": "Search companies",
+      "summary": "The Companies search endpoint allows you to search and find individual or a set of companies based on specific search criteria.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/companies",
+      "params": {
+        "keyword": {
+          "in": "body",
+          "type": "string",
+          "description": "The keyword used in the request to search by."
+        },
+        "keyword_type": {
+          "in": "body",
+          "type": "string",
+          "description": "The type of keyword you want to search by.",
+          "enum": [
+            "default",
+            "default_next",
+            "name",
+            "website_domain"
+          ]
+        },
+        "keyword_match_type": {
+          "in": "body",
+          "type": "string",
+          "description": "The type of matching type that the search should use.",
+          "enum": [
+            "fuzzy",
+            "exact",
+            "all",
+            "any"
+          ]
+        },
+        "form_data": {
+          "in": "body",
+          "type": "object",
+          "description": "Allows you to apply filters to your search."
+        },
+        "fields": {
+          "in": "body",
+          "type": "string",
+          "description": "Allows you to select which fields the response should return."
+        },
+        "sort": {
+          "in": "body",
+          "type": "string",
+          "description": "Field to sort by; prefix - for descending. The docs list the sortable fields."
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Allows you to set the limit of items in the response."
+        },
+        "offset": {
+          "in": "body",
+          "type": "integer",
+          "description": "Allows you to offset the first results to return by a specified number"
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "job": "company.search",
+      "docs_url": "https://docs.dealroom.co/docs/premium-api",
+      "verified": {
+        "docs": "https://docs.dealroom.co/docs/premium-api"
+      }
+    },
+    {
+      "id": "dealroom.companies.get",
+      "name": "Get company by ID",
+      "summary": "The Get company by ID endpoint allows you to retrieve data on a specific company, using the Dealroom ID number.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/companies/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ID key used to retrieve the company.",
+          "example": 137776
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Allows you to select which fields the response should return."
+        }
+      },
+      "job": "company.profile",
+      "docs_url": "https://docs.dealroom.co/docs/premium-api",
+      "verified": {
+        "docs": "https://docs.dealroom.co/docs/premium-api"
+      }
+    },
+    {
+      "id": "dealroom.companies.analytics",
+      "name": "Analytics",
+      "summary": "Analytics returns social media and growth analytics data about a specific company.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/companies/{id}/analytics",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ID key used to retrieve the company.",
+          "example": 137776
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Allows you to select which fields the response should return."
+        }
+      },
+      "docs_url": "https://docs.dealroom.co/docs/premium-api",
+      "verified": {
+        "docs": "https://docs.dealroom.co/docs/premium-api"
+      }
+    },
+    {
+      "id": "dealroom.companies.analytics.bulk",
+      "name": "Analytics (bulk)",
+      "summary": "The companies analytics bulk endpoint allows you to export a large number of analytics at once.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/companies/analytics/bulk",
+      "params": {
+        "keyword": {
+          "in": "body",
+          "type": "string",
+          "description": "The keyword used in the request to search by."
+        },
+        "keyword_type": {
+          "in": "body",
+          "type": "string",
+          "description": "The type of keyword you want to search by.",
+          "enum": [
+            "default",
+            "default_next",
+            "name",
+            "website_domain"
+          ]
+        },
+        "keyword_match_type": {
+          "in": "body",
+          "type": "string",
+          "description": "The type of matching type that the search should use.",
+          "enum": [
+            "fuzzy",
+            "exact",
+            "all",
+            "any"
+          ]
+        },
+        "form_data": {
+          "in": "body",
+          "type": "object",
+          "description": "Allows you to apply filters to your search."
+        },
+        "fields": {
+          "in": "body",
+          "type": "string",
+          "description": "Allows you to select which fields the response should return."
+        },
+        "sort": {
+          "in": "body",
+          "type": "string",
+          "description": "Field to sort by; prefix - for descending. The docs list the sortable fields."
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Allows you to set the limit of items in the response."
+        },
+        "offset": {
+          "in": "body",
+          "type": "integer",
+          "description": "Allows you to offset the first results to return by a specified number"
+        },
+        "next_page_id": {
+          "in": "body",
+          "type": "string",
+          "description": "The next page ID allows you to retrieve the next page of your bulk export."
+        }
+      },
+      "notes": [
+        "A read over POST. Page through all results with next_page_id."
+      ],
+      "docs_url": "https://docs.dealroom.co/docs/premium-api",
+      "verified": {
+        "docs": "https://docs.dealroom.co/docs/premium-api"
+      }
+    },
+    {
+      "id": "dealroom.companies.batch",
+      "name": "Batch",
+      "summary": "The Batch endpoint can be seen as an extension of the Get company by ID endpoint and allows you to retrieve the data for multiple companies using their IDs.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/companies/batch",
+      "params": {
+        "ids": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The ID key used to retrieve the entity.",
+          "example": "877364,877365"
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Allows you to select which fields the response should return."
+        }
+      },
+      "docs_url": "https://docs.dealroom.co/docs/premium-api",
+      "verified": {
+        "docs": "https://docs.dealroom.co/docs/premium-api"
+      }
+    },
+    {
+      "id": "dealroom.companies.bulk",
+      "name": "Companies bulk search",
+      "summary": "The companies bulk search allows you to export a large number of companies at once.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/companies/bulk",
+      "params": {
+        "keyword": {
+          "in": "body",
+          "type": "string",
+          "description": "The keyword used in the request to search by."
+        },
+        "keyword_type": {
+          "in": "body",
+          "type": "string",
+          "description": "The type of keyword you want to search by.",
+          "enum": [
+            "default",
+            "default_next",
+            "name",
+            "website_domain"
+          ]
+        },
+        "keyword_match_type": {
+          "in": "body",
+          "type": "string",
+          "description": "The type of matching type that the search should use.",
+          "enum": [
+            "fuzzy",
+            "exact",
+            "all",
+            "any"
+          ]
+        },
+        "form_data": {
+          "in": "body",
+          "type": "object",
+          "description": "Allows you to apply filters to your search."
+        },
+        "fields": {
+          "in": "body",
+          "type": "string",
+          "description": "Allows you to select which fields the response should return."
+        },
+        "sort": {
+          "in": "body",
+          "type": "string",
+          "description": "Field to sort by; prefix - for descending. The docs list the sortable fields."
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Allows you to set the limit of items in the response."
+        },
+        "offset": {
+          "in": "body",
+          "type": "integer",
+          "description": "Allows you to offset the first results to return by a specified number"
+        },
+        "next_page_id": {
+          "in": "body",
+          "type": "string",
+          "description": "The next page ID allows you to retrieve the next page of your bulk export."
+        }
+      },
+      "notes": [
+        "A read over POST. Page through all results with next_page_id."
+      ],
+      "docs_url": "https://docs.dealroom.co/docs/premium-api",
+      "verified": {
+        "docs": "https://docs.dealroom.co/docs/premium-api"
+      }
+    },
+    {
+      "id": "dealroom.companies.dump",
+      "name": "Companies data dump",
+      "summary": "To use this endpoint you need to have a special access, contact our sales.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/companies/dump",
+      "params": {
+        "format": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "enum": [
+            "ndjson",
+            "avro"
+          ]
+        }
+      },
+      "notes": [
+        "A read over POST. Needs special access from Dealroom sales; returns a temporary link (valid 3 hours) to a data dump file."
+      ],
+      "docs_url": "https://docs.dealroom.co/docs/premium-api",
+      "verified": {
+        "docs": "https://docs.dealroom.co/docs/premium-api"
+      }
+    },
+    {
+      "id": "dealroom.companies.dump.schema",
+      "name": "Companies data dump schema",
+      "summary": "To use this endpoint you need to have a special access, contact our sales.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/companies/dump/schema",
+      "params": {
+        "format": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "enum": [
+            "ndjson",
+            "avro"
+          ]
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://docs.dealroom.co/docs/premium-api",
+      "verified": {
+        "docs": "https://docs.dealroom.co/docs/premium-api"
+      }
+    },
+    {
+      "id": "dealroom.companies.news",
+      "name": "News",
+      "summary": "To retrieve all the news links and articles linked to a company, you can use the News endpoint.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/companies/{id}/news",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ID key used to retrieve the company.",
+          "example": 137776
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Allows you to select which fields the response should return."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Allows you to set the limit of items in the response."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Allows you to offset the first results to return by a specified number"
+        }
+      },
+      "job": "company.news",
+      "docs_url": "https://docs.dealroom.co/docs/premium-api",
+      "verified": {
+        "docs": "https://docs.dealroom.co/docs/premium-api"
+      }
+    },
+    {
+      "id": "dealroom.companies.news.batch",
+      "name": "News (batch)",
+      "summary": "To retrieve all the news links and articles linked to a list of companies, you can use the Batch News endpoint.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/companies/news/batch",
+      "params": {
+        "ids": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The ID key used to retrieve the entity.",
+          "example": "877364,877365"
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Allows you to select which fields the response should return."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Allows you to set the limit of items in the response."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Allows you to offset the first results to return by a specified number"
+        }
+      },
+      "docs_url": "https://docs.dealroom.co/docs/premium-api",
+      "verified": {
+        "docs": "https://docs.dealroom.co/docs/premium-api"
+      }
+    },
+    {
+      "id": "dealroom.companies.filters",
+      "name": "Companies filters",
+      "summary": "To retrieve all available filters in the API, by which you can search for companies, you can use the Companies filters.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/companies/filters",
+      "params": {
+        "form_data": {
+          "in": "body",
+          "type": "object",
+          "description": "Allows you to apply filters to your search."
+        },
+        "fields": {
+          "in": "body",
+          "type": "string",
+          "description": "Allows you to select which fields the response should return."
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://docs.dealroom.co/docs/premium-api",
+      "verified": {
+        "docs": "https://docs.dealroom.co/docs/premium-api"
+      }
+    },
+    {
+      "id": "dealroom.companies.fundings",
+      "name": "Funding rounds",
+      "summary": "The Funding rounds endpoint allows you to retrieve basic data about the funding rounds received by a specific company.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/companies/{id}/fundings",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ID key used to retrieve the company.",
+          "example": 137776
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Allows you to select which fields the response should return."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Allows you to set the limit of items in the response."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Allows you to offset the first results to return by a specified number"
+        }
+      },
+      "job": "company.funding",
+      "docs_url": "https://docs.dealroom.co/docs/premium-api",
+      "verified": {
+        "docs": "https://docs.dealroom.co/docs/premium-api"
+      }
+    },
+    {
+      "id": "dealroom.companies.investors",
+      "name": "Investors",
+      "summary": "The Investors endpoint allows you to retrieve data about the investors that have invested in a specific company.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/companies/{id}/investors",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ID key used to retrieve the company.",
+          "example": 137776
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Allows you to select which fields the response should return."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Allows you to set the limit of items in the response."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Allows you to offset the first results to return by a specified number"
+        }
+      },
+      "docs_url": "https://docs.dealroom.co/docs/premium-api",
+      "verified": {
+        "docs": "https://docs.dealroom.co/docs/premium-api"
+      }
+    },
+    {
+      "id": "dealroom.companies.known_limited_partners",
+      "name": "Known limited partners",
+      "summary": "This endpoint allows you to retrieve basic data about the known limited partners of a specific company.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/companies/{id}/known_limited_partners",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ID key used to retrieve the company.",
+          "example": 137776
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Allows you to select which fields the response should return."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Allows you to set the limit of items in the response."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Allows you to offset the first results to return by a specified number"
+        }
+      },
+      "docs_url": "https://docs.dealroom.co/docs/premium-api",
+      "verified": {
+        "docs": "https://docs.dealroom.co/docs/premium-api"
+      }
+    },
+    {
+      "id": "dealroom.companies.limited_partner_investments",
+      "name": "Limited partner investments",
+      "summary": "This endpoint allows you to retrieve basic data about the limited partner investments of a specific company.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/companies/{id}/limited_partner_investments",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ID key used to retrieve the company.",
+          "example": 137776
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Allows you to select which fields the response should return."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Allows you to set the limit of items in the response."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Allows you to offset the first results to return by a specified number"
+        }
+      },
+      "docs_url": "https://docs.dealroom.co/docs/premium-api",
+      "verified": {
+        "docs": "https://docs.dealroom.co/docs/premium-api"
+      }
+    },
+    {
+      "id": "dealroom.companies.notes",
+      "name": "Notes",
+      "summary": "To retrieve all public notes associated with a specific company, you can use the Notes endpoint.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/companies/{id}/notes",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ID key used to retrieve the company.",
+          "example": 137776
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Allows you to select which fields the response should return."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Allows you to set the limit of items in the response."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Allows you to offset the first results to return by a specified number"
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Field to sort by; prefix - for descending. The docs list the sortable fields."
+        }
+      },
+      "docs_url": "https://docs.dealroom.co/docs/premium-api",
+      "verified": {
+        "docs": "https://docs.dealroom.co/docs/premium-api"
+      }
+    },
+    {
+      "id": "dealroom.companies.patents",
+      "name": "Patents",
+      "summary": "The Patents endpoint allows you to retrieve data about the patents owned by a specific company.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/companies/{id}/patents",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ID key used to retrieve the company.",
+          "example": 137776
+        },
+        "next_page_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Next page in pagination"
+        },
+        "results_per_page": {
+          "in": "query",
+          "type": "string",
+          "description": "Results per page"
+        }
+      },
+      "docs_url": "https://docs.dealroom.co/docs/premium-api",
+      "verified": {
+        "docs": "https://docs.dealroom.co/docs/premium-api"
+      }
+    },
+    {
+      "id": "dealroom.companies.similar",
+      "name": "Similar",
+      "summary": "The Similar endpoint allows you to retrieve basic data about similar companies to a company of your choice.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/companies/{id}/similar",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ID key used to retrieve the company.",
+          "example": 137776
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Allows you to select which fields the response should return."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Field to sort by; prefix - for descending. The docs list the sortable fields."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Allows you to set the limit of items in the response."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Allows you to offset the first results to return by a specified number"
+        }
+      },
+      "docs_url": "https://docs.dealroom.co/docs/premium-api",
+      "verified": {
+        "docs": "https://docs.dealroom.co/docs/premium-api"
+      }
+    },
+    {
+      "id": "dealroom.companies.target_investors",
+      "name": "Target investors",
+      "summary": "The Target investors endpoint provides the results of the Dealroom Matching tool feature directly through the API.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/companies/{id}/target_investors",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ID key used to retrieve the company.",
+          "example": 137776
+        },
+        "fields": {
+          "in": "body",
+          "type": "string",
+          "description": "Allows you to select which fields the response should return."
+        },
+        "amount": {
+          "in": "body",
+          "type": "integer",
+          "description": "Field to specify the amount intended to be raised in the round."
+        },
+        "currency": {
+          "in": "body",
+          "type": "string",
+          "description": "Specify the currency in which the round amount is considered.",
+          "enum": [
+            "USD",
+            "EUR",
+            "GBP"
+          ]
+        },
+        "type": {
+          "in": "body",
+          "type": "string",
+          "description": "Field to specify the type of investors to show in the response.",
+          "enum": [
+            "angel",
+            "fund",
+            "corporate",
+            "workspace",
+            "crowdfunding",
+            "family_office",
+            "any"
+          ]
+        },
+        "round": {
+          "in": "body",
+          "type": "string",
+          "description": "Round type that the company would raise next.",
+          "enum": [
+            "ACQUISITION",
+            "ANGEL",
+            "BUYOUT",
+            "CONVERTIBLE",
+            "DEBT",
+            "EARLY VC",
+            "GRANT",
+            "GROWTH EQUITY VC",
+            "ICO",
+            "IPO",
+            "LATE VC",
+            "LENDING CAPITAL",
+            "MEDIA FOR EQUITY",
+            "MERGER",
+            "POST IPO CONVERTIBLE",
+            "POST IPO DEBT",
+            "POST IPO EQUITY",
+            "POST IPO SECONDARY",
+            "PRIVATE PLACEMENT VC",
+            "SECONDARY",
+            "SEED",
+            "SERIES A",
+            "SERIES B",
+            "SERIES C",
+            "SERIES D",
+            "SERIES E",
+            "SERIES F",
+            "SERIES G",
+            "SERIES H",
+            "SERIES I",
+            "GROWTH EQUITY NON VC",
+            "PRIVATE PLACEMENT NON VC",
+            "PROJECT, REAL ESTATE, INFRASTRUCTURE FINANCE",
+            "CORPORATE SPINOUT"
+          ]
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Allows you to set the limit of items in the response."
+        },
+        "offset": {
+          "in": "body",
+          "type": "integer",
+          "description": "Allows you to offset the first results to return by a specified number"
+        },
+        "sort": {
+          "in": "body",
+          "type": "string",
+          "description": "Field to sort by; prefix - for descending. The docs list the sortable fields."
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://docs.dealroom.co/docs/premium-api",
+      "verified": {
+        "docs": "https://docs.dealroom.co/docs/premium-api"
+      }
+    },
+    {
+      "id": "dealroom.companies.team",
+      "name": "Team",
+      "summary": "The Team endpoint allows you to retrieve information on current and past members of a company’s team.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/companies/{id}/team",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ID key used to retrieve the company.",
+          "example": 137776
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Allows you to set the limit of items in the response."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Allows you to offset the first results to return by a specified number"
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Allows you to select which fields the response should return."
+        },
+        "is_founder": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Filter by whether the team member is a founder."
+        },
+        "is_executive": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Filter by whether the team member is an executive."
+        },
+        "is_partner": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Filter by whether the team member is a partner."
+        }
+      },
+      "docs_url": "https://docs.dealroom.co/docs/premium-api",
+      "verified": {
+        "docs": "https://docs.dealroom.co/docs/premium-api"
+      }
+    },
+    {
+      "id": "dealroom.founders.get",
+      "name": "Get founder by ID",
+      "summary": "Retrieve information on a specific founder/person.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/founders/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ID key used to retrieve the founder.",
+          "example": 68426
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Allows you to select which fields the response should return."
+        }
+      },
+      "docs_url": "https://docs.dealroom.co/docs/premium-api",
+      "verified": {
+        "docs": "https://docs.dealroom.co/docs/premium-api"
+      }
+    },
+    {
+      "id": "dealroom.founders.batch",
+      "name": "Batch",
+      "summary": "An extension of the \"Get founder by ID\", allows you to retrieve a set of up to 50 entities by specifying the ID numbers (comma-separated).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/founders/batch",
+      "params": {
+        "ids": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The ID key used to retrieve the founder.",
+          "example": "1234,5678,9012"
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Allows you to select which fields the response should return."
+        }
+      },
+      "docs_url": "https://docs.dealroom.co/docs/premium-api",
+      "verified": {
+        "docs": "https://docs.dealroom.co/docs/premium-api"
+      }
+    },
+    {
+      "id": "dealroom.founders.bulk",
+      "name": "Founders bulk search",
+      "summary": "An extension of the Founders Search endpoint, the bulk endpoint allows searching and filtering through founders and exports at a larger scale.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/founders/bulk",
+      "params": {
+        "keyword": {
+          "in": "body",
+          "type": "string",
+          "description": "The keyword used in the request to search by."
+        },
+        "keyword_type": {
+          "in": "body",
+          "type": "string",
+          "description": "The type of keyword you want to search by.",
+          "enum": [
+            "default",
+            "default_next",
+            "name",
+            "website_domain"
+          ]
+        },
+        "keyword_match_type": {
+          "in": "body",
+          "type": "string",
+          "description": "The type of matching type that the search should use.",
+          "enum": [
+            "fuzzy",
+            "exact",
+            "all",
+            "any"
+          ]
+        },
+        "form_data": {
+          "in": "body",
+          "type": "object",
+          "description": "Allows you to apply filters to your search."
+        },
+        "fields": {
+          "in": "body",
+          "type": "string",
+          "description": "Allows you to select which fields the response should return."
+        },
+        "sort": {
+          "in": "body",
+          "type": "string",
+          "description": "Field to sort by; prefix - for descending. The docs list the sortable fields."
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Allows you to set the limit of items in the response."
+        },
+        "offset": {
+          "in": "body",
+          "type": "integer",
+          "description": "Allows you to offset the first results to return by a specified number"
+        },
+        "next_page_id": {
+          "in": "body",
+          "type": "string",
+          "description": "The next page ID allows you to retrieve the next page of your bulk export."
+        }
+      },
+      "notes": [
+        "A read over POST. Page through all results with next_page_id."
+      ],
+      "docs_url": "https://docs.dealroom.co/docs/premium-api",
+      "verified": {
+        "docs": "https://docs.dealroom.co/docs/premium-api"
+      }
+    },
+    {
+      "id": "dealroom.founders.dump",
+      "name": "Founders data dump",
+      "summary": "To use this endpoint you need to have a special access, contact our sales.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/founders/dump",
+      "params": {
+        "format": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "enum": [
+            "ndjson",
+            "avro"
+          ]
+        }
+      },
+      "notes": [
+        "A read over POST. Needs special access from Dealroom sales; returns a temporary link (valid 3 hours) to a data dump file."
+      ],
+      "docs_url": "https://docs.dealroom.co/docs/premium-api",
+      "verified": {
+        "docs": "https://docs.dealroom.co/docs/premium-api"
+      }
+    },
+    {
+      "id": "dealroom.founders.dump.schema",
+      "name": "Founders data dump schema",
+      "summary": "To use this endpoint you need to have a special access, contact our sales.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/founders/dump/schema",
+      "params": {
+        "format": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "enum": [
+            "ndjson",
+            "avro"
+          ]
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://docs.dealroom.co/docs/premium-api",
+      "verified": {
+        "docs": "https://docs.dealroom.co/docs/premium-api"
+      }
+    },
+    {
+      "id": "dealroom.founders.filters",
+      "name": "Founders filters",
+      "summary": "Allows you to retrieve all the available filters on the founders endpoint.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/founders/filters",
+      "params": {
+        "form_data": {
+          "in": "body",
+          "type": "object",
+          "description": "Allows you to apply filters to your search."
+        },
+        "fields": {
+          "in": "body",
+          "type": "string",
+          "description": "Allows you to select which fields the response should return."
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://docs.dealroom.co/docs/premium-api",
+      "verified": {
+        "docs": "https://docs.dealroom.co/docs/premium-api"
+      }
+    },
+    {
+      "id": "dealroom.founders.search",
+      "name": "Search founders",
+      "summary": "Searching and filtering through founders/people.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/founders",
+      "params": {
+        "keyword": {
+          "in": "body",
+          "type": "string",
+          "description": "The keyword used in the request to search by."
+        },
+        "keyword_type": {
+          "in": "body",
+          "type": "string",
+          "description": "The type of keyword you want to search by.",
+          "enum": [
+            "default",
+            "default_next",
+            "name",
+            "website_domain"
+          ]
+        },
+        "keyword_match_type": {
+          "in": "body",
+          "type": "string",
+          "description": "The type of matching type that the search should use.",
+          "enum": [
+            "fuzzy",
+            "exact",
+            "all",
+            "any"
+          ]
+        },
+        "form_data": {
+          "in": "body",
+          "type": "object",
+          "description": "Allows you to apply filters to your search."
+        },
+        "fields": {
+          "in": "body",
+          "type": "string",
+          "description": "Allows you to select which fields the response should return."
+        },
+        "sort": {
+          "in": "body",
+          "type": "string",
+          "description": "Field to sort by; prefix - for descending. The docs list the sortable fields."
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Allows you to set the limit of items in the response."
+        },
+        "offset": {
+          "in": "body",
+          "type": "integer",
+          "description": "Allows you to offset the first results to return by a specified number"
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://docs.dealroom.co/docs/premium-api",
+      "verified": {
+        "docs": "https://docs.dealroom.co/docs/premium-api"
+      }
+    },
+    {
+      "id": "dealroom.gdpr.list",
+      "name": "GDPR Log",
+      "summary": "Log of removed objects due to GDPR requirements.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/gdpr",
+      "params": {
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Allows you to select which fields the response should return."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Allows you to set the limit of items in the response."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Allows you to offset the first results to return by a specified number"
+        }
+      },
+      "docs_url": "https://docs.dealroom.co/docs/premium-api",
+      "verified": {
+        "docs": "https://docs.dealroom.co/docs/premium-api"
+      }
+    },
+    {
+      "id": "dealroom.investors.get",
+      "name": "Get investor by ID",
+      "summary": "The Get investor by ID endpoint allows you to retrieve data on a specific investor, using the Dealroom ID number.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/investors/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ID key used to retrieve the investor.",
+          "example": 2388
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Allows you to select which fields the response should return."
+        }
+      },
+      "docs_url": "https://docs.dealroom.co/docs/premium-api",
+      "verified": {
+        "docs": "https://docs.dealroom.co/docs/premium-api"
+      }
+    },
+    {
+      "id": "dealroom.investors.batch",
+      "name": "Batch",
+      "summary": "The Batch endpoint can be seen as an extension of the Get investor by ID endpoint and allows you to retrieve the data for multiple investors using their IDs.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/investors/batch",
+      "params": {
+        "ids": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The ID key used to retrieve the investor.",
+          "example": "2388,2734,1695"
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Allows you to select which fields the response should return."
+        }
+      },
+      "docs_url": "https://docs.dealroom.co/docs/premium-api",
+      "verified": {
+        "docs": "https://docs.dealroom.co/docs/premium-api"
+      }
+    },
+    {
+      "id": "dealroom.investors.bulk",
+      "name": "Investors bulk search",
+      "summary": "The investors bulk search allows you to export a large number of investors at once.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/investors/bulk",
+      "params": {
+        "keyword": {
+          "in": "body",
+          "type": "string",
+          "description": "The keyword used in the request to search by."
+        },
+        "keyword_type": {
+          "in": "body",
+          "type": "string",
+          "description": "The type of keyword you want to search by.",
+          "enum": [
+            "default",
+            "default_next",
+            "name",
+            "website_domain"
+          ]
+        },
+        "keyword_match_type": {
+          "in": "body",
+          "type": "string",
+          "description": "The type of matching type that the search should use.",
+          "enum": [
+            "fuzzy",
+            "exact",
+            "all",
+            "any"
+          ]
+        },
+        "form_data": {
+          "in": "body",
+          "type": "object",
+          "description": "Allows you to apply filters to your search."
+        },
+        "fields": {
+          "in": "body",
+          "type": "string",
+          "description": "Allows you to select which fields the response should return."
+        },
+        "sort": {
+          "in": "body",
+          "type": "string",
+          "description": "Field to sort by; prefix - for descending. The docs list the sortable fields."
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Allows you to set the limit of items in the response."
+        },
+        "offset": {
+          "in": "body",
+          "type": "integer",
+          "description": "Allows you to offset the first results to return by a specified number"
+        },
+        "next_page_id": {
+          "in": "body",
+          "type": "string",
+          "description": "The next page ID allows you to retrieve the next page of your bulk export."
+        }
+      },
+      "notes": [
+        "A read over POST. Page through all results with next_page_id."
+      ],
+      "docs_url": "https://docs.dealroom.co/docs/premium-api",
+      "verified": {
+        "docs": "https://docs.dealroom.co/docs/premium-api"
+      }
+    },
+    {
+      "id": "dealroom.investors.co_investors",
+      "name": "Co-investors",
+      "summary": "To retrieve all the investors which have participated in a round together with a specified investor, you can use the co-investors endpoint.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/investors/{id}/co_investors",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ID key used to retrieve the investor.",
+          "example": 2388
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Allows you to select which fields the response should return."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Allows you to set the limit of items in the response."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Allows you to offset the first results to return by a specified number"
+        }
+      },
+      "docs_url": "https://docs.dealroom.co/docs/premium-api",
+      "verified": {
+        "docs": "https://docs.dealroom.co/docs/premium-api"
+      }
+    },
+    {
+      "id": "dealroom.investors.dump",
+      "name": "Investors data dump",
+      "summary": "To use this endpoint you need to have a special access, contact our sales.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/investors/dump",
+      "params": {
+        "format": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "enum": [
+            "ndjson",
+            "avro"
+          ]
+        }
+      },
+      "notes": [
+        "A read over POST. Needs special access from Dealroom sales; returns a temporary link (valid 3 hours) to a data dump file."
+      ],
+      "docs_url": "https://docs.dealroom.co/docs/premium-api",
+      "verified": {
+        "docs": "https://docs.dealroom.co/docs/premium-api"
+      }
+    },
+    {
+      "id": "dealroom.investors.dump.schema",
+      "name": "Investors data dump schema",
+      "summary": "To use this endpoint you need to have a special access, contact our sales.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/investors/dump/schema",
+      "params": {
+        "format": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "enum": [
+            "ndjson",
+            "avro"
+          ]
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://docs.dealroom.co/docs/premium-api",
+      "verified": {
+        "docs": "https://docs.dealroom.co/docs/premium-api"
+      }
+    },
+    {
+      "id": "dealroom.investors.news",
+      "name": "News",
+      "summary": "To retrieve all the news links and articles linked to an investor, you can use the News endpoint.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/investors/{id}/news",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ID key used to retrieve the investor.",
+          "example": 2388
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Allows you to select which fields the response should return."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Allows you to set the limit of items in the response."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Allows you to offset the first results to return by a specified number"
+        }
+      },
+      "docs_url": "https://docs.dealroom.co/docs/premium-api",
+      "verified": {
+        "docs": "https://docs.dealroom.co/docs/premium-api"
+      }
+    },
+    {
+      "id": "dealroom.investors.filters",
+      "name": "Investors filters",
+      "summary": "To retrieve all available filters in the API, by which you can search for investors, you can use the investors filters.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/investors/filters",
+      "params": {
+        "form_data": {
+          "in": "body",
+          "type": "object",
+          "description": "Allows you to apply filters to your search."
+        },
+        "fields": {
+          "in": "body",
+          "type": "string",
+          "description": "Allows you to select which fields the response should return."
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://docs.dealroom.co/docs/premium-api",
+      "verified": {
+        "docs": "https://docs.dealroom.co/docs/premium-api"
+      }
+    },
+    {
+      "id": "dealroom.investors.fundings",
+      "name": "Funding rounds",
+      "summary": "The Funding rounds endpoint allows you to retrieve basic data about the funding rounds in which an investor participated...You can query it with a required Dealroom ID number.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/investors/{id}/fundings",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ID key used to retrieve the investor.",
+          "example": 2388
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Allows you to select which fields the response should return."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Allows you to set the limit of items in the response."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Allows you to offset the first results to return by a specified number"
+        }
+      },
+      "docs_url": "https://docs.dealroom.co/docs/premium-api",
+      "verified": {
+        "docs": "https://docs.dealroom.co/docs/premium-api"
+      }
+    },
+    {
+      "id": "dealroom.investors.funds",
+      "name": "Funds under management",
+      "summary": "The Funds under management endpoint allows you to retrieve the funds which a fund has raised.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/investors/{id}/funds",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ID key used to retrieve the investor.",
+          "example": 2388
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Allows you to select which fields the response should return."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Allows you to set the limit of items in the response."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Allows you to offset the first results to return by a specified number"
+        }
+      },
+      "docs_url": "https://docs.dealroom.co/docs/premium-api",
+      "verified": {
+        "docs": "https://docs.dealroom.co/docs/premium-api"
+      }
+    },
+    {
+      "id": "dealroom.investors.investments",
+      "name": "Investments",
+      "summary": "The Investments endpoint allows you to retrieve all the companies in which an investor has invested.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/investors/{id}/investments",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ID key used to retrieve the investor.",
+          "example": 2388
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Allows you to select which fields the response should return."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Allows you to set the limit of items in the response."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Allows you to offset the first results to return by a specified number"
+        }
+      },
+      "docs_url": "https://docs.dealroom.co/docs/premium-api",
+      "verified": {
+        "docs": "https://docs.dealroom.co/docs/premium-api"
+      }
+    },
+    {
+      "id": "dealroom.investors.known_limited_partners",
+      "name": "Known limited partners",
+      "summary": "This endpoint allows you to retrieve basic data about the known limited partners of a specific investor.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/investors/{id}/known_limited_partners",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ID key used to retrieve the investor.",
+          "example": 2388
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Allows you to select which fields the response should return."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Allows you to set the limit of items in the response."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Allows you to offset the first results to return by a specified number"
+        }
+      },
+      "docs_url": "https://docs.dealroom.co/docs/premium-api",
+      "verified": {
+        "docs": "https://docs.dealroom.co/docs/premium-api"
+      }
+    },
+    {
+      "id": "dealroom.investors.limited_partner_investments",
+      "name": "Limited partner investments",
+      "summary": "This endpoint allows you to retrieve basic data about the limited partner investments of a specific investor.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/investors/{id}/limited_partner_investments",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ID key used to retrieve the investor.",
+          "example": 2388
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Allows you to select which fields the response should return."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Allows you to set the limit of items in the response."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Allows you to offset the first results to return by a specified number"
+        }
+      },
+      "docs_url": "https://docs.dealroom.co/docs/premium-api",
+      "verified": {
+        "docs": "https://docs.dealroom.co/docs/premium-api"
+      }
+    },
+    {
+      "id": "dealroom.investors.similar",
+      "name": "Similar",
+      "summary": "The Similar endpoint allows you to retrieve basic data about investors similar to an investor of your choice.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/investors/{id}/similar",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ID key used to retrieve the investor.",
+          "example": 2388
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Allows you to select which fields the response should return."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Field to sort by; prefix - for descending. The docs list the sortable fields."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Allows you to set the limit of items in the response."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Allows you to offset the first results to return by a specified number"
+        }
+      },
+      "docs_url": "https://docs.dealroom.co/docs/premium-api",
+      "verified": {
+        "docs": "https://docs.dealroom.co/docs/premium-api"
+      }
+    },
+    {
+      "id": "dealroom.investors.team",
+      "name": "Team",
+      "summary": "The Team endpoint allows you to retrieve information on current and past members of an investor’s team.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/investors/{id}/team",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ID key used to retrieve the investor.",
+          "example": 2388
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Allows you to set the limit of items in the response."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Allows you to offset the first results to return by a specified number"
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Allows you to select which fields the response should return."
+        },
+        "is_founder": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Filter by whether the team member is a founder."
+        },
+        "is_executive": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Filter by whether the team member is an executive."
+        },
+        "is_partner": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Filter by whether the team member is a partner."
+        }
+      },
+      "docs_url": "https://docs.dealroom.co/docs/premium-api",
+      "verified": {
+        "docs": "https://docs.dealroom.co/docs/premium-api"
+      }
+    },
+    {
+      "id": "dealroom.investors.search",
+      "name": "Search investors",
+      "summary": "The Investors search endpoint allows you to search and find individual or a set of investors based on specific search criteria.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/investors",
+      "params": {
+        "keyword": {
+          "in": "body",
+          "type": "string",
+          "description": "The keyword used in the request to search by."
+        },
+        "keyword_type": {
+          "in": "body",
+          "type": "string",
+          "description": "The type of keyword you want to search by.",
+          "enum": [
+            "default",
+            "default_next",
+            "name",
+            "website_domain"
+          ]
+        },
+        "keyword_match_type": {
+          "in": "body",
+          "type": "string",
+          "description": "The type of matching type that the search should use.",
+          "enum": [
+            "fuzzy",
+            "exact",
+            "all",
+            "any"
+          ]
+        },
+        "form_data": {
+          "in": "body",
+          "type": "object",
+          "description": "Allows you to apply filters to your search."
+        },
+        "fields": {
+          "in": "body",
+          "type": "string",
+          "description": "Allows you to select which fields the response should return."
+        },
+        "sort": {
+          "in": "body",
+          "type": "string",
+          "description": "Field to sort by; prefix - for descending. The docs list the sortable fields."
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Allows you to set the limit of items in the response."
+        },
+        "offset": {
+          "in": "body",
+          "type": "integer",
+          "description": "Allows you to offset the first results to return by a specified number"
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "job": "investor.search",
+      "docs_url": "https://docs.dealroom.co/docs/premium-api",
+      "verified": {
+        "docs": "https://docs.dealroom.co/docs/premium-api"
+      }
+    },
+    {
+      "id": "dealroom.lookup.locations",
+      "name": "Locations",
+      "summary": "Search locations by name, type and parent using elasticsearch.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/lookup/locations",
+      "params": {
+        "keyword": {
+          "in": "body",
+          "type": "string"
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Allows you to set the limit of items in the response."
+        },
+        "keyword_type": {
+          "in": "body",
+          "type": "string",
+          "description": "locations_name keyword type matches along name and aliases.",
+          "enum": [
+            "locations_name"
+          ]
+        },
+        "keyword_match_type": {
+          "in": "body",
+          "type": "string",
+          "enum": [
+            "fuzzy"
+          ]
+        },
+        "types": {
+          "in": "body",
+          "type": "array",
+          "description": "Location types. One or more of: continent, country, city, state."
+        },
+        "parent": {
+          "in": "body",
+          "type": "string",
+          "description": "Parent location."
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://docs.dealroom.co/docs/premium-api",
+      "verified": {
+        "docs": "https://docs.dealroom.co/docs/premium-api"
+      }
+    },
+    {
+      "id": "dealroom.removed.entities",
+      "name": "Removed entities",
+      "summary": "Get removed entities",
+      "kind": "read",
+      "method": "GET",
+      "path": "/removed/entities",
+      "params": {
+        "after": {
+          "in": "query",
+          "type": "string",
+          "description": "Date in past in Y-m-d H:i:s format"
+        },
+        "before": {
+          "in": "query",
+          "type": "string",
+          "description": "Date in past in Y-m-d H:i:s format"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Allows you to set the limit of items in the response."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Allows you to offset the first results to return by a specified number"
+        }
+      },
+      "docs_url": "https://docs.dealroom.co/docs/premium-api",
+      "verified": {
+        "docs": "https://docs.dealroom.co/docs/premium-api"
+      }
+    },
+    {
+      "id": "dealroom.removed.transactions",
+      "name": "Removed transactions",
+      "summary": "Get removed transactions",
+      "kind": "read",
+      "method": "GET",
+      "path": "/removed/transactions",
+      "params": {
+        "after": {
+          "in": "query",
+          "type": "string",
+          "description": "Date in past in Y-m-d H:i:s format"
+        },
+        "before": {
+          "in": "query",
+          "type": "string",
+          "description": "Date in past in Y-m-d H:i:s format"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Allows you to set the limit of items in the response."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Allows you to offset the first results to return by a specified number"
+        }
+      },
+      "docs_url": "https://docs.dealroom.co/docs/premium-api",
+      "verified": {
+        "docs": "https://docs.dealroom.co/docs/premium-api"
+      }
+    },
+    {
+      "id": "dealroom.transactions.bulk",
+      "name": "Transactions bulk search",
+      "summary": "With this endpoint, you can get more than 100 results.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/transactions/bulk",
+      "params": {
+        "keyword": {
+          "in": "body",
+          "type": "string",
+          "description": "The keyword used in the request to search by."
+        },
+        "keyword_type": {
+          "in": "body",
+          "type": "string",
+          "description": "The type of keyword you want to search by.",
+          "enum": [
+            "default",
+            "default_next",
+            "name",
+            "website_domain"
+          ]
+        },
+        "keyword_match_type": {
+          "in": "body",
+          "type": "string",
+          "description": "The type of matching type that the search should use.",
+          "enum": [
+            "fuzzy",
+            "exact",
+            "all",
+            "any"
+          ]
+        },
+        "form_data": {
+          "in": "body",
+          "type": "object",
+          "description": "Allows you to apply filters to your search."
+        },
+        "fields": {
+          "in": "body",
+          "type": "string",
+          "description": "Allows you to select which fields the response should return."
+        },
+        "sort": {
+          "in": "body",
+          "type": "string",
+          "description": "Field to sort by; prefix - for descending. The docs list the sortable fields."
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Allows you to set the limit of items in the response."
+        },
+        "offset": {
+          "in": "body",
+          "type": "integer",
+          "description": "Allows you to offset the first results to return by a specified number"
+        },
+        "next_page_id": {
+          "in": "body",
+          "type": "string",
+          "description": "The next page ID allows you to retrieve the next page of your bulk export."
+        }
+      },
+      "notes": [
+        "A read over POST. Page through all results with next_page_id."
+      ],
+      "docs_url": "https://docs.dealroom.co/docs/premium-api",
+      "verified": {
+        "docs": "https://docs.dealroom.co/docs/premium-api"
+      }
+    },
+    {
+      "id": "dealroom.transactions.dump",
+      "name": "Transactions data dump",
+      "summary": "To use this endpoint you need to have a special access, contact our sales.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/transactions/dump",
+      "params": {
+        "format": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "enum": [
+            "ndjson",
+            "avro"
+          ]
+        }
+      },
+      "notes": [
+        "A read over POST. Needs special access from Dealroom sales; returns a temporary link (valid 3 hours) to a data dump file."
+      ],
+      "docs_url": "https://docs.dealroom.co/docs/premium-api",
+      "verified": {
+        "docs": "https://docs.dealroom.co/docs/premium-api"
+      }
+    },
+    {
+      "id": "dealroom.transactions.dump.schema",
+      "name": "Transactions data dump schema",
+      "summary": "To use this endpoint you need to have a special access, contact our sales.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/transactions/dump/schema",
+      "params": {
+        "format": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "enum": [
+            "ndjson",
+            "avro"
+          ]
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://docs.dealroom.co/docs/premium-api",
+      "verified": {
+        "docs": "https://docs.dealroom.co/docs/premium-api"
+      }
+    },
+    {
+      "id": "dealroom.transactions.filters",
+      "name": "Transactions filters",
+      "summary": "To retrieve all available filters in the API, by which you can search for transactions, you can use the transactions filters.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/transactions/filters",
+      "params": {
+        "form_data": {
+          "in": "body",
+          "type": "object",
+          "description": "Allows you to apply filters to your search."
+        },
+        "fields": {
+          "in": "body",
+          "type": "string",
+          "description": "Allows you to select which fields the response should return."
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://docs.dealroom.co/docs/premium-api",
+      "verified": {
+        "docs": "https://docs.dealroom.co/docs/premium-api"
+      }
+    },
+    {
+      "id": "dealroom.transactions.search",
+      "name": "Search transactions",
+      "summary": "18.10.19 This endpoint is limited to 100 limit+offset size.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/transactions",
+      "params": {
+        "keyword": {
+          "in": "body",
+          "type": "string",
+          "description": "The keyword used in the request to search by."
+        },
+        "keyword_type": {
+          "in": "body",
+          "type": "string",
+          "description": "The type of keyword you want to search by.",
+          "enum": [
+            "default",
+            "default_next",
+            "name",
+            "website_domain"
+          ]
+        },
+        "keyword_match_type": {
+          "in": "body",
+          "type": "string",
+          "description": "The type of matching type that the search should use.",
+          "enum": [
+            "fuzzy",
+            "exact",
+            "all",
+            "any"
+          ]
+        },
+        "form_data": {
+          "in": "body",
+          "type": "object",
+          "description": "Allows you to apply filters to your search."
+        },
+        "fields": {
+          "in": "body",
+          "type": "string",
+          "description": "Allows you to select which fields the response should return."
+        },
+        "sort": {
+          "in": "body",
+          "type": "string",
+          "description": "Field to sort by; prefix - for descending. The docs list the sortable fields."
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Allows you to set the limit of items in the response."
+        },
+        "offset": {
+          "in": "body",
+          "type": "integer",
+          "description": "Allows you to offset the first results to return by a specified number"
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://docs.dealroom.co/docs/premium-api",
+      "verified": {
+        "docs": "https://docs.dealroom.co/docs/premium-api"
+      }
+    },
+    {
+      "id": "dealroom.universities.search",
+      "name": "Search universities",
+      "summary": "The Universities search endpoint allows you to search and find individual or a set of universities based on specific search criteria.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/universities",
+      "params": {
+        "keyword": {
+          "in": "body",
+          "type": "string",
+          "description": "The keyword used in the request to search by."
+        },
+        "keyword_type": {
+          "in": "body",
+          "type": "string",
+          "description": "The type of keyword you want to search by.",
+          "enum": [
+            "default",
+            "default_next",
+            "name",
+            "website_domain"
+          ]
+        },
+        "keyword_match_type": {
+          "in": "body",
+          "type": "string",
+          "description": "The type of matching type that the search should use.",
+          "enum": [
+            "fuzzy",
+            "exact",
+            "all",
+            "any"
+          ]
+        },
+        "form_data": {
+          "in": "body",
+          "type": "object",
+          "description": "Allows you to apply filters to your search."
+        },
+        "fields": {
+          "in": "body",
+          "type": "string",
+          "description": "Allows you to select which fields the response should return."
+        },
+        "sort": {
+          "in": "body",
+          "type": "string",
+          "description": "Field to sort by; prefix - for descending. The docs list the sortable fields."
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Allows you to set the limit of items in the response."
+        },
+        "offset": {
+          "in": "body",
+          "type": "integer",
+          "description": "Allows you to offset the first results to return by a specified number"
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://docs.dealroom.co/docs/premium-api",
+      "verified": {
+        "docs": "https://docs.dealroom.co/docs/premium-api"
+      }
+    },
+    {
+      "id": "dealroom.universities.get",
+      "name": "Get university by ID",
+      "summary": "The Get university by ID endpoint allows you to retrieve data on a specific university, using the Dealroom ID number.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/universities/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ID key used to retrieve the university.",
+          "example": 923472
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Allows you to select which fields the response should return."
+        }
+      },
+      "docs_url": "https://docs.dealroom.co/docs/premium-api",
+      "verified": {
+        "docs": "https://docs.dealroom.co/docs/premium-api"
+      }
+    },
+    {
+      "id": "dealroom.universities.alumni",
+      "name": "Alumni",
+      "summary": "The Alumni endpoint allows you to retrieve information on university alumni.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/universities/{id}/alumni",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ID key used to retrieve the university.",
+          "example": 923472
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Allows you to select which fields the response should return."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Allows you to set the limit of items in the response."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Allows you to offset the first results to return by a specified number"
+        }
+      },
+      "docs_url": "https://docs.dealroom.co/docs/premium-api",
+      "verified": {
+        "docs": "https://docs.dealroom.co/docs/premium-api"
+      }
+    },
+    {
+      "id": "dealroom.universities.batch",
+      "name": "Batch",
+      "summary": "The Batch endpoint can be seen as an extension of the Get university by ID endpoint and allows you to retrieve the data for multiple universities using their IDs.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/universities/batch",
+      "params": {
+        "ids": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The ID key used to retrieve the university.",
+          "example": "253719,310576,59771"
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Allows you to select which fields the response should return."
+        }
+      },
+      "docs_url": "https://docs.dealroom.co/docs/premium-api",
+      "verified": {
+        "docs": "https://docs.dealroom.co/docs/premium-api"
+      }
+    },
+    {
+      "id": "dealroom.universities.bulk",
+      "name": "Universities bulk search",
+      "summary": "The universities bulk search allows you to export a large number of universities at once.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/universities/bulk",
+      "params": {
+        "keyword": {
+          "in": "body",
+          "type": "string",
+          "description": "The keyword used in the request to search by."
+        },
+        "keyword_type": {
+          "in": "body",
+          "type": "string",
+          "description": "The type of keyword you want to search by.",
+          "enum": [
+            "default",
+            "default_next",
+            "name",
+            "website_domain"
+          ]
+        },
+        "keyword_match_type": {
+          "in": "body",
+          "type": "string",
+          "description": "The type of matching type that the search should use.",
+          "enum": [
+            "fuzzy",
+            "exact",
+            "all",
+            "any"
+          ]
+        },
+        "form_data": {
+          "in": "body",
+          "type": "object",
+          "description": "Allows you to apply filters to your search."
+        },
+        "fields": {
+          "in": "body",
+          "type": "string",
+          "description": "Allows you to select which fields the response should return."
+        },
+        "sort": {
+          "in": "body",
+          "type": "string",
+          "description": "Field to sort by; prefix - for descending. The docs list the sortable fields."
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Allows you to set the limit of items in the response."
+        },
+        "offset": {
+          "in": "body",
+          "type": "integer",
+          "description": "Allows you to offset the first results to return by a specified number"
+        },
+        "next_page_id": {
+          "in": "body",
+          "type": "string",
+          "description": "The next page ID allows you to retrieve the next page of your bulk export."
+        }
+      },
+      "notes": [
+        "A read over POST. Page through all results with next_page_id."
+      ],
+      "docs_url": "https://docs.dealroom.co/docs/premium-api",
+      "verified": {
+        "docs": "https://docs.dealroom.co/docs/premium-api"
+      }
+    },
+    {
+      "id": "dealroom.universities.companies",
+      "name": "Companies",
+      "summary": "The Companies endpoint allows you to retrieve information on companies of university alumni.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/universities/{id}/companies",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ID key used to retrieve the university.",
+          "example": 923472
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Allows you to select which fields the response should return."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Allows you to set the limit of items in the response."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Allows you to offset the first results to return by a specified number"
+        }
+      },
+      "docs_url": "https://docs.dealroom.co/docs/premium-api",
+      "verified": {
+        "docs": "https://docs.dealroom.co/docs/premium-api"
+      }
+    },
+    {
+      "id": "dealroom.universities.dump",
+      "name": "Universities data dump",
+      "summary": "To use this endpoint you need to have a special access, contact our sales.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/universities/dump",
+      "params": {
+        "format": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "enum": [
+            "ndjson",
+            "avro"
+          ]
+        }
+      },
+      "notes": [
+        "A read over POST. Needs special access from Dealroom sales; returns a temporary link (valid 3 hours) to a data dump file."
+      ],
+      "docs_url": "https://docs.dealroom.co/docs/premium-api",
+      "verified": {
+        "docs": "https://docs.dealroom.co/docs/premium-api"
+      }
+    },
+    {
+      "id": "dealroom.universities.dump.schema",
+      "name": "Universities data dump schema",
+      "summary": "To use this endpoint you need to have a special access, contact our sales.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/universities/dump/schema",
+      "params": {
+        "format": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "enum": [
+            "ndjson",
+            "avro"
+          ]
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://docs.dealroom.co/docs/premium-api",
+      "verified": {
+        "docs": "https://docs.dealroom.co/docs/premium-api"
+      }
+    },
+    {
+      "id": "dealroom.universities.filters",
+      "name": "Universities filters",
+      "summary": "To retrieve all available filters in the API, by which you can search for universities, you can use the Universities filters.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/universities/filters",
+      "params": {
+        "form_data": {
+          "in": "body",
+          "type": "object",
+          "description": "Allows you to apply filters to your search."
+        },
+        "fields": {
+          "in": "body",
+          "type": "string",
+          "description": "Allows you to select which fields the response should return."
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://docs.dealroom.co/docs/premium-api",
+      "verified": {
+        "docs": "https://docs.dealroom.co/docs/premium-api"
+      }
+    }
+  ]
+}

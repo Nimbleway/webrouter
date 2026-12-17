@@ -1,0 +1,378 @@
+{
+  "vendor": "firmable",
+  "name": "Firmable",
+  "category": "company-data",
+  "summary": "Company and people profiles for Australia, New Zealand, Asia and the US, people at a company, tech stacks, AI adoption and yes/no company decisions.",
+  "docs_url": "https://docs.firmable.com/api-reference/overview",
+  "pricing_url": "https://developer.firmable.ai/pricing",
+  "base_url": "https://api.firmable.com",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "FIRMABLE_API_KEY"
+        ],
+        "description": "A Firmable developer API key, fbl_... (platform.firmable.com). Sent as a Bearer token."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Authorization",
+        "value": "Bearer {api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Credits: 1 per company or person profile, charged once per organisation; refetching it, its emails and phones are then free. People search and listing decision tools are free.",
+    "Company data is per market: country picks AU (the default), NZ, SG, MY, ID, PH, HK, JP, VN, KR, TH, US or CA.",
+    "Profile, tech, decision and AI adoption calls allow 15 requests a second per key each; a 429 carries retry-after.",
+    "The Partner API (search by filters, partner enrichment) needs a partner id from onboarding and is not in this entry."
+  ],
+  "sources": [
+    "https://docs.firmable.com/api-reference/openapi.json",
+    "https://docs.firmable.com/api-reference/authentication",
+    "https://docs.firmable.com/api-reference/rate-limits",
+    "https://docs.firmable.com/developer/credits"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "firmable.companies.get",
+      "name": "Get a company profile",
+      "summary": "Company profile by Firmable id, domain, website, LinkedIn or ABN: size, industry codes, locations, contacts, traffic.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/company",
+      "params": {
+        "id": {
+          "in": "query",
+          "type": "string",
+          "description": "The Firmable ID of the company (example: f000000117274)"
+        },
+        "ln_slug": {
+          "in": "query",
+          "type": "string",
+          "description": "The LinkedIn slug of the company (example: smec)"
+        },
+        "ln_url": {
+          "in": "query",
+          "type": "string",
+          "description": "LinkedIn URL of the company (example: https://www.linkedin.com/company/smec/)"
+        },
+        "fqdn": {
+          "in": "query",
+          "type": "string",
+          "description": "FQDN of the company (example: smec.com)",
+          "example": "canva.com"
+        },
+        "abn": {
+          "in": "query",
+          "type": "string",
+          "description": "ABN of the company (example: 47065475149)"
+        },
+        "website": {
+          "in": "query",
+          "type": "string",
+          "description": "Website of the company (example: https://www.smec.com)"
+        },
+        "country": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO country code to return region-specific data for. Supported values: AU, NZ, SG, MY, ID, PH, HK, JP, VN, KR, TH, US, CA. Defaults to AU when not provided.",
+          "enum": [
+            "AU",
+            "NZ",
+            "SG",
+            "MY",
+            "ID",
+            "PH",
+            "HK",
+            "JP",
+            "VN",
+            "KR",
+            "TH",
+            "US",
+            "CA"
+          ]
+        }
+      },
+      "notes": [
+        "1 credit per new profile for the organisation; refetching a paid profile is free. Send one identifier."
+      ],
+      "job": "company.enrich",
+      "docs_url": "https://docs.firmable.com/api-reference/endpoint/company-get",
+      "verified": {
+        "docs": "https://docs.firmable.com/api-reference/endpoint/company-get"
+      }
+    },
+    {
+      "id": "firmable.people.get",
+      "name": "Get a person profile",
+      "summary": "Person profile by Firmable id, LinkedIn URL or slug, or email: role, seniority, time in role, contacts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/people",
+      "params": {
+        "id": {
+          "in": "query",
+          "type": "string",
+          "description": "The unique identifier for a person in the Firmable system. (example: fp000000067890)"
+        },
+        "ln_slug": {
+          "in": "query",
+          "type": "string",
+          "description": "The LinkedIn slug of the person."
+        },
+        "ln_url": {
+          "in": "query",
+          "type": "string",
+          "description": "The full LinkedIn URL of the person"
+        },
+        "work_email": {
+          "in": "query",
+          "type": "string",
+          "description": "Work email of the person"
+        },
+        "personal_email": {
+          "in": "query",
+          "type": "string",
+          "description": "Personal email of the person"
+        }
+      },
+      "notes": [
+        "1 credit per new profile; emails and phones of a paid profile are free."
+      ],
+      "job": "person.enrich",
+      "docs_url": "https://docs.firmable.com/api-reference/endpoint/people-get",
+      "verified": {
+        "docs": "https://docs.firmable.com/api-reference/endpoint/people-get"
+      }
+    },
+    {
+      "id": "firmable.people.search",
+      "name": "Search people at a company",
+      "summary": "People at one company by position, seniority and department.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/people/search",
+      "params": {
+        "selectedCountry": {
+          "in": "body",
+          "type": "string",
+          "description": "The country to search against. Supported values: AU, NZ, SG, MY, ID, PH, HK, JP, VN, KR, TH, US, CA. Defaults to AU when not provided. (example: AU)",
+          "enum": [
+            "AU",
+            "NZ",
+            "SG",
+            "MY",
+            "ID",
+            "PH",
+            "HK",
+            "JP",
+            "VN",
+            "KR",
+            "TH",
+            "US",
+            "CA"
+          ]
+        },
+        "companyId": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The unique identifier for a company in the Firmable system. (example: f000000117274)"
+        },
+        "position": {
+          "in": "body",
+          "type": "string",
+          "description": "The position of the person. (example: Software Engineer)"
+        },
+        "seniority": {
+          "in": "body",
+          "type": "string",
+          "description": "The seniority of the person. (example: Senior)"
+        },
+        "department": {
+          "in": "body",
+          "type": "string",
+          "description": "The department of the person. (example: Engineering)"
+        },
+        "from": {
+          "in": "body",
+          "type": "string",
+          "description": "The offset to start the search from. (example: 0)"
+        },
+        "size": {
+          "in": "body",
+          "type": "string",
+          "description": "The size of the search results. (example: 10)"
+        }
+      },
+      "notes": [
+        "Read over POST. Free. from and size are sent as strings."
+      ],
+      "job": "person.search",
+      "docs_url": "https://docs.firmable.com/api-reference/endpoint/people-search",
+      "verified": {
+        "docs": "https://docs.firmable.com/api-reference/endpoint/people-search"
+      }
+    },
+    {
+      "id": "firmable.tech.get",
+      "name": "Get a company's technologies",
+      "summary": "Technologies a company runs, with confidence, recency and seen or inferred.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/tech-intel",
+      "params": {
+        "id": {
+          "in": "query",
+          "type": "string",
+          "description": "The Firmable ID of the company (example: f000000740279)"
+        },
+        "ln_url": {
+          "in": "query",
+          "type": "string",
+          "description": "LinkedIn URL of the company (example: https://www.linkedin.com/company/taboola/)"
+        },
+        "ln_slug": {
+          "in": "query",
+          "type": "string",
+          "description": "The LinkedIn slug of the company (example: taboola)"
+        },
+        "fqdn": {
+          "in": "query",
+          "type": "string",
+          "description": "FQDN of the company (example: taboola.com)"
+        },
+        "website": {
+          "in": "query",
+          "type": "string",
+          "description": "Website of the company (example: https://www.taboola.com)"
+        },
+        "abn": {
+          "in": "query",
+          "type": "string",
+          "description": "ABN of the company (example: 47065475149)"
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "The next_cursor value from the previous page. Leave it out for the first page. Treat it as an opaque string."
+        },
+        "withEvidence": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true adds evidence_detail to each technology. Pages then hold up to 10 technologies, and each request adds 1 credit per 5 requests. Must be true or false. Default false."
+        }
+      },
+      "notes": [
+        "Charged once per company. Page with next_cursor; withEvidence=true cuts pages to 10 technologies."
+      ],
+      "job": "company.technographics",
+      "docs_url": "https://docs.firmable.com/api-reference/endpoint/tech-intel-get",
+      "verified": {
+        "docs": "https://docs.firmable.com/api-reference/endpoint/tech-intel-get"
+      }
+    },
+    {
+      "id": "firmable.decisions.tools",
+      "name": "List decision tools",
+      "summary": "The yes or no decision tools switched on, with their input schemas.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/decisions",
+      "notes": [
+        "Free. Tools change without notice; read this list rather than hard-coding names."
+      ],
+      "docs_url": "https://docs.firmable.com/api-reference/endpoint/decisions-list",
+      "verified": {
+        "docs": "https://docs.firmable.com/api-reference/endpoint/decisions-list"
+      }
+    },
+    {
+      "id": "firmable.decisions.make",
+      "name": "Answer a yes or no question",
+      "summary": "Yes, no or unknown about a company or person from one decision tool, for one subject or up to 100.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/decisions",
+      "params": {
+        "withReasoning": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true adds a reasoning object to each answer, at twice the price. Must be true or false. Can't be sent in the body. Default false."
+        },
+        "tool": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The decision tool's name, from GET /decisions.",
+          "example": "is_b2b"
+        },
+        "question": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "Who the question is about (company_id or domain; person_id, linkedin_url or work_email) and any inputs the tool needs, as in its input_schema.",
+          "example": {
+            "domain": "canva.com"
+          }
+        }
+      },
+      "notes": [
+        "Read over POST. 1 credit per 25 yes or no answers, 2 with withReasoning=true; unknown answers are free.",
+        "unknown means Firmable does not hold the fact, not no."
+      ],
+      "docs_url": "https://docs.firmable.com/api-reference/endpoint/decisions-make",
+      "verified": {
+        "docs": "https://docs.firmable.com/api-reference/endpoint/decisions-make"
+      }
+    },
+    {
+      "id": "firmable.ai_adoption.get",
+      "name": "Get a company's AI adoption",
+      "summary": "Overall AI adoption level, momentum and five areas for a company or a batch.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/ai-adoption",
+      "params": {
+        "withEvidence": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true adds an evidence object to each answer, at 3 credits per company with evidence. Must be true or false. Can't be sent in the body. Default false."
+        },
+        "company_id": {
+          "in": "body",
+          "type": "string",
+          "description": "A Firmable company ID. Send this or domain, not both.",
+          "example": "f000000339121"
+        },
+        "domain": {
+          "in": "body",
+          "type": "string",
+          "description": "The company's domain. Send this or company_id, not both.",
+          "example": "pgim.com"
+        },
+        "external_id": {
+          "in": "body",
+          "type": "string",
+          "description": "Your own ID, returned in input"
+        },
+        "records": {
+          "in": "body",
+          "type": "array",
+          "description": "Up to a batch of companies, each {company_id or domain, external_id}; send instead of company_id or domain."
+        }
+      },
+      "notes": [
+        "Read over POST. 1 credit per 5 companies found, 3 per company with withEvidence=true; companies not found are free."
+      ],
+      "docs_url": "https://docs.firmable.com/api-reference/endpoint/ai-adoption-get",
+      "verified": {
+        "docs": "https://docs.firmable.com/api-reference/endpoint/ai-adoption-get"
+      }
+    }
+  ]
+}

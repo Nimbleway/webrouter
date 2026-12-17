@@ -1,0 +1,949 @@
+{
+  "vendor": "cbinsights",
+  "name": "CB Insights",
+  "category": "company-data",
+  "summary": "Private and public company profiles, funding, investments, exits, business relationships, leadership and predictive scores (Mosaic, exit probability).",
+  "docs_url": "https://api-docs.cbinsights.com/v2/",
+  "base_url": "https://api.cbinsights.com",
+  "auth": {
+    "credentials": {
+      "token": {
+        "env": [
+          "CBINSIGHTS_TOKEN"
+        ],
+        "description": "A CB Insights JWT, valid 24 hours: POST {\"clientId\", \"clientSecret\"} (from your CB Insights Customer Success Manager) to https://api.cbinsights.com/v2/authorize and use the returned token."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Authorization",
+        "value": "Bearer {token}"
+      }
+    ]
+  },
+  "notes": [
+    "Every data call is a POST with a JSON body, and all are reads.",
+    "API access comes with a CB Insights contract; the client id and secret come from your Customer Success Manager.",
+    "Data calls consume credits per new organization returned; cbinsights.organizations.lookup and cbinsights.credits.get are free. The x-cbinsights-credits-call-cost and x-cbinsights-credits-remaining response headers give the charge and balance.",
+    "Most calls take CB Insights orgIds: find them with cbinsights.organizations.lookup. Lists page with nextPageToken.",
+    "Rate limit: 100 requests per second across all calls; over it the API answers 429.",
+    "The ChatCBI chat endpoints and the streaming scouting report are not in this entry."
+  ],
+  "sources": [
+    "https://api-docs.cbinsights.com/v2/",
+    "https://api-docs.cbinsights.com/v2/cbinsights_api_v2.json",
+    "https://api-docs.cbinsights.com/docs/tutorials/authentication_flow/",
+    "https://api-docs.cbinsights.com/docs/reference/rate_limiting/",
+    "https://api-docs.cbinsights.com/docs/reference/org_credit_model/"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "cbinsights.credits.get",
+      "name": "Get team credits",
+      "summary": "Contract billing period, quota and credits left, or organization credits for teams without a contract.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/credits",
+      "notes": [
+        "Free."
+      ],
+      "job": "account.usage",
+      "docs_url": "https://api-docs.cbinsights.com/v2/#tag/Credits/paths/~1v2~1credits/get",
+      "verified": {
+        "docs": "https://api-docs.cbinsights.com/v2/#tag/Credits/paths/~1v2~1credits/get"
+      }
+    },
+    {
+      "id": "cbinsights.organizations.lookup",
+      "name": "Look up organizations",
+      "summary": "Basic organization records by name, URL or CB Insights profile URL, to match CB Insights ids to your own data.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/organizations",
+      "params": {
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "The maximum number of organizations to be returned in a single response."
+        },
+        "names": {
+          "in": "body",
+          "type": "array",
+          "description": "Names to look up."
+        },
+        "nextPageToken": {
+          "in": "body",
+          "type": "string",
+          "description": "Token to fetch the next page of results; provided in a previous response."
+        },
+        "profileUrl": {
+          "in": "body",
+          "type": "string",
+          "description": "Returns the corresponding organization profile."
+        },
+        "sort": {
+          "in": "body",
+          "type": "object",
+          "description": "The order in which the results will be returned."
+        },
+        "urls": {
+          "in": "body",
+          "type": "array",
+          "description": "URLs to look up."
+        }
+      },
+      "notes": [
+        "A read over POST. Free: use it to find orgIds before spending credits."
+      ],
+      "job": "company.match",
+      "docs_url": "https://api-docs.cbinsights.com/v2/#tag/Organizations/paths/~1v2~1organizations/post",
+      "verified": {
+        "docs": "https://api-docs.cbinsights.com/v2/#tag/Organizations/paths/~1v2~1organizations/post"
+      }
+    },
+    {
+      "id": "cbinsights.firmographics.list",
+      "name": "List company profiles",
+      "summary": "Profiles of private companies, public companies and investors matched by ids, location, industry, collections and other filters.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/firmographics",
+      "params": {
+        "awardsAndSpotlightsIds": {
+          "in": "body",
+          "type": "array",
+          "description": "Searches for organizations that are a part of the specified awards and spotlights IDs; see https://api-docs.cbinsights.com/portal/docs/References/Taxonomy/awards-and-spotlights"
+        },
+        "businessModelIds": {
+          "in": "body",
+          "type": "array",
+          "description": "Searches for organizations that are a part of the specified business model IDs; see https://api-docs.cbinsights.com/portal/docs/References/Taxonomy/business-models"
+        },
+        "ciks": {
+          "in": "body",
+          "type": "array",
+          "description": "SEC Central Index Keys of organizations to match."
+        },
+        "cityIds": {
+          "in": "body",
+          "type": "array",
+          "description": "CBI city IDs to match; see https://api-docs.cbinsights.com/docs/reference/address/"
+        },
+        "collectionIds": {
+          "in": "body",
+          "type": "array",
+          "description": "Searches for organizations within these Expert Collections."
+        },
+        "continentIds": {
+          "in": "body",
+          "type": "array",
+          "description": "CBI continent IDs to match; see https://api-docs.cbinsights.com/docs/reference/address/"
+        },
+        "countryIds": {
+          "in": "body",
+          "type": "array",
+          "description": "CBI country IDs to match; see https://api-docs.cbinsights.com/docs/reference/address/"
+        },
+        "cusips": {
+          "in": "body",
+          "type": "array",
+          "description": "CUSIPs (Committee on Uniform Security Identification Procedures - North American security identifiers) to match."
+        },
+        "figis": {
+          "in": "body",
+          "type": "array",
+          "description": "Financial Instrument Global Identifiers (also known as OpenFIGI) to match."
+        },
+        "fundingInvestorTypeIds": {
+          "in": "body",
+          "type": "array",
+          "description": "Searches for organizations which have been invested in by these investor types; see https://api-docs.cbinsights.com/docs/reference/investor_type/"
+        },
+        "industryIds": {
+          "in": "body",
+          "type": "array",
+          "description": "CBI industry IDs to match; see https://api-docs.cbinsights.com/portal/docs/References/Taxonomy/industries"
+        },
+        "investorOrgIds": {
+          "in": "body",
+          "type": "array",
+          "description": "Searches for organizations which have been invested in by these investors."
+        },
+        "investorTypeIds": {
+          "in": "body",
+          "type": "array",
+          "description": "Searches for investor organizations with these investor types; see https://api-docs.cbinsights.com/docs/reference/investor_type/"
+        },
+        "isins": {
+          "in": "body",
+          "type": "array",
+          "description": "International Securities Identification Numbers to match."
+        },
+        "keyword": {
+          "in": "body",
+          "type": "string",
+          "description": "Analogous to keyword search on the CB Insights platform."
+        },
+        "lastFundingRoundCategoryIds": {
+          "in": "body",
+          "type": "array",
+          "description": "CBI funding round category IDs of organizations to search for."
+        },
+        "lastFundingRoundIds": {
+          "in": "body",
+          "type": "array",
+          "description": "CBI funding round IDs of organizations."
+        },
+        "leis": {
+          "in": "body",
+          "type": "array",
+          "description": "Legal Entity Identifiers to match."
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "The maximum number of organizations to be returned in a single response."
+        },
+        "marketIds": {
+          "in": "body",
+          "type": "array",
+          "description": "Searches for organizations that are a part of these CB Insights markets; see https://api-docs.cbinsights.com/portal/docs/References/Taxonomy/markets"
+        },
+        "marketNames": {
+          "in": "body",
+          "type": "array",
+          "description": "Searches for organizations that are a part of these CB Insights markets."
+        },
+        "maxCurrentHeadcount": {
+          "in": "body",
+          "type": "integer",
+          "description": "Filters for organizations with a headcount less than or equal to this value"
+        },
+        "maxLastFundingDate": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters for organizations which have received funding on or before the provided date, in the format YYYY-MM-DD."
+        },
+        "maxTotalFundingInMillions": {
+          "in": "body",
+          "type": "number",
+          "description": "Filters for organizations which have received a total amount of funding less than or equal to this value, in millions of US dollars."
+        },
+        "maxValuationInMillions": {
+          "in": "body",
+          "type": "number",
+          "description": "Filters for organizations with a valuation less than or equal to this value, in millions of US dollars."
+        },
+        "minCurrentHeadcount": {
+          "in": "body",
+          "type": "integer",
+          "description": "Filters for organizations with a headcount greater than or equal to this value"
+        },
+        "minLastFundingDate": {
+          "in": "body",
+          "type": "string",
+          "description": "Filters for organizations which have received funding on or after the provided date, in the format YYYY-MM-DD."
+        },
+        "minTotalFundingInMillions": {
+          "in": "body",
+          "type": "number",
+          "description": "Filters for organizations which have received a total amount of funding greater than or equal to this value, in millions of US dollars."
+        },
+        "minValuationInMillions": {
+          "in": "body",
+          "type": "number",
+          "description": "Filters for organizations with a valuation greater than or equal to this value, in millions of US dollars."
+        },
+        "nextPageToken": {
+          "in": "body",
+          "type": "string",
+          "description": "Token to fetch the next page of results; provided in a previous response."
+        },
+        "orgIds": {
+          "in": "body",
+          "type": "array",
+          "description": "CB Insights organization IDs to return."
+        },
+        "orgNames": {
+          "in": "body",
+          "type": "array",
+          "description": "Organization names to exactly match."
+        },
+        "orgStatusIds": {
+          "in": "body",
+          "type": "array",
+          "description": "CBI organization status IDs to match."
+        },
+        "regionIds": {
+          "in": "body",
+          "type": "array",
+          "description": "CBI region IDs to match; see https://api-docs.cbinsights.com/docs/reference/address/"
+        },
+        "sectorIds": {
+          "in": "body",
+          "type": "array",
+          "description": "CBI sector IDs to match; see https://api-docs.cbinsights.com/portal/docs/References/Taxonomy/industries"
+        },
+        "sort": {
+          "in": "body",
+          "type": "object",
+          "description": "The order in which the results will be returned."
+        },
+        "stateProvinceIds": {
+          "in": "body",
+          "type": "array",
+          "description": "CBI state/province IDs to match; see https://api-docs.cbinsights.com/docs/reference/address/"
+        },
+        "subindustryIds": {
+          "in": "body",
+          "type": "array",
+          "description": "CBI sub-industry IDs to match; see https://api-docs.cbinsights.com/portal/docs/References/Taxonomy/industries"
+        },
+        "technologyIds": {
+          "in": "body",
+          "type": "array",
+          "description": "Searches for organizations that are a part of the specified technology IDs; see https://api-docs.cbinsights.com/portal/docs/References/Taxonomy/technologies"
+        },
+        "tickers": {
+          "in": "body",
+          "type": "array",
+          "description": "Stock tickers to match."
+        },
+        "urls": {
+          "in": "body",
+          "type": "array",
+          "description": "Websites of organizations to search for."
+        },
+        "vcBacked": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Boolean flag to match organizations that have received venture funding."
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "job": "company.profile",
+      "docs_url": "https://api-docs.cbinsights.com/v2/#tag/Firmographics/paths/~1v2~1firmographics/post",
+      "verified": {
+        "docs": "https://api-docs.cbinsights.com/v2/#tag/Firmographics/paths/~1v2~1firmographics/post"
+      }
+    },
+    {
+      "id": "cbinsights.business_relationships.list",
+      "name": "List business relationships",
+      "summary": "Partnerships, client/vendor and licensing relationships for several organizations.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/businessrelationships",
+      "params": {
+        "nextPageToken": {
+          "in": "body",
+          "type": "string",
+          "description": "Token to fetch the next page of results; provided in a previous response."
+        },
+        "orgIds": {
+          "in": "body",
+          "type": "array",
+          "description": "CB Insights organization IDs to return."
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://api-docs.cbinsights.com/v2/#tag/BusinessRelationships/paths/~1v2~1businessrelationships/post",
+      "verified": {
+        "docs": "https://api-docs.cbinsights.com/v2/#tag/BusinessRelationships/paths/~1v2~1businessrelationships/post"
+      }
+    },
+    {
+      "id": "cbinsights.organizations.business_relationships",
+      "name": "Get business relationships of an organization",
+      "summary": "Partnerships, client/vendor and licensing relationships for one organization.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/organizations/{orgId}/businessrelationships",
+      "params": {
+        "orgId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "CB Insights organization ID."
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://api-docs.cbinsights.com/v2/#tag/BusinessRelationships/paths/~1v2~1organizations~1{orgId}~1businessrelationships/post",
+      "verified": {
+        "docs": "https://api-docs.cbinsights.com/v2/#tag/BusinessRelationships/paths/~1v2~1organizations~1{orgId}~1businessrelationships/post"
+      }
+    },
+    {
+      "id": "cbinsights.fundings.list",
+      "name": "List fundings",
+      "summary": "Funding rounds raised by one or more organizations.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/financialtransactions/fundings",
+      "params": {
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "The maximum number of results to be returned in a single response."
+        },
+        "nextPageToken": {
+          "in": "body",
+          "type": "string",
+          "description": "Token to fetch the next page of results; provided in a previous response."
+        },
+        "orgIds": {
+          "in": "body",
+          "type": "array",
+          "description": "List of Org IDs to look up, the request must contain 1 - 100 Org IDs."
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "job": "company.funding",
+      "docs_url": "https://api-docs.cbinsights.com/v2/#tag/FinancialTransactions/paths/~1v2~1financialtransactions~1fundings/post",
+      "verified": {
+        "docs": "https://api-docs.cbinsights.com/v2/#tag/FinancialTransactions/paths/~1v2~1financialtransactions~1fundings/post"
+      }
+    },
+    {
+      "id": "cbinsights.investments.list",
+      "name": "List investments",
+      "summary": "Investment rounds one or more organizations took part in as investors.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/financialtransactions/investments",
+      "params": {
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "The maximum number of results to be returned in a single response."
+        },
+        "nextPageToken": {
+          "in": "body",
+          "type": "string",
+          "description": "Token to fetch the next page of results; provided in a previous response."
+        },
+        "orgIds": {
+          "in": "body",
+          "type": "array",
+          "description": "List of Org IDs to look up, the request must contain 1 - 100 Org IDs."
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://api-docs.cbinsights.com/v2/#tag/FinancialTransactions/paths/~1v2~1financialtransactions~1investments/post",
+      "verified": {
+        "docs": "https://api-docs.cbinsights.com/v2/#tag/FinancialTransactions/paths/~1v2~1financialtransactions~1investments/post"
+      }
+    },
+    {
+      "id": "cbinsights.portfolio_exits.list",
+      "name": "List portfolio exits",
+      "summary": "Exits (M&A, IPO) of the portfolio companies of one or more investors.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/financialtransactions/portfolioexits",
+      "params": {
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "The maximum number of results to be returned in a single response."
+        },
+        "nextPageToken": {
+          "in": "body",
+          "type": "string",
+          "description": "Token to fetch the next page of results; provided in a previous response."
+        },
+        "orgIds": {
+          "in": "body",
+          "type": "array",
+          "description": "List of Org IDs to look up, the request must contain 1 - 100 Org IDs."
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://api-docs.cbinsights.com/v2/#tag/FinancialTransactions/paths/~1v2~1financialtransactions~1portfolioexits/post",
+      "verified": {
+        "docs": "https://api-docs.cbinsights.com/v2/#tag/FinancialTransactions/paths/~1v2~1financialtransactions~1portfolioexits/post"
+      }
+    },
+    {
+      "id": "cbinsights.organizations.fundings",
+      "name": "Get fundings of an organization",
+      "summary": "Funding rounds raised by one organization.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/organizations/{orgId}/financialtransactions/fundings",
+      "params": {
+        "orgId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "CB Insights organization ID."
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "The number of transactions to be returned in a single response."
+        },
+        "nextPageToken": {
+          "in": "body",
+          "type": "string",
+          "description": "Token to fetch the next page of results; provided in a previous response."
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "job": "company.funding",
+      "docs_url": "https://api-docs.cbinsights.com/v2/#tag/FinancialTransactions/paths/~1v2~1organizations~1{orgId}~1financialtransactions~1fundings/post",
+      "verified": {
+        "docs": "https://api-docs.cbinsights.com/v2/#tag/FinancialTransactions/paths/~1v2~1organizations~1{orgId}~1financialtransactions~1fundings/post"
+      }
+    },
+    {
+      "id": "cbinsights.organizations.investments",
+      "name": "Get investments of an organization",
+      "summary": "Investment rounds one organization took part in.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/organizations/{orgId}/financialtransactions/investments",
+      "params": {
+        "orgId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "CB Insights unique identifier of an organization"
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "The number of transactions to be returned in a single response."
+        },
+        "nextPageToken": {
+          "in": "body",
+          "type": "string",
+          "description": "Token to fetch the next page of results; provided in a previous response."
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://api-docs.cbinsights.com/v2/#tag/FinancialTransactions/paths/~1v2~1organizations~1{orgId}~1financialtransactions~1investments/post",
+      "verified": {
+        "docs": "https://api-docs.cbinsights.com/v2/#tag/FinancialTransactions/paths/~1v2~1organizations~1{orgId}~1financialtransactions~1investments/post"
+      }
+    },
+    {
+      "id": "cbinsights.organizations.portfolio_exits",
+      "name": "Get portfolio exits of an organization",
+      "summary": "Exits of one investor's portfolio companies.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/organizations/{orgId}/financialtransactions/portfolioexits",
+      "params": {
+        "orgId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "CB Insights unique identifier of an organization"
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://api-docs.cbinsights.com/v2/#tag/FinancialTransactions/paths/~1v2~1organizations~1{orgId}~1financialtransactions~1portfolioexits/post",
+      "verified": {
+        "docs": "https://api-docs.cbinsights.com/v2/#tag/FinancialTransactions/paths/~1v2~1organizations~1{orgId}~1financialtransactions~1portfolioexits/post"
+      }
+    },
+    {
+      "id": "cbinsights.management_and_board.list",
+      "name": "List management and board",
+      "summary": "Leadership team and board members for several organizations.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/managementandboard",
+      "params": {
+        "mosaicScoreVersion": {
+          "in": "body",
+          "type": "string",
+          "description": "Deprecated."
+        },
+        "orgIds": {
+          "in": "body",
+          "type": "array",
+          "description": "List of Org IDs to look up, the request must contain 1 - 100 Org IDs."
+        },
+        "titleIds": {
+          "in": "body",
+          "type": "array",
+          "description": "List of title IDs used to filter people; see https://api-docs.cbinsights.com/docs/reference/person_titles/"
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://api-docs.cbinsights.com/v2/#tag/ManagementAndBoard/paths/~1v2~1managementandboard/post",
+      "verified": {
+        "docs": "https://api-docs.cbinsights.com/v2/#tag/ManagementAndBoard/paths/~1v2~1managementandboard/post"
+      }
+    },
+    {
+      "id": "cbinsights.organizations.management_and_board",
+      "name": "Get management and board of an organization",
+      "summary": "Leadership team, board members and the Mosaic management factor of one organization.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/organizations/{orgId}/managementandboard",
+      "params": {
+        "orgId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "CB Insights organization ID."
+        },
+        "mosaicScoreVersion": {
+          "in": "body",
+          "type": "string",
+          "description": "Deprecated."
+        },
+        "titleIds": {
+          "in": "body",
+          "type": "array",
+          "description": "List of title IDs used to filter people; see https://api-docs.cbinsights.com/docs/reference/person_titles/"
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://api-docs.cbinsights.com/v2/#tag/ManagementAndBoard/paths/~1v2~1organizations~1{orgId}~1managementandboard/post",
+      "verified": {
+        "docs": "https://api-docs.cbinsights.com/v2/#tag/ManagementAndBoard/paths/~1v2~1organizations~1{orgId}~1managementandboard/post"
+      }
+    },
+    {
+      "id": "cbinsights.outlook.list",
+      "name": "List outlook",
+      "summary": "Mosaic score, commercial maturity and exit probability for several organizations.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/outlook",
+      "params": {
+        "mosaicScoreVersion": {
+          "in": "body",
+          "type": "string",
+          "description": "Deprecated."
+        },
+        "orgIds": {
+          "in": "body",
+          "type": "array",
+          "description": "List of Org IDs to look up, the request must contain 1 - 100 Org IDs."
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://api-docs.cbinsights.com/v2/#tag/Outlook/paths/~1v2~1outlook/post",
+      "verified": {
+        "docs": "https://api-docs.cbinsights.com/v2/#tag/Outlook/paths/~1v2~1outlook/post"
+      }
+    },
+    {
+      "id": "cbinsights.outlook.funding_window.list",
+      "name": "List funding windows",
+      "summary": "Predicted funding window for several organizations.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/outlook/fundingwindow",
+      "params": {
+        "orgIds": {
+          "in": "body",
+          "type": "array",
+          "description": "List of Org IDs to look up, the request must contain 1 - 100 Org IDs."
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://api-docs.cbinsights.com/v2/#tag/Outlook/paths/~1v2~1outlook~1fundingwindow/post",
+      "verified": {
+        "docs": "https://api-docs.cbinsights.com/v2/#tag/Outlook/paths/~1v2~1outlook~1fundingwindow/post"
+      }
+    },
+    {
+      "id": "cbinsights.organizations.outlook",
+      "name": "Get outlook of an organization",
+      "summary": "Mosaic score, commercial maturity and exit probability of one organization.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/organizations/{orgId}/outlook",
+      "params": {
+        "orgId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "CB Insights organization ID."
+        },
+        "mosaicScoreVersion": {
+          "in": "body",
+          "type": "string",
+          "description": "Deprecated."
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://api-docs.cbinsights.com/v2/#tag/Outlook/paths/~1v2~1organizations~1{orgId}~1outlook/post",
+      "verified": {
+        "docs": "https://api-docs.cbinsights.com/v2/#tag/Outlook/paths/~1v2~1organizations~1{orgId}~1outlook/post"
+      }
+    },
+    {
+      "id": "cbinsights.organizations.funding_window",
+      "name": "Get funding window of an organization",
+      "summary": "Predicted funding window of one organization.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/organizations/{orgId}/fundingwindow",
+      "params": {
+        "orgId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "CB Insights organization ID."
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://api-docs.cbinsights.com/v2/#tag/Outlook/paths/~1v2~1organizations~1{orgId}~1fundingwindow/post",
+      "verified": {
+        "docs": "https://api-docs.cbinsights.com/v2/#tag/Outlook/paths/~1v2~1organizations~1{orgId}~1fundingwindow/post"
+      }
+    },
+    {
+      "id": "cbinsights.organizations.mosaic_history",
+      "name": "Get Mosaic score history",
+      "summary": "Historical Mosaic scores of one organization.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/organizations/{orgId}/mosaichistory",
+      "params": {
+        "orgId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "CB Insights organization ID."
+        },
+        "mosaicScoreVersion": {
+          "in": "body",
+          "type": "string",
+          "description": "Deprecated."
+        },
+        "startDate": {
+          "in": "body",
+          "type": "string",
+          "description": "The start date of the mosaic history data."
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://api-docs.cbinsights.com/v2/#tag/Outlook/paths/~1v2~1organizations~1{orgId}~1mosaichistory/post",
+      "verified": {
+        "docs": "https://api-docs.cbinsights.com/v2/#tag/Outlook/paths/~1v2~1organizations~1{orgId}~1mosaichistory/post"
+      }
+    },
+    {
+      "id": "cbinsights.organizations.commercial_maturity_history",
+      "name": "Get commercial maturity history",
+      "summary": "Historical commercial maturity scores of one organization.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/organizations/{orgId}/commercialmaturityhistory",
+      "params": {
+        "orgId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "CB Insights organization ID."
+        },
+        "endDate": {
+          "in": "body",
+          "type": "string",
+          "description": "The end date of the commercial maturity score history."
+        },
+        "startDate": {
+          "in": "body",
+          "type": "string",
+          "description": "The start date of the commercial maturity score history."
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://api-docs.cbinsights.com/v2/#tag/Outlook/paths/~1v2~1organizations~1{orgId}~1commercialmaturityhistory/post",
+      "verified": {
+        "docs": "https://api-docs.cbinsights.com/v2/#tag/Outlook/paths/~1v2~1organizations~1{orgId}~1commercialmaturityhistory/post"
+      }
+    },
+    {
+      "id": "cbinsights.organizations.exit_probability_history",
+      "name": "Get exit probability history",
+      "summary": "Historical exit probability of one organization.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/organizations/{orgId}/exitprobabilityhistory",
+      "params": {
+        "orgId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "CB Insights organization ID."
+        },
+        "endDate": {
+          "in": "body",
+          "type": "string",
+          "description": "The end date of the exit probability history."
+        },
+        "startDate": {
+          "in": "body",
+          "type": "string",
+          "description": "The start date of the exit probability history."
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://api-docs.cbinsights.com/v2/#tag/Outlook/paths/~1v2~1organizations~1{orgId}~1exitprobabilityhistory/post",
+      "verified": {
+        "docs": "https://api-docs.cbinsights.com/v2/#tag/Outlook/paths/~1v2~1organizations~1{orgId}~1exitprobabilityhistory/post"
+      }
+    },
+    {
+      "id": "cbinsights.revenue_by_year.list",
+      "name": "List revenue by year",
+      "summary": "Yearly revenue data for several organizations.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/revenuebyyear",
+      "params": {
+        "orgIds": {
+          "in": "body",
+          "type": "array",
+          "description": "List of Org IDs to look up, the request must contain 1 - 100 Org IDs."
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://api-docs.cbinsights.com/v2/#tag/Revenue/paths/~1v2~1revenuebyyear/post",
+      "verified": {
+        "docs": "https://api-docs.cbinsights.com/v2/#tag/Revenue/paths/~1v2~1revenuebyyear/post"
+      }
+    },
+    {
+      "id": "cbinsights.organizations.revenue_by_year",
+      "name": "Get revenue by year of an organization",
+      "summary": "Yearly revenue data for one organization.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/organizations/{orgId}/revenuebyyear",
+      "params": {
+        "orgId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "CB Insights organization ID"
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://api-docs.cbinsights.com/v2/#tag/Revenue/paths/~1v2~1organizations~1{orgId}~1revenuebyyear/post",
+      "verified": {
+        "docs": "https://api-docs.cbinsights.com/v2/#tag/Revenue/paths/~1v2~1organizations~1{orgId}~1revenuebyyear/post"
+      }
+    },
+    {
+      "id": "cbinsights.organizations.strategy_map",
+      "name": "Get strategy map",
+      "summary": "The strategy map of one organization.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/organizations/{orgId}/strategymap",
+      "params": {
+        "orgId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "CB Insights organization ID."
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://api-docs.cbinsights.com/v2/#tag/StrategyMap/paths/~1v2~1organizations~1{orgId}~1strategymap/post",
+      "verified": {
+        "docs": "https://api-docs.cbinsights.com/v2/#tag/StrategyMap/paths/~1v2~1organizations~1{orgId}~1strategymap/post"
+      }
+    },
+    {
+      "id": "cbinsights.organizations.scouting_report",
+      "name": "Get a scouting report",
+      "summary": "An AI-generated scouting report on an active company: business model, market position, strengths and opportunities.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/organizations/{orgId}/scoutingreport",
+      "params": {
+        "orgId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "CB Insights organization ID; only active companies are eligible."
+        }
+      },
+      "notes": [
+        "A read over POST. Generating the report can take several minutes; set a long timeout."
+      ],
+      "docs_url": "https://api-docs.cbinsights.com/v2/#tag/ScoutingReports/paths/~1v2~1organizations~1{orgId}~1scoutingreport/post",
+      "verified": {
+        "docs": "https://api-docs.cbinsights.com/v2/#tag/ScoutingReports/paths/~1v2~1organizations~1{orgId}~1scoutingreport/post"
+      }
+    },
+    {
+      "id": "cbinsights.rag.query",
+      "name": "Query CB Insights data in natural language",
+      "summary": "Relevant structured CB Insights data, with sources, for a natural-language question.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/cbirag",
+      "params": {
+        "message": {
+          "in": "body",
+          "type": "string",
+          "description": "The message to send."
+        }
+      },
+      "notes": [
+        "A read over POST. Uses generative AI to pick the data; verify what it returns."
+      ],
+      "docs_url": "https://api-docs.cbinsights.com/v2/#tag/ChatCBI/paths/~1v2~1cbirag/post",
+      "verified": {
+        "docs": "https://api-docs.cbinsights.com/v2/#tag/ChatCBI/paths/~1v2~1cbirag/post"
+      }
+    }
+  ]
+}

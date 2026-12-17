@@ -1,0 +1,911 @@
+{
+  "vendor": "ares",
+  "name": "ARES (Czech business register)",
+  "category": "company-data",
+  "summary": "The Czech Republic's register of economic subjects: company records by IČO or name, with the commercial, trade, insolvency and other source registers, keyless.",
+  "docs_url": "https://ares.gov.cz/swagger-ui/",
+  "base_url": "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest",
+  "notes": [
+    "Free and keyless public REST API of the Czech Ministry of Finance.",
+    "Searches are reads sent as POST with a JSON filter; page with start (offset) and pocet (count).",
+    "Field names and values are Czech; codes (legal form, tax office, CZ-NACE) resolve through the codelists.search endpoint."
+  ],
+  "sources": [
+    "https://ares.gov.cz/swagger-ui/",
+    "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/v3/api-docs"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "ares.subjects.get",
+      "name": "Get a subject by IČO",
+      "summary": "The ARES summary record for one economic subject: name, address, legal form, registrations in each source register.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ekonomicke-subjekty/{ico}",
+      "params": {
+        "ico": {
+          "in": "path",
+          "required": true,
+          "description": "The subject's IČO, the 8-digit Czech company ID.",
+          "example": "00006947"
+        }
+      },
+      "job": "company.enrich",
+      "docs_url": "https://ares.gov.cz/swagger-ui/",
+      "verified": {
+        "docs": "https://ares.gov.cz/swagger-ui/"
+      }
+    },
+    {
+      "id": "ares.subjects.search",
+      "name": "Search economic subjects",
+      "summary": "ARES subjects matching IČOs, a business name, a seat address, legal form, tax office or CZ-NACE code.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/ekonomicke-subjekty/vyhledat",
+      "params": {
+        "ico": {
+          "in": "body",
+          "type": "array",
+          "description": "IČO numbers to match."
+        },
+        "obchodniJmeno": {
+          "in": "body",
+          "description": "Business name to search for.",
+          "example": "Ministerstvo financí"
+        },
+        "sidlo": {
+          "in": "body",
+          "type": "object",
+          "description": "Seat address filter: an object with textovaAdresa (free text) or RÚIAN codes such as kodObce, kodUlice, cisloDomovni."
+        },
+        "pravniForma": {
+          "in": "body",
+          "type": "array",
+          "description": "Legal form codes (code list PravniForma)."
+        },
+        "pravniFormaRos": {
+          "in": "body",
+          "type": "array",
+          "description": "Legal form codes from the Register of Persons (code list PravniFormaRos), 3 digits each."
+        },
+        "financniUrad": {
+          "in": "body",
+          "type": "array",
+          "description": "Responsible tax office codes (code list FinancniUrad)."
+        },
+        "czNace": {
+          "in": "body",
+          "type": "array",
+          "description": "CZ-NACE activity codes."
+        },
+        "start": {
+          "in": "body",
+          "type": "integer",
+          "description": "Offset of the first record returned (paging)."
+        },
+        "pocet": {
+          "in": "body",
+          "type": "integer",
+          "description": "Number of records to return."
+        },
+        "razeni": {
+          "in": "body",
+          "type": "array",
+          "description": "Field names to sort the output by."
+        }
+      },
+      "notes": [
+        "A read sent as POST with a JSON filter body."
+      ],
+      "job": "company.search",
+      "docs_url": "https://ares.gov.cz/swagger-ui/",
+      "verified": {
+        "docs": "https://ares.gov.cz/swagger-ui/"
+      }
+    },
+    {
+      "id": "ares.public-register.get",
+      "name": "Get a subject's record in VR",
+      "summary": "The full record of one subject in the Public Register (commercial, foundations, associations and other registers).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ekonomicke-subjekty-vr/{ico}",
+      "params": {
+        "ico": {
+          "in": "path",
+          "required": true,
+          "description": "The subject's IČO, the 8-digit Czech company ID.",
+          "example": "00006947"
+        }
+      },
+      "job": "company.enrich",
+      "docs_url": "https://ares.gov.cz/swagger-ui/",
+      "verified": {
+        "docs": "https://ares.gov.cz/swagger-ui/"
+      }
+    },
+    {
+      "id": "ares.public-register.search",
+      "name": "Search records in VR",
+      "summary": "Records in the Public Register (commercial, foundations, associations and other registers) for a list of IČOs.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/ekonomicke-subjekty-vr/vyhledat",
+      "params": {
+        "ico": {
+          "in": "body",
+          "type": "array",
+          "description": "IČO numbers to fetch.",
+          "example": [
+            "00006947"
+          ]
+        },
+        "start": {
+          "in": "body",
+          "type": "integer",
+          "description": "Offset of the first record returned (paging)."
+        },
+        "pocet": {
+          "in": "body",
+          "type": "integer",
+          "description": "Number of records to return."
+        },
+        "razeni": {
+          "in": "body",
+          "type": "array",
+          "description": "Field names to sort the output by."
+        }
+      },
+      "notes": [
+        "A read sent as POST with a JSON filter body."
+      ],
+      "docs_url": "https://ares.gov.cz/swagger-ui/",
+      "verified": {
+        "docs": "https://ares.gov.cz/swagger-ui/"
+      }
+    },
+    {
+      "id": "ares.res.get",
+      "name": "Get a subject's record in RES",
+      "summary": "The full record of one subject in the Register of Economic Subjects (statistical register, with CZ-NACE activities).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ekonomicke-subjekty-res/{ico}",
+      "params": {
+        "ico": {
+          "in": "path",
+          "required": true,
+          "description": "The subject's IČO, the 8-digit Czech company ID.",
+          "example": "00006947"
+        }
+      },
+      "job": "company.enrich",
+      "docs_url": "https://ares.gov.cz/swagger-ui/",
+      "verified": {
+        "docs": "https://ares.gov.cz/swagger-ui/"
+      }
+    },
+    {
+      "id": "ares.res.search",
+      "name": "Search records in RES",
+      "summary": "Records in the Register of Economic Subjects (statistical register, with CZ-NACE activities) for a list of IČOs.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/ekonomicke-subjekty-res/vyhledat",
+      "params": {
+        "ico": {
+          "in": "body",
+          "type": "array",
+          "description": "IČO numbers to fetch.",
+          "example": [
+            "00006947"
+          ]
+        },
+        "start": {
+          "in": "body",
+          "type": "integer",
+          "description": "Offset of the first record returned (paging)."
+        },
+        "pocet": {
+          "in": "body",
+          "type": "integer",
+          "description": "Number of records to return."
+        },
+        "razeni": {
+          "in": "body",
+          "type": "array",
+          "description": "Field names to sort the output by."
+        }
+      },
+      "notes": [
+        "A read sent as POST with a JSON filter body."
+      ],
+      "docs_url": "https://ares.gov.cz/swagger-ui/",
+      "verified": {
+        "docs": "https://ares.gov.cz/swagger-ui/"
+      }
+    },
+    {
+      "id": "ares.trade-licences.get",
+      "name": "Get a subject's record in RZP",
+      "summary": "The full record of one subject in the Trade Licensing Register (trade licences and their holders).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ekonomicke-subjekty-rzp/{ico}",
+      "params": {
+        "ico": {
+          "in": "path",
+          "required": true,
+          "description": "The subject's IČO, the 8-digit Czech company ID.",
+          "example": "00006947"
+        }
+      },
+      "job": "company.enrich",
+      "docs_url": "https://ares.gov.cz/swagger-ui/",
+      "verified": {
+        "docs": "https://ares.gov.cz/swagger-ui/"
+      }
+    },
+    {
+      "id": "ares.trade-licences.search",
+      "name": "Search records in RZP",
+      "summary": "Records in the Trade Licensing Register (trade licences and their holders) for a list of IČOs.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/ekonomicke-subjekty-rzp/vyhledat",
+      "params": {
+        "ico": {
+          "in": "body",
+          "type": "array",
+          "description": "IČO numbers to fetch.",
+          "example": [
+            "00006947"
+          ]
+        },
+        "start": {
+          "in": "body",
+          "type": "integer",
+          "description": "Offset of the first record returned (paging)."
+        },
+        "pocet": {
+          "in": "body",
+          "type": "integer",
+          "description": "Number of records to return."
+        },
+        "razeni": {
+          "in": "body",
+          "type": "array",
+          "description": "Field names to sort the output by."
+        }
+      },
+      "notes": [
+        "A read sent as POST with a JSON filter body."
+      ],
+      "docs_url": "https://ares.gov.cz/swagger-ui/",
+      "verified": {
+        "docs": "https://ares.gov.cz/swagger-ui/"
+      }
+    },
+    {
+      "id": "ares.healthcare-providers.get",
+      "name": "Get a subject's record in NRPZS",
+      "summary": "The full record of one subject in the National Register of Healthcare Providers.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ekonomicke-subjekty-nrpzs/{ico}",
+      "params": {
+        "ico": {
+          "in": "path",
+          "required": true,
+          "description": "The subject's IČO, the 8-digit Czech company ID.",
+          "example": "00006947"
+        }
+      },
+      "job": "company.enrich",
+      "docs_url": "https://ares.gov.cz/swagger-ui/",
+      "verified": {
+        "docs": "https://ares.gov.cz/swagger-ui/"
+      }
+    },
+    {
+      "id": "ares.healthcare-providers.search",
+      "name": "Search records in NRPZS",
+      "summary": "Records in the National Register of Healthcare Providers for a list of IČOs.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/ekonomicke-subjekty-nrpzs/vyhledat",
+      "params": {
+        "ico": {
+          "in": "body",
+          "type": "array",
+          "description": "IČO numbers to fetch.",
+          "example": [
+            "00006947"
+          ]
+        },
+        "start": {
+          "in": "body",
+          "type": "integer",
+          "description": "Offset of the first record returned (paging)."
+        },
+        "pocet": {
+          "in": "body",
+          "type": "integer",
+          "description": "Number of records to return."
+        },
+        "razeni": {
+          "in": "body",
+          "type": "array",
+          "description": "Field names to sort the output by."
+        }
+      },
+      "notes": [
+        "A read sent as POST with a JSON filter body."
+      ],
+      "docs_url": "https://ares.gov.cz/swagger-ui/",
+      "verified": {
+        "docs": "https://ares.gov.cz/swagger-ui/"
+      }
+    },
+    {
+      "id": "ares.political-parties.get",
+      "name": "Get a subject's record in RPSH",
+      "summary": "The full record of one subject in the Register of Political Parties and Movements.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ekonomicke-subjekty-rpsh/{ico}",
+      "params": {
+        "ico": {
+          "in": "path",
+          "required": true,
+          "description": "The subject's IČO, the 8-digit Czech company ID.",
+          "example": "00006947"
+        }
+      },
+      "job": "company.enrich",
+      "docs_url": "https://ares.gov.cz/swagger-ui/",
+      "verified": {
+        "docs": "https://ares.gov.cz/swagger-ui/"
+      }
+    },
+    {
+      "id": "ares.political-parties.search",
+      "name": "Search records in RPSH",
+      "summary": "Records in the Register of Political Parties and Movements for a list of IČOs.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/ekonomicke-subjekty-rpsh/vyhledat",
+      "params": {
+        "ico": {
+          "in": "body",
+          "type": "array",
+          "description": "IČO numbers to fetch.",
+          "example": [
+            "00006947"
+          ]
+        },
+        "start": {
+          "in": "body",
+          "type": "integer",
+          "description": "Offset of the first record returned (paging)."
+        },
+        "pocet": {
+          "in": "body",
+          "type": "integer",
+          "description": "Number of records to return."
+        },
+        "razeni": {
+          "in": "body",
+          "type": "array",
+          "description": "Field names to sort the output by."
+        }
+      },
+      "notes": [
+        "A read sent as POST with a JSON filter body."
+      ],
+      "docs_url": "https://ares.gov.cz/swagger-ui/",
+      "verified": {
+        "docs": "https://ares.gov.cz/swagger-ui/"
+      }
+    },
+    {
+      "id": "ares.churches.get",
+      "name": "Get a subject's record in RCNS",
+      "summary": "The full record of one subject in the Register of Churches and Religious Societies.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ekonomicke-subjekty-rcns/{ico}",
+      "params": {
+        "ico": {
+          "in": "path",
+          "required": true,
+          "description": "The subject's IČO, the 8-digit Czech company ID.",
+          "example": "00006947"
+        }
+      },
+      "job": "company.enrich",
+      "docs_url": "https://ares.gov.cz/swagger-ui/",
+      "verified": {
+        "docs": "https://ares.gov.cz/swagger-ui/"
+      }
+    },
+    {
+      "id": "ares.churches.search",
+      "name": "Search records in RCNS",
+      "summary": "Records in the Register of Churches and Religious Societies for a list of IČOs.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/ekonomicke-subjekty-rcns/vyhledat",
+      "params": {
+        "ico": {
+          "in": "body",
+          "type": "array",
+          "description": "IČO numbers to fetch.",
+          "example": [
+            "00006947"
+          ]
+        },
+        "start": {
+          "in": "body",
+          "type": "integer",
+          "description": "Offset of the first record returned (paging)."
+        },
+        "pocet": {
+          "in": "body",
+          "type": "integer",
+          "description": "Number of records to return."
+        },
+        "razeni": {
+          "in": "body",
+          "type": "array",
+          "description": "Field names to sort the output by."
+        }
+      },
+      "notes": [
+        "A read sent as POST with a JSON filter body."
+      ],
+      "docs_url": "https://ares.gov.cz/swagger-ui/",
+      "verified": {
+        "docs": "https://ares.gov.cz/swagger-ui/"
+      }
+    },
+    {
+      "id": "ares.agriculture.get",
+      "name": "Get a subject's record in SZR",
+      "summary": "The full record of one subject in the Joint Agricultural Register (EZP subregister).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ekonomicke-subjekty-szr/{ico}",
+      "params": {
+        "ico": {
+          "in": "path",
+          "required": true,
+          "description": "The subject's IČO, the 8-digit Czech company ID.",
+          "example": "00006947"
+        }
+      },
+      "job": "company.enrich",
+      "docs_url": "https://ares.gov.cz/swagger-ui/",
+      "verified": {
+        "docs": "https://ares.gov.cz/swagger-ui/"
+      }
+    },
+    {
+      "id": "ares.agriculture.search",
+      "name": "Search records in SZR",
+      "summary": "Records in the Joint Agricultural Register (EZP subregister) for a list of IČOs.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/ekonomicke-subjekty-szr/vyhledat",
+      "params": {
+        "ico": {
+          "in": "body",
+          "type": "array",
+          "description": "IČO numbers to fetch.",
+          "example": [
+            "00006947"
+          ]
+        },
+        "start": {
+          "in": "body",
+          "type": "integer",
+          "description": "Offset of the first record returned (paging)."
+        },
+        "pocet": {
+          "in": "body",
+          "type": "integer",
+          "description": "Number of records to return."
+        },
+        "razeni": {
+          "in": "body",
+          "type": "array",
+          "description": "Field names to sort the output by."
+        }
+      },
+      "notes": [
+        "A read sent as POST with a JSON filter body."
+      ],
+      "docs_url": "https://ares.gov.cz/swagger-ui/",
+      "verified": {
+        "docs": "https://ares.gov.cz/swagger-ui/"
+      }
+    },
+    {
+      "id": "ares.schools.get",
+      "name": "Get a subject's record in RS",
+      "summary": "The full record of one subject in the Register of Schools.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ekonomicke-subjekty-rs/{ico}",
+      "params": {
+        "ico": {
+          "in": "path",
+          "required": true,
+          "description": "The subject's IČO, the 8-digit Czech company ID.",
+          "example": "00006947"
+        }
+      },
+      "job": "company.enrich",
+      "docs_url": "https://ares.gov.cz/swagger-ui/",
+      "verified": {
+        "docs": "https://ares.gov.cz/swagger-ui/"
+      }
+    },
+    {
+      "id": "ares.schools.search",
+      "name": "Search records in RS",
+      "summary": "Records in the Register of Schools for a list of IČOs.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/ekonomicke-subjekty-rs/vyhledat",
+      "params": {
+        "ico": {
+          "in": "body",
+          "type": "array",
+          "description": "IČO numbers to fetch.",
+          "example": [
+            "00006947"
+          ]
+        },
+        "start": {
+          "in": "body",
+          "type": "integer",
+          "description": "Offset of the first record returned (paging)."
+        },
+        "pocet": {
+          "in": "body",
+          "type": "integer",
+          "description": "Number of records to return."
+        },
+        "razeni": {
+          "in": "body",
+          "type": "array",
+          "description": "Field names to sort the output by."
+        }
+      },
+      "notes": [
+        "A read sent as POST with a JSON filter body."
+      ],
+      "docs_url": "https://ares.gov.cz/swagger-ui/",
+      "verified": {
+        "docs": "https://ares.gov.cz/swagger-ui/"
+      }
+    },
+    {
+      "id": "ares.persons.get",
+      "name": "Get a subject's record in ROS",
+      "summary": "The full record of one subject in the Register of Persons (ROS).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ekonomicke-subjekty-ros/{ico}",
+      "params": {
+        "ico": {
+          "in": "path",
+          "required": true,
+          "description": "The subject's IČO, the 8-digit Czech company ID.",
+          "example": "00006947"
+        }
+      },
+      "job": "company.enrich",
+      "docs_url": "https://ares.gov.cz/swagger-ui/",
+      "verified": {
+        "docs": "https://ares.gov.cz/swagger-ui/"
+      }
+    },
+    {
+      "id": "ares.persons.search",
+      "name": "Search records in ROS",
+      "summary": "Records in the Register of Persons (ROS) for a list of IČOs.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/ekonomicke-subjekty-ros/vyhledat",
+      "params": {
+        "ico": {
+          "in": "body",
+          "type": "array",
+          "description": "IČO numbers to fetch.",
+          "example": [
+            "00006947"
+          ]
+        },
+        "start": {
+          "in": "body",
+          "type": "integer",
+          "description": "Offset of the first record returned (paging)."
+        },
+        "pocet": {
+          "in": "body",
+          "type": "integer",
+          "description": "Number of records to return."
+        },
+        "razeni": {
+          "in": "body",
+          "type": "array",
+          "description": "Field names to sort the output by."
+        }
+      },
+      "notes": [
+        "A read sent as POST with a JSON filter body."
+      ],
+      "docs_url": "https://ares.gov.cz/swagger-ui/",
+      "verified": {
+        "docs": "https://ares.gov.cz/swagger-ui/"
+      }
+    },
+    {
+      "id": "ares.insolvency.get",
+      "name": "Get a subject's record in CEU",
+      "summary": "The full record of one subject in the Central Register of Bankrupts (CEÚ).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ekonomicke-subjekty-ceu/{ico}",
+      "params": {
+        "ico": {
+          "in": "path",
+          "required": true,
+          "description": "The subject's IČO, the 8-digit Czech company ID.",
+          "example": "00006947"
+        }
+      },
+      "job": "company.enrich",
+      "docs_url": "https://ares.gov.cz/swagger-ui/",
+      "verified": {
+        "docs": "https://ares.gov.cz/swagger-ui/"
+      }
+    },
+    {
+      "id": "ares.insolvency.search",
+      "name": "Search records in CEU",
+      "summary": "Records in the Central Register of Bankrupts (CEÚ) for a list of IČOs.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/ekonomicke-subjekty-ceu/vyhledat",
+      "params": {
+        "ico": {
+          "in": "body",
+          "type": "array",
+          "description": "IČO numbers to fetch.",
+          "example": [
+            "00006947"
+          ]
+        },
+        "start": {
+          "in": "body",
+          "type": "integer",
+          "description": "Offset of the first record returned (paging)."
+        },
+        "pocet": {
+          "in": "body",
+          "type": "integer",
+          "description": "Number of records to return."
+        },
+        "razeni": {
+          "in": "body",
+          "type": "array",
+          "description": "Field names to sort the output by."
+        }
+      },
+      "notes": [
+        "A read sent as POST with a JSON filter body."
+      ],
+      "docs_url": "https://ares.gov.cz/swagger-ui/",
+      "verified": {
+        "docs": "https://ares.gov.cz/swagger-ui/"
+      }
+    },
+    {
+      "id": "ares.codelists.search",
+      "name": "Search code lists",
+      "summary": "ARES code lists (legal forms, tax offices, CZ-NACE, register types...) with their codes and names.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/ciselniky-nazevniky/vyhledat",
+      "params": {
+        "zdrojCiselniku": {
+          "in": "body",
+          "description": "Source area of the code list (code list TypZdrojeAres), e.g. res or com.",
+          "example": "res"
+        },
+        "kodCiselniku": {
+          "in": "body",
+          "description": "Code list code, e.g. PravniForma.",
+          "example": "PravniForma"
+        },
+        "start": {
+          "in": "body",
+          "type": "integer",
+          "description": "Offset of the first record returned (paging)."
+        },
+        "pocet": {
+          "in": "body",
+          "type": "integer",
+          "description": "Number of records to return."
+        },
+        "razeni": {
+          "in": "body",
+          "type": "array",
+          "description": "Field names to sort the output by."
+        }
+      },
+      "notes": [
+        "A read sent as POST with a JSON filter body."
+      ],
+      "docs_url": "https://ares.gov.cz/swagger-ui/",
+      "verified": {
+        "docs": "https://ares.gov.cz/swagger-ui/"
+      }
+    },
+    {
+      "id": "ares.addresses.search",
+      "name": "Search standardised addresses",
+      "summary": "RÚIAN-standardised Czech addresses matching a free-text address or address parts.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/standardizovane-adresy/vyhledat",
+      "params": {
+        "textovaAdresa": {
+          "in": "body",
+          "description": "Unstructured address text.",
+          "example": "Letenská 525/15, Praha"
+        },
+        "kodObce": {
+          "in": "body",
+          "type": "integer",
+          "description": "Municipality code."
+        },
+        "nazevObce": {
+          "in": "body",
+          "description": "Municipality name."
+        },
+        "kodCastiObce": {
+          "in": "body",
+          "type": "integer",
+          "description": "Municipal part code."
+        },
+        "nazevCastiObce": {
+          "in": "body",
+          "description": "Municipal part name."
+        },
+        "kodMestskehoCastiObvodu": {
+          "in": "body",
+          "type": "integer",
+          "description": "City district code (statutory cities, Prague)."
+        },
+        "nazevMestskehoCastiObvodu": {
+          "in": "body",
+          "description": "City district name."
+        },
+        "kodUlice": {
+          "in": "body",
+          "type": "integer",
+          "description": "Street code."
+        },
+        "nazevUlice": {
+          "in": "body",
+          "description": "Street name."
+        },
+        "cisloDomovni": {
+          "in": "body",
+          "type": "integer",
+          "description": "House number."
+        },
+        "cisloOrientacni": {
+          "in": "body",
+          "type": "integer",
+          "description": "Orientation number, numeric part."
+        },
+        "cisloOrientacniPismeno": {
+          "in": "body",
+          "description": "Orientation number, letter part."
+        },
+        "kodAdresnihoMista": {
+          "in": "body",
+          "type": "integer",
+          "description": "Address point code."
+        },
+        "typStandardizaceAdresy": {
+          "in": "body",
+          "description": "Standardisation wanted.",
+          "enum": [
+            "UPLNA_STANDARDIZACE",
+            "VYHOVUJICI_ADRESY"
+          ]
+        },
+        "start": {
+          "in": "body",
+          "type": "integer",
+          "description": "Offset of the first record returned (paging)."
+        },
+        "pocet": {
+          "in": "body",
+          "type": "integer",
+          "description": "Number of records to return."
+        },
+        "razeni": {
+          "in": "body",
+          "type": "array",
+          "description": "Field names to sort the output by."
+        }
+      },
+      "notes": [
+        "A read sent as POST with a JSON filter body."
+      ],
+      "job": "geo.geocode",
+      "docs_url": "https://ares.gov.cz/swagger-ui/",
+      "verified": {
+        "docs": "https://ares.gov.cz/swagger-ui/"
+      }
+    },
+    {
+      "id": "ares.notifications.search",
+      "name": "List change-notification batches",
+      "summary": "The change-notification batches published for a source register, for tracking updates.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/ekonomicke-subjekty-notifikace/vyhledat",
+      "params": {
+        "datovyZdroj": {
+          "in": "body",
+          "description": "Source register: vr, res, ros, rzp, nrpzs, rcns, rpsh, rs or szr.",
+          "example": "vr"
+        }
+      },
+      "notes": [
+        "A read sent as POST with a JSON filter body."
+      ],
+      "docs_url": "https://ares.gov.cz/swagger-ui/",
+      "verified": {
+        "docs": "https://ares.gov.cz/swagger-ui/"
+      }
+    },
+    {
+      "id": "ares.notifications.get",
+      "name": "Get a change-notification batch",
+      "summary": "One notification batch of a source register: the IČOs changed in it.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ekonomicke-subjekty-notifikace/datovy-zdroj/{datovyZdroj}/cislo-davky/{cisloDavky}",
+      "params": {
+        "datovyZdroj": {
+          "in": "path",
+          "required": true,
+          "description": "Source register code, e.g. vr.",
+          "example": "vr"
+        },
+        "cisloDavky": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Batch number, from the batch list.",
+          "example": 1
+        }
+      },
+      "docs_url": "https://ares.gov.cz/swagger-ui/",
+      "verified": {
+        "docs": "https://ares.gov.cz/swagger-ui/"
+      }
+    }
+  ]
+}
