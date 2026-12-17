@@ -43,7 +43,7 @@
     "Calls use an app access token minted from the client ID and secret; endpoints that need a user token (followed channels, subscriptions, moderation) are not listed.",
     "Every call carries both the Client-Id header and the Bearer token; the entry sends both.",
     "To pass several values, repeat the key (user_login=a&user_login=b), not a comma list; videos' language is the exception.",
-    "Lists page by cursor: pass pagination.cursor as after (or before). first is the page size, usually at most 100.",
+    "Lists page by cursor: pass pagination.cursor as after for the next page; the entries that also take before (streams, videos) page back with it. first is the page size, usually at most 100.",
     "Rate limit is a token bucket per app (Ratelimit-Limit, -Remaining and -Reset headers); a 429 means wait until Ratelimit-Reset."
   ],
   "sites": [
@@ -119,6 +119,11 @@
           "in": "query",
           "type": "string",
           "description": "Cursor from the previous response's pagination.cursor, for the next page."
+        },
+        "before": {
+          "in": "query",
+          "type": "string",
+          "description": "Cursor from a response's pagination.cursor, for the page before it; never with after."
         }
       },
       "notes": [
@@ -224,7 +229,10 @@
         "name": {
           "in": "query",
           "type": "array",
-          "description": "Exact category or game title; repeat the key for up to 100."
+          "description": "Exact category or game title; repeat the key for up to 100.",
+          "example": [
+            "Fortnite"
+          ]
         },
         "igdb_id": {
           "in": "query",
@@ -252,7 +260,8 @@
         "broadcaster_id": {
           "in": "query",
           "type": "string",
-          "description": "Broadcaster whose clips to get."
+          "description": "Broadcaster whose clips to get.",
+          "example": "141981764"
         },
         "game_id": {
           "in": "query",
@@ -315,7 +324,8 @@
         "user_id": {
           "in": "query",
           "type": "string",
-          "description": "User whose videos to get."
+          "description": "User whose videos to get.",
+          "example": "141981764"
         },
         "game_id": {
           "in": "query",
@@ -368,6 +378,11 @@
           "in": "query",
           "type": "string",
           "description": "Cursor from the previous response's pagination.cursor, for the next page."
+        },
+        "before": {
+          "in": "query",
+          "type": "string",
+          "description": "Cursor from a response's pagination.cursor, for the page before it; never with after. Only with user_id or game_id."
         }
       },
       "notes": [

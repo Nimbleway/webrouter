@@ -68,7 +68,8 @@
         "seller_id": {
           "in": "query",
           "type": "string",
-          "description": "Seller user ID."
+          "description": "Seller user ID.",
+          "example": "179571326"
         },
         "nickname": {
           "in": "query",
