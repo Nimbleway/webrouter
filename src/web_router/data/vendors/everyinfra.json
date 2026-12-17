@@ -279,7 +279,7 @@
         "mode": {
           "in": "body",
           "type": "string",
-          "description": "sync (default) waits up to about 85 s; async answers 202 with a job_id to poll with everyinfra.jobs.get.",
+          "description": "sync (default) waits for the answer: up to about 85 s at EveryInfra, and this entry allows 120 s. async answers 202 at once with a job_id to poll with everyinfra.jobs.get.",
           "enum": [
             "sync",
             "async"
@@ -294,7 +294,8 @@
       "docs_url": "https://everyinfra.com/openapi.json",
       "verified": {
         "docs": "https://api.everyinfra.com/api/v1/social/catalog?platform=twitter"
-      }
+      },
+      "timeout": 120
     },
     {
       "id": "everyinfra.twitter.profile",
@@ -336,7 +337,7 @@
         "mode": {
           "in": "body",
           "type": "string",
-          "description": "sync (default) waits up to about 85 s; async answers 202 with a job_id to poll with everyinfra.jobs.get.",
+          "description": "sync (default) waits for the answer: up to about 85 s at EveryInfra, and this entry allows 120 s. async answers 202 at once with a job_id to poll with everyinfra.jobs.get.",
           "enum": [
             "sync",
             "async"
@@ -351,7 +352,8 @@
       "docs_url": "https://everyinfra.com/openapi.json",
       "verified": {
         "docs": "https://api.everyinfra.com/api/v1/social/catalog?platform=twitter"
-      }
+      },
+      "timeout": 120
     },
     {
       "id": "everyinfra.twitter.user_posts",
@@ -394,7 +396,7 @@
         "mode": {
           "in": "body",
           "type": "string",
-          "description": "sync (default) waits up to about 85 s; async answers 202 with a job_id to poll with everyinfra.jobs.get.",
+          "description": "sync (default) waits for the answer: up to about 85 s at EveryInfra, and this entry allows 120 s. async answers 202 at once with a job_id to poll with everyinfra.jobs.get.",
           "enum": [
             "sync",
             "async"
@@ -410,7 +412,8 @@
       "docs_url": "https://everyinfra.com/openapi.json",
       "verified": {
         "docs": "https://api.everyinfra.com/api/v1/social/catalog?platform=twitter"
-      }
+      },
+      "timeout": 120
     },
     {
       "id": "everyinfra.twitter.replies",
@@ -452,7 +455,7 @@
         "mode": {
           "in": "body",
           "type": "string",
-          "description": "sync (default) waits up to about 85 s; async answers 202 with a job_id to poll with everyinfra.jobs.get.",
+          "description": "sync (default) waits for the answer: up to about 85 s at EveryInfra, and this entry allows 120 s. async answers 202 at once with a job_id to poll with everyinfra.jobs.get.",
           "enum": [
             "sync",
             "async"
@@ -467,7 +470,8 @@
       "docs_url": "https://everyinfra.com/openapi.json",
       "verified": {
         "docs": "https://api.everyinfra.com/api/v1/social/catalog?platform=twitter"
-      }
+      },
+      "timeout": 120
     }
   ]
 }

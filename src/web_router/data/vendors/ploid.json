@@ -807,8 +807,8 @@
     },
     {
       "id": "ploid.github.people_search",
-      "name": "Search GitHub accounts tied to LinkedIn profiles",
-      "summary": "GitHub accounts matching GitHub filters, each read live and tied to a LinkedIn profile, optionally filtered on that profile.",
+      "name": "Search GitHub accounts, with LinkedIn matches where found",
+      "summary": "GitHub accounts matching GitHub filters, each read live and tied to a LinkedIn profile when one matches, optionally filtered on that profile; require_linkedin true keeps only matched accounts.",
       "kind": "read",
       "method": "POST",
       "path": "/v1/github/people-search",
