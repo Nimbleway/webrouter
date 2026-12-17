@@ -5,14 +5,6 @@
   "summary": "Your Apple Ads (Search Ads) organizations: campaigns, ad groups, keywords, ads, creatives and budget orders, with campaign to search-term performance reports and impression share.",
   "docs_url": "https://developer.apple.com/documentation/apple_ads",
   "base_url": "https://api.searchads.apple.com/api/v5",
-  "settings": {
-    "org_id": {
-      "env": [
-        "APPLE_ADS_ORG_ID"
-      ],
-      "description": "The orgId (campaign group) calls act on, sent as X-AP-Context; acls.list lists yours. Every call but acls.list and me.get needs it."
-    }
-  },
   "auth": {
     "credentials": {
       "client_id": {
@@ -26,6 +18,13 @@
           "APPLE_ADS_CLIENT_SECRET"
         ],
         "description": "a client secret JWT you sign yourself with your EC P-256 private key (ES256; kid = keyId, iss = teamId, sub = clientId, aud = https://appleid.apple.com); it lives at most 180 days from iat, so re-sign and replace it before exp"
+      },
+      "org_id": {
+        "env": [
+          "APPLE_ADS_ORG_ID"
+        ],
+        "required": false,
+        "description": "The orgId (campaign group) calls act on, sent as X-AP-Context; acls.list lists yours. Every call but acls.list and me.get needs it."
       }
     },
     "oauth2": {
@@ -157,7 +156,12 @@
       "docs_url": "https://developer.apple.com/documentation/apple_ads/search-for-ios-apps",
       "verified": {
         "docs": "https://developer.apple.com/documentation/apple_ads/search-for-ios-apps"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "org_id"
+      ]
     },
     {
       "id": "apple-ads.apps.get",
@@ -178,7 +182,12 @@
       "docs_url": "https://developer.apple.com/documentation/apple_ads/get-app-details",
       "verified": {
         "docs": "https://developer.apple.com/documentation/apple_ads/get-app-details"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "org_id"
+      ]
     },
     {
       "id": "apple-ads.apps.locale_details",
@@ -204,7 +213,12 @@
       "docs_url": "https://developer.apple.com/documentation/apple_ads/get-localized-app-details",
       "verified": {
         "docs": "https://developer.apple.com/documentation/apple_ads/get-localized-app-details"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "org_id"
+      ]
     },
     {
       "id": "apple-ads.apps.eligibility",
@@ -248,7 +262,12 @@
       "docs_url": "https://developer.apple.com/documentation/apple_ads/find-app-eligibility-records",
       "verified": {
         "docs": "https://developer.apple.com/documentation/apple_ads/find-app-eligibility-records"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "org_id"
+      ]
     },
     {
       "id": "apple-ads.apps.assets",
@@ -292,7 +311,12 @@
       "docs_url": "https://developer.apple.com/documentation/apple_ads/find-app-assets",
       "verified": {
         "docs": "https://developer.apple.com/documentation/apple_ads/find-app-assets"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "org_id"
+      ]
     },
     {
       "id": "apple-ads.product_pages.list",
@@ -327,7 +351,12 @@
       "docs_url": "https://developer.apple.com/documentation/apple_ads/get-product-pages",
       "verified": {
         "docs": "https://developer.apple.com/documentation/apple_ads/get-product-pages"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "org_id"
+      ]
     },
     {
       "id": "apple-ads.product_pages.get",
@@ -355,7 +384,12 @@
       "docs_url": "https://developer.apple.com/documentation/apple_ads/get-product-pages-by-identifier",
       "verified": {
         "docs": "https://developer.apple.com/documentation/apple_ads/get-product-pages-by-identifier"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "org_id"
+      ]
     },
     {
       "id": "apple-ads.product_pages.locales",
@@ -407,7 +441,12 @@
       "docs_url": "https://developer.apple.com/documentation/apple_ads/get-product-page-locales",
       "verified": {
         "docs": "https://developer.apple.com/documentation/apple_ads/get-product-page-locales"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "org_id"
+      ]
     },
     {
       "id": "apple-ads.countries_or_regions.list",
@@ -426,7 +465,12 @@
       "docs_url": "https://developer.apple.com/documentation/apple_ads/get-supported-countries-or-regions",
       "verified": {
         "docs": "https://developer.apple.com/documentation/apple_ads/get-supported-countries-or-regions"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "org_id"
+      ]
     },
     {
       "id": "apple-ads.creatives.app_preview_devices",
@@ -438,7 +482,12 @@
       "docs_url": "https://developer.apple.com/documentation/apple_ads/get-app-preview-device-sizes",
       "verified": {
         "docs": "https://developer.apple.com/documentation/apple_ads/get-app-preview-device-sizes"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "org_id"
+      ]
     },
     {
       "id": "apple-ads.campaigns.list",
@@ -468,7 +517,12 @@
       "docs_url": "https://developer.apple.com/documentation/apple_ads/get-all-campaigns",
       "verified": {
         "docs": "https://developer.apple.com/documentation/apple_ads/get-all-campaigns"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "org_id"
+      ]
     },
     {
       "id": "apple-ads.campaigns.get",
@@ -494,7 +548,12 @@
       "docs_url": "https://developer.apple.com/documentation/apple_ads/get-a-campaign",
       "verified": {
         "docs": "https://developer.apple.com/documentation/apple_ads/get-a-campaign"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "org_id"
+      ]
     },
     {
       "id": "apple-ads.campaigns.find",
@@ -532,7 +591,12 @@
       "docs_url": "https://developer.apple.com/documentation/apple_ads/find-campaigns",
       "verified": {
         "docs": "https://developer.apple.com/documentation/apple_ads/find-campaigns"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "org_id"
+      ]
     },
     {
       "id": "apple-ads.budget_orders.list",
@@ -556,7 +620,12 @@
       "docs_url": "https://developer.apple.com/documentation/apple_ads/get-all-budget-orders",
       "verified": {
         "docs": "https://developer.apple.com/documentation/apple_ads/get-all-budget-orders"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "org_id"
+      ]
     },
     {
       "id": "apple-ads.budget_orders.get",
@@ -576,7 +645,12 @@
       "docs_url": "https://developer.apple.com/documentation/apple_ads/get-a-budget-order",
       "verified": {
         "docs": "https://developer.apple.com/documentation/apple_ads/get-a-budget-order"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "org_id"
+      ]
     },
     {
       "id": "apple-ads.adgroups.list",
@@ -613,7 +687,12 @@
       "docs_url": "https://developer.apple.com/documentation/apple_ads/get-all-ad-groups",
       "verified": {
         "docs": "https://developer.apple.com/documentation/apple_ads/get-all-ad-groups"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "org_id"
+      ]
     },
     {
       "id": "apple-ads.adgroups.get",
@@ -645,7 +724,12 @@
       "docs_url": "https://developer.apple.com/documentation/apple_ads/get-an-ad-group",
       "verified": {
         "docs": "https://developer.apple.com/documentation/apple_ads/get-an-ad-group"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "org_id"
+      ]
     },
     {
       "id": "apple-ads.adgroups.find",
@@ -690,7 +774,12 @@
       "docs_url": "https://developer.apple.com/documentation/apple_ads/find-ad-groups",
       "verified": {
         "docs": "https://developer.apple.com/documentation/apple_ads/find-ad-groups"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "org_id"
+      ]
     },
     {
       "id": "apple-ads.adgroups.find_all",
@@ -728,7 +817,12 @@
       "docs_url": "https://developer.apple.com/documentation/apple_ads/find-ad-groups-(org-level)",
       "verified": {
         "docs": "https://developer.apple.com/documentation/apple_ads/find-ad-groups-(org-level)"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "org_id"
+      ]
     },
     {
       "id": "apple-ads.keywords.list",
@@ -770,7 +864,12 @@
       "docs_url": "https://developer.apple.com/documentation/apple_ads/get-all-targeting-keywords-in-an-ad-group",
       "verified": {
         "docs": "https://developer.apple.com/documentation/apple_ads/get-all-targeting-keywords-in-an-ad-group"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "org_id"
+      ]
     },
     {
       "id": "apple-ads.keywords.get",
@@ -808,7 +907,12 @@
       "docs_url": "https://developer.apple.com/documentation/apple_ads/get-a-targeting-keyword-in-an-ad-group",
       "verified": {
         "docs": "https://developer.apple.com/documentation/apple_ads/get-a-targeting-keyword-in-an-ad-group"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "org_id"
+      ]
     },
     {
       "id": "apple-ads.keywords.find",
@@ -852,7 +956,12 @@
       "docs_url": "https://developer.apple.com/documentation/apple_ads/find-targeting-keywords-in-a-campaign",
       "verified": {
         "docs": "https://developer.apple.com/documentation/apple_ads/find-targeting-keywords-in-a-campaign"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "org_id"
+      ]
     },
     {
       "id": "apple-ads.negative_keywords.campaign_list",
@@ -888,7 +997,12 @@
       "docs_url": "https://developer.apple.com/documentation/apple_ads/get-all-campaign-negative-keywords",
       "verified": {
         "docs": "https://developer.apple.com/documentation/apple_ads/get-all-campaign-negative-keywords"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "org_id"
+      ]
     },
     {
       "id": "apple-ads.negative_keywords.campaign_get",
@@ -920,7 +1034,12 @@
       "docs_url": "https://developer.apple.com/documentation/apple_ads/get-a-campaign-negative-keyword",
       "verified": {
         "docs": "https://developer.apple.com/documentation/apple_ads/get-a-campaign-negative-keyword"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "org_id"
+      ]
     },
     {
       "id": "apple-ads.negative_keywords.campaign_find",
@@ -964,7 +1083,12 @@
       "docs_url": "https://developer.apple.com/documentation/apple_ads/find-campaign-negative-keywords",
       "verified": {
         "docs": "https://developer.apple.com/documentation/apple_ads/find-campaign-negative-keywords"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "org_id"
+      ]
     },
     {
       "id": "apple-ads.negative_keywords.adgroup_list",
@@ -1006,7 +1130,12 @@
       "docs_url": "https://developer.apple.com/documentation/apple_ads/get-all-ad-group-negative-keywords",
       "verified": {
         "docs": "https://developer.apple.com/documentation/apple_ads/get-all-ad-group-negative-keywords"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "org_id"
+      ]
     },
     {
       "id": "apple-ads.negative_keywords.adgroup_get",
@@ -1044,7 +1173,12 @@
       "docs_url": "https://developer.apple.com/documentation/apple_ads/get-an-ad-group-negative-keyword",
       "verified": {
         "docs": "https://developer.apple.com/documentation/apple_ads/get-an-ad-group-negative-keyword"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "org_id"
+      ]
     },
     {
       "id": "apple-ads.negative_keywords.adgroup_find",
@@ -1088,7 +1222,12 @@
       "docs_url": "https://developer.apple.com/documentation/apple_ads/find-ad-group-negative-keywords",
       "verified": {
         "docs": "https://developer.apple.com/documentation/apple_ads/find-ad-group-negative-keywords"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "org_id"
+      ]
     },
     {
       "id": "apple-ads.geo.search",
@@ -1133,7 +1272,12 @@
       "docs_url": "https://developer.apple.com/documentation/apple_ads/search-for-geolocations",
       "verified": {
         "docs": "https://developer.apple.com/documentation/apple_ads/search-for-geolocations"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "org_id"
+      ]
     },
     {
       "id": "apple-ads.geo.get",
@@ -1180,7 +1324,12 @@
       "docs_url": "https://developer.apple.com/documentation/apple_ads/get-a-list-of-geo-locations",
       "verified": {
         "docs": "https://developer.apple.com/documentation/apple_ads/get-a-list-of-geo-locations"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "org_id"
+      ]
     },
     {
       "id": "apple-ads.ads.list",
@@ -1208,7 +1357,12 @@
       "docs_url": "https://developer.apple.com/documentation/apple_ads/get-all-ads",
       "verified": {
         "docs": "https://developer.apple.com/documentation/apple_ads/get-all-ads"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "org_id"
+      ]
     },
     {
       "id": "apple-ads.ads.get",
@@ -1241,7 +1395,12 @@
       "docs_url": "https://developer.apple.com/documentation/apple_ads/get-an-ad",
       "verified": {
         "docs": "https://developer.apple.com/documentation/apple_ads/get-an-ad"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "org_id"
+      ]
     },
     {
       "id": "apple-ads.ads.find",
@@ -1286,7 +1445,12 @@
       "docs_url": "https://developer.apple.com/documentation/apple_ads/find-ads",
       "verified": {
         "docs": "https://developer.apple.com/documentation/apple_ads/find-ads"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "org_id"
+      ]
     },
     {
       "id": "apple-ads.ads.find_all",
@@ -1324,7 +1488,12 @@
       "docs_url": "https://developer.apple.com/documentation/apple_ads/find-ads-(org-level)",
       "verified": {
         "docs": "https://developer.apple.com/documentation/apple_ads/find-ads-(org-level)"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "org_id"
+      ]
     },
     {
       "id": "apple-ads.ad_rejections.find",
@@ -1361,7 +1530,12 @@
       "docs_url": "https://developer.apple.com/documentation/apple_ads/find-ad-creative-rejection-reasons",
       "verified": {
         "docs": "https://developer.apple.com/documentation/apple_ads/find-ad-creative-rejection-reasons"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "org_id"
+      ]
     },
     {
       "id": "apple-ads.ad_rejections.get",
@@ -1381,7 +1555,12 @@
       "docs_url": "https://developer.apple.com/documentation/apple_ads/gets-a-product-page-reason",
       "verified": {
         "docs": "https://developer.apple.com/documentation/apple_ads/gets-a-product-page-reason"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "org_id"
+      ]
     },
     {
       "id": "apple-ads.creatives.list",
@@ -1405,7 +1584,12 @@
       "docs_url": "https://developer.apple.com/documentation/apple_ads/get-all-creatives",
       "verified": {
         "docs": "https://developer.apple.com/documentation/apple_ads/get-all-creatives"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "org_id"
+      ]
     },
     {
       "id": "apple-ads.creatives.get",
@@ -1430,7 +1614,12 @@
       "docs_url": "https://developer.apple.com/documentation/apple_ads/get-a-creative",
       "verified": {
         "docs": "https://developer.apple.com/documentation/apple_ads/get-a-creative"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "org_id"
+      ]
     },
     {
       "id": "apple-ads.creatives.find",
@@ -1467,7 +1656,12 @@
       "docs_url": "https://developer.apple.com/documentation/apple_ads/find-creatives",
       "verified": {
         "docs": "https://developer.apple.com/documentation/apple_ads/find-creatives"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "org_id"
+      ]
     },
     {
       "id": "apple-ads.reports.campaigns",
@@ -1557,7 +1751,12 @@
       "docs_url": "https://developer.apple.com/documentation/apple_ads/get-campaign-level-reports",
       "verified": {
         "docs": "https://developer.apple.com/documentation/apple_ads/get-campaign-level-reports"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "org_id"
+      ]
     },
     {
       "id": "apple-ads.reports.adgroups",
@@ -1654,7 +1853,12 @@
       "docs_url": "https://developer.apple.com/documentation/apple_ads/get-ad-group-level-reports",
       "verified": {
         "docs": "https://developer.apple.com/documentation/apple_ads/get-ad-group-level-reports"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "org_id"
+      ]
     },
     {
       "id": "apple-ads.reports.keywords",
@@ -1751,7 +1955,12 @@
       "docs_url": "https://developer.apple.com/documentation/apple_ads/get-keyword-level-reports",
       "verified": {
         "docs": "https://developer.apple.com/documentation/apple_ads/get-keyword-level-reports"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "org_id"
+      ]
     },
     {
       "id": "apple-ads.reports.adgroup_keywords",
@@ -1854,7 +2063,12 @@
       "docs_url": "https://developer.apple.com/documentation/apple_ads/get-keyword-level-within-ad-group-reports",
       "verified": {
         "docs": "https://developer.apple.com/documentation/apple_ads/get-keyword-level-within-ad-group-reports"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "org_id"
+      ]
     },
     {
       "id": "apple-ads.reports.searchterms",
@@ -1952,7 +2166,12 @@
       "docs_url": "https://developer.apple.com/documentation/apple_ads/get-search-term-level-reports",
       "verified": {
         "docs": "https://developer.apple.com/documentation/apple_ads/get-search-term-level-reports"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "org_id"
+      ]
     },
     {
       "id": "apple-ads.reports.adgroup_searchterms",
@@ -2056,7 +2275,12 @@
       "docs_url": "https://developer.apple.com/documentation/apple_ads/get-search-term-level-within-ad-group-reports",
       "verified": {
         "docs": "https://developer.apple.com/documentation/apple_ads/get-search-term-level-within-ad-group-reports"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "org_id"
+      ]
     },
     {
       "id": "apple-ads.reports.ads",
@@ -2154,7 +2378,12 @@
       "docs_url": "https://developer.apple.com/documentation/apple_ads/get-ad-level-reports",
       "verified": {
         "docs": "https://developer.apple.com/documentation/apple_ads/get-ad-level-reports"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "org_id"
+      ]
     },
     {
       "id": "apple-ads.impression_share.get",
@@ -2174,7 +2403,12 @@
       "docs_url": "https://developer.apple.com/documentation/apple_ads/get-a-single-impression-share-report",
       "verified": {
         "docs": "https://developer.apple.com/documentation/apple_ads/get-a-single-impression-share-report"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "org_id"
+      ]
     },
     {
       "id": "apple-ads.impression_share.list",
@@ -2215,7 +2449,12 @@
       "docs_url": "https://developer.apple.com/documentation/apple_ads/get-all-impression-share-reports",
       "verified": {
         "docs": "https://developer.apple.com/documentation/apple_ads/get-all-impression-share-reports"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "org_id"
+      ]
     },
     {
       "id": "apple-ads.acls.list",
@@ -2231,7 +2470,11 @@
       "docs_url": "https://developer.apple.com/documentation/apple_ads/get-user-acl",
       "verified": {
         "docs": "https://developer.apple.com/documentation/apple_ads/get-user-acl"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret"
+      ]
     },
     {
       "id": "apple-ads.me.get",
@@ -2246,7 +2489,11 @@
       "docs_url": "https://developer.apple.com/documentation/apple_ads/get-me-details",
       "verified": {
         "docs": "https://developer.apple.com/documentation/apple_ads/get-me-details"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret"
+      ]
     }
   ]
 }
