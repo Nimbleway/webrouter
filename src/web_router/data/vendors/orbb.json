@@ -24,12 +24,13 @@
     ]
   },
   "notes": [
-    "Priced in tokens ($0.10 a token, one balance shared by the Orbb app, MCP and API), reserved when the call is made and charged when its job ends with an answer, read or not; a failed job and a 429 are free.",
-    "Every call starts a job. An answer ready within 30 seconds comes back as 200; otherwise 202 with {job: {id, status: PROCESSING}}: read it with orbb.job.result, every 3 seconds for the first 10 reads, then every 10. Resending the original call starts and pays for a new job.",
-    "on_miss defaults to UNKNOWN: answer from what Orbb already holds. RESEARCH runs new research and on circle, edge and paths reserves up to max_tokens (default 20 tokens, $2) on top of the call's price. Send it only when the user has agreed to that cost.",
+    "Priced in tokens ($0.10 a token, one balance shared by the Orbb app, MCP and API), reserved when the call is made and charged when its job ends with an answer, read or not, including a 404 person_not_found; a failed job, other errors and a 429 are free.",
+    "Every call starts a job. An answer ready within 30 seconds comes back as 200; otherwise 202 with {job: {id, status: PROCESSING}}: read that same job with orbb.job.result, every 3 seconds for the first 10 reads, then every 10. A read returns the call's final HTTP status and body (a 200, or an error such as 404 person_not_found or 422 ambiguous_person). Resending the original call starts and pays for a new job.",
+    "on_miss defaults to UNKNOWN. On circle, edge and paths, UNKNOWN answers from what Orbb already holds; RESEARCH runs new research and reserves up to max_tokens (0.01 to 6,000 tokens, default 20, $2) on top of the call's price. On resolve, UNKNOWN already searches known profiles and public web pages, and RESEARCH adds a further profile source. Send RESEARCH only when the user has agreed to its cost.",
     "A verdict or coverage of UNKNOWN means not examined, not 'no': only NO_EVIDENCE_FOUND (coverage searched_no_result) is a negative.",
     "Ids in circle, edge and paths take a LinkedIn URL or public id; use person.publicId from orbb.person.resolve.",
-    "Rate limits: 600 calls a minute, 10 in flight, 6 resolve or research jobs at once (429 rate_limited, too_many_concurrent, research_busy); wait Retry-After. Job reads count too."
+    "Rate limits: 600 calls a minute, 10 in flight, 6 resolve or research jobs at once (429 rate_limited, too_many_concurrent, research_busy); wait Retry-After. Job reads count too.",
+    "Live smoke test 2026-12-07: a resolve by name and company answered 202 with a job id, and orbb.job.result (POST with {id}) answered 202 PROCESSING with the same id for about 45 seconds. The finished answer was not observed, so the endpoints are verified from the docs."
   ],
   "sources": [
     "https://docs.orbb.com/llms.txt",
@@ -55,7 +56,7 @@
         "id": {
           "in": "body",
           "type": "string",
-          "description": "A LinkedIn profile URL or public id (the part after /in/). Send it alone: no other field, not even on_miss.",
+          "description": "A LinkedIn profile URL or public id (the part after /in/), looked up directly with no search. Send it alone: no other field, not even on_miss.",
           "example": "https://www.linkedin.com/in/jane-doe-example"
         },
         "email": {
@@ -98,7 +99,7 @@
         "on_miss": {
           "in": "body",
           "type": "string",
-          "description": "UNKNOWN (default): answer from what Orbb holds. RESEARCH also queries a further profile source; send it only on the user's say-so. Not with id.",
+          "description": "UNKNOWN (default): search the profiles Orbb knows and public web pages. RESEARCH also queries a further profile source and does not reuse an earlier search that found no one; send it only on the user's say-so. Not with id, which looks the profile up with no search.",
           "enum": [
             "UNKNOWN",
             "RESEARCH"
@@ -113,8 +114,7 @@
       "job": "people.enrich",
       "docs_url": "https://docs.orbb.com/api-reference/resolve",
       "verified": {
-        "docs": "https://docs.orbb.com/api-reference/resolve",
-        "live": "2026-12-07"
+        "docs": "https://docs.orbb.com/api-reference/resolve"
       }
     },
     {
@@ -154,7 +154,7 @@
         "cursor": {
           "in": "body",
           "type": "string",
-          "description": "The previous answer's next_cursor, unchanged."
+          "description": "The previous answer's next_cursor. Repeat the original request body unchanged and replace only cursor: a cursor is a position in the order, so changing types or min_strength starts at that position in the new order and can skip or repeat people on a billed page."
         },
         "on_miss": {
           "in": "body",
@@ -179,7 +179,7 @@
       "notes": [
         "Starts a billed job: 0.04 tokens ($0.004), plus up to max_tokens with on_miss RESEARCH. A read over POST.",
         "Each entry's verdict is LIKELY_KNOW, POSSIBLE, NO_EVIDENCE_FOUND or UNKNOWN; UNKNOWN means not examined, never 'they do not know each other'. A missing strength is not a zero.",
-        "Page with next_cursor as cursor; it may come with fewer entries than limit. A 202 returns a job id to read with orbb.job.result."
+        "Page with next_cursor as cursor, repeating the rest of the body unchanged; a page may have fewer entries than limit. A 202 returns a job id to read with orbb.job.result."
       ],
       "job": "people.connections",
       "docs_url": "https://docs.orbb.com/api-reference/circle",
@@ -243,7 +243,7 @@
     {
       "id": "orbb.person.introducers",
       "name": "Find who can introduce you to a person",
-      "summary": "Warm-introduction paths: the people in your workspace's network who know a target person, strongest first, with evidence.",
+      "summary": "Potential introducers: the people connected to a target person, from the target's network, strongest first, with evidence; they are not necessarily people you know.",
       "kind": "read",
       "method": "POST",
       "path": "/v1/paths",
@@ -268,7 +268,7 @@
         "cursor": {
           "in": "body",
           "type": "string",
-          "description": "The previous answer's next_cursor, unchanged."
+          "description": "The previous answer's next_cursor. Repeat the original request body unchanged and replace only cursor: a cursor is a position in the order, so changing types starts at that position in the new order and can skip or repeat people on a billed page."
         },
         "on_miss": {
           "in": "body",
@@ -293,7 +293,7 @@
       "notes": [
         "Starts a billed job: 0.08 tokens ($0.008), plus up to max_tokens with on_miss RESEARCH. A read over POST.",
         "No min_strength here (unlike orbb.person.connections): sending it is 400 invalid_body.",
-        "Entries carry a verdict as in orbb.person.connections; UNKNOWN means not examined, not 'no'. Page with next_cursor as cursor. A 202 returns a job id to read with orbb.job.result."
+        "Entries carry a verdict as in orbb.person.connections; UNKNOWN means not examined, not 'no'. Page with next_cursor as cursor, repeating the rest of the body unchanged. A 202 returns a job id to read with orbb.job.result."
       ],
       "job": "people.introductions",
       "docs_url": "https://docs.orbb.com/api-reference/paths",
@@ -304,7 +304,7 @@
     {
       "id": "orbb.job.result",
       "name": "Read a job's answer",
-      "summary": "The answer of a call that returned 202: the same body the call would have returned, or 202 again while it runs.",
+      "summary": "The answer of a call that returned 202: the same HTTP status and body the call would have returned, or 202 again while it runs.",
       "kind": "read",
       "method": "POST",
       "path": "/v1/job",
@@ -319,13 +319,12 @@
       },
       "notes": [
         "Free. A read over POST (the body is {id}, not a query parameter).",
-        "202 while running (same id each time): read again every 3 seconds for the first 10 reads, then every 10. 200 with job.status FAILED is final: resend the original call, not this one. 410 result_unavailable after 14 days."
+        "Reads the existing job: 202 while running (same id each time); read again every 3 seconds for the first 10 reads, then every 10. Done, it returns the call's final status and body. 200 with job.status FAILED is final: resend the original call, not this one. 410 result_unavailable: circle, edge and paths answers with a body expire after 14 days (other answers are kept longer), and a job that did not start or progress for 24 hours."
       ],
       "job": "jobs.result",
       "docs_url": "https://docs.orbb.com/api-reference/job",
       "verified": {
-        "docs": "https://docs.orbb.com/api-reference/job",
-        "live": "2026-12-07"
+        "docs": "https://docs.orbb.com/api-reference/job"
       }
     }
   ]
