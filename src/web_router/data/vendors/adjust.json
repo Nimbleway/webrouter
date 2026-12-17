@@ -1,0 +1,1065 @@
+{
+  "vendor": "adjust",
+  "name": "Adjust",
+  "category": "analytics",
+  "summary": "Your Adjust mobile attribution data: install, revenue, cost and SKAdNetwork reports, events, apps, links and partners.",
+  "docs_url": "https://dev.adjust.com/en/api/rs-api",
+  "base_url": "https://automate.adjust.com",
+  "hosts": {
+    "api": "https://api.adjust.com"
+  },
+  "auth": {
+    "credentials": {
+      "api_token": {
+        "env": [
+          "ADJUST_API_TOKEN"
+        ],
+        "description": "Your Adjust API token (Adjust dashboard > Account settings > My profile). SSO accounts get it from Adjust support."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Authorization",
+        "value": "Bearer {api_token}"
+      }
+    ]
+  },
+  "notes": [
+    "Own-account API: reads the apps your Adjust user can access.",
+    "The token belongs to a user; resetting it in the dashboard invalidates the old one.",
+    "Report Service: 50 requests a second per source IP, burst 100; 429 when over."
+  ],
+  "sources": [
+    "https://dev.adjust.com/en/api/rs-api",
+    "https://dev.adjust.com/en/api/rs-api/authentication",
+    "https://dev.adjust.com/en/api/rs-api/filters-data",
+    "https://dev.adjust.com/en/api/rs-api/events",
+    "https://dev.adjust.com/en/api/rs-api/reports",
+    "https://dev.adjust.com/en/api/rs-api/csv",
+    "https://dev.adjust.com/en/api/rs-api/parquet",
+    "https://dev.adjust.com/en/api/rs-api/pivot",
+    "https://dev.adjust.com/en/api/rs-api/rate-limits",
+    "https://dev.adjust.com/en/api/app-automation-api",
+    "https://dev.adjust.com/en/api/app-automation-api/app-endpoint",
+    "https://dev.adjust.com/en/api/app-automation-api/app-settings-endpoint",
+    "https://dev.adjust.com/en/api/app-automation-api/status-endpoint",
+    "https://dev.adjust.com/en/api/app-automation-api/vault-endpoint",
+    "https://dev.adjust.com/en/api/campaign-api",
+    "https://dev.adjust.com/en/api/device-api"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "adjust.filters.list",
+      "name": "List filter values",
+      "summary": "Ids and names of apps, networks, countries, dimensions, metrics and other values to filter reports by.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/reports-service/filters_data",
+      "params": {
+        "required_filters": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Comma-separated lists to return: ad_revenue_sources, ad_spend_mode, apps, apps_network, attributes, attribution_types, attribution_source, attribution_status, channels, cohort_maturity, countries, currencies, dimensions, full_cohort_periods, iap_revenue_mode, monetization_partners, networks, os_names, partners, platform, period_over_period, sdk_signature_version, skad_time_adjustment, store_type, subscription_revenue_mode, utc_offset.",
+          "example": "apps,networks"
+        }
+      },
+      "notes": [
+        "Narrow a list with <filter>__contains, e.g. dimensions__contains=source; not named here."
+      ],
+      "job": "analytics.metadata",
+      "docs_url": "https://dev.adjust.com/en/api/rs-api/filters-data",
+      "verified": {
+        "docs": "https://dev.adjust.com/en/api/rs-api/filters-data"
+      }
+    },
+    {
+      "id": "adjust.events.list",
+      "name": "List event slugs",
+      "summary": "Event slugs, names, tokens and apps, for use as report metrics.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/reports-service/events",
+      "params": {
+        "events__contains": {
+          "in": "query",
+          "type": "string",
+          "description": "Exact match on the event slug or partial match on its name.",
+          "example": "purchase"
+        },
+        "app_token__in": {
+          "in": "query",
+          "type": "string",
+          "description": "Only events of these app tokens, comma-separated."
+        },
+        "tokens_mapping": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Add app_token_x_event_tokens_mapping to each event."
+        }
+      },
+      "job": "analytics.events.list",
+      "docs_url": "https://dev.adjust.com/en/api/rs-api/events",
+      "verified": {
+        "docs": "https://dev.adjust.com/en/api/rs-api/events"
+      }
+    },
+    {
+      "id": "adjust.report.json",
+      "name": "Run a report (JSON)",
+      "summary": "Installs, revenue, cost, SKAdNetwork and other KPIs grouped by the dimensions you choose, as JSON rows with totals.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/reports-service/report",
+      "params": {
+        "dimensions": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Grouping, comma-separated: hour, day, week, month, quarter, year, os_name, device_type, app, app_token, store_id, store_type, network, campaign, adgroup, creative, country, country_code, region, partner_name, channel, platform, and the *_network campaign fields.",
+          "example": "day,app,network"
+        },
+        "metrics": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "KPIs, comma-separated (installs, clicks, impressions, cost, ...); at least one. Names are in the Datascape metrics glossary; adjust.filters.list helps find them.",
+          "example": "installs,clicks,impressions"
+        },
+        "date_period": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "'start:end' as YYYY-MM-DD:YYYY-MM-DD, relative (-10d:-3d) or a logical period: today, yesterday, this_week, last_week, this_month, last_month, this_month_until_yesterday.",
+          "example": "-7d:-1d"
+        },
+        "app_token__in": {
+          "in": "query",
+          "type": "string",
+          "description": "App tokens, comma-separated. Every dimension takes the same __in filter."
+        },
+        "cohort_maturity": {
+          "in": "query",
+          "type": "string",
+          "description": "immature: current values for all cohorts; mature: only mature cohorts.",
+          "enum": [
+            "immature",
+            "mature"
+          ]
+        },
+        "utc_offset": {
+          "in": "query",
+          "type": "string",
+          "description": "Report timezone, e.g. +01:00."
+        },
+        "attribution_types": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated: click, impression, engaged_ad."
+        },
+        "attribution_source": {
+          "in": "query",
+          "type": "string",
+          "description": "first (install source) or dynamic (default, split with reattribution sources).",
+          "enum": [
+            "first",
+            "dynamic"
+          ]
+        },
+        "reattributed": {
+          "in": "query",
+          "type": "string",
+          "description": "all (default), true or false.",
+          "enum": [
+            "all",
+            "true",
+            "false"
+          ]
+        },
+        "iap_revenue_mode": {
+          "in": "query",
+          "type": "string",
+          "description": "Share of gross revenue returned.",
+          "enum": [
+            "GROSS_100",
+            "GROSS_85",
+            "GROSS_70",
+            "GROSS_60"
+          ]
+        },
+        "ad_revenue_sources": {
+          "in": "query",
+          "type": "string",
+          "description": "Ad revenue sources, comma-separated."
+        },
+        "os_names": {
+          "in": "query",
+          "type": "string",
+          "description": "Operating systems, comma-separated, e.g. ios,android."
+        },
+        "ad_spend_mode": {
+          "in": "query",
+          "type": "string",
+          "description": "Ad spend source used in calculations.",
+          "enum": [
+            "adjust",
+            "network",
+            "mixed"
+          ]
+        },
+        "sandbox": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Sandbox data instead of production; default false."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Metrics or dimensions to sort by, comma-separated; prefix '-' for descending."
+        },
+        "index": {
+          "in": "query",
+          "type": "string",
+          "description": "Dimensions to index the report by, comma-separated."
+        },
+        "format_dates": {
+          "in": "query",
+          "type": "boolean",
+          "description": "false returns date dimensions in ISO format."
+        },
+        "period_over_period": {
+          "in": "query",
+          "type": "string",
+          "description": "Comparison period, e.g. previous_week."
+        },
+        "currency": {
+          "in": "query",
+          "type": "string",
+          "description": "Currency for money metrics, e.g. USD."
+        }
+      },
+      "notes": [
+        "Any dimension takes __in, __not_in, __contains, __exclude, __starts_with, __not_starts_with, __ends_with, __not_ends_with filters, and any metric __lt, __lte, __gt, __gte, __eq, __ne (e.g. campaign__contains=ios); only app_token__in is named here.",
+        "Row values are strings; totals are numbers.",
+        "50 requests a second per source IP (burst 100); 429 when over."
+      ],
+      "job": "analytics.report",
+      "docs_url": "https://dev.adjust.com/en/api/rs-api/reports",
+      "verified": {
+        "docs": "https://dev.adjust.com/en/api/rs-api/reports"
+      }
+    },
+    {
+      "id": "adjust.report.csv",
+      "name": "Run a report (CSV)",
+      "summary": "The same report as CSV, one column per dimension and metric.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/reports-service/csv_report",
+      "params": {
+        "dimensions": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Grouping, comma-separated: hour, day, week, month, quarter, year, os_name, device_type, app, app_token, store_id, store_type, network, campaign, adgroup, creative, country, country_code, region, partner_name, channel, platform, and the *_network campaign fields.",
+          "example": "day,app,network"
+        },
+        "metrics": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "KPIs, comma-separated (installs, clicks, impressions, cost, ...); at least one. Names are in the Datascape metrics glossary; adjust.filters.list helps find them.",
+          "example": "installs,clicks,impressions"
+        },
+        "date_period": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "'start:end' as YYYY-MM-DD:YYYY-MM-DD, relative (-10d:-3d) or a logical period: today, yesterday, this_week, last_week, this_month, last_month, this_month_until_yesterday.",
+          "example": "-7d:-1d"
+        },
+        "app_token__in": {
+          "in": "query",
+          "type": "string",
+          "description": "App tokens, comma-separated. Every dimension takes the same __in filter."
+        },
+        "cohort_maturity": {
+          "in": "query",
+          "type": "string",
+          "description": "immature: current values for all cohorts; mature: only mature cohorts.",
+          "enum": [
+            "immature",
+            "mature"
+          ]
+        },
+        "utc_offset": {
+          "in": "query",
+          "type": "string",
+          "description": "Report timezone, e.g. +01:00."
+        },
+        "attribution_types": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated: click, impression, engaged_ad."
+        },
+        "attribution_source": {
+          "in": "query",
+          "type": "string",
+          "description": "first (install source) or dynamic (default, split with reattribution sources).",
+          "enum": [
+            "first",
+            "dynamic"
+          ]
+        },
+        "reattributed": {
+          "in": "query",
+          "type": "string",
+          "description": "all (default), true or false.",
+          "enum": [
+            "all",
+            "true",
+            "false"
+          ]
+        },
+        "iap_revenue_mode": {
+          "in": "query",
+          "type": "string",
+          "description": "Share of gross revenue returned.",
+          "enum": [
+            "GROSS_100",
+            "GROSS_85",
+            "GROSS_70",
+            "GROSS_60"
+          ]
+        },
+        "ad_revenue_sources": {
+          "in": "query",
+          "type": "string",
+          "description": "Ad revenue sources, comma-separated."
+        },
+        "os_names": {
+          "in": "query",
+          "type": "string",
+          "description": "Operating systems, comma-separated, e.g. ios,android."
+        },
+        "ad_spend_mode": {
+          "in": "query",
+          "type": "string",
+          "description": "Ad spend source used in calculations.",
+          "enum": [
+            "adjust",
+            "network",
+            "mixed"
+          ]
+        },
+        "sandbox": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Sandbox data instead of production; default false."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Metrics or dimensions to sort by, comma-separated; prefix '-' for descending."
+        },
+        "index": {
+          "in": "query",
+          "type": "string",
+          "description": "Dimensions to index the report by, comma-separated."
+        },
+        "format_dates": {
+          "in": "query",
+          "type": "boolean",
+          "description": "false returns date dimensions in ISO format."
+        },
+        "period_over_period": {
+          "in": "query",
+          "type": "string",
+          "description": "Comparison period, e.g. previous_week."
+        },
+        "currency": {
+          "in": "query",
+          "type": "string",
+          "description": "Currency for money metrics, e.g. USD."
+        },
+        "readable_names": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Readable column names instead of slugs; default false."
+        },
+        "timezone_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Timezone id of the report."
+        },
+        "hour__between": {
+          "in": "query",
+          "type": "string",
+          "description": "Hours of the day to keep, e.g. -10h:-0h."
+        }
+      },
+      "notes": [
+        "Any dimension takes __in, __not_in, __contains, __exclude, __starts_with, __not_starts_with, __ends_with, __not_ends_with filters, and any metric __lt, __lte, __gt, __gte, __eq, __ne (e.g. campaign__contains=ios); only app_token__in is named here.",
+        "Returns CSV text, not JSON."
+      ],
+      "job": "analytics.report",
+      "docs_url": "https://dev.adjust.com/en/api/rs-api/csv",
+      "verified": {
+        "docs": "https://dev.adjust.com/en/api/rs-api/csv"
+      }
+    },
+    {
+      "id": "adjust.report.parquet",
+      "name": "Run a report (Parquet)",
+      "summary": "The same report as a binary Parquet file, smaller than CSV for large reports.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/reports-service/parquet_report",
+      "params": {
+        "dimensions": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Grouping, comma-separated: hour, day, week, month, quarter, year, os_name, device_type, app, app_token, store_id, store_type, network, campaign, adgroup, creative, country, country_code, region, partner_name, channel, platform, and the *_network campaign fields.",
+          "example": "day,app,network"
+        },
+        "metrics": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "KPIs, comma-separated (installs, clicks, impressions, cost, ...); at least one. Names are in the Datascape metrics glossary; adjust.filters.list helps find them.",
+          "example": "installs,clicks,impressions"
+        },
+        "date_period": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "'start:end' as YYYY-MM-DD:YYYY-MM-DD, relative (-10d:-3d) or a logical period: today, yesterday, this_week, last_week, this_month, last_month, this_month_until_yesterday.",
+          "example": "-7d:-1d"
+        },
+        "app_token__in": {
+          "in": "query",
+          "type": "string",
+          "description": "App tokens, comma-separated. Every dimension takes the same __in filter."
+        },
+        "cohort_maturity": {
+          "in": "query",
+          "type": "string",
+          "description": "immature: current values for all cohorts; mature: only mature cohorts.",
+          "enum": [
+            "immature",
+            "mature"
+          ]
+        },
+        "utc_offset": {
+          "in": "query",
+          "type": "string",
+          "description": "Report timezone, e.g. +01:00."
+        },
+        "attribution_types": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated: click, impression, engaged_ad."
+        },
+        "attribution_source": {
+          "in": "query",
+          "type": "string",
+          "description": "first (install source) or dynamic (default, split with reattribution sources).",
+          "enum": [
+            "first",
+            "dynamic"
+          ]
+        },
+        "reattributed": {
+          "in": "query",
+          "type": "string",
+          "description": "all (default), true or false.",
+          "enum": [
+            "all",
+            "true",
+            "false"
+          ]
+        },
+        "iap_revenue_mode": {
+          "in": "query",
+          "type": "string",
+          "description": "Share of gross revenue returned.",
+          "enum": [
+            "GROSS_100",
+            "GROSS_85",
+            "GROSS_70",
+            "GROSS_60"
+          ]
+        },
+        "ad_revenue_sources": {
+          "in": "query",
+          "type": "string",
+          "description": "Ad revenue sources, comma-separated."
+        },
+        "os_names": {
+          "in": "query",
+          "type": "string",
+          "description": "Operating systems, comma-separated, e.g. ios,android."
+        },
+        "ad_spend_mode": {
+          "in": "query",
+          "type": "string",
+          "description": "Ad spend source used in calculations.",
+          "enum": [
+            "adjust",
+            "network",
+            "mixed"
+          ]
+        },
+        "sandbox": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Sandbox data instead of production; default false."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Metrics or dimensions to sort by, comma-separated; prefix '-' for descending."
+        },
+        "index": {
+          "in": "query",
+          "type": "string",
+          "description": "Dimensions to index the report by, comma-separated."
+        },
+        "format_dates": {
+          "in": "query",
+          "type": "boolean",
+          "description": "false returns date dimensions in ISO format."
+        },
+        "period_over_period": {
+          "in": "query",
+          "type": "string",
+          "description": "Comparison period, e.g. previous_week."
+        },
+        "currency": {
+          "in": "query",
+          "type": "string",
+          "description": "Currency for money metrics, e.g. USD."
+        }
+      },
+      "notes": [
+        "Any dimension takes __in, __not_in, __contains, __exclude, __starts_with, __not_starts_with, __ends_with, __not_ends_with filters, and any metric __lt, __lte, __gt, __gte, __eq, __ne (e.g. campaign__contains=ios); only app_token__in is named here.",
+        "Returns binary Parquet, not JSON."
+      ],
+      "job": "analytics.report",
+      "docs_url": "https://dev.adjust.com/en/api/rs-api/parquet",
+      "verified": {
+        "docs": "https://dev.adjust.com/en/api/rs-api/parquet"
+      }
+    },
+    {
+      "id": "adjust.report.pivot",
+      "name": "Run a pivot report",
+      "summary": "The report as JSON with totals broken down by dimension, with drill-down and focus.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/reports-service/pivot_report",
+      "params": {
+        "dimensions": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Grouping, comma-separated: hour, day, week, month, quarter, year, os_name, device_type, app, app_token, store_id, store_type, network, campaign, adgroup, creative, country, country_code, region, partner_name, channel, platform, and the *_network campaign fields.",
+          "example": "day,app,network"
+        },
+        "metrics": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "KPIs, comma-separated (installs, clicks, impressions, cost, ...); at least one. Names are in the Datascape metrics glossary; adjust.filters.list helps find them.",
+          "example": "installs,clicks,impressions"
+        },
+        "date_period": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "'start:end' as YYYY-MM-DD:YYYY-MM-DD, relative (-10d:-3d) or a logical period: today, yesterday, this_week, last_week, this_month, last_month, this_month_until_yesterday.",
+          "example": "-7d:-1d"
+        },
+        "app_token__in": {
+          "in": "query",
+          "type": "string",
+          "description": "App tokens, comma-separated. Every dimension takes the same __in filter."
+        },
+        "cohort_maturity": {
+          "in": "query",
+          "type": "string",
+          "description": "immature: current values for all cohorts; mature: only mature cohorts.",
+          "enum": [
+            "immature",
+            "mature"
+          ]
+        },
+        "utc_offset": {
+          "in": "query",
+          "type": "string",
+          "description": "Report timezone, e.g. +01:00."
+        },
+        "attribution_types": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated: click, impression, engaged_ad."
+        },
+        "attribution_source": {
+          "in": "query",
+          "type": "string",
+          "description": "first (install source) or dynamic (default, split with reattribution sources).",
+          "enum": [
+            "first",
+            "dynamic"
+          ]
+        },
+        "reattributed": {
+          "in": "query",
+          "type": "string",
+          "description": "all (default), true or false.",
+          "enum": [
+            "all",
+            "true",
+            "false"
+          ]
+        },
+        "iap_revenue_mode": {
+          "in": "query",
+          "type": "string",
+          "description": "Share of gross revenue returned.",
+          "enum": [
+            "GROSS_100",
+            "GROSS_85",
+            "GROSS_70",
+            "GROSS_60"
+          ]
+        },
+        "ad_revenue_sources": {
+          "in": "query",
+          "type": "string",
+          "description": "Ad revenue sources, comma-separated."
+        },
+        "os_names": {
+          "in": "query",
+          "type": "string",
+          "description": "Operating systems, comma-separated, e.g. ios,android."
+        },
+        "ad_spend_mode": {
+          "in": "query",
+          "type": "string",
+          "description": "Ad spend source used in calculations.",
+          "enum": [
+            "adjust",
+            "network",
+            "mixed"
+          ]
+        },
+        "sandbox": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Sandbox data instead of production; default false."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Metrics or dimensions to sort by, comma-separated; prefix '-' for descending."
+        },
+        "index": {
+          "in": "query",
+          "type": "string",
+          "description": "Dimensions to index the report by, comma-separated."
+        },
+        "format_dates": {
+          "in": "query",
+          "type": "boolean",
+          "description": "false returns date dimensions in ISO format."
+        },
+        "period_over_period": {
+          "in": "query",
+          "type": "string",
+          "description": "Comparison period, e.g. previous_week."
+        },
+        "currency": {
+          "in": "query",
+          "type": "string",
+          "description": "Currency for money metrics, e.g. USD."
+        },
+        "drilldown": {
+          "in": "query",
+          "type": "string",
+          "description": "Pipe-separated dimension:value pairs to drill into, adding those dimensions, e.g. campaign:123|adgroup:234."
+        },
+        "focus": {
+          "in": "query",
+          "type": "string",
+          "description": "Pipe-separated dimension:value pairs to focus on, without adding dimensions."
+        }
+      },
+      "notes": [
+        "Any dimension takes __in, __not_in, __contains, __exclude, __starts_with, __not_starts_with, __ends_with, __not_ends_with filters, and any metric __lt, __lte, __gt, __gte, __eq, __ne (e.g. campaign__contains=ios); only app_token__in is named here."
+      ],
+      "job": "analytics.report",
+      "docs_url": "https://dev.adjust.com/en/api/rs-api/pivot",
+      "verified": {
+        "docs": "https://dev.adjust.com/en/api/rs-api/pivot"
+      }
+    },
+    {
+      "id": "adjust.apps.list",
+      "name": "List apps",
+      "summary": "Name and token of every app in the account, optionally by creation date.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/app-automation/apps/list",
+      "params": {
+        "start_date": {
+          "in": "query",
+          "type": "string",
+          "description": "Apps created on or after this ISO 8601 time.",
+          "example": "2024-01-01T00:00:00Z"
+        },
+        "end_date": {
+          "in": "query",
+          "type": "string",
+          "description": "Apps created on or before this ISO 8601 time."
+        }
+      },
+      "notes": [
+        "App Automation calls need Admin or Editor permission.",
+        "Only apps created or updated through the App Automation API are listed; adjust.apps.settings reads any app."
+      ],
+      "docs_url": "https://dev.adjust.com/en/api/app-automation-api/app-endpoint",
+      "verified": {
+        "docs": "https://dev.adjust.com/en/api/app-automation-api/app-endpoint"
+      }
+    },
+    {
+      "id": "adjust.apps.get",
+      "name": "Get an app",
+      "summary": "Name, store id, platform, overrides and channel setup of an app.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/app-automation/app/{app_token}",
+      "params": {
+        "app_token": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Adjust app token.",
+          "example": "abc123xyz"
+        }
+      },
+      "notes": [
+        "Only apps created or updated through the App Automation API are found."
+      ],
+      "docs_url": "https://dev.adjust.com/en/api/app-automation-api/app-endpoint",
+      "verified": {
+        "docs": "https://dev.adjust.com/en/api/app-automation-api/app-endpoint"
+      }
+    },
+    {
+      "id": "adjust.apps.find",
+      "name": "Find an app by store id",
+      "summary": "An app by its default store id and platform.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/app-automation/app",
+      "params": {
+        "store_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Default store id: iTunes id on iOS, package name on Android.",
+          "example": "com.example.myapp"
+        },
+        "platform": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "example": "android",
+          "enum": [
+            "android",
+            "ios"
+          ]
+        },
+        "store": {
+          "in": "query",
+          "type": "string",
+          "description": "Default store filter when the id is ambiguous: google, huawei, amazon, galaxy; itunes for iOS."
+        }
+      },
+      "notes": [
+        "Additional stores are not searched. Only apps created or updated through the App Automation API are found."
+      ],
+      "docs_url": "https://dev.adjust.com/en/api/app-automation-api/app-endpoint",
+      "verified": {
+        "docs": "https://dev.adjust.com/en/api/app-automation-api/app-endpoint"
+      }
+    },
+    {
+      "id": "adjust.apps.settings",
+      "name": "Get app settings",
+      "summary": "Events, partners, attribution windows and other settings of any app in the account.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/app-automation/app/{app_token}/settings",
+      "params": {
+        "app_token": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Adjust app token.",
+          "example": "abc123xyz"
+        },
+        "sections": {
+          "in": "query",
+          "type": "array",
+          "description": "Sections to return, e.g. app_info, events, partners; default all."
+        }
+      },
+      "docs_url": "https://dev.adjust.com/en/api/app-automation-api/app-settings-endpoint",
+      "verified": {
+        "docs": "https://dev.adjust.com/en/api/app-automation-api/app-settings-endpoint"
+      }
+    },
+    {
+      "id": "adjust.apps.settings_csv",
+      "name": "Export app events as CSV",
+      "summary": "Events of the given apps as CSV rows.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/app-automation/settings/csv",
+      "params": {
+        "section": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Only events is supported.",
+          "example": "events",
+          "enum": [
+            "events"
+          ]
+        },
+        "app_tokens": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "App tokens, comma-separated.",
+          "example": "abc123xyz"
+        }
+      },
+      "notes": [
+        "Returns CSV text."
+      ],
+      "docs_url": "https://dev.adjust.com/en/api/app-automation-api/app-settings-endpoint",
+      "verified": {
+        "docs": "https://dev.adjust.com/en/api/app-automation-api/app-settings-endpoint"
+      }
+    },
+    {
+      "id": "adjust.jobs.status",
+      "name": "Get a background job's status",
+      "summary": "Status and per-section results of an App Automation ticket.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/app-automation/status/{ticket_token}",
+      "params": {
+        "ticket_token": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Ticket token returned by an App Automation operation.",
+          "example": "e5b07bb3-b5f3-40a8-8a2d-197d30b6beff"
+        }
+      },
+      "job": "jobs.status",
+      "docs_url": "https://dev.adjust.com/en/api/app-automation-api/status-endpoint",
+      "verified": {
+        "docs": "https://dev.adjust.com/en/api/app-automation-api/status-endpoint"
+      }
+    },
+    {
+      "id": "adjust.vault.list",
+      "name": "List vault records",
+      "summary": "Section, store and creation time of the account's stored migration credentials.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/app-automation/vault",
+      "notes": [
+        "The stored data comes back encrypted only."
+      ],
+      "docs_url": "https://dev.adjust.com/en/api/app-automation-api/vault-endpoint",
+      "verified": {
+        "docs": "https://dev.adjust.com/en/api/app-automation-api/vault-endpoint"
+      }
+    },
+    {
+      "id": "adjust.partners.list",
+      "name": "List partners",
+      "summary": "Ad partners with their ids and whether they support cost data.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/public/v2/partners",
+      "params": {
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "Cursor from the previous page's paging object."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page; default 50."
+        }
+      },
+      "notes": [
+        "Cursor paging: follow data.paging.cursor."
+      ],
+      "host": "api",
+      "docs_url": "https://dev.adjust.com/en/api/campaign-api",
+      "verified": {
+        "docs": "https://dev.adjust.com/en/api/campaign-api"
+      }
+    },
+    {
+      "id": "adjust.links.list",
+      "name": "List links",
+      "summary": "Network-level links (trackers) of an app with their click and impression URLs.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/public/v2/apps/{app_token}/trackers",
+      "params": {
+        "app_token": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "12-character app token.",
+          "example": "gwzpeepw8uf8"
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "Cursor from the previous page."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page; default 50."
+        }
+      },
+      "notes": [
+        "Cursor paging: follow data.paging.cursor."
+      ],
+      "job": "ads.campaigns.list",
+      "host": "api",
+      "docs_url": "https://dev.adjust.com/en/api/campaign-api",
+      "verified": {
+        "docs": "https://dev.adjust.com/en/api/campaign-api"
+      }
+    },
+    {
+      "id": "adjust.links.children",
+      "name": "List sublinks",
+      "summary": "Sublinks nested under a link.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/public/v2/apps/{app_token}/trackers/{tracker_token}/children",
+      "params": {
+        "app_token": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "12-character app token.",
+          "example": "gwzpeepw8uf8"
+        },
+        "tracker_token": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Token of the parent link.",
+          "example": "abc123"
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "Cursor from the previous page."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page; default 50."
+        }
+      },
+      "notes": [
+        "Cursor paging: follow data.paging.cursor."
+      ],
+      "host": "api",
+      "docs_url": "https://dev.adjust.com/en/api/campaign-api",
+      "verified": {
+        "docs": "https://dev.adjust.com/en/api/campaign-api"
+      }
+    },
+    {
+      "id": "adjust.device.inspect",
+      "name": "Inspect a test device",
+      "summary": "Adjust's record of one device for an app: link, install and last session time, last events.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/device_service/api/v2/inspect_device",
+      "params": {
+        "app_token": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "12-character app token.",
+          "example": "gwzpeepw8uf8"
+        },
+        "advertising_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The device's idfa, gps_adid, android_id, fire_adid or win_adid."
+        }
+      },
+      "notes": [
+        "Meant for checking test devices."
+      ],
+      "host": "api",
+      "docs_url": "https://dev.adjust.com/en/api/device-api",
+      "verified": {
+        "docs": "https://dev.adjust.com/en/api/device-api"
+      }
+    },
+    {
+      "id": "adjust.device.inspect_v1",
+      "name": "Inspect a test device (v1)",
+      "summary": "The v1 form of adjust.device.inspect.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/device_service/api/v1/inspect_device",
+      "params": {
+        "app_token": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "12-character app token.",
+          "example": "gwzpeepw8uf8"
+        },
+        "advertising_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The device's idfa, gps_adid, android_id, fire_adid or win_adid."
+        }
+      },
+      "host": "api",
+      "docs_url": "https://dev.adjust.com/en/api/device-api",
+      "verified": {
+        "docs": "https://dev.adjust.com/en/api/device-api"
+      }
+    }
+  ]
+}

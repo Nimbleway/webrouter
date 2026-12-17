@@ -1,0 +1,2753 @@
+{
+  "vendor": "leadfeeder",
+  "name": "Leadfeeder",
+  "category": "company-data",
+  "summary": "Companies visiting your website, plus company and contact search, matching, signals, financials and IP-to-company lookup.",
+  "docs_url": "https://docs.leadfeeder.com/api/public",
+  "pricing_url": "https://www.leadfeeder.com/pricing/",
+  "base_url": "https://api.leadfeeder.com",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "LEADFEEDER_API_KEY"
+        ],
+        "description": "A Leadfeeder personal API key (Settings > Personal > API Keys). Sent in the X-Api-Key header."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "X-Api-Key",
+        "value": "{api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Most calls need account_id: get it from leadfeeder.accounts.list.",
+    "Rate limit: 10 requests per second (bursts to 15) and 100,000 requests a month per API key; over it the API answers 429.",
+    "Searches and matches cost no credits; company deep data not accessed in the last 12 months, and contact email/phone lookups, consume credits.",
+    "Job endpoints are asynchronous: a POST returns a job id, poll the matching .get until status is completed.",
+    "Writes (lists, tags, custom fields, CRM jobs, settings, ICPs, buyer personas, goals, custom feeds, AI enrichment jobs) are not in this entry. The legacy Token API is not covered."
+  ],
+  "sources": [
+    "https://docs.leadfeeder.com/api/public",
+    "https://api.leadfeeder.com/openapi.yaml",
+    "https://docs.leadfeeder.com/api/public/authentication-354547m0",
+    "https://docs.leadfeeder.com/api/public/rate-limits-354549m0"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "leadfeeder.account_users.list",
+      "name": "List Account Users",
+      "summary": "Returns all users who have access to the specified account, including users with pending invitations (invitation_accepted: false).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/account-users",
+      "params": {
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        },
+        "page_cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "Cursor for pagination.",
+          "wire_name": "page[cursor]"
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of items per page.",
+          "wire_name": "page[size]"
+        }
+      },
+      "docs_url": "https://docs.leadfeeder.com/api/public/list-account-users-4626212e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/list-account-users-4626212e0"
+      }
+    },
+    {
+      "id": "leadfeeder.account_users.get",
+      "name": "Get Account User",
+      "summary": "Returns detailed information about a single user on the account.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/account-users/{user_id}",
+      "params": {
+        "user_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ID of the user.",
+          "example": "123456"
+        },
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        }
+      },
+      "docs_url": "https://docs.leadfeeder.com/api/public/get-account-user-4626214e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/get-account-user-4626214e0"
+      }
+    },
+    {
+      "id": "leadfeeder.accounts.list",
+      "name": "List Accounts",
+      "summary": "Retrieves a list of Leadfeeder accounts associated with this API key.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/accounts",
+      "params": {
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "description": "The Leadfeeder Account ID."
+        },
+        "include": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated list of related resources to attach to each account."
+        }
+      },
+      "docs_url": "https://docs.leadfeeder.com/api/public/list-accounts-4008950e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/list-accounts-4008950e0"
+      }
+    },
+    {
+      "id": "leadfeeder.buyer_personas.list",
+      "name": "Retrieve Buyer Personas",
+      "summary": "Retrieve all buyer personas defined in the account.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/buyer-personas",
+      "params": {
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        }
+      },
+      "docs_url": "https://docs.leadfeeder.com/api/public/retrieve-buyer-personas-4282805e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/retrieve-buyer-personas-4282805e0"
+      }
+    },
+    {
+      "id": "leadfeeder.buyer_personas.get",
+      "name": "Get Buyer Persona Details",
+      "summary": "Get the details of a specific buyer persona by ID, including its name, creation timestamp, and the full set of filter criteria that define it.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/buyer-personas/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The buyer persona ID.",
+          "example": "7421"
+        },
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        }
+      },
+      "docs_url": "https://docs.leadfeeder.com/api/public/get-buyer-persona-details-4282806e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/get-buyer-persona-details-4282806e0"
+      }
+    },
+    {
+      "id": "leadfeeder.campaigns.list",
+      "name": "Retrieve Campaigns",
+      "summary": "Retrieve the list of all campaigns available in the account.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/campaigns",
+      "params": {
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        },
+        "page_num": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page of results to fetch.",
+          "wire_name": "page[num]"
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of items per page.",
+          "wire_name": "page[size]"
+        },
+        "include": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated list of related resources to inline inside each campaign's relationships block."
+        }
+      },
+      "docs_url": "https://docs.leadfeeder.com/api/public/retrieve-campaigns-4346720e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/retrieve-campaigns-4346720e0"
+      }
+    },
+    {
+      "id": "leadfeeder.campaigns.get",
+      "name": "Get Campaign Details",
+      "summary": "Fetch detailed information about a specific campaign using its campaign ID.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/campaigns/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The campaign ID.",
+          "example": "1234"
+        },
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        },
+        "include": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated list of related resources to inline inside each campaign's relationships block."
+        }
+      },
+      "docs_url": "https://docs.leadfeeder.com/api/public/get-campaign-details-4346721e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/get-campaign-details-4346721e0"
+      }
+    },
+    {
+      "id": "leadfeeder.campaigns.stats.get",
+      "name": "Retrieve Campaign Stats",
+      "summary": "Retrieve statistics for a specific campaign over a defined time period.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/campaigns/{id}/stats",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The campaign ID.",
+          "example": "1234"
+        },
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        },
+        "frequency": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Bucket granularity for the returned stats series.",
+          "enum": [
+            "day",
+            "week",
+            "month"
+          ],
+          "example": "day"
+        },
+        "start_period": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Inclusive start of the reporting window (ISO 8601 calendar date, YYYY-MM-DD).",
+          "example": "2026-04-01"
+        },
+        "end_period": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Inclusive end of the reporting window (ISO 8601 calendar date, YYYY-MM-DD).",
+          "example": "2026-04-30"
+        },
+        "page_num": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page of results to fetch.",
+          "wire_name": "page[num]"
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of items per page.",
+          "wire_name": "page[size]"
+        }
+      },
+      "docs_url": "https://docs.leadfeeder.com/api/public/retrieve-campaign-stats-4346723e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/retrieve-campaign-stats-4346723e0"
+      }
+    },
+    {
+      "id": "leadfeeder.companies.list",
+      "name": "Retrieve Companies",
+      "summary": "Retrieve the list of companies based on provided IDs.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/companies",
+      "params": {
+        "ids": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Comma separated list of company IDs.",
+          "example": "159001425,129011"
+        },
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        },
+        "include": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated list of additional data to attach to the result."
+        }
+      },
+      "docs_url": "https://docs.leadfeeder.com/api/public/retrieve-companies-4008952e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/retrieve-companies-4008952e0"
+      }
+    },
+    {
+      "id": "leadfeeder.companies.advanced_search_ids_jobs.create",
+      "name": "Create Companies Advanced Search Ids Job",
+      "summary": "Submit an asynchronous advanced search across companies and return only the matching company ids — up to 10000 per page (25 by default), with cursor-based pagination for larger result sets.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/companies/advanced-search-ids-jobs",
+      "params": {
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        },
+        "page_cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "The results.meta.pagination.next_cursor of the previous page, to get the page after it.",
+          "wire_name": "page[cursor]"
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "How many IDs a page holds, from 1 to 10,000.",
+          "wire_name": "page[size]"
+        },
+        "sort_field": {
+          "in": "query",
+          "type": "array",
+          "description": "The company attributes to sort by, up to 3, separated by commas and applied in order, all in sort[direction], such as employee_count,name. One or more of: relevance, name, employee_count, revenue, founded_year, id.",
+          "wire_name": "sort[field]"
+        },
+        "sort_direction": {
+          "in": "query",
+          "type": "string",
+          "description": "The sort direction, asc by default.",
+          "enum": [
+            "asc",
+            "desc"
+          ],
+          "wire_name": "sort[direction]"
+        },
+        "data": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The request object in JSON:API form (type and attributes); its fields are on the docs page."
+        }
+      },
+      "notes": [
+        "Starts a billed job: an asynchronous search (no credits, but it counts against the plan's API calls); poll leadfeeder.companies.advanced_search_ids_jobs.get with the returned job id. No credits.",
+        "A read over POST."
+      ],
+      "docs_url": "https://docs.leadfeeder.com/api/public/create-companies-advanced-search-ids-job-4625683e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/create-companies-advanced-search-ids-job-4625683e0"
+      }
+    },
+    {
+      "id": "leadfeeder.companies.advanced_search_ids_jobs.get",
+      "name": "Get Companies Advanced Search Ids Job",
+      "summary": "Retrieve the current status of a Companies Advanced Search Ids job.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/companies/advanced-search-ids-jobs/{job_id}",
+      "params": {
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        },
+        "job_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The unique identifier of the advanced search ids job.",
+          "example": "job_550e8400-e29b-41d4-a716-446655440000"
+        }
+      },
+      "docs_url": "https://docs.leadfeeder.com/api/public/get-companies-advanced-search-ids-job-4625684e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/get-companies-advanced-search-ids-job-4625684e0"
+      }
+    },
+    {
+      "id": "leadfeeder.companies.advanced_search_jobs.create",
+      "name": "Create Companies Advanced Search Job",
+      "summary": "Submit an asynchronous advanced search across companies using a recursive filter tree, optional ordering, and cursor-based pagination.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/companies/advanced-search-jobs",
+      "params": {
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        },
+        "page_cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "The results.meta.pagination.next_cursor of the previous page, to get the page after it.",
+          "wire_name": "page[cursor]"
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "How many results a page holds, from 1 to 100.",
+          "wire_name": "page[size]"
+        },
+        "sort_field": {
+          "in": "query",
+          "type": "array",
+          "description": "The company attributes to sort by, up to 3, separated by commas and applied in order, all in sort[direction], such as employee_count,name. One or more of: relevance, name, employee_count, revenue, founded_year, id.",
+          "wire_name": "sort[field]"
+        },
+        "sort_direction": {
+          "in": "query",
+          "type": "string",
+          "description": "The sort direction, asc by default.",
+          "enum": [
+            "asc",
+            "desc"
+          ],
+          "wire_name": "sort[direction]"
+        },
+        "data": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The request object in JSON:API form (type and attributes); its fields are on the docs page."
+        }
+      },
+      "notes": [
+        "Starts a billed job: an asynchronous search (no credits, but it counts against the plan's API calls); poll leadfeeder.companies.advanced_search_jobs.get with the returned job id. No credits.",
+        "A read over POST. For the next page, start a new job with the same filters and page[cursor] set to next_cursor."
+      ],
+      "docs_url": "https://docs.leadfeeder.com/api/public/create-companies-advanced-search-job-4625685e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/create-companies-advanced-search-job-4625685e0"
+      }
+    },
+    {
+      "id": "leadfeeder.companies.advanced_search_jobs.get",
+      "name": "Get Companies Advanced Search Job",
+      "summary": "Retrieve the current status of a Companies Advanced Search job.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/companies/advanced-search-jobs/{job_id}",
+      "params": {
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        },
+        "job_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The unique identifier of the advanced search job.",
+          "example": "job_550e8400-e29b-41d4-a716-446655440000"
+        }
+      },
+      "docs_url": "https://docs.leadfeeder.com/api/public/get-companies-advanced-search-job-4625686e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/get-companies-advanced-search-job-4625686e0"
+      }
+    },
+    {
+      "id": "leadfeeder.companies.enrichment_jobs.estimate",
+      "name": "Estimate Company Enrichment Job",
+      "summary": "Estimate the credit cost for enriching companies with AI-generated custom field values.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/companies/enrichment-jobs/estimate",
+      "params": {
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        },
+        "data": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The request object in JSON:API form (type and attributes); its fields are on the docs page."
+        }
+      },
+      "notes": [
+        "A read over POST: estimates the credit cost only, nothing is enriched."
+      ],
+      "docs_url": "https://docs.leadfeeder.com/api/public/estimate-company-enrichment-job-4327331e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/estimate-company-enrichment-job-4327331e0"
+      }
+    },
+    {
+      "id": "leadfeeder.companies.enrichment_jobs.get",
+      "name": "Get Company Enrichment Job Status",
+      "summary": "Retrieve the current status of a Company AI Enrichment job, with any errors.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/companies/enrichment-jobs/{job_id}",
+      "params": {
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        },
+        "job_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The unique identifier of the enrichment job",
+          "example": "job_21662"
+        }
+      },
+      "docs_url": "https://docs.leadfeeder.com/api/public/get-company-enrichment-job-status-4327333e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/get-company-enrichment-job-status-4327333e0"
+      }
+    },
+    {
+      "id": "leadfeeder.companies.filter_suggestions.list",
+      "name": "Get Companies Filter Suggestions",
+      "summary": "Returns the top matching distinct values for a single filter field whose values start with the given prefix, ordered by occurrence count descending.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/companies/filter-suggestions",
+      "params": {
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        },
+        "field": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The filter field to fetch suggestions for.",
+          "enum": [
+            "city",
+            "postal_code",
+            "keywords"
+          ],
+          "example": "city"
+        },
+        "query": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Non-empty prefix of up to 100 characters to match against field values, in any letter case.",
+          "example": "Berl"
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum number of suggestions to return.",
+          "wire_name": "page[size]"
+        }
+      },
+      "docs_url": "https://docs.leadfeeder.com/api/public/get-companies-filter-suggestions-4625687e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/get-companies-filter-suggestions-4625687e0"
+      }
+    },
+    {
+      "id": "leadfeeder.companies.ips.list",
+      "name": "Retrieve Company IPs",
+      "summary": "Fetch known IP addresses associated with a given set of companies, enabling identification of web traffic and network activity linked to those organizations based on the provided company IDs.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/companies/ips",
+      "params": {
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        },
+        "company_ids": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A comma-separated list of company IDs.",
+          "example": "4b7e2c9f,5c8f3d0a"
+        },
+        "max_ip_addresses": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum number of IP entries (single IPs or ranges) returned per company."
+        },
+        "include": {
+          "in": "query",
+          "type": "string",
+          "description": "Specify which additional data should be attached to the result.",
+          "enum": [
+            "company"
+          ]
+        }
+      },
+      "docs_url": "https://docs.leadfeeder.com/api/public/retrieve-company-ips-4211935e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/retrieve-company-ips-4211935e0"
+      }
+    },
+    {
+      "id": "leadfeeder.companies.match",
+      "name": "Match Companies",
+      "summary": "Find matching companies based on the provided input parameters.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/companies/match",
+      "params": {
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        },
+        "max_results_per_company": {
+          "in": "query",
+          "type": "number",
+          "description": "Number of maximum results per company match input object"
+        },
+        "companies": {
+          "in": "body",
+          "type": "array",
+          "required": true
+        }
+      },
+      "notes": [
+        "A read over POST. No credits; deep data fetched later for a company not accessed in the last 12 months costs credits."
+      ],
+      "job": "company.match",
+      "docs_url": "https://docs.leadfeeder.com/api/public/match-companies-4008956e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/match-companies-4008956e0"
+      }
+    },
+    {
+      "id": "leadfeeder.companies.search",
+      "name": "Search Companies",
+      "summary": "Perform search queries using criteria like name, location, industry, size or filters like has_phone.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/companies/search",
+      "params": {
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        },
+        "page_cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "Cursor for pagination.",
+          "wire_name": "page[cursor]"
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of items per page.",
+          "wire_name": "page[size]"
+        },
+        "employee_ranges": {
+          "in": "body",
+          "type": "array",
+          "description": "List of employee count ranges (e.g. 1-10, 101-500) to filter companies by size. One or more of: 1-10, 11-100, 101-500, 501-1.000, 1.001-5.000, 5.001-10.000, 10.000+, None."
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Object containing additional boolean filters to refine the search results."
+        },
+        "icp_ids": {
+          "in": "body",
+          "type": "array",
+          "description": "List of Ideal Customer Profile (ICP) IDs to use as a filter."
+        },
+        "industries": {
+          "in": "body",
+          "type": "object",
+          "description": "Object specifying industry classification filters."
+        },
+        "locations": {
+          "in": "body",
+          "type": "array",
+          "description": "Search in the company address."
+        },
+        "revenue": {
+          "in": "body",
+          "type": "object",
+          "description": "Defines a revenue range filter for companies."
+        },
+        "search_terms": {
+          "in": "body",
+          "type": "array",
+          "description": "List of strings to match against company name, alternative names, trade name and domain(s)."
+        }
+      },
+      "notes": [
+        "A read over POST. Give at least one criterion. No credits for the search itself."
+      ],
+      "job": "company.search",
+      "docs_url": "https://docs.leadfeeder.com/api/public/search-companies-4008955e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/search-companies-4008955e0"
+      }
+    },
+    {
+      "id": "leadfeeder.companies.signals",
+      "name": "Search Company Signals",
+      "summary": "Retrieve signals for a specified set of company IDs.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/companies/signals",
+      "params": {
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        },
+        "page_cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "Cursor for pagination.",
+          "wire_name": "page[cursor]"
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of items per page.",
+          "wire_name": "page[size]"
+        },
+        "categories": {
+          "in": "body",
+          "type": "array",
+          "description": "Filter to search for signals in specific categories. One or more of: business_expansion, competitive_landscape, event_participation, industry_recognition, leadership_changes, mergers_and_acquisitions, customer_acquisition, investment_activity, product_and_service_development, partnerships_collaborations, job_ads, regulatory_and_compliance_updates, employee_count_changes, revenue_changes."
+        },
+        "company_ids": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "Array of company IDs to filter signals for (mandatory).",
+          "example": [
+            "159001425",
+            "129011"
+          ]
+        },
+        "event_date": {
+          "in": "body",
+          "type": "object",
+          "description": "Filter signals by event date (YYYY-MM-DD)."
+        },
+        "publication_date": {
+          "in": "body",
+          "type": "object",
+          "description": "Filter signals by publication date (YYYY-MM-DD)."
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "job": "company.signals",
+      "docs_url": "https://docs.leadfeeder.com/api/public/search-company-signals-4008954e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/search-company-signals-4008954e0"
+      }
+    },
+    {
+      "id": "leadfeeder.companies.get",
+      "name": "Get Company Details",
+      "summary": "Fetch detailed information about a specific company, including firmographics and hierarchy information based on the provided Leadfeeder company_id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/companies/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The company's ID.",
+          "example": "159001425"
+        },
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        },
+        "include": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated list of additional data to attach to the result."
+        }
+      },
+      "job": "company.profile",
+      "docs_url": "https://docs.leadfeeder.com/api/public/get-company-details-4008951e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/get-company-details-4008951e0"
+      }
+    },
+    {
+      "id": "leadfeeder.companies.financials.get",
+      "name": "Company Financial Reports",
+      "summary": "Returns all financial reports for a given company.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/companies/{id}/financials",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The company's ID.",
+          "example": "159001425"
+        },
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        }
+      },
+      "docs_url": "https://docs.leadfeeder.com/api/public/company-financial-reports-4008953e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/company-financial-reports-4008953e0"
+      }
+    },
+    {
+      "id": "leadfeeder.connect_crm_record_jobs.get",
+      "name": "Get Connect CRM Record Job",
+      "summary": "Retrieve the status of a job created via POST /v1/connect-crm-record-jobs.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/connect-crm-record-jobs/{job_id}",
+      "params": {
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        },
+        "job_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The unique identifier of the connect CRM record job.",
+          "example": "job_550e8400-e29b-41d4-a716-446655440000"
+        }
+      },
+      "docs_url": "https://docs.leadfeeder.com/api/public/get-connect-crm-record-job-4570666e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/get-connect-crm-record-job-4570666e0"
+      }
+    },
+    {
+      "id": "leadfeeder.contacts.list",
+      "name": "Retrieve Contacts",
+      "summary": "Retrieve a list of contacts based on the provided IDs.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/contacts",
+      "params": {
+        "ids": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Comma separated list of contact IDs.",
+          "example": "3219787601,3219787635"
+        },
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        },
+        "include": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated list of additional data to attach to the result."
+        }
+      },
+      "docs_url": "https://docs.leadfeeder.com/api/public/retrieve-contacts-4008958e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/retrieve-contacts-4008958e0"
+      }
+    },
+    {
+      "id": "leadfeeder.contacts.filter_suggestions.list",
+      "name": "Get Contacts Filter Suggestions",
+      "summary": "Returns the top matching distinct values for a single contact filter field whose values contain every word of the given query, ordered by occurrence count descending.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/contacts/filter-suggestions",
+      "params": {
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        },
+        "field": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The contact filter field to fetch suggestions for.",
+          "enum": [
+            "position"
+          ],
+          "example": "position"
+        },
+        "query": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "One or more words, at most 100 characters in total, matched against the field values in any letter case.",
+          "example": "sales"
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum number of suggestions to return.",
+          "wire_name": "page[size]"
+        }
+      },
+      "docs_url": "https://docs.leadfeeder.com/api/public/get-contacts-filter-suggestions-4625688e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/get-contacts-filter-suggestions-4625688e0"
+      }
+    },
+    {
+      "id": "leadfeeder.contacts.find_contact_data_jobs.create",
+      "name": "Create Find Contact Data Job",
+      "summary": "Trigger an asynchronous job to enrich the given contacts with email and phone data.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/contacts/find-contact-data-jobs",
+      "params": {
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        },
+        "data": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The request object in JSON:API form (type and attributes); its fields are on the docs page."
+        }
+      },
+      "notes": [
+        "Starts a billed job: credits are consumed as contacts are enriched with email and phone. Poll leadfeeder.contacts.find_contact_data_jobs.get.",
+        "A read over POST."
+      ],
+      "docs_url": "https://docs.leadfeeder.com/api/public/create-find-contact-data-job-4327335e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/create-find-contact-data-job-4327335e0"
+      }
+    },
+    {
+      "id": "leadfeeder.contacts.find_contact_data_jobs.estimate",
+      "name": "Estimate Find Contact Data Job",
+      "summary": "Estimate the credit cost for enriching contacts with email and phone data.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/contacts/find-contact-data-jobs/estimate",
+      "params": {
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        },
+        "data": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "The request object in JSON:API form (type and attributes); its fields are on the docs page."
+        }
+      },
+      "notes": [
+        "A read over POST: estimates the credit cost only."
+      ],
+      "docs_url": "https://docs.leadfeeder.com/api/public/estimate-find-contact-data-job-4327334e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/estimate-find-contact-data-job-4327334e0"
+      }
+    },
+    {
+      "id": "leadfeeder.contacts.find_contact_data_jobs.get",
+      "name": "Get Find Contact Data Job Status",
+      "summary": "Retrieve the current status of a Find Contact Data job.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/contacts/find-contact-data-jobs/{job_id}",
+      "params": {
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        },
+        "job_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The unique identifier of the enrichment job",
+          "example": "job_550e8400"
+        }
+      },
+      "docs_url": "https://docs.leadfeeder.com/api/public/get-find-contact-data-job-status-4327336e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/get-find-contact-data-job-status-4327336e0"
+      }
+    },
+    {
+      "id": "leadfeeder.contacts.search",
+      "name": "Search Contacts",
+      "summary": "Search for contacts based on the provided search parameters and returns contact summary objects.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/contacts/search",
+      "params": {
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        },
+        "page_cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "Cursor for pagination.",
+          "wire_name": "page[cursor]"
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of items per page.",
+          "wire_name": "page[size]"
+        },
+        "affiliation": {
+          "in": "body",
+          "type": "string",
+          "description": "Determines how the contact is related to the company.",
+          "enum": [
+            "employee",
+            "group_employee",
+            "related"
+          ]
+        },
+        "buyer_persona_ids": {
+          "in": "body",
+          "type": "array",
+          "description": "List of buyer persona IDs to use as a filter."
+        },
+        "company_ids": {
+          "in": "body",
+          "type": "array",
+          "description": "Company IDs to restrict the search to."
+        },
+        "company_locations": {
+          "in": "body",
+          "type": "array",
+          "description": "Filter contacts by their company's location."
+        },
+        "departments": {
+          "in": "body",
+          "type": "array",
+          "description": "The departments the contact works in within the company. One or more of: management_department, sales_department, it_department, business_project_management_department, finance_controlling_department, engineering_department, hr_department, marketing_department, consulting_department, media_communications_department, support_department, rd_department, students_apprentices, production_department, logistics_department, legal_compliance_department, qm_department, product_department, purchasing_department."
+        },
+        "emails": {
+          "in": "body",
+          "type": "array",
+          "description": "Email addresses to filter contacts by."
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Filter down search results (combined with AND)."
+        },
+        "hierarchy_levels": {
+          "in": "body",
+          "type": "array",
+          "description": "List of seniority/hierarchy levels to filter contacts by. One or more of: employees, top_management, middle_management, None."
+        },
+        "phones": {
+          "in": "body",
+          "type": "array",
+          "description": "Filter contacts by phone number."
+        },
+        "positions": {
+          "in": "body",
+          "type": "array",
+          "description": "Filter contacts by position."
+        },
+        "search_terms": {
+          "in": "body",
+          "type": "array",
+          "description": "Search in contact fullname and title fields."
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "job": "people.search",
+      "docs_url": "https://docs.leadfeeder.com/api/public/search-contacts-4008959e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/search-contacts-4008959e0"
+      }
+    },
+    {
+      "id": "leadfeeder.contacts.get",
+      "name": "Get Contact Details",
+      "summary": "Get the details of a contact by ID.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/contacts/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The contact's ID.",
+          "example": "3219787601"
+        },
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        },
+        "include": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated list of additional data to attach to the result."
+        }
+      },
+      "docs_url": "https://docs.leadfeeder.com/api/public/get-contact-details-4008957e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/get-contact-details-4008957e0"
+      }
+    },
+    {
+      "id": "leadfeeder.countries.list",
+      "name": "Get Countries with Regions",
+      "summary": "Returns the full list of countries with their administrative regions.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/countries",
+      "params": {
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        }
+      },
+      "docs_url": "https://docs.leadfeeder.com/api/public/get-countries-with-regions-4477699e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/get-countries-with-regions-4477699e0"
+      }
+    },
+    {
+      "id": "leadfeeder.create_crm_contact_jobs.get",
+      "name": "Get CRM Contact Job",
+      "summary": "Retrieve the status of a job created via POST /v1/create-crm-contact-jobs.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/create-crm-contact-jobs/{job_id}",
+      "params": {
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        },
+        "job_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The unique identifier of the create CRM contact job.",
+          "example": "job_550e8400-e29b-41d4-a716-446655440000"
+        }
+      },
+      "docs_url": "https://docs.leadfeeder.com/api/public/get-crm-contact-job-4570668e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/get-crm-contact-job-4570668e0"
+      }
+    },
+    {
+      "id": "leadfeeder.create_crm_lead_jobs.get",
+      "name": "Get CRM Lead Job",
+      "summary": "Retrieve the status of a job created via POST /v1/create-crm-lead-jobs.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/create-crm-lead-jobs/{job_id}",
+      "params": {
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        },
+        "job_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The unique identifier of the create CRM lead job.",
+          "example": "job_550e8400-e29b-41d4-a716-446655440000"
+        }
+      },
+      "docs_url": "https://docs.leadfeeder.com/api/public/get-crm-lead-job-4570670e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/get-crm-lead-job-4570670e0"
+      }
+    },
+    {
+      "id": "leadfeeder.create_crm_organization_jobs.get",
+      "name": "Get CRM Organization Job",
+      "summary": "Retrieve the status of a job created via POST /v1/create-crm-organization-jobs.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/create-crm-organization-jobs/{job_id}",
+      "params": {
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        },
+        "job_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The unique identifier of the create CRM organization job.",
+          "example": "job_550e8400-e29b-41d4-a716-446655440000"
+        }
+      },
+      "docs_url": "https://docs.leadfeeder.com/api/public/get-crm-organization-job-4570672e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/get-crm-organization-job-4570672e0"
+      }
+    },
+    {
+      "id": "leadfeeder.crm_contacts.get",
+      "name": "Get CRM Contact",
+      "summary": "Retrieve a CRM Contact record mirrored from the account's primary CRM by its Leadfeeder id, e.g. the result.crm_record.id returned by a completed CRM job.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/crm-contacts/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder id (uuid) of the CRM record, as returned in a CRM job's result.crm_record.id or a CRM connection's crm_record relationship.",
+          "example": "9f1c2d3e-4b5a-6c7d-8e9f-0a1b2c3d4e5f"
+        },
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        }
+      },
+      "docs_url": "https://docs.leadfeeder.com/api/public/get-crm-contact-4570674e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/get-crm-contact-4570674e0"
+      }
+    },
+    {
+      "id": "leadfeeder.crm_leads.get",
+      "name": "Get CRM Lead",
+      "summary": "Retrieve a CRM Lead record mirrored from the account's primary CRM by its Leadfeeder id, e.g. the result.crm_record.id returned by a completed CRM job.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/crm-leads/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder id (uuid) of the CRM record, as returned in a CRM job's result.crm_record.id or a CRM connection's crm_record relationship.",
+          "example": "9f1c2d3e-4b5a-6c7d-8e9f-0a1b2c3d4e5f"
+        },
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        }
+      },
+      "docs_url": "https://docs.leadfeeder.com/api/public/get-crm-lead-4570675e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/get-crm-lead-4570675e0"
+      }
+    },
+    {
+      "id": "leadfeeder.crm_organizations.get",
+      "name": "Get CRM Organization",
+      "summary": "Retrieve a CRM Organization record mirrored from the account's primary CRM by its Leadfeeder id, e.g. the result.crm_record.id returned by a completed CRM job.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/crm-organizations/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder id (uuid) of the CRM record, as returned in a CRM job's result.crm_record.id or a CRM connection's crm_record relationship.",
+          "example": "9f1c2d3e-4b5a-6c7d-8e9f-0a1b2c3d4e5f"
+        },
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        }
+      },
+      "docs_url": "https://docs.leadfeeder.com/api/public/get-crm-organization-4570676e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/get-crm-organization-4570676e0"
+      }
+    },
+    {
+      "id": "leadfeeder.crm_users.list",
+      "name": "List CRM Users",
+      "summary": "List the users of the account's primary CRM, e.g. to pick a crm_owner_id for a CRM create job.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/crm-users",
+      "params": {
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        },
+        "page_cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "Cursor for pagination.",
+          "wire_name": "page[cursor]"
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of items per page.",
+          "wire_name": "page[size]"
+        }
+      },
+      "docs_url": "https://docs.leadfeeder.com/api/public/list-crm-users-4570677e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/list-crm-users-4570677e0"
+      }
+    },
+    {
+      "id": "leadfeeder.custom_fields.list",
+      "name": "Retrieve Custom Fields",
+      "summary": "Retrieve the list of all custom field definitions available in the account.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/custom-fields",
+      "params": {
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        },
+        "page_num": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page of results to fetch.",
+          "wire_name": "page[num]"
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of items per page.",
+          "wire_name": "page[size]"
+        },
+        "filter_scope": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by entities that apply to either company or contact.",
+          "enum": [
+            "company",
+            "contact"
+          ],
+          "wire_name": "filter[scope]"
+        },
+        "filter_type": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by field type.",
+          "enum": [
+            "text",
+            "number",
+            "boolean",
+            "date",
+            "contact_collection",
+            "ai_score",
+            "ai_text",
+            "ai_number",
+            "ai_boolean"
+          ],
+          "wire_name": "filter[type]"
+        }
+      },
+      "docs_url": "https://docs.leadfeeder.com/api/public/retrieve-custom-fields-4043621e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/retrieve-custom-fields-4043621e0"
+      }
+    },
+    {
+      "id": "leadfeeder.custom_fields.get",
+      "name": "Get Custom Field Details",
+      "summary": "Fetch the details of a specific custom field using its internal name.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/custom-fields/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The custom field internal name.",
+          "example": "score"
+        },
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        }
+      },
+      "docs_url": "https://docs.leadfeeder.com/api/public/get-custom-field-details-4043623e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/get-custom-field-details-4043623e0"
+      }
+    },
+    {
+      "id": "leadfeeder.disconnect_crm_record_jobs.get",
+      "name": "Get Disconnect CRM Record Job",
+      "summary": "Retrieve the status of a job created via POST /v1/disconnect-crm-record-jobs.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/disconnect-crm-record-jobs/{job_id}",
+      "params": {
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        },
+        "job_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The unique identifier of the disconnect CRM record job.",
+          "example": "job_550e8400-e29b-41d4-a716-446655440000"
+        }
+      },
+      "docs_url": "https://docs.leadfeeder.com/api/public/get-disconnect-crm-record-job-4570679e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/get-disconnect-crm-record-job-4570679e0"
+      }
+    },
+    {
+      "id": "leadfeeder.enrich_crm_record_jobs.get",
+      "name": "Get Enrich CRM Record Job",
+      "summary": "Retrieve the status of a job created via POST /v1/enrich-crm-record-jobs.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/enrich-crm-record-jobs/{job_id}",
+      "params": {
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        },
+        "job_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The unique identifier of the enrich CRM record job.",
+          "example": "job_550e8400-e29b-41d4-a716-446655440000"
+        }
+      },
+      "docs_url": "https://docs.leadfeeder.com/api/public/get-enrich-crm-record-job-4570681e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/get-enrich-crm-record-job-4570681e0"
+      }
+    },
+    {
+      "id": "leadfeeder.exports.list",
+      "name": "Retrieve Exports",
+      "summary": "Returns the account's export history, newest first: the same list the app shows under Settings → Exports, covering exports from every Leadfeeder product.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/exports",
+      "params": {
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        },
+        "product": {
+          "in": "query",
+          "type": "string",
+          "description": "Only return exports made in this Leadfeeder product.",
+          "enum": [
+            "web_visitors",
+            "target",
+            "data_care",
+            "connect",
+            "lists",
+            "web_insights"
+          ]
+        },
+        "start_date": {
+          "in": "query",
+          "type": "string",
+          "description": "Only return exports created on or after this day (ISO 8601), in the account's time zone."
+        },
+        "end_date": {
+          "in": "query",
+          "type": "string",
+          "description": "Only return exports created on or before this day (ISO 8601), in the account's time zone."
+        },
+        "page_cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "Cursor for pagination.",
+          "wire_name": "page[cursor]"
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of items per page.",
+          "wire_name": "page[size]"
+        }
+      },
+      "docs_url": "https://docs.leadfeeder.com/api/public/retrieve-exports-4624009e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/retrieve-exports-4624009e0"
+      }
+    },
+    {
+      "id": "leadfeeder.exports.download_url.get",
+      "name": "Get Export Download URL",
+      "summary": "Returns a link to a completed export's file, the same file the app downloads under Settings → Exports.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/exports/{id}/download",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The export's id, as the export history lists it.",
+          "example": "0f9e2c7a-5b1d-4c3e-9a8f-2d6b7e1c4a90"
+        },
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        }
+      },
+      "docs_url": "https://docs.leadfeeder.com/api/public/get-export-download-url-4624010e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/get-export-download-url-4624010e0"
+      }
+    },
+    {
+      "id": "leadfeeder.geo_suggestions.list",
+      "name": "Get Geo Suggestions",
+      "summary": "Resolves a typed city name or postal code into geographic coordinates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/geo-suggestions",
+      "params": {
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        },
+        "search": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Text to match against city names and postal codes.",
+          "example": "Lon"
+        },
+        "search_fields": {
+          "in": "query",
+          "type": "array",
+          "description": "Address fields the search text may match, as a comma-separated list: postal_code, city, or both. One or more of: postal_code, city."
+        },
+        "country_codes": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated list of ISO-3166-1 alpha-2 country codes (e.g. DE,AT) to restrict suggestions to."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum number of suggestions to return.",
+          "wire_name": "page[size]"
+        }
+      },
+      "docs_url": "https://docs.leadfeeder.com/api/public/get-geo-suggestions-4477698e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/get-geo-suggestions-4477698e0"
+      }
+    },
+    {
+      "id": "leadfeeder.icps.list",
+      "name": "Retrieve Ideal Customer Profiles",
+      "summary": "Retrieve all Ideal Customer Profiles (ICPs) defined in the account.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/icps",
+      "params": {
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        }
+      },
+      "docs_url": "https://docs.leadfeeder.com/api/public/retrieve-ideal-customer-profiles-4282803e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/retrieve-ideal-customer-profiles-4282803e0"
+      }
+    },
+    {
+      "id": "leadfeeder.icps.company_matches.query",
+      "name": "Retrieve Company ICP Matches",
+      "summary": "Find out which Ideal Customer Profiles each of your companies matches.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/icps/companies",
+      "params": {
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        },
+        "include": {
+          "in": "query",
+          "type": "string",
+          "description": "Pass icps to include each ICP's full details in the response instead of bare references.",
+          "enum": [
+            "icps"
+          ]
+        },
+        "ids": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "Company IDs to look up."
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://docs.leadfeeder.com/api/public/retrieve-company-icp-matches-4477697e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/retrieve-company-icp-matches-4477697e0"
+      }
+    },
+    {
+      "id": "leadfeeder.icps.get",
+      "name": "Get Ideal Customer Profile Details",
+      "summary": "Get the details of a specific Ideal Customer Profile (ICP) by ID, including its name, creation timestamp, and the full set of filter criteria that define it.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/icps/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ICP ID.",
+          "example": "6080"
+        },
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        }
+      },
+      "docs_url": "https://docs.leadfeeder.com/api/public/get-ideal-customer-profile-details-4282804e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/get-ideal-customer-profile-details-4282804e0"
+      }
+    },
+    {
+      "id": "leadfeeder.imports.list",
+      "name": "Retrieve Imports",
+      "summary": "Returns the account's import history, newest first: the same list the app shows under Settings → Imports, covering the company and contact files users uploaded to be matched.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/imports",
+      "params": {
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        },
+        "start_date": {
+          "in": "query",
+          "type": "string",
+          "description": "Only return imports uploaded on or after this day (ISO 8601), in the account's time zone."
+        },
+        "end_date": {
+          "in": "query",
+          "type": "string",
+          "description": "Only return imports uploaded on or before this day (ISO 8601), in the account's time zone."
+        },
+        "page_cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "Cursor for pagination.",
+          "wire_name": "page[cursor]"
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of items per page.",
+          "wire_name": "page[size]"
+        }
+      },
+      "docs_url": "https://docs.leadfeeder.com/api/public/retrieve-imports-4598766e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/retrieve-imports-4598766e0"
+      }
+    },
+    {
+      "id": "leadfeeder.industries.list",
+      "name": "Get Industries",
+      "summary": "Returns the full list of industries based on the provided industry classification.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/industries",
+      "params": {
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        },
+        "classification": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The industry classification system the codes belong to.",
+          "enum": [
+            "wz",
+            "nace",
+            "internal"
+          ],
+          "example": "nace"
+        },
+        "code": {
+          "in": "query",
+          "type": "string",
+          "description": "Optional exact-match filter."
+        }
+      },
+      "docs_url": "https://docs.leadfeeder.com/api/public/get-industries-4501316e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/get-industries-4501316e0"
+      }
+    },
+    {
+      "id": "leadfeeder.ip.enrich",
+      "name": "Enrich Company IP Address",
+      "summary": "Enriches an input IP (IPv4/IPv6) with matching company information (if any).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/ip/enrich",
+      "params": {
+        "ip": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A valid IPv4 or IPv6 address, e.g. 185.70.216.139 or 2620:0:862:ed1a::1.",
+          "example": "185.70.216.139"
+        },
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        }
+      },
+      "job": "ip.company",
+      "docs_url": "https://docs.leadfeeder.com/api/public/enrich-company-ip-address-4008960e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/enrich-company-ip-address-4008960e0"
+      }
+    },
+    {
+      "id": "leadfeeder.lists.list",
+      "name": "Retrieve Lists",
+      "summary": "Retrieve all lists available in the account.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/lists",
+      "params": {
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        },
+        "page_num": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page of results to fetch.",
+          "wire_name": "page[num]"
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of items per page.",
+          "wire_name": "page[size]"
+        },
+        "filter_scope": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Filter by entities that apply to either company or contact.",
+          "enum": [
+            "company",
+            "contact"
+          ],
+          "example": "company",
+          "wire_name": "filter[scope]"
+        },
+        "filter_name": {
+          "in": "query",
+          "type": "string",
+          "description": "Only the lists whose name contains this text, ignoring case.",
+          "wire_name": "filter[name]"
+        },
+        "filter_created_by": {
+          "in": "query",
+          "type": "string",
+          "description": "Only the lists this user created: a user id, as a list's relationships.created_by.id gives it.",
+          "wire_name": "filter[created_by]"
+        },
+        "sort_field": {
+          "in": "query",
+          "type": "string",
+          "description": "Attribute to sort the lists by.",
+          "enum": [
+            "name",
+            "created_at",
+            "updated_at"
+          ],
+          "wire_name": "sort[field]"
+        },
+        "sort_direction": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort direction.",
+          "enum": [
+            "asc",
+            "desc"
+          ],
+          "wire_name": "sort[direction]"
+        }
+      },
+      "docs_url": "https://docs.leadfeeder.com/api/public/retrieve-lists-4033729e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/retrieve-lists-4033729e0"
+      }
+    },
+    {
+      "id": "leadfeeder.lists.batch_add_to_list_jobs.get",
+      "name": "Get Batch Add to List Job",
+      "summary": "Retrieve the status of a batch add-to-list job created via POST /v1/lists/batch-add-to-list-jobs.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/lists/batch-add-to-list-jobs/{job_id}",
+      "params": {
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        },
+        "job_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The unique identifier of the batch add-to-list job.",
+          "example": "job_550e8400-e29b-41d4-a716-446655440000"
+        }
+      },
+      "docs_url": "https://docs.leadfeeder.com/api/public/get-batch-add-to-list-job-4455061e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/get-batch-add-to-list-job-4455061e0"
+      }
+    },
+    {
+      "id": "leadfeeder.lists.batch_remove_from_list_jobs.get",
+      "name": "Get Batch Remove from List Job",
+      "summary": "Retrieve the status of a batch remove-from-list job created via POST /v1/lists/batch-remove-from-list-jobs.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/lists/batch-remove-from-list-jobs/{job_id}",
+      "params": {
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        },
+        "job_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The unique identifier of the batch remove-from-list job.",
+          "example": "job_7c9e6679-7425-40de-944b-e07fc1f90ae7"
+        }
+      },
+      "docs_url": "https://docs.leadfeeder.com/api/public/get-batch-remove-from-list-job-4455063e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/get-batch-remove-from-list-job-4455063e0"
+      }
+    },
+    {
+      "id": "leadfeeder.lists.company_memberships.query",
+      "name": "Retrieve Company List Memberships",
+      "summary": "Find out which lists each of your companies belongs to.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/lists/companies",
+      "params": {
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        },
+        "include": {
+          "in": "query",
+          "type": "string",
+          "description": "Pass lists to include each list's full details in the response instead of bare references.",
+          "enum": [
+            "lists"
+          ]
+        },
+        "ids": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "Company IDs to look up."
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://docs.leadfeeder.com/api/public/retrieve-company-list-memberships-4477691e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/retrieve-company-list-memberships-4477691e0"
+      }
+    },
+    {
+      "id": "leadfeeder.lists.contact_memberships.query",
+      "name": "Retrieve Contact List Memberships",
+      "summary": "Find out which lists each of your contacts belongs to.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/lists/contacts",
+      "params": {
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        },
+        "include": {
+          "in": "query",
+          "type": "string",
+          "description": "Pass lists to include each list's full details in the response instead of bare references.",
+          "enum": [
+            "lists"
+          ]
+        },
+        "ids": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "Contact IDs to look up."
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://docs.leadfeeder.com/api/public/retrieve-contact-list-memberships-4477692e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/retrieve-contact-list-memberships-4477692e0"
+      }
+    },
+    {
+      "id": "leadfeeder.lists.get",
+      "name": "Get List Details",
+      "summary": "Retrieve the details of a specific list using its unique ID.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/lists/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Unique identifier of the list (e.g. company_123)",
+          "example": "company_123"
+        },
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        }
+      },
+      "docs_url": "https://docs.leadfeeder.com/api/public/get-list-details-4033731e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/get-list-details-4033731e0"
+      }
+    },
+    {
+      "id": "leadfeeder.lists.items.list",
+      "name": "Retrieve List Items",
+      "summary": "Retrieve the members of a list.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/lists/{id}/items",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Unique identifier of the list (e.g. company_123)",
+          "example": "company_123"
+        },
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        },
+        "page_cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "Cursor for pagination.",
+          "wire_name": "page[cursor]"
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of items per page.",
+          "wire_name": "page[size]"
+        }
+      },
+      "docs_url": "https://docs.leadfeeder.com/api/public/retrieve-list-items-4455071e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/retrieve-list-items-4455071e0"
+      }
+    },
+    {
+      "id": "leadfeeder.settings.cookie_consent.get",
+      "name": "Get Cookie Consent Settings",
+      "summary": "Returns the account's cookie consent management state.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/settings/cookie-consent",
+      "params": {
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        }
+      },
+      "docs_url": "https://docs.leadfeeder.com/api/public/get-cookie-consent-settings-4482318e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/get-cookie-consent-settings-4482318e0"
+      }
+    },
+    {
+      "id": "leadfeeder.settings.data_processing.get",
+      "name": "Get Data Processing Settings",
+      "summary": "Returns the current \"Allow third-party providers\" state for the account and its full change history, ordered most-recent-first.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/settings/data-processing",
+      "params": {
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        }
+      },
+      "docs_url": "https://docs.leadfeeder.com/api/public/get-data-processing-settings-4482314e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/get-data-processing-settings-4482314e0"
+      }
+    },
+    {
+      "id": "leadfeeder.subscriptions.purchase_options.get",
+      "name": "Get Purchase Options",
+      "summary": "Retrieve what the account can buy in the Leadfeeder app if it starts a new subscription now: the products, how each can be billed, the tiers and their prices, and the product to recommend.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/subscriptions/purchase-options",
+      "params": {
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        }
+      },
+      "docs_url": "https://docs.leadfeeder.com/api/public/get-purchase-options-4583173e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/get-purchase-options-4583173e0"
+      }
+    },
+    {
+      "id": "leadfeeder.tags.list",
+      "name": "Retrieve Tags",
+      "summary": "Retrieve the list of all tags available in the account.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/tags",
+      "params": {
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        },
+        "page_num": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page of results to fetch.",
+          "wire_name": "page[num]"
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of items per page.",
+          "wire_name": "page[size]"
+        }
+      },
+      "docs_url": "https://docs.leadfeeder.com/api/public/retrieve-tags-4033139e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/retrieve-tags-4033139e0"
+      }
+    },
+    {
+      "id": "leadfeeder.tags.batch_add_tags_jobs.get",
+      "name": "Get Batch Add Tags Job",
+      "summary": "Retrieve the status of a batch add-tags job created via POST /v1/tags/batch-add-tags-jobs.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/tags/batch-add-tags-jobs/{job_id}",
+      "params": {
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        },
+        "job_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The unique identifier of the batch add-tags job.",
+          "example": "job_550e8400-e29b-41d4-a716-446655440000"
+        }
+      },
+      "docs_url": "https://docs.leadfeeder.com/api/public/get-batch-add-tags-job-4477694e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/get-batch-add-tags-job-4477694e0"
+      }
+    },
+    {
+      "id": "leadfeeder.tags.batch_remove_tags_jobs.get",
+      "name": "Get Batch Remove Tags Job",
+      "summary": "Retrieve the status of a batch remove-tags job created via POST /v1/tags/batch-remove-tags-jobs.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/tags/batch-remove-tags-jobs/{job_id}",
+      "params": {
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        },
+        "job_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The unique identifier of the batch remove-tags job.",
+          "example": "job_550e8400-e29b-41d4-a716-446655440000"
+        }
+      },
+      "docs_url": "https://docs.leadfeeder.com/api/public/get-batch-remove-tags-job-4477696e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/get-batch-remove-tags-job-4477696e0"
+      }
+    },
+    {
+      "id": "leadfeeder.tags.get",
+      "name": "Get Tag Details",
+      "summary": "Fetch the details of a specific tag using its unique tag ID.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/tags/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The tag ID.",
+          "example": "4b7e2c9f"
+        },
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        }
+      },
+      "docs_url": "https://docs.leadfeeder.com/api/public/get-tag-details-4033141e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/get-tag-details-4033141e0"
+      }
+    },
+    {
+      "id": "leadfeeder.user_permissions.list",
+      "name": "List Available User Permissions",
+      "summary": "Returns the catalogue of permissions that can be granted to users.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/user-permissions",
+      "params": {
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "description": "The Leadfeeder Account ID."
+        }
+      },
+      "docs_url": "https://docs.leadfeeder.com/api/public/list-available-user-permissions-4626216e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/list-available-user-permissions-4626216e0"
+      }
+    },
+    {
+      "id": "leadfeeder.users.me.get",
+      "name": "Get Current User",
+      "summary": "Retrieves the identity of the current API user - a \"whoami\" endpoint.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/users/me",
+      "docs_url": "https://docs.leadfeeder.com/api/public/get-current-user-4402980e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/get-current-user-4402980e0"
+      }
+    },
+    {
+      "id": "leadfeeder.web_visits.search",
+      "name": "Search Web Visits",
+      "summary": "Search for web visits within a date range.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/web-visits",
+      "params": {
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        },
+        "page_num": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page of results to fetch.",
+          "wire_name": "page[num]"
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of items per page.",
+          "wire_name": "page[size]"
+        },
+        "include": {
+          "in": "query",
+          "type": "string",
+          "description": "Specify which additional data should be attached to the result.",
+          "enum": [
+            "company"
+          ]
+        },
+        "advanced_filters": {
+          "in": "body",
+          "type": "object"
+        },
+        "end_date": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The end of the date range to search (inclusive).",
+          "example": "2026-01-31"
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Simple inline filters."
+        },
+        "start_date": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "The start of the date range to search (inclusive).",
+          "example": "2026-01-01"
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://docs.leadfeeder.com/api/public/search-web-visits-4160957e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/search-web-visits-4160957e0"
+      }
+    },
+    {
+      "id": "leadfeeder.web_visits.companies.list",
+      "name": "Retrieve Visitor Companies",
+      "summary": "Retrieve a paginated list of companies that visited your website within a given date range.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/web-visits/companies",
+      "params": {
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        },
+        "start_date": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Start of the date range (ISO 8601).",
+          "example": "2026-01-01"
+        },
+        "end_date": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "End of the date range (ISO 8601).",
+          "example": "2026-01-31"
+        },
+        "page_num": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page of results to fetch.",
+          "wire_name": "page[num]"
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of items per page.",
+          "wire_name": "page[size]"
+        },
+        "custom_feed_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter results to companies matching a specific custom feed."
+        },
+        "include": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated list of related resources to attach to each company."
+        },
+        "sort_field": {
+          "in": "query",
+          "type": "string",
+          "description": "Attribute to sort the companies by.",
+          "enum": [
+            "intent_score",
+            "last_visit"
+          ],
+          "wire_name": "sort[field]"
+        },
+        "sort_direction": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort direction.",
+          "enum": [
+            "asc",
+            "desc"
+          ],
+          "wire_name": "sort[direction]"
+        }
+      },
+      "job": "website.visitors.companies",
+      "docs_url": "https://docs.leadfeeder.com/api/public/retrieve-visitor-companies-4160962e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/retrieve-visitor-companies-4160962e0"
+      }
+    },
+    {
+      "id": "leadfeeder.web_visits.custom_feeds.list",
+      "name": "Retrieve Custom Feeds",
+      "summary": "Retrieve all custom feeds accessible to the current user for the given account.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/web-visits/custom-feeds",
+      "params": {
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        },
+        "include": {
+          "in": "query",
+          "type": "string",
+          "description": "Specify which additional data should be attached to the result.",
+          "enum": [
+            "folder",
+            "connected_list"
+          ]
+        },
+        "filter_has_connected_list": {
+          "in": "query",
+          "type": "boolean",
+          "description": "When true, return only custom feeds connected to a Leadfeeder list.",
+          "wire_name": "filter[has_connected_list]"
+        }
+      },
+      "docs_url": "https://docs.leadfeeder.com/api/public/retrieve-custom-feeds-4160958e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/retrieve-custom-feeds-4160958e0"
+      }
+    },
+    {
+      "id": "leadfeeder.web_visits.custom_feeds_folders.list",
+      "name": "Retrieve Custom Feeds Folders",
+      "summary": "Retrieve all custom feed folders accessible to the current user for the given account.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/web-visits/custom-feeds-folders",
+      "params": {
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        },
+        "include": {
+          "in": "query",
+          "type": "string",
+          "description": "Specify which additional data should be attached to the result.",
+          "enum": [
+            "custom_feeds"
+          ]
+        }
+      },
+      "docs_url": "https://docs.leadfeeder.com/api/public/retrieve-custom-feeds-folders-4160960e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/retrieve-custom-feeds-folders-4160960e0"
+      }
+    },
+    {
+      "id": "leadfeeder.web_visits.custom_feeds.get",
+      "name": "Get Custom Feed Details",
+      "summary": "Retrieve a single custom feed by its ID.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/web-visits/custom-feeds/{custom_feed_id}",
+      "params": {
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        },
+        "custom_feed_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The ID of the custom feed.",
+          "example": "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+        },
+        "include": {
+          "in": "query",
+          "type": "string",
+          "description": "Specify which additional data should be attached to the result.",
+          "enum": [
+            "folder",
+            "connected_list"
+          ]
+        }
+      },
+      "docs_url": "https://docs.leadfeeder.com/api/public/get-custom-feed-details-4160959e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/get-custom-feed-details-4160959e0"
+      }
+    },
+    {
+      "id": "leadfeeder.web_visits.goals.list",
+      "name": "Retrieve Goals",
+      "summary": "Retrieve all goals defined in the account.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/web-visits/goals",
+      "params": {
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        }
+      },
+      "docs_url": "https://docs.leadfeeder.com/api/public/retrieve-goals-4552012e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/retrieve-goals-4552012e0"
+      }
+    },
+    {
+      "id": "leadfeeder.web_visits.goals.get",
+      "name": "Get Goal Details",
+      "summary": "Get a goal by its ID, including its name, whether it is enabled and the page-view condition that defines it.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/web-visits/goals/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The goal ID.",
+          "example": "4182"
+        },
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        }
+      },
+      "docs_url": "https://docs.leadfeeder.com/api/public/get-goal-details-4552015e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/get-goal-details-4552015e0"
+      }
+    },
+    {
+      "id": "leadfeeder.web_visits.tracker.get",
+      "name": "Retrieve Web Visits Tracker Script",
+      "summary": "Retrieve the tracking script for the given account.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/web-visits/tracker",
+      "params": {
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        }
+      },
+      "docs_url": "https://docs.leadfeeder.com/api/public/retrieve-web-visits-tracker-script-4160961e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/retrieve-web-visits-tracker-script-4160961e0"
+      }
+    },
+    {
+      "id": "leadfeeder.usage.v2.get",
+      "name": "Get Endpoints Usage (v2)",
+      "summary": "Access usage statistics for various API endpoints for monitoring and auditing purposes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/usage",
+      "params": {
+        "account_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The Leadfeeder Account ID.",
+          "example": "123456"
+        },
+        "start_period": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The starting month for the usage period, formatted as YYYY-MM",
+          "example": "2025-01"
+        },
+        "end_period": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The ending month for the usage period, formatted as YYYY-MM.",
+          "example": "2026-01"
+        }
+      },
+      "job": "account.usage",
+      "docs_url": "https://docs.leadfeeder.com/api/public/get-endpoints-usage-v2-4627340e0",
+      "verified": {
+        "docs": "https://docs.leadfeeder.com/api/public/get-endpoints-usage-v2-4627340e0"
+      }
+    }
+  ]
+}
