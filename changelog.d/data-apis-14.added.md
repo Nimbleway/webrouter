@@ -1,0 +1,1 @@
+Data APIs: 18 more maps, earth observation and environment APIs, all read endpoints, written from each vendor's own documentation, among them openrouteservice (HeiGIT), GeoNames, LocationIQ, OpenStreetMap, Google Address Validation API, Naver Local Search.

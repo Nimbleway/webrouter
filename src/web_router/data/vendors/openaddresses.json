@@ -1,0 +1,679 @@
+{
+  "vendor": "openaddresses",
+  "name": "OpenAddresses Batch",
+  "category": "maps",
+  "summary": "Keyless status and metadata of OpenAddresses' open address, building and parcel datasets: the latest successful run per source, job history, stats, data samples, failing sources, coverage map and licenses.",
+  "docs_url": "https://batch.openaddresses.io/docs",
+  "base_url": "https://batch.openaddresses.io/api",
+  "notes": [
+    "Only the public reads are listed. Downloading the data files needs a logged-in OpenAddresses account; the data, job and collection answers also carry an s3 link to a requester-pays S3 copy.",
+    "Sources are named by path, e.g. us/ca/san_francisco; layers are addresses, buildings, parcels."
+  ],
+  "sources": [
+    "https://batch.openaddresses.io/docs",
+    "https://batch.openaddresses.io/api/openapi"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "openaddresses.data.list",
+      "name": "List the latest data per source",
+      "summary": "The latest successful run of each source, layer and name, with update time, size, job and output flags.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data",
+      "params": {
+        "source": {
+          "in": "query",
+          "description": "Source name, e.g. us/ca/san_francisco.",
+          "example": "us/ca/san_francisco"
+        },
+        "layer": {
+          "in": "query",
+          "description": "Layer: addresses, buildings or parcels."
+        },
+        "name": {
+          "in": "query",
+          "description": "Layer name within the source, e.g. city or county."
+        },
+        "validated": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only data that has (true) or lacks (false) a validated file."
+        },
+        "before": {
+          "in": "query",
+          "description": "Only data updated before this date."
+        },
+        "after": {
+          "in": "query",
+          "description": "Only data updated after this date."
+        },
+        "point": {
+          "in": "query",
+          "description": "Only data covering this point, as lng,lat."
+        },
+        "fabric": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Filter by inclusion in the global fabric."
+        },
+        "map": {
+          "in": "query",
+          "type": "integer",
+          "description": "Only data tied to this map id."
+        },
+        "failing": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Also include sources with no successful live-run job."
+        }
+      },
+      "job": "geo.dataset.search",
+      "docs_url": "https://batch.openaddresses.io/docs",
+      "verified": {
+        "docs": "https://batch.openaddresses.io/docs"
+      }
+    },
+    {
+      "id": "openaddresses.data.get",
+      "name": "Get a data segment",
+      "summary": "One source/layer/name entry: latest job, update time, outputs and size.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/{data}",
+      "params": {
+        "data": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Data id.",
+          "example": 3894
+        }
+      },
+      "docs_url": "https://batch.openaddresses.io/docs",
+      "verified": {
+        "docs": "https://batch.openaddresses.io/docs"
+      }
+    },
+    {
+      "id": "openaddresses.data.history",
+      "name": "Get a data segment's job history",
+      "summary": "Past jobs for one data entry with status, stats and outputs.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/{data}/history",
+      "params": {
+        "data": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Data id.",
+          "example": 3894
+        },
+        "status": {
+          "in": "query",
+          "description": "Success for successful runs only; default all.",
+          "enum": [
+            "Success",
+            "all"
+          ]
+        }
+      },
+      "docs_url": "https://batch.openaddresses.io/docs",
+      "verified": {
+        "docs": "https://batch.openaddresses.io/docs"
+      }
+    },
+    {
+      "id": "openaddresses.jobs.list",
+      "name": "List jobs",
+      "summary": "Processing jobs with source, layer, status, run, stats and size.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/job",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page; default and max 100."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page, based on limit; default 0."
+        },
+        "count": {
+          "in": "query",
+          "type": "boolean",
+          "description": "false skips computing the total; useful when sweeping pages."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "integer",
+          "description": "Keyset paging: only ids greater than this, ascending (overrides sort, order and page)."
+        },
+        "order": {
+          "in": "query",
+          "description": "Sort order; default asc.",
+          "enum": [
+            "desc",
+            "asc"
+          ]
+        },
+        "layer": {
+          "in": "query",
+          "description": "Layer: addresses, buildings or parcels."
+        },
+        "run": {
+          "in": "query",
+          "type": "integer",
+          "description": "Only jobs of this run id."
+        },
+        "status": {
+          "in": "query",
+          "description": "Job status.",
+          "enum": [
+            "Pending",
+            "Running",
+            "Success",
+            "Fail",
+            "Warn"
+          ]
+        },
+        "sort": {
+          "in": "query",
+          "description": "Field to sort by; default id.",
+          "enum": [
+            "id",
+            "run",
+            "map",
+            "created",
+            "source",
+            "source_name",
+            "layer",
+            "name",
+            "output",
+            "loglink",
+            "status",
+            "stats",
+            "count",
+            "bounds",
+            "version",
+            "size",
+            "license"
+          ]
+        },
+        "live": {
+          "in": "query",
+          "description": "Live-run jobs only (true), others only (false), or all.",
+          "enum": [
+            "all",
+            "true",
+            "false"
+          ]
+        },
+        "before": {
+          "in": "query",
+          "description": "Only jobs before this date."
+        },
+        "after": {
+          "in": "query",
+          "description": "Only jobs after this date."
+        },
+        "source": {
+          "in": "query",
+          "description": "Source name."
+        }
+      },
+      "docs_url": "https://batch.openaddresses.io/docs",
+      "verified": {
+        "docs": "https://batch.openaddresses.io/docs"
+      }
+    },
+    {
+      "id": "openaddresses.jobs.get",
+      "name": "Get a job",
+      "summary": "One job: source, layer, status, run, stats, bounds, license and output links.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/job/{job}",
+      "params": {
+        "job": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Job id.",
+          "example": 947883
+        }
+      },
+      "docs_url": "https://batch.openaddresses.io/docs",
+      "verified": {
+        "docs": "https://batch.openaddresses.io/docs"
+      }
+    },
+    {
+      "id": "openaddresses.jobs.raw",
+      "name": "Get a job's source definition",
+      "summary": "The source's JSON definition from GitHub as used by the job.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/job/{job}/raw",
+      "params": {
+        "job": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Job id.",
+          "example": 947883
+        }
+      },
+      "notes": [
+        "Documented as not stable: the answer may vary."
+      ],
+      "docs_url": "https://batch.openaddresses.io/docs",
+      "verified": {
+        "docs": "https://batch.openaddresses.io/docs"
+      }
+    },
+    {
+      "id": "openaddresses.jobs.delta",
+      "name": "Compare a job with live data",
+      "summary": "A job's stats set against the current live job of the same source.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/job/{job}/delta",
+      "params": {
+        "job": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Job id.",
+          "example": 947883
+        }
+      },
+      "docs_url": "https://batch.openaddresses.io/docs",
+      "verified": {
+        "docs": "https://batch.openaddresses.io/docs"
+      }
+    },
+    {
+      "id": "openaddresses.jobs.sample",
+      "name": "Get a sample of a job's output",
+      "summary": "A small array of GeoJSON features from the job's output.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/job/{job}/output/sample",
+      "params": {
+        "job": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Job id.",
+          "example": 947883
+        }
+      },
+      "docs_url": "https://batch.openaddresses.io/docs",
+      "verified": {
+        "docs": "https://batch.openaddresses.io/docs"
+      }
+    },
+    {
+      "id": "openaddresses.jobs.log",
+      "name": "Get a job's processing log",
+      "summary": "The processing log lines of one job.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/job/{job}/log",
+      "params": {
+        "job": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Job id.",
+          "example": 947883
+        },
+        "format": {
+          "in": "query",
+          "description": "Answer format; default json.",
+          "enum": [
+            "json",
+            "csv"
+          ]
+        }
+      },
+      "notes": [
+        "Logs live in CloudWatch and expire; a job's log link does not guarantee the log is still there."
+      ],
+      "docs_url": "https://batch.openaddresses.io/docs",
+      "verified": {
+        "docs": "https://batch.openaddresses.io/docs"
+      }
+    },
+    {
+      "id": "openaddresses.errors.list",
+      "name": "List job errors",
+      "summary": "Jobs that failed or warned in a live run, with their messages, for review.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/job/error",
+      "params": {
+        "source": {
+          "in": "query",
+          "description": "Source name."
+        },
+        "layer": {
+          "in": "query",
+          "description": "Layer."
+        },
+        "status": {
+          "in": "query",
+          "description": "Job status.",
+          "enum": [
+            "Pending",
+            "Running",
+            "Success",
+            "Fail",
+            "Warn"
+          ]
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page, based on limit; default 0."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page; default 100."
+        },
+        "order": {
+          "in": "query",
+          "description": "Sort order; default asc.",
+          "enum": [
+            "desc",
+            "asc"
+          ]
+        },
+        "sort": {
+          "in": "query",
+          "description": "Field to sort by; default job.",
+          "enum": [
+            "job",
+            "status",
+            "messages",
+            "source_name",
+            "layer",
+            "name"
+          ]
+        }
+      },
+      "notes": [
+        "Errors are cleared with every full cache run."
+      ],
+      "docs_url": "https://batch.openaddresses.io/docs",
+      "verified": {
+        "docs": "https://batch.openaddresses.io/docs"
+      }
+    },
+    {
+      "id": "openaddresses.errors.count",
+      "name": "Count job errors",
+      "summary": "The current number of job errors.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/job/error/count",
+      "docs_url": "https://batch.openaddresses.io/docs",
+      "verified": {
+        "docs": "https://batch.openaddresses.io/docs"
+      }
+    },
+    {
+      "id": "openaddresses.errors.get",
+      "name": "Get a job's error",
+      "summary": "The error entry for one job, if any.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/job/error/{job}",
+      "params": {
+        "job": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Job id.",
+          "example": 947883
+        }
+      },
+      "docs_url": "https://batch.openaddresses.io/docs",
+      "verified": {
+        "docs": "https://batch.openaddresses.io/docs"
+      }
+    },
+    {
+      "id": "openaddresses.runs.list",
+      "name": "List runs",
+      "summary": "Runs: groups of jobs started together, with live flag, status and job count.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/run",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page; default and max 100."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page, based on limit; default 0."
+        },
+        "count": {
+          "in": "query",
+          "type": "boolean",
+          "description": "false skips computing the total; useful when sweeping pages."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "integer",
+          "description": "Keyset paging: only ids greater than this, ascending (overrides sort, order and page)."
+        },
+        "order": {
+          "in": "query",
+          "description": "Sort order; default asc.",
+          "enum": [
+            "desc",
+            "asc"
+          ]
+        },
+        "sort": {
+          "in": "query",
+          "description": "Field to sort by; default id.",
+          "enum": [
+            "id",
+            "live",
+            "created",
+            "github",
+            "closed"
+          ]
+        },
+        "run": {
+          "in": "query",
+          "type": "integer",
+          "description": "Only this run id."
+        },
+        "status": {
+          "in": "query",
+          "description": "Run status.",
+          "enum": [
+            "Pending",
+            "Running",
+            "Success",
+            "Fail",
+            "Warn"
+          ]
+        },
+        "before": {
+          "in": "query",
+          "description": "Only runs before this date."
+        },
+        "after": {
+          "in": "query",
+          "description": "Only runs after this date."
+        },
+        "live": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Filter by live status."
+        }
+      },
+      "docs_url": "https://batch.openaddresses.io/docs",
+      "verified": {
+        "docs": "https://batch.openaddresses.io/docs"
+      }
+    },
+    {
+      "id": "openaddresses.runs.get",
+      "name": "Get a run",
+      "summary": "One run's metadata.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/run/{run}",
+      "params": {
+        "run": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Run id.",
+          "example": 1
+        }
+      },
+      "docs_url": "https://batch.openaddresses.io/docs",
+      "verified": {
+        "docs": "https://batch.openaddresses.io/docs"
+      }
+    },
+    {
+      "id": "openaddresses.runs.count",
+      "name": "Count a run's jobs by status",
+      "summary": "How many of a run's jobs are pending, succeeded, warned or failed.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/run/{run}/count",
+      "params": {
+        "run": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Run id.",
+          "example": 1
+        }
+      },
+      "docs_url": "https://batch.openaddresses.io/docs",
+      "verified": {
+        "docs": "https://batch.openaddresses.io/docs"
+      }
+    },
+    {
+      "id": "openaddresses.runs.jobs",
+      "name": "List a run's jobs",
+      "summary": "Every job of one run.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/run/{run}/jobs",
+      "params": {
+        "run": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Run id.",
+          "example": 1
+        }
+      },
+      "docs_url": "https://batch.openaddresses.io/docs",
+      "verified": {
+        "docs": "https://batch.openaddresses.io/docs"
+      }
+    },
+    {
+      "id": "openaddresses.collections.list",
+      "name": "List collections",
+      "summary": "The packaged collections (global, regional) with their source globs and sizes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/collections",
+      "docs_url": "https://batch.openaddresses.io/docs",
+      "verified": {
+        "docs": "https://batch.openaddresses.io/docs"
+      }
+    },
+    {
+      "id": "openaddresses.collections.get",
+      "name": "Get a collection",
+      "summary": "One collection's metadata.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/collections/{collection}",
+      "params": {
+        "collection": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Collection id.",
+          "example": 1
+        }
+      },
+      "docs_url": "https://batch.openaddresses.io/docs",
+      "verified": {
+        "docs": "https://batch.openaddresses.io/docs"
+      }
+    },
+    {
+      "id": "openaddresses.map.get",
+      "name": "Get a coverage map object",
+      "summary": "One coverage area: its code, name and bbox.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/map/{mapid}",
+      "params": {
+        "mapid": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Map object id.",
+          "example": 1
+        }
+      },
+      "docs_url": "https://batch.openaddresses.io/docs",
+      "verified": {
+        "docs": "https://batch.openaddresses.io/docs"
+      }
+    },
+    {
+      "id": "openaddresses.map.features",
+      "name": "Get all coverage features",
+      "summary": "Every coverage map object, as line-delimited GeoJSON.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/map/features",
+      "notes": [
+        "Large: the whole coverage map in one answer."
+      ],
+      "docs_url": "https://batch.openaddresses.io/docs",
+      "verified": {
+        "docs": "https://batch.openaddresses.io/docs"
+      }
+    },
+    {
+      "id": "openaddresses.licenses.list",
+      "name": "List sources by license",
+      "summary": "All sources grouped by license and attribution.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/licenses",
+      "docs_url": "https://batch.openaddresses.io/docs",
+      "verified": {
+        "docs": "https://batch.openaddresses.io/docs"
+      }
+    }
+  ]
+}

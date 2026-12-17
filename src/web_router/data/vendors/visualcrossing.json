@@ -1,0 +1,1363 @@
+{
+  "vendor": "visualcrossing",
+  "name": "Visual Crossing Weather",
+  "category": "environment",
+  "summary": "Weather for any address or coordinate: history back to 1970, current conditions, 15-day forecast and statistical forecast in one timeline call, plus past forecasts, a low-latency forecast endpoint and weather map tiles.",
+  "docs_url": "https://www.visualcrossing.com/resources/documentation/weather-api/timeline-weather-api/",
+  "pricing_url": "https://www.visualcrossing.com/weather-data-editions",
+  "base_url": "https://weather.visualcrossing.com/VisualCrossingWebServices/rest",
+  "hosts": {
+    "maps": "https://maps.visualcrossing.com/VisualCrossingWebServices/rest/api/v1/map"
+  },
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "VISUALCROSSING_API_KEY"
+        ],
+        "required": false,
+        "description": "A Visual Crossing Weather API key (visualcrossing.com > account). Optional for the timeline and map calls, which also run keyless; sent as the key query parameter."
+      }
+    },
+    "inject": [
+      {
+        "in": "query",
+        "name": "key",
+        "value": "{api_key}",
+        "optional": true
+      }
+    ]
+  },
+  "notes": [
+    "Timeline and Weather Maps calls work without a key under fair-use limits per client IP; a key uses the account's allowance and features. The low-latency, historical forecast and stored dataset calls need a key.",
+    "Default units are US (Fahrenheit, inches, mph): pass unitGroup=metric for Celsius and mm.",
+    "Every parameter can also be sent by POST; the GET forms are used here.",
+    "429 means the account's concurrency or query cost limit was hit."
+  ],
+  "sources": [
+    "https://www.visualcrossing.com/resources/documentation/weather-api/timeline-weather-api/",
+    "https://www.visualcrossing.com/resources/documentation/weather-api/free-weather-api-no-key/",
+    "https://www.visualcrossing.com/resources/documentation/weather-api/timeline-llx-weather-api/",
+    "https://www.visualcrossing.com/resources/documentation/weather-api/using-the-timeline-weather-api-with-multiple-locations-in-the-same-request/",
+    "https://www.visualcrossing.com/resources/documentation/weather-api/historical-forecast-api/",
+    "https://www.visualcrossing.com/resources/documentation/weather-api/weather-maps-api/",
+    "https://www.visualcrossing.com/resources/documentation/weather-api/stored-dataset-api-documentation/"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "visualcrossing.timeline.forecast",
+      "name": "Get the 15-day forecast",
+      "summary": "Daily and hourly forecast for the next 15 days for one location, with current conditions and alerts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/timeline/{location}",
+      "params": {
+        "location": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Address, partial address, US ZIP code or latitude,longitude.",
+          "example": "London,UK"
+        },
+        "unitGroup": {
+          "in": "query",
+          "type": "string",
+          "description": "Units of the output: us (default), uk, metric or base.",
+          "enum": [
+            "us",
+            "uk",
+            "metric",
+            "base"
+          ]
+        },
+        "lang": {
+          "in": "query",
+          "type": "string",
+          "description": "Language of text fields such as conditions (en, de, fr, es, ...); id returns raw descriptor ids."
+        },
+        "include": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated sections to return: days, hours, minutes, alerts, current, events, obs, remote, fcst, normals, stats, statsfcst. Fewer sections cost less."
+        },
+        "elements": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated weather elements to return (tempmax,tempmin,temp); add:x and remove:x adjust the default list."
+        },
+        "options": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated options: nonulls, noheaders (CSV), useexacttimeinterval."
+        },
+        "contentType": {
+          "in": "query",
+          "type": "string",
+          "description": "json (default), flatjson or csv; csv needs include naming one section.",
+          "enum": [
+            "json",
+            "flatjson",
+            "csv"
+          ]
+        },
+        "iconSet": {
+          "in": "query",
+          "type": "string",
+          "description": "Which icon ids to populate."
+        },
+        "timezone": {
+          "in": "query",
+          "type": "string",
+          "description": "Timezone of input and output dates; Z means UTC. Default: the location's local time."
+        },
+        "maxDistance": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum distance in metres to weather stations used; default about 80,467 (50 miles)."
+        },
+        "maxStations": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum stations used per record; default 3."
+        },
+        "elevationDifference": {
+          "in": "query",
+          "type": "number",
+          "description": "Exclude stations whose elevation differs by more than this many metres; off by default."
+        },
+        "locationNames": {
+          "in": "query",
+          "type": "string",
+          "description": "Alternative name for the location in the output, e.g. your own ID."
+        },
+        "forecastBasisDate": {
+          "in": "query",
+          "type": "string",
+          "description": "Date (yyyy-MM-dd) a past forecast was run, to get that forecast. Needs the historical forecast license."
+        },
+        "forecastBasisDay": {
+          "in": "query",
+          "type": "integer",
+          "description": "Forecast lead day for date1, to get e.g. the 5-day-ahead forecast. Needs the historical forecast license."
+        },
+        "forecastDataset": {
+          "in": "query",
+          "type": "string",
+          "description": "One or more comma-separated model ids (gfs, ecmwf, hrrr, iconeu, ...) instead of the blended forecast. Needs forecast data access."
+        },
+        "degreeDayTempFix": {
+          "in": "query",
+          "type": "number",
+          "description": "Temperature that resets the degree day season when no season dates are given."
+        },
+        "degreeDayStartDate": {
+          "in": "query",
+          "type": "string",
+          "description": "Fixed start of the degree day season, yyyy-M-d."
+        },
+        "degreeDayTempMaxThreshold": {
+          "in": "query",
+          "type": "number",
+          "description": "Temperatures above this are capped in the degree day calculation."
+        },
+        "degreeDayTempBase": {
+          "in": "query",
+          "type": "number",
+          "description": "Degree day base temperature; default 10C/50F."
+        },
+        "degreeDayInverse": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true computes inverse (heating) degree days."
+        },
+        "degreeDayMethod": {
+          "in": "query",
+          "type": "string",
+          "description": "Degree day method: average (default), sine, doublesine, triangle, doubletriangle.",
+          "enum": [
+            "average",
+            "sine",
+            "doublesine",
+            "triangle",
+            "doubletriangle"
+          ]
+        }
+      },
+      "notes": [
+        "Each record (a day, or an hour when hours are included) adds to the query cost, which counts against the key's allowance; include=days or include=current keeps it low. queryCost in the answer is the charge."
+      ],
+      "job": "weather.forecast",
+      "docs_url": "https://www.visualcrossing.com/resources/documentation/weather-api/timeline-weather-api/",
+      "verified": {
+        "docs": "https://www.visualcrossing.com/resources/documentation/weather-api/timeline-weather-api/"
+      }
+    },
+    {
+      "id": "visualcrossing.timeline.day",
+      "name": "Get weather for one date",
+      "summary": "Weather for one day at one location: history for past dates, forecast or statistical forecast for future ones. A dynamic period (today, yesterday, last30days...) or yyyy-MM-ddTHH:mm:ss for one hour also works.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/timeline/{location}/{date1}",
+      "params": {
+        "location": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Address, partial address, US ZIP code or latitude,longitude.",
+          "example": "London,UK"
+        },
+        "date1": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "yyyy-MM-dd in the location's local time, UNIX seconds, yyyy-MM-ddTHH:mm:ss for one hour (returned in currentConditions), or a dynamic period such as last30days.",
+          "example": "2025-01-01"
+        },
+        "unitGroup": {
+          "in": "query",
+          "type": "string",
+          "description": "Units of the output: us (default), uk, metric or base.",
+          "enum": [
+            "us",
+            "uk",
+            "metric",
+            "base"
+          ]
+        },
+        "lang": {
+          "in": "query",
+          "type": "string",
+          "description": "Language of text fields such as conditions (en, de, fr, es, ...); id returns raw descriptor ids."
+        },
+        "include": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated sections to return: days, hours, minutes, alerts, current, events, obs, remote, fcst, normals, stats, statsfcst. Fewer sections cost less."
+        },
+        "elements": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated weather elements to return (tempmax,tempmin,temp); add:x and remove:x adjust the default list."
+        },
+        "options": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated options: nonulls, noheaders (CSV), useexacttimeinterval."
+        },
+        "contentType": {
+          "in": "query",
+          "type": "string",
+          "description": "json (default), flatjson or csv; csv needs include naming one section.",
+          "enum": [
+            "json",
+            "flatjson",
+            "csv"
+          ]
+        },
+        "iconSet": {
+          "in": "query",
+          "type": "string",
+          "description": "Which icon ids to populate."
+        },
+        "timezone": {
+          "in": "query",
+          "type": "string",
+          "description": "Timezone of input and output dates; Z means UTC. Default: the location's local time."
+        },
+        "maxDistance": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum distance in metres to weather stations used; default about 80,467 (50 miles)."
+        },
+        "maxStations": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum stations used per record; default 3."
+        },
+        "elevationDifference": {
+          "in": "query",
+          "type": "number",
+          "description": "Exclude stations whose elevation differs by more than this many metres; off by default."
+        },
+        "locationNames": {
+          "in": "query",
+          "type": "string",
+          "description": "Alternative name for the location in the output, e.g. your own ID."
+        },
+        "forecastBasisDate": {
+          "in": "query",
+          "type": "string",
+          "description": "Date (yyyy-MM-dd) a past forecast was run, to get that forecast. Needs the historical forecast license."
+        },
+        "forecastBasisDay": {
+          "in": "query",
+          "type": "integer",
+          "description": "Forecast lead day for date1, to get e.g. the 5-day-ahead forecast. Needs the historical forecast license."
+        },
+        "forecastDataset": {
+          "in": "query",
+          "type": "string",
+          "description": "One or more comma-separated model ids (gfs, ecmwf, hrrr, iconeu, ...) instead of the blended forecast. Needs forecast data access."
+        },
+        "degreeDayTempFix": {
+          "in": "query",
+          "type": "number",
+          "description": "Temperature that resets the degree day season when no season dates are given."
+        },
+        "degreeDayStartDate": {
+          "in": "query",
+          "type": "string",
+          "description": "Fixed start of the degree day season, yyyy-M-d."
+        },
+        "degreeDayTempMaxThreshold": {
+          "in": "query",
+          "type": "number",
+          "description": "Temperatures above this are capped in the degree day calculation."
+        },
+        "degreeDayTempBase": {
+          "in": "query",
+          "type": "number",
+          "description": "Degree day base temperature; default 10C/50F."
+        },
+        "degreeDayInverse": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true computes inverse (heating) degree days."
+        },
+        "degreeDayMethod": {
+          "in": "query",
+          "type": "string",
+          "description": "Degree day method: average (default), sine, doublesine, triangle, doubletriangle.",
+          "enum": [
+            "average",
+            "sine",
+            "doublesine",
+            "triangle",
+            "doubletriangle"
+          ]
+        }
+      },
+      "notes": [
+        "Each record (a day, or an hour when hours are included) adds to the query cost, which counts against the key's allowance; include=days or include=current keeps it low. queryCost in the answer is the charge."
+      ],
+      "job": "weather.history",
+      "docs_url": "https://www.visualcrossing.com/resources/documentation/weather-api/timeline-weather-api/",
+      "verified": {
+        "docs": "https://www.visualcrossing.com/resources/documentation/weather-api/timeline-weather-api/"
+      }
+    },
+    {
+      "id": "visualcrossing.timeline.range",
+      "name": "Get weather for a date range",
+      "summary": "Weather for each day between two dates, inclusive: observations for the past, then the 15-day forecast, then statistical forecast beyond it.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/timeline/{location}/{date1}/{date2}",
+      "params": {
+        "location": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Address, partial address, US ZIP code or latitude,longitude.",
+          "example": "London,UK"
+        },
+        "date1": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Start date, yyyy-MM-dd (local time) or UNIX seconds.",
+          "example": "2025-01-01"
+        },
+        "date2": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "End date, inclusive.",
+          "example": "2025-01-07"
+        },
+        "unitGroup": {
+          "in": "query",
+          "type": "string",
+          "description": "Units of the output: us (default), uk, metric or base.",
+          "enum": [
+            "us",
+            "uk",
+            "metric",
+            "base"
+          ]
+        },
+        "lang": {
+          "in": "query",
+          "type": "string",
+          "description": "Language of text fields such as conditions (en, de, fr, es, ...); id returns raw descriptor ids."
+        },
+        "include": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated sections to return: days, hours, minutes, alerts, current, events, obs, remote, fcst, normals, stats, statsfcst. Fewer sections cost less."
+        },
+        "elements": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated weather elements to return (tempmax,tempmin,temp); add:x and remove:x adjust the default list."
+        },
+        "options": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated options: nonulls, noheaders (CSV), useexacttimeinterval."
+        },
+        "contentType": {
+          "in": "query",
+          "type": "string",
+          "description": "json (default), flatjson or csv; csv needs include naming one section.",
+          "enum": [
+            "json",
+            "flatjson",
+            "csv"
+          ]
+        },
+        "iconSet": {
+          "in": "query",
+          "type": "string",
+          "description": "Which icon ids to populate."
+        },
+        "timezone": {
+          "in": "query",
+          "type": "string",
+          "description": "Timezone of input and output dates; Z means UTC. Default: the location's local time."
+        },
+        "maxDistance": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum distance in metres to weather stations used; default about 80,467 (50 miles)."
+        },
+        "maxStations": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum stations used per record; default 3."
+        },
+        "elevationDifference": {
+          "in": "query",
+          "type": "number",
+          "description": "Exclude stations whose elevation differs by more than this many metres; off by default."
+        },
+        "locationNames": {
+          "in": "query",
+          "type": "string",
+          "description": "Alternative name for the location in the output, e.g. your own ID."
+        },
+        "forecastBasisDate": {
+          "in": "query",
+          "type": "string",
+          "description": "Date (yyyy-MM-dd) a past forecast was run, to get that forecast. Needs the historical forecast license."
+        },
+        "forecastBasisDay": {
+          "in": "query",
+          "type": "integer",
+          "description": "Forecast lead day for date1, to get e.g. the 5-day-ahead forecast. Needs the historical forecast license."
+        },
+        "forecastDataset": {
+          "in": "query",
+          "type": "string",
+          "description": "One or more comma-separated model ids (gfs, ecmwf, hrrr, iconeu, ...) instead of the blended forecast. Needs forecast data access."
+        },
+        "degreeDayTempFix": {
+          "in": "query",
+          "type": "number",
+          "description": "Temperature that resets the degree day season when no season dates are given."
+        },
+        "degreeDayStartDate": {
+          "in": "query",
+          "type": "string",
+          "description": "Fixed start of the degree day season, yyyy-M-d."
+        },
+        "degreeDayTempMaxThreshold": {
+          "in": "query",
+          "type": "number",
+          "description": "Temperatures above this are capped in the degree day calculation."
+        },
+        "degreeDayTempBase": {
+          "in": "query",
+          "type": "number",
+          "description": "Degree day base temperature; default 10C/50F."
+        },
+        "degreeDayInverse": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true computes inverse (heating) degree days."
+        },
+        "degreeDayMethod": {
+          "in": "query",
+          "type": "string",
+          "description": "Degree day method: average (default), sine, doublesine, triangle, doubletriangle.",
+          "enum": [
+            "average",
+            "sine",
+            "doublesine",
+            "triangle",
+            "doubletriangle"
+          ]
+        }
+      },
+      "notes": [
+        "Each record (a day, or an hour when hours are included) adds to the query cost, which counts against the key's allowance; include=days or include=current keeps it low. queryCost in the answer is the charge.",
+        "Dates are local to the location unless timezone=Z."
+      ],
+      "docs_url": "https://www.visualcrossing.com/resources/documentation/weather-api/timeline-weather-api/",
+      "verified": {
+        "docs": "https://www.visualcrossing.com/resources/documentation/weather-api/timeline-weather-api/"
+      }
+    },
+    {
+      "id": "visualcrossing.timeline.multi",
+      "name": "Get weather for several locations",
+      "summary": "Timeline weather for a list of locations in one call, as a locations array (or one merged CSV).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/timelinemulti",
+      "params": {
+        "locations": {
+          "in": "query",
+          "type": "string",
+          "description": "Locations separated by | (addresses or latitude,longitude).",
+          "required": true,
+          "example": "London,UK|Paris,France"
+        },
+        "datestart": {
+          "in": "query",
+          "type": "string",
+          "description": "Start date or dynamic period; default next7days."
+        },
+        "dateend": {
+          "in": "query",
+          "type": "string",
+          "description": "End date, inclusive."
+        },
+        "unitGroup": {
+          "in": "query",
+          "type": "string",
+          "description": "Units of the output: us (default), uk, metric or base.",
+          "enum": [
+            "us",
+            "uk",
+            "metric",
+            "base"
+          ]
+        },
+        "lang": {
+          "in": "query",
+          "type": "string",
+          "description": "Language of text fields such as conditions (en, de, fr, es, ...); id returns raw descriptor ids."
+        },
+        "include": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated sections to return: days, hours, minutes, alerts, current, events, obs, remote, fcst, normals, stats, statsfcst. Fewer sections cost less."
+        },
+        "elements": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated weather elements to return (tempmax,tempmin,temp); add:x and remove:x adjust the default list."
+        },
+        "options": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated options: nonulls, noheaders (CSV), useexacttimeinterval."
+        },
+        "contentType": {
+          "in": "query",
+          "type": "string",
+          "description": "json (default), flatjson or csv; csv needs include naming one section.",
+          "enum": [
+            "json",
+            "flatjson",
+            "csv"
+          ]
+        },
+        "iconSet": {
+          "in": "query",
+          "type": "string",
+          "description": "Which icon ids to populate."
+        },
+        "timezone": {
+          "in": "query",
+          "type": "string",
+          "description": "Timezone of input and output dates; Z means UTC. Default: the location's local time."
+        },
+        "maxDistance": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum distance in metres to weather stations used; default about 80,467 (50 miles)."
+        },
+        "maxStations": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum stations used per record; default 3."
+        },
+        "elevationDifference": {
+          "in": "query",
+          "type": "number",
+          "description": "Exclude stations whose elevation differs by more than this many metres; off by default."
+        },
+        "locationNames": {
+          "in": "query",
+          "type": "string",
+          "description": "Alternative name for the location in the output, e.g. your own ID."
+        },
+        "forecastBasisDate": {
+          "in": "query",
+          "type": "string",
+          "description": "Date (yyyy-MM-dd) a past forecast was run, to get that forecast. Needs the historical forecast license."
+        },
+        "forecastBasisDay": {
+          "in": "query",
+          "type": "integer",
+          "description": "Forecast lead day for date1, to get e.g. the 5-day-ahead forecast. Needs the historical forecast license."
+        },
+        "forecastDataset": {
+          "in": "query",
+          "type": "string",
+          "description": "One or more comma-separated model ids (gfs, ecmwf, hrrr, iconeu, ...) instead of the blended forecast. Needs forecast data access."
+        },
+        "degreeDayTempFix": {
+          "in": "query",
+          "type": "number",
+          "description": "Temperature that resets the degree day season when no season dates are given."
+        },
+        "degreeDayStartDate": {
+          "in": "query",
+          "type": "string",
+          "description": "Fixed start of the degree day season, yyyy-M-d."
+        },
+        "degreeDayTempMaxThreshold": {
+          "in": "query",
+          "type": "number",
+          "description": "Temperatures above this are capped in the degree day calculation."
+        },
+        "degreeDayTempBase": {
+          "in": "query",
+          "type": "number",
+          "description": "Degree day base temperature; default 10C/50F."
+        },
+        "degreeDayInverse": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true computes inverse (heating) degree days."
+        },
+        "degreeDayMethod": {
+          "in": "query",
+          "type": "string",
+          "description": "Degree day method: average (default), sine, doublesine, triangle, doubletriangle.",
+          "enum": [
+            "average",
+            "sine",
+            "doublesine",
+            "triangle",
+            "doubletriangle"
+          ]
+        }
+      },
+      "notes": [
+        "Single concurrency per account and meant for small combined results; the cost is the sum over locations.",
+        "include defaults to days here."
+      ],
+      "docs_url": "https://www.visualcrossing.com/resources/documentation/weather-api/using-the-timeline-weather-api-with-multiple-locations-in-the-same-request/",
+      "verified": {
+        "docs": "https://www.visualcrossing.com/resources/documentation/weather-api/using-the-timeline-weather-api-with-multiple-locations-in-the-same-request/"
+      }
+    },
+    {
+      "id": "visualcrossing.llx.timeline",
+      "name": "Get a low-latency forecast",
+      "summary": "Fast current conditions, 7-day daily and 48-hour hourly forecast and alerts by default, in Flat JSON, for one location; dates from 3 days back to 15 days ahead.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/timelinellx",
+      "params": {
+        "latitude": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude; the fastest way to give the location.",
+          "example": 51.51
+        },
+        "longitude": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude.",
+          "example": -0.118
+        },
+        "city": {
+          "in": "query",
+          "type": "string",
+          "description": "City name, with country (Geonames lookup)."
+        },
+        "country": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 3166-1 alpha-2 country code; give it with city or postalCode."
+        },
+        "admin1": {
+          "in": "query",
+          "type": "string",
+          "description": "First-level admin area (US state) to tell same-named cities apart."
+        },
+        "postalCode": {
+          "in": "query",
+          "type": "string",
+          "description": "Postal code (US, UK and Germany), as text, with country."
+        },
+        "datestart": {
+          "in": "query",
+          "type": "string",
+          "description": "Start date or dynamic date (yesterday); at most 3 days back."
+        },
+        "dateend": {
+          "in": "query",
+          "type": "string",
+          "description": "End date or dynamic date; at most 15 days ahead."
+        },
+        "contentType": {
+          "in": "query",
+          "type": "string",
+          "description": "flatjson (default) or csv; csv needs include.",
+          "enum": [
+            "flatjson",
+            "csv"
+          ]
+        },
+        "include": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated sections: info, days, hours, minutes, alerts."
+        },
+        "elements": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated weather elements to return (tempmax,tempmin,temp); add:x and remove:x adjust the default list."
+        },
+        "unitGroup": {
+          "in": "query",
+          "type": "string",
+          "description": "Units of the output: us (default), uk, metric or base.",
+          "enum": [
+            "us",
+            "uk",
+            "metric",
+            "base"
+          ]
+        },
+        "lang": {
+          "in": "query",
+          "type": "string",
+          "description": "Language of text fields such as conditions (en, de, fr, es, ...); id returns raw descriptor ids."
+        },
+        "options": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated options: nonulls, noheaders (CSV), useexacttimeinterval."
+        }
+      },
+      "notes": [
+        "Needs an API key.",
+        "Answers are Flat JSON: each section holds one array per element, not one object per record."
+      ],
+      "credentials": [
+        "api_key"
+      ],
+      "docs_url": "https://www.visualcrossing.com/resources/documentation/weather-api/timeline-llx-weather-api/",
+      "verified": {
+        "docs": "https://www.visualcrossing.com/resources/documentation/weather-api/timeline-llx-weather-api/"
+      }
+    },
+    {
+      "id": "visualcrossing.historical_forecast.by_run",
+      "name": "Get past forecasts by run date",
+      "summary": "Forecasts as issued on each run date in a range, each covering the following days, with rundatetime and forecastday (lead time) per record.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/historicalforecast/{location}/byrun/{datestart}/{dateend}",
+      "params": {
+        "location": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Address, partial address, US ZIP code or latitude,longitude.",
+          "example": "London,UK"
+        },
+        "datestart": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "First run date, yyyy-MM-dd.",
+          "example": "2025-01-01"
+        },
+        "dateend": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Last run date, inclusive.",
+          "example": "2025-01-02"
+        },
+        "forecastdays": {
+          "in": "query",
+          "type": "integer",
+          "description": "Forecast days returned per run; default 5."
+        },
+        "unitGroup": {
+          "in": "query",
+          "type": "string",
+          "description": "Units of the output: us (default), uk, metric or base.",
+          "enum": [
+            "us",
+            "uk",
+            "metric",
+            "base"
+          ]
+        },
+        "lang": {
+          "in": "query",
+          "type": "string",
+          "description": "Language of text fields such as conditions (en, de, fr, es, ...); id returns raw descriptor ids."
+        },
+        "include": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated sections to return: days, hours, minutes, alerts, current, events, obs, remote, fcst, normals, stats, statsfcst. Fewer sections cost less."
+        },
+        "elements": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated weather elements to return (tempmax,tempmin,temp); add:x and remove:x adjust the default list."
+        },
+        "options": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated options: nonulls, noheaders (CSV), useexacttimeinterval."
+        },
+        "contentType": {
+          "in": "query",
+          "type": "string",
+          "description": "json (default), flatjson or csv; csv needs include naming one section.",
+          "enum": [
+            "json",
+            "flatjson",
+            "csv"
+          ]
+        },
+        "iconSet": {
+          "in": "query",
+          "type": "string",
+          "description": "Which icon ids to populate."
+        },
+        "timezone": {
+          "in": "query",
+          "type": "string",
+          "description": "Timezone of input and output dates; Z means UTC. Default: the location's local time."
+        },
+        "maxDistance": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum distance in metres to weather stations used; default about 80,467 (50 miles)."
+        },
+        "maxStations": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum stations used per record; default 3."
+        },
+        "elevationDifference": {
+          "in": "query",
+          "type": "number",
+          "description": "Exclude stations whose elevation differs by more than this many metres; off by default."
+        },
+        "locationNames": {
+          "in": "query",
+          "type": "string",
+          "description": "Alternative name for the location in the output, e.g. your own ID."
+        },
+        "forecastBasisDate": {
+          "in": "query",
+          "type": "string",
+          "description": "Date (yyyy-MM-dd) a past forecast was run, to get that forecast. Needs the historical forecast license."
+        },
+        "forecastBasisDay": {
+          "in": "query",
+          "type": "integer",
+          "description": "Forecast lead day for date1, to get e.g. the 5-day-ahead forecast. Needs the historical forecast license."
+        },
+        "forecastDataset": {
+          "in": "query",
+          "type": "string",
+          "description": "One or more comma-separated model ids (gfs, ecmwf, hrrr, iconeu, ...) instead of the blended forecast. Needs forecast data access."
+        },
+        "degreeDayTempFix": {
+          "in": "query",
+          "type": "number",
+          "description": "Temperature that resets the degree day season when no season dates are given."
+        },
+        "degreeDayStartDate": {
+          "in": "query",
+          "type": "string",
+          "description": "Fixed start of the degree day season, yyyy-M-d."
+        },
+        "degreeDayTempMaxThreshold": {
+          "in": "query",
+          "type": "number",
+          "description": "Temperatures above this are capped in the degree day calculation."
+        },
+        "degreeDayTempBase": {
+          "in": "query",
+          "type": "number",
+          "description": "Degree day base temperature; default 10C/50F."
+        },
+        "degreeDayInverse": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true computes inverse (heating) degree days."
+        },
+        "degreeDayMethod": {
+          "in": "query",
+          "type": "string",
+          "description": "Degree day method: average (default), sine, doublesine, triangle, doubletriangle.",
+          "enum": [
+            "average",
+            "sine",
+            "doublesine",
+            "triangle",
+            "doubletriangle"
+          ]
+        }
+      },
+      "notes": [
+        "Needs an API key and the Historical Forecast add-on; one concurrent request per account."
+      ],
+      "credentials": [
+        "api_key"
+      ],
+      "docs_url": "https://www.visualcrossing.com/resources/documentation/weather-api/historical-forecast-api/",
+      "verified": {
+        "docs": "https://www.visualcrossing.com/resources/documentation/weather-api/historical-forecast-api/"
+      }
+    },
+    {
+      "id": "visualcrossing.historical_forecast.by_target",
+      "name": "Get past forecasts by target date",
+      "summary": "For each target date in a range, every earlier forecast of it, with rundatetime and forecastday (lead time), to see how the forecast evolved.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/historicalforecast/{location}/bytarget/{datestart}/{dateend}",
+      "params": {
+        "location": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Address, partial address, US ZIP code or latitude,longitude.",
+          "example": "London,UK"
+        },
+        "datestart": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "First target date, yyyy-MM-dd.",
+          "example": "2025-01-01"
+        },
+        "dateend": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Last target date, inclusive.",
+          "example": "2025-01-02"
+        },
+        "forecastdays": {
+          "in": "query",
+          "type": "integer",
+          "description": "Forecast lead days returned per target; default 5."
+        },
+        "unitGroup": {
+          "in": "query",
+          "type": "string",
+          "description": "Units of the output: us (default), uk, metric or base.",
+          "enum": [
+            "us",
+            "uk",
+            "metric",
+            "base"
+          ]
+        },
+        "lang": {
+          "in": "query",
+          "type": "string",
+          "description": "Language of text fields such as conditions (en, de, fr, es, ...); id returns raw descriptor ids."
+        },
+        "include": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated sections to return: days, hours, minutes, alerts, current, events, obs, remote, fcst, normals, stats, statsfcst. Fewer sections cost less."
+        },
+        "elements": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated weather elements to return (tempmax,tempmin,temp); add:x and remove:x adjust the default list."
+        },
+        "options": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated options: nonulls, noheaders (CSV), useexacttimeinterval."
+        },
+        "contentType": {
+          "in": "query",
+          "type": "string",
+          "description": "json (default), flatjson or csv; csv needs include naming one section.",
+          "enum": [
+            "json",
+            "flatjson",
+            "csv"
+          ]
+        },
+        "iconSet": {
+          "in": "query",
+          "type": "string",
+          "description": "Which icon ids to populate."
+        },
+        "timezone": {
+          "in": "query",
+          "type": "string",
+          "description": "Timezone of input and output dates; Z means UTC. Default: the location's local time."
+        },
+        "maxDistance": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum distance in metres to weather stations used; default about 80,467 (50 miles)."
+        },
+        "maxStations": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum stations used per record; default 3."
+        },
+        "elevationDifference": {
+          "in": "query",
+          "type": "number",
+          "description": "Exclude stations whose elevation differs by more than this many metres; off by default."
+        },
+        "locationNames": {
+          "in": "query",
+          "type": "string",
+          "description": "Alternative name for the location in the output, e.g. your own ID."
+        },
+        "forecastBasisDate": {
+          "in": "query",
+          "type": "string",
+          "description": "Date (yyyy-MM-dd) a past forecast was run, to get that forecast. Needs the historical forecast license."
+        },
+        "forecastBasisDay": {
+          "in": "query",
+          "type": "integer",
+          "description": "Forecast lead day for date1, to get e.g. the 5-day-ahead forecast. Needs the historical forecast license."
+        },
+        "forecastDataset": {
+          "in": "query",
+          "type": "string",
+          "description": "One or more comma-separated model ids (gfs, ecmwf, hrrr, iconeu, ...) instead of the blended forecast. Needs forecast data access."
+        },
+        "degreeDayTempFix": {
+          "in": "query",
+          "type": "number",
+          "description": "Temperature that resets the degree day season when no season dates are given."
+        },
+        "degreeDayStartDate": {
+          "in": "query",
+          "type": "string",
+          "description": "Fixed start of the degree day season, yyyy-M-d."
+        },
+        "degreeDayTempMaxThreshold": {
+          "in": "query",
+          "type": "number",
+          "description": "Temperatures above this are capped in the degree day calculation."
+        },
+        "degreeDayTempBase": {
+          "in": "query",
+          "type": "number",
+          "description": "Degree day base temperature; default 10C/50F."
+        },
+        "degreeDayInverse": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true computes inverse (heating) degree days."
+        },
+        "degreeDayMethod": {
+          "in": "query",
+          "type": "string",
+          "description": "Degree day method: average (default), sine, doublesine, triangle, doubletriangle.",
+          "enum": [
+            "average",
+            "sine",
+            "doublesine",
+            "triangle",
+            "doubletriangle"
+          ]
+        }
+      },
+      "notes": [
+        "Needs an API key and the Historical Forecast add-on; one concurrent request per account."
+      ],
+      "credentials": [
+        "api_key"
+      ],
+      "docs_url": "https://www.visualcrossing.com/resources/documentation/weather-api/historical-forecast-api/",
+      "verified": {
+        "docs": "https://www.visualcrossing.com/resources/documentation/weather-api/historical-forecast-api/"
+      }
+    },
+    {
+      "id": "visualcrossing.maps.tile",
+      "name": "Get a weather map tile",
+      "summary": "A 256x256 XYZ map tile of a weather layer (precipitation, temperature, wind, alerts, lightning...), for web maps.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/tile/{element}/{levelOfDetail}/{tileX}/{tileY}.{format}",
+      "params": {
+        "element": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Layer: precipcomposite, preciprate, preciptype, temp, alerts, current, wind, windspeed, winddir, lightning, hail.",
+          "example": "precipcomposite"
+        },
+        "levelOfDetail": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Zoom level (Z), 0 for the world.",
+          "example": 6
+        },
+        "tileX": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Tile X index.",
+          "example": 17
+        },
+        "tileY": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Tile Y index.",
+          "example": 22
+        },
+        "format": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "webp (most layers), png, or geojson for alerts and current.",
+          "example": "webp"
+        },
+        "time": {
+          "in": "query",
+          "type": "string",
+          "description": "latest (default) or an ISO 8601 UTC time such as 2026-05-26T12:50."
+        },
+        "source": {
+          "in": "query",
+          "type": "string",
+          "description": "Source model for the layer; default a blend."
+        },
+        "unitGroup": {
+          "in": "query",
+          "type": "string",
+          "description": "us (default), metric, uk or base.",
+          "enum": [
+            "us",
+            "metric",
+            "uk",
+            "base"
+          ]
+        },
+        "lang": {
+          "in": "query",
+          "type": "string",
+          "description": "Language code for any text; default en."
+        }
+      },
+      "notes": [
+        "Returns an image (or GeoJSON), not JSON data."
+      ],
+      "host": "maps",
+      "docs_url": "https://www.visualcrossing.com/resources/documentation/weather-api/weather-maps-api/",
+      "verified": {
+        "docs": "https://www.visualcrossing.com/resources/documentation/weather-api/weather-maps-api/"
+      }
+    },
+    {
+      "id": "visualcrossing.maps.image",
+      "name": "Get a static weather map image",
+      "summary": "A stitched map image of a weather layer centred on a point, at a chosen zoom and size.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/image/{element}/{levelOfDetail}.{format}",
+      "params": {
+        "element": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Layer, as for tiles.",
+          "example": "precipcomposite"
+        },
+        "levelOfDetail": {
+          "in": "path",
+          "type": "number",
+          "required": true,
+          "description": "Zoom level; may be fractional (6.5).",
+          "example": 4
+        },
+        "format": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "webp, png or jpg.",
+          "example": "webp"
+        },
+        "time": {
+          "in": "query",
+          "type": "string",
+          "description": "latest or an ISO 8601 UTC time."
+        },
+        "source": {
+          "in": "query",
+          "type": "string",
+          "description": "Source model for the layer."
+        },
+        "altitude": {
+          "in": "query",
+          "type": "number",
+          "description": "Vertical level for applicable layers; default 0."
+        },
+        "width": {
+          "in": "query",
+          "type": "integer",
+          "description": "Image width in pixels; default 800."
+        },
+        "height": {
+          "in": "query",
+          "type": "integer",
+          "description": "Image height in pixels; default 600."
+        },
+        "centerLat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude of the centre; default 0.",
+          "example": 50
+        },
+        "centerLon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude of the centre; default 0.",
+          "example": 10
+        }
+      },
+      "notes": [
+        "Returns an image."
+      ],
+      "host": "maps",
+      "docs_url": "https://www.visualcrossing.com/resources/documentation/weather-api/weather-maps-api/",
+      "verified": {
+        "docs": "https://www.visualcrossing.com/resources/documentation/weather-api/weather-maps-api/"
+      }
+    },
+    {
+      "id": "visualcrossing.maps.legend",
+      "name": "Get a weather map legend",
+      "summary": "The colour bins, value ranges and labels a map layer is drawn with, as JSON.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/legend/{element}",
+      "params": {
+        "element": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Layer, as for tiles.",
+          "example": "temp"
+        },
+        "unitGroup": {
+          "in": "query",
+          "type": "string",
+          "description": "Units for the thresholds: metric (default here), us, uk or base.",
+          "enum": [
+            "metric",
+            "us",
+            "uk",
+            "base"
+          ]
+        }
+      },
+      "host": "maps",
+      "docs_url": "https://www.visualcrossing.com/resources/documentation/weather-api/weather-maps-api/",
+      "verified": {
+        "docs": "https://www.visualcrossing.com/resources/documentation/weather-api/weather-maps-api/"
+      }
+    },
+    {
+      "id": "visualcrossing.datasets.info",
+      "name": "Get a stored dataset's status",
+      "summary": "Metadata and execution status of a dataset saved in the Weather Query Builder; poll it until status is 3 (ready).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/retrievestoreddatasetinfo",
+      "params": {
+        "taskId": {
+          "in": "query",
+          "type": "string",
+          "description": "The stored dataset id.",
+          "required": true
+        },
+        "includeLocations": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include the dataset's locations."
+        }
+      },
+      "notes": [
+        "Needs an API key on a Corporate plan or above. status: 0 requested, 1-2 running, 3 ready, 4 failed, 5 expired."
+      ],
+      "credentials": [
+        "api_key"
+      ],
+      "docs_url": "https://www.visualcrossing.com/resources/documentation/weather-api/stored-dataset-api-documentation/",
+      "verified": {
+        "docs": "https://www.visualcrossing.com/resources/documentation/weather-api/stored-dataset-api-documentation/"
+      }
+    },
+    {
+      "id": "visualcrossing.datasets.download",
+      "name": "Download a stored dataset",
+      "summary": "The result of a stored dataset, in the format its definition sets (CSV, JSON, Excel), optionally zipped.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/services/retrievestoreddataset",
+      "params": {
+        "taskId": {
+          "in": "query",
+          "type": "string",
+          "description": "The stored dataset id.",
+          "required": true
+        },
+        "zip": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true returns a ZIP archive; multi-location non-CSV results usually need it."
+        }
+      },
+      "notes": [
+        "Needs an API key on a Corporate plan or above; only a dataset whose status is ready can be downloaded."
+      ],
+      "credentials": [
+        "api_key"
+      ],
+      "docs_url": "https://www.visualcrossing.com/resources/documentation/weather-api/stored-dataset-api-documentation/",
+      "verified": {
+        "docs": "https://www.visualcrossing.com/resources/documentation/weather-api/stored-dataset-api-documentation/"
+      }
+    }
+  ]
+}

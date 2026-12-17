@@ -1,0 +1,178 @@
+{
+  "vendor": "noaa-ncei",
+  "name": "NOAA NCEI Access Services",
+  "category": "environment",
+  "summary": "NOAA's National Centers for Environmental Information: historical weather and climate observations (daily and monthly summaries, normals, marine and more) by station, date and area, and dataset search, keyless.",
+  "docs_url": "https://www.ncei.noaa.gov/support/access-data-service-api-user-documentation",
+  "base_url": "https://www.ncei.noaa.gov/access/services",
+  "notes": [
+    "Free and keyless.",
+    "Not every NCEI dataset is served; datasets.search with available=true lists those that are."
+  ],
+  "sources": [
+    "https://www.ncei.noaa.gov/support/access-data-service-api-user-documentation",
+    "https://www.ncei.noaa.gov/support/access-search-service-api-user-documentation"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "noaa-ncei.data.get",
+      "name": "Get observations from a dataset",
+      "summary": "Station observations or summaries from an NCEI dataset (daily summaries, global summary of the month, normals, marine...), subset by station, date, data type and area.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/v1",
+      "params": {
+        "dataset": {
+          "in": "query",
+          "type": "string",
+          "description": "Dataset id, e.g. daily-summaries (datasets.search lists them).",
+          "required": true,
+          "example": "daily-summaries"
+        },
+        "stations": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated station ids, e.g. USC00457180,USC00390043.",
+          "example": "USC00457180"
+        },
+        "startDate": {
+          "in": "query",
+          "type": "string",
+          "description": "Start. ISO 8601 date (YYYY-MM-DD) or date-time with the T (YYYY-MM-DDTHH:mm:ss, optional Z or offset; encode + as %2B).",
+          "example": "2020-01-01"
+        },
+        "endDate": {
+          "in": "query",
+          "type": "string",
+          "description": "End. ISO 8601 date (YYYY-MM-DD) or date-time with the T (YYYY-MM-DDTHH:mm:ss, optional Z or offset; encode + as %2B).",
+          "example": "2020-01-31"
+        },
+        "dataTypes": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated data types for the dataset, case-sensitive, e.g. PRCP,TMAX or MLY-PRCP-NORMAL."
+        },
+        "bbox": {
+          "in": "query",
+          "type": "string",
+          "description": "Bounding box as north,west,south,east, e.g. 49.795,-2.073,49.183,-0.992; default the whole globe."
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "csv (default), ssv, json, pdf or netcdf; not every dataset supports all.",
+          "example": "json",
+          "enum": [
+            "csv",
+            "ssv",
+            "json",
+            "pdf",
+            "netcdf"
+          ]
+        },
+        "includeAttributes": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true to add each value's attribute flags."
+        },
+        "includeStationName": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true to add the station name."
+        },
+        "includeStationLocation": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true to add the station location."
+        },
+        "units": {
+          "in": "query",
+          "type": "string",
+          "description": "Convert to metric or standard where the dataset supports it.",
+          "enum": [
+            "metric",
+            "standard"
+          ]
+        }
+      },
+      "notes": [
+        "Returns CSV unless format=json; an invalid dataType or parameter returns 400 with a JSON errors list."
+      ],
+      "job": "weather.history",
+      "docs_url": "https://www.ncei.noaa.gov/support/access-data-service-api-user-documentation",
+      "verified": {
+        "docs": "https://www.ncei.noaa.gov/support/access-data-service-api-user-documentation"
+      }
+    },
+    {
+      "id": "noaa-ncei.datasets.search",
+      "name": "Search datasets",
+      "summary": "NCEI datasets by text, GCMD keyword, period of record and area, with whether each is available through data.get.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/search/v1/datasets",
+      "params": {
+        "text": {
+          "in": "query",
+          "type": "string",
+          "description": "Terms matched against dataset names and descriptions, e.g. rain.",
+          "example": "rain"
+        },
+        "keywords": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated GCMD keywords, e.g. precipitation; an empty query lists them under keywords.bucket."
+        },
+        "startDate": {
+          "in": "query",
+          "type": "string",
+          "description": "Datasets whose period of record starts on or after this. ISO 8601 date (YYYY-MM-DD) or date-time with the T (YYYY-MM-DDTHH:mm:ss, optional Z or offset; encode + as %2B)."
+        },
+        "endDate": {
+          "in": "query",
+          "type": "string",
+          "description": "End of the period. ISO 8601 date (YYYY-MM-DD) or date-time with the T (YYYY-MM-DDTHH:mm:ss, optional Z or offset; encode + as %2B)."
+        },
+        "bbox": {
+          "in": "query",
+          "type": "string",
+          "description": "Bounding box as north,west,south,east, e.g. 49.795,-2.073,49.183,-0.992; default the whole globe."
+        },
+        "available": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true for datasets available through data search."
+        }
+      },
+      "docs_url": "https://www.ncei.noaa.gov/support/access-search-service-api-user-documentation",
+      "verified": {
+        "docs": "https://www.ncei.noaa.gov/support/access-search-service-api-user-documentation"
+      }
+    },
+    {
+      "id": "noaa-ncei.data.search",
+      "name": "Search data in a dataset",
+      "summary": "Data files and station records available in one dataset.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/search/v1/data",
+      "params": {
+        "dataset": {
+          "in": "query",
+          "type": "string",
+          "description": "Dataset id, e.g. daily-summaries.",
+          "required": true,
+          "example": "daily-summaries"
+        }
+      },
+      "notes": [
+        "The docs only show the dataset parameter for this endpoint."
+      ],
+      "docs_url": "https://www.ncei.noaa.gov/support/access-search-service-api-user-documentation",
+      "verified": {
+        "docs": "https://www.ncei.noaa.gov/support/access-search-service-api-user-documentation"
+      }
+    }
+  ]
+}
