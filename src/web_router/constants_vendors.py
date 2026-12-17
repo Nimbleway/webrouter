@@ -25,6 +25,9 @@ VENDOR_ENV_ALLOW_WRITES: Final = "WEB_ROUTER_ALLOW_DATA_API_WRITES"
 VENDOR_HTTP_TIMEOUT: Final = 60.0
 """Seconds per vendor call. Reporting APIs (GAQL, log search) are slower than a search backend."""
 
+VENDOR_ENDPOINT_TIMEOUT_MAX: Final = 300.0
+"""The longest ``timeout`` an endpoint entry may ask for, in seconds, for a call its vendor documents as slow."""
+
 VENDOR_ERROR_BODY_LIMIT: Final = 2000
 """Characters of a vendor's error body kept in the raised message, after credentials are masked."""
 

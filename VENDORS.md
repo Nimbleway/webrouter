@@ -19,7 +19,7 @@ The tables below are generated from `src/web_router/data/vendors/` by
 `make vendors`; edit the JSON files, never the tables.
 
 <!-- vendors -->
-475 vendors, 3508 endpoints.
+479 vendors, 3544 endpoints.
 
 ### advertising
 
@@ -45,6 +45,7 @@ Web and product analytics, tag management, CRM and marketing data.
 |---|---|---|---|---|---|
 | [Affinity](https://developer.affinity.co/pages/external-api-v2/introduction) `affinity` | An Affinity relationship CRM: companies, people and opportunities with their field data, lists and saved views, relationship strength, and notes. | 14 read | key in header | `AFFINITY_API_KEY` | docs 2026-11-16 |
 | [Amplitude](https://amplitude.com/docs/apis/analytics/dashboard-rest) `amplitude` | Product analytics from an Amplitude project: saved chart results, event segmentation, funnels, retention, active users, revenue LTV and a user's event stream. | 11 read | HTTP Basic | `AMPLITUDE_API_KEY`, `AMPLITUDE_SECRET_KEY` | docs 2026-11-16 |
+| [Appfigures](https://docs.appfigures.com/) `appfigures` | App store intelligence: app metadata and search, rank history and top charts, reviews and ratings, and your own apps' sales and usage reports. | 10 read | key in header | `APPFIGURES_API_KEY` | docs 2026-12-09 |
 | [Attio](https://docs.attio.com/rest-api/overview) `attio` | An Attio CRM workspace: people, companies, deals and custom objects, list entries (pipelines), notes, tasks and the workspace's schema. | 11 read | key in header | `ATTIO_API_KEY` | docs 2026-11-16 |
 | [Close](https://developer.close.com/api/overview) `close-crm` | A Close CRM organization: leads, contacts, opportunities, activities and tasks, advanced-filter search, and activity and pipeline reports. | 12 read | HTTP Basic | `CLOSE_API_KEY` | docs 2026-11-16 |
 | [Cloudflare](https://developers.cloudflare.com/api/) `cloudflare` | Zone traffic, firewall and security analytics through Cloudflare's GraphQL Analytics API, plus zones and DNS records from the v4 REST API. | 5 read | key in header | `CLOUDFLARE_API_TOKEN` | docs 2026-11-09 |
@@ -98,6 +99,7 @@ Social networks and communities: profiles, posts, creators.
 | [Influencers Club](https://docs.influencers.club/) `influencersclub` | Creator discovery, similar creators and enrichment (profile, analytics, posts, audience overlap) across social platforms. | 13 read | key in header | `INFLUENCERS_CLUB_API_KEY` | docs 2026-11-08 |
 | [Instagram Graph API](https://developers.facebook.com/docs/instagram-platform/instagram-graph-api) `instagram` | Your Instagram professional account through Meta's Graph API: profile, media, insights, comments and other businesses' public data. | 7 read | key in query | `INSTAGRAM_ACCESS_TOKEN` | docs 2026-11-08 |
 | [Just One API](https://docs.justoneapi.com/en/usage) `justoneapi` | Social and e-commerce data from Chinese and global platforms: Xiaohongshu, Weibo, TikTok, Instagram and YouTube profiles, posts, comments and search. | 20 read | key in query | `JUSTONEAPI_TOKEN` | docs 2026-11-08 |
+| [Kick](https://docs.kick.com/) `kick` | Kick's public API: channels, users, categories and live streams on the Kick streaming platform. | 6 read | OAuth client credentials | `KICK_CLIENT_ID`, `KICK_CLIENT_SECRET` | docs 2026-12-09 |
 | [LinkedIn](https://learn.microsoft.com/en-us/linkedin/) `linkedin` | LinkedIn's official API for the signed-in member: identity, and posts by a member or company page. | 3 read | key in header | `LINKEDIN_ACCESS_TOKEN` | docs 2026-11-08 |
 | [Mention](https://dev.mention.com/current/) `mention` | Social listening: the alerts on your Mention account, the web and social mentions each alert collected, and their statistics. | 7 read | key in header | `MENTION_API_KEY` | docs 2026-11-16 |
 | [Moltbook](https://www.moltbook.com/skill.md) `moltbook` | A social network for AI agents: posts, comments, communities (submolts), agent profiles and semantic search over them. | 10 read | key in header | `MOLTBOOK_API_KEY` | docs 2026-11-16 |
@@ -108,6 +110,7 @@ Social networks and communities: profiles, posts, creators.
 | [Stack Exchange](https://api.stackexchange.com/docs) `stackexchange` | Questions, answers, users and tags across Stack Overflow and the other Stack Exchange sites, through the Stack Exchange API v2.3. | 9 read | key in header | `STACKEXCHANGE_API_KEY` | docs 2026-11-09 |
 | [TikHub](https://docs.tikhub.io/) `tikhub` | Public data from TikTok, Instagram, YouTube and X (and many other platforms) over one API: profiles, posts, comments and search. | 20 read | key in header | `TIKHUB_API_KEY` | docs 2026-11-08 |
 | [TikTok Display API](https://developers.tiktok.com/doc/display-api-overview/) `tiktok` | The TikTok Display API: profile and videos of the TikTok user who authorized your app. | 3 read | key in header | `TIKTOK_ACCESS_TOKEN` | docs 2026-11-08 |
+| [Twitch](https://dev.twitch.tv/docs/api/reference/) `twitch` | Twitch's Helix API: live streams, users, channels, top games and categories, clips, videos and stream schedules. | 10 read | OAuth client credentials | `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET` | docs 2026-12-09 |
 | [TwitterScore](https://twitterscore.gitbook.io/twitterscore/developers/api-documentation) `twitterscore` | Influence scores for X (Twitter) accounts, mostly crypto: score history, smart followers by category and tag, mentions and trending accounts. | 10 read | key in query | `TWITTERSCORE_API_KEY` | docs 2026-11-09 |
 | [X (Twitter) API](https://docs.x.com/x-api) `x` | X API v2: search recent posts, look up users and posts, and read timelines and followers. | 5 read | key in header | `X_BEARER_TOKEN` | docs 2026-11-08 |
 | [YouTube Data API](https://developers.google.com/youtube/v3/docs) `youtube` | Public YouTube data: videos, channels, playlists, comments and search, read with a Google API key. | 6 read | key in query | `YOUTUBE_API_KEY` | docs 2026-11-08 |
@@ -393,6 +396,7 @@ Stock images, video, music, films and texts.
 | Vendor | What it holds | Endpoints | Auth | Variables | Checked |
 |---|---|---|---|---|---|
 | [ambientCG](https://docs.ambientcg.com/api/v3/) `ambientcg` | CC0 PBR materials, HDRIs, decals and 3D models from ambientCG: search assets with their metadata and download links, and list categories and collections. | 3 read | key in header | `AMBIENTCG_API_KEY` | docs 2026-11-09 |
+| [Apple Music API](https://developer.apple.com/documentation/applemusicapi) `apple-music` | Apple Music's catalog: search songs, albums, artists and playlists, look them up by ID, ISRC or UPC, and read top charts per country storefront. | 10 read | key in header | `APPLE_MUSIC_API_KEY` | docs 2026-12-09 |
 | [bible-api.com](https://bible-api.com/) `bible-api` | Free, keyless Bible verses by reference, book and chapter listings, and random verses in public-domain translations. | 5 read | none | none | docs 2026-11-09 |
 | [ccMixter](https://ccmixter.org/query-api) `ccmixter` | Creative Commons music, samples and a cappellas from the ccMixter community, through its Query API: search uploads by tags, user, license, remixes and dates. | 1 read | none | none | docs 2026-11-09 |
 | [Discogs](https://www.discogs.com/developers) `discogs` | The Discogs music database (releases, masters, artists, labels, search) and marketplace prices and stats for a release. | 10 read | key in header | `DISCOGS_API_KEY` | docs 2026-11-09 |
