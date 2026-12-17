@@ -8,10 +8,10 @@
   "base_url": "https://fundmomentum.vc",
   "auth": {
     "credentials": {
-      "api_key": {"env": ["FUND_MOMENTUM_API_KEY"], "description": "a Fund Momentum API key (fundmomentum.vc/pricing; a free key needs no card), sent in the X-API-Key header"}
+      "api_key": {"env": ["FUND_MOMENTUM_API_KEY"], "description": "a Fund Momentum API key (fundmomentum.vc/pricing; a free key needs no card), sent in the X-API-Key header; optional: most calls also run keyless, within 10 a day", "required": false}
     },
     "inject": [
-      {"in": "header", "name": "X-API-Key", "value": "{api_key}"}
+      {"in": "header", "name": "X-API-Key", "value": "{api_key}", "optional": true}
     ]
   },
   "notes": [
@@ -85,7 +85,8 @@
       },
       "notes": ["Pro plan, or EUR 0.10 a call on agent credits; without either the answer is a 402 payment challenge. A fund without signals returns not_found before any charge."],
       "docs_url": "https://fundmomentum.vc/mcp/developers",
-      "verified": {"docs": "https://fundmomentum.vc/openapi.json"}
+      "verified": {"docs": "https://fundmomentum.vc/openapi.json"},
+      "credentials": ["api_key"]
     },
     {
       "id": "fund-momentum.funds.gps",
@@ -100,7 +101,8 @@
       },
       "notes": ["Pro plan, or EUR 0.10 a call on agent credits; without either the answer is a 402 payment challenge. A fund with no GP data returns not_found before any charge."],
       "docs_url": "https://fundmomentum.vc/mcp/developers",
-      "verified": {"docs": "https://fundmomentum.vc/openapi.json"}
+      "verified": {"docs": "https://fundmomentum.vc/openapi.json"},
+      "credentials": ["api_key"]
     },
     {
       "id": "fund-momentum.match",
