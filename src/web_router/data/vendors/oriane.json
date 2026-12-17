@@ -1,0 +1,277 @@
+{
+  "vendor": "oriane",
+  "name": "Oriane",
+  "category": "social",
+  "summary": "Search public TikTok, Instagram and YouTube videos by what is shown and said (frame tags, transcripts, on-screen text), and search creator profiles.",
+  "docs_url": "https://connect.oriane.xyz/rest/docs",
+  "pricing_url": "https://www.oriane.xyz/pricing",
+  "base_url": "https://connect.oriane.xyz",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "ORIANE_API_KEY"
+        ],
+        "description": "An Oriane API key (Oriane app > Billing > API tab), sent as a bearer token."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Authorization",
+        "value": "Bearer {api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Searches use the account's credits per row returned; the projection (basic, default, full) sets the per-row cost. The Free plan includes 10,000 credits a month.",
+    "Creating a text or image asset for visual search is not in this entry; filters.visualSimilarity takes the id of an asset made in the app."
+  ],
+  "sources": [
+    "https://connect.oriane.xyz/rest/docs",
+    "https://www.oriane.xyz/api"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "oriane.contents.search",
+      "name": "Search videos",
+      "summary": "Public TikTok, Instagram and YouTube videos by visual content, transcript, caption, creator and metrics filters.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/rest/contents/search",
+      "params": {
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated fields used to sort search results, by priority order. Default \"publishedAt\".",
+          "example": "publishedAt:desc,viewsCount,interactionsCount:asc"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Default 0.",
+          "example": 0
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Default 20.",
+          "example": 20
+        },
+        "projection": {
+          "in": "query",
+          "type": "string",
+          "description": "Default \"default\".",
+          "enum": [
+            "basic",
+            "default",
+            "full"
+          ],
+          "example": "default"
+        },
+        "aiSearchAnchor": {
+          "in": "query",
+          "type": "string",
+          "description": "Pagination anchor returned by the first visual similarity search page and required on later offset pages of the same search to keep result scoring consistent."
+        },
+        "name": {
+          "in": "body",
+          "type": "string",
+          "description": "Optional query name returned for each result matched by this query.",
+          "example": "query1"
+        },
+        "operator": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "and: every filter and nested query must match. or: at least one must.",
+          "enum": [
+            "and",
+            "or"
+          ],
+          "example": "and"
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Field filters, e.g. platform {includes}, transcript/caption/onScreenText {exactMatch}, hashtags, viewsCount and publishedAt ranges, locationCountryCode, visualSimilarity (asset id). At most 500 values in all.",
+          "example": {
+            "platform": {
+              "includes": [
+                "tiktok"
+              ]
+            },
+            "transcript": {
+              "exactMatch": {
+                "values": [
+                  "skincare routine"
+                ]
+              }
+            }
+          }
+        },
+        "queries": {
+          "in": "body",
+          "type": "array",
+          "description": "Nested query groups with their own operator and filters; at most two levels deep."
+        }
+      },
+      "notes": [
+        "Read over POST. Billed per row returned: 2 credits (basic projection), 24 (default) or 48 (full); an empty result costs nothing."
+      ],
+      "job": "social.posts_search",
+      "docs_url": "https://connect.oriane.xyz/rest/docs",
+      "verified": {
+        "docs": "https://connect.oriane.xyz/rest/docs"
+      }
+    },
+    {
+      "id": "oriane.profiles.search",
+      "name": "Search creator profiles",
+      "summary": "Indexed social profiles by platform, followers and other filters.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/rest/profiles/search",
+      "params": {
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated fields used to sort search results, by priority order. Each field is one of followersCount, createdAt, updatedAt and takes an optional :asc or :desc suffix, :desc by default.",
+          "example": "createdAt:desc,followersCount"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Default 0.",
+          "example": 0
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Default 20.",
+          "example": 20
+        },
+        "projection": {
+          "in": "query",
+          "type": "string",
+          "description": "Default \"default\".",
+          "enum": [
+            "basic",
+            "default",
+            "full"
+          ],
+          "example": "default"
+        },
+        "operator": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "and: every filter and nested query must match. or: at least one must.",
+          "enum": [
+            "and",
+            "or"
+          ],
+          "example": "and"
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Field filters, e.g. platform, handle, bio, language, isVerified, followersCount range, locationCompleteAddress. At most 500 values in all.",
+          "example": {
+            "platform": {
+              "includes": [
+                "instagram"
+              ]
+            }
+          }
+        },
+        "queries": {
+          "in": "body",
+          "type": "array",
+          "description": "Nested query groups with their own operator and filters; at most two levels deep."
+        }
+      },
+      "notes": [
+        "Read over POST. Billed per row returned, by projection."
+      ],
+      "job": "social.profiles_search",
+      "docs_url": "https://connect.oriane.xyz/rest/docs",
+      "verified": {
+        "docs": "https://connect.oriane.xyz/rest/docs"
+      }
+    },
+    {
+      "id": "oriane.wallet.get",
+      "name": "Get the wallet",
+      "summary": "Credit balance of the key's workspace.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/wallet",
+      "params": {
+        "projection": {
+          "in": "query",
+          "type": "string",
+          "description": "Default \"default\".",
+          "enum": [
+            "basic",
+            "default",
+            "full"
+          ],
+          "example": "default"
+        }
+      },
+      "notes": [
+        "Free."
+      ],
+      "job": "account.usage",
+      "docs_url": "https://connect.oriane.xyz/rest/docs",
+      "verified": {
+        "docs": "https://connect.oriane.xyz/rest/docs"
+      }
+    },
+    {
+      "id": "oriane.wallet.pricing",
+      "name": "Get credit pricing",
+      "summary": "Credit cost of each billable action.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/wallet/pricing",
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://connect.oriane.xyz/rest/docs",
+      "verified": {
+        "docs": "https://connect.oriane.xyz/rest/docs"
+      }
+    },
+    {
+      "id": "oriane.workspace.get",
+      "name": "Get the workspace",
+      "summary": "The workspace of the API key.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rest/workspace",
+      "params": {
+        "projection": {
+          "in": "query",
+          "type": "string",
+          "description": "Default \"default\".",
+          "enum": [
+            "basic",
+            "default",
+            "full"
+          ],
+          "example": "default"
+        }
+      },
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://connect.oriane.xyz/rest/docs",
+      "verified": {
+        "docs": "https://connect.oriane.xyz/rest/docs"
+      }
+    }
+  ]
+}

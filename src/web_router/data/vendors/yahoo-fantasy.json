@@ -1,0 +1,1536 @@
+{
+  "vendor": "yahoo-fantasy",
+  "name": "Yahoo Fantasy Sports",
+  "category": "sports",
+  "summary": "Yahoo Fantasy football, baseball, basketball and hockey: games and their stat categories, leagues with settings, standings, scoreboards, draft results and transactions, teams with rosters, stats and matchups, players with stats and ownership, and the signed-in user's leagues and teams.",
+  "docs_url": "https://sports.yahoo.com/developer/docs/",
+  "base_url": "https://fantasysports.yahooapis.com",
+  "auth": {
+    "credentials": {
+      "client_id": {
+        "env": [
+          "YAHOO_CLIENT_ID"
+        ],
+        "description": "the Client ID (Consumer Key) of your Yahoo app with Fantasy Sports read access"
+      },
+      "client_secret": {
+        "env": [
+          "YAHOO_CLIENT_SECRET"
+        ],
+        "description": "that app's Client Secret (Consumer Secret)"
+      },
+      "refresh_token": {
+        "env": [
+          "YAHOO_REFRESH_TOKEN"
+        ],
+        "description": "a refresh token from the OAuth 2.0 authorization-code flow, for the Yahoo user whose leagues are read"
+      }
+    },
+    "oauth2": {
+      "grant": "refresh_token",
+      "token_url": "https://api.login.yahoo.com/oauth2/get_token",
+      "client_id": "{client_id}",
+      "client_secret": "{client_secret}",
+      "refresh_token": "{refresh_token}",
+      "client_auth": "basic"
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Authorization",
+        "value": "Bearer {access_token}"
+      }
+    ]
+  },
+  "notes": [
+    "API access is granted after Yahoo reviews an application; the Access and Use Agreement requires the attribution 'Fantasy data provided by Yahoo Fantasy'.",
+    "Answers are XML. Calls read as the user who granted the refresh token: private leagues are visible only to their members.",
+    "Filters are semicolon parameters inside the path (players;status=FA;count=25), so each filtered variant is its own endpoint here, and every key or filter takes one value: a comma list is escaped and will not match.",
+    "Keys: game nba or 461; league 461.l.1000; team 461.l.1000.t.1; player 461.p.30121. A game code means its current season.",
+    "Football works by week; baseball, basketball and hockey by date.",
+    "Yahoo may throttle excessive use. Access tokens last an hour; Yahoo may rotate the refresh token, and a revoked one must be replaced."
+  ],
+  "sites": [
+    "sports.yahoo.com"
+  ],
+  "sources": [
+    "https://developer.yahoo.com/fantasysports/guide/",
+    "https://sports.yahoo.com/developer/docs/",
+    "https://developer.yahoo.com/oauth2/guide/flows_authcode/"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "yahoo-fantasy.game.get",
+      "name": "Get a game",
+      "summary": "A fantasy game's key, code, name, type and season.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fantasy/v2/game/{game_key}",
+      "params": {
+        "game_key": {
+          "in": "path",
+          "required": true,
+          "description": "Game key: a game code (nfl, mlb, nba, nhl) for the current season, or a game id for a given season.",
+          "example": "nba"
+        }
+      },
+      "docs_url": "https://sports.yahoo.com/developer/docs/",
+      "verified": {
+        "docs": "https://sports.yahoo.com/developer/docs/"
+      }
+    },
+    {
+      "id": "yahoo-fantasy.game.dates",
+      "name": "Get a game's key dates",
+      "summary": "Key dates of a game's season.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fantasy/v2/game/{game_key}/dates",
+      "params": {
+        "game_key": {
+          "in": "path",
+          "required": true,
+          "description": "Game key: a game code (nfl, mlb, nba, nhl) for the current season, or a game id for a given season.",
+          "example": "nba"
+        }
+      },
+      "docs_url": "https://sports.yahoo.com/developer/docs/",
+      "verified": {
+        "docs": "https://sports.yahoo.com/developer/docs/"
+      }
+    },
+    {
+      "id": "yahoo-fantasy.game.weeks",
+      "name": "Get a game's weeks",
+      "summary": "Start and end dates of each week of the game.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fantasy/v2/game/{game_key}/game_weeks",
+      "params": {
+        "game_key": {
+          "in": "path",
+          "required": true,
+          "description": "Game key: a game code (nfl, mlb, nba, nhl) for the current season, or a game id for a given season.",
+          "example": "nba"
+        }
+      },
+      "docs_url": "https://sports.yahoo.com/developer/docs/",
+      "verified": {
+        "docs": "https://sports.yahoo.com/developer/docs/"
+      }
+    },
+    {
+      "id": "yahoo-fantasy.game.stat_categories",
+      "name": "Get stat categories",
+      "summary": "Every stat category the game scores, with id, name and position types.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fantasy/v2/game/{game_key}/stat_categories",
+      "params": {
+        "game_key": {
+          "in": "path",
+          "required": true,
+          "description": "Game key: a game code (nfl, mlb, nba, nhl) for the current season, or a game id for a given season.",
+          "example": "nba"
+        }
+      },
+      "docs_url": "https://sports.yahoo.com/developer/docs/",
+      "verified": {
+        "docs": "https://sports.yahoo.com/developer/docs/"
+      }
+    },
+    {
+      "id": "yahoo-fantasy.game.position_types",
+      "name": "Get position types",
+      "summary": "The game's player position types.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fantasy/v2/game/{game_key}/position_types",
+      "params": {
+        "game_key": {
+          "in": "path",
+          "required": true,
+          "description": "Game key: a game code (nfl, mlb, nba, nhl) for the current season, or a game id for a given season.",
+          "example": "nba"
+        }
+      },
+      "docs_url": "https://sports.yahoo.com/developer/docs/",
+      "verified": {
+        "docs": "https://sports.yahoo.com/developer/docs/"
+      }
+    },
+    {
+      "id": "yahoo-fantasy.game.roster_positions",
+      "name": "Get roster positions",
+      "summary": "The game's roster positions.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fantasy/v2/game/{game_key}/roster_positions",
+      "params": {
+        "game_key": {
+          "in": "path",
+          "required": true,
+          "description": "Game key: a game code (nfl, mlb, nba, nhl) for the current season, or a game id for a given season.",
+          "example": "nba"
+        }
+      },
+      "docs_url": "https://sports.yahoo.com/developer/docs/",
+      "verified": {
+        "docs": "https://sports.yahoo.com/developer/docs/"
+      }
+    },
+    {
+      "id": "yahoo-fantasy.game.leagues",
+      "name": "Get a league under a game",
+      "summary": "One league by key, within a game.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fantasy/v2/game/{game_key}/leagues;league_keys={league_key}",
+      "params": {
+        "game_key": {
+          "in": "path",
+          "required": true,
+          "description": "Game key: a game code (nfl, mlb, nba, nhl) for the current season, or a game id for a given season.",
+          "example": "nba"
+        },
+        "league_key": {
+          "in": "path",
+          "required": true,
+          "description": "League key, {game_key}.l.{league_id}; the separator is a lower-case L.",
+          "example": "461.l.1000"
+        }
+      },
+      "docs_url": "https://sports.yahoo.com/developer/docs/",
+      "verified": {
+        "docs": "https://sports.yahoo.com/developer/docs/"
+      }
+    },
+    {
+      "id": "yahoo-fantasy.game.players",
+      "name": "Get a player under a game",
+      "summary": "One player by key, within a game.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fantasy/v2/game/{game_key}/players;player_keys={player_key}",
+      "params": {
+        "game_key": {
+          "in": "path",
+          "required": true,
+          "description": "Game key: a game code (nfl, mlb, nba, nhl) for the current season, or a game id for a given season.",
+          "example": "nba"
+        },
+        "player_key": {
+          "in": "path",
+          "required": true,
+          "description": "Player key, {game_key}.p.{player_id}.",
+          "example": "461.p.30121"
+        }
+      },
+      "docs_url": "https://sports.yahoo.com/developer/docs/",
+      "verified": {
+        "docs": "https://sports.yahoo.com/developer/docs/"
+      }
+    },
+    {
+      "id": "yahoo-fantasy.games.list",
+      "name": "Get games by key",
+      "summary": "One or more games by key (one key per call here).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fantasy/v2/games;game_keys={game_key}",
+      "params": {
+        "game_key": {
+          "in": "path",
+          "required": true,
+          "description": "Game key: a game code (nfl, mlb, nba, nhl) for the current season, or a game id for a given season.",
+          "example": "nba"
+        }
+      },
+      "docs_url": "https://sports.yahoo.com/developer/docs/",
+      "verified": {
+        "docs": "https://sports.yahoo.com/developer/docs/"
+      }
+    },
+    {
+      "id": "yahoo-fantasy.games.by_code_season",
+      "name": "Get a game by code and season",
+      "summary": "The game for one game code in one season, e.g. nba in 2024.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fantasy/v2/games;game_codes={game_code};seasons={season}",
+      "params": {
+        "game_code": {
+          "in": "path",
+          "required": true,
+          "description": "One game code, e.g. nba.",
+          "example": "nba"
+        },
+        "season": {
+          "in": "path",
+          "required": true,
+          "type": "integer",
+          "description": "Season year.",
+          "example": 2025
+        }
+      },
+      "docs_url": "https://sports.yahoo.com/developer/docs/",
+      "verified": {
+        "docs": "https://sports.yahoo.com/developer/docs/"
+      }
+    },
+    {
+      "id": "yahoo-fantasy.games.available",
+      "name": "List games in season",
+      "summary": "Games currently in season.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fantasy/v2/games;is_available=1",
+      "docs_url": "https://sports.yahoo.com/developer/docs/",
+      "verified": {
+        "docs": "https://sports.yahoo.com/developer/docs/"
+      }
+    },
+    {
+      "id": "yahoo-fantasy.league.get",
+      "name": "Get a league",
+      "summary": "League key, name, URL, draft status, team count and current week.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fantasy/v2/league/{league_key}",
+      "params": {
+        "league_key": {
+          "in": "path",
+          "required": true,
+          "description": "League key, {game_key}.l.{league_id}; the separator is a lower-case L.",
+          "example": "461.l.1000"
+        }
+      },
+      "docs_url": "https://sports.yahoo.com/developer/docs/",
+      "verified": {
+        "docs": "https://sports.yahoo.com/developer/docs/"
+      }
+    },
+    {
+      "id": "yahoo-fantasy.league.settings",
+      "name": "Get league settings",
+      "summary": "Draft and scoring type, roster positions, stat categories and modifiers, divisions.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fantasy/v2/league/{league_key}/settings",
+      "params": {
+        "league_key": {
+          "in": "path",
+          "required": true,
+          "description": "League key, {game_key}.l.{league_id}; the separator is a lower-case L.",
+          "example": "461.l.1000"
+        }
+      },
+      "docs_url": "https://sports.yahoo.com/developer/docs/",
+      "verified": {
+        "docs": "https://sports.yahoo.com/developer/docs/"
+      }
+    },
+    {
+      "id": "yahoo-fantasy.league.standings",
+      "name": "Get league standings",
+      "summary": "Teams ranked, with wins, losses, ties and points.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fantasy/v2/league/{league_key}/standings",
+      "params": {
+        "league_key": {
+          "in": "path",
+          "required": true,
+          "description": "League key, {game_key}.l.{league_id}; the separator is a lower-case L.",
+          "example": "461.l.1000"
+        }
+      },
+      "docs_url": "https://sports.yahoo.com/developer/docs/",
+      "verified": {
+        "docs": "https://sports.yahoo.com/developer/docs/"
+      }
+    },
+    {
+      "id": "yahoo-fantasy.league.scoreboard",
+      "name": "Get the current scoreboard",
+      "summary": "This week's matchups with team stats and points.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fantasy/v2/league/{league_key}/scoreboard",
+      "params": {
+        "league_key": {
+          "in": "path",
+          "required": true,
+          "description": "League key, {game_key}.l.{league_id}; the separator is a lower-case L.",
+          "example": "461.l.1000"
+        }
+      },
+      "docs_url": "https://sports.yahoo.com/developer/docs/",
+      "verified": {
+        "docs": "https://sports.yahoo.com/developer/docs/"
+      }
+    },
+    {
+      "id": "yahoo-fantasy.league.scoreboard_week",
+      "name": "Get a week's scoreboard",
+      "summary": "One week's matchups with team stats and points.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fantasy/v2/league/{league_key}/scoreboard;week={week}",
+      "params": {
+        "league_key": {
+          "in": "path",
+          "required": true,
+          "description": "League key, {game_key}.l.{league_id}; the separator is a lower-case L.",
+          "example": "461.l.1000"
+        },
+        "week": {
+          "in": "path",
+          "required": true,
+          "description": "Week number (football), or current.",
+          "example": "2"
+        }
+      },
+      "docs_url": "https://sports.yahoo.com/developer/docs/",
+      "verified": {
+        "docs": "https://sports.yahoo.com/developer/docs/"
+      }
+    },
+    {
+      "id": "yahoo-fantasy.league.teams",
+      "name": "List a league's teams",
+      "summary": "Every team in the league with its managers.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fantasy/v2/league/{league_key}/teams",
+      "params": {
+        "league_key": {
+          "in": "path",
+          "required": true,
+          "description": "League key, {game_key}.l.{league_id}; the separator is a lower-case L.",
+          "example": "461.l.1000"
+        }
+      },
+      "docs_url": "https://sports.yahoo.com/developer/docs/",
+      "verified": {
+        "docs": "https://sports.yahoo.com/developer/docs/"
+      }
+    },
+    {
+      "id": "yahoo-fantasy.league.players",
+      "name": "List a league's players",
+      "summary": "Players eligible in the league.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fantasy/v2/league/{league_key}/players",
+      "params": {
+        "league_key": {
+          "in": "path",
+          "required": true,
+          "description": "League key, {game_key}.l.{league_id}; the separator is a lower-case L.",
+          "example": "461.l.1000"
+        }
+      },
+      "notes": [
+        "Paged: about 25 players a call; use league.players_filtered for start and count."
+      ],
+      "docs_url": "https://sports.yahoo.com/developer/docs/",
+      "verified": {
+        "docs": "https://sports.yahoo.com/developer/docs/"
+      }
+    },
+    {
+      "id": "yahoo-fantasy.league.players_filtered",
+      "name": "Filter a league's players",
+      "summary": "Players by availability, sorted and paged: free agents by rank, say.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fantasy/v2/league/{league_key}/players;status={status};sort={sort};start={start};count={count}",
+      "params": {
+        "league_key": {
+          "in": "path",
+          "required": true,
+          "description": "League key, {game_key}.l.{league_id}; the separator is a lower-case L.",
+          "example": "461.l.1000"
+        },
+        "status": {
+          "in": "path",
+          "required": true,
+          "description": "A all available, FA free agents, W waivers, T taken, K keepers.",
+          "enum": [
+            "A",
+            "FA",
+            "W",
+            "T",
+            "K"
+          ],
+          "example": "FA"
+        },
+        "sort": {
+          "in": "path",
+          "required": true,
+          "description": "A stat_id, or NAME, OR (overall rank), AR (actual rank), PTS (fantasy points).",
+          "example": "AR"
+        },
+        "start": {
+          "in": "path",
+          "required": true,
+          "type": "integer",
+          "description": "Paging offset, 0 or more.",
+          "example": 0
+        },
+        "count": {
+          "in": "path",
+          "required": true,
+          "type": "integer",
+          "description": "Players per page.",
+          "example": 25
+        }
+      },
+      "notes": [
+        "Filters apply only in a league's context."
+      ],
+      "docs_url": "https://sports.yahoo.com/developer/docs/",
+      "verified": {
+        "docs": "https://sports.yahoo.com/developer/docs/"
+      }
+    },
+    {
+      "id": "yahoo-fantasy.league.players_by_position",
+      "name": "Filter a league's players by position",
+      "summary": "Players at one position by availability, paged.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fantasy/v2/league/{league_key}/players;position={position};status={status};start={start};count={count}",
+      "params": {
+        "league_key": {
+          "in": "path",
+          "required": true,
+          "description": "League key, {game_key}.l.{league_id}; the separator is a lower-case L.",
+          "example": "461.l.1000"
+        },
+        "position": {
+          "in": "path",
+          "required": true,
+          "description": "A player position valid in the game, e.g. PG.",
+          "example": "PG"
+        },
+        "status": {
+          "in": "path",
+          "required": true,
+          "description": "A all available, FA free agents, W waivers, T taken, K keepers.",
+          "enum": [
+            "A",
+            "FA",
+            "W",
+            "T",
+            "K"
+          ],
+          "example": "FA"
+        },
+        "start": {
+          "in": "path",
+          "required": true,
+          "type": "integer",
+          "description": "Paging offset, 0 or more.",
+          "example": 0
+        },
+        "count": {
+          "in": "path",
+          "required": true,
+          "type": "integer",
+          "description": "Players per page.",
+          "example": 25
+        }
+      },
+      "notes": [
+        "Filters apply only in a league's context."
+      ],
+      "docs_url": "https://sports.yahoo.com/developer/docs/",
+      "verified": {
+        "docs": "https://sports.yahoo.com/developer/docs/"
+      }
+    },
+    {
+      "id": "yahoo-fantasy.league.players_search",
+      "name": "Search a league's players by name",
+      "summary": "Players whose name matches, within the league.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fantasy/v2/league/{league_key}/players;search={search}",
+      "params": {
+        "league_key": {
+          "in": "path",
+          "required": true,
+          "description": "League key, {game_key}.l.{league_id}; the separator is a lower-case L.",
+          "example": "461.l.1000"
+        },
+        "search": {
+          "in": "path",
+          "required": true,
+          "description": "Player name to search for.",
+          "example": "james"
+        }
+      },
+      "notes": [
+        "Filters apply only in a league's context."
+      ],
+      "docs_url": "https://sports.yahoo.com/developer/docs/",
+      "verified": {
+        "docs": "https://sports.yahoo.com/developer/docs/"
+      }
+    },
+    {
+      "id": "yahoo-fantasy.league.players_sorted_season",
+      "name": "Rank a league's players over a season",
+      "summary": "Players sorted by a stat or rank over one season, paged.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fantasy/v2/league/{league_key}/players;status={status};sort={sort};sort_type=season;sort_season={year};start={start};count={count}",
+      "params": {
+        "league_key": {
+          "in": "path",
+          "required": true,
+          "description": "League key, {game_key}.l.{league_id}; the separator is a lower-case L.",
+          "example": "461.l.1000"
+        },
+        "status": {
+          "in": "path",
+          "required": true,
+          "description": "A all available, FA free agents, W waivers, T taken, K keepers.",
+          "enum": [
+            "A",
+            "FA",
+            "W",
+            "T",
+            "K"
+          ],
+          "example": "FA"
+        },
+        "sort": {
+          "in": "path",
+          "required": true,
+          "description": "A stat_id, or NAME, OR (overall rank), AR (actual rank), PTS (fantasy points).",
+          "example": "AR"
+        },
+        "year": {
+          "in": "path",
+          "required": true,
+          "type": "integer",
+          "description": "Season year to sort on.",
+          "example": 2025
+        },
+        "start": {
+          "in": "path",
+          "required": true,
+          "type": "integer",
+          "description": "Paging offset, 0 or more.",
+          "example": 0
+        },
+        "count": {
+          "in": "path",
+          "required": true,
+          "type": "integer",
+          "description": "Players per page.",
+          "example": 25
+        }
+      },
+      "notes": [
+        "Filters apply only in a league's context."
+      ],
+      "docs_url": "https://sports.yahoo.com/developer/docs/",
+      "verified": {
+        "docs": "https://sports.yahoo.com/developer/docs/"
+      }
+    },
+    {
+      "id": "yahoo-fantasy.league.players_sorted_week",
+      "name": "Rank a league's players over a week",
+      "summary": "Players sorted by a stat or rank over one week (football), paged.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fantasy/v2/league/{league_key}/players;status={status};sort={sort};sort_type=week;sort_week={week};start={start};count={count}",
+      "params": {
+        "league_key": {
+          "in": "path",
+          "required": true,
+          "description": "League key, {game_key}.l.{league_id}; the separator is a lower-case L.",
+          "example": "461.l.1000"
+        },
+        "status": {
+          "in": "path",
+          "required": true,
+          "description": "A all available, FA free agents, W waivers, T taken, K keepers.",
+          "enum": [
+            "A",
+            "FA",
+            "W",
+            "T",
+            "K"
+          ],
+          "example": "FA"
+        },
+        "sort": {
+          "in": "path",
+          "required": true,
+          "description": "A stat_id, or NAME, OR (overall rank), AR (actual rank), PTS (fantasy points).",
+          "example": "AR"
+        },
+        "week": {
+          "in": "path",
+          "required": true,
+          "description": "Week number (football), or current.",
+          "example": "2"
+        },
+        "start": {
+          "in": "path",
+          "required": true,
+          "type": "integer",
+          "description": "Paging offset, 0 or more.",
+          "example": 0
+        },
+        "count": {
+          "in": "path",
+          "required": true,
+          "type": "integer",
+          "description": "Players per page.",
+          "example": 25
+        }
+      },
+      "notes": [
+        "Filters apply only in a league's context."
+      ],
+      "docs_url": "https://sports.yahoo.com/developer/docs/",
+      "verified": {
+        "docs": "https://sports.yahoo.com/developer/docs/"
+      }
+    },
+    {
+      "id": "yahoo-fantasy.league.players_sorted_date",
+      "name": "Rank a league's players on a date",
+      "summary": "Players sorted by a stat or rank on one date (baseball, basketball, hockey), paged.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fantasy/v2/league/{league_key}/players;status={status};sort={sort};sort_type=date;sort_date={date};start={start};count={count}",
+      "params": {
+        "league_key": {
+          "in": "path",
+          "required": true,
+          "description": "League key, {game_key}.l.{league_id}; the separator is a lower-case L.",
+          "example": "461.l.1000"
+        },
+        "status": {
+          "in": "path",
+          "required": true,
+          "description": "A all available, FA free agents, W waivers, T taken, K keepers.",
+          "enum": [
+            "A",
+            "FA",
+            "W",
+            "T",
+            "K"
+          ],
+          "example": "FA"
+        },
+        "sort": {
+          "in": "path",
+          "required": true,
+          "description": "A stat_id, or NAME, OR (overall rank), AR (actual rank), PTS (fantasy points).",
+          "example": "AR"
+        },
+        "date": {
+          "in": "path",
+          "required": true,
+          "description": "Date, YYYY-MM-DD (baseball, basketball, hockey).",
+          "example": "2025-01-15"
+        },
+        "start": {
+          "in": "path",
+          "required": true,
+          "type": "integer",
+          "description": "Paging offset, 0 or more.",
+          "example": 0
+        },
+        "count": {
+          "in": "path",
+          "required": true,
+          "type": "integer",
+          "description": "Players per page.",
+          "example": 25
+        }
+      },
+      "notes": [
+        "Filters apply only in a league's context."
+      ],
+      "docs_url": "https://sports.yahoo.com/developer/docs/",
+      "verified": {
+        "docs": "https://sports.yahoo.com/developer/docs/"
+      }
+    },
+    {
+      "id": "yahoo-fantasy.league.player_ownership",
+      "name": "Get a player's ownership in a league",
+      "summary": "Whether a player is on a team, on waivers or a free agent in the league.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fantasy/v2/league/{league_key}/players;player_keys={player_key}/ownership",
+      "params": {
+        "league_key": {
+          "in": "path",
+          "required": true,
+          "description": "League key, {game_key}.l.{league_id}; the separator is a lower-case L.",
+          "example": "461.l.1000"
+        },
+        "player_key": {
+          "in": "path",
+          "required": true,
+          "description": "Player key, {game_key}.p.{player_id}.",
+          "example": "461.p.30121"
+        }
+      },
+      "docs_url": "https://sports.yahoo.com/developer/docs/",
+      "verified": {
+        "docs": "https://sports.yahoo.com/developer/docs/"
+      }
+    },
+    {
+      "id": "yahoo-fantasy.league.draftresults",
+      "name": "Get draft results",
+      "summary": "Every pick of the league's draft.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fantasy/v2/league/{league_key}/draftresults",
+      "params": {
+        "league_key": {
+          "in": "path",
+          "required": true,
+          "description": "League key, {game_key}.l.{league_id}; the separator is a lower-case L.",
+          "example": "461.l.1000"
+        }
+      },
+      "docs_url": "https://sports.yahoo.com/developer/docs/",
+      "verified": {
+        "docs": "https://sports.yahoo.com/developer/docs/"
+      }
+    },
+    {
+      "id": "yahoo-fantasy.league.transactions",
+      "name": "List league transactions",
+      "summary": "Completed adds, drops and trades in the league.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fantasy/v2/league/{league_key}/transactions",
+      "params": {
+        "league_key": {
+          "in": "path",
+          "required": true,
+          "description": "League key, {game_key}.l.{league_id}; the separator is a lower-case L.",
+          "example": "461.l.1000"
+        }
+      },
+      "docs_url": "https://sports.yahoo.com/developer/docs/",
+      "verified": {
+        "docs": "https://sports.yahoo.com/developer/docs/"
+      }
+    },
+    {
+      "id": "yahoo-fantasy.league.transactions_by_type",
+      "name": "List league transactions of a type",
+      "summary": "Completed transactions of one type.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fantasy/v2/league/{league_key}/transactions;type={type}",
+      "params": {
+        "league_key": {
+          "in": "path",
+          "required": true,
+          "description": "League key, {game_key}.l.{league_id}; the separator is a lower-case L.",
+          "example": "461.l.1000"
+        },
+        "type": {
+          "in": "path",
+          "required": true,
+          "description": "add, drop, commish or trade.",
+          "enum": [
+            "add",
+            "drop",
+            "commish",
+            "trade"
+          ],
+          "example": "trade"
+        }
+      },
+      "docs_url": "https://sports.yahoo.com/developer/docs/",
+      "verified": {
+        "docs": "https://sports.yahoo.com/developer/docs/"
+      }
+    },
+    {
+      "id": "yahoo-fantasy.league.transactions_pending",
+      "name": "List a team's pending waivers or trades",
+      "summary": "Pending waiver claims or trades that involve one team.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fantasy/v2/league/{league_key}/transactions;team_key={team_key};type={pending_type}",
+      "params": {
+        "league_key": {
+          "in": "path",
+          "required": true,
+          "description": "League key, {game_key}.l.{league_id}; the separator is a lower-case L.",
+          "example": "461.l.1000"
+        },
+        "team_key": {
+          "in": "path",
+          "required": true,
+          "description": "Team key, {game_key}.l.{league_id}.t.{team_id}.",
+          "example": "461.l.1000.t.1"
+        },
+        "pending_type": {
+          "in": "path",
+          "required": true,
+          "description": "waiver or pending_trade.",
+          "enum": [
+            "waiver",
+            "pending_trade"
+          ],
+          "example": "waiver"
+        }
+      },
+      "docs_url": "https://sports.yahoo.com/developer/docs/",
+      "verified": {
+        "docs": "https://sports.yahoo.com/developer/docs/"
+      }
+    },
+    {
+      "id": "yahoo-fantasy.leagues.list",
+      "name": "Get leagues by key",
+      "summary": "One or more leagues by key (one key per call here).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fantasy/v2/leagues;league_keys={league_key}",
+      "params": {
+        "league_key": {
+          "in": "path",
+          "required": true,
+          "description": "League key, {game_key}.l.{league_id}; the separator is a lower-case L.",
+          "example": "461.l.1000"
+        }
+      },
+      "docs_url": "https://sports.yahoo.com/developer/docs/",
+      "verified": {
+        "docs": "https://sports.yahoo.com/developer/docs/"
+      }
+    },
+    {
+      "id": "yahoo-fantasy.team.get",
+      "name": "Get a team",
+      "summary": "Team key, name, URL, division, logos and managers.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fantasy/v2/team/{team_key}",
+      "params": {
+        "team_key": {
+          "in": "path",
+          "required": true,
+          "description": "Team key, {game_key}.l.{league_id}.t.{team_id}.",
+          "example": "461.l.1000.t.1"
+        }
+      },
+      "docs_url": "https://sports.yahoo.com/developer/docs/",
+      "verified": {
+        "docs": "https://sports.yahoo.com/developer/docs/"
+      }
+    },
+    {
+      "id": "yahoo-fantasy.team.stats",
+      "name": "Get a team's season stats",
+      "summary": "The team's season stats and points.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fantasy/v2/team/{team_key}/stats",
+      "params": {
+        "team_key": {
+          "in": "path",
+          "required": true,
+          "description": "Team key, {game_key}.l.{league_id}.t.{team_id}.",
+          "example": "461.l.1000.t.1"
+        }
+      },
+      "docs_url": "https://sports.yahoo.com/developer/docs/",
+      "verified": {
+        "docs": "https://sports.yahoo.com/developer/docs/"
+      }
+    },
+    {
+      "id": "yahoo-fantasy.team.stats_week",
+      "name": "Get a team's week stats",
+      "summary": "The team's stats and points for one week.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fantasy/v2/team/{team_key}/stats;type=week;week={week}",
+      "params": {
+        "team_key": {
+          "in": "path",
+          "required": true,
+          "description": "Team key, {game_key}.l.{league_id}.t.{team_id}.",
+          "example": "461.l.1000.t.1"
+        },
+        "week": {
+          "in": "path",
+          "required": true,
+          "description": "Week number (football), or current.",
+          "example": "2"
+        }
+      },
+      "docs_url": "https://sports.yahoo.com/developer/docs/",
+      "verified": {
+        "docs": "https://sports.yahoo.com/developer/docs/"
+      }
+    },
+    {
+      "id": "yahoo-fantasy.team.stats_date",
+      "name": "Get a team's stats on a date",
+      "summary": "The team's stats and points for one date (non-football).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fantasy/v2/team/{team_key}/stats;type=date;date={date}",
+      "params": {
+        "team_key": {
+          "in": "path",
+          "required": true,
+          "description": "Team key, {game_key}.l.{league_id}.t.{team_id}.",
+          "example": "461.l.1000.t.1"
+        },
+        "date": {
+          "in": "path",
+          "required": true,
+          "description": "Date, YYYY-MM-DD (baseball, basketball, hockey).",
+          "example": "2025-01-15"
+        }
+      },
+      "docs_url": "https://sports.yahoo.com/developer/docs/",
+      "verified": {
+        "docs": "https://sports.yahoo.com/developer/docs/"
+      }
+    },
+    {
+      "id": "yahoo-fantasy.team.standings",
+      "name": "Get a team's standing",
+      "summary": "Rank, wins, losses, ties and winning percentage.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fantasy/v2/team/{team_key}/standings",
+      "params": {
+        "team_key": {
+          "in": "path",
+          "required": true,
+          "description": "Team key, {game_key}.l.{league_id}.t.{team_id}.",
+          "example": "461.l.1000.t.1"
+        }
+      },
+      "docs_url": "https://sports.yahoo.com/developer/docs/",
+      "verified": {
+        "docs": "https://sports.yahoo.com/developer/docs/"
+      }
+    },
+    {
+      "id": "yahoo-fantasy.team.roster",
+      "name": "Get a team's current roster",
+      "summary": "Players on the roster now, with their selected positions.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fantasy/v2/team/{team_key}/roster",
+      "params": {
+        "team_key": {
+          "in": "path",
+          "required": true,
+          "description": "Team key, {game_key}.l.{league_id}.t.{team_id}.",
+          "example": "461.l.1000.t.1"
+        }
+      },
+      "docs_url": "https://sports.yahoo.com/developer/docs/",
+      "verified": {
+        "docs": "https://sports.yahoo.com/developer/docs/"
+      }
+    },
+    {
+      "id": "yahoo-fantasy.team.roster_week",
+      "name": "Get a team's roster for a week",
+      "summary": "The roster for one week (football).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fantasy/v2/team/{team_key}/roster;week={week}",
+      "params": {
+        "team_key": {
+          "in": "path",
+          "required": true,
+          "description": "Team key, {game_key}.l.{league_id}.t.{team_id}.",
+          "example": "461.l.1000.t.1"
+        },
+        "week": {
+          "in": "path",
+          "required": true,
+          "description": "Week number (football), or current.",
+          "example": "2"
+        }
+      },
+      "docs_url": "https://sports.yahoo.com/developer/docs/",
+      "verified": {
+        "docs": "https://sports.yahoo.com/developer/docs/"
+      }
+    },
+    {
+      "id": "yahoo-fantasy.team.roster_date",
+      "name": "Get a team's roster on a date",
+      "summary": "The roster on one date (baseball, basketball, hockey).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fantasy/v2/team/{team_key}/roster;date={date}",
+      "params": {
+        "team_key": {
+          "in": "path",
+          "required": true,
+          "description": "Team key, {game_key}.l.{league_id}.t.{team_id}.",
+          "example": "461.l.1000.t.1"
+        },
+        "date": {
+          "in": "path",
+          "required": true,
+          "description": "Date, YYYY-MM-DD (baseball, basketball, hockey).",
+          "example": "2025-01-15"
+        }
+      },
+      "docs_url": "https://sports.yahoo.com/developer/docs/",
+      "verified": {
+        "docs": "https://sports.yahoo.com/developer/docs/"
+      }
+    },
+    {
+      "id": "yahoo-fantasy.team.roster_players",
+      "name": "List a roster's players",
+      "summary": "The players collection of the current roster.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fantasy/v2/team/{team_key}/roster/players",
+      "params": {
+        "team_key": {
+          "in": "path",
+          "required": true,
+          "description": "Team key, {game_key}.l.{league_id}.t.{team_id}.",
+          "example": "461.l.1000.t.1"
+        }
+      },
+      "docs_url": "https://sports.yahoo.com/developer/docs/",
+      "verified": {
+        "docs": "https://sports.yahoo.com/developer/docs/"
+      }
+    },
+    {
+      "id": "yahoo-fantasy.team.players",
+      "name": "List a team's players",
+      "summary": "Every player on the team.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fantasy/v2/team/{team_key}/players",
+      "params": {
+        "team_key": {
+          "in": "path",
+          "required": true,
+          "description": "Team key, {game_key}.l.{league_id}.t.{team_id}.",
+          "example": "461.l.1000.t.1"
+        }
+      },
+      "docs_url": "https://sports.yahoo.com/developer/docs/",
+      "verified": {
+        "docs": "https://sports.yahoo.com/developer/docs/"
+      }
+    },
+    {
+      "id": "yahoo-fantasy.team.draftresults",
+      "name": "Get a team's draft picks",
+      "summary": "Players the team drafted.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fantasy/v2/team/{team_key}/draftresults",
+      "params": {
+        "team_key": {
+          "in": "path",
+          "required": true,
+          "description": "Team key, {game_key}.l.{league_id}.t.{team_id}.",
+          "example": "461.l.1000.t.1"
+        }
+      },
+      "docs_url": "https://sports.yahoo.com/developer/docs/",
+      "verified": {
+        "docs": "https://sports.yahoo.com/developer/docs/"
+      }
+    },
+    {
+      "id": "yahoo-fantasy.team.matchups",
+      "name": "List a team's matchups",
+      "summary": "Every head-to-head matchup scheduled for the team.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fantasy/v2/team/{team_key}/matchups",
+      "params": {
+        "team_key": {
+          "in": "path",
+          "required": true,
+          "description": "Team key, {game_key}.l.{league_id}.t.{team_id}.",
+          "example": "461.l.1000.t.1"
+        }
+      },
+      "docs_url": "https://sports.yahoo.com/developer/docs/",
+      "verified": {
+        "docs": "https://sports.yahoo.com/developer/docs/"
+      }
+    },
+    {
+      "id": "yahoo-fantasy.team.matchups_week",
+      "name": "Get a team's matchup for a week",
+      "summary": "The team's head-to-head matchup in one week.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fantasy/v2/team/{team_key}/matchups;weeks={week}",
+      "params": {
+        "team_key": {
+          "in": "path",
+          "required": true,
+          "description": "Team key, {game_key}.l.{league_id}.t.{team_id}.",
+          "example": "461.l.1000.t.1"
+        },
+        "week": {
+          "in": "path",
+          "required": true,
+          "description": "Week number (football), or current.",
+          "example": "2"
+        }
+      },
+      "docs_url": "https://sports.yahoo.com/developer/docs/",
+      "verified": {
+        "docs": "https://sports.yahoo.com/developer/docs/"
+      }
+    },
+    {
+      "id": "yahoo-fantasy.teams.list",
+      "name": "Get teams by key",
+      "summary": "One or more teams by key (one key per call here).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fantasy/v2/teams;team_keys={team_key}",
+      "params": {
+        "team_key": {
+          "in": "path",
+          "required": true,
+          "description": "Team key, {game_key}.l.{league_id}.t.{team_id}.",
+          "example": "461.l.1000.t.1"
+        }
+      },
+      "docs_url": "https://sports.yahoo.com/developer/docs/",
+      "verified": {
+        "docs": "https://sports.yahoo.com/developer/docs/"
+      }
+    },
+    {
+      "id": "yahoo-fantasy.player.get",
+      "name": "Get a player",
+      "summary": "Player key, name, team, eligible positions, image and editorial data.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fantasy/v2/player/{player_key}",
+      "params": {
+        "player_key": {
+          "in": "path",
+          "required": true,
+          "description": "Player key, {game_key}.p.{player_id}.",
+          "example": "461.p.30121"
+        }
+      },
+      "docs_url": "https://sports.yahoo.com/developer/docs/",
+      "verified": {
+        "docs": "https://sports.yahoo.com/developer/docs/"
+      }
+    },
+    {
+      "id": "yahoo-fantasy.player.stats",
+      "name": "Get a player's season stats",
+      "summary": "The player's season stats.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fantasy/v2/player/{player_key}/stats",
+      "params": {
+        "player_key": {
+          "in": "path",
+          "required": true,
+          "description": "Player key, {game_key}.p.{player_id}.",
+          "example": "461.p.30121"
+        }
+      },
+      "docs_url": "https://sports.yahoo.com/developer/docs/",
+      "verified": {
+        "docs": "https://sports.yahoo.com/developer/docs/"
+      }
+    },
+    {
+      "id": "yahoo-fantasy.player.stats_week",
+      "name": "Get a player's week stats",
+      "summary": "The player's stats for one week (football).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fantasy/v2/player/{player_key}/stats;type=week;week={week}",
+      "params": {
+        "player_key": {
+          "in": "path",
+          "required": true,
+          "description": "Player key, {game_key}.p.{player_id}.",
+          "example": "461.p.30121"
+        },
+        "week": {
+          "in": "path",
+          "required": true,
+          "description": "Week number (football), or current.",
+          "example": "2"
+        }
+      },
+      "docs_url": "https://sports.yahoo.com/developer/docs/",
+      "verified": {
+        "docs": "https://sports.yahoo.com/developer/docs/"
+      }
+    },
+    {
+      "id": "yahoo-fantasy.player.stats_date",
+      "name": "Get a player's stats on a date",
+      "summary": "The player's stats for one date (non-football).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fantasy/v2/player/{player_key}/stats;type=date;date={date}",
+      "params": {
+        "player_key": {
+          "in": "path",
+          "required": true,
+          "description": "Player key, {game_key}.p.{player_id}.",
+          "example": "461.p.30121"
+        },
+        "date": {
+          "in": "path",
+          "required": true,
+          "description": "Date, YYYY-MM-DD (baseball, basketball, hockey).",
+          "example": "2025-01-15"
+        }
+      },
+      "docs_url": "https://sports.yahoo.com/developer/docs/",
+      "verified": {
+        "docs": "https://sports.yahoo.com/developer/docs/"
+      }
+    },
+    {
+      "id": "yahoo-fantasy.player.percent_owned",
+      "name": "Get a player's percent owned",
+      "summary": "Share of Yahoo leagues in which the player is owned.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fantasy/v2/player/{player_key}/percent_owned",
+      "params": {
+        "player_key": {
+          "in": "path",
+          "required": true,
+          "description": "Player key, {game_key}.p.{player_id}.",
+          "example": "461.p.30121"
+        }
+      },
+      "docs_url": "https://sports.yahoo.com/developer/docs/",
+      "verified": {
+        "docs": "https://sports.yahoo.com/developer/docs/"
+      }
+    },
+    {
+      "id": "yahoo-fantasy.player.draft_analysis",
+      "name": "Get a player's draft analysis",
+      "summary": "Average pick, average round and percent drafted.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fantasy/v2/player/{player_key}/draft_analysis",
+      "params": {
+        "player_key": {
+          "in": "path",
+          "required": true,
+          "description": "Player key, {game_key}.p.{player_id}.",
+          "example": "461.p.30121"
+        }
+      },
+      "docs_url": "https://sports.yahoo.com/developer/docs/",
+      "verified": {
+        "docs": "https://sports.yahoo.com/developer/docs/"
+      }
+    },
+    {
+      "id": "yahoo-fantasy.players.list",
+      "name": "Get players by key",
+      "summary": "One or more players by key (one key per call here).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fantasy/v2/players;player_keys={player_key}",
+      "params": {
+        "player_key": {
+          "in": "path",
+          "required": true,
+          "description": "Player key, {game_key}.p.{player_id}.",
+          "example": "461.p.30121"
+        }
+      },
+      "docs_url": "https://sports.yahoo.com/developer/docs/",
+      "verified": {
+        "docs": "https://sports.yahoo.com/developer/docs/"
+      }
+    },
+    {
+      "id": "yahoo-fantasy.transaction.get",
+      "name": "Get a transaction",
+      "summary": "One transaction's type, timestamp, status and players.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fantasy/v2/transaction/{transaction_key}",
+      "params": {
+        "transaction_key": {
+          "in": "path",
+          "required": true,
+          "description": "Transaction key: {game_key}.l.{league_id}.tr.{id} for completed ones, .w.c.{id} for waiver claims, .pt.{id} for pending trades.",
+          "example": "461.l.1000.tr.26"
+        }
+      },
+      "docs_url": "https://sports.yahoo.com/developer/docs/",
+      "verified": {
+        "docs": "https://sports.yahoo.com/developer/docs/"
+      }
+    },
+    {
+      "id": "yahoo-fantasy.transaction.players",
+      "name": "List a transaction's players",
+      "summary": "Players in one transaction, with the move each made.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fantasy/v2/transaction/{transaction_key}/players",
+      "params": {
+        "transaction_key": {
+          "in": "path",
+          "required": true,
+          "description": "Transaction key: {game_key}.l.{league_id}.tr.{id} for completed ones, .w.c.{id} for waiver claims, .pt.{id} for pending trades.",
+          "example": "461.l.1000.tr.26"
+        }
+      },
+      "docs_url": "https://sports.yahoo.com/developer/docs/",
+      "verified": {
+        "docs": "https://sports.yahoo.com/developer/docs/"
+      }
+    },
+    {
+      "id": "yahoo-fantasy.transactions.list",
+      "name": "Get transactions by key",
+      "summary": "One or more transactions by key (one key per call here).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fantasy/v2/transactions;transaction_keys={transaction_key}",
+      "params": {
+        "transaction_key": {
+          "in": "path",
+          "required": true,
+          "description": "Transaction key: {game_key}.l.{league_id}.tr.{id} for completed ones, .w.c.{id} for waiver claims, .pt.{id} for pending trades.",
+          "example": "461.l.1000.tr.26"
+        }
+      },
+      "docs_url": "https://sports.yahoo.com/developer/docs/",
+      "verified": {
+        "docs": "https://sports.yahoo.com/developer/docs/"
+      }
+    },
+    {
+      "id": "yahoo-fantasy.user.get",
+      "name": "Get the signed-in user",
+      "summary": "The user the refresh token belongs to.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fantasy/v2/users;use_login=1",
+      "docs_url": "https://sports.yahoo.com/developer/docs/",
+      "verified": {
+        "docs": "https://sports.yahoo.com/developer/docs/"
+      }
+    },
+    {
+      "id": "yahoo-fantasy.user.games",
+      "name": "List the user's games",
+      "summary": "Games the signed-in user has played.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fantasy/v2/users;use_login=1/games",
+      "docs_url": "https://sports.yahoo.com/developer/docs/",
+      "verified": {
+        "docs": "https://sports.yahoo.com/developer/docs/"
+      }
+    },
+    {
+      "id": "yahoo-fantasy.user.games_available",
+      "name": "List the user's games in season",
+      "summary": "The signed-in user's games that are in season now.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fantasy/v2/users;use_login=1/games;is_available=1",
+      "docs_url": "https://sports.yahoo.com/developer/docs/",
+      "verified": {
+        "docs": "https://sports.yahoo.com/developer/docs/"
+      }
+    },
+    {
+      "id": "yahoo-fantasy.user.leagues",
+      "name": "List the user's leagues in a game",
+      "summary": "Leagues the signed-in user belongs to in one game.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fantasy/v2/users;use_login=1/games;game_keys={game_key}/leagues",
+      "params": {
+        "game_key": {
+          "in": "path",
+          "required": true,
+          "description": "Game key: a game code (nfl, mlb, nba, nhl) for the current season, or a game id for a given season.",
+          "example": "nba"
+        }
+      },
+      "docs_url": "https://sports.yahoo.com/developer/docs/",
+      "verified": {
+        "docs": "https://sports.yahoo.com/developer/docs/"
+      }
+    },
+    {
+      "id": "yahoo-fantasy.user.teams",
+      "name": "List the user's teams in a game",
+      "summary": "Teams the signed-in user manages in one game.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fantasy/v2/users;use_login=1/games;game_keys={game_key}/teams",
+      "params": {
+        "game_key": {
+          "in": "path",
+          "required": true,
+          "description": "Game key: a game code (nfl, mlb, nba, nhl) for the current season, or a game id for a given season.",
+          "example": "nba"
+        }
+      },
+      "docs_url": "https://sports.yahoo.com/developer/docs/",
+      "verified": {
+        "docs": "https://sports.yahoo.com/developer/docs/"
+      }
+    },
+    {
+      "id": "yahoo-fantasy.user.all_teams",
+      "name": "List all the user's teams",
+      "summary": "Every team the signed-in user manages, across games.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fantasy/v2/users;use_login=1/teams",
+      "docs_url": "https://sports.yahoo.com/developer/docs/",
+      "verified": {
+        "docs": "https://sports.yahoo.com/developer/docs/"
+      }
+    }
+  ]
+}

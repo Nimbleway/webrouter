@@ -1,0 +1,989 @@
+{
+  "vendor": "upfluence",
+  "name": "Upfluence",
+  "category": "social",
+  "summary": "Influencer search and profiles, audiences, creator posts and stats, plus the account's lists, campaigns, orders and monitoring streams.",
+  "docs_url": "https://docs.upfluence.co/docs/introduction",
+  "pricing_url": "https://www.upfluence.com/pricing",
+  "base_url": "https://api.upfluence.co",
+  "hosts": {
+    "identity": "https://identity.upfluence.co",
+    "publishr": "https://publishr.upfluence.co/private",
+    "analytics": "https://analytics.upfluence.co"
+  },
+  "auth": {
+    "credentials": {
+      "token": {
+        "env": [
+          "UPFLUENCE_ACCESS_TOKEN"
+        ],
+        "description": "An Upfluence access token, minted with POST https://identity.upfluence.co/token (JSON body: grant_type client_credentials, client_id, client_secret, token_lifetime up to 2592000 seconds). Sent as a Bearer token."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Authorization",
+        "value": "Bearer {token}"
+      }
+    ]
+  },
+  "notes": [
+    "Tokens default to 15 minutes; ask for a token_lifetime up to 30 days when minting one, and mint a new one when calls answer 401.",
+    "Search, profile, audience, post and match calls spend API tokens; upfluence.credits.get shows what is left (API accounts only).",
+    "Creating or editing lists, list entries, tags, merge fields, attributes, campaigns, streams and followings, ingesting profiles, importing posts, tracking orders and payments are writes and are not in this entry."
+  ],
+  "sources": [
+    "https://docs.upfluence.co/openapi.json",
+    "https://docs.upfluence.co/docs/authentication",
+    "https://docs.upfluence.co/docs/reference/credits",
+    "https://docs.upfluence.co/docs/errors"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "upfluence.campaigns.list",
+      "name": "List campaigns",
+      "summary": "Campaigns with paging and an optional search.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/campaigns",
+      "host": "publishr",
+      "params": {
+        "page": {
+          "in": "query",
+          "type": "number",
+          "description": "Page number for pagination"
+        },
+        "per_page": {
+          "in": "query",
+          "type": "number",
+          "description": "Number of campaigns per page"
+        },
+        "s": {
+          "in": "query",
+          "type": "string",
+          "description": "Search term to filter campaigns by name"
+        }
+      },
+      "docs_url": "https://docs.upfluence.co/docs/reference/campaigns",
+      "verified": {
+        "docs": "https://docs.upfluence.co/docs/reference/campaigns"
+      }
+    },
+    {
+      "id": "upfluence.campaigns.get",
+      "name": "Get a campaign",
+      "summary": "One campaign, with the number of influencers contacted.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/campaigns/{id}",
+      "host": "publishr",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "number",
+          "required": true,
+          "description": "ID of the campaign to retrieve"
+        }
+      },
+      "docs_url": "https://docs.upfluence.co/docs/reference/campaigns",
+      "verified": {
+        "docs": "https://docs.upfluence.co/docs/reference/campaigns"
+      }
+    },
+    {
+      "id": "upfluence.contributions.list",
+      "name": "List contributions",
+      "summary": "Influencer participation in campaigns, by campaign or influencer.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/contributions",
+      "host": "publishr",
+      "params": {
+        "campaign_id": {
+          "in": "query",
+          "type": "number",
+          "description": "Filter contributions by campaign ID. Required if `influencer_id` is not provided."
+        },
+        "influencer_id": {
+          "in": "query",
+          "type": "number",
+          "description": "Filter contributions by influencer ID. Required if `campaign_id` is not provided."
+        },
+        "page": {
+          "in": "query",
+          "type": "number",
+          "description": "Page number Default 1."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "number",
+          "description": "Number of contributions per page Default 10."
+        }
+      },
+      "docs_url": "https://docs.upfluence.co/docs/reference/contributions",
+      "verified": {
+        "docs": "https://docs.upfluence.co/docs/reference/contributions"
+      }
+    },
+    {
+      "id": "upfluence.orders.list",
+      "name": "List campaign orders",
+      "summary": "Orders matched to a campaign's discount codes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/orders",
+      "host": "publishr",
+      "params": {
+        "campaign_id": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "ID of the campaign"
+        },
+        "influencer_ids": {
+          "in": "query",
+          "type": "array",
+          "description": "Filter orders by discount codes owned by these influencers"
+        },
+        "order_ids": {
+          "in": "query",
+          "type": "array",
+          "description": "Filter orders by their IDs"
+        },
+        "sort_by": {
+          "in": "query",
+          "type": "string",
+          "description": "Field to sort by",
+          "enum": [
+            "timestamp"
+          ]
+        },
+        "direction": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort direction",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        },
+        "page": {
+          "in": "query",
+          "type": "number",
+          "description": "Page number"
+        },
+        "per_page": {
+          "in": "query",
+          "type": "number",
+          "description": "Number of orders per page"
+        },
+        "order_date": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter orders by date range using a URL-encoded JSON array with date predicates. Use `lower_bound` and/or `upper_bound` keys with UNIX timestamp values (seconds since epoch)."
+        }
+      },
+      "docs_url": "https://docs.upfluence.co/docs/reference/orders",
+      "verified": {
+        "docs": "https://docs.upfluence.co/docs/reference/orders"
+      }
+    },
+    {
+      "id": "upfluence.credits.get",
+      "name": "Get API credits",
+      "summary": "Token usage and remaining credits of the API user.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/credits",
+      "host": "identity",
+      "notes": [
+        "API accounts only; other accounts get 403."
+      ],
+      "docs_url": "https://docs.upfluence.co/docs/reference/credits",
+      "verified": {
+        "docs": "https://docs.upfluence.co/docs/reference/credits"
+      }
+    },
+    {
+      "id": "upfluence.credits.usage",
+      "name": "Get API credit usage",
+      "summary": "Token consumption by day or month and by usage type.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/credits/usage",
+      "host": "identity",
+      "params": {
+        "granularity": {
+          "in": "query",
+          "type": "string",
+          "description": "Period used to group the usage. Default \"day\".",
+          "enum": [
+            "day",
+            "month"
+          ]
+        },
+        "since": {
+          "in": "query",
+          "type": "string",
+          "description": "ISO 8601 date or datetime (UTC) from which usage is returned. Defaults to one month ago. Values older than the maximum window (2 months for `day`, 1 year for `month`) are clamped to that window."
+        }
+      },
+      "notes": [
+        "API accounts only; other accounts get 403."
+      ],
+      "docs_url": "https://docs.upfluence.co/docs/reference/credits",
+      "verified": {
+        "docs": "https://docs.upfluence.co/docs/reference/credits"
+      }
+    },
+    {
+      "id": "upfluence.influencers.search",
+      "name": "Search influencers",
+      "summary": "Influencers matching criteria, filters, audience filters and ordering.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/matches",
+      "params": {
+        "page": {
+          "in": "body",
+          "type": "integer",
+          "description": "Page number for pagination Default 1."
+        },
+        "per_page": {
+          "in": "body",
+          "type": "integer",
+          "description": "Number of results per page (maximum 200) Default 10."
+        },
+        "social_media_matching_operator": {
+          "in": "body",
+          "type": "string",
+          "description": "Defines the logic operator applied between different social media filters (AND requires all conditions to match, OR requires at least one) Default \"or\".",
+          "enum": [
+            "or",
+            "and"
+          ]
+        },
+        "criterias": {
+          "in": "body",
+          "type": "array"
+        },
+        "filters": {
+          "in": "body",
+          "type": "array"
+        },
+        "ordering": {
+          "in": "body",
+          "type": "object",
+          "description": "Ordering preferences to define the sorting order of influencer matches. If no specific order is provided, results are automatically sorted by relevancy in descending order.",
+          "example": {
+            "value": "relevancy",
+            "direction": "desc"
+          }
+        },
+        "audience_filters": {
+          "in": "body",
+          "type": "array"
+        }
+      },
+      "notes": [
+        "Read over POST. Spends API tokens per result."
+      ],
+      "docs_url": "https://docs.upfluence.co/docs/reference/influencer-search",
+      "verified": {
+        "docs": "https://docs.upfluence.co/docs/reference/influencer-search"
+      }
+    },
+    {
+      "id": "upfluence.influencers.counts",
+      "name": "Get influencer search statistics",
+      "summary": "Counts and distributions of influencers matching search criteria.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/counts",
+      "params": {
+        "criterias": {
+          "in": "body",
+          "type": "array"
+        },
+        "filters": {
+          "in": "body",
+          "type": "array"
+        },
+        "audience_filters": {
+          "in": "body",
+          "type": "array"
+        },
+        "aggregations": {
+          "in": "body",
+          "type": "array",
+          "description": "Array of aggregation types to compute"
+        }
+      },
+      "notes": [
+        "Read over POST."
+      ],
+      "docs_url": "https://docs.upfluence.co/docs/reference/influencer-search",
+      "verified": {
+        "docs": "https://docs.upfluence.co/docs/reference/influencer-search"
+      }
+    },
+    {
+      "id": "upfluence.influencers.get",
+      "name": "Get an influencer profile",
+      "summary": "Personal info, social accounts and metrics of an influencer.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/influencers/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Unique identifier of the influencer",
+          "example": 42
+        }
+      },
+      "docs_url": "https://docs.upfluence.co/docs/reference/influencer-profile",
+      "verified": {
+        "docs": "https://docs.upfluence.co/docs/reference/influencer-profile"
+      }
+    },
+    {
+      "id": "upfluence.influencers.lookup",
+      "name": "Look up an influencer by URL",
+      "summary": "The influencer profile behind a social media URL.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/influencers/lookup",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Social media profile URL (Instagram, YouTube, TikTok, Pinterest, Twitch, or Twitter)",
+          "example": "https://www.instagram.com/kyliejenner/"
+        }
+      },
+      "docs_url": "https://docs.upfluence.co/docs/reference/influencer-profile",
+      "verified": {
+        "docs": "https://docs.upfluence.co/docs/reference/influencer-profile"
+      }
+    },
+    {
+      "id": "upfluence.influencers.tags",
+      "name": "Get an influencer's tags",
+      "summary": "Tags assigned to an influencer.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/influencers/{id}/tags",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Id of the influencer",
+          "example": 42
+        }
+      },
+      "docs_url": "https://docs.upfluence.co/docs/reference/influencer-overlays",
+      "verified": {
+        "docs": "https://docs.upfluence.co/docs/reference/influencer-overlays"
+      }
+    },
+    {
+      "id": "upfluence.influencers.merge_fields",
+      "name": "Get an influencer's merge fields",
+      "summary": "Merge fields assigned to an influencer.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/influencers/{id}/merge_fields",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Id of the influencer",
+          "example": 42
+        }
+      },
+      "docs_url": "https://docs.upfluence.co/docs/reference/influencer-overlays",
+      "verified": {
+        "docs": "https://docs.upfluence.co/docs/reference/influencer-overlays"
+      }
+    },
+    {
+      "id": "upfluence.influencers.attributes",
+      "name": "Get an influencer's attributes",
+      "summary": "Custom attributes of an influencer.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/influencers/{id}/attributes",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Id of the influencer",
+          "example": 42
+        }
+      },
+      "docs_url": "https://docs.upfluence.co/docs/reference/influencer-overlays",
+      "verified": {
+        "docs": "https://docs.upfluence.co/docs/reference/influencer-overlays"
+      }
+    },
+    {
+      "id": "upfluence.audience.get",
+      "name": "Get audience data",
+      "summary": "An influencer's audience by age, gender, location and interests.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/audience",
+      "params": {
+        "influencer_id": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "ID of the influencer",
+          "example": 2854431
+        }
+      },
+      "docs_url": "https://docs.upfluence.co/docs/reference/influencer-profile",
+      "verified": {
+        "docs": "https://docs.upfluence.co/docs/reference/influencer-profile"
+      }
+    },
+    {
+      "id": "upfluence.lists.list",
+      "name": "List influencer lists",
+      "summary": "The user's influencer lists.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/lists",
+      "docs_url": "https://docs.upfluence.co/docs/reference/lists",
+      "verified": {
+        "docs": "https://docs.upfluence.co/docs/reference/lists"
+      }
+    },
+    {
+      "id": "upfluence.lists.get",
+      "name": "Get an influencer list",
+      "summary": "One influencer list.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/lists/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "number",
+          "required": true,
+          "description": "Id of the list"
+        }
+      },
+      "docs_url": "https://docs.upfluence.co/docs/reference/lists",
+      "verified": {
+        "docs": "https://docs.upfluence.co/docs/reference/lists"
+      }
+    },
+    {
+      "id": "upfluence.list_entries.list",
+      "name": "List list entries",
+      "summary": "Entries of a list with influencer details.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/list_entries",
+      "params": {
+        "list_id": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Id of a list"
+        },
+        "page": {
+          "in": "query",
+          "type": "number",
+          "description": "Page number Default 1."
+        },
+        "per_page": {
+          "in": "query",
+          "type": "number",
+          "description": "Number of list entries by page Default 10."
+        }
+      },
+      "docs_url": "https://docs.upfluence.co/docs/reference/list-entries",
+      "verified": {
+        "docs": "https://docs.upfluence.co/docs/reference/list-entries"
+      }
+    },
+    {
+      "id": "upfluence.list_entries.get",
+      "name": "Get a list entry",
+      "summary": "One list entry.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/list_entries/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "number",
+          "required": true,
+          "description": "Id of the list entry"
+        }
+      },
+      "docs_url": "https://docs.upfluence.co/docs/reference/list-entries",
+      "verified": {
+        "docs": "https://docs.upfluence.co/docs/reference/list-entries"
+      }
+    },
+    {
+      "id": "upfluence.tags.list",
+      "name": "List available tags",
+      "summary": "All available tags.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/tags",
+      "docs_url": "https://docs.upfluence.co/docs/reference/tags",
+      "verified": {
+        "docs": "https://docs.upfluence.co/docs/reference/tags"
+      }
+    },
+    {
+      "id": "upfluence.media.instagram",
+      "name": "Get Instagram posts",
+      "summary": "Instagram posts of an instagram_id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/instagram_medias",
+      "params": {
+        "instagram_id": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Id of the instagram account"
+        },
+        "limit": {
+          "in": "query",
+          "type": "number",
+          "description": "Number of elements to return. Default 10."
+        }
+      },
+      "docs_url": "https://docs.upfluence.co/docs/reference/medias",
+      "verified": {
+        "docs": "https://docs.upfluence.co/docs/reference/medias"
+      }
+    },
+    {
+      "id": "upfluence.media.youtube",
+      "name": "Get YouTube videos",
+      "summary": "YouTube videos of a youtube_id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/youtube_videos",
+      "params": {
+        "youtube_id": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Id of the youtube account"
+        },
+        "limit": {
+          "in": "query",
+          "type": "number",
+          "description": "Number of elements to return. Default 10."
+        },
+        "type": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter YouTube video by type.",
+          "enum": [
+            "short",
+            "regular"
+          ]
+        }
+      },
+      "docs_url": "https://docs.upfluence.co/docs/reference/medias",
+      "verified": {
+        "docs": "https://docs.upfluence.co/docs/reference/medias"
+      }
+    },
+    {
+      "id": "upfluence.media.pinterest",
+      "name": "Get Pinterest pins",
+      "summary": "Pins of a pinterest_id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/pins",
+      "params": {
+        "pinterest_id": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Id of the pinterest account"
+        },
+        "limit": {
+          "in": "query",
+          "type": "number",
+          "description": "Number of elements to return. Default 10."
+        }
+      },
+      "docs_url": "https://docs.upfluence.co/docs/reference/medias",
+      "verified": {
+        "docs": "https://docs.upfluence.co/docs/reference/medias"
+      }
+    },
+    {
+      "id": "upfluence.media.tiktok",
+      "name": "Get TikTok videos",
+      "summary": "TikTok videos of a tiktok_id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/tiktok_videos",
+      "params": {
+        "tiktok_id": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Id of the tiktok account"
+        },
+        "limit": {
+          "in": "query",
+          "type": "number",
+          "description": "Number of elements to return. Default 10."
+        }
+      },
+      "docs_url": "https://docs.upfluence.co/docs/reference/medias",
+      "verified": {
+        "docs": "https://docs.upfluence.co/docs/reference/medias"
+      }
+    },
+    {
+      "id": "upfluence.media.twitch",
+      "name": "Get Twitch streams",
+      "summary": "Twitch streams of a twitch_id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/twitch_streams",
+      "params": {
+        "twitch_id": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Id of the twitch account"
+        },
+        "limit": {
+          "in": "query",
+          "type": "number",
+          "description": "Number of elements to return. Default 10."
+        }
+      },
+      "docs_url": "https://docs.upfluence.co/docs/reference/medias",
+      "verified": {
+        "docs": "https://docs.upfluence.co/docs/reference/medias"
+      }
+    },
+    {
+      "id": "upfluence.media.mentions",
+      "name": "Get brand mentions of an account",
+      "summary": "Brand mention insights for an Instagram or TikTok account.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/media/mentions",
+      "params": {
+        "media_type": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Social media type",
+          "enum": [
+            "instagram",
+            "tiktok"
+          ]
+        },
+        "media_id": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "The id referencing the Instagram account"
+        },
+        "limit": {
+          "in": "query",
+          "type": "number",
+          "description": "Number of brand accounts to return information for. Default 5."
+        }
+      },
+      "docs_url": "https://docs.upfluence.co/docs/reference/media-analytics",
+      "verified": {
+        "docs": "https://docs.upfluence.co/docs/reference/media-analytics"
+      }
+    },
+    {
+      "id": "upfluence.media.stats",
+      "name": "Get account time-series stats",
+      "summary": "Engagement patterns and growth over time for a social account.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/media/stats",
+      "params": {
+        "media_type": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Social media platform type",
+          "enum": [
+            "blog",
+            "facebook",
+            "twitter",
+            "instagram",
+            "youtube",
+            "pinterest"
+          ]
+        },
+        "media_id": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "The platform-specific account ID (e.g., `instagram_id`, `youtube_id` from the influencer profile)"
+        }
+      },
+      "docs_url": "https://docs.upfluence.co/docs/reference/media-analytics",
+      "verified": {
+        "docs": "https://docs.upfluence.co/docs/reference/media-analytics"
+      }
+    },
+    {
+      "id": "upfluence.streams.list",
+      "name": "List streams",
+      "summary": "Your monitoring streams, with paging and search.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/streams",
+      "host": "analytics",
+      "params": {
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number"
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of streams per page"
+        },
+        "s": {
+          "in": "query",
+          "type": "string",
+          "description": "A search term to apply on stream names"
+        }
+      },
+      "docs_url": "https://docs.upfluence.co/docs/reference/stream-management",
+      "verified": {
+        "docs": "https://docs.upfluence.co/docs/reference/stream-management"
+      }
+    },
+    {
+      "id": "upfluence.streams.get",
+      "name": "Get a stream",
+      "summary": "A stream's filters and settings.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/streams/{id}",
+      "host": "analytics",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Id of the stream",
+          "example": 12
+        }
+      },
+      "docs_url": "https://docs.upfluence.co/docs/reference/stream-management",
+      "verified": {
+        "docs": "https://docs.upfluence.co/docs/reference/stream-management"
+      }
+    },
+    {
+      "id": "upfluence.streams.stats",
+      "name": "Get stream stats",
+      "summary": "Engagement, reach and EMV of a stream by post type.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/streams/{id}/stats",
+      "host": "analytics",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Id of the stream",
+          "example": 12
+        },
+        "from": {
+          "in": "query",
+          "type": "integer",
+          "description": "Unix timestamp for defining the start point of the stats",
+          "example": 1598486400
+        },
+        "to": {
+          "in": "query",
+          "type": "integer",
+          "description": "Unix timestamp for defining the end point of the stats",
+          "example": 1606348800
+        },
+        "influencer_ids": {
+          "in": "query",
+          "type": "array",
+          "description": "A list of IDs to narrow down the stats on matches from only the wanted influencers",
+          "example": [
+            42
+          ]
+        },
+        "post_types": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated list of post types to include in stats",
+          "enum": [
+            "article",
+            "instagram_media",
+            "youtube_video",
+            "pin",
+            "tweet",
+            "tiktok_video",
+            "story"
+          ],
+          "example": "instagram_media,youtube_video"
+        }
+      },
+      "docs_url": "https://docs.upfluence.co/docs/reference/stream-analytics",
+      "verified": {
+        "docs": "https://docs.upfluence.co/docs/reference/stream-analytics"
+      }
+    },
+    {
+      "id": "upfluence.streams.followings",
+      "name": "List stream followings",
+      "summary": "Influencers a stream follows, with profiles.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/followings",
+      "host": "analytics",
+      "params": {
+        "stream_id": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "Id of the stream",
+          "example": 12
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number Default 1.",
+          "example": 1
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of followings per page Default 12.",
+          "example": 12
+        }
+      },
+      "docs_url": "https://docs.upfluence.co/docs/reference/stream-following",
+      "verified": {
+        "docs": "https://docs.upfluence.co/docs/reference/stream-following"
+      }
+    },
+    {
+      "id": "upfluence.streams.matches",
+      "name": "List stream matches",
+      "summary": "Posts that matched a stream, with profile data and engagement.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/matches",
+      "host": "analytics",
+      "params": {
+        "stream_id": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "Id of the stream",
+          "example": 12
+        },
+        "sort_by": {
+          "in": "query",
+          "type": "string",
+          "description": "Field to sort results by. Unknown values fall back to `timestamp`. Default \"timestamp\".",
+          "enum": [
+            "timestamp",
+            "engagements"
+          ],
+          "example": "timestamp"
+        },
+        "sort_direction": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort direction Default \"desc\".",
+          "enum": [
+            "desc",
+            "asc"
+          ],
+          "example": "desc"
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number. `page * per_page` must not exceed 10,000, use `from` and `to` windows to go further. Default 1.",
+          "example": 1
+        },
+        "per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of matches per page Default 10.",
+          "example": 10
+        },
+        "from": {
+          "in": "query",
+          "type": "integer",
+          "description": "Unix timestamp for defining the start point of the stats",
+          "example": 1598486400
+        },
+        "to": {
+          "in": "query",
+          "type": "integer",
+          "description": "Unix timestamp for defining the end point of the stats",
+          "example": 1606348800
+        },
+        "influencer_ids": {
+          "in": "query",
+          "type": "array",
+          "description": "A list of IDs to narrow down the matches returned to only the ones from the wanted influencers",
+          "example": [
+            42,
+            43
+          ]
+        },
+        "post_types": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated list of post types to include",
+          "enum": [
+            "article",
+            "instagram_media",
+            "youtube_video",
+            "pin",
+            "tweet",
+            "tiktok_video",
+            "story"
+          ],
+          "example": "instagram_media,youtube_video"
+        }
+      },
+      "docs_url": "https://docs.upfluence.co/docs/reference/stream-content",
+      "verified": {
+        "docs": "https://docs.upfluence.co/docs/reference/stream-content"
+      }
+    }
+  ]
+}
