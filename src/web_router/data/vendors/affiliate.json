@@ -415,8 +415,13 @@
         },
         "type": {
           "in": "query",
-          "type": "string",
-          "description": "Record types to filter by (array form, e.g. type[]=service&type[]=products). Values: products, service, promotions (alias coupons), plus special values all, none. A merchant matches if it has any of them."
+          "type": "array",
+          "description": "Record types to filter by: products, service, promotions (alias coupons), plus special values all, none. A merchant matches if it has any of them.",
+          "wire_name": "type[]",
+          "example": [
+            "products",
+            "service"
+          ]
         },
         "country_ids": {
           "in": "query",

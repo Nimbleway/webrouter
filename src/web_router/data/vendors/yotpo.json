@@ -1660,12 +1660,9 @@
         },
         "discount_type": {
           "in": "query",
-          "type": "array",
-          "required": true,
-          "description": "The coupon types to return, comma-separated. Required on the first request; omit it when you pass page_info. Requests without either return 400.",
-          "example": [
-            "fixed_amount"
-          ]
+          "type": "string",
+          "description": "The coupon types to return, as one comma-separated value. Required on the first request; omit it when you pass page_info. Requests without either return 400.",
+          "example": "fixed_amount,percentage"
         },
         "expiration_days": {
           "in": "query",
