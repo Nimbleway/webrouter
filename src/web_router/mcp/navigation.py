@@ -32,6 +32,8 @@ can answer that one differently. ``docs/mcp-server.mdx`` says what is left.
 
 from __future__ import annotations
 
+import re
+
 import asyncio
 import contextlib
 import socket
@@ -66,7 +68,7 @@ from web_router.constants import (
 from web_router.constants_urls import MSG_URL_AMBIGUOUS
 from web_router.mcp.navigation_dns import ResolutionCache
 from web_router.mcp.navigation_rules import files_allowed, private_allowed, private_refusal
-from web_router.routing.url_policy import _ambiguous
+from web_router.routing.url_policy import _ambiguous, _as_browser_host
 
 if TYPE_CHECKING:
     from playwright.async_api import Frame, Page, Request, Route, WebSocketRoute
@@ -102,7 +104,7 @@ class NavigationPolicy:
         try:
             parts = urlsplit(url)
             scheme = parts.scheme.lower()
-            host = (parts.hostname or "").rstrip(".").lower()
+            written = parts.hostname or ""
             port = parts.port or MCP_BROWSER_DEFAULT_PORTS.get(scheme)
         except ValueError:
             return MCP_MSG_BROWSER_REFUSED_UNPARSEABLE
@@ -122,7 +124,17 @@ class NavigationPolicy:
         if _ambiguous(url):
             # A browser may read this authority's host differently (url_policy refuses it too).
             return MSG_URL_AMBIGUOUS
-        return self._host_refusal(host, port)
+        host = _as_browser_host(written)
+        if host is None:
+            return MSG_URL_AMBIGUOUS
+        if reason := self._host_refusal(host, port):
+            return reason
+        if _ambiguous_dotted_quad(host):
+            # Leading-zero octets (010.0.0.1, 127.0.0.09) read as octal in some resolvers and
+            # decimal in others. Integer and hex spellings (2130706434, 0x08080808) are not
+            # ambiguous in the same way and stay allowed, matching the existing tests.
+            return MSG_URL_AMBIGUOUS
+        return None
 
     def resolved_refusal(self, url: str, addresses: Iterable[str]) -> str | None:
         """Why ``url`` may not be opened now that its host has resolved to ``addresses``, or ``None``.
@@ -284,14 +296,31 @@ def _is_subframe(request: Request) -> bool:
         return False
 
 
+_DOTTED_QUAD = re.compile(r"^\d{1,3}(?:\.\d{1,3}){3}$")
+
+
+def _ambiguous_dotted_quad(host: str) -> bool:
+    """True for a dotted-quad whose octets carry a leading zero: ``010.0.0.1``, ``127.0.0.09``.
+
+    Browsers and ``inet_aton`` disagree on those (octal vs decimal), so they are refused as
+    ambiguous. Plain integer and hex spellings resolve deterministically and stay allowed.
+    """
+    return bool(_DOTTED_QUAD.match(host)) and any(
+        len(part) > 1 and part.startswith("0") for part in host.split(".")
+    )
+
+
 def _host_port(url: str) -> tuple[str | None, int | None]:
     try:
         parts = urlsplit(url)
-        return (parts.hostname or "").rstrip(".").lower() or None, parts.port or MCP_BROWSER_DEFAULT_PORTS.get(
-            parts.scheme.lower()
-        )
+        written = parts.hostname or ""
+        port = parts.port or MCP_BROWSER_DEFAULT_PORTS.get(parts.scheme.lower())
     except ValueError:
         return None, None
+    if not written:
+        return None, port
+    host = _as_browser_host(written)
+    return (host or None), port
 
 
 def _same_host(host: str, cdp_host: str | None) -> bool:
