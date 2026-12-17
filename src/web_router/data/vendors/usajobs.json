@@ -295,7 +295,7 @@
         "continuationtoken": {
           "in": "query",
           "type": "string",
-          "description": "The continuationToken from the previous page's paging.metadata."
+          "description": "The continuationToken from the previous page's paging.metadata, percent-decoded once: the response carries it already encoded and the request encodes it again."
         }
       },
       "notes": [
@@ -364,7 +364,7 @@
         "continuationtoken": {
           "in": "query",
           "type": "string",
-          "description": "The continuationToken from the previous page's paging.metadata."
+          "description": "The continuationToken from the previous page's paging.metadata, percent-decoded once: the response carries it already encoded and the request encodes it again."
         }
       },
       "notes": [
