@@ -367,8 +367,8 @@
       "params": {
         "fields": {
           "in": "query",
-          "type": "array",
-          "description": "Comma-separated related-data expansions."
+          "type": "string",
+          "description": "Related-data expansions, as one comma-separated value."
         },
         "sortBy": {
           "in": "query",
