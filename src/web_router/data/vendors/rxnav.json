@@ -1,0 +1,1997 @@
+{
+  "vendor": "rxnav",
+  "name": "RxNav (NLM RxNorm APIs)",
+  "category": "health",
+  "summary": "Keyless NLM drug vocabulary APIs: RxNorm concepts, names, NDCs and relationships, the Prescribable RxNorm subset, RxTerms and RxClass drug classes.",
+  "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/",
+  "base_url": "https://rxnav.nlm.nih.gov/REST",
+  "auth": {
+    "credentials": {
+      "uts_api_key": {
+        "env": [
+          "UMLS_API_KEY"
+        ],
+        "required": false,
+        "description": "Optional UMLS Terminology Services (UTS) API key from a free UMLS license; raises the limit to 100 requests per second and returns restricted-source strings."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Authorization",
+        "value": "Bearer {uts_api_key}",
+        "optional": true
+      }
+    ]
+  },
+  "notes": [
+    "Free and keyless. NLM allows 20 requests per second per IP; a UMLS API key raises it to 100. NLM recommends caching results for 12-24 hours.",
+    "Paths end in .json for JSON; the same path with .xml returns XML.",
+    "Space-separated list parameters take values joined by spaces (sent as + or %20).",
+    "Applications using the data should carry NLM's attribution statement; see the terms of service."
+  ],
+  "sources": [
+    "https://lhncbc.nlm.nih.gov/RxNav/APIs/",
+    "https://lhncbc.nlm.nih.gov/RxNav/APIs/RxNormAPIs.html",
+    "https://lhncbc.nlm.nih.gov/RxNav/APIs/PrescribableAPIs.html",
+    "https://lhncbc.nlm.nih.gov/RxNav/APIs/RxClassAPIs.html",
+    "https://lhncbc.nlm.nih.gov/RxNav/APIs/RxTermsAPIs.html",
+    "https://lhncbc.nlm.nih.gov/RxNav/TermsofService.html"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "rxnav.rxnorm.concept.filter",
+      "name": "Test a concept against a property",
+      "summary": "Returns the RxCUI if the concept has the property (with one of the values), else nothing.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rxcui/{rxcui}/filter.json",
+      "params": {
+        "rxcui": {
+          "in": "path",
+          "required": true,
+          "description": "RxNorm concept identifier (RxCUI).",
+          "example": "7052"
+        },
+        "propName": {
+          "in": "query",
+          "description": "Property name; see the property names endpoint.",
+          "required": true,
+          "example": "TTY"
+        },
+        "propValues": {
+          "in": "query",
+          "description": "Values the property may have. Space-separated list.",
+          "example": "IN"
+        }
+      },
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.filterByProperty.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.filterByProperty.html"
+      }
+    },
+    {
+      "id": "rxnav.rxnorm.concept.active_products",
+      "name": "Find active products for an old product",
+      "summary": "Active product RxCUIs approximately matching a possibly archived or obsolete product.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rxcui/{rxcui}/active.json",
+      "params": {
+        "rxcui": {
+          "in": "path",
+          "required": true,
+          "description": "RxCUI of a drug product (term type SCD, SBD, GPCK or BPCK). May be archived or inactive.",
+          "example": "198440"
+        },
+        "results": {
+          "in": "query",
+          "description": "all (default) for every active code, sole for the one active code or none.",
+          "enum": [
+            "all",
+            "sole"
+          ]
+        }
+      },
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.findActiveProducts.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.findActiveProducts.html"
+      }
+    },
+    {
+      "id": "rxnav.rxnorm.ndc.related",
+      "name": "Find related NDCs",
+      "summary": "NDCs of the same RxNorm concept, NDC product or active drug as a given NDC.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/relatedndc.json",
+      "params": {
+        "ndc": {
+          "in": "query",
+          "description": "NDC: CMS 11-digit, or 5-3-2, 5-4-1, 4-4-2, 4-4, 5-3 or 5-4 segments; no asterisks.",
+          "required": true,
+          "example": "0069-3060"
+        },
+        "relation": {
+          "in": "query",
+          "description": "concept, product or drug.",
+          "required": true,
+          "example": "product",
+          "enum": [
+            "concept",
+            "product",
+            "drug"
+          ]
+        },
+        "ndcstatus": {
+          "in": "query",
+          "description": "NDC status filter: active (default), obsolete, alien or ALL. Space-separated list."
+        }
+      },
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.findRelatedNDCs.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.findRelatedNDCs.html"
+      }
+    },
+    {
+      "id": "rxnav.rxnorm.concept.by_id",
+      "name": "Find concepts by another vocabulary's identifier",
+      "summary": "RxCUIs associated with an identifier of a given type (NDC, UNII, MeSH, SNOMED CT...).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rxcui.json",
+      "params": {
+        "idtype": {
+          "in": "query",
+          "description": "Identifier type; see the id types endpoint.",
+          "required": true,
+          "example": "NDC"
+        },
+        "id": {
+          "in": "query",
+          "description": "The identifier.",
+          "required": true,
+          "example": "11523726808"
+        },
+        "allsrc": {
+          "in": "query",
+          "description": "Scope: 0 active concepts (default), 1 current concepts.",
+          "type": "integer",
+          "enum": [
+            0,
+            1
+          ]
+        }
+      },
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.findRxcuiById.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.findRxcuiById.html"
+      }
+    },
+    {
+      "id": "rxnav.rxnorm.concept.by_name",
+      "name": "Find concepts by drug name",
+      "summary": "RxCUIs whose names match a drug name, exactly, normalized or approximately.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rxcui.json",
+      "params": {
+        "name": {
+          "in": "query",
+          "description": "Drug name to find.",
+          "required": true,
+          "example": "lipitor"
+        },
+        "allsrc": {
+          "in": "query",
+          "description": "Scope: 0 active concepts (default), 1 current concepts.",
+          "type": "integer",
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "srclist": {
+          "in": "query",
+          "description": "With allsrc=1, only concepts with an atom from these sources; default ALL. Space-separated list."
+        },
+        "search": {
+          "in": "query",
+          "description": "Precision: 0 exact (default), 1 normalized, 2 exact then normalized, 9 approximate.",
+          "type": "integer",
+          "enum": [
+            0,
+            1,
+            2,
+            9
+          ]
+        }
+      },
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.findRxcuiByString.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.findRxcuiByString.html"
+      }
+    },
+    {
+      "id": "rxnav.rxnorm.concepts.by_status",
+      "name": "List concepts by status",
+      "summary": "Every concept with the given status(es), current and historical.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/allstatus.json",
+      "params": {
+        "status": {
+          "in": "query",
+          "description": "Active, Obsolete, Quantified, Remapped, NotCurrent or ALL (default). Space-separated list.",
+          "example": "Remapped"
+        }
+      },
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getAllConceptsByStatus.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getAllConceptsByStatus.html"
+      }
+    },
+    {
+      "id": "rxnav.rxnorm.concepts.by_term_type",
+      "name": "List concepts by term type",
+      "summary": "Every active concept of the given term type(s).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/allconcepts.json",
+      "params": {
+        "tty": {
+          "in": "query",
+          "description": "Term type(s), or ALL; see the term types endpoint. Space-separated list.",
+          "required": true,
+          "example": "BN"
+        }
+      },
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getAllConceptsByTTY.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getAllConceptsByTTY.html"
+      }
+    },
+    {
+      "id": "rxnav.rxnorm.ndc.history",
+      "name": "List every NDC ever linked to a concept",
+      "summary": "NDCs presently or ever associated with a drug product, with their dates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rxcui/{rxcui}/allhistoricalndcs.json",
+      "params": {
+        "rxcui": {
+          "in": "path",
+          "required": true,
+          "description": "RxCUI of a drug product (term type SCD, SBD, GPCK or BPCK).",
+          "example": "351772"
+        },
+        "history": {
+          "in": "query",
+          "description": "0 present direct links, 1 ever directly, 2 ever directly or indirectly (default).",
+          "type": "integer",
+          "enum": [
+            0,
+            1,
+            2
+          ]
+        }
+      },
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getAllHistoricalNDCs.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getAllHistoricalNDCs.html"
+      }
+    },
+    {
+      "id": "rxnav.rxnorm.ndc.by_status",
+      "name": "List NDCs by status",
+      "summary": "Every NDC with the given status(es).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/allNDCstatus.json",
+      "params": {
+        "status": {
+          "in": "query",
+          "description": "Active, Obsolete, Alien or ALL (default). Space-separated list.",
+          "example": "Alien"
+        }
+      },
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getAllNDCsByStatus.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getAllNDCsByStatus.html"
+      }
+    },
+    {
+      "id": "rxnav.rxnorm.concept.all_properties",
+      "name": "Get a concept's properties",
+      "summary": "Properties of a concept in the chosen categories: names, codes, attributes, sources.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rxcui/{rxcui}/allProperties.json",
+      "params": {
+        "rxcui": {
+          "in": "path",
+          "required": true,
+          "description": "RxNorm concept identifier (RxCUI).",
+          "example": "161"
+        },
+        "prop": {
+          "in": "query",
+          "description": "Property categories, or ALL; see the property categories endpoint. Space-separated list.",
+          "required": true,
+          "example": "names codes"
+        }
+      },
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getAllProperties.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getAllProperties.html"
+      }
+    },
+    {
+      "id": "rxnav.rxnorm.concept.all_related",
+      "name": "Get every related concept",
+      "summary": "Concepts directly or indirectly related to a concept, grouped by term type.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rxcui/{rxcui}/allrelated.json",
+      "params": {
+        "rxcui": {
+          "in": "path",
+          "required": true,
+          "description": "RxNorm concept identifier (RxCUI).",
+          "example": "1000048"
+        },
+        "expand": {
+          "in": "query",
+          "description": "Extra result fields: genCard, psn. Space-separated list."
+        }
+      },
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getAllRelatedInfo.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getAllRelatedInfo.html"
+      }
+    },
+    {
+      "id": "rxnav.rxnorm.concept.approximate",
+      "name": "Approximate-match a drug string",
+      "summary": "Concepts and atoms closest to a string, best first.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/approximateTerm.json",
+      "params": {
+        "term": {
+          "in": "query",
+          "description": "String to match approximately.",
+          "required": true,
+          "example": "zocor 10 mg"
+        },
+        "maxEntries": {
+          "in": "query",
+          "description": "Coarse cap on results, 1-100; default 20.",
+          "type": "integer"
+        },
+        "option": {
+          "in": "query",
+          "description": "0 current concepts (default), 1 active concepts.",
+          "type": "integer",
+          "enum": [
+            0,
+            1
+          ]
+        }
+      },
+      "notes": [
+        "Atom names from restricted sources are left out unless a UMLS API key is sent."
+      ],
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getApproximateMatch.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getApproximateMatch.html"
+      }
+    },
+    {
+      "id": "rxnav.rxnorm.concepts.display_terms",
+      "name": "List auto-complete terms",
+      "summary": "Every string RxNav offers for auto-completion of drug names.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/displaynames.json",
+      "params": {},
+      "notes": [
+        "Large answer: the whole display-name list."
+      ],
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getDisplayTerms.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getDisplayTerms.html"
+      }
+    },
+    {
+      "id": "rxnav.rxnorm.drugs.by_name",
+      "name": "Get drug products for a name",
+      "summary": "Drug products related to an ingredient, brand, dose form or component name, grouped by term type.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/drugs.json",
+      "params": {
+        "name": {
+          "in": "query",
+          "description": "Ingredient, brand, dose form or drug component name.",
+          "required": true,
+          "example": "cymbalta"
+        },
+        "expand": {
+          "in": "query",
+          "description": "Extra result fields: psn (prescribable name). Space-separated list."
+        }
+      },
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getDrugs.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getDrugs.html"
+      }
+    },
+    {
+      "id": "rxnav.rxnorm.concept.generic",
+      "name": "Get the generic of a product",
+      "summary": "The unbranded RxCUI for a possibly branded product.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rxcui/{rxcui}/generic.json",
+      "params": {
+        "rxcui": {
+          "in": "path",
+          "required": true,
+          "description": "RxCUI of a drug product (term type SCD, SBD, GPCK or BPCK).",
+          "example": "205726"
+        }
+      },
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getGenericProduct.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getGenericProduct.html"
+      }
+    },
+    {
+      "id": "rxnav.rxnorm.meta.id_types",
+      "name": "List identifier types",
+      "summary": "Identifier types accepted by find-by-identifier.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/idtypes.json",
+      "params": {},
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getIdTypes.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getIdTypes.html"
+      }
+    },
+    {
+      "id": "rxnav.rxnorm.brands.by_ingredients",
+      "name": "Find brands by ingredients",
+      "summary": "Brands that contain all the given ingredients.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/brands.json",
+      "params": {
+        "ingredientids": {
+          "in": "query",
+          "description": "Ingredient RxCUIs. Space-separated list.",
+          "required": true,
+          "example": "8896 20610"
+        }
+      },
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getMultiIngredBrand.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getMultiIngredBrand.html"
+      }
+    },
+    {
+      "id": "rxnav.rxnorm.ndc.properties",
+      "name": "Get NDC details",
+      "summary": "Properties of an NDC (packaging, labeler, SPL set id...), looked up by NDC, RxCUI or SPL set id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ndcproperties.json",
+      "params": {
+        "id": {
+          "in": "query",
+          "description": "NDC (11-digit, 5-3 or 4-4-2), RxCUI, or FDA SPL set id.",
+          "required": true,
+          "example": "67544-355"
+        },
+        "ndcstatus": {
+          "in": "query",
+          "description": "NDC status filter: active (default), obsolete, alien or ALL. Space-separated list."
+        }
+      },
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getNDCProperties.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getNDCProperties.html"
+      }
+    },
+    {
+      "id": "rxnav.rxnorm.ndc.status",
+      "name": "Get an NDC's status",
+      "summary": "Status and history of an NDC, with its RxCUI over time.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ndcstatus.json",
+      "params": {
+        "ndc": {
+          "in": "query",
+          "description": "NDC: 11-digit, or 5-3-2, 5-4-1 or 4-4-2; no asterisks.",
+          "required": true,
+          "example": "00071015723"
+        },
+        "start": {
+          "in": "query",
+          "description": "Start of the interval, YYYYMM."
+        },
+        "end": {
+          "in": "query",
+          "description": "End of the interval, YYYYMM."
+        },
+        "history": {
+          "in": "query",
+          "description": "0 all entries (default), 1 latest only.",
+          "type": "integer",
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "altpkg": {
+          "in": "query",
+          "description": "1 falls back to an alternate packaging when the NDC is not found; default 0.",
+          "type": "integer",
+          "enum": [
+            0,
+            1
+          ]
+        }
+      },
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getNDCStatus.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getNDCStatus.html"
+      }
+    },
+    {
+      "id": "rxnav.rxnorm.concept.ndcs",
+      "name": "Get a concept's NDCs",
+      "summary": "NDCs now associated with a drug product.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rxcui/{rxcui}/ndcs.json",
+      "params": {
+        "rxcui": {
+          "in": "path",
+          "required": true,
+          "description": "RxCUI of a drug product (term type SCD, SBD, GPCK or BPCK).",
+          "example": "213269"
+        }
+      },
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getNDCs.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getNDCs.html"
+      }
+    },
+    {
+      "id": "rxnav.rxnorm.meta.property_categories",
+      "name": "List property categories",
+      "summary": "Property categories usable with the properties endpoint.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/propCategories.json",
+      "params": {},
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getPropCategories.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getPropCategories.html"
+      }
+    },
+    {
+      "id": "rxnav.rxnorm.meta.property_names",
+      "name": "List property names",
+      "summary": "Property names usable with the property and filter endpoints.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/propnames.json",
+      "params": {},
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getPropNames.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getPropNames.html"
+      }
+    },
+    {
+      "id": "rxnav.rxnorm.concept.proprietary",
+      "name": "Get proprietary source strings",
+      "summary": "Strings for a concept from restricted source vocabularies.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rxcui/{rxcui}/proprietary.json",
+      "params": {
+        "rxcui": {
+          "in": "path",
+          "required": true,
+          "description": "RxNorm concept identifier (RxCUI).",
+          "example": "161"
+        },
+        "srclist": {
+          "in": "query",
+          "description": "Source vocabularies; default ALL. Space-separated list."
+        },
+        "rxaui": {
+          "in": "query",
+          "description": "RxNorm atom identifier."
+        }
+      },
+      "notes": [
+        "Needs a UMLS license: send the UMLS API key, or the restricted strings are left out."
+      ],
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getProprietaryInformation.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getProprietaryInformation.html"
+      }
+    },
+    {
+      "id": "rxnav.rxnorm.concepts.reformulations",
+      "name": "List reformulated concepts",
+      "summary": "Concepts related by reformulation_of.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/reformulationConcepts.json",
+      "params": {},
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getReformulationConcepts.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getReformulationConcepts.html"
+      }
+    },
+    {
+      "id": "rxnav.rxnorm.meta.relationship_paths",
+      "name": "List relationship paths between term types",
+      "summary": "Relationship paths leading from one term type to another.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/relapaths.json",
+      "params": {
+        "start": {
+          "in": "query",
+          "description": "Starting term type."
+        },
+        "finish": {
+          "in": "query",
+          "description": "Ending term type."
+        }
+      },
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getRelaPaths.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getRelaPaths.html"
+      }
+    },
+    {
+      "id": "rxnav.rxnorm.meta.relationship_types",
+      "name": "List relationship types",
+      "summary": "RxNorm relationship types.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/relatypes.json",
+      "params": {},
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getRelaTypes.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getRelaTypes.html"
+      }
+    },
+    {
+      "id": "rxnav.rxnorm.concept.related_by_relationship",
+      "name": "Get concepts by relationship",
+      "summary": "Concepts directly related to a concept by the given relationship(s).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rxcui/{rxcui}/related.json",
+      "params": {
+        "rxcui": {
+          "in": "path",
+          "required": true,
+          "description": "RxNorm concept identifier (RxCUI).",
+          "example": "174742"
+        },
+        "rela": {
+          "in": "query",
+          "description": "Relationship(s); see the relationship types endpoint. Space-separated list.",
+          "required": true,
+          "example": "tradename_of has_precise_ingredient"
+        },
+        "expand": {
+          "in": "query",
+          "description": "Extra result fields: psn (prescribable name). Space-separated list."
+        }
+      },
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getRelatedByRelationship.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getRelatedByRelationship.html"
+      }
+    },
+    {
+      "id": "rxnav.rxnorm.concept.related_by_type",
+      "name": "Get related concepts by term type",
+      "summary": "Concepts of the given term types related to a concept, directly or indirectly.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rxcui/{rxcui}/related.json",
+      "params": {
+        "rxcui": {
+          "in": "path",
+          "required": true,
+          "description": "RxNorm concept identifier (RxCUI).",
+          "example": "174742"
+        },
+        "tty": {
+          "in": "query",
+          "description": "Term type(s). Space-separated list.",
+          "required": true,
+          "example": "SBD SBDF"
+        },
+        "expand": {
+          "in": "query",
+          "description": "Extra result fields: psn (prescribable name). Space-separated list."
+        }
+      },
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getRelatedByType.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getRelatedByType.html"
+      }
+    },
+    {
+      "id": "rxnav.rxnorm.concept.properties",
+      "name": "Get a concept's name and type",
+      "summary": "Name, term type and a synonym of a concept.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rxcui/{rxcui}/properties.json",
+      "params": {
+        "rxcui": {
+          "in": "path",
+          "required": true,
+          "description": "RxNorm concept identifier (RxCUI).",
+          "example": "131725"
+        }
+      },
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getRxConceptProperties.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getRxConceptProperties.html"
+      }
+    },
+    {
+      "id": "rxnav.rxnorm.concept.name",
+      "name": "Get a concept's name",
+      "summary": "The RxNorm name of a concept.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rxcui/{rxcui}.json",
+      "params": {
+        "rxcui": {
+          "in": "path",
+          "required": true,
+          "description": "RxNorm concept identifier (RxCUI).",
+          "example": "131725"
+        }
+      },
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getRxNormName.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getRxNormName.html"
+      }
+    },
+    {
+      "id": "rxnav.rxnorm.meta.version",
+      "name": "Get the RxNorm version",
+      "summary": "RxNorm data set and API versions.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/version.json",
+      "params": {},
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getRxNormVersion.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getRxNormVersion.html"
+      }
+    },
+    {
+      "id": "rxnav.rxnorm.concept.property",
+      "name": "Get one property of a concept",
+      "summary": "The values of one named property of a concept.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rxcui/{rxcui}/property.json",
+      "params": {
+        "rxcui": {
+          "in": "path",
+          "required": true,
+          "description": "RxNorm concept identifier (RxCUI).",
+          "example": "7052"
+        },
+        "propName": {
+          "in": "query",
+          "description": "Property name; see the property names endpoint.",
+          "required": true,
+          "example": "ATC"
+        }
+      },
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getRxProperty.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getRxProperty.html"
+      }
+    },
+    {
+      "id": "rxnav.rxnorm.concept.history",
+      "name": "Get a concept's history and status",
+      "summary": "Status, history, remapping and attributes of a concept, current or retired.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rxcui/{rxcui}/historystatus.json",
+      "params": {
+        "rxcui": {
+          "in": "path",
+          "required": true,
+          "description": "RxNorm concept identifier (RxCUI).",
+          "example": "351772"
+        }
+      },
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getRxcuiHistoryStatus.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getRxcuiHistoryStatus.html"
+      }
+    },
+    {
+      "id": "rxnav.rxnorm.meta.sources",
+      "name": "List source vocabularies",
+      "summary": "Source vocabularies in RxNorm.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/sourcetypes.json",
+      "params": {},
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getSourceTypes.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getSourceTypes.html"
+      }
+    },
+    {
+      "id": "rxnav.rxnorm.concepts.spelling",
+      "name": "Suggest drug name spellings",
+      "summary": "Strings similar to a possibly misspelled drug name.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/spellingsuggestions.json",
+      "params": {
+        "name": {
+          "in": "query",
+          "description": "Possibly misspelled term.",
+          "required": true,
+          "example": "ambienn"
+        }
+      },
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getSpellingSuggestions.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getSpellingSuggestions.html"
+      }
+    },
+    {
+      "id": "rxnav.rxnorm.meta.term_types",
+      "name": "List term types",
+      "summary": "RxNorm term types.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/termtypes.json",
+      "params": {},
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getTermTypes.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getTermTypes.html"
+      }
+    },
+    {
+      "id": "rxnav.prescribable.concept.filter",
+      "name": "Test a concept against a property (prescribable subset)",
+      "summary": "Returns the RxCUI if the concept has the property (with one of the values), else nothing. Limited to the Prescribable RxNorm subset.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Prescribe/rxcui/{rxcui}/filter.json",
+      "params": {
+        "rxcui": {
+          "in": "path",
+          "required": true,
+          "description": "RxNorm concept identifier (RxCUI).",
+          "example": "7052"
+        },
+        "propName": {
+          "in": "query",
+          "description": "Property name; see the property names endpoint.",
+          "required": true,
+          "example": "TTY"
+        },
+        "propValues": {
+          "in": "query",
+          "description": "Values the property may have. Space-separated list.",
+          "example": "IN"
+        }
+      },
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-Prescribable.filterByProperty.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-Prescribable.filterByProperty.html"
+      }
+    },
+    {
+      "id": "rxnav.prescribable.concept.by_id",
+      "name": "Find concepts by another vocabulary's identifier (prescribable subset)",
+      "summary": "RxCUIs associated with an identifier of a given type (NDC, UNII, MeSH, SNOMED CT...). Limited to the Prescribable RxNorm subset.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Prescribe/rxcui.json",
+      "params": {
+        "idtype": {
+          "in": "query",
+          "description": "Identifier type; see the id types endpoint.",
+          "required": true,
+          "example": "NDC"
+        },
+        "id": {
+          "in": "query",
+          "description": "The identifier.",
+          "required": true,
+          "example": "11523726808"
+        },
+        "allsrc": {
+          "in": "query",
+          "description": "Scope: 0 active concepts (default), 1 current concepts.",
+          "type": "integer",
+          "enum": [
+            0,
+            1
+          ]
+        }
+      },
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-Prescribable.findRxcuiById.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-Prescribable.findRxcuiById.html"
+      }
+    },
+    {
+      "id": "rxnav.prescribable.concept.by_name",
+      "name": "Find concepts by drug name (prescribable subset)",
+      "summary": "RxCUIs whose names match a drug name, exactly, normalized or approximately. Limited to the Prescribable RxNorm subset.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Prescribe/rxcui.json",
+      "params": {
+        "name": {
+          "in": "query",
+          "description": "Drug name to find.",
+          "required": true,
+          "example": "lipitor"
+        },
+        "allsrc": {
+          "in": "query",
+          "description": "Scope: 0 active concepts (default), 1 current concepts.",
+          "type": "integer",
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "srclist": {
+          "in": "query",
+          "description": "With allsrc=1, only concepts with an atom from these sources; default ALL. Space-separated list."
+        },
+        "search": {
+          "in": "query",
+          "description": "Precision: 0 exact (default), 1 normalized, 2 exact then normalized, 9 approximate.",
+          "type": "integer",
+          "enum": [
+            0,
+            1,
+            2,
+            9
+          ]
+        }
+      },
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-Prescribable.findRxcuiByString.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-Prescribable.findRxcuiByString.html"
+      }
+    },
+    {
+      "id": "rxnav.prescribable.concepts.by_term_type",
+      "name": "List concepts by term type (prescribable subset)",
+      "summary": "Every active concept of the given term type(s). Limited to the Prescribable RxNorm subset.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Prescribe/allconcepts.json",
+      "params": {
+        "tty": {
+          "in": "query",
+          "description": "Term type(s), or ALL; see the term types endpoint. Space-separated list.",
+          "required": true,
+          "example": "BN"
+        }
+      },
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-Prescribable.getAllConceptsByTTY.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-Prescribable.getAllConceptsByTTY.html"
+      }
+    },
+    {
+      "id": "rxnav.prescribable.concept.all_properties",
+      "name": "Get a concept's properties (prescribable subset)",
+      "summary": "Properties of a concept in the chosen categories: names, codes, attributes, sources. Limited to the Prescribable RxNorm subset.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Prescribe/rxcui/{rxcui}/allProperties.json",
+      "params": {
+        "rxcui": {
+          "in": "path",
+          "required": true,
+          "description": "RxNorm concept identifier (RxCUI).",
+          "example": "161"
+        },
+        "prop": {
+          "in": "query",
+          "description": "Property categories, or ALL; see the property categories endpoint. Space-separated list.",
+          "required": true,
+          "example": "names codes"
+        }
+      },
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-Prescribable.getAllProperties.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-Prescribable.getAllProperties.html"
+      }
+    },
+    {
+      "id": "rxnav.prescribable.concept.all_related",
+      "name": "Get every related concept (prescribable subset)",
+      "summary": "Concepts directly or indirectly related to a concept, grouped by term type. Limited to the Prescribable RxNorm subset.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Prescribe/rxcui/{rxcui}/allrelated.json",
+      "params": {
+        "rxcui": {
+          "in": "path",
+          "required": true,
+          "description": "RxNorm concept identifier (RxCUI).",
+          "example": "1000048"
+        },
+        "expand": {
+          "in": "query",
+          "description": "Extra result fields: genCard, psn. Space-separated list."
+        }
+      },
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-Prescribable.getAllRelatedInfo.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-Prescribable.getAllRelatedInfo.html"
+      }
+    },
+    {
+      "id": "rxnav.prescribable.concept.approximate",
+      "name": "Approximate-match a drug string (prescribable subset)",
+      "summary": "Concepts and atoms closest to a string, best first. Limited to the Prescribable RxNorm subset.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Prescribe/approximateTerm.json",
+      "params": {
+        "term": {
+          "in": "query",
+          "description": "String to match approximately.",
+          "required": true,
+          "example": "zocor 10 mg"
+        },
+        "maxEntries": {
+          "in": "query",
+          "description": "Coarse cap on results, 1-100; default 20.",
+          "type": "integer"
+        },
+        "option": {
+          "in": "query",
+          "description": "0 current concepts (default), 1 active concepts.",
+          "type": "integer",
+          "enum": [
+            0,
+            1
+          ]
+        }
+      },
+      "notes": [
+        "Atom names from restricted sources are left out unless a UMLS API key is sent."
+      ],
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-Prescribable.getApproximateMatch.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-Prescribable.getApproximateMatch.html"
+      }
+    },
+    {
+      "id": "rxnav.prescribable.concepts.display_terms",
+      "name": "List auto-complete terms (prescribable subset)",
+      "summary": "Every string RxNav offers for auto-completion of drug names. Limited to the Prescribable RxNorm subset.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Prescribe/displaynames.json",
+      "params": {},
+      "notes": [
+        "Large answer: the whole display-name list."
+      ],
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-Prescribable.getDisplayTerms.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-Prescribable.getDisplayTerms.html"
+      }
+    },
+    {
+      "id": "rxnav.prescribable.drugs.by_name",
+      "name": "Get drug products for a name (prescribable subset)",
+      "summary": "Drug products related to an ingredient, brand, dose form or component name, grouped by term type. Limited to the Prescribable RxNorm subset.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Prescribe/drugs.json",
+      "params": {
+        "name": {
+          "in": "query",
+          "description": "Ingredient, brand, dose form or drug component name.",
+          "required": true,
+          "example": "cymbalta"
+        },
+        "expand": {
+          "in": "query",
+          "description": "Extra result fields: psn (prescribable name). Space-separated list."
+        }
+      },
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-Prescribable.getDrugs.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-Prescribable.getDrugs.html"
+      }
+    },
+    {
+      "id": "rxnav.prescribable.concept.generic",
+      "name": "Get the generic of a product (prescribable subset)",
+      "summary": "The unbranded RxCUI for a possibly branded product. Limited to the Prescribable RxNorm subset.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Prescribe/rxcui/{rxcui}/generic.json",
+      "params": {
+        "rxcui": {
+          "in": "path",
+          "required": true,
+          "description": "RxCUI of a drug product (term type SCD, SBD, GPCK or BPCK).",
+          "example": "205726"
+        }
+      },
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-Prescribable.getGenericProduct.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-Prescribable.getGenericProduct.html"
+      }
+    },
+    {
+      "id": "rxnav.prescribable.meta.id_types",
+      "name": "List identifier types (prescribable subset)",
+      "summary": "Identifier types accepted by find-by-identifier. Limited to the Prescribable RxNorm subset.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Prescribe/idtypes.json",
+      "params": {},
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-Prescribable.getIdTypes.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-Prescribable.getIdTypes.html"
+      }
+    },
+    {
+      "id": "rxnav.prescribable.brands.by_ingredients",
+      "name": "Find brands by ingredients (prescribable subset)",
+      "summary": "Brands that contain all the given ingredients. Limited to the Prescribable RxNorm subset.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Prescribe/brands.json",
+      "params": {
+        "ingredientids": {
+          "in": "query",
+          "description": "Ingredient RxCUIs. Space-separated list.",
+          "required": true,
+          "example": "8896 20610"
+        }
+      },
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-Prescribable.getMultiIngredBrand.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-Prescribable.getMultiIngredBrand.html"
+      }
+    },
+    {
+      "id": "rxnav.prescribable.concept.ndcs",
+      "name": "Get a concept's NDCs (prescribable subset)",
+      "summary": "NDCs now associated with a drug product. Limited to the Prescribable RxNorm subset.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Prescribe/rxcui/{rxcui}/ndcs.json",
+      "params": {
+        "rxcui": {
+          "in": "path",
+          "required": true,
+          "description": "RxCUI of a drug product (term type SCD, SBD, GPCK or BPCK).",
+          "example": "213269"
+        }
+      },
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-Prescribable.getNDCs.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-Prescribable.getNDCs.html"
+      }
+    },
+    {
+      "id": "rxnav.prescribable.meta.property_categories",
+      "name": "List property categories (prescribable subset)",
+      "summary": "Property categories usable with the properties endpoint. Limited to the Prescribable RxNorm subset.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Prescribe/propCategories.json",
+      "params": {},
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-Prescribable.getPropCategories.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-Prescribable.getPropCategories.html"
+      }
+    },
+    {
+      "id": "rxnav.prescribable.meta.property_names",
+      "name": "List property names (prescribable subset)",
+      "summary": "Property names usable with the property and filter endpoints. Limited to the Prescribable RxNorm subset.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Prescribe/propnames.json",
+      "params": {},
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-Prescribable.getPropNames.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-Prescribable.getPropNames.html"
+      }
+    },
+    {
+      "id": "rxnav.prescribable.meta.relationship_paths",
+      "name": "List relationship paths between term types (prescribable subset)",
+      "summary": "Relationship paths leading from one term type to another. Limited to the Prescribable RxNorm subset.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Prescribe/relapaths.json",
+      "params": {
+        "start": {
+          "in": "query",
+          "description": "Starting term type."
+        },
+        "finish": {
+          "in": "query",
+          "description": "Ending term type."
+        }
+      },
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-Prescribable.getRelaPaths.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-Prescribable.getRelaPaths.html"
+      }
+    },
+    {
+      "id": "rxnav.prescribable.meta.relationship_types",
+      "name": "List relationship types (prescribable subset)",
+      "summary": "RxNorm relationship types. Limited to the Prescribable RxNorm subset.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Prescribe/relatypes.json",
+      "params": {},
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-Prescribable.getRelaTypes.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-Prescribable.getRelaTypes.html"
+      }
+    },
+    {
+      "id": "rxnav.prescribable.concept.related_by_relationship",
+      "name": "Get concepts by relationship (prescribable subset)",
+      "summary": "Concepts directly related to a concept by the given relationship(s). Limited to the Prescribable RxNorm subset.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Prescribe/rxcui/{rxcui}/related.json",
+      "params": {
+        "rxcui": {
+          "in": "path",
+          "required": true,
+          "description": "RxNorm concept identifier (RxCUI).",
+          "example": "174742"
+        },
+        "rela": {
+          "in": "query",
+          "description": "Relationship(s); see the relationship types endpoint. Space-separated list.",
+          "required": true,
+          "example": "tradename_of has_precise_ingredient"
+        },
+        "expand": {
+          "in": "query",
+          "description": "Extra result fields: psn (prescribable name). Space-separated list."
+        }
+      },
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-Prescribable.getRelatedByRelationship.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-Prescribable.getRelatedByRelationship.html"
+      }
+    },
+    {
+      "id": "rxnav.prescribable.concept.related_by_type",
+      "name": "Get related concepts by term type (prescribable subset)",
+      "summary": "Concepts of the given term types related to a concept, directly or indirectly. Limited to the Prescribable RxNorm subset.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Prescribe/rxcui/{rxcui}/related.json",
+      "params": {
+        "rxcui": {
+          "in": "path",
+          "required": true,
+          "description": "RxNorm concept identifier (RxCUI).",
+          "example": "174742"
+        },
+        "tty": {
+          "in": "query",
+          "description": "Term type(s). Space-separated list.",
+          "required": true,
+          "example": "SBD SBDF"
+        },
+        "expand": {
+          "in": "query",
+          "description": "Extra result fields: psn (prescribable name). Space-separated list."
+        }
+      },
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-Prescribable.getRelatedByType.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-Prescribable.getRelatedByType.html"
+      }
+    },
+    {
+      "id": "rxnav.prescribable.concept.properties",
+      "name": "Get a concept's name and type (prescribable subset)",
+      "summary": "Name, term type and a synonym of a concept. Limited to the Prescribable RxNorm subset.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Prescribe/rxcui/{rxcui}/properties.json",
+      "params": {
+        "rxcui": {
+          "in": "path",
+          "required": true,
+          "description": "RxNorm concept identifier (RxCUI).",
+          "example": "131725"
+        }
+      },
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-Prescribable.getRxConceptProperties.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-Prescribable.getRxConceptProperties.html"
+      }
+    },
+    {
+      "id": "rxnav.prescribable.concept.name",
+      "name": "Get a concept's name (prescribable subset)",
+      "summary": "The RxNorm name of a concept. Limited to the Prescribable RxNorm subset.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Prescribe/rxcui/{rxcui}.json",
+      "params": {
+        "rxcui": {
+          "in": "path",
+          "required": true,
+          "description": "RxNorm concept identifier (RxCUI).",
+          "example": "131725"
+        }
+      },
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-Prescribable.getRxNormName.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-Prescribable.getRxNormName.html"
+      }
+    },
+    {
+      "id": "rxnav.prescribable.concept.property",
+      "name": "Get one property of a concept (prescribable subset)",
+      "summary": "The values of one named property of a concept. Limited to the Prescribable RxNorm subset.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Prescribe/rxcui/{rxcui}/property.json",
+      "params": {
+        "rxcui": {
+          "in": "path",
+          "required": true,
+          "description": "RxNorm concept identifier (RxCUI).",
+          "example": "7052"
+        },
+        "propName": {
+          "in": "query",
+          "description": "Property name; see the property names endpoint.",
+          "required": true,
+          "example": "ATC"
+        }
+      },
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-Prescribable.getRxProperty.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-Prescribable.getRxProperty.html"
+      }
+    },
+    {
+      "id": "rxnav.prescribable.meta.sources",
+      "name": "List source vocabularies (prescribable subset)",
+      "summary": "Source vocabularies in RxNorm. Limited to the Prescribable RxNorm subset.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Prescribe/sourcetypes.json",
+      "params": {},
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-Prescribable.getSourceTypes.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-Prescribable.getSourceTypes.html"
+      }
+    },
+    {
+      "id": "rxnav.prescribable.concepts.spelling",
+      "name": "Suggest drug name spellings (prescribable subset)",
+      "summary": "Strings similar to a possibly misspelled drug name. Limited to the Prescribable RxNorm subset.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Prescribe/spellingsuggestions.json",
+      "params": {
+        "name": {
+          "in": "query",
+          "description": "Possibly misspelled term.",
+          "required": true,
+          "example": "ambienn"
+        }
+      },
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-Prescribable.getSpellingSuggestions.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-Prescribable.getSpellingSuggestions.html"
+      }
+    },
+    {
+      "id": "rxnav.prescribable.meta.term_types",
+      "name": "List term types (prescribable subset)",
+      "summary": "RxNorm term types. Limited to the Prescribable RxNorm subset.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Prescribe/termtypes.json",
+      "params": {},
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-Prescribable.getTermTypes.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-Prescribable.getTermTypes.html"
+      }
+    },
+    {
+      "id": "rxnav.rxclass.class.by_name",
+      "name": "Find drug classes by name",
+      "summary": "Classes whose name matches, across class types.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rxclass/class/byName.json",
+      "params": {
+        "className": {
+          "in": "query",
+          "description": "Class name.",
+          "required": true,
+          "example": "radiopharmaceuticals"
+        },
+        "classTypes": {
+          "in": "query",
+          "description": "Class types; default ALL. Space-separated list."
+        }
+      },
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxClass.findClassByName.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxClass.findClassByName.html"
+      }
+    },
+    {
+      "id": "rxnav.rxclass.class.by_id",
+      "name": "Get a drug class by id",
+      "summary": "A class's name and type for its identifier.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rxclass/class/byId.json",
+      "params": {
+        "classId": {
+          "in": "query",
+          "description": "Class identifier.",
+          "required": true,
+          "example": "D007398"
+        }
+      },
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxClass.findClassesById.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxClass.findClassesById.html"
+      }
+    },
+    {
+      "id": "rxnav.rxclass.class.similar_to_class",
+      "name": "Find classes similar to a class",
+      "summary": "Classes whose drug members overlap a class's, with similarity scores.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rxclass/class/similar.json",
+      "params": {
+        "classId": {
+          "in": "query",
+          "description": "Class identifier.",
+          "required": true,
+          "example": "N0000175503"
+        },
+        "relaSource": {
+          "in": "query",
+          "description": "Source of drug-class relations, e.g. ATC, MEDRT, DAILYMED, FDASPL, VA; see the relation sources endpoint.",
+          "required": true,
+          "example": "MEDRT"
+        },
+        "rela": {
+          "in": "query",
+          "description": "Relationship of the class to its members; see the relationships endpoint.",
+          "required": true,
+          "example": "has_epc"
+        },
+        "scoreType": {
+          "in": "query",
+          "description": "Ranking: 0 equal classes (default), 1 classes included in the parameter class, 2 classes including it.",
+          "type": "integer",
+          "enum": [
+            0,
+            1,
+            2
+          ]
+        },
+        "top": {
+          "in": "query",
+          "description": "Coarse cap on results, 1-100; default 10.",
+          "type": "integer"
+        },
+        "equivalenceThreshold": {
+          "in": "query",
+          "description": "Minimum equivalence score, 0.0-1.0; default 0.0.",
+          "type": "number"
+        },
+        "inclusionThreshold": {
+          "in": "query",
+          "description": "Minimum absolute inclusion score when ranking by inclusion, 0.0-1.0; default 1.0.",
+          "type": "number"
+        }
+      },
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxClass.findSimilarClassesByClass.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxClass.findSimilarClassesByClass.html"
+      }
+    },
+    {
+      "id": "rxnav.rxclass.class.similar_to_drugs",
+      "name": "Find classes similar to a drug list",
+      "summary": "Classes whose members best match a list of drugs, with similarity scores.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rxclass/class/similarByRxcuis.json",
+      "params": {
+        "rxcuis": {
+          "in": "query",
+          "description": "RxCUIs, at most 500. Space-separated list.",
+          "required": true,
+          "example": "7052 7804 23088"
+        },
+        "relaSource": {
+          "in": "query",
+          "description": "Source of drug-class relations, e.g. ATC, MEDRT, DAILYMED, FDASPL, VA; see the relation sources endpoint."
+        },
+        "rela": {
+          "in": "query",
+          "description": "Relationship of the class to its members; default ALL."
+        },
+        "scoreType": {
+          "in": "query",
+          "description": "Ranking: 0 equal classes (default), 1 classes included in the parameter class, 2 classes including it.",
+          "type": "integer",
+          "enum": [
+            0,
+            1,
+            2
+          ]
+        },
+        "top": {
+          "in": "query",
+          "description": "Coarse cap on results, 1-100; default 10.",
+          "type": "integer"
+        },
+        "equivalenceThreshold": {
+          "in": "query",
+          "description": "Minimum equivalence score, 0.0-1.0; default 0.0.",
+          "type": "number"
+        },
+        "inclusionThreshold": {
+          "in": "query",
+          "description": "Minimum absolute inclusion score when ranking by inclusion, 0.0-1.0; default 1.0.",
+          "type": "number"
+        }
+      },
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxClass.findSimilarClassesByDrugList.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxClass.findSimilarClassesByDrugList.html"
+      }
+    },
+    {
+      "id": "rxnav.rxclass.class.list",
+      "name": "List drug classes",
+      "summary": "Every class of the given type(s).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rxclass/allClasses.json",
+      "params": {
+        "classTypes": {
+          "in": "query",
+          "description": "Class types; default ALL. Space-separated list.",
+          "example": "MOA"
+        }
+      },
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxClass.getAllClasses.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxClass.getAllClasses.html"
+      }
+    },
+    {
+      "id": "rxnav.rxclass.class.by_drug_id",
+      "name": "Get classes of a drug by RxCUI",
+      "summary": "Classes a drug belongs to, with the source and relationship of each.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rxclass/class/byRxcui.json",
+      "params": {
+        "rxcui": {
+          "in": "query",
+          "description": "RxNorm identifier (RxCUI).",
+          "required": true,
+          "example": "7052"
+        },
+        "relaSource": {
+          "in": "query",
+          "description": "Source of drug-class relations, e.g. ATC, MEDRT, DAILYMED, FDASPL, VA; see the relation sources endpoint."
+        },
+        "relas": {
+          "in": "query",
+          "description": "Relationship(s) of the drug to the class; default ALL. Space-separated list."
+        }
+      },
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxClass.getClassByRxNormDrugId.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxClass.getClassByRxNormDrugId.html"
+      }
+    },
+    {
+      "id": "rxnav.rxclass.class.by_drug_name",
+      "name": "Get classes of a drug by name",
+      "summary": "Classes a generic or branded drug belongs to.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rxclass/class/byDrugName.json",
+      "params": {
+        "drugName": {
+          "in": "query",
+          "description": "Generic or branded drug name.",
+          "required": true,
+          "example": "morphine"
+        },
+        "relaSource": {
+          "in": "query",
+          "description": "Source of drug-class relations, e.g. ATC, MEDRT, DAILYMED, FDASPL, VA; see the relation sources endpoint."
+        },
+        "relas": {
+          "in": "query",
+          "description": "Relationship(s) of the drug to the class, when relaSource is set; default ALL. Space-separated list."
+        }
+      },
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxClass.getClassByRxNormDrugName.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxClass.getClassByRxNormDrugName.html"
+      }
+    },
+    {
+      "id": "rxnav.rxclass.class.contexts",
+      "name": "Get a class's ancestry",
+      "summary": "Paths from a class up to the root of its hierarchy.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rxclass/classContext.json",
+      "params": {
+        "classId": {
+          "in": "query",
+          "description": "Class identifier.",
+          "required": true,
+          "example": "D007398"
+        }
+      },
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxClass.getClassContexts.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxClass.getClassContexts.html"
+      }
+    },
+    {
+      "id": "rxnav.rxclass.class.graph",
+      "name": "Get a class's ancestor graph",
+      "summary": "Nodes and edges from a class to its hierarchy root.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rxclass/classGraph.json",
+      "params": {
+        "classId": {
+          "in": "query",
+          "description": "Class identifier.",
+          "required": true,
+          "example": "D007398"
+        },
+        "source": {
+          "in": "query",
+          "description": "Class type."
+        }
+      },
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxClass.getClassGraphBySource.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxClass.getClassGraphBySource.html"
+      }
+    },
+    {
+      "id": "rxnav.rxclass.class.members",
+      "name": "List a class's drugs",
+      "summary": "Drugs in a class per a relation source.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rxclass/classMembers.json",
+      "params": {
+        "classId": {
+          "in": "query",
+          "description": "Class identifier.",
+          "required": true,
+          "example": "N0000175503"
+        },
+        "relaSource": {
+          "in": "query",
+          "description": "Source of drug-class relations, e.g. ATC, MEDRT, DAILYMED, FDASPL, VA; see the relation sources endpoint.",
+          "required": true,
+          "example": "MEDRT"
+        },
+        "rela": {
+          "in": "query",
+          "description": "Relationship of the class to its members.",
+          "example": "has_epc"
+        },
+        "trans": {
+          "in": "query",
+          "description": "0 direct and indirect members (default), 1 direct only.",
+          "type": "integer",
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "ttys": {
+          "in": "query",
+          "description": "Term types to return; default ALL. Space-separated list."
+        }
+      },
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxClass.getClassMembers.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxClass.getClassMembers.html"
+      }
+    },
+    {
+      "id": "rxnav.rxclass.class.tree",
+      "name": "Get a class's subtree",
+      "summary": "The class hierarchy below a class.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rxclass/classTree.json",
+      "params": {
+        "classId": {
+          "in": "query",
+          "description": "Class identifier.",
+          "required": true,
+          "example": "D007398"
+        },
+        "classType": {
+          "in": "query",
+          "description": "Class type."
+        }
+      },
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxClass.getClassTree.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxClass.getClassTree.html"
+      }
+    },
+    {
+      "id": "rxnav.rxclass.meta.class_types",
+      "name": "List class types",
+      "summary": "Drug class types (ATC1-4, EPC, MOA, PE, DISEASE...).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rxclass/classTypes.json",
+      "params": {},
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxClass.getClassTypes.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxClass.getClassTypes.html"
+      }
+    },
+    {
+      "id": "rxnav.rxclass.meta.source_version",
+      "name": "Get a relation source's version",
+      "summary": "Version of a drug-class relation data set.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rxclass/version/{relaSource}.json",
+      "params": {
+        "relaSource": {
+          "in": "path",
+          "required": true,
+          "description": "Data set; see the relation sources endpoint.",
+          "example": "MEDRT"
+        }
+      },
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxClass.getRelaSourceVersion.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxClass.getRelaSourceVersion.html"
+      }
+    },
+    {
+      "id": "rxnav.rxclass.meta.relationships",
+      "name": "List drug-class relationships",
+      "summary": "Relationships a source asserts between drugs and classes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rxclass/relas.json",
+      "params": {
+        "relaSource": {
+          "in": "query",
+          "description": "Source of drug-class relations, e.g. ATC, MEDRT, DAILYMED, FDASPL, VA; see the relation sources endpoint."
+        }
+      },
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxClass.getRelas.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxClass.getRelas.html"
+      }
+    },
+    {
+      "id": "rxnav.rxclass.class.compare",
+      "name": "Compare two classes",
+      "summary": "Drug members two classes share and differ on, with similarity scores.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rxclass/class/similarInfo.json",
+      "params": {
+        "classId1": {
+          "in": "query",
+          "description": "Class 1 identifier.",
+          "required": true,
+          "example": "N0000175503"
+        },
+        "relaSource1": {
+          "in": "query",
+          "description": "Class 1 relation source.",
+          "required": true,
+          "example": "MEDRT"
+        },
+        "rela1": {
+          "in": "query",
+          "description": "Class 1 relationship to its members.",
+          "required": true,
+          "example": "has_epc"
+        },
+        "classId2": {
+          "in": "query",
+          "description": "Class 2 identifier.",
+          "required": true,
+          "example": "N0000175502"
+        },
+        "relaSource2": {
+          "in": "query",
+          "description": "Class 2 relation source.",
+          "required": true,
+          "example": "MEDRT"
+        },
+        "rela2": {
+          "in": "query",
+          "description": "Class 2 relationship to its members.",
+          "required": true,
+          "example": "has_epc"
+        }
+      },
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxClass.getSimilarityInformation.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxClass.getSimilarityInformation.html"
+      }
+    },
+    {
+      "id": "rxnav.rxclass.meta.relation_sources",
+      "name": "List drug-class relation sources",
+      "summary": "Sources asserting drug-class relations.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rxclass/relaSources.json",
+      "params": {},
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxClass.getSourcesOfDrugClassRelations.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxClass.getSourcesOfDrugClassRelations.html"
+      }
+    },
+    {
+      "id": "rxnav.rxclass.class.spelling",
+      "name": "Suggest drug or class name spellings",
+      "summary": "Spellings close to a possibly misspelled drug or class name.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rxclass/spellingsuggestions.json",
+      "params": {
+        "term": {
+          "in": "query",
+          "description": "Possibly misspelled name.",
+          "required": true,
+          "example": "bupropin"
+        },
+        "type": {
+          "in": "query",
+          "description": "DRUG (default) or CLASS.",
+          "enum": [
+            "DRUG",
+            "CLASS"
+          ]
+        }
+      },
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxClass.getSpellingSuggestions.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxClass.getSpellingSuggestions.html"
+      }
+    },
+    {
+      "id": "rxnav.rxterms.info",
+      "name": "Get RxTerms details for a concept",
+      "summary": "RxTerms fields for a drug: display name, route, strength, dose form, synonyms.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/RxTerms/rxcui/{rxcui}/allinfo.json",
+      "params": {
+        "rxcui": {
+          "in": "path",
+          "required": true,
+          "description": "RxNorm concept identifier (RxCUI).",
+          "example": "198440"
+        }
+      },
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxTerms.getAllRxTermInfo.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxTerms.getAllRxTermInfo.html"
+      }
+    },
+    {
+      "id": "rxnav.rxterms.list",
+      "name": "List all RxTerms products",
+      "summary": "Every RxTerms concept with its display name.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/RxTerms/allconcepts.json",
+      "params": {},
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxTerms.getAllRxTermsProducts.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxTerms.getAllRxTermsProducts.html"
+      }
+    },
+    {
+      "id": "rxnav.rxterms.name",
+      "name": "Get the RxTerms display name",
+      "summary": "The RxTerms display name of a concept.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/RxTerms/rxcui/{rxcui}/name.json",
+      "params": {
+        "rxcui": {
+          "in": "path",
+          "required": true,
+          "description": "RxNorm concept identifier (RxCUI).",
+          "example": "198440"
+        }
+      },
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxTerms.getRxTermDisplayName.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxTerms.getRxTermDisplayName.html"
+      }
+    },
+    {
+      "id": "rxnav.rxterms.version",
+      "name": "Get the RxTerms version",
+      "summary": "RxTerms data set version.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/RxTerms/version.json",
+      "params": {},
+      "docs_url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxTerms.getRxTermsVersion.html",
+      "verified": {
+        "docs": "https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxTerms.getRxTermsVersion.html"
+      }
+    }
+  ]
+}
