@@ -8,10 +8,10 @@
   "base_url": "https://api.asksurf.ai/gateway",
   "auth": {
     "credentials": {
-      "api_key": {"env": ["SURF_API_KEY"], "description": "a Surf API key, starting sk- (agents.asksurf.ai > Dashboard > Generate API Key), sent as a Bearer token"}
+      "api_key": {"env": ["SURF_API_KEY"], "description": "a Surf API key, starting sk- (agents.asksurf.ai > Dashboard > Generate API Key), sent as a Bearer token; optional: without one an IP gets 30 free credits a day", "required": false}
     },
     "inject": [
-      {"in": "header", "name": "Authorization", "value": "Bearer {api_key}"}
+      {"in": "header", "name": "Authorization", "value": "Bearer {api_key}", "optional": true}
     ]
   },
   "notes": [
@@ -411,8 +411,8 @@
         "limit": {"in": "query", "type": "integer", "description": "Results per page. Default 20. Max 100."},
         "offset": {"in": "query", "type": "integer", "description": "Pagination offset. This feed is cursor-paginated upstream and only the most recent ~1000 transactions are reachable; a larger offset returns an empty page with meta.empty_reason rather than an error. Default 0."},
         "before": {"in": "query", "type": "integer", "description": "Cursor for efficient deep pagination: return transactions strictly older than this Unix-seconds timestamp (exclusive)."},
-        "sort_by": {"in": "query", "type": "string", "description": "Field to sort results by. The cursor-paginated upstream feed only supports timestamp correctly; unsupported values are rejected by the handler for correctness. Default timestamp.", "enum": ["timestamp", "value"]},
-        "order": {"in": "query", "type": "string", "description": "Sort order. The cursor-paginated upstream feed only supports desc correctly; unsupported values are rejected by the handler for correctness. Default desc.", "enum": ["asc", "desc"]}
+        "sort_by": {"in": "query", "type": "string", "description": "Field to sort by; only timestamp, the default.", "enum": ["timestamp"]},
+        "order": {"in": "query", "type": "string", "description": "Sort order; only desc, the default.", "enum": ["desc"]}
       },
       "notes": ["Always billed: no free repeat within 10 seconds.", "Only the latest ~1,000 transactions are reachable; for deep paging pass the last item's timestamp as before instead of a large offset. A raw 0x address, not an ENS name."],
       "docs_url": "https://docs.asksurf.ai/data-api/wallet/history",
@@ -605,7 +605,8 @@
       "params": {},
       "notes": ["Free, but counts toward the rate limit. Needs an API key."],
       "docs_url": "https://docs.asksurf.ai/data-api/account/credits",
-      "verified": {"docs": "https://docs.asksurf.ai/data-api/account/credits"}
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/account/credits"},
+      "credentials": ["api_key"]
     }
   ]
 }
