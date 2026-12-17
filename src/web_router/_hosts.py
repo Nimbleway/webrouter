@@ -16,12 +16,40 @@ from web_router.constants_urls import (
     IPV4_COMPATIBLE_PREFIX,
     LEGACY_IPV4_PATTERN,
     LOOPBACK_NAMES,
+    MAX_HOSTNAME_LENGTH,
     METADATA_HOSTS,
     NAT64_PREFIX,
 )
 
 _LEGACY_IPV4 = re.compile(LEGACY_IPV4_PATTERN)
 _BARE_HEX = re.compile(r"(?:^|(?<=\.))0x(?=\.|$)")
+
+
+def as_browser_host(host: str) -> str | None:
+    """``host`` as a browser connects to it, or ``None`` when it does not map.
+
+    A non-ASCII name is mapped by IDNA (full-width digits, ideographic dots), then -- for every host -- one
+    trailing dot is dropped and the name lowercased, so ``127.0.0.1\u3002`` is judged as ``127.0.0.1``.
+    """
+    if len(host) > MAX_HOSTNAME_LENGTH:
+        return None
+    if not host.isascii():
+        try:
+            host = host.encode("idna").decode("ascii")
+        except UnicodeError:
+            return None
+        if len(host) > MAX_HOSTNAME_LENGTH:
+            return None
+    return host.removesuffix(".").lower()
+
+
+def canonical_address(host: str) -> bool:
+    """Whether ``host`` is a canonical IPv4 or IPv6 literal as :func:`ipaddress.ip_address` reads it."""
+    try:
+        ipaddress.ip_address(host)
+    except ValueError:
+        return False
+    return True
 
 
 def host_address(host: str) -> ipaddress.IPv4Address | ipaddress.IPv6Address | None:

@@ -29,13 +29,20 @@ redirects, but admits loopback and private hosts.
 
 from __future__ import annotations
 
-import ipaddress
 import socket
 from collections.abc import Sequence
 from typing import Literal, get_args
 from urllib.parse import urlsplit
 
-from web_router._hosts import host_address, is_loopback, is_metadata, is_private, numeric_host
+from web_router._hosts import (
+    as_browser_host,
+    canonical_address,
+    host_address,
+    is_loopback,
+    is_metadata,
+    is_private,
+    numeric_host,
+)
 from web_router._urls import host_of
 from web_router.constants_urls import (
     AUTHORITY_REFUSED,
@@ -99,20 +106,6 @@ def _ambiguous(url: str) -> bool:
     return any(ch in authority for ch in AUTHORITY_REFUSED)
 
 
-def _as_browser_host(host: str) -> str | None:
-    """``host`` as a browser connects to it, or ``None`` when it does not map.
-
-    A non-ASCII name is mapped by IDNA (full-width digits, ideographic dots), then -- for every host -- one
-    trailing dot is dropped and the name lowercased, so ``127.0.0.1。`` is judged as ``127.0.0.1``.
-    """
-    if not host.isascii():
-        try:
-            host = host.encode("idna").decode("ascii")
-        except UnicodeError:
-            return None
-    return host.removesuffix(".").lower()
-
-
 def public_only(url: str) -> str | None:
     """Why ``url`` is refused under ``"public_only"``, or ``None`` when its host may be public."""
     return _public_refusal(url, resolve=True)
@@ -129,14 +122,14 @@ def _public_refusal(url: str, *, resolve: bool) -> str | None:
     why, written = _scheme_refusal(url)
     if why is not None:
         return why
-    host = _as_browser_host(written)
+    host = as_browser_host(written)
     if host is None:
         return MSG_URL_AMBIGUOUS
     if host.endswith(LOCALHOST_SUFFIX):
         return MSG_URL_LOOPBACK
     if why := _address_refusal(host):
         return why
-    if numeric_host(host) and not _canonical_address(host):
+    if numeric_host(host) and not canonical_address(host):
         # 010.0.0.1: a browser reads octal, macOS's getaddrinfo decimal; 127.0.0.09, no octal, decimal there too.
         # No public URL needs such a spelling, whether or not inet_aton reads it.
         return MSG_URL_AMBIGUOUS
@@ -176,14 +169,6 @@ def _resolved_refusal(host: str) -> str | None:
         if why := _address_refusal(address):
             return why
     return None
-
-
-def _canonical_address(host: str) -> bool:
-    try:
-        ipaddress.ip_address(host)
-    except ValueError:
-        return False
-    return True
 
 
 def url_check(policy: UrlPolicy | None) -> UrlCheck:
