@@ -19,7 +19,7 @@ The tables below are generated from `src/web_router/data/vendors/` by
 `make vendors`; edit the JSON files, never the tables.
 
 <!-- vendors -->
-499 vendors, 3743 endpoints.
+501 vendors, 3771 endpoints.
 
 ### advertising
 
@@ -232,6 +232,7 @@ Companies, funding, jobs, technographics and business registries.
 | [FMCSA QCMobile (SAFER carrier data)](https://mobile.fmcsa.dot.gov/QCDevsite/docs/qcApi) `fmcsa` | US DOT-registered motor carriers from the Federal Motor Carrier Safety Administration: registration, operating authority, docket numbers, cargo, out-of-service and safety (BASIC) data, by name, DOT number or docket number. | 9 read | key in query | `FMCSA_API_KEY` | docs 2026-11-09 |
 | [Fund Momentum](https://fundmomentum.vc/mcp/developers) `fund-momentum` | Venture capital fund intelligence from Fund Momentum: actively deploying VC funds, their closes, investor signals and General Partners, limited partners, and startup-to-fund matching. | 11 read | key in header | `FUND_MOMENTUM_API_KEY` | docs 2026-12-09 |
 | [Fundable](https://docs.tryfundable.ai/api-reference/introduction) `fundable` | Venture funding data: deals (rounds), startups with their latest round, investor firms and people, by filters or identifier. | 10 read | key in header | `FUNDABLE_API_KEY` | docs 2026-11-09 |
+| [G2](https://data.g2.com/api/v2/docs/index.html) `g2` | G2's B2B software catalog: products, categories, vendors, ratings, competitors, reviews, features, badges and Grid reports. | 11 read | key in header | `G2_API_KEY` | docs 2026-12-09 |
 | [GLEIF](https://documenter.getpostman.com/view/7679680/SVYrrxuU) `gleif` | The Global LEI Index: legal entity records by LEI, name, BIC or ISIN, with direct and ultimate parents and children, keyless. | 9 read | none | none | docs 2026-11-09 |
 | [Greenhouse Job Board](https://docs.greenhouse.io/job-board.html) `greenhouse` | A company's public Greenhouse job board: open roles with descriptions, departments, offices and pay ranges, keyless. | 5 read | none | none | docs 2026-11-09 |
 | [handelsregister.ai](https://handelsregister.ai/en/documentation) `handelsregister-ai` | German company data from the Handelsregister, Bundesanzeiger and insolvency notices as JSON: company search, full profiles with directors, shareholders, UBOs and financials, person profiles, and a feed of register changes. | 8 read | key in header | `HANDELSREGISTER_AI_API_KEY` | docs 2026-11-16 |
@@ -254,6 +255,7 @@ Companies, funding, jobs, technographics and business registries.
 | [Signalbase](https://docs.trysignalbase.com) `signalbase` | Funding, acquisition, hiring and job-change signals, investors, companies and people. | 7 read | key in header | `SIGNALBASE_API_KEY` | docs 2026-11-09 |
 | [SmartRecruiters](https://developers.smartrecruiters.com/docs/posting-api) `smartrecruiters` | Public job postings and departments of companies hiring on SmartRecruiters (Posting API). | 3 read | key in header | `SMARTRECRUITERS_API_KEY` | docs 2026-11-09 |
 | [Societe.com API Pro](https://api.societe.com/apisite/documentations/v1/documentation-api.html) `societe-com` | French company data from SIRENE, INPI and BODACC by SIREN, SIRET or VAT number: legal details, directors and their mandates, beneficial owners, financial statements, establishments, insolvency proceedings, legal events, scores, trademarks and search. | 15 read | key in header | `SOCIETE_COM_API_KEY` | docs 2026-11-16 |
+| [Strale](https://strale.io/docs) `strale` | Pay-per-call lookups through one key: company registries (GLEIF, Companies House, SIRENE, German registers, SEC EDGAR), VAT, IBAN and BIC checks, WHOIS, DNS, SSL and CVEs. | 17 read | key in header | `STRALE_API_KEY` | docs 2026-12-09 |
 | [Sumble](https://docs.sumble.com/api/api) `sumble` | Organization, people, job post and team data: what companies use, who works there and buying signals. | 10 read | key in header | `SUMBLE_API_KEY` | docs 2026-11-08 |
 | [The Companies API](https://www.thecompaniesapi.com/api) `thecompaniesapi` | Company enrichment from a domain, email or social URL, plus segmentation search over millions of companies. | 10 read | key in header | `THECOMPANIESAPI_API_TOKEN` | docs 2026-11-08 |
 | [TheirStack](https://theirstack.com/en/docs/what-is-theirstack) `theirstack` | Job postings and company technographics: search jobs and companies by hiring signals, technologies and firmographics. | 9 read | key in header | `THEIRSTACK_API_KEY` | docs 2026-11-08 |
