@@ -1886,7 +1886,7 @@
         }
       },
       "notes": [
-        "Credits per call: free plan 5, pro plan 5.",
+        "Credits per call: 5, or 20 with premium_labels=true (paid plans).",
         "A read sent as POST with a JSON body."
       ],
       "docs_url": "https://docs.nansen.ai/api/token-god-mode/holders",
@@ -1957,7 +1957,7 @@
         }
       },
       "notes": [
-        "Credits per call: free plan 5, pro plan 5.",
+        "Credits per call: 5, or 20 with premium_labels=true (paid plans).",
         "A read sent as POST with a JSON body."
       ],
       "docs_url": "https://docs.nansen.ai/api/token-god-mode/pnl-leaderboard",
@@ -2011,7 +2011,7 @@
         }
       },
       "notes": [
-        "Credits per call: free plan 5, pro plan 5.",
+        "Credits per call: 5, or 20 with premium_labels=true (paid plans).",
         "A read sent as POST with a JSON body."
       ],
       "docs_url": "https://docs.nansen.ai/api/hyperliquid/perp-pnl-leaderboard",
@@ -3351,7 +3351,7 @@
         }
       },
       "notes": [
-        "Credits per call: free plan 5, pro plan 5.",
+        "Credits per call: 5, or 20 with premium_labels=true (paid plans).",
         "A read sent as POST with a JSON body."
       ],
       "docs_url": "https://docs.nansen.ai/api/hyperliquid/hyperliquid-leaderboard",

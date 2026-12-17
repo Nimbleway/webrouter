@@ -24,6 +24,13 @@
           "CROSSBEAM_REFRESH_TOKEN"
         ],
         "description": "A refresh token from an authorization-code sign-in with the offline_access scope."
+      },
+      "organization": {
+        "env": [
+          "CROSSBEAM_ORGANIZATION"
+        ],
+        "required": false,
+        "description": "uuid of the organization to read, from users.me; required by every call except users.me."
       }
     },
     "oauth2": {
@@ -47,14 +54,6 @@
       }
     ]
   },
-  "settings": {
-    "organization": {
-      "env": [
-        "CROSSBEAM_ORGANIZATION"
-      ],
-      "description": "uuid of the organization to read, from users.me; required by every call except users.me."
-    }
-  },
   "notes": [
     "OAuth 2.0: sign in once with scopes openid, read:partnerships, read:populations, read:reports (and read:audit-log) plus offline_access, then the refresh token mints 24-hour access tokens.",
     "Every call but users.me needs the Xbeam-Organization header; set CROSSBEAM_ORGANIZATION.",
@@ -75,7 +74,12 @@
       "docs_url": "https://developers.crossbeam.com/",
       "verified": {
         "docs": "https://developers.crossbeam.com/"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "refresh_token"
+      ]
     },
     {
       "id": "crossbeam.users.organization",
@@ -95,7 +99,13 @@
       "docs_url": "https://developers.crossbeam.com/",
       "verified": {
         "docs": "https://developers.crossbeam.com/"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "refresh_token",
+        "organization"
+      ]
     },
     {
       "id": "crossbeam.partners.list",
@@ -140,7 +150,13 @@
       "docs_url": "https://developers.crossbeam.com/",
       "verified": {
         "docs": "https://developers.crossbeam.com/"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "refresh_token",
+        "organization"
+      ]
     },
     {
       "id": "crossbeam.partners.get",
@@ -160,7 +176,13 @@
       "docs_url": "https://developers.crossbeam.com/",
       "verified": {
         "docs": "https://developers.crossbeam.com/"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "refresh_token",
+        "organization"
+      ]
     },
     {
       "id": "crossbeam.partners.tags",
@@ -189,7 +211,13 @@
       "docs_url": "https://developers.crossbeam.com/",
       "verified": {
         "docs": "https://developers.crossbeam.com/"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "refresh_token",
+        "organization"
+      ]
     },
     {
       "id": "crossbeam.populations.list",
@@ -218,7 +246,13 @@
       "docs_url": "https://developers.crossbeam.com/",
       "verified": {
         "docs": "https://developers.crossbeam.com/"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "refresh_token",
+        "organization"
+      ]
     },
     {
       "id": "crossbeam.populations.get",
@@ -238,7 +272,13 @@
       "docs_url": "https://developers.crossbeam.com/",
       "verified": {
         "docs": "https://developers.crossbeam.com/"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "refresh_token",
+        "organization"
+      ]
     },
     {
       "id": "crossbeam.partner_populations.list",
@@ -272,7 +312,13 @@
       "docs_url": "https://developers.crossbeam.com/",
       "verified": {
         "docs": "https://developers.crossbeam.com/"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "refresh_token",
+        "organization"
+      ]
     },
     {
       "id": "crossbeam.partner_populations.get",
@@ -292,7 +338,13 @@
       "docs_url": "https://developers.crossbeam.com/",
       "verified": {
         "docs": "https://developers.crossbeam.com/"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "refresh_token",
+        "organization"
+      ]
     },
     {
       "id": "crossbeam.reports.list",
@@ -324,7 +376,13 @@
       "docs_url": "https://developers.crossbeam.com/",
       "verified": {
         "docs": "https://developers.crossbeam.com/"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "refresh_token",
+        "organization"
+      ]
     },
     {
       "id": "crossbeam.records.accounts",
@@ -351,7 +409,13 @@
       "docs_url": "https://developers.crossbeam.com/",
       "verified": {
         "docs": "https://developers.crossbeam.com/"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "refresh_token",
+        "organization"
+      ]
     },
     {
       "id": "crossbeam.records.accounts_search",
@@ -409,7 +473,13 @@
       "docs_url": "https://developers.crossbeam.com/",
       "verified": {
         "docs": "https://developers.crossbeam.com/"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "refresh_token",
+        "organization"
+      ]
     },
     {
       "id": "crossbeam.records.leads",
@@ -433,7 +503,13 @@
       "docs_url": "https://developers.crossbeam.com/",
       "verified": {
         "docs": "https://developers.crossbeam.com/"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "refresh_token",
+        "organization"
+      ]
     },
     {
       "id": "crossbeam.records.leads_search",
@@ -476,7 +552,13 @@
       "docs_url": "https://developers.crossbeam.com/",
       "verified": {
         "docs": "https://developers.crossbeam.com/"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "refresh_token",
+        "organization"
+      ]
     },
     {
       "id": "crossbeam.overlaps.by_filter",
@@ -514,7 +596,13 @@
       "docs_url": "https://developers.crossbeam.com/",
       "verified": {
         "docs": "https://developers.crossbeam.com/"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "refresh_token",
+        "organization"
+      ]
     },
     {
       "id": "crossbeam.overlaps.accounts",
@@ -557,7 +645,13 @@
       "docs_url": "https://developers.crossbeam.com/",
       "verified": {
         "docs": "https://developers.crossbeam.com/"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "refresh_token",
+        "organization"
+      ]
     },
     {
       "id": "crossbeam.overlaps.accounts_search",
@@ -617,7 +711,13 @@
       "docs_url": "https://developers.crossbeam.com/",
       "verified": {
         "docs": "https://developers.crossbeam.com/"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "refresh_token",
+        "organization"
+      ]
     },
     {
       "id": "crossbeam.overlaps.leads",
@@ -659,7 +759,13 @@
       "docs_url": "https://developers.crossbeam.com/",
       "verified": {
         "docs": "https://developers.crossbeam.com/"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "refresh_token",
+        "organization"
+      ]
     },
     {
       "id": "crossbeam.overlaps.leads_search",
@@ -714,7 +820,13 @@
       "docs_url": "https://developers.crossbeam.com/",
       "verified": {
         "docs": "https://developers.crossbeam.com/"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "refresh_token",
+        "organization"
+      ]
     },
     {
       "id": "crossbeam.signals.accounts",
@@ -793,7 +905,13 @@
       "docs_url": "https://developers.crossbeam.com/",
       "verified": {
         "docs": "https://developers.crossbeam.com/"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "refresh_token",
+        "organization"
+      ]
     },
     {
       "id": "crossbeam.signals.leads",
@@ -872,7 +990,13 @@
       "docs_url": "https://developers.crossbeam.com/",
       "verified": {
         "docs": "https://developers.crossbeam.com/"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "refresh_token",
+        "organization"
+      ]
     },
     {
       "id": "crossbeam.signals.own_deals",
@@ -954,7 +1078,13 @@
       "docs_url": "https://developers.crossbeam.com/",
       "verified": {
         "docs": "https://developers.crossbeam.com/"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "refresh_token",
+        "organization"
+      ]
     },
     {
       "id": "crossbeam.audit_logs.list",
@@ -981,7 +1111,13 @@
       "docs_url": "https://developers.crossbeam.com/",
       "verified": {
         "docs": "https://developers.crossbeam.com/"
-      }
+      },
+      "credentials": [
+        "client_id",
+        "client_secret",
+        "refresh_token",
+        "organization"
+      ]
     }
   ]
 }
