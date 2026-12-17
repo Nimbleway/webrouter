@@ -209,6 +209,19 @@ experimental router can also pick the method and provider for each prompt, and
 `url_policy="public_only"` keeps a planned call off private and cloud-metadata
 hosts. See [Smart routing](https://docs.webrouter.net/smart-routing).
 
+### Check each provider before dispatch
+
+Pass `policy=decide` to `WebRouter` or `AsyncWebRouter` to check search and extract
+attempts, including those made by `run()`. The callable receives a
+`web_router.policy.PolicyInput` with the tool, candidate provider, search query
+and extract URLs. Each fallback needs a fresh `True`. Return `False` to stop
+the call with `PolicyDeniedError`. A failed hook or invalid reply raises
+`PolicyUnavailableError`. Both errors live in `web_router.policy`.
+
+The async router can also await a decision. Set timeouts inside the hook.
+Parallel `max` extraction is unavailable with a policy. Other tools, calls to
+routing services and direct use of provider objects are outside these checks.
+
 ## Use it from an agent
 
 **Let your agent set it up.** Paste one prompt into Claude Code, Codex, Cursor

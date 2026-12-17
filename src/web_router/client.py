@@ -58,6 +58,7 @@ from web_router.client_vendors_compat import renamed_credentials
 from web_router.client_warmup import AsyncWarmup, SyncWarmup
 from web_router.constants import BROWSE_TIMEOUT, DEFAULT_PROVIDER, MSG_SYNC_ROUTER_ASYNC_CLIENT, RESEARCH_TIMEOUT
 from web_router.exceptions import ConfigurationError
+from web_router.policy import Policy
 from web_router.provider_ids import check_provider_id
 from web_router.providers._pinning import backend_of
 from web_router.providers._runtime import Runtime
@@ -98,10 +99,7 @@ from web_router.types import (
 
 
 class _BaseRouter(RouterSetup, _VendorLookup, _HandleTracking[_HandleT]):
-    """Provider resolution and caching shared by the sync and async routers.
-
-    Generic only in the browser handle each one hands out: the one thing the two routers hold for a caller.
-    """
+    """Shared provider resolution and caching, generic in the browser handle each router hands out."""
 
     def __init__(
         self,
@@ -120,10 +118,12 @@ class _BaseRouter(RouterSetup, _VendorLookup, _HandleTracking[_HandleT]):
         hop_timeout: float | Literal[False] | None = None,
         timeout_cooldown: bool = True,
         use_environment: bool = True,
+        policy: Policy | None = None,
     ) -> None:
         """
         Args:
             provider: Name of the default provider, e.g. ``"nimble"`` or :attr:`Provider.NIMBLE`; omit it for ``auto``.
+            policy: Check each search or extract candidate before dispatch (see :mod:`web_router.policy`).
             provider_config: Explicit backend kwargs by name: ``{"tavily": {"api_key": ...}}``.
             use_environment: ``False`` takes backend keys/settings only from code; keyless members stay keyless.
             router, route_tools, fail_on_router_error: An experimental router ordering ``auto``, its tools
@@ -137,6 +137,7 @@ class _BaseRouter(RouterSetup, _VendorLookup, _HandleTracking[_HandleT]):
                 Waiting uses the call's ``timeout`` -- see :mod:`web_router.providers._runtime`.
             hop_timeout, timeout_cooldown: Hop cap (half time left; ``False`` for none) and repeated-timeout cooldown.
         """
+        self._policy = policy
         self.use_environment = use_environment
         self._runtime = Runtime.capped(max_concurrency, hop_timeout, timeout_cooldown)
         self._init_vendors(renamed_credentials(data_api_credentials, vendor_credentials))
@@ -157,11 +158,9 @@ class _BaseRouter(RouterSetup, _VendorLookup, _HandleTracking[_HandleT]):
         self._answer_instances: dict[str, AnswerProvider] = {}
         self._browser_instances: dict[str, BrowserProvider] = {}
         self._browse_instances: dict[str, BrowseProvider] = {}
-        # Every session this router opened that has not been seen released, so close() can end the ones a caller
-        # lost track of rather than leave them billing until the backend times them out.
+        # close() must release forgotten sessions before they keep billing.
         self._browser_handles: list[_HandleT] = []
-        # A threading lock on both routers: the async one is as easily shared across threads, each with its own
-        # loop, and nothing awaits while it is held, so it can never stall an event loop.
+        # Both routers can span threads and event loops. Nothing awaits while holding this lock.
         self._handles_lock = threading.Lock()
         # One lock for the instance caches: benchmark() rows on worker threads never race one check-then-create.
         self._providers_lock = threading.Lock()
@@ -290,11 +289,11 @@ class WebRouter(
         hop_timeout: float | Literal[False] | None = None,
         timeout_cooldown: bool = True,
         use_environment: bool = True,
+        policy: Policy | None = None,
     ) -> None:
         """
         Raises:
-            ConfigurationError: for a backend handed an ``async_client``, which this router, calling synchronously,
-                could never use: through ``auto`` the call would quietly go to another backend instead.
+            ConfigurationError: a sync router cannot use a backend configured with an ``async_client``.
         """
         super().__init__(
             provider,
@@ -310,6 +309,7 @@ class WebRouter(
             hop_timeout=hop_timeout,
             timeout_cooldown=timeout_cooldown,
             use_environment=use_environment,
+            policy=policy,
         )
         async_only = sorted(async_client_holders(self._config))
         if async_only:

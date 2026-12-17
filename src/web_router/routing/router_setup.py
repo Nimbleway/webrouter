@@ -18,6 +18,7 @@ from pydantic import BaseModel
 from web_router._urls import urls_in
 from web_router.constants import PROVIDER_AUTO
 from web_router.constants_invoke import ROUTER_URL_POLICY_ATTR
+from web_router.policy import Policy
 from web_router.providers._runtime import Runtime
 from web_router.routing.attempts import CallRoute
 from web_router.routing.candidates import REQUEST_OF, CandidateSet, build_candidates
@@ -67,6 +68,7 @@ class RouterSetup(RouterOwner, SpendSinkHolder):
     _url_check: UrlCheck | None = None
     _router_url_check: UrlCheck | None = None
     """The check on the URLs a router sets: the caller's ``url_policy``, else the router's ``min_url_policy``."""
+    _policy: Policy | None = None
     _runtime: Runtime | None = None
     """The router's cooldowns and ``max_concurrency`` cap, lent to every call it routes; set by its constructor."""
 

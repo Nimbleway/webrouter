@@ -65,3 +65,7 @@ MSG_SYNC_ROUTER_IN_LOOP: Final = (
 
 MSG_BODY_PAST_DEADLINE: Final = "the response body was still arriving when the call's deadline passed"
 """The read timeout a sync HTTP call raises when its body is still arriving at the deadline."""
+
+MSG_POLICY_DENIED = "Policy denied this request."
+MSG_POLICY_UNAVAILABLE = "Policy did not return a valid decision."
+MSG_POLICY_MAX = "Parallel extraction with max does not support policy checks."

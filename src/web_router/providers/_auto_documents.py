@@ -31,9 +31,10 @@ from urllib.parse import urlsplit
 from web_router.constants import PROVIDER_LITEPARSE
 from web_router.constants_liteparse import DOCUMENT_EXTENSIONS
 from web_router.exceptions import DeadlineExceededError, ProviderError
+from web_router.policy import acheck_policy, check_policy
 from web_router.providers._chain import RECOVERABLE, _member_options
 from web_router.providers.base import ExtractProvider, _Collected
-from web_router.routing.attempts import admitted, noted
+from web_router.routing.attempts import Attempt, admits, noted
 from web_router.routing.contract import ToolName
 from web_router.routing.url_policy import public_only
 from web_router.types import ExtractFailure, ExtractRequest, ExtractResponse
@@ -71,7 +72,8 @@ class DocumentsFirst:
         """``chain``'s answer for ``urls``, with each document URL the parser reads served by it instead."""
         if (plan := self._plan(request, urls)) is None:
             return chain(urls)
-        parser, sent = plan
+        parser, sent, attempt = plan
+        check_policy(attempt)
         try:
             parsed = parser.extract(sent)
         except RECOVERABLE as exc:
@@ -88,7 +90,8 @@ class DocumentsFirst:
         """Async counterpart of :meth:`_documents_first`."""
         if (plan := self._plan(request, urls)) is None:
             return await chain(urls)
-        parser, sent = plan
+        parser, sent, attempt = plan
+        await acheck_policy(attempt)
         try:
             parsed = await parser.aextract(sent)
         except RECOVERABLE as exc:
@@ -101,7 +104,7 @@ class DocumentsFirst:
                 merge.collected.fail(merge.rest, exc)
         return merge.resolved()
 
-    def _plan(self, request: ExtractRequest, urls: list[str]) -> tuple[ExtractProvider, ExtractRequest] | None:
+    def _plan(self, request: ExtractRequest, urls: list[str]) -> tuple[ExtractProvider, ExtractRequest, Attempt] | None:
         """The parser and the request it gets for the public document URLs; ``None`` sends every URL down the chain.
 
         ``None`` when there is no such URL, or the parser is not set, cannot be built, cannot serve the request, or
@@ -119,7 +122,8 @@ class DocumentsFirst:
         ):
             return None
         sent = request.model_copy(update={"urls": documents})
-        return (parser, sent) if admitted(EXTRACT, parser.name, sent) else None
+        attempt = Attempt(tool=EXTRACT, provider=parser.name, request=sent)
+        return (parser, sent, attempt) if admits(attempt) else None
 
     def _parser_member(self) -> ExtractProvider | None:
         """The parser, built once; ``None`` when its extra is missing or it cannot be built."""
