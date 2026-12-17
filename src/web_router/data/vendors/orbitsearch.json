@@ -393,8 +393,8 @@
     },
     {
       "id": "orbitsearch.profile.enrich_batch",
-      "name": "Enrich up to 20 profiles",
-      "summary": "Apply one enrich operation (quick, partial, full or regenerate) to 1-20 known profiles at once.",
+      "name": "Get up to 20 profiles at their current depth",
+      "summary": "Orbit's quick operation on 1-20 known profiles: each at its current depth, at once.",
       "kind": "read",
       "method": "POST",
       "path": "/v3/enrich",
@@ -413,14 +413,11 @@
           "in": "body",
           "type": "string",
           "required": true,
-          "description": "quick (returns current profiles at once), partial, full or regenerate, applied to every profile.",
+          "description": "Always quick: each profile at its current depth, at once.",
           "enum": [
-            "quick",
-            "partial",
-            "full",
-            "regenerate"
+            "quick"
           ],
-          "example": "partial"
+          "example": "quick"
         },
         "include_profile": {
           "in": "body",
@@ -440,8 +437,8 @@
         }
       },
       "notes": [
-        "Starts a billed job: each profile is held and charged at the single-enrich rate for the operation.",
-        "200 when every profile finished, 202 when any is still running. There is no batch status: poll each running child's links.status (orbitsearch.enrich.status with the child request_id, batch-id:identifier, URL-encoded).",
+        "quick answers at once: every known profile already holds quick depth, which is not charged. The operations that build or rebuild Orbit's stored profiles (partial, full, regenerate) are left out.",
+        "200 when every profile finished, 202 when any is still running. There is no batch status: poll each running child's links.status (orbitsearch.enrich.status with the child request_id, batch-id:identifier, passed as it is: the entry encodes it).",
         "The face_search input (portrait-based expansion, ten times the full rate) is left out of this entry."
       ],
       "job": "people.enrich",

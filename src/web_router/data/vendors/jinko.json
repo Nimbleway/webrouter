@@ -1138,6 +1138,24 @@
             "LON"
           ]
         },
+        "origin_type": {
+          "in": "body",
+          "type": "string",
+          "enum": [
+            "city",
+            "airport"
+          ],
+          "description": "How to read the origin code: city searches every airport of the city, airport only that airport. Omitted, a code naming a multi-airport city (NYC, LON, LAX) is read as the city, any other as the airport."
+        },
+        "destination_type": {
+          "in": "body",
+          "type": "string",
+          "enum": [
+            "city",
+            "airport"
+          ],
+          "description": "How to read the destination code: city searches every airport of the city, airport only that airport. Omitted, a code naming a multi-airport city (NYC, LON, LAX) is read as the city, any other as the airport."
+        },
         "trip_type": {
           "in": "body",
           "required": true,
@@ -1251,6 +1269,24 @@
             "LON"
           ]
         },
+        "origin_type": {
+          "in": "body",
+          "type": "string",
+          "enum": [
+            "city",
+            "airport"
+          ],
+          "description": "How to read the origin code: city searches every airport of the city, airport only that airport. Omitted, a code naming a multi-airport city (NYC, LON, LAX) is read as the city, any other as the airport."
+        },
+        "destination_type": {
+          "in": "body",
+          "type": "string",
+          "enum": [
+            "city",
+            "airport"
+          ],
+          "description": "How to read the destination code: city searches every airport of the city, airport only that airport. Omitted, a code naming a multi-airport city (NYC, LON, LAX) is read as the city, any other as the airport."
+        },
         "trip_type": {
           "in": "body",
           "required": true,
@@ -1358,6 +1394,24 @@
           "description": "IATA city or airport code.",
           "example": "LON"
         },
+        "origin_type": {
+          "in": "body",
+          "type": "string",
+          "enum": [
+            "city",
+            "airport"
+          ],
+          "description": "How to read the origin code: city searches every airport of the city, airport only that airport. Omitted, a code naming a multi-airport city (NYC, LON, LAX) is read as the city, any other as the airport."
+        },
+        "destination_type": {
+          "in": "body",
+          "type": "string",
+          "enum": [
+            "city",
+            "airport"
+          ],
+          "description": "How to read the destination code: city searches every airport of the city, airport only that airport. Omitted, a code naming a multi-airport city (NYC, LON, LAX) is read as the city, any other as the airport."
+        },
         "departure_date": {
           "in": "body",
           "required": true,
@@ -1434,6 +1488,24 @@
           "required": true,
           "description": "IATA city or airport code.",
           "example": "NYC"
+        },
+        "origin_type": {
+          "in": "body",
+          "type": "string",
+          "enum": [
+            "city",
+            "airport"
+          ],
+          "description": "How to read the origin code: city searches every airport of the city, airport only that airport. Omitted, a code naming a multi-airport city (NYC, LON, LAX) is read as the city, any other as the airport."
+        },
+        "destination_type": {
+          "in": "body",
+          "type": "string",
+          "enum": [
+            "city",
+            "airport"
+          ],
+          "description": "How to read the destination code: city searches every airport of the city, airport only that airport. Omitted, a code naming a multi-airport city (NYC, LON, LAX) is read as the city, any other as the airport."
         },
         "trip_type": {
           "in": "body",

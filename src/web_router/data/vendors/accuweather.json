@@ -2,7 +2,7 @@
   "vendor": "accuweather",
   "name": "AccuWeather",
   "category": "environment",
-  "summary": "Weather by AccuWeather location key: current and past-24-hour conditions, daily and hourly forecasts, lifestyle indices, government alerts and forecast alarms, tropical storms and radar imagery, plus location lookup by name, postal code, coordinates or IP.",
+  "summary": "Weather by AccuWeather location key: current conditions, daily and hourly forecasts, lifestyle indices and government alerts, plus location lookup by name, postal code, coordinates or IP.",
   "docs_url": "https://developer.accuweather.com/core-weather",
   "pricing_url": "https://developer.accuweather.com/pricing",
   "base_url": "https://dataservice.accuweather.com",

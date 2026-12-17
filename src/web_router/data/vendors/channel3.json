@@ -600,6 +600,12 @@
           "in": "header",
           "description": "Shopper conversation id, 1-64 letters, digits, underscores or hyphens; send the same value on every call of one conversation so analytics group them.",
           "wire_name": "x-conversation-id"
+        },
+        "user_id": {
+          "in": "header",
+          "type": "string",
+          "wire_name": "x-user-id",
+          "description": "Optional id of the shopper in your system; Channel3 appends it to the buy URLs so clicks and sales are attributed to them."
         }
       },
       "notes": [
@@ -653,6 +659,12 @@
           "in": "body",
           "type": "object",
           "description": "Locale and scope: language (ISO 639-1), country (ISO 3166-1 alpha-2), currency (ISO 4217), length_unit (mm/cm/m/in/ft), weight_unit (mg/g/kg/oz/lb), collection_id, offer_refresh_timeout_ms (2000-10000; restricted, 403 without access)."
+        },
+        "user_id": {
+          "in": "header",
+          "type": "string",
+          "wire_name": "x-user-id",
+          "description": "Optional id of the shopper in your system; Channel3 appends it to the buy URLs so clicks and sales are attributed to them."
         }
       },
       "notes": [
