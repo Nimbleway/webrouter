@@ -1,0 +1,288 @@
+{
+  "vendor": "dexscreener",
+  "name": "DEX Screener",
+  "category": "finance",
+  "summary": "Keyless DEX pair data across chains: pair prices, liquidity and volume, token pools, search, boosts, profiles and trending themes.",
+  "docs_url": "https://docs.dexscreener.com/api/reference",
+  "base_url": "https://api.dexscreener.com",
+  "notes": [
+    "Keyless. Pair, token and search calls allow 300 requests a minute; the rest 60."
+  ],
+  "sites": [
+    "dexscreener.com"
+  ],
+  "sources": [
+    "https://docs.dexscreener.com/api/reference",
+    "https://openapi.gitbook.com/o/F3EJQhITOlKtqJoq3nND/spec/dex-screener-api.yaml"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "dexscreener.profiles.latest",
+      "name": "List latest token profiles",
+      "summary": "Newest token profiles: icon, description and links.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/token-profiles/latest/v1",
+      "notes": [
+        "60 requests a minute."
+      ],
+      "docs_url": "https://docs.dexscreener.com/api/reference",
+      "verified": {
+        "docs": "https://docs.dexscreener.com/api/reference"
+      }
+    },
+    {
+      "id": "dexscreener.profiles.recent_updates",
+      "name": "List recently updated token profiles",
+      "summary": "Token profiles updated most recently.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/token-profiles/recent-updates/v1",
+      "notes": [
+        "60 requests a minute."
+      ],
+      "docs_url": "https://docs.dexscreener.com/api/reference",
+      "verified": {
+        "docs": "https://docs.dexscreener.com/api/reference"
+      }
+    },
+    {
+      "id": "dexscreener.takeovers.latest",
+      "name": "List latest community takeovers",
+      "summary": "Tokens most recently taken over by their community, with the claim date.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/community-takeovers/latest/v1",
+      "notes": [
+        "60 requests a minute."
+      ],
+      "docs_url": "https://docs.dexscreener.com/api/reference",
+      "verified": {
+        "docs": "https://docs.dexscreener.com/api/reference"
+      }
+    },
+    {
+      "id": "dexscreener.ads.latest",
+      "name": "List latest ads",
+      "summary": "Latest ads bought on DEX Screener, with type, date and impressions.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ads/latest/v1",
+      "notes": [
+        "60 requests a minute."
+      ],
+      "docs_url": "https://docs.dexscreener.com/api/reference",
+      "verified": {
+        "docs": "https://docs.dexscreener.com/api/reference"
+      }
+    },
+    {
+      "id": "dexscreener.boosts.latest",
+      "name": "List latest boosted tokens",
+      "summary": "Tokens most recently boosted.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/token-boosts/latest/v1",
+      "notes": [
+        "60 requests a minute."
+      ],
+      "docs_url": "https://docs.dexscreener.com/api/reference",
+      "verified": {
+        "docs": "https://docs.dexscreener.com/api/reference"
+      }
+    },
+    {
+      "id": "dexscreener.boosts.top",
+      "name": "List most boosted tokens",
+      "summary": "Tokens with the most active boosts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/token-boosts/top/v1",
+      "notes": [
+        "60 requests a minute."
+      ],
+      "docs_url": "https://docs.dexscreener.com/api/reference",
+      "verified": {
+        "docs": "https://docs.dexscreener.com/api/reference"
+      }
+    },
+    {
+      "id": "dexscreener.orders.token",
+      "name": "Check paid orders for a token",
+      "summary": "Paid orders (profiles, ads, takeovers) for a token, with their status.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/orders/v1/{chainId}/{tokenAddress}",
+      "params": {
+        "chainId": {
+          "in": "path",
+          "required": true,
+          "description": "Chain id (solana, ethereum, bsc, base...).",
+          "example": "solana"
+        },
+        "tokenAddress": {
+          "in": "path",
+          "required": true,
+          "description": "Token address.",
+          "example": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN"
+        }
+      },
+      "notes": [
+        "60 requests a minute."
+      ],
+      "docs_url": "https://docs.dexscreener.com/api/reference",
+      "verified": {
+        "docs": "https://docs.dexscreener.com/api/reference"
+      }
+    },
+    {
+      "id": "dexscreener.pairs.get",
+      "name": "Get pairs by address",
+      "summary": "One or more pairs by chain and pair address: price, liquidity, volume, transactions and price changes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/latest/dex/pairs/{chainId}/{pairId}",
+      "params": {
+        "chainId": {
+          "in": "path",
+          "required": true,
+          "description": "Chain id (solana, ethereum, bsc, base...).",
+          "example": "solana"
+        },
+        "pairId": {
+          "in": "path",
+          "required": true,
+          "description": "Pair (pool) address.",
+          "example": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN"
+        }
+      },
+      "notes": [
+        "300 requests a minute."
+      ],
+      "docs_url": "https://docs.dexscreener.com/api/reference",
+      "verified": {
+        "docs": "https://docs.dexscreener.com/api/reference"
+      }
+    },
+    {
+      "id": "dexscreener.tokens.pairs_multi",
+      "name": "Get pairs for several tokens",
+      "summary": "Pairs trading any of the given tokens on one chain.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/tokens/v1/{chainId}/{tokenAddresses}",
+      "params": {
+        "chainId": {
+          "in": "path",
+          "required": true,
+          "description": "Chain id (solana, ethereum, bsc, base...).",
+          "example": "solana"
+        },
+        "tokenAddresses": {
+          "in": "path",
+          "required": true,
+          "description": "Token addresses, comma-separated, up to 30.",
+          "example": "So11111111111111111111111111111111111111112,EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
+        }
+      },
+      "notes": [
+        "300 requests a minute."
+      ],
+      "docs_url": "https://docs.dexscreener.com/api/reference",
+      "verified": {
+        "docs": "https://docs.dexscreener.com/api/reference"
+      }
+    },
+    {
+      "id": "dexscreener.tokens.pools",
+      "name": "List a token's pools",
+      "summary": "All pools of a token on one chain.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/token-pairs/v1/{chainId}/{tokenAddress}",
+      "params": {
+        "chainId": {
+          "in": "path",
+          "required": true,
+          "description": "Chain id (solana, ethereum, bsc, base...).",
+          "example": "solana"
+        },
+        "tokenAddress": {
+          "in": "path",
+          "required": true,
+          "description": "Token address.",
+          "example": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN"
+        }
+      },
+      "notes": [
+        "300 requests a minute."
+      ],
+      "docs_url": "https://docs.dexscreener.com/api/reference",
+      "verified": {
+        "docs": "https://docs.dexscreener.com/api/reference"
+      }
+    },
+    {
+      "id": "dexscreener.pairs.search",
+      "name": "Search pairs",
+      "summary": "Pairs matching a token name, symbol, address or pair such as SOL/USDC.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/latest/dex/search",
+      "params": {
+        "q": {
+          "in": "query",
+          "required": true,
+          "description": "Search text.",
+          "example": "SOL/USDC"
+        }
+      },
+      "notes": [
+        "300 requests a minute."
+      ],
+      "docs_url": "https://docs.dexscreener.com/api/reference",
+      "verified": {
+        "docs": "https://docs.dexscreener.com/api/reference"
+      }
+    },
+    {
+      "id": "dexscreener.metas.trending",
+      "name": "List trending metas",
+      "summary": "Trending token themes (metas) with market cap, liquidity, volume and token count.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/metas/trending/v1",
+      "notes": [
+        "60 requests a minute."
+      ],
+      "docs_url": "https://docs.dexscreener.com/api/reference",
+      "verified": {
+        "docs": "https://docs.dexscreener.com/api/reference"
+      }
+    },
+    {
+      "id": "dexscreener.metas.get",
+      "name": "Get a meta",
+      "summary": "One token theme (meta) and its pairs.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/metas/meta/v1/{slug}",
+      "params": {
+        "slug": {
+          "in": "path",
+          "required": true,
+          "description": "Meta slug.",
+          "example": "ai"
+        }
+      },
+      "notes": [
+        "60 requests a minute."
+      ],
+      "docs_url": "https://docs.dexscreener.com/api/reference",
+      "verified": {
+        "docs": "https://docs.dexscreener.com/api/reference"
+      }
+    }
+  ]
+}

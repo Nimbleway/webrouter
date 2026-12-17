@@ -1,0 +1,465 @@
+{
+  "vendor": "tradier",
+  "name": "Tradier (market data)",
+  "category": "finance",
+  "summary": "US stock, ETF, index and option market data from the Tradier brokerage: quotes, option chains with Greeks, expirations and strikes, historical bars, time and sales, market clock, calendar and symbol search.",
+  "docs_url": "https://docs.tradier.com/brokerage-api/market-data",
+  "pricing_url": "https://tradier.com/pricing",
+  "base_url": "https://{host}/v1",
+  "settings": {
+    "host": {
+      "env": [
+        "TRADIER_HOST"
+      ],
+      "default": "api.tradier.com",
+      "choices": [
+        "api.tradier.com",
+        "sandbox.tradier.com"
+      ],
+      "description": "api.tradier.com for production (real-time), sandbox.tradier.com for the paper-trading sandbox (15-minute delayed). Tokens only work on their own host."
+    }
+  },
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "TRADIER_API_KEY"
+        ],
+        "description": "A Tradier Brokerage API access token (web.tradier.com/user/api; needs a Tradier Brokerage account). Sent as a Bearer token. It grants full account access, though this entry only reads market data."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Authorization",
+        "value": "Bearer {api_key}"
+      }
+    ]
+  },
+  "headers": {
+    "Accept": "application/json"
+  },
+  "notes": [
+    "Needs a Tradier Brokerage account; account, order, trading and watchlist endpoints are deliberately not in this entry.",
+    "Rate limits answer 400 with a Quota Violation body, not 429; X-Ratelimit-* headers give the budget.",
+    "JSON is translated from XML: a list with one item can come back as a bare object. Normalize to an array.",
+    "Equity symbols use / for share classes (BRK/B); options use OCC symbols."
+  ],
+  "sources": [
+    "https://docs.tradier.com/brokerage-api/overview",
+    "https://docs.tradier.com/brokerage-api/market-data",
+    "https://docs.tradier.com/brokerage-api/market-data/get-quotes",
+    "https://docs.tradier.com/brokerage-api/market-data/post-quotes",
+    "https://docs.tradier.com/brokerage-api/market-data/get-options-chains",
+    "https://docs.tradier.com/brokerage-api/market-data/get-options-strikes",
+    "https://docs.tradier.com/brokerage-api/market-data/get-options-expirations",
+    "https://docs.tradier.com/brokerage-api/market-data/get-lookup-options-symbols",
+    "https://docs.tradier.com/brokerage-api/market-data/get-historical-pricing",
+    "https://docs.tradier.com/brokerage-api/market-data/get-time-and-sales",
+    "https://docs.tradier.com/brokerage-api/market-data/get-etb-securities",
+    "https://docs.tradier.com/brokerage-api/market-data/get-market-clock",
+    "https://docs.tradier.com/brokerage-api/market-data/get-market-calendar",
+    "https://docs.tradier.com/brokerage-api/market-data/get-market-search",
+    "https://docs.tradier.com/brokerage-api/market-data/get-market-lookup"
+  ],
+  "endpoints": [
+    {
+      "id": "tradier.quotes.get",
+      "name": "Get quotes",
+      "summary": "Last, bid/ask, volume and change for stocks, ETFs, indices and options.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/markets/quotes",
+      "params": {
+        "symbols": {
+          "in": "query",
+          "required": true,
+          "description": "Comma-separated symbols (OCC symbols for options).",
+          "example": "AAPL,SPY"
+        },
+        "greeks": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true: include Greeks for options."
+        },
+        "includeLotSize": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true: include lot size."
+        }
+      },
+      "job": "finance.quote",
+      "docs_url": "https://docs.tradier.com/brokerage-api/market-data/get-quotes",
+      "verified": {
+        "docs": "https://docs.tradier.com/brokerage-api/market-data/get-quotes"
+      }
+    },
+    {
+      "id": "tradier.quotes.post",
+      "name": "Get quotes for many symbols",
+      "summary": "The same quotes for a long symbol list, sent in a form body.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/markets/quotes",
+      "params": {
+        "symbols": {
+          "in": "body",
+          "required": true,
+          "description": "Comma-separated symbols.",
+          "example": "AAPL,SPY,QQQ,MSFT"
+        },
+        "greeks": {
+          "in": "body",
+          "type": "boolean",
+          "description": "true: include Greeks for options."
+        },
+        "includeLotSize": {
+          "in": "body",
+          "type": "boolean",
+          "description": "true: include lot size."
+        }
+      },
+      "body_type": "form",
+      "notes": [
+        "A read over POST, for symbol lists too long for a URL."
+      ],
+      "docs_url": "https://docs.tradier.com/brokerage-api/market-data/post-quotes",
+      "verified": {
+        "docs": "https://docs.tradier.com/brokerage-api/market-data/post-quotes"
+      }
+    },
+    {
+      "id": "tradier.options.chains",
+      "name": "Get an option chain",
+      "summary": "Every option of one underlying and expiration, with Greeks and implied volatility (from ORATS).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/markets/options/chains",
+      "params": {
+        "symbol": {
+          "in": "query",
+          "required": true,
+          "description": "The underlying symbol.",
+          "example": "AAPL"
+        },
+        "expiration": {
+          "in": "query",
+          "required": true,
+          "description": "Expiration date YYYY-MM-DD; must be a listed expiration (see options expirations).",
+          "example": "2026-12-18"
+        },
+        "greeks": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true: include Greeks and IV."
+        }
+      },
+      "notes": [
+        "An expiration that is not listed returns an empty answer, not an error. Greeks update hourly."
+      ],
+      "job": "finance.options.chain",
+      "docs_url": "https://docs.tradier.com/brokerage-api/market-data/get-options-chains",
+      "verified": {
+        "docs": "https://docs.tradier.com/brokerage-api/market-data/get-options-chains"
+      }
+    },
+    {
+      "id": "tradier.options.strikes",
+      "name": "Get option strikes",
+      "summary": "Strike prices for one underlying and expiration.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/markets/options/strikes",
+      "params": {
+        "symbol": {
+          "in": "query",
+          "required": true,
+          "description": "The underlying symbol.",
+          "example": "AAPL"
+        },
+        "expiration": {
+          "in": "query",
+          "required": true,
+          "description": "Expiration date YYYY-MM-DD; must be a listed expiration (see options expirations).",
+          "example": "2026-12-18"
+        }
+      },
+      "docs_url": "https://docs.tradier.com/brokerage-api/market-data/get-options-strikes",
+      "verified": {
+        "docs": "https://docs.tradier.com/brokerage-api/market-data/get-options-strikes"
+      }
+    },
+    {
+      "id": "tradier.options.expirations",
+      "name": "Get option expirations",
+      "summary": "Listed expiration dates for an underlying, optionally with strikes, contract size and expiration type.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/markets/options/expirations",
+      "params": {
+        "symbol": {
+          "in": "query",
+          "required": true,
+          "description": "The underlying symbol.",
+          "example": "AAPL"
+        },
+        "includeAllRoots": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true: include all option roots (SPXW...)."
+        },
+        "strikes": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true: include each date's strikes."
+        },
+        "contractSize": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true: include contract size."
+        },
+        "expirationType": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true: include standard, weeklys, quarterlys or eom."
+        }
+      },
+      "docs_url": "https://docs.tradier.com/brokerage-api/market-data/get-options-expirations",
+      "verified": {
+        "docs": "https://docs.tradier.com/brokerage-api/market-data/get-options-expirations"
+      }
+    },
+    {
+      "id": "tradier.options.lookup",
+      "name": "List option symbols",
+      "summary": "Every option symbol of an underlying, across all its roots.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/markets/options/lookup",
+      "params": {
+        "underlying": {
+          "in": "query",
+          "required": true,
+          "description": "The underlying symbol.",
+          "example": "SPX"
+        }
+      },
+      "docs_url": "https://docs.tradier.com/brokerage-api/market-data/get-lookup-options-symbols",
+      "verified": {
+        "docs": "https://docs.tradier.com/brokerage-api/market-data/get-lookup-options-symbols"
+      }
+    },
+    {
+      "id": "tradier.history.get",
+      "name": "Get historical prices",
+      "summary": "Daily, weekly or monthly OHLCV bars for a stock or option, split-adjusted but not dividend-adjusted.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/markets/history",
+      "params": {
+        "symbol": {
+          "in": "query",
+          "required": true,
+          "description": "The security symbol.",
+          "example": "AAPL"
+        },
+        "interval": {
+          "in": "query",
+          "description": "daily (default), weekly or monthly.",
+          "enum": [
+            "daily",
+            "weekly",
+            "monthly"
+          ]
+        },
+        "start": {
+          "in": "query",
+          "description": "Start date YYYY-MM-DD.",
+          "example": "2024-01-01"
+        },
+        "end": {
+          "in": "query",
+          "description": "End date YYYY-MM-DD.",
+          "example": "2024-12-31"
+        }
+      },
+      "job": "finance.price.history",
+      "docs_url": "https://docs.tradier.com/brokerage-api/market-data/get-historical-pricing",
+      "verified": {
+        "docs": "https://docs.tradier.com/brokerage-api/market-data/get-historical-pricing"
+      }
+    },
+    {
+      "id": "tradier.timesales.get",
+      "name": "Get time and sales",
+      "summary": "Intraday ticks or 1, 5 or 15-minute bars for a symbol.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/markets/timesales",
+      "params": {
+        "symbol": {
+          "in": "query",
+          "required": true,
+          "description": "The security symbol.",
+          "example": "AAPL"
+        },
+        "interval": {
+          "in": "query",
+          "description": "tick (default), 1min, 5min or 15min.",
+          "enum": [
+            "tick",
+            "1min",
+            "5min",
+            "15min"
+          ]
+        },
+        "start": {
+          "in": "query",
+          "description": "Start, YYYY-MM-DD HH:MM.",
+          "example": "2024-02-01 09:30"
+        },
+        "end": {
+          "in": "query",
+          "description": "End, YYYY-MM-DD HH:MM.",
+          "example": "2024-02-01 16:00"
+        },
+        "session_filter": {
+          "in": "query",
+          "description": "all (default) includes pre/post market; open only the regular session.",
+          "enum": [
+            "all",
+            "open"
+          ]
+        }
+      },
+      "notes": [
+        "tick is the default and can return tens of thousands of rows for a busy symbol; ask for a minute interval unless ticks are needed."
+      ],
+      "job": "finance.price.intraday",
+      "docs_url": "https://docs.tradier.com/brokerage-api/market-data/get-time-and-sales",
+      "verified": {
+        "docs": "https://docs.tradier.com/brokerage-api/market-data/get-time-and-sales"
+      }
+    },
+    {
+      "id": "tradier.etb.list",
+      "name": "List easy-to-borrow securities",
+      "summary": "Securities that can be sold short at Tradier.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/markets/etb",
+      "docs_url": "https://docs.tradier.com/brokerage-api/market-data/get-etb-securities",
+      "verified": {
+        "docs": "https://docs.tradier.com/brokerage-api/market-data/get-etb-securities"
+      }
+    },
+    {
+      "id": "tradier.market.clock",
+      "name": "Get market clock",
+      "summary": "Whether the market is open, pre-market, post-market or closed, and the next change.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/markets/clock",
+      "docs_url": "https://docs.tradier.com/brokerage-api/market-data/get-market-clock",
+      "verified": {
+        "docs": "https://docs.tradier.com/brokerage-api/market-data/get-market-clock"
+      }
+    },
+    {
+      "id": "tradier.market.calendar",
+      "name": "Get market calendar",
+      "summary": "Each day's status and pre-market, open and post-market hours for a month.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/markets/calendar",
+      "params": {
+        "month": {
+          "in": "query",
+          "type": "integer",
+          "description": "Month 1-12; default the current one."
+        },
+        "year": {
+          "in": "query",
+          "type": "integer",
+          "description": "Year; default the current one."
+        }
+      },
+      "docs_url": "https://docs.tradier.com/brokerage-api/market-data/get-market-calendar",
+      "verified": {
+        "docs": "https://docs.tradier.com/brokerage-api/market-data/get-market-calendar"
+      }
+    },
+    {
+      "id": "tradier.symbols.search",
+      "name": "Search securities",
+      "summary": "Securities whose symbol or company name matches, ranked by average volume.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/markets/search",
+      "params": {
+        "q": {
+          "in": "query",
+          "required": true,
+          "description": "Symbol or company name, partial allowed.",
+          "example": "apple"
+        },
+        "indexes": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true: include indices."
+        }
+      },
+      "job": "finance.symbol.search",
+      "docs_url": "https://docs.tradier.com/brokerage-api/market-data/get-market-search",
+      "verified": {
+        "docs": "https://docs.tradier.com/brokerage-api/market-data/get-market-search"
+      }
+    },
+    {
+      "id": "tradier.symbols.lookup",
+      "name": "Look up symbols",
+      "summary": "Securities matching a symbol or name, filterable by exchange and type.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/markets/lookup",
+      "params": {
+        "q": {
+          "in": "query",
+          "required": true,
+          "description": "Symbol or company name, partial allowed.",
+          "example": "goog"
+        },
+        "exchanges": {
+          "in": "query",
+          "description": "Exchange code to filter on.",
+          "enum": [
+            "Q",
+            "N",
+            "A",
+            "B",
+            "C",
+            "P",
+            "I",
+            "M",
+            "W",
+            "Z"
+          ]
+        },
+        "types": {
+          "in": "query",
+          "description": "Security type to filter on.",
+          "enum": [
+            "stock",
+            "etf",
+            "index"
+          ]
+        }
+      },
+      "docs_url": "https://docs.tradier.com/brokerage-api/market-data/get-market-lookup",
+      "verified": {
+        "docs": "https://docs.tradier.com/brokerage-api/market-data/get-market-lookup"
+      }
+    }
+  ],
+  "curated": "2026-12-09"
+}

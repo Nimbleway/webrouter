@@ -1,0 +1,311 @@
+{
+  "vendor": "finlight",
+  "name": "finlight",
+  "category": "finance",
+  "summary": "Real-time financial news with sentiment, tagged companies and their role in the story, and classified business events (earnings, M&A, guidance...), searchable by query, ticker, event, source and date, plus a company master.",
+  "docs_url": "https://docs.finlight.me/en/v3/",
+  "pricing_url": "https://finlight.me/pricing",
+  "base_url": "https://api.finlight.me",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "FINLIGHT_API_KEY"
+        ],
+        "description": "A finlight API key (app.finlight.me; free plan available). Sent in the X-API-KEY header."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "X-API-KEY",
+        "value": "{api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Every REST request costs 1 credit from a monthly allowance, failed ones (400, 404) and 304s included; a search costs 1 per page. 429 carries limitType monthly or burst (with Retry-After).",
+    "Company blocks and company endpoints need the plan's entityAccess; event blocks need Pro Standard or higher. A block the plan lacks is left out of the article, not an error."
+  ],
+  "sources": [
+    "https://docs.finlight.me/llms.txt",
+    "https://docs.finlight.me/en/v3/",
+    "https://docs.finlight.me/en/v3/rest/",
+    "https://docs.finlight.me/en/v3/rest/search/",
+    "https://docs.finlight.me/en/v3/rest/articles/",
+    "https://docs.finlight.me/en/v3/rest/companies/",
+    "https://docs.finlight.me/en/v3/rest/sources/",
+    "https://docs.finlight.me/en/v3/rate-limits/"
+  ],
+  "endpoints": [
+    {
+      "id": "finlight.articles.search",
+      "name": "Search articles",
+      "summary": "Financial news articles matching a query and filters on sources, source types, tickers, company roles, events, countries and dates.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v3/articles/search",
+      "params": {
+        "query": {
+          "in": "body",
+          "description": "Query language: words, phrases, AND/OR/NOT and fields such as ticker:NVDA or eventType:mna. An unknown field gives 400.",
+          "example": "ticker:NVDA"
+        },
+        "sources": {
+          "in": "body",
+          "type": "array",
+          "description": "Only these source domains (see sources); not with optInSources."
+        },
+        "optInSources": {
+          "in": "body",
+          "type": "array",
+          "description": "Source domains to add to your default sources; not with sources."
+        },
+        "excludeSources": {
+          "in": "body",
+          "type": "array",
+          "description": "Source domains to leave out."
+        },
+        "sourceTypes": {
+          "in": "body",
+          "type": "array",
+          "description": "Only these source types: newswire, press_release, financial_media, general_media, aggregator, blog, government."
+        },
+        "excludeSourceTypes": {
+          "in": "body",
+          "type": "array",
+          "description": "Source types to leave out."
+        },
+        "from": {
+          "in": "body",
+          "description": "Start, inclusive: a date or ISO 8601 time, applied to the orderBy timestamp."
+        },
+        "to": {
+          "in": "body",
+          "description": "End, inclusive; a bare date means 00:00 UTC that day. Default now."
+        },
+        "languages": {
+          "in": "body",
+          "type": "array",
+          "description": "ISO 639-1 languages; default [\"en\"]; must not be empty."
+        },
+        "tickers": {
+          "in": "body",
+          "type": "array",
+          "description": "Companies tagged in the article: SYMBOL, SYMBOL@MIC or notations like NASDAQ:AAPL."
+        },
+        "countries": {
+          "in": "body",
+          "type": "array",
+          "description": "Countries the story is about, ISO 3166-1 alpha-2 upper case."
+        },
+        "categories": {
+          "in": "body",
+          "type": "array",
+          "description": "Article categories, lower case, e.g. markets, economy, technology."
+        },
+        "roles": {
+          "in": "body",
+          "type": "array",
+          "description": "Role of the tagged company: acquirer, target, seller, defendant, subject, counterparty, supplier, customer, competitor, mentioned."
+        },
+        "minRelevance": {
+          "in": "body",
+          "type": "number",
+          "description": "Minimum relevance of the tagged company, 0 to 1."
+        },
+        "sectors": {
+          "in": "body",
+          "type": "array",
+          "description": "Company sector, exact case, e.g. Technology."
+        },
+        "companyCountries": {
+          "in": "body",
+          "type": "array",
+          "description": "Country where the company is based, ISO 3166-1 alpha-2 upper case."
+        },
+        "exchanges": {
+          "in": "body",
+          "type": "array",
+          "description": "Primary-listing exchange MIC, e.g. XNAS."
+        },
+        "eventTypes": {
+          "in": "body",
+          "type": "array",
+          "description": "Event types: earnings, guidance, mna, ipo_listing, capital_action, rating_action, management_change, legal, regulatory, bankruptcy_distress, product_partnership, investment_expansion, operational_incident, labor_restructuring, macro, geopolitics."
+        },
+        "eventDirections": {
+          "in": "body",
+          "type": "array",
+          "description": "Event direction: positive, negative, neutral, unclear."
+        },
+        "minImportance": {
+          "in": "body",
+          "description": "Minimum event importance.",
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "critical"
+          ]
+        },
+        "orderBy": {
+          "in": "body",
+          "description": "Timestamp to sort and filter on; default publishedAt.",
+          "enum": [
+            "publishedAt",
+            "firstSeenAt",
+            "revisedAt",
+            "availableAt"
+          ]
+        },
+        "order": {
+          "in": "body",
+          "description": "desc (default) or asc.",
+          "enum": [
+            "desc",
+            "asc"
+          ]
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Articles per page, 1-100; default 20."
+        },
+        "cursor": {
+          "in": "body",
+          "description": "pagination.nextCursor from the previous page."
+        },
+        "include": {
+          "in": "body",
+          "type": "array",
+          "description": "Extra blocks per article: companies, events."
+        }
+      },
+      "notes": [
+        "A read over POST. Paging: resend the same body with cursor = pagination.nextCursor; only cursor, limit and include may change. No total count."
+      ],
+      "job": "news.search",
+      "docs_url": "https://docs.finlight.me/en/v3/rest/search/",
+      "verified": {
+        "docs": "https://docs.finlight.me/en/v3/rest/search/"
+      }
+    },
+    {
+      "id": "finlight.articles.get",
+      "name": "Get an article by id",
+      "summary": "One article with its source, summary, sentiment and optional company and event blocks.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/articles/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Article id from a search, stream or webhook.",
+          "example": "pXhK9f2aQ1mZ0bT7cY3rLw"
+        },
+        "include": {
+          "in": "query",
+          "description": "Extra blocks: companies, events, comma-separated. Each needs the plan to cover it."
+        }
+      },
+      "docs_url": "https://docs.finlight.me/en/v3/rest/articles/",
+      "verified": {
+        "docs": "https://docs.finlight.me/en/v3/rest/articles/"
+      }
+    },
+    {
+      "id": "finlight.articles.by_link",
+      "name": "Get an article by link",
+      "summary": "The article with exactly this URL, including older articles without an id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/articles/by-link",
+      "params": {
+        "link": {
+          "in": "query",
+          "required": true,
+          "description": "The article URL exactly as the API delivered it.",
+          "example": "https://www.reuters.com/markets/amd-zt-systems"
+        },
+        "include": {
+          "in": "query",
+          "description": "Extra blocks: companies, events, comma-separated. Each needs the plan to cover it."
+        }
+      },
+      "docs_url": "https://docs.finlight.me/en/v3/rest/articles/",
+      "verified": {
+        "docs": "https://docs.finlight.me/en/v3/rest/articles/"
+      }
+    },
+    {
+      "id": "finlight.companies.search",
+      "name": "Search or fetch companies",
+      "summary": "Up to 10 companies matching a ticker, name, alias or ISIN, or the records of up to 10 company ids.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/companies",
+      "params": {
+        "q": {
+          "in": "query",
+          "description": "Ticker, name, alias, ISIN or MIC:TICKER, up to 200 characters. Send q or ids, not both.",
+          "example": "XNAS:AMD"
+        },
+        "mic": {
+          "in": "query",
+          "description": "Keep only companies listed on this exchange (MIC or alias); only with q."
+        },
+        "ids": {
+          "in": "query",
+          "description": "Comma-separated company ids, 1 to 10; instead of q."
+        }
+      },
+      "notes": [
+        "Needs entityAccess. 1 credit per request however many ids."
+      ],
+      "job": "finance.company.lookup",
+      "docs_url": "https://docs.finlight.me/en/v3/rest/companies/",
+      "verified": {
+        "docs": "https://docs.finlight.me/en/v3/rest/companies/"
+      }
+    },
+    {
+      "id": "finlight.companies.get",
+      "name": "Get a company",
+      "summary": "One company's master record: sector, industry, ISINs and a listing per exchange.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/companies/{companyId}",
+      "params": {
+        "companyId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "finlight company id.",
+          "example": 13
+        }
+      },
+      "notes": [
+        "Needs entityAccess. Cacheable for a day."
+      ],
+      "docs_url": "https://docs.finlight.me/en/v3/rest/companies/",
+      "verified": {
+        "docs": "https://docs.finlight.me/en/v3/rest/companies/"
+      }
+    },
+    {
+      "id": "finlight.sources.list",
+      "name": "List news sources",
+      "summary": "Every news source your key can use, with type, country, languages and whether it is searched by default.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/sources",
+      "docs_url": "https://docs.finlight.me/en/v3/rest/sources/",
+      "verified": {
+        "docs": "https://docs.finlight.me/en/v3/rest/sources/"
+      }
+    }
+  ],
+  "curated": "2026-12-09"
+}

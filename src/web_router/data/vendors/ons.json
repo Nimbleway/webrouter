@@ -1,0 +1,1424 @@
+{
+  "vendor": "ons",
+  "name": "Office for National Statistics (ONS)",
+  "category": "finance",
+  "summary": "UK official statistics: ONS datasets, editions, versions and observations, Census 2021 data, code lists, release calendar and content search, keyless.",
+  "docs_url": "https://developer.ons.gov.uk/",
+  "base_url": "https://api.beta.ons.gov.uk/v1",
+  "notes": [
+    "Open and keyless. Beta API: breaking changes can happen.",
+    "Rate limits: 120 requests per 10 seconds and 200 per minute; a 429 carries Retry-After, and ignoring it can block you for up to an hour.",
+    "Data is organised as dataset > edition > version > dimensions/options; observations need one option per dimension.",
+    "Creating and editing filters (to get custom CSV/XLSX downloads) is not in this entry; only reading an existing filter is."
+  ],
+  "sites": [
+    "ons.gov.uk"
+  ],
+  "sources": [
+    "https://developer.ons.gov.uk/",
+    "https://developer.ons.gov.uk/bots/",
+    "https://developer.ons.gov.uk/dataset/",
+    "https://developer.ons.gov.uk/cmdobservations/",
+    "https://developer.ons.gov.uk/censusobservations/",
+    "https://developer.ons.gov.uk/code-list/",
+    "https://developer.ons.gov.uk/population-types/",
+    "https://developer.ons.gov.uk/search/",
+    "https://developer.ons.gov.uk/topic/",
+    "https://developer.ons.gov.uk/filter/"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "ons.datasets.list",
+      "name": "List datasets",
+      "summary": "Every dataset published through the API, with title, description, release frequency and links to its latest version.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/datasets",
+      "params": {
+        "is_based_on": {
+          "in": "query",
+          "description": "Census 2021 population type, e.g. UR, to list datasets built on it."
+        },
+        "type": {
+          "in": "query",
+          "description": "Dataset type, e.g. static."
+        },
+        "sort_order": {
+          "in": "query",
+          "description": "ASC or DESC (default)."
+        },
+        "id": {
+          "in": "query",
+          "description": "Only this dataset ID."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to return (max 1000)."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Index of the first item, from 0."
+        }
+      },
+      "job": "economy.datasets.list",
+      "docs_url": "https://developer.ons.gov.uk/dataset/datasets/",
+      "verified": {
+        "docs": "https://developer.ons.gov.uk/dataset/datasets/"
+      }
+    },
+    {
+      "id": "ons.datasets.get",
+      "name": "Get a dataset",
+      "summary": "High-level information about a dataset and links to its editions.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/datasets/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Dataset ID.",
+          "example": "cpih01"
+        }
+      },
+      "job": "economy.datasets.get",
+      "docs_url": "https://developer.ons.gov.uk/dataset/datasets-id/",
+      "verified": {
+        "docs": "https://developer.ons.gov.uk/dataset/datasets-id/"
+      }
+    },
+    {
+      "id": "ons.datasets.editions",
+      "name": "List a dataset's editions",
+      "summary": "The editions of a dataset, each with its latest version.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/datasets/{id}/editions",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Dataset ID.",
+          "example": "cpih01"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to return (max 1000)."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Index of the first item, from 0."
+        }
+      },
+      "docs_url": "https://developer.ons.gov.uk/dataset/datasets-id-editions/",
+      "verified": {
+        "docs": "https://developer.ons.gov.uk/dataset/datasets-id-editions/"
+      }
+    },
+    {
+      "id": "ons.datasets.edition",
+      "name": "Get an edition",
+      "summary": "The latest version of one edition of a dataset.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/datasets/{id}/editions/{edition}",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Dataset ID.",
+          "example": "cpih01"
+        },
+        "edition": {
+          "in": "path",
+          "required": true,
+          "description": "Edition of the dataset.",
+          "example": "time-series"
+        }
+      },
+      "docs_url": "https://developer.ons.gov.uk/dataset/datasets-id-editions-edition/",
+      "verified": {
+        "docs": "https://developer.ons.gov.uk/dataset/datasets-id-editions-edition/"
+      }
+    },
+    {
+      "id": "ons.datasets.versions",
+      "name": "List an edition's versions",
+      "summary": "All versions of a dataset edition.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/datasets/{id}/editions/{edition}/versions",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Dataset ID.",
+          "example": "cpih01"
+        },
+        "edition": {
+          "in": "path",
+          "required": true,
+          "description": "Edition of the dataset.",
+          "example": "time-series"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to return (max 1000)."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Index of the first item, from 0."
+        }
+      },
+      "docs_url": "https://developer.ons.gov.uk/dataset/datasets-id-editions-edition-versions/",
+      "verified": {
+        "docs": "https://developer.ons.gov.uk/dataset/datasets-id-editions-edition-versions/"
+      }
+    },
+    {
+      "id": "ons.datasets.version",
+      "name": "Get a version",
+      "summary": "One version of a dataset edition, with release date, dimensions and download links (CSV, XLSX).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/datasets/{id}/editions/{edition}/versions/{version}",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Dataset ID.",
+          "example": "cpih01"
+        },
+        "edition": {
+          "in": "path",
+          "required": true,
+          "description": "Edition of the dataset.",
+          "example": "time-series"
+        },
+        "version": {
+          "in": "path",
+          "required": true,
+          "description": "Version of the edition.",
+          "example": "6"
+        }
+      },
+      "docs_url": "https://developer.ons.gov.uk/dataset/datasets-id-editions-edition-versions-version/",
+      "verified": {
+        "docs": "https://developer.ons.gov.uk/dataset/datasets-id-editions-edition-versions-version/"
+      }
+    },
+    {
+      "id": "ons.datasets.dimensions",
+      "name": "List a version's dimensions",
+      "summary": "The dimensions used in a dataset version.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/datasets/{id}/editions/{edition}/versions/{version}/dimensions",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Dataset ID.",
+          "example": "cpih01"
+        },
+        "edition": {
+          "in": "path",
+          "required": true,
+          "description": "Edition of the dataset.",
+          "example": "time-series"
+        },
+        "version": {
+          "in": "path",
+          "required": true,
+          "description": "Version of the edition.",
+          "example": "6"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to return (max 1000)."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Index of the first item, from 0."
+        }
+      },
+      "docs_url": "https://developer.ons.gov.uk/dataset/datasets-id-editions-edition-versions-version-dimensions/",
+      "verified": {
+        "docs": "https://developer.ons.gov.uk/dataset/datasets-id-editions-edition-versions-version-dimensions/"
+      }
+    },
+    {
+      "id": "ons.datasets.dimension_options",
+      "name": "List a dimension's options",
+      "summary": "The options of one dimension in a dataset version, all, paged, or only the IDs asked for.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/datasets/{id}/editions/{edition}/versions/{version}/dimensions/{dimension}/options",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Dataset ID.",
+          "example": "cpih01"
+        },
+        "edition": {
+          "in": "path",
+          "required": true,
+          "description": "Edition of the dataset.",
+          "example": "time-series"
+        },
+        "version": {
+          "in": "path",
+          "required": true,
+          "description": "Version of the edition.",
+          "example": "6"
+        },
+        "dimension": {
+          "in": "path",
+          "required": true,
+          "description": "Dimension name.",
+          "example": "geography"
+        },
+        "option_ids": {
+          "in": "query",
+          "description": "Option IDs to return, comma-separated; takes precedence over offset and limit.",
+          "wire_name": "id"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to return (max 1000)."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Index of the first item, from 0."
+        }
+      },
+      "docs_url": "https://developer.ons.gov.uk/dataset/datasets-id-editions-edition-versions-version-dimensions-dimension-options/",
+      "verified": {
+        "docs": "https://developer.ons.gov.uk/dataset/datasets-id-editions-edition-versions-version-dimensions-dimension-options/"
+      }
+    },
+    {
+      "id": "ons.datasets.metadata",
+      "name": "Get a version's metadata",
+      "summary": "All metadata of a dataset version: contacts, methodology, unit of measure, release dates, downloads.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/datasets/{id}/editions/{edition}/versions/{version}/metadata",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Dataset ID.",
+          "example": "cpih01"
+        },
+        "edition": {
+          "in": "path",
+          "required": true,
+          "description": "Edition of the dataset.",
+          "example": "time-series"
+        },
+        "version": {
+          "in": "path",
+          "required": true,
+          "description": "Version of the edition.",
+          "example": "6"
+        }
+      },
+      "job": "economy.series.metadata",
+      "docs_url": "https://developer.ons.gov.uk/dataset/datasets-id-editions-edition-versions-version-metadata/",
+      "verified": {
+        "docs": "https://developer.ons.gov.uk/dataset/datasets-id-editions-edition-versions-version-metadata/"
+      }
+    },
+    {
+      "id": "ons.datasets.observations",
+      "name": "Get observations (CMD datasets)",
+      "summary": "Values from a customisable (CMD) dataset version for one option per dimension; one dimension may be * to return all its values.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/datasets/{id}/editions/{edition}/versions/{version}/observations",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Dataset ID.",
+          "example": "cpih01"
+        },
+        "edition": {
+          "in": "path",
+          "required": true,
+          "description": "Edition of the dataset.",
+          "example": "time-series"
+        },
+        "version": {
+          "in": "path",
+          "required": true,
+          "description": "Version of the edition.",
+          "example": "6"
+        },
+        "time": {
+          "in": "query",
+          "description": "Time label (not ID), e.g. Oct-11, or * for all.",
+          "example": "Oct-11"
+        },
+        "geography": {
+          "in": "query",
+          "description": "Geography code, e.g. K02000001, or * for all.",
+          "example": "K02000001"
+        },
+        "aggregate": {
+          "in": "query",
+          "description": "Option of the aggregate dimension (CPIH datasets), e.g. cpih1dim1A0.",
+          "example": "cpih1dim1A0"
+        }
+      },
+      "notes": [
+        "Every dimension of the version needs exactly one option (list them with datasets.dimensions); dimension names other than time and geography vary by dataset, and only aggregate is declared here.",
+        "A wildcard returns at most 10,000 observations."
+      ],
+      "job": "economy.series.get",
+      "docs_url": "https://developer.ons.gov.uk/cmdobservations/",
+      "verified": {
+        "docs": "https://developer.ons.gov.uk/cmdobservations/"
+      }
+    },
+    {
+      "id": "ons.datasets.census_observations",
+      "name": "Get Census 2021 observations",
+      "summary": "Observations of a Census 2021 dataset, by default for lower-tier local authorities; area-type flexes the geography and can restrict it to areas.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/datasets/{id}/editions/{edition}/versions/{version}/json",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Census dataset ID, e.g. TS008.",
+          "example": "TS008"
+        },
+        "edition": {
+          "in": "path",
+          "required": true,
+          "description": "Edition, e.g. 2021.",
+          "example": "2021"
+        },
+        "version": {
+          "in": "path",
+          "required": true,
+          "description": "Version.",
+          "example": "1"
+        },
+        "area_type": {
+          "in": "query",
+          "description": "Area type, optionally followed by comma-separated area codes, e.g. ctry,W92000004.",
+          "example": "ctry,W92000004",
+          "wire_name": "area-type"
+        }
+      },
+      "job": "economy.series.get",
+      "docs_url": "https://developer.ons.gov.uk/censusobservations/",
+      "verified": {
+        "docs": "https://developer.ons.gov.uk/censusobservations/"
+      }
+    },
+    {
+      "id": "ons.code_lists.list",
+      "name": "List code lists",
+      "summary": "Code lists describing the dimensions used across ONS datasets.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/code-lists",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to return (max 1000)."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Index of the first item, from 0."
+        }
+      },
+      "docs_url": "https://developer.ons.gov.uk/code-list/code-lists/",
+      "verified": {
+        "docs": "https://developer.ons.gov.uk/code-list/code-lists/"
+      }
+    },
+    {
+      "id": "ons.code_lists.get",
+      "name": "Get a code list",
+      "summary": "Information about one code list.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/code-lists/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Code list ID.",
+          "example": "uk-only"
+        }
+      },
+      "docs_url": "https://developer.ons.gov.uk/code-list/code-lists-id/",
+      "verified": {
+        "docs": "https://developer.ons.gov.uk/code-list/code-lists-id/"
+      }
+    },
+    {
+      "id": "ons.code_lists.editions",
+      "name": "List a code list's editions",
+      "summary": "Editions of a code list.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/code-lists/{id}/editions",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Code list ID.",
+          "example": "uk-only"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to return (max 1000)."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Index of the first item, from 0."
+        }
+      },
+      "docs_url": "https://developer.ons.gov.uk/code-list/code-lists-id-editions/",
+      "verified": {
+        "docs": "https://developer.ons.gov.uk/code-list/code-lists-id-editions/"
+      }
+    },
+    {
+      "id": "ons.code_lists.edition",
+      "name": "Get a code list edition",
+      "summary": "One edition of a code list.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/code-lists/{id}/editions/{edition}",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Code list ID.",
+          "example": "uk-only"
+        },
+        "edition": {
+          "in": "path",
+          "required": true,
+          "description": "Code list edition.",
+          "example": "one-off"
+        }
+      },
+      "docs_url": "https://developer.ons.gov.uk/code-list/code-lists-id-editions-edition/",
+      "verified": {
+        "docs": "https://developer.ons.gov.uk/code-list/code-lists-id-editions-edition/"
+      }
+    },
+    {
+      "id": "ons.code_lists.codes",
+      "name": "List codes",
+      "summary": "The codes in a code list edition.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/code-lists/{id}/editions/{edition}/codes",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Code list ID.",
+          "example": "uk-only"
+        },
+        "edition": {
+          "in": "path",
+          "required": true,
+          "description": "Code list edition.",
+          "example": "one-off"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to return (max 1000)."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Index of the first item, from 0."
+        }
+      },
+      "docs_url": "https://developer.ons.gov.uk/code-list/code-lists-id-editions-edition-codes/",
+      "verified": {
+        "docs": "https://developer.ons.gov.uk/code-list/code-lists-id-editions-edition-codes/"
+      }
+    },
+    {
+      "id": "ons.code_lists.code",
+      "name": "Get a code",
+      "summary": "One code in a code list edition, with its label.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/code-lists/{id}/editions/{edition}/codes/{code_id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Code list ID.",
+          "example": "uk-only"
+        },
+        "edition": {
+          "in": "path",
+          "required": true,
+          "description": "Code list edition.",
+          "example": "one-off"
+        },
+        "code_id": {
+          "in": "path",
+          "required": true,
+          "description": "Code ID within the code list.",
+          "example": "K02000001"
+        }
+      },
+      "docs_url": "https://developer.ons.gov.uk/code-list/code-lists-id-editions-edition-codes-code_id/",
+      "verified": {
+        "docs": "https://developer.ons.gov.uk/code-list/code-lists-id-editions-edition-codes-code_id/"
+      }
+    },
+    {
+      "id": "ons.code_lists.code_datasets",
+      "name": "List datasets using a code",
+      "summary": "Datasets that use a code.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/code-lists/{id}/editions/{edition}/codes/{code_id}/datasets",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Code list ID.",
+          "example": "uk-only"
+        },
+        "edition": {
+          "in": "path",
+          "required": true,
+          "description": "Code list edition.",
+          "example": "one-off"
+        },
+        "code_id": {
+          "in": "path",
+          "required": true,
+          "description": "Code ID within the code list.",
+          "example": "K02000001"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to return (max 1000)."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Index of the first item, from 0."
+        }
+      },
+      "docs_url": "https://developer.ons.gov.uk/code-list/code-lists-id-editions-edition-codes-code_id-datasets/",
+      "verified": {
+        "docs": "https://developer.ons.gov.uk/code-list/code-lists-id-editions-edition-codes-code_id-datasets/"
+      }
+    },
+    {
+      "id": "ons.hierarchies.root",
+      "name": "Get a hierarchy root",
+      "summary": "The root node of the hierarchy of a dimension in a dataset instance.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/hierarchies/{instance_id}/{dimension_name}",
+      "params": {
+        "instance_id": {
+          "in": "path",
+          "required": true,
+          "description": "Dataset instance ID (from a version's links)."
+        },
+        "dimension_name": {
+          "in": "path",
+          "required": true,
+          "description": "Dimension name."
+        }
+      },
+      "docs_url": "https://developer.ons.gov.uk/hierarchy/hierarchies-instance_id-dimension_name/",
+      "verified": {
+        "docs": "https://developer.ons.gov.uk/hierarchy/hierarchies-instance_id-dimension_name/"
+      }
+    },
+    {
+      "id": "ons.hierarchies.node",
+      "name": "Get a hierarchy node",
+      "summary": "One node of a dimension hierarchy, with its parent and children.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/hierarchies/{instance_id}/{dimension_name}/{code_id}",
+      "params": {
+        "instance_id": {
+          "in": "path",
+          "required": true,
+          "description": "Dataset instance ID."
+        },
+        "dimension_name": {
+          "in": "path",
+          "required": true,
+          "description": "Dimension name."
+        },
+        "code_id": {
+          "in": "path",
+          "required": true,
+          "description": "Code of the node."
+        }
+      },
+      "docs_url": "https://developer.ons.gov.uk/hierarchy/hierarchies-instance_id-dimension_name-code_id/",
+      "verified": {
+        "docs": "https://developer.ons.gov.uk/hierarchy/hierarchies-instance_id-dimension_name-code_id/"
+      }
+    },
+    {
+      "id": "ons.dimension_search.search",
+      "name": "Search a dimension's options",
+      "summary": "Options of a hierarchical dimension in a published dataset version that match text.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/dimension-search/datasets/{id}/editions/{edition}/versions/{version}/dimensions/{name}",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Dataset ID.",
+          "example": "cpih01"
+        },
+        "edition": {
+          "in": "path",
+          "required": true,
+          "description": "Edition of the dataset.",
+          "example": "time-series"
+        },
+        "version": {
+          "in": "path",
+          "required": true,
+          "description": "Version of the edition.",
+          "example": "6"
+        },
+        "name": {
+          "in": "path",
+          "required": true,
+          "description": "Dimension name.",
+          "example": "geography"
+        },
+        "q": {
+          "in": "query",
+          "required": true,
+          "description": "Text to search for.",
+          "example": "Cardiff"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to return; default 50, max 1000."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "First item, from 0."
+        }
+      },
+      "docs_url": "https://developer.ons.gov.uk/dimension-search/dimension-search-datasets-id-editions-edition-versions-version-dimensions-name/",
+      "verified": {
+        "docs": "https://developer.ons.gov.uk/dimension-search/dimension-search-datasets-id-editions-edition-versions-version-dimensions-name/"
+      }
+    },
+    {
+      "id": "ons.population_types.list",
+      "name": "List Census population types",
+      "summary": "Census 2021 population types (usual residents, households...).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/population-types",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to return (max 500)."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Index of the first item, from 0."
+        }
+      },
+      "docs_url": "https://developer.ons.gov.uk/population-types/population-types/",
+      "verified": {
+        "docs": "https://developer.ons.gov.uk/population-types/population-types/"
+      }
+    },
+    {
+      "id": "ons.population_types.get",
+      "name": "Get a population type",
+      "summary": "One Census 2021 population type.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/population-types/{population-type}",
+      "params": {
+        "population_type": {
+          "in": "path",
+          "required": true,
+          "description": "Census 2021 population type, e.g. UR (usual residents).",
+          "example": "UR",
+          "wire_name": "population-type"
+        }
+      },
+      "docs_url": "https://developer.ons.gov.uk/population-types/population-types-population-type/",
+      "verified": {
+        "docs": "https://developer.ons.gov.uk/population-types/population-types-population-type/"
+      }
+    },
+    {
+      "id": "ons.population_types.area_types",
+      "name": "List area types",
+      "summary": "Area types available for a population type.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/population-types/{population-type}/area-types",
+      "params": {
+        "population_type": {
+          "in": "path",
+          "required": true,
+          "description": "Census 2021 population type, e.g. UR (usual residents).",
+          "example": "UR",
+          "wire_name": "population-type"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to return (max 500)."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Index of the first item, from 0."
+        }
+      },
+      "docs_url": "https://developer.ons.gov.uk/population-types/population-types-population-type-area-types/",
+      "verified": {
+        "docs": "https://developer.ons.gov.uk/population-types/population-types-population-type-area-types/"
+      }
+    },
+    {
+      "id": "ons.population_types.areas",
+      "name": "List areas",
+      "summary": "Areas of an area type for a population type.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/population-types/{population-type}/area-types/{area-type}/areas",
+      "params": {
+        "population_type": {
+          "in": "path",
+          "required": true,
+          "description": "Census 2021 population type, e.g. UR (usual residents).",
+          "example": "UR",
+          "wire_name": "population-type"
+        },
+        "area_type": {
+          "in": "path",
+          "required": true,
+          "description": "Area type, e.g. ctry, rgn, ltla.",
+          "example": "ctry",
+          "wire_name": "area-type"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to return (max 500)."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Index of the first item, from 0."
+        }
+      },
+      "docs_url": "https://developer.ons.gov.uk/population-types/population-types-population-type-area-types-area-type-areas/",
+      "verified": {
+        "docs": "https://developer.ons.gov.uk/population-types/population-types-population-type-area-types-area-type-areas/"
+      }
+    },
+    {
+      "id": "ons.population_types.area",
+      "name": "Get an area",
+      "summary": "One area of an area type.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/population-types/{population-type}/area-types/{area-type}/areas/{area-id}",
+      "params": {
+        "population_type": {
+          "in": "path",
+          "required": true,
+          "description": "Census 2021 population type, e.g. UR (usual residents).",
+          "example": "UR",
+          "wire_name": "population-type"
+        },
+        "area_type": {
+          "in": "path",
+          "required": true,
+          "description": "Area type, e.g. ctry, rgn, ltla.",
+          "example": "ctry",
+          "wire_name": "area-type"
+        },
+        "area_id": {
+          "in": "path",
+          "required": true,
+          "description": "Area code.",
+          "example": "W92000004",
+          "wire_name": "area-id"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to return (max 500)."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Index of the first item, from 0."
+        }
+      },
+      "docs_url": "https://developer.ons.gov.uk/population-types/population-types-population-type-area-types-area-type-areas-area-id/",
+      "verified": {
+        "docs": "https://developer.ons.gov.uk/population-types/population-types-population-type-area-types-area-type-areas-area-id/"
+      }
+    },
+    {
+      "id": "ons.population_types.parents",
+      "name": "List parent area types",
+      "summary": "Area types that contain the given area type.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/population-types/{population-type}/area-types/{area-type}/parents",
+      "params": {
+        "population_type": {
+          "in": "path",
+          "required": true,
+          "description": "Census 2021 population type, e.g. UR (usual residents).",
+          "example": "UR",
+          "wire_name": "population-type"
+        },
+        "area_type": {
+          "in": "path",
+          "required": true,
+          "description": "Area type, e.g. ctry, rgn, ltla.",
+          "example": "ctry",
+          "wire_name": "area-type"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to return (max 500)."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Index of the first item, from 0."
+        }
+      },
+      "docs_url": "https://developer.ons.gov.uk/population-types/population-types-population-type-area-types-area-type-parents/",
+      "verified": {
+        "docs": "https://developer.ons.gov.uk/population-types/population-types-population-type-area-types-area-type-parents/"
+      }
+    },
+    {
+      "id": "ons.population_types.census_observations",
+      "name": "Get custom Census observations",
+      "summary": "Census 2021 observations for a population type, cross-tabulated by the dimensions asked for.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/population-types/{population-type}/census-observations",
+      "params": {
+        "population_type": {
+          "in": "path",
+          "required": true,
+          "description": "Census 2021 population type, e.g. UR (usual residents).",
+          "example": "UR",
+          "wire_name": "population-type"
+        },
+        "dimensions": {
+          "in": "query",
+          "description": "Comma-separated dimensions to tabulate.",
+          "example": "sex"
+        },
+        "area_type": {
+          "in": "query",
+          "description": "Area-type dimension, e.g. country.",
+          "example": "ctry",
+          "wire_name": "area-type"
+        }
+      },
+      "job": "economy.series.get",
+      "docs_url": "https://developer.ons.gov.uk/population-types/population-types-population-type-census-observations/",
+      "verified": {
+        "docs": "https://developer.ons.gov.uk/population-types/population-types-population-type-census-observations/"
+      }
+    },
+    {
+      "id": "ons.population_types.dimensions",
+      "name": "List Census dimensions",
+      "summary": "Dimensions (variables) available for a population type.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/population-types/{population-type}/dimensions",
+      "params": {
+        "population_type": {
+          "in": "path",
+          "required": true,
+          "description": "Census 2021 population type, e.g. UR (usual residents).",
+          "example": "UR",
+          "wire_name": "population-type"
+        }
+      },
+      "docs_url": "https://developer.ons.gov.uk/population-types/population-types-population-type-dimensions/",
+      "verified": {
+        "docs": "https://developer.ons.gov.uk/population-types/population-types-population-type-dimensions/"
+      }
+    },
+    {
+      "id": "ons.population_types.categorisations",
+      "name": "List a dimension's categorisations",
+      "summary": "The alternative categorisations of a Census dimension.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/population-types/{population-type}/dimensions/{dimension}/categorisations",
+      "params": {
+        "population_type": {
+          "in": "path",
+          "required": true,
+          "description": "Census 2021 population type, e.g. UR (usual residents).",
+          "example": "UR",
+          "wire_name": "population-type"
+        },
+        "dimension": {
+          "in": "path",
+          "required": true,
+          "description": "Dimension name.",
+          "example": "resident_age_101a"
+        }
+      },
+      "docs_url": "https://developer.ons.gov.uk/population-types/population-types-population-type-dimensions-dimension-categorisations/",
+      "verified": {
+        "docs": "https://developer.ons.gov.uk/population-types/population-types-population-type-dimensions-dimension-categorisations/"
+      }
+    },
+    {
+      "id": "ons.filters.get",
+      "name": "Get a filter",
+      "summary": "A dataset filter: its dataset, dimensions and state.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/filters/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Filter ID."
+        }
+      },
+      "docs_url": "https://developer.ons.gov.uk/filter/filters-id/",
+      "verified": {
+        "docs": "https://developer.ons.gov.uk/filter/filters-id/"
+      }
+    },
+    {
+      "id": "ons.filters.dimensions",
+      "name": "List a filter's dimensions",
+      "summary": "The dimensions a filter will filter on.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/filters/{id}/dimensions",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Filter ID."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to return (max 1000)."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Index of the first item, from 0."
+        }
+      },
+      "docs_url": "https://developer.ons.gov.uk/filter/filters-id-dimensions/",
+      "verified": {
+        "docs": "https://developer.ons.gov.uk/filter/filters-id-dimensions/"
+      }
+    },
+    {
+      "id": "ons.filters.dimension",
+      "name": "Get a filter dimension",
+      "summary": "One dimension of a filter.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/filters/{id}/dimensions/{name}",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Filter ID."
+        },
+        "name": {
+          "in": "path",
+          "required": true,
+          "description": "Dimension name."
+        }
+      },
+      "docs_url": "https://developer.ons.gov.uk/filter/filters-id-dimensions-name/",
+      "verified": {
+        "docs": "https://developer.ons.gov.uk/filter/filters-id-dimensions-name/"
+      }
+    },
+    {
+      "id": "ons.filters.dimension_options",
+      "name": "List a filter dimension's options",
+      "summary": "The options a filter will use for one dimension.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/filters/{id}/dimensions/{name}/options",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Filter ID."
+        },
+        "name": {
+          "in": "path",
+          "required": true,
+          "description": "Dimension name."
+        }
+      },
+      "docs_url": "https://developer.ons.gov.uk/filter/filters-id-dimensions-name-options/",
+      "verified": {
+        "docs": "https://developer.ons.gov.uk/filter/filters-id-dimensions-name-options/"
+      }
+    },
+    {
+      "id": "ons.filters.dimension_option",
+      "name": "Get a filter dimension option",
+      "summary": "One option of a filter dimension.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/filters/{id}/dimensions/{name}/options/{option}",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Filter ID."
+        },
+        "name": {
+          "in": "path",
+          "required": true,
+          "description": "Dimension name."
+        },
+        "option": {
+          "in": "path",
+          "required": true,
+          "description": "Option ID."
+        }
+      },
+      "docs_url": "https://developer.ons.gov.uk/filter/filters-id-dimensions-name-options-option/",
+      "verified": {
+        "docs": "https://developer.ons.gov.uk/filter/filters-id-dimensions-name-options-option/"
+      }
+    },
+    {
+      "id": "ons.search.content",
+      "name": "Search ONS content",
+      "summary": "ONS datasets, bulletins, articles, time series and publications matching terms, with type counts and filters by topic, population type, dimension, CDID or dataset.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/search",
+      "params": {
+        "q": {
+          "in": "query",
+          "description": "Search terms.",
+          "example": "inflation"
+        },
+        "content_type": {
+          "in": "query",
+          "description": "Comma-separated content types."
+        },
+        "topics": {
+          "in": "query",
+          "description": "Comma-separated topic IDs."
+        },
+        "population_types": {
+          "in": "query",
+          "description": "Comma-separated population type names (OR)."
+        },
+        "dimensions": {
+          "in": "query",
+          "description": "Comma-separated dimension names (AND)."
+        },
+        "cdids": {
+          "in": "query",
+          "description": "Comma-separated time-series CDIDs."
+        },
+        "dataset_ids": {
+          "in": "query",
+          "description": "Comma-separated dataset IDs."
+        },
+        "uri_prefix": {
+          "in": "query",
+          "description": "Only URIs under this prefix, e.g. /economy."
+        },
+        "fromDate": {
+          "in": "query",
+          "description": "Earliest release date."
+        },
+        "toDate": {
+          "in": "query",
+          "description": "Latest release date."
+        },
+        "highlight": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Return HTML-highlighted fields."
+        },
+        "nlp_weighting": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Weight the query with NLP processing."
+        },
+        "sort": {
+          "in": "query",
+          "description": "Result order."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to return; default 10, max 1000."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "First item, from 0."
+        }
+      },
+      "job": "economy.series.search",
+      "docs_url": "https://developer.ons.gov.uk/search/search/",
+      "verified": {
+        "docs": "https://developer.ons.gov.uk/search/search/"
+      }
+    },
+    {
+      "id": "ons.search.releases",
+      "name": "Search releases",
+      "summary": "Published, cancelled or upcoming ONS releases from the release calendar.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/search/releases",
+      "params": {
+        "query": {
+          "in": "query",
+          "description": "Search terms."
+        },
+        "fromDate": {
+          "in": "query",
+          "description": "Earliest release date."
+        },
+        "toDate": {
+          "in": "query",
+          "description": "Latest release date."
+        },
+        "release_type": {
+          "in": "query",
+          "description": "Release type.",
+          "enum": [
+            "type-upcoming",
+            "type-published",
+            "type-cancelled"
+          ],
+          "wire_name": "release-type"
+        },
+        "census": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only Census releases."
+        },
+        "highlight": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Return HTML-highlighted fields."
+        },
+        "sort": {
+          "in": "query",
+          "description": "Sort order.",
+          "enum": [
+            "release_date_asc",
+            "release_date_desc",
+            "title_asc",
+            "title_desc",
+            "relevance"
+          ]
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to return; default 10, max 1000."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "First item, from 0."
+        }
+      },
+      "docs_url": "https://developer.ons.gov.uk/search/search-releases/",
+      "verified": {
+        "docs": "https://developer.ons.gov.uk/search/search-releases/"
+      }
+    },
+    {
+      "id": "ons.search.health",
+      "name": "Get search health",
+      "summary": "The health status of the search service.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/health",
+      "docs_url": "https://developer.ons.gov.uk/search/health/",
+      "verified": {
+        "docs": "https://developer.ons.gov.uk/search/health/"
+      }
+    },
+    {
+      "id": "ons.topics.list",
+      "name": "List topics",
+      "summary": "The top-level ONS topics.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/topics",
+      "docs_url": "https://developer.ons.gov.uk/topic/topics/",
+      "verified": {
+        "docs": "https://developer.ons.gov.uk/topic/topics/"
+      }
+    },
+    {
+      "id": "ons.topics.get",
+      "name": "Get a topic",
+      "summary": "A topic's description and links.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/topics/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Topic ID."
+        }
+      },
+      "docs_url": "https://developer.ons.gov.uk/topic/topics-id/",
+      "verified": {
+        "docs": "https://developer.ons.gov.uk/topic/topics-id/"
+      }
+    },
+    {
+      "id": "ons.topics.subtopics",
+      "name": "List subtopics",
+      "summary": "The subtopics of a topic.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/topics/{id}/subtopics",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Topic ID."
+        }
+      },
+      "docs_url": "https://developer.ons.gov.uk/topic/topics-id-subtopics/",
+      "verified": {
+        "docs": "https://developer.ons.gov.uk/topic/topics-id-subtopics/"
+      }
+    },
+    {
+      "id": "ons.topics.content",
+      "name": "List a topic's content",
+      "summary": "Content of a topic by type.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/topics/{id}/content",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Topic ID."
+        },
+        "type": {
+          "in": "query",
+          "description": "Content type.",
+          "enum": [
+            "spotlight",
+            "articles",
+            "bulletins",
+            "methodologies",
+            "methodologyarticles",
+            "staticdatasets",
+            "timeseries",
+            "publications",
+            "datasets"
+          ]
+        }
+      },
+      "notes": [
+        "Documented as currently unused."
+      ],
+      "docs_url": "https://developer.ons.gov.uk/topic/topics-id-content/",
+      "verified": {
+        "docs": "https://developer.ons.gov.uk/topic/topics-id-content/"
+      }
+    },
+    {
+      "id": "ons.topics.navigation",
+      "name": "Get topic navigation",
+      "summary": "Topics for site navigation.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/navigation",
+      "params": {
+        "lang": {
+          "in": "query",
+          "description": "Two-letter language code for labels, e.g. cy."
+        }
+      },
+      "notes": [
+        "Documented as currently unused."
+      ],
+      "docs_url": "https://developer.ons.gov.uk/topic/navigation/",
+      "verified": {
+        "docs": "https://developer.ons.gov.uk/topic/navigation/"
+      }
+    }
+  ]
+}

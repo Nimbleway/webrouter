@@ -1,0 +1,246 @@
+{
+  "vendor": "alternative-me",
+  "name": "Alternative.me Crypto API",
+  "category": "finance",
+  "summary": "Keyless Crypto Fear and Greed Index history, plus coin listings, tickers and global crypto market totals.",
+  "docs_url": "https://alternative.me/crypto/fear-and-greed-index/",
+  "base_url": "https://api.alternative.me",
+  "notes": [
+    "Keyless: 60 requests a minute, enforced over a 10-minute window. Data refreshes every 5 minutes.",
+    "Fear and Greed data must be credited to alternative.me next to where it is shown, commercial use included."
+  ],
+  "sites": [
+    "alternative.me"
+  ],
+  "sources": [
+    "https://alternative.me/crypto/fear-and-greed-index/",
+    "https://alternative.me/crypto/api/"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "alternative-me.fng.get",
+      "name": "Get the Fear and Greed Index",
+      "summary": "Crypto Fear and Greed Index values (0-100) with their classification, latest first.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/fng/",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of values, one per day; default 1, 0 for all history.",
+          "example": 30
+        },
+        "format": {
+          "in": "query",
+          "description": "json (default) or csv.",
+          "enum": [
+            "json",
+            "csv"
+          ]
+        },
+        "date_format": {
+          "in": "query",
+          "description": "Date format: us (MM/DD/YYYY), cn or kr (YYYY/MM/DD), world (DD/MM/YYYY). Default Unix time in JSON.",
+          "enum": [
+            "us",
+            "cn",
+            "kr",
+            "world"
+          ]
+        }
+      },
+      "notes": [
+        "time_until_update is returned only with limit=1."
+      ],
+      "docs_url": "https://alternative.me/crypto/fear-and-greed-index/",
+      "verified": {
+        "docs": "https://alternative.me/crypto/fear-and-greed-index/"
+      }
+    },
+    {
+      "id": "alternative-me.coins.listings",
+      "name": "List coins",
+      "summary": "Every coin with its id, name, symbol and website_slug, for the ticker calls.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/listings/",
+      "docs_url": "https://alternative.me/crypto/api/",
+      "verified": {
+        "docs": "https://alternative.me/crypto/api/"
+      }
+    },
+    {
+      "id": "alternative-me.coins.ticker",
+      "name": "List coin tickers",
+      "summary": "Price, market cap, volume, supply and percent changes of coins ranked by market cap.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/ticker/",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Coins; default 100, 0 for all."
+        },
+        "start": {
+          "in": "query",
+          "type": "integer",
+          "description": "First coin to return, by rank."
+        },
+        "convert": {
+          "in": "query",
+          "description": "Also give values in this currency: USD, EUR, GBP, RUB, JPY, CAD, KRW, PLN, BTC, ETH, XRP, LTC or BCH."
+        },
+        "structure": {
+          "in": "query",
+          "description": "Shape of the data: dictionary (keyed by id) or array.",
+          "enum": [
+            "dictionary",
+            "array"
+          ]
+        },
+        "sort": {
+          "in": "query",
+          "description": "Sort field; default rank (market cap).",
+          "enum": [
+            "id",
+            "rank",
+            "volume_24h",
+            "percent_change_24h",
+            "price",
+            "percent_change_1h",
+            "percent_change_7d",
+            "circulating_supply",
+            "name"
+          ]
+        }
+      },
+      "docs_url": "https://alternative.me/crypto/api/",
+      "verified": {
+        "docs": "https://alternative.me/crypto/api/"
+      }
+    },
+    {
+      "id": "alternative-me.coins.ticker_one",
+      "name": "Get one coin's ticker",
+      "summary": "Price, market cap, volume, supply and percent changes of one coin.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/ticker/{coin}/",
+      "params": {
+        "coin": {
+          "in": "path",
+          "required": true,
+          "description": "Coin id or website_slug from list coins.",
+          "example": "bitcoin"
+        },
+        "convert": {
+          "in": "query",
+          "description": "Also give values in this currency: USD, EUR, GBP, RUB, JPY, CAD, KRW, PLN, BTC, ETH, XRP, LTC or BCH."
+        },
+        "structure": {
+          "in": "query",
+          "description": "Shape of the data: dictionary (keyed by id) or array.",
+          "enum": [
+            "dictionary",
+            "array"
+          ]
+        }
+      },
+      "docs_url": "https://alternative.me/crypto/api/",
+      "verified": {
+        "docs": "https://alternative.me/crypto/api/"
+      }
+    },
+    {
+      "id": "alternative-me.market.global",
+      "name": "Get global market data",
+      "summary": "Total crypto market cap, 24h volume and Bitcoin dominance.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/global/",
+      "params": {
+        "convert": {
+          "in": "query",
+          "description": "Also give values in this currency: USD, EUR, GBP, RUB, JPY, CAD, KRW, PLN, BTC, ETH, XRP, LTC or BCH."
+        }
+      },
+      "docs_url": "https://alternative.me/crypto/api/",
+      "verified": {
+        "docs": "https://alternative.me/crypto/api/"
+      }
+    },
+    {
+      "id": "alternative-me.v1.ticker",
+      "name": "List coin tickers (v1)",
+      "summary": "The v1, CoinMarketCap-compatible coin ticker list ranked by market cap.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/ticker/",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Coins; default 100."
+        },
+        "start": {
+          "in": "query",
+          "type": "integer",
+          "description": "First coin to return, by rank."
+        },
+        "convert": {
+          "in": "query",
+          "description": "Also give values in this currency: USD, EUR, GBP, RUB, JPY, CAD, KRW, PLN, BTC, ETH, XRP, LTC or BCH."
+        }
+      },
+      "docs_url": "https://alternative.me/crypto/api/",
+      "verified": {
+        "docs": "https://alternative.me/crypto/api/"
+      }
+    },
+    {
+      "id": "alternative-me.v1.ticker_one",
+      "name": "Get one coin's ticker (v1)",
+      "summary": "The v1 ticker of one coin.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/ticker/{coin}/",
+      "params": {
+        "coin": {
+          "in": "path",
+          "required": true,
+          "description": "Coin name as in the ticker list.",
+          "example": "bitcoin"
+        },
+        "convert": {
+          "in": "query",
+          "description": "Also give values in this currency: USD, EUR, GBP, RUB, JPY, CAD, KRW, PLN, BTC, ETH, XRP, LTC or BCH."
+        }
+      },
+      "docs_url": "https://alternative.me/crypto/api/",
+      "verified": {
+        "docs": "https://alternative.me/crypto/api/"
+      }
+    },
+    {
+      "id": "alternative-me.v1.global",
+      "name": "Get global market data (v1)",
+      "summary": "The v1 global market totals.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/global/",
+      "params": {
+        "convert": {
+          "in": "query",
+          "description": "Also give values in this currency: USD, EUR, GBP, RUB, JPY, CAD, KRW, PLN, BTC, ETH, XRP, LTC or BCH."
+        }
+      },
+      "docs_url": "https://alternative.me/crypto/api/",
+      "verified": {
+        "docs": "https://alternative.me/crypto/api/"
+      }
+    }
+  ]
+}

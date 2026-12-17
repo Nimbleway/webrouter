@@ -1,0 +1,262 @@
+{
+  "vendor": "oecd",
+  "name": "OECD Data API",
+  "category": "finance",
+  "summary": "Keyless SDMX API over OECD statistics for member and selected non-member economies: economy, labour, health, education, environment, trade and more, as SDMX-JSON, CSV or XML.",
+  "docs_url": "https://www.oecd.org/en/data/insights/data-explainers/2024/09/api.html",
+  "base_url": "https://sdmx.oecd.org/public/rest",
+  "notes": [
+    "Free and keyless; use is subject to the OECD Terms and Conditions.",
+    "A dataflow (dataset) is named by three parts: agency, dataflow id and version, e.g. OECD.ENV.EPI, DSD_ECH@EXT_DROUGHT, 1.0. Build queries with the Developer API panel of the OECD Data Explorer, or read a dataflow's dimensions with oecd.structure.dataflow.",
+    "A key lists dimension values in the dataflow's order, separated by dots, without the time period. In API v1, + joins values (AUS+FRA) and an empty position or the keyword all is a wildcard; in API v2 each position takes one value and * is the wildcard.",
+    "Pick the response format with format=jsondata (SDMX-JSON v2), csv, csvfilewithlabels, structurespecificdata or genericdata, or with the Accept header; the default is SDMX-ML XML.",
+    "Only the syntax in the OECD's own API documentation is guaranteed to work; other SDMX REST features may not be supported."
+  ],
+  "sources": [
+    "https://www.oecd.org/en/data/insights/data-explainers/2024/09/api.html",
+    "https://gitlab.algobank.oecd.org/public-documentation/dotstat-migration/-/raw/main/OECD_Data_API_documentation.pdf"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "oecd.data.get",
+      "name": "Get data for a dataflow (SDMX API v1)",
+      "summary": "Observations of a dataflow filtered by a dimension key and a period range.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/{flowRef}/{key}",
+      "params": {
+        "flowRef": {
+          "in": "path",
+          "required": true,
+          "description": "agency,dataflow,version joined by commas; leave the version empty (agency,dataflow,) for the latest.",
+          "example": "OECD.ENV.EPI,DSD_ECH@EXT_DROUGHT,1.0"
+        },
+        "key": {
+          "in": "path",
+          "required": true,
+          "description": "Dimension values in order, dot-separated, + for several values, empty position for all; all for the whole dataflow.",
+          "example": "AFG+BFA.A.ED_CROP_IND....."
+        },
+        "startPeriod": {
+          "in": "query",
+          "description": "First period, inclusive: 2015, 2015-Q1, 2015-01, 2015-01-01 and similar.",
+          "example": "1981"
+        },
+        "endPeriod": {
+          "in": "query",
+          "description": "Last period, inclusive; same formats as startPeriod.",
+          "example": "2021"
+        },
+        "lastNObservations": {
+          "in": "query",
+          "type": "integer",
+          "description": "Only the N most recent observations of each series."
+        },
+        "dimensionAtObservation": {
+          "in": "query",
+          "description": "Dimension shown at observation level; AllDimensions gives a flat list. Default TIME_PERIOD."
+        },
+        "detail": {
+          "in": "query",
+          "enum": ["Full", "DataOnly", "SeriesKeysOnly", "NoData"],
+          "description": "Amount of information: Full (default), DataOnly without attributes, SeriesKeysOnly, or NoData (series without observations)."
+        },
+        "updatedAfter": {
+          "in": "query",
+          "description": "ISO dateTime with time zone; only observations inserted, updated or deleted since then."
+        },
+        "format": {
+          "in": "query",
+          "enum": ["jsondata", "csv", "csvfile", "csvfilewithlabels", "structurespecificdata", "genericdata"],
+          "description": "Response format instead of the Accept header.",
+          "example": "jsondata"
+        }
+      },
+      "notes": [
+        "A whole dataflow with key all can be very large; filter by key and period."
+      ],
+      "job": "economy.series.get",
+      "docs_url": "https://www.oecd.org/en/data/insights/data-explainers/2024/09/api.html",
+      "verified": {
+        "docs": "https://gitlab.algobank.oecd.org/public-documentation/dotstat-migration/-/raw/main/OECD_Data_API_documentation.pdf"
+      }
+    },
+    {
+      "id": "oecd.data.get_v2",
+      "name": "Get data or reference metadata for a dataflow (SDMX API v2)",
+      "summary": "Observations and, with attributes=msd, reference metadata of a dataflow, filtered by key and a time-period condition.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/data/dataflow/{agency}/{dataflow}/{version}/{key}",
+      "params": {
+        "agency": {
+          "in": "path",
+          "required": true,
+          "description": "Agency owning the dataflow.",
+          "example": "OECD.ENV.EPI"
+        },
+        "dataflow": {
+          "in": "path",
+          "required": true,
+          "description": "Dataflow id.",
+          "example": "DSD_ECH@EXT_DROUGHT"
+        },
+        "version": {
+          "in": "path",
+          "required": true,
+          "description": "Dataflow version, or + for the latest.",
+          "example": "1.0"
+        },
+        "key": {
+          "in": "path",
+          "required": true,
+          "description": "Dimension values in order, dot-separated, one value per position, * as wildcard; * alone for everything.",
+          "example": "AFG.A.ED_CROP_IND.*.*.*.*.*"
+        },
+        "time_period": {
+          "in": "query",
+          "wire_name": "c[TIME_PERIOD]",
+          "description": "Time filter with ge: and le: joined by +, e.g. ge:1981+le:2021.",
+          "example": "ge:1981+le:2021"
+        },
+        "lastNObservations": {
+          "in": "query",
+          "type": "integer",
+          "description": "Only the N most recent observations of each series."
+        },
+        "dimensionAtObservation": {
+          "in": "query",
+          "description": "Dimension shown at observation level; AllDimensions gives a flat list."
+        },
+        "attributes": {
+          "in": "query",
+          "enum": ["all", "none", "dsd", "msd"],
+          "description": "Which attributes come back: dsd normal attributes, msd reference metadata, all, or none."
+        },
+        "measures": {
+          "in": "query",
+          "enum": ["all", "none"],
+          "description": "Whether observation values come back."
+        },
+        "updatedAfter": {
+          "in": "query",
+          "description": "ISO dateTime with time zone; only changes since then (SDMX-CSV v2)."
+        },
+        "format": {
+          "in": "query",
+          "enum": ["jsondata", "csv", "csvfile", "csvfilewithlabels", "structurespecificdata", "genericdata"],
+          "description": "Response format instead of the Accept header.",
+          "example": "jsondata"
+        }
+      },
+      "notes": [
+        "Reference metadata (attributes=msd) is only available through this v2 call, and only as SDMX-JSON v2 or SDMX-CSV v2."
+      ],
+      "job": "economy.series.get",
+      "docs_url": "https://www.oecd.org/en/data/insights/data-explainers/2024/09/api.html",
+      "verified": {
+        "docs": "https://gitlab.algobank.oecd.org/public-documentation/dotstat-migration/-/raw/main/OECD_Data_API_documentation.pdf"
+      }
+    },
+    {
+      "id": "oecd.structure.dataflow",
+      "name": "Get a dataflow's structure (SDMX API v1)",
+      "summary": "A dataflow's definition and, with references=all, its dimensions, codelists and concepts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/dataflow/{agency}/{dataflow}/{version}",
+      "params": {
+        "agency": {
+          "in": "path",
+          "required": true,
+          "description": "Agency owning the dataflow.",
+          "example": "OECD.ENV.EPI"
+        },
+        "dataflow": {
+          "in": "path",
+          "required": true,
+          "description": "Dataflow id.",
+          "example": "DSD_ECH@EXT_DROUGHT"
+        },
+        "version": {
+          "in": "path",
+          "required": true,
+          "description": "Dataflow version.",
+          "example": "1.0"
+        },
+        "references": {
+          "in": "query",
+          "description": "Related structures to include; the documented value is all.",
+          "example": "all"
+        },
+        "detail": {
+          "in": "query",
+          "description": "Amount of detail; the documented value is referencepartial (only the codes the dataflow uses).",
+          "example": "referencepartial"
+        },
+        "format": {
+          "in": "query",
+          "enum": ["structure"],
+          "description": "SDMX-ML structure output instead of the Accept header."
+        },
+        "formatVersion": {
+          "in": "query",
+          "enum": ["2.0", "2.1"],
+          "description": "SDMX-ML version of the structure output."
+        }
+      },
+      "notes": [
+        "Returns SDMX-ML structure XML by default; send Accept: application/vnd.sdmx.structure+json; charset=utf-8; version=1.0 for SDMX-JSON."
+      ],
+      "job": "datasets.schema",
+      "docs_url": "https://www.oecd.org/en/data/insights/data-explainers/2024/09/api.html",
+      "verified": {
+        "docs": "https://gitlab.algobank.oecd.org/public-documentation/dotstat-migration/-/raw/main/OECD_Data_API_documentation.pdf"
+      }
+    },
+    {
+      "id": "oecd.structure.dataflow_v2",
+      "name": "Get a dataflow's structure (SDMX API v2)",
+      "summary": "The same dataflow structure through the SDMX v2 structure path.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/structure/dataflow/{agency}/{dataflow}/{version}",
+      "params": {
+        "agency": {
+          "in": "path",
+          "required": true,
+          "description": "Agency owning the dataflow.",
+          "example": "OECD.ENV.EPI"
+        },
+        "dataflow": {
+          "in": "path",
+          "required": true,
+          "description": "Dataflow id.",
+          "example": "DSD_ECH@EXT_DROUGHT"
+        },
+        "version": {
+          "in": "path",
+          "required": true,
+          "description": "Dataflow version.",
+          "example": "1.0"
+        },
+        "references": {
+          "in": "query",
+          "description": "Related structures to include; the documented value is all.",
+          "example": "all"
+        },
+        "detail": {
+          "in": "query",
+          "description": "Amount of detail; the documented value is referencepartial.",
+          "example": "referencepartial"
+        }
+      },
+      "job": "datasets.schema",
+      "docs_url": "https://www.oecd.org/en/data/insights/data-explainers/2024/09/api.html",
+      "verified": {
+        "docs": "https://gitlab.algobank.oecd.org/public-documentation/dotstat-migration/-/raw/main/OECD_Data_API_documentation.pdf"
+      }
+    }
+  ]
+}

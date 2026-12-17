@@ -1,0 +1,309 @@
+{
+  "vendor": "frankfurter",
+  "name": "Frankfurter",
+  "category": "finance",
+  "summary": "Keyless reference exchange rates from central banks and official sources: latest, historical and time series, blended or per provider.",
+  "docs_url": "https://frankfurter.dev/",
+  "base_url": "https://api.frankfurter.dev/v2",
+  "notes": [
+    "No key and no quota, but requests are rate-limited: cache answers.",
+    "Rates are middle rates, blended across providers by default; blends can shift slightly as new data arrives. For tax or accounting, pick one provider.",
+    "There is no conversion endpoint: multiply the rate by the amount. Metals (XAU, XAG, XPT, XPD) are per troy ounce."
+  ],
+  "sources": [
+    "https://frankfurter.dev/",
+    "https://api.frankfurter.dev/v2/openapi.json"
+  ],
+  "endpoints": [
+    {
+      "id": "frankfurter.rates.list",
+      "name": "Get exchange rates",
+      "summary": "Latest rates for a base, one past day's (date), or a time series (from/to), as one row per date and pair.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rates",
+      "params": {
+        "date": {
+          "in": "query",
+          "description": "One day's rates, YYYY-MM-DD; not with from/to."
+        },
+        "from": {
+          "in": "query",
+          "description": "Start of a date range, YYYY-MM-DD."
+        },
+        "to": {
+          "in": "query",
+          "description": "End of a date range, YYYY-MM-DD; default today."
+        },
+        "base": {
+          "in": "query",
+          "description": "Base currency; default EUR.",
+          "example": "USD"
+        },
+        "quotes": {
+          "in": "query",
+          "description": "Comma-separated quote currencies to include.",
+          "example": "EUR,GBP,JPY"
+        },
+        "providers": {
+          "in": "query",
+          "description": "Comma-separated provider or dataset keys (ECB, NBP.B); default blends all providers."
+        },
+        "group": {
+          "in": "query",
+          "description": "Downsample a range: week (ISO weeks, dated Monday) or month (dated the 1st).",
+          "enum": [
+            "week",
+            "month"
+          ]
+        },
+        "expand": {
+          "in": "query",
+          "description": "providers: add each provider's own date and rate per row, outliers flagged excluded.",
+          "enum": [
+            "providers"
+          ]
+        }
+      },
+      "job": "finance.fx.rates",
+      "docs_url": "https://frankfurter.dev/",
+      "verified": {
+        "docs": "https://frankfurter.dev/"
+      }
+    },
+    {
+      "id": "frankfurter.rates.pair",
+      "name": "Get one currency pair",
+      "summary": "The rate for one base/quote pair, latest or on a date.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/rate/{base}/{quote}",
+      "params": {
+        "base": {
+          "in": "path",
+          "required": true,
+          "description": "Base currency.",
+          "example": "EUR"
+        },
+        "quote": {
+          "in": "path",
+          "required": true,
+          "description": "Quote currency.",
+          "example": "USD"
+        },
+        "date": {
+          "in": "query",
+          "description": "Day, YYYY-MM-DD; default latest."
+        },
+        "providers": {
+          "in": "query",
+          "description": "Comma-separated provider or dataset keys (ECB, NBP.B); default blends all providers."
+        }
+      },
+      "job": "finance.fx.rate",
+      "docs_url": "https://frankfurter.dev/",
+      "verified": {
+        "docs": "https://frankfurter.dev/"
+      }
+    },
+    {
+      "id": "frankfurter.coverage.get",
+      "name": "Get history coverage",
+      "summary": "How far back the history goes for the given base, quotes and providers.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/coverage",
+      "params": {
+        "base": {
+          "in": "query",
+          "description": "Base currency; default EUR.",
+          "example": "USD"
+        },
+        "quotes": {
+          "in": "query",
+          "description": "Comma-separated quote currencies to include.",
+          "example": "EUR,GBP,JPY"
+        },
+        "providers": {
+          "in": "query",
+          "description": "Comma-separated provider or dataset keys (ECB, NBP.B); default blends all providers."
+        }
+      },
+      "docs_url": "https://frankfurter.dev/",
+      "verified": {
+        "docs": "https://frankfurter.dev/"
+      }
+    },
+    {
+      "id": "frankfurter.currencies.list",
+      "name": "List currencies",
+      "summary": "Currencies with the providers that cover each.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/currencies",
+      "params": {
+        "scope": {
+          "in": "query",
+          "description": "all: include legacy currencies.",
+          "enum": [
+            "all"
+          ]
+        },
+        "providers": {
+          "in": "query",
+          "description": "Comma-separated provider or dataset keys (ECB, NBP.B); default blends all providers."
+        }
+      },
+      "docs_url": "https://frankfurter.dev/",
+      "verified": {
+        "docs": "https://frankfurter.dev/"
+      }
+    },
+    {
+      "id": "frankfurter.currencies.get",
+      "name": "Get one currency",
+      "summary": "Details and provider coverage for one currency.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/currency/{code}",
+      "params": {
+        "code": {
+          "in": "path",
+          "required": true,
+          "description": "Currency code.",
+          "example": "USD"
+        }
+      },
+      "docs_url": "https://frankfurter.dev/",
+      "verified": {
+        "docs": "https://frankfurter.dev/"
+      }
+    },
+    {
+      "id": "frankfurter.providers.list",
+      "name": "List data providers",
+      "summary": "Central banks and other sources, with country, rate type, cadence, date span, currencies and datasets.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/providers",
+      "docs_url": "https://frankfurter.dev/",
+      "verified": {
+        "docs": "https://frankfurter.dev/"
+      }
+    },
+    {
+      "id": "frankfurter.providers.get",
+      "name": "Get a provider",
+      "summary": "One provider's details and datasets.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/providers/{provider}",
+      "params": {
+        "provider": {
+          "in": "path",
+          "required": true,
+          "description": "Provider key, case-insensitive.",
+          "example": "ECB"
+        }
+      },
+      "docs_url": "https://frankfurter.dev/",
+      "verified": {
+        "docs": "https://frankfurter.dev/"
+      }
+    },
+    {
+      "id": "frankfurter.providers.rates",
+      "name": "Get one provider's rates",
+      "summary": "Rates from one provider or dataset only, latest, on a date or over a range.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/providers/{provider}/rates",
+      "params": {
+        "provider": {
+          "in": "path",
+          "required": true,
+          "description": "Provider or dataset key, case-insensitive (see providers).",
+          "example": "ECB"
+        },
+        "date": {
+          "in": "query",
+          "description": "One day's rates, YYYY-MM-DD; not with from/to."
+        },
+        "from": {
+          "in": "query",
+          "description": "Start of a date range, YYYY-MM-DD."
+        },
+        "to": {
+          "in": "query",
+          "description": "End of a date range, YYYY-MM-DD; default today."
+        },
+        "base": {
+          "in": "query",
+          "description": "Base currency; default EUR.",
+          "example": "USD"
+        },
+        "quotes": {
+          "in": "query",
+          "description": "Comma-separated quote currencies to include.",
+          "example": "EUR,GBP,JPY"
+        },
+        "group": {
+          "in": "query",
+          "description": "Downsample a range: week (ISO weeks, dated Monday) or month (dated the 1st).",
+          "enum": [
+            "week",
+            "month"
+          ]
+        },
+        "expand": {
+          "in": "query",
+          "description": "providers: add each provider's own date and rate per row, outliers flagged excluded.",
+          "enum": [
+            "providers"
+          ]
+        }
+      },
+      "docs_url": "https://frankfurter.dev/",
+      "verified": {
+        "docs": "https://frankfurter.dev/"
+      }
+    },
+    {
+      "id": "frankfurter.providers.pair",
+      "name": "Get one pair from a provider",
+      "summary": "One base/quote rate from one provider or dataset.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/providers/{provider}/rate/{base}/{quote}",
+      "params": {
+        "provider": {
+          "in": "path",
+          "required": true,
+          "description": "Provider or dataset key, case-insensitive (see providers).",
+          "example": "ECB"
+        },
+        "base": {
+          "in": "path",
+          "required": true,
+          "description": "Base currency.",
+          "example": "EUR"
+        },
+        "quote": {
+          "in": "path",
+          "required": true,
+          "description": "Quote currency.",
+          "example": "USD"
+        },
+        "date": {
+          "in": "query",
+          "description": "Day, YYYY-MM-DD; default latest."
+        }
+      },
+      "docs_url": "https://frankfurter.dev/",
+      "verified": {
+        "docs": "https://frankfurter.dev/"
+      }
+    }
+  ],
+  "curated": "2026-12-09"
+}
