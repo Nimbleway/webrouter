@@ -1,0 +1,87 @@
+{
+  "vendor": "google-knowledge-graph",
+  "name": "Google Knowledge Graph Search",
+  "category": "search",
+  "summary": "Entities in Google's Knowledge Graph (people, places, organizations, works) by name or id, as schema.org JSON-LD with a description and a relevance score.",
+  "docs_url": "https://developers.google.com/knowledge-graph",
+  "base_url": "https://kgsearch.googleapis.com/v1",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "GOOGLE_KNOWLEDGE_GRAPH_API_KEY"
+        ],
+        "description": "A Google Cloud API key with the Knowledge Graph Search API enabled (console.cloud.google.com > APIs & Services > Credentials)."
+      }
+    },
+    "inject": [
+      {
+        "in": "query",
+        "name": "key",
+        "value": "{api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Free; Google Cloud project quotas apply.",
+    "Results are itemListElement[] entries, each with result (@id as kg:/m/..., name, @type, description, detailedDescription) and resultScore."
+  ],
+  "sources": [
+    "https://developers.google.com/knowledge-graph",
+    "https://developers.google.com/knowledge-graph/reference/rest/v1"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "google-knowledge-graph.entities.search",
+      "name": "Search entities",
+      "summary": "Entities matching a name query or a list of entity ids, optionally limited to schema.org types and languages.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/entities:search",
+      "params": {
+        "query": {
+          "in": "query",
+          "type": "string",
+          "description": "Name to search for.",
+          "example": "Taylor Swift"
+        },
+        "ids": {
+          "in": "query",
+          "type": "array",
+          "description": "Entity ids (e.g. /m/0dl567) to fetch instead of a query; repeated in the URL."
+        },
+        "languages": {
+          "in": "query",
+          "type": "array",
+          "description": "Language codes to run the query with, e.g. en."
+        },
+        "types": {
+          "in": "query",
+          "type": "array",
+          "description": "schema.org types to keep, e.g. Person, Organization; an entity matching any is returned."
+        },
+        "prefix": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Prefix-match names and aliases."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Entities to return; 20 by default."
+        },
+        "indent": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Indent the JSON."
+        }
+      },
+      "job": "entities.search",
+      "docs_url": "https://developers.google.com/knowledge-graph/reference/rest/v1",
+      "verified": {
+        "docs": "https://developers.google.com/knowledge-graph/reference/rest/v1"
+      }
+    }
+  ]
+}

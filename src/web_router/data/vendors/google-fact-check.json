@@ -1,0 +1,131 @@
+{
+  "vendor": "google-fact-check",
+  "name": "Google Fact Check Tools",
+  "category": "search",
+  "summary": "Search fact-checks published by fact-checking organizations (ClaimReview): the claim, who made it, the rating and the review's URL, by text or by image.",
+  "docs_url": "https://developers.google.com/fact-check/tools/api",
+  "base_url": "https://factchecktools.googleapis.com/v1alpha1",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "GOOGLE_FACT_CHECK_API_KEY"
+        ],
+        "description": "A Google Cloud API key with the Fact Check Tools API enabled (console.cloud.google.com > APIs & Services > Credentials)."
+      }
+    },
+    "inject": [
+      {
+        "in": "query",
+        "name": "key",
+        "value": "{api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Free; Google Cloud project quotas apply.",
+    "Paging: pass nextPageToken back as pageToken, or use offset when no token is set.",
+    "The pages.* methods read and write a publisher's own ClaimReview markup and need OAuth; they are not in this entry."
+  ],
+  "sources": [
+    "https://developers.google.com/fact-check/tools/api",
+    "https://developers.google.com/fact-check/tools/api/reference/rest/v1alpha1/claims/search",
+    "https://developers.google.com/fact-check/tools/api/reference/rest/v1alpha1/claims/imageSearch"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "google-fact-check.claims.search",
+      "name": "Search fact-checked claims",
+      "summary": "Fact-checked claims matching a text query or a reviewing publisher, each with its ClaimReview ratings and URLs.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/claims:search",
+      "params": {
+        "query": {
+          "in": "query",
+          "type": "string",
+          "description": "Text query; required unless reviewPublisherSiteFilter is given.",
+          "example": "vaccines cause autism"
+        },
+        "reviewPublisherSiteFilter": {
+          "in": "query",
+          "type": "string",
+          "description": "Only reviews by this publisher's site, e.g. politifact.com."
+        },
+        "languageCode": {
+          "in": "query",
+          "type": "string",
+          "description": "BCP-47 language code, e.g. en-US; the region is ignored."
+        },
+        "maxAgeDays": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum age in days, by the newer of the claim date and the review date."
+        },
+        "pageSize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page; 10 by default."
+        },
+        "pageToken": {
+          "in": "query",
+          "type": "string",
+          "description": "nextPageToken from the previous page; the other inputs must match."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Start offset, used only when pageToken is not set."
+        }
+      },
+      "job": "factcheck.search",
+      "docs_url": "https://developers.google.com/fact-check/tools/api/reference/rest/v1alpha1/claims/search",
+      "verified": {
+        "docs": "https://developers.google.com/fact-check/tools/api/reference/rest/v1alpha1/claims/search"
+      }
+    },
+    {
+      "id": "google-fact-check.claims.image_search",
+      "name": "Search fact-checked claims by image",
+      "summary": "Fact-checked claims about an image, given the image's public URL.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/claims:imageSearch",
+      "params": {
+        "imageUri": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Public HTTP(S) URL of the image.",
+          "example": "https://upload.wikimedia.org/wikipedia/commons/a/a9/Example.jpg"
+        },
+        "languageCode": {
+          "in": "query",
+          "type": "string",
+          "description": "BCP-47 language code, e.g. en-US; the region is ignored."
+        },
+        "pageSize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page; 10 by default."
+        },
+        "pageToken": {
+          "in": "query",
+          "type": "string",
+          "description": "nextPageToken from the previous page; the other inputs must match."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Start offset, used only when pageToken is not set."
+        }
+      },
+      "job": "factcheck.search",
+      "docs_url": "https://developers.google.com/fact-check/tools/api/reference/rest/v1alpha1/claims/imageSearch",
+      "verified": {
+        "docs": "https://developers.google.com/fact-check/tools/api/reference/rest/v1alpha1/claims/imageSearch"
+      }
+    }
+  ]
+}

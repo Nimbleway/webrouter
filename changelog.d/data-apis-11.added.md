@@ -1,0 +1,1 @@
+Data APIs: 8 more vendors, all read endpoints, written from each vendor's own documentation: NewsCatcher, The Guardian Open Platform, World News API, Google Fact Check Tools, Google Knowledge Graph Search, Wikimedia Analytics API, Wikimedia Commons, Wikivoyage.
