@@ -155,7 +155,8 @@
       "params": {},
       "notes": ["Needs no token."],
       "docs_url": "https://gloriaai.gitbook.io/gloria/docs/gloria-data-platform/api-integration",
-      "verified": {"docs": "https://gloriaai.gitbook.io/gloria/docs/gloria-data-platform/api-integration"}
+      "verified": {"docs": "https://gloriaai.gitbook.io/gloria/docs/gloria-data-platform/api-integration"},
+      "credentials": []
     }
   ]
 }
