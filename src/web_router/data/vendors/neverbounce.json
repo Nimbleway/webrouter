@@ -24,7 +24,7 @@
     ]
   },
   "notes": [
-    "Bulk verification is a job: create, parse, start, then poll status and read results. Credits are deducted when a job starts.",
+    "Bulk verification jobs are created and started in your NeverBounce account (starting one deducts credits); this entry reads their status and results.",
     "Deleting jobs and downloading result files are not in this entry."
   ],
   "sources": [
@@ -88,76 +88,6 @@
       "docs_url": "https://developers.neverbounce.com/reference/account-info",
       "verified": {
         "docs": "https://developers.neverbounce.com/reference/account-info"
-      }
-    },
-    {
-      "id": "neverbounce.jobs.create",
-      "name": "Create a bulk verification job",
-      "summary": "Creates a list verification job from supplied emails; can parse and start it at once.",
-      "kind": "read",
-      "method": "POST",
-      "path": "/jobs/create",
-      "params": {
-        "input_location": {
-          "in": "body",
-          "type": "string",
-          "description": "Input kind; only supplied data is carried here.",
-          "required": true,
-          "example": "supplied",
-          "enum": [
-            "supplied"
-          ]
-        },
-        "input": {
-          "in": "body",
-          "type": "array",
-          "description": "Rows as objects (keys become column headers) or arrays, each holding an email.",
-          "required": true,
-          "example": [
-            {
-              "id": 1,
-              "email": "support@neverbounce.com"
-            }
-          ]
-        },
-        "auto_parse": {
-          "in": "body",
-          "type": "boolean",
-          "description": "Index the list right after creation; default false. Set it: parsing a job later is not in this entry."
-        },
-        "auto_start": {
-          "in": "body",
-          "type": "boolean",
-          "description": "Verify right after parsing and deduct credits; default false. Starting a job later is not in this entry."
-        },
-        "run_sample": {
-          "in": "body",
-          "type": "boolean",
-          "description": "Run a free sample for an estimated bounce rate instead of the full list."
-        },
-        "filename": {
-          "in": "body",
-          "type": "string",
-          "description": "Name shown for the job in the dashboard."
-        },
-        "allow_manual_review": {
-          "in": "body",
-          "type": "boolean",
-          "description": "Allow the job to fall into manual review."
-        },
-        "request_meta_data": {
-          "in": "body",
-          "type": "object",
-          "description": "{leverage_historical_data: false} for real-time-only verification."
-        }
-      },
-      "notes": [
-        "Starts a billed job once started: 1 credit per email. Results are not in the response; poll jobs.status, then read jobs.results.",
-        "Max request size 25 MB. The callback URL and headers inputs are not in this entry. A read over POST."
-      ],
-      "docs_url": "https://developers.neverbounce.com/reference/jobs-create",
-      "verified": {
-        "docs": "https://developers.neverbounce.com/reference/jobs-create"
       }
     },
     {

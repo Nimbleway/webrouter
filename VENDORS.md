@@ -19,7 +19,7 @@ The tables below are generated from `src/web_router/data/vendors/` by
 `make vendors`; edit the JSON files, never the tables.
 
 <!-- vendors -->
-601 vendors, 7331 endpoints.
+601 vendors, 7330 endpoints.
 
 ### advertising
 
@@ -212,7 +212,7 @@ Checking an email, a phone number or an identity.
 | [Meer](https://docs.meerapi.com/api-reference/introduction) `meer` | Check whether a phone number is on its country's do-not-call register before calling or texting it. | 4 read | key in header | `MEER_API_KEY` | docs 2026-12-09 |
 | [MillionVerifier](https://developer.millionverifier.com/) `millionverifier` | Real-time email verification with a quality grade, result code, role and free-provider flags, and a credit balance check. | 2 read | key in query | `MILLIONVERIFIER_API_KEY` | docs 2026-11-08 |
 | [Neutrino API](https://www.neutrinoapi.com/api/api-basics/) `neutrino-api` | Email syntax/DNS validation and SMTP verification, phone number validation and HLR lookups, IP geolocation, IP probing (hosting, VPN, proxy, ASN), IP blocklists and DNSBL host reputation, and domain intelligence. | 9 read | key in header | `NEUTRINO_USER_ID`, `NEUTRINO_API_KEY` | docs 2026-11-16 |
-| [NeverBounce](https://developers.neverbounce.com/reference/getting-started) `neverbounce` | Verify email addresses in real time or as bulk list jobs: valid, invalid, disposable, catch-all or unknown. | 6 read | key in query | `NEVERBOUNCE_API_KEY` | docs 2026-12-09 |
+| [NeverBounce](https://developers.neverbounce.com/reference/getting-started) `neverbounce` | Verify email addresses in real time or as bulk list jobs: valid, invalid, disposable, catch-all or unknown. | 5 read | key in query | `NEVERBOUNCE_API_KEY` | docs 2026-12-09 |
 | [OrbiSearch](https://github.com/OrbiSearch/orbisearch-api/blob/main/docs/api-reference.md) `orbisearch` | Email verification that resolves catch-all domains, single or in bulk. | 4 read | key in header | `ORBISEARCH_API_KEY` | docs 2026-11-09 |
 | [Reoon Email Verifier](https://www.reoon.com/articles/api-documentation-of-reoon-email-verifier/) `reoon` | Email verification in a fast quick mode (syntax, disposable, MX, role) or a deep power mode (inbox exists, full, disabled, catch-all, score), bulk task results and credit balance. | 3 read | key in query | `REOON_API_KEY` | docs 2026-11-16 |
 | [Scrubby](https://docs.scrubby.io/) `scrubby` | Email validation with instant single checks, queued bulk batches and slower deep verification. | 5 read | key in header | `SCRUBBY_API_KEY` | docs 2026-11-08 |
