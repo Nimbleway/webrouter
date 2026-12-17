@@ -229,13 +229,12 @@
         "year__GE": {
           "in": "query",
           "type": "integer",
-          "description": "Year on or after.",
-          "example": 2012
+          "description": "Only years at or after this one."
         },
         "year__LE": {
           "in": "query",
           "type": "integer",
-          "description": "Year on or before."
+          "description": "Only years at or before this one."
         },
         "format": {
           "in": "query",
@@ -247,11 +246,21 @@
             "XML"
           ],
           "example": "JSON"
+        },
+        "year__GT": {
+          "in": "query",
+          "type": "integer",
+          "description": "Only years after this one."
+        },
+        "year__LT": {
+          "in": "query",
+          "type": "integer",
+          "description": "Only years before this one."
         }
       },
       "notes": [
         "Fails with 'exceeds limit = 50000' when the filters match more rows: check with data.count first and narrow the filters.",
-        "Any column takes an operator suffix in its name: __LE, __LT, __GT, __GE, __LIKE, __NOT_LIKE, __NE (year__GE=2012)."
+        "Of the operator suffixes, only year__GE, year__GT, year__LE and year__LT are declared here; other columns take exact values."
       ],
       "job": "datasets.query",
       "docs_url": "https://quickstats.nass.usda.gov/api",
@@ -457,19 +466,31 @@
         "year__GE": {
           "in": "query",
           "type": "integer",
-          "description": "Year on or after.",
-          "example": 2012
+          "description": "Only years at or after this one."
         },
         "year__LE": {
           "in": "query",
           "type": "integer",
-          "description": "Year on or before."
+          "description": "Only years at or before this one."
+        },
+        "year__GT": {
+          "in": "query",
+          "type": "integer",
+          "description": "Only years after this one."
+        },
+        "year__LT": {
+          "in": "query",
+          "type": "integer",
+          "description": "Only years before this one."
         }
       },
       "docs_url": "https://quickstats.nass.usda.gov/api",
       "verified": {
         "docs": "https://quickstats.nass.usda.gov/api"
-      }
+      },
+      "notes": [
+        "Of the operator suffixes, only year__GE, year__GT, year__LE and year__LT are declared here; other columns take exact values."
+      ]
     },
     {
       "id": "usda-nass.params.values",
