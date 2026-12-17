@@ -2805,7 +2805,7 @@
           "in": "path",
           "type": "string",
           "required": true,
-          "description": "Last day to include in YYYYMMDD format.",
+          "description": "First day not included in YYYYMMDD format. The range ends before it (exclusive).",
           "example": "20260101"
         }
       },
@@ -2850,7 +2850,7 @@
           "in": "path",
           "type": "string",
           "required": true,
-          "description": "Last month to include in YYYYMMDD format.",
+          "description": "First month not included in YYYYMMDD format. The range ends before it (exclusive).",
           "example": "20260101"
         }
       },
