@@ -126,6 +126,11 @@
           "in": "query",
           "type": "integer",
           "description": "Items per page."
+        },
+        "next": {
+          "in": "query",
+          "type": "string",
+          "description": "The next token from the previous page's next link."
         }
       },
       "job": "geo.imagery.search",
@@ -204,6 +209,11 @@
         "sortby": {
           "in": "query",
           "description": "Sort extension: property names, comma-separated, prefixed + ascending or - descending (e.g. -properties.datetime)."
+        },
+        "next": {
+          "in": "query",
+          "type": "string",
+          "description": "The next token from the previous page's next link."
         }
       },
       "job": "geo.imagery.search",
@@ -273,6 +283,11 @@
           "in": "body",
           "type": "object",
           "description": "Query extension: property filters, e.g. {\"eo:cloud_cover\": {\"lt\": 10}}."
+        },
+        "next": {
+          "in": "body",
+          "type": "string",
+          "description": "The next token from the previous page's next link."
         }
       },
       "notes": [

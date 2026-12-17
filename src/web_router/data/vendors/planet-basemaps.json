@@ -234,7 +234,7 @@
         }
       },
       "notes": [
-        "A read over POST: the body is the GeoJSON geometry itself. It creates a temporary search; later pages come from quads.search_results with the search id in the _next link."
+        "A read over POST: the body is the GeoJSON geometry itself. It creates a temporary search and answers 302 with the search id in the Location header (the Python response's headers; over MCP, fetch_raw); pass it to quads.search_results, whose _next link pages on."
       ],
       "job": "geo.imagery.search",
       "docs_url": "https://docs.planet.com/develop/apis/basemaps/reference/",

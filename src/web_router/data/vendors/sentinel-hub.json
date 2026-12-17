@@ -112,7 +112,9 @@
         "accept": {
           "in": "header",
           "wire_name": "Accept",
-          "description": "Response type; wins over output.responses (image/jpeg, image/png, image/tiff, application/x-tar...)."
+          "description": "Response type; required, and it wins over output.responses, so match it to the format the body asks for (image/jpeg, image/png, image/tiff, application/x-tar...).",
+          "required": true,
+          "example": "image/png"
         }
       },
       "notes": [
@@ -291,6 +293,11 @@
           "in": "query",
           "type": "string",
           "description": "RFC 3339 date-time or interval, open ends as .."
+        },
+        "next": {
+          "in": "query",
+          "type": "integer",
+          "description": "The next token from the previous page's next link."
         }
       },
       "notes": [
@@ -383,6 +390,11 @@
           "in": "query",
           "type": "string",
           "description": "Return the distinct values of this property instead of items, e.g. date."
+        },
+        "next": {
+          "in": "query",
+          "type": "integer",
+          "description": "The next token from the previous page's next link."
         }
       },
       "notes": [
@@ -468,6 +480,11 @@
           "in": "body",
           "type": "string",
           "description": "Return the distinct values of this property instead of items."
+        },
+        "next": {
+          "in": "body",
+          "type": "integer",
+          "description": "The next token from the previous page's next link."
         }
       },
       "notes": [
