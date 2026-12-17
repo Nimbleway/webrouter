@@ -1313,7 +1313,7 @@
       "path": "/v1/heatscore/detail",
       "params": {
         "id": {"in": "query", "type": "string", "description": "Surf token UUID. Pass exactly one of id or project_slug."},
-        "project_slug": {"in": "query", "type": "string", "description": "Project slug. Pass exactly one of id or project_slug."},
+        "project_slug": {"in": "query", "type": "string", "description": "Project slug. Pass exactly one of id or project_slug.", "example": "uniswap"},
         "time_range": {"in": "query", "type": "string", "description": "Window to compute signal score over: 24h or 7d. Default 24h.", "enum": ["24h", "7d"]}
       },
       "notes": ["4 credits per call.", "Give id or project_slug."],
@@ -1375,7 +1375,7 @@
       "path": "/v1/social/mindshare",
       "params": {
         "id": {"in": "query", "type": "string", "description": "Surf project UUID. Provide one of id or q."},
-        "q": {"in": "query", "type": "string", "description": "Entity name to resolve like uniswap, ethereum, or aave. Provide one of id or q."},
+        "q": {"in": "query", "type": "string", "description": "Entity name to resolve like uniswap, ethereum, or aave. Provide one of id or q.", "example": "uniswap"},
         "interval": {"in": "query", "type": "string", "required": true, "description": "Bucket size for each point in the returned time-series: 5m, 1h, 1d, or 7d. This is NOT a window — the default window is 30 days; pass from/to to bound the range.", "example": "1d", "enum": ["5m", "1h", "1d", "7d"]},
         "from": {"in": "query", "type": "string", "description": "Start timestamp. Accepts Unix seconds (1704067200) or date string (2024-01-01)"},
         "to": {"in": "query", "type": "string", "description": "End timestamp. Accepts Unix seconds (1706745600) or date string (2024-02-01)"},
@@ -1433,7 +1433,7 @@
       "path": "/v1/onchain/dex/activity",
       "params": {
         "chain": {"in": "query", "type": "string", "required": true, "description": "Chain to query.", "example": "ethereum", "enum": ["ethereum", "base", "bsc", "arbitrum", "tron"]},
-        "project": {"in": "query", "type": "string", "description": "DEX project name (e.g. uniswap, pancakeswap, aerodrome). Exactly one of project / address is required."},
+        "project": {"in": "query", "type": "string", "description": "DEX project name (e.g. uniswap, pancakeswap, aerodrome). Exactly one of project / address is required.", "example": "uniswap"},
         "address": {"in": "query", "type": "string", "description": "A specific router/contract measured as tx_to. Exactly one of project / address is required."},
         "time_range": {"in": "query", "type": "string", "description": "Look-back window (hard 90d cap). Overridden by from/to when set. Default 7d.", "enum": ["1d", "7d", "30d", "90d"]},
         "from": {"in": "query", "type": "string", "description": "Start of range — Unix seconds or YYYY-MM-DD. With to, the range may span at most 90 days."},
@@ -1623,7 +1623,7 @@
       "path": "/v1/search/events",
       "params": {
         "id": {"in": "query", "type": "string", "description": "Surf project UUID. PREFERRED — always use this when available from a previous response (e.g. project_id from /fund/portfolio or id from /search/project). Takes priority over q."},
-        "q": {"in": "query", "type": "string", "description": "Fuzzy entity name search. Only use when 'id' is not available. May return unexpected results for ambiguous names."},
+        "q": {"in": "query", "type": "string", "description": "Fuzzy entity name search. Only use when 'id' is not available. May return unexpected results for ambiguous names.", "example": "uniswap"},
         "type": {"in": "query", "type": "string", "description": "Filter by event type. Can be launch, upgrade, partnership, news, airdrop, listing, or twitter.", "enum": ["launch", "upgrade", "partnership", "news", "airdrop", "listing", "twitter"]},
         "limit": {"in": "query", "type": "integer", "description": "Results per page. Default 20. Max 100."},
         "offset": {"in": "query", "type": "integer", "description": "Pagination offset. Default 0."}
@@ -2211,7 +2211,7 @@
       "method": "GET",
       "path": "/v1/prediction-market/polymarket/volumes",
       "params": {
-        "condition_id": {"in": "query", "type": "string", "description": "Market condition identifier (required if token_id not provided)"},
+        "condition_id": {"in": "query", "type": "string", "description": "Market condition identifier (required if token_id not provided)", "example": "0x6fefc0438c7598b23531457c8c60541990d0786bd4bd9dfc3eabc8d95c291092"},
         "token_id": {"in": "query", "type": "string", "description": "Token ID (alternative identifier, resolved to condition_id internally)"},
         "time_range": {"in": "query", "type": "string", "description": "Window of history to return (how much data, from now backward): 7d, 30d, 90d, 180d, 1y, or all for the market's full history. Distinct from interval (which sets bucket size within the window). Default 30d.", "enum": ["7d", "30d", "90d", "180d", "1y", "all"]},
         "interval": {"in": "query", "type": "string", "description": "Bucket size for each point in the returned series: 1h (hourly) or 1d (daily). Distinct from time_range (which sets the window size). Honors start_time/end_time when provided. Default 1d.", "enum": ["1h", "1d"]},
