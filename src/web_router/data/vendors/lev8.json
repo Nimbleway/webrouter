@@ -1,0 +1,251 @@
+{
+  "vendor": "lev8",
+  "name": "Lev8",
+  "category": "enrichment",
+  "summary": "Find people, companies, social creators and Shopify stores from a plain-English objective, plus one-off email or phone lookups.",
+  "docs_url": "https://docs.lev8.com",
+  "pricing_url": "https://docs.lev8.com/guides/billing",
+  "base_url": "https://app.lev8.com",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "LEV8_API_KEY"
+        ],
+        "description": "A Lev8 API token (lev8_live_..., shown once at creation)."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Authorization",
+        "value": "Bearer {api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Everything but the balance spends credits: Entity Search 5 credits to start (20 with enable_web_search) plus 2 per result (10 per creator result); Contact Search 10 per email or 30 per phone found; Enrich 2 when it succeeds.",
+    "Entity Search is a job: create_task returns leads_search_id, then poll status and read results with fetch. Status and fetch work only for the key that created the task.",
+    "Deep Search, Extract and anything else outside these reads are left out of this entry."
+  ],
+  "sources": [
+    "https://docs.lev8.com/llms.txt",
+    "https://docs.lev8.com/openapi.yaml",
+    "https://docs.lev8.com/authentication.md",
+    "https://docs.lev8.com/quickstart.md",
+    "https://docs.lev8.com/guides/billing.md",
+    "https://docs.lev8.com/api-reference/entity-search.md",
+    "https://docs.lev8.com/api-reference/entity-search/create-task.md",
+    "https://docs.lev8.com/api-reference/entity-search/status.md",
+    "https://docs.lev8.com/api-reference/entity-search/fetch.md",
+    "https://docs.lev8.com/api-reference/contact-search.md",
+    "https://docs.lev8.com/api-reference/contact-search/search.md",
+    "https://docs.lev8.com/api-reference/credit-balance/get-balance.md"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "lev8.entity_search.start",
+      "name": "Start an entity search",
+      "summary": "Start an async search for people, companies, creators or stores matching a plain-English objective.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/entity-search/create_task",
+      "params": {
+        "entity_type": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "What to find. xiaohongshu and wechat (Official Accounts) need enable_web_search true.",
+          "enum": [
+            "person",
+            "company",
+            "twitter_creator",
+            "youtube_creator",
+            "tiktok_creator",
+            "instagram_creator",
+            "shopify_store",
+            "xiaohongshu",
+            "wechat"
+          ],
+          "example": "company"
+        },
+        "objective": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "What to find, in plain English; up to 4,000 UTF-8 bytes.",
+          "example": "AI startups that raised Series A in 2024"
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Most deduplicated entities to produce, 1-500 (default 20); credits for all of them are reserved up front.",
+          "example": 20
+        },
+        "enable_web_search": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Also search the open web (default false): for creators, Shopify stores or very recent entities. Raises the start fee to 20 credits and adds latency."
+        },
+        "enrich_fields": {
+          "in": "body",
+          "type": "array",
+          "description": "Up to 20 extra descriptive fields per entity, returned under entities[].enrich_fields with a reference each. Not for emails or phones.",
+          "example": [
+            "funding stage",
+            "headcount"
+          ]
+        },
+        "dedup_lev8_leads": {
+          "in": "body",
+          "type": "array",
+          "description": "Earlier leads_search_id values whose results to exclude, up to 100."
+        },
+        "dedup_custom_leads": {
+          "in": "body",
+          "type": "array",
+          "description": "Names of leads you already have, to exclude, up to 1,000."
+        },
+        "idempotency_key": {
+          "in": "header",
+          "type": "string",
+          "description": "Optional stable key, up to 128 chars: replaying the same body with it returns the earlier result without charging again.",
+          "wire_name": "Idempotency-Key"
+        }
+      },
+      "notes": [
+        "Starts a billed job: reserves the start fee plus limit x per-result price; a done task charges start fee + ready_count x per-result (2 credits, 10 for creators), an error task refunds the start fee. 402 when the balance is short.",
+        "A read over POST: it creates a temporary search task, not data in your account. Poll lev8.entity_search.status, then read with lev8.entity_search.fetch.",
+        "xiaohongshu and wechat tasks usually take 1-2 minutes before results are ready."
+      ],
+      "job": "jobs.start",
+      "docs_url": "https://docs.lev8.com/api-reference/entity-search/create-task",
+      "verified": {
+        "docs": "https://docs.lev8.com/api-reference/entity-search/create-task"
+      }
+    },
+    {
+      "id": "lev8.entity_search.status",
+      "name": "Get entity search status",
+      "summary": "A task's state (created, running, done, error), how many results are ready, and why it stopped.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/entity-search/status",
+      "params": {
+        "leads_search_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The id lev8.entity_search.start returned.",
+          "example": "leads_search_01JABCDEF123456789"
+        }
+      },
+      "notes": [
+        "An error task can still have ready_count above 0: fetch those results. A terminal status call also settles billing.",
+        "stop_reason values include limit, source_finished, no_data_timeout and rejected_streak; treat others as new values."
+      ],
+      "job": "jobs.status",
+      "docs_url": "https://docs.lev8.com/api-reference/entity-search/status",
+      "verified": {
+        "docs": "https://docs.lev8.com/api-reference/entity-search/status"
+      }
+    },
+    {
+      "id": "lev8.entity_search.fetch",
+      "name": "Fetch entity search results",
+      "summary": "Results by position: name, links, description, match score and requested enrich_fields per entity.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/entity-search/fetch",
+      "params": {
+        "leads_search_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The task id.",
+          "example": "leads_search_01JABCDEF123456789"
+        },
+        "pts": {
+          "in": "query",
+          "type": "integer",
+          "description": "Position to start from (default 0).",
+          "example": 0
+        },
+        "num": {
+          "in": "query",
+          "type": "integer",
+          "description": "Most results to return, 1-500 (default 5).",
+          "example": 5
+        }
+      },
+      "notes": [
+        "No cursor: the next pts is pts + count. You are done when status is done or error and the next pts is at least ready_count.",
+        "Callable while the task runs. Results stop being served once the task's reservation recovery period has passed."
+      ],
+      "job": "jobs.result",
+      "docs_url": "https://docs.lev8.com/api-reference/entity-search/fetch",
+      "verified": {
+        "docs": "https://docs.lev8.com/api-reference/entity-search/fetch"
+      }
+    },
+    {
+      "id": "lev8.contact.search",
+      "name": "Find an email or phone",
+      "summary": "One email address or phone number for a contact described in plain English, with a reference.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/contact-search",
+      "params": {
+        "contact_type": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "What to find.",
+          "enum": [
+            "email",
+            "phone"
+          ],
+          "example": "email"
+        },
+        "objective": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Who the contact is, with identity signals (LinkedIn URL, website, social handles); 1-4,000 characters.",
+          "example": "Find the work email of Jane Doe, VP of Engineering at Acme Corp. Owner signals: linkedin_url=https://www.linkedin.com/in/jane-doe-example"
+        },
+        "idempotency_key": {
+          "in": "header",
+          "type": "string",
+          "description": "Optional stable key, up to 128 chars: replaying the same body with it returns the earlier result without charging again.",
+          "wire_name": "Idempotency-Key"
+        }
+      },
+      "notes": [
+        "A read over POST, billed: 10 credits when an email is found, 30 for a phone, nothing when result.content is empty. Replaying with the same Idempotency-Key and body costs nothing more."
+      ],
+      "job": "people.email.find",
+      "docs_url": "https://docs.lev8.com/api-reference/contact-search/search",
+      "verified": {
+        "docs": "https://docs.lev8.com/api-reference/contact-search/search"
+      }
+    },
+    {
+      "id": "lev8.credits",
+      "name": "Get the credit balance",
+      "summary": "Credits available for new requests, and when they next refresh.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/credit/balance",
+      "notes": [
+        "Free. Excludes credits reserved by running tasks."
+      ],
+      "job": "account.usage",
+      "docs_url": "https://docs.lev8.com/api-reference/credit-balance/get-balance",
+      "verified": {
+        "docs": "https://docs.lev8.com/api-reference/credit-balance/get-balance"
+      }
+    }
+  ]
+}

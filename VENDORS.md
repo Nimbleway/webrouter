@@ -19,7 +19,7 @@ The tables below are generated from `src/web_router/data/vendors/` by
 `make vendors`; edit the JSON files, never the tables.
 
 <!-- vendors -->
-485 vendors, 3584 endpoints.
+489 vendors, 3623 endpoints.
 
 ### advertising
 
@@ -140,6 +140,7 @@ People and contact data: emails, phones, profiles.
 | [Findymail](https://app.findymail.com/docs/) `findymail` | Find and verify emails and phones from names, domains or LinkedIn profiles, and look up companies and employees. | 11 read | key in header | `FINDYMAIL_API_KEY` | docs 2026-11-08 |
 | [Forager](https://docs.forager.ai/) `forager` | People and organization data: role and company search, person lookup by LinkedIn slug, reverse email and phone lookup, work and personal emails and phone numbers. | 17 read | key in header | `FORAGER_API_KEY` | docs 2026-11-16 |
 | [FullEnrich](https://docs.fullenrich.com/api/v2/general/introduction) `fullenrich` | Waterfall enrichment of work emails, personal emails and mobile phones across 20+ providers, plus people and company search and reverse email lookup. | 10 read | key in header | `FULLENRICH_API_KEY` | docs 2026-11-09 |
+| [Fuse](https://docs.fuseai.com) `fuseai` | B2B people and company search, counts, company lookup, and single email, phone and reverse lookups from Fuse's prospect data. | 13 read | HTTP Basic | `FUSEAI_API_KEY` | docs 2026-12-09 |
 | [GetLeads](https://www.getleads.io/docs/) `getleadsio` | B2B contact and company database with structured search, counts, async CSV exports, and person and company enrichment. | 18 read | key in header | `GETLEADS_API_KEY` | docs 2026-11-08 |
 | [GetProspect](https://getprospect.com/api-docs) `getprospect` | B2B people and company search and enrichment, work email finding and email verification. | 10 read | key in header | `GETPROSPECT_API_KEY` | docs 2026-11-16 |
 | [Happenstance](https://developer.happenstance.ai/api-reference/introduction) `happenstance` | Research a person from a description, and search for people across your network, groups and friends' connections. | 9 read | key in header | `HAPPENSTANCE_API_KEY` | docs 2026-11-09 |
@@ -148,10 +149,13 @@ People and contact data: emails, phones, profiles.
 | [LeadMagic](https://leadmagic.io/docs/api-reference/email-validation) `leadmagic` | Find and validate work emails, personal emails and mobiles from names or profile URLs, and look up profiles and companies. | 8 read | key in header | `LEADMAGIC_API_KEY` | docs 2026-11-08 |
 | [LeadOcean](https://leadocean.io/docs) `leadocean` | B2B people and company search, person and company enrichment, work and personal email, phone and reverse lookups, and bulk CSV exports. | 14 read | key in header | `LEADOCEAN_API_KEY` | docs 2026-11-08 |
 | [Leadsforge](https://api.leadsforge.ai/public/swagger/index.html) `leadsforge` | B2B lead search with email, phone and LinkedIn enrichment, lookalike companies, company followers and Google Maps business discovery. | 16 read | key in header | `LEADSFORGE_API_KEY` | docs 2026-11-08 |
+| [Lev8](https://docs.lev8.com) `lev8` | Find people, companies, social creators and Shopify stores from a plain-English objective, plus one-off email or phone lookups. | 5 read | key in header | `LEV8_API_KEY` | docs 2026-12-09 |
 | [Lusha](https://docs.lusha.com/) `lusha` | Search B2B contacts and companies, then reveal emails, phones and firmographics for the ones you pick. | 11 read | key in header | `LUSHA_API_KEY` | docs 2026-11-08 |
 | [MoltSets](https://developer.moltsets.com) `moltsets` | B2B people and company search, email and mobile lookup, email validation and reverse lookups. | 15 read | key in header | `MOLTSETS_API_KEY` | docs 2026-11-08 |
 | [Nyne.ai](https://api.nyne.ai/documentation) `nyne` | People and company intelligence: person enrichment and search with contacts and social profiles, company enrichment, search, employees and funding. | 9 read | key in header | `NYNE_API_KEY`, `NYNE_API_SECRET` | docs 2026-11-09 |
+| [outbound.dev](https://docs.outbound.dev) `outbound-dev` | B2B people and company search, counts, filter vocabularies and company resolution, priced per result. | 11 read | key in header | `OUTBOUND_API_KEY` | docs 2026-12-09 |
 | [People Data Labs](https://docs.peopledatalabs.com/docs/api-overview) `pdl` | Person and company enrichment, identify and dataset search over PDL's person and company data. | 5 read | key in header | `PDL_API_KEY` | docs 2026-11-08 |
+| [Ploid](https://ploid.com/documentation/api) `ploid` | People search over an index of billions of profiles, identity resolution, reverse email, contact enrichment, company search, and public social and LinkedIn profile reads. | 10 read | key in header | `PLOID_API_KEY` | docs 2026-12-09 |
 | [Prospeo](https://prospeo.io/api-docs) `prospeo` | Find and verify emails and mobiles, enrich people and companies, and search a B2B people and company database. | 7 read | key in header | `PROSPEO_API_KEY` | docs 2026-11-08 |
 | [Quick Enrich](https://app.quickenrich.io/docs) `quickenrich` | Work email and phone lookup by LinkedIn URL or name and company, reverse email lookup, domain and contact discovery, and company search. | 8 read | key in header | `QUICKENRICH_API_KEY` | docs 2026-11-08 |
 | [Reverse Contact](https://docs.reversecontact.com/) `reverse-contact` | Reverse email lookup to a full professional profile, person and company profiles, people and company search, and email and phone finding. | 13 read | key in header | `REVERSECONTACT_API_KEY` | docs 2026-11-16 |
