@@ -33,6 +33,13 @@ async def test_a_base_url_of_your_own_reads_no_variable_it_is_not_told_to(monkey
     assert "x-goog-api-key" not in server.requests[0].headers and "Authorization" not in server.requests[0].headers
 
 
+async def test_its_own_key_header_is_kept_on_a_host_that_names_another(monkeypatch: pytest.MonkeyPatch) -> None:
+    server = serve(monkeypatch, gemini("search:exa"))
+    await gemini_router(base_url="https://inference.baseten.co", model="m", api_key=TOKEN).aroute(request())
+    headers = server.requests[0].headers
+    assert headers["x-goog-api-key"] == TOKEN and "Authorization" not in headers
+
+
 @pytest.mark.parametrize(
     ("config", "message"),
     [
