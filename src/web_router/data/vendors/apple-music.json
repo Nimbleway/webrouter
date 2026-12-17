@@ -166,7 +166,8 @@
         "ids": {
           "in": "query",
           "type": "string",
-          "description": "Catalog song IDs, comma-separated, up to 300."
+          "description": "Catalog song IDs, comma-separated, up to 300.",
+          "example": "1613600188"
         },
         "isrc": {
           "in": "query",
@@ -245,7 +246,8 @@
         "ids": {
           "in": "query",
           "type": "string",
-          "description": "Catalog album IDs, comma-separated, up to 100."
+          "description": "Catalog album IDs, comma-separated, up to 100.",
+          "example": "1616728060"
         },
         "upc": {
           "in": "query",
@@ -516,6 +518,11 @@
           "type": "integer",
           "description": "Number of related resources to return."
         },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results to skip, for the next page: the offset in the answer's next link."
+        },
         "l": {
           "in": "query",
           "type": "string",
@@ -567,7 +574,7 @@
         "restrict": {
           "in": "query",
           "type": "string",
-          "description": "Set to explicit to leave out explicit content.",
+          "description": "explicit: where Apple has a clean equivalent of explicit content, return it instead; content without one comes back as it is.",
           "enum": [
             "explicit"
           ]
@@ -582,7 +589,7 @@
         "One call per type: the albums, songs and music-videos forms are documented separately and take the same inputs."
       ],
       "job": "music.release.list",
-      "docs_url": "https://developer.apple.com/documentation/applemusicapi/get-equivalent-ids-for-the-albums-3ce20",
+      "docs_url": "https://developer.apple.com/documentation/applemusicapi/managing-content-ratings-alternate-versions-and-equivalencies",
       "verified": {
         "docs": "https://developer.apple.com/documentation/applemusicapi/get-equivalent-ids-for-the-albums-3ce20"
       }
@@ -624,6 +631,11 @@
           "in": "query",
           "type": "integer",
           "description": "Number of related resources to return."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results to skip, for the next page: the offset in the answer's next link."
         },
         "l": {
           "in": "query",
@@ -677,6 +689,11 @@
           "in": "query",
           "type": "integer",
           "description": "Number of related resources to return."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results to skip, for the next page: the offset in the answer's next link."
         },
         "with": {
           "in": "query",
