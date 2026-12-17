@@ -82,6 +82,7 @@ LLM_PRESETS: dict[str, tuple[str, str, str]] = {
     "deepseek": ("https://api.deepseek.com", "DEEPSEEK_API_KEY", MODE_JSON_OBJECT),
     "anthropic": ("https://api.anthropic.com/v1", "ANTHROPIC_API_KEY", MODE_JSON_SCHEMA),
     "openrouter": ("https://openrouter.ai/api/v1", "OPENROUTER_API_KEY", MODE_JSON_SCHEMA),
+    "trustedrouter": ("https://api.trustedrouter.com/v1", "TRUSTEDROUTER_API_KEY", MODE_JSON_SCHEMA),
     "groq": ("https://api.groq.com/openai/v1", "GROQ_API_KEY", MODE_JSON_OBJECT),
 }
 """``llm`` preset -> (base URL, key variable, structured-output mode). Anthropic's compatible endpoint takes
@@ -99,6 +100,7 @@ KEY_HOMES: dict[str, str] = {
     "DEEPSEEK_API_KEY": "api.deepseek.com",
     "ANTHROPIC_API_KEY": "api.anthropic.com",
     "OPENROUTER_API_KEY": "openrouter.ai",
+    "TRUSTEDROUTER_API_KEY": "api.trustedrouter.com",
     "GROQ_API_KEY": "api.groq.com",
     "TYPESAFE_API_KEY": "api.typesafe.ai",
     GEMINI_KEY_ENV: GEMINI_HOST,

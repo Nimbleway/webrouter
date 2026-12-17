@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass, field
+from os import name as os_name
 from typing import Any
 
 from web_router._environment import env_value
@@ -73,6 +74,11 @@ def text(value: object, name: str, key: str) -> str:
     return value
 
 
+def key_home(variable: str) -> str | None:
+    """The host allowed to receive a preset key, matching how os.environ resolves names on Windows."""
+    return KEY_HOMES.get(variable.upper() if os_name == "nt" else variable)
+
+
 def _key(name: str, host: str, api_key: object, api_key_env: object) -> str | None:
     """The key: ``api_key``, else the variable ``api_key_env`` names, read now; ``None`` only for loopback."""
     if api_key is None:
@@ -82,7 +88,7 @@ def _key(name: str, host: str, api_key: object, api_key_env: object) -> str | No
             return None
         if not isinstance(api_key_env, str) or not api_key_env:
             raise ConfigurationError(MSG_DECIDER_ENV_NAME.format(name=name))
-        home = KEY_HOMES.get(api_key_env)
+        home = key_home(api_key_env)
         if home is not None and home != host:
             raise ConfigurationError(MSG_DECIDER_KEY_HOME.format(name=name, env=api_key_env, home=home))
         api_key = env_value(api_key_env)
