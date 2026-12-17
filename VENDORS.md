@@ -19,7 +19,7 @@ The tables below are generated from `src/web_router/data/vendors/` by
 `make vendors`; edit the JSON files, never the tables.
 
 <!-- vendors -->
-583 vendors, 7021 endpoints.
+583 vendors, 7011 endpoints.
 
 ### advertising
 
@@ -642,10 +642,10 @@ Public records: law, courts, spending, procurement, sanctions, elections, open-d
 |---|---|---|---|---|---|
 | [AusTender](https://github.com/austender/austender-ocds-api) `austender` | Australian Government contract notices (awarded contracts since 2013) in Open Contracting Data Standard format, by notice ID or date range. | 2 read | none | none | docs 2026-11-09 |
 | [Ballotpedia](https://developer.ballotpedia.org/) `ballotpedia` | Ballotpedia's elections data: voting districts, officeholders, election dates, candidates, races, ballot measures and results for any US address or state, plus bulk data sets (paid). | 11 read | key in header | `BALLOTPEDIA_API_KEY` | docs 2026-12-09 |
-| [BOAMP](https://boamp-datadila.opendatasoft.com/api/explore/v2.1/console) `boamp` | France's official bulletin of public procurement notices (BOAMP): tenders, award notices and corrections, searchable with ODSQL, keyless. | 15 read | none | none | docs 2026-12-09 |
-| [BODACC](https://bodacc-datadila.opendatasoft.com/api/explore/v2.1/console) `bodacc` | France's official bulletin of civil and commercial announcements (BODACC): company creations, sales, insolvency proceedings, removals and filed accounts, keyless. | 15 read | none | none | docs 2026-12-09 |
+| [BOAMP](https://boamp-datadila.opendatasoft.com/api/explore/v2.1/console) `boamp` | France's official bulletin of public procurement notices (BOAMP): tenders, award notices and corrections, searchable with ODSQL, keyless. | 11 read | none | none | docs 2026-12-09 |
+| [BODACC](https://bodacc-datadila.opendatasoft.com/api/explore/v2.1/console) `bodacc` | France's official bulletin of civil and commercial announcements (BODACC): company creations, sales, insolvency proceedings, removals and filed accounts, keyless. | 11 read | none | none | docs 2026-12-09 |
 | [BOE (Spanish Official State Gazette)](https://www.boe.es/datosabiertos/api/api.php) `boe` | Spain's Official State Gazette open-data API: consolidated legislation (search, metadata, analysis, full text by block), daily BOE and BORME summaries and reference tables, keyless. | 17 read | none | none | docs 2026-12-09 |
-| [BrasilAPI](https://brasilapi.com.br/docs) `brasilapi` | Keyless Brazilian public data: CNPJ companies, postal codes, banks and PIX, exchange rates, holidays, FIPE vehicle prices, IBGE, NCM and tax tables, CVM funds, B3 tickers, weather, elections and more. | 87 read | none | none | docs 2026-12-09 |
+| [BrasilAPI](https://brasilapi.com.br/docs) `brasilapi` | Keyless Brazilian public data: CNPJ companies, postal codes, banks and PIX, exchange rates, holidays, FIPE vehicle prices, IBGE, NCM and tax tables, CVM funds, B3 tickers, weather, elections and more. | 85 read | none | none | docs 2026-12-09 |
 | [CensusData](https://censusdata.xyz/) `censusdata-xyz` | Natural-language questions answered from US Census Bureau tables for states, counties, cities and ZIP codes, plus a variable explorer. | 3 read | key in header | `CENSUSDATA_XYZ_API_KEY` | docs 2026-12-09 |
 | [Charity Commission for England and Wales](https://api-portal.charitycommission.gov.uk/) `charity-commission` | The Register of Charities for England and Wales: charity search, details, trustees, finances, governance, regulatory reports and sector statistics. | 36 read | key in header | `CHARITY_COMMISSION_API_KEY` | docs 2026-12-09 |
 | [civicAPI](https://civicapi.org/api-documentation) `civicapi` | Live and historic election results and race calls for elections around the world, from local races to national ones. | 6 read | none | none | docs 2026-11-09 |
