@@ -2,7 +2,7 @@
   "vendor": "photon",
   "name": "Photon (komoot)",
   "category": "maps",
-  "summary": "Keyless OpenStreetMap geocoding: forward search of places and addresses with location bias and filters, and reverse geocoding of coordinates.",
+  "summary": "Keyless OpenStreetMap geocoding: forward search of places and addresses as free text or address fields, with location bias and filters, and reverse geocoding of coordinates.",
   "docs_url": "https://github.com/komoot/photon/blob/master/docs/api-v1.md",
   "base_url": "https://photon.komoot.io",
   "notes": [
@@ -171,6 +171,118 @@
       "docs_url": "https://github.com/komoot/photon/blob/master/docs/api-v1.md#reverse",
       "verified": {
         "docs": "https://github.com/komoot/photon/blob/master/docs/api-v1.md#reverse"
+      }
+    },
+    {
+      "id": "photon.geocode.structured",
+      "name": "Geocode an address from its parts",
+      "summary": "OpenStreetMap places matching an address given as separate fields (street, house number, city, postcode...), as GeoJSON features.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/structured",
+      "params": {
+        "countrycode": {
+          "in": "query",
+          "description": "ISO 3166-1 alpha-2 country code.",
+          "example": "DE"
+        },
+        "state": {
+          "in": "query",
+          "description": "State or region."
+        },
+        "county": {
+          "in": "query",
+          "description": "County."
+        },
+        "city": {
+          "in": "query",
+          "description": "City, town or village.",
+          "example": "berlin"
+        },
+        "postcode": {
+          "in": "query",
+          "description": "Postal code."
+        },
+        "district": {
+          "in": "query",
+          "description": "City district or suburb."
+        },
+        "street": {
+          "in": "query",
+          "description": "Street name.",
+          "example": "Unter den Linden"
+        },
+        "housenumber": {
+          "in": "query",
+          "description": "House number.",
+          "example": "2"
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude of a focus point that biases results."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude of the focus point."
+        },
+        "zoom": {
+          "in": "query",
+          "type": "integer",
+          "description": "Radius of the focus, as a map zoom level; default 12."
+        },
+        "location_bias_scale": {
+          "in": "query",
+          "type": "number",
+          "description": "How much prominence still counts against the focus, 0.0-1.0; default 0.4."
+        },
+        "bbox": {
+          "in": "query",
+          "description": "Restrict to minLon,minLat,maxLon,maxLat."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results wanted; the instance may cap it."
+        },
+        "lang": {
+          "in": "query",
+          "description": "One language code for result names (e.g. de); default the server's, usually the local name."
+        },
+        "layer": {
+          "in": "query",
+          "type": "array",
+          "description": "Only these layers: house, street, locality, district, city, county, state, country, other. Repeated key."
+        },
+        "osm_tag": {
+          "in": "query",
+          "type": "array",
+          "description": "Deprecated OSM tag filter: key:value, key, :value, or !key:value to exclude. Repeated key."
+        },
+        "include": {
+          "in": "query",
+          "type": "array",
+          "description": "Category filters to keep; categories depend on the instance."
+        },
+        "exclude": {
+          "in": "query",
+          "type": "array",
+          "description": "Category filters to drop."
+        },
+        "dedupe": {
+          "in": "query",
+          "type": "integer",
+          "description": "0 turns off merging of duplicate objects (default on)."
+        }
+      },
+      "notes": [
+        "Takes the address split into fields instead of one q string, which can target addresses better; every /api filter and bias parameter works here too. Coordinates are [lon, lat]."
+      ],
+      "job": "geo.geocode",
+      "docs_url": "https://github.com/komoot/photon/blob/master/docs/api-v1.md#structured-search",
+      "verified": {
+        "docs": "https://github.com/komoot/photon/blob/master/docs/api-v1.md#structured-search"
       }
     }
   ]
