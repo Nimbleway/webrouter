@@ -71,5 +71,11 @@ MSG_PLAN_EXTRACT_REFUSED = "plan() has extract to run but found only URLs url_po
 NAT64_PREFIX = ipaddress.IPv6Network("64:ff9b::/96")
 """The well-known NAT64 prefix (RFC 6052): an address in it reaches the IPv4 address in its low 32 bits."""
 
+NAT64_LOCAL_PREFIX = ipaddress.IPv6Network("64:ff9b:1::/48")
+"""The local-use NAT64 prefix (RFC 8215): carries an embedded IPv4 address in its low 32 bits."""
+
+IPV4_TRANSLATED_PREFIX = ipaddress.IPv6Network("::ffff:0:0:0/96")
+"""The SIIT IPv4-translated prefix (RFC 2765): carries an embedded IPv4 address in its low 32 bits."""
+
 IPV4_COMPATIBLE_PREFIX = ipaddress.IPv6Network("::/96")
 """The deprecated IPv4-compatible form (RFC 4291): ``::a.b.c.d`` is read as the IPv4 address it carries."""
