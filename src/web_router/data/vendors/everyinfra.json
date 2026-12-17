@@ -2344,7 +2344,7 @@
         "mode": {
           "in": "body",
           "type": "string",
-          "description": "sync (default) waits up to about 85 s; async answers 202 with a job_id to poll with everyinfra.jobs.get.",
+          "description": "sync (default) waits for the answer: up to about 85 s at EveryInfra, and this entry allows 120 s. async answers 202 at once with a job_id to poll with everyinfra.jobs.get.",
           "enum": [
             "sync",
             "async"
@@ -2359,7 +2359,8 @@
       "docs_url": "https://everyinfra.com/openapi.json",
       "verified": {
         "docs": "https://api.everyinfra.com/api/v1/social/catalog?platform=bluesky"
-      }
+      },
+      "timeout": 120
     },
     {
       "id": "everyinfra.xiaohongshu.search",
@@ -2402,7 +2403,7 @@
         "mode": {
           "in": "body",
           "type": "string",
-          "description": "sync (default) waits up to about 85 s; async answers 202 with a job_id to poll with everyinfra.jobs.get.",
+          "description": "sync (default) waits for the answer: up to about 85 s at EveryInfra, and this entry allows 120 s. async answers 202 at once with a job_id to poll with everyinfra.jobs.get.",
           "enum": [
             "sync",
             "async"
@@ -2417,7 +2418,8 @@
       "docs_url": "https://everyinfra.com/openapi.json",
       "verified": {
         "docs": "https://api.everyinfra.com/api/v1/social/catalog?platform=xiaohongshu"
-      }
+      },
+      "timeout": 120
     },
     {
       "id": "everyinfra.xiaohongshu.profile",
@@ -2459,7 +2461,7 @@
         "mode": {
           "in": "body",
           "type": "string",
-          "description": "sync (default) waits up to about 85 s; async answers 202 with a job_id to poll with everyinfra.jobs.get.",
+          "description": "sync (default) waits for the answer: up to about 85 s at EveryInfra, and this entry allows 120 s. async answers 202 at once with a job_id to poll with everyinfra.jobs.get.",
           "enum": [
             "sync",
             "async"
@@ -2474,7 +2476,8 @@
       "docs_url": "https://everyinfra.com/openapi.json",
       "verified": {
         "docs": "https://api.everyinfra.com/api/v1/social/catalog?platform=xiaohongshu"
-      }
+      },
+      "timeout": 120
     },
     {
       "id": "everyinfra.xiaohongshu.user_posts",
@@ -2516,7 +2519,7 @@
         "mode": {
           "in": "body",
           "type": "string",
-          "description": "sync (default) waits up to about 85 s; async answers 202 with a job_id to poll with everyinfra.jobs.get.",
+          "description": "sync (default) waits for the answer: up to about 85 s at EveryInfra, and this entry allows 120 s. async answers 202 at once with a job_id to poll with everyinfra.jobs.get.",
           "enum": [
             "sync",
             "async"
@@ -2531,7 +2534,8 @@
       "docs_url": "https://everyinfra.com/openapi.json",
       "verified": {
         "docs": "https://api.everyinfra.com/api/v1/social/catalog?platform=xiaohongshu"
-      }
+      },
+      "timeout": 120
     },
     {
       "id": "everyinfra.xiaohongshu.comments",
@@ -2573,7 +2577,7 @@
         "mode": {
           "in": "body",
           "type": "string",
-          "description": "sync (default) waits up to about 85 s; async answers 202 with a job_id to poll with everyinfra.jobs.get.",
+          "description": "sync (default) waits for the answer: up to about 85 s at EveryInfra, and this entry allows 120 s. async answers 202 at once with a job_id to poll with everyinfra.jobs.get.",
           "enum": [
             "sync",
             "async"
@@ -2581,15 +2585,15 @@
         }
       },
       "notes": [
-        "Starts a billed call: USD 0.005556 a call; empty results and failures are not charged.",
-        "A read over POST: the same /api/v1/social call as everyinfra.social.run, with platform and action fixed.",
-        "A note with no comments is charged as one call (empty_reason no_comments); other empty results are free."
+        "Starts a billed call: USD 0.005556 a call; a note with no comments (empty_reason no_comments) is billed as one call, while other empty results and failures are not charged.",
+        "A read over POST: the same /api/v1/social call as everyinfra.social.run, with platform and action fixed."
       ],
       "job": "social.comments",
       "docs_url": "https://everyinfra.com/openapi.json",
       "verified": {
         "docs": "https://api.everyinfra.com/api/v1/social/catalog?platform=xiaohongshu"
-      }
+      },
+      "timeout": 120
     },
     {
       "id": "everyinfra.douyin.search",
@@ -2631,7 +2635,7 @@
         "mode": {
           "in": "body",
           "type": "string",
-          "description": "sync (default) waits up to about 85 s; async answers 202 with a job_id to poll with everyinfra.jobs.get.",
+          "description": "sync (default) waits for the answer: up to about 85 s at EveryInfra, and this entry allows 120 s. async answers 202 at once with a job_id to poll with everyinfra.jobs.get.",
           "enum": [
             "sync",
             "async"
@@ -2646,7 +2650,8 @@
       "docs_url": "https://everyinfra.com/openapi.json",
       "verified": {
         "docs": "https://api.everyinfra.com/api/v1/social/catalog?platform=douyin"
-      }
+      },
+      "timeout": 120
     },
     {
       "id": "everyinfra.douyin.profile",
@@ -2688,7 +2693,7 @@
         "mode": {
           "in": "body",
           "type": "string",
-          "description": "sync (default) waits up to about 85 s; async answers 202 with a job_id to poll with everyinfra.jobs.get.",
+          "description": "sync (default) waits for the answer: up to about 85 s at EveryInfra, and this entry allows 120 s. async answers 202 at once with a job_id to poll with everyinfra.jobs.get.",
           "enum": [
             "sync",
             "async"
@@ -2704,7 +2709,8 @@
       "docs_url": "https://everyinfra.com/openapi.json",
       "verified": {
         "docs": "https://api.everyinfra.com/api/v1/social/catalog?platform=douyin"
-      }
+      },
+      "timeout": 120
     },
     {
       "id": "everyinfra.douyin.user_posts",
@@ -2746,7 +2752,7 @@
         "mode": {
           "in": "body",
           "type": "string",
-          "description": "sync (default) waits up to about 85 s; async answers 202 with a job_id to poll with everyinfra.jobs.get.",
+          "description": "sync (default) waits for the answer: up to about 85 s at EveryInfra, and this entry allows 120 s. async answers 202 at once with a job_id to poll with everyinfra.jobs.get.",
           "enum": [
             "sync",
             "async"
@@ -2761,7 +2767,8 @@
       "docs_url": "https://everyinfra.com/openapi.json",
       "verified": {
         "docs": "https://api.everyinfra.com/api/v1/social/catalog?platform=douyin"
-      }
+      },
+      "timeout": 120
     },
     {
       "id": "everyinfra.douyin.comments",
@@ -2803,7 +2810,7 @@
         "mode": {
           "in": "body",
           "type": "string",
-          "description": "sync (default) waits up to about 85 s; async answers 202 with a job_id to poll with everyinfra.jobs.get.",
+          "description": "sync (default) waits for the answer: up to about 85 s at EveryInfra, and this entry allows 120 s. async answers 202 at once with a job_id to poll with everyinfra.jobs.get.",
           "enum": [
             "sync",
             "async"
@@ -2818,7 +2825,8 @@
       "docs_url": "https://everyinfra.com/openapi.json",
       "verified": {
         "docs": "https://api.everyinfra.com/api/v1/social/catalog?platform=douyin"
-      }
+      },
+      "timeout": 120
     },
     {
       "id": "everyinfra.weibo.search",
@@ -2860,7 +2868,7 @@
         "mode": {
           "in": "body",
           "type": "string",
-          "description": "sync (default) waits up to about 85 s; async answers 202 with a job_id to poll with everyinfra.jobs.get.",
+          "description": "sync (default) waits for the answer: up to about 85 s at EveryInfra, and this entry allows 120 s. async answers 202 at once with a job_id to poll with everyinfra.jobs.get.",
           "enum": [
             "sync",
             "async"
@@ -2875,7 +2883,8 @@
       "docs_url": "https://everyinfra.com/openapi.json",
       "verified": {
         "docs": "https://api.everyinfra.com/api/v1/social/catalog?platform=weibo"
-      }
+      },
+      "timeout": 120
     },
     {
       "id": "everyinfra.weibo.profile",
@@ -2917,7 +2926,7 @@
         "mode": {
           "in": "body",
           "type": "string",
-          "description": "sync (default) waits up to about 85 s; async answers 202 with a job_id to poll with everyinfra.jobs.get.",
+          "description": "sync (default) waits for the answer: up to about 85 s at EveryInfra, and this entry allows 120 s. async answers 202 at once with a job_id to poll with everyinfra.jobs.get.",
           "enum": [
             "sync",
             "async"
@@ -2932,7 +2941,8 @@
       "docs_url": "https://everyinfra.com/openapi.json",
       "verified": {
         "docs": "https://api.everyinfra.com/api/v1/social/catalog?platform=weibo"
-      }
+      },
+      "timeout": 120
     },
     {
       "id": "everyinfra.weibo.user_posts",
@@ -2974,7 +2984,7 @@
         "mode": {
           "in": "body",
           "type": "string",
-          "description": "sync (default) waits up to about 85 s; async answers 202 with a job_id to poll with everyinfra.jobs.get.",
+          "description": "sync (default) waits for the answer: up to about 85 s at EveryInfra, and this entry allows 120 s. async answers 202 at once with a job_id to poll with everyinfra.jobs.get.",
           "enum": [
             "sync",
             "async"
@@ -2989,7 +2999,8 @@
       "docs_url": "https://everyinfra.com/openapi.json",
       "verified": {
         "docs": "https://api.everyinfra.com/api/v1/social/catalog?platform=weibo"
-      }
+      },
+      "timeout": 120
     },
     {
       "id": "everyinfra.weibo.comments",
@@ -3031,7 +3042,7 @@
         "mode": {
           "in": "body",
           "type": "string",
-          "description": "sync (default) waits up to about 85 s; async answers 202 with a job_id to poll with everyinfra.jobs.get.",
+          "description": "sync (default) waits for the answer: up to about 85 s at EveryInfra, and this entry allows 120 s. async answers 202 at once with a job_id to poll with everyinfra.jobs.get.",
           "enum": [
             "sync",
             "async"
@@ -3046,7 +3057,8 @@
       "docs_url": "https://everyinfra.com/openapi.json",
       "verified": {
         "docs": "https://api.everyinfra.com/api/v1/social/catalog?platform=weibo"
-      }
+      },
+      "timeout": 120
     },
     {
       "id": "everyinfra.telegram.channel_posts",
@@ -3088,7 +3100,7 @@
         "mode": {
           "in": "body",
           "type": "string",
-          "description": "sync (default) waits up to about 85 s; async answers 202 with a job_id to poll with everyinfra.jobs.get.",
+          "description": "sync (default) waits for the answer: up to about 85 s at EveryInfra, and this entry allows 120 s. async answers 202 at once with a job_id to poll with everyinfra.jobs.get.",
           "enum": [
             "sync",
             "async"
@@ -3103,7 +3115,8 @@
       "docs_url": "https://everyinfra.com/openapi.json",
       "verified": {
         "docs": "https://api.everyinfra.com/api/v1/social/catalog?platform=telegram"
-      }
+      },
+      "timeout": 120
     },
     {
       "id": "everyinfra.telegram.channel",
@@ -3145,7 +3158,7 @@
         "mode": {
           "in": "body",
           "type": "string",
-          "description": "sync (default) waits up to about 85 s; async answers 202 with a job_id to poll with everyinfra.jobs.get.",
+          "description": "sync (default) waits for the answer: up to about 85 s at EveryInfra, and this entry allows 120 s. async answers 202 at once with a job_id to poll with everyinfra.jobs.get.",
           "enum": [
             "sync",
             "async"
@@ -3160,7 +3173,8 @@
       "docs_url": "https://everyinfra.com/openapi.json",
       "verified": {
         "docs": "https://api.everyinfra.com/api/v1/social/catalog?platform=telegram"
-      }
+      },
+      "timeout": 120
     },
     {
       "id": "everyinfra.trustpilot.reviews",
@@ -3206,7 +3220,7 @@
         "mode": {
           "in": "body",
           "type": "string",
-          "description": "sync (default) waits up to about 85 s; async answers 202 with a job_id to poll with everyinfra.jobs.get.",
+          "description": "sync (default) waits for the answer: up to about 85 s at EveryInfra, and this entry allows 120 s. async answers 202 at once with a job_id to poll with everyinfra.jobs.get.",
           "enum": [
             "sync",
             "async"
@@ -3221,7 +3235,8 @@
       "docs_url": "https://everyinfra.com/openapi.json",
       "verified": {
         "docs": "https://api.everyinfra.com/api/v1/social/catalog?platform=trustpilot"
-      }
+      },
+      "timeout": 120
     },
     {
       "id": "everyinfra.google_maps.reviews",
@@ -3263,7 +3278,7 @@
         "mode": {
           "in": "body",
           "type": "string",
-          "description": "sync (default) waits up to about 85 s; async answers 202 with a job_id to poll with everyinfra.jobs.get.",
+          "description": "sync (default) waits for the answer: up to about 85 s at EveryInfra, and this entry allows 120 s. async answers 202 at once with a job_id to poll with everyinfra.jobs.get.",
           "enum": [
             "sync",
             "async"
@@ -3278,7 +3293,8 @@
       "docs_url": "https://everyinfra.com/openapi.json",
       "verified": {
         "docs": "https://api.everyinfra.com/api/v1/social/catalog?platform=google_maps_reviews"
-      }
+      },
+      "timeout": 120
     },
     {
       "id": "everyinfra.app_store.reviews",
@@ -3321,7 +3337,7 @@
         "mode": {
           "in": "body",
           "type": "string",
-          "description": "sync (default) waits up to about 85 s; async answers 202 with a job_id to poll with everyinfra.jobs.get.",
+          "description": "sync (default) waits for the answer: up to about 85 s at EveryInfra, and this entry allows 120 s. async answers 202 at once with a job_id to poll with everyinfra.jobs.get.",
           "enum": [
             "sync",
             "async"
@@ -3336,7 +3352,8 @@
       "docs_url": "https://everyinfra.com/openapi.json",
       "verified": {
         "docs": "https://api.everyinfra.com/api/v1/social/catalog?platform=app_store"
-      }
+      },
+      "timeout": 120
     },
     {
       "id": "everyinfra.google_play.reviews",
@@ -3379,7 +3396,7 @@
         "mode": {
           "in": "body",
           "type": "string",
-          "description": "sync (default) waits up to about 85 s; async answers 202 with a job_id to poll with everyinfra.jobs.get.",
+          "description": "sync (default) waits for the answer: up to about 85 s at EveryInfra, and this entry allows 120 s. async answers 202 at once with a job_id to poll with everyinfra.jobs.get.",
           "enum": [
             "sync",
             "async"
@@ -3394,7 +3411,8 @@
       "docs_url": "https://everyinfra.com/openapi.json",
       "verified": {
         "docs": "https://api.everyinfra.com/api/v1/social/catalog?platform=google_play"
-      }
+      },
+      "timeout": 120
     },
     {
       "id": "everyinfra.glassdoor.reviews",
@@ -3436,7 +3454,7 @@
         "mode": {
           "in": "body",
           "type": "string",
-          "description": "sync (default) waits up to about 85 s; async answers 202 with a job_id to poll with everyinfra.jobs.get.",
+          "description": "sync (default) waits for the answer: up to about 85 s at EveryInfra, and this entry allows 120 s. async answers 202 at once with a job_id to poll with everyinfra.jobs.get.",
           "enum": [
             "sync",
             "async"
@@ -3451,7 +3469,8 @@
       "docs_url": "https://everyinfra.com/openapi.json",
       "verified": {
         "docs": "https://api.everyinfra.com/api/v1/social/catalog?platform=glassdoor"
-      }
+      },
+      "timeout": 120
     }
   ]
 }

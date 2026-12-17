@@ -36,7 +36,6 @@
     "https://docs.asksurf.ai/data-api/equity/metrics",
     "https://docs.asksurf.ai/data-api/equity/segments",
     "https://docs.asksurf.ai/data-api/equity/profile",
-    "https://docs.asksurf.ai/data-api/dex/token-price",
     "https://docs.asksurf.ai/data-api/equity/introduction"
   ],
   "curated": "2026-12-09",
@@ -246,7 +245,8 @@
       },
       "notes": ["address is the token's contract address, not its ticker: resolve a ticker with surf.search.token first."],
       "docs_url": "https://docs.asksurf.ai/data-api/token/holders",
-      "verified": {"docs": "https://docs.asksurf.ai/data-api/token/holders"}
+      "verified": {"docs": "https://docs.asksurf.ai/data-api/token/holders"},
+      "job": "crypto.holders"
     },
     {
       "id": "surf.token.transfers",
@@ -731,7 +731,7 @@
         "symbol": {"in": "query", "type": "string", "description": "Filter to one market (exact match, e.g. xyz:GOLD). Applied client-side: with order=desc it filters after the recent cap (pair it with from/to so older fills are not missed);."},
         "limit": {"in": "query", "type": "integer", "description": "Page size (1-100). Default 20. Max 100."}
       },
-      "notes": ["4 credits per call.", "The default desc order is a capped recent window: page back by setting to to the oldest time received. For full history use order=asc with from and follow meta.next_cursor."],
+      "notes": ["4 credits per call.", "The default desc order is a capped recent window (about 2,000 fills): page back with meta.next_cursor alone, or with to_ms and to_fill_id from the last fill, since reusing a time as to can repeat fills. For full history use order=asc with from and follow meta.next_cursor."],
       "job": "crypto.account",
       "docs_url": "https://docs.asksurf.ai/data-api/hyperliquid/fills",
       "verified": {"docs": "https://docs.asksurf.ai/data-api/hyperliquid/fills"}
@@ -1265,29 +1265,9 @@
         "offset": {"in": "query", "type": "integer", "description": "Pagination offset. Default 0."}
       },
       "notes": ["4 credits per call.", "address is the token's contract address; direction to ranks receivers, from ranks senders."],
-      "job": "crypto.holders",
+      "job": "crypto.transfers",
       "docs_url": "https://docs.asksurf.ai/data-api/token/transfer-counterparties",
       "verified": {"docs": "https://docs.asksurf.ai/data-api/token/transfer-counterparties"}
-    },
-    {
-      "id": "surf.dex.token_price",
-      "name": "Get a DEX token's price candles",
-      "summary": "DEX-pool-weighted OHLCV bars in USD for one token by chain and contract address.",
-      "kind": "read",
-      "method": "GET",
-      "path": "/v1/dex/token/price",
-      "params": {
-        "chain": {"in": "query", "type": "string", "required": true, "description": "Chain the token is on.", "example": "ethereum", "enum": ["ethereum", "base", "bsc", "arbitrum", "optimism", "polygon", "avalanche", "solana"]},
-        "address": {"in": "query", "type": "string", "required": true, "description": "Token CONTRACT ADDRESS: 0x hex for EVM chains, base58 for Solana. Not a ticker.", "example": "0x6982508145454ce325ddbe47a25d4ec3d2311933"},
-        "interval": {"in": "query", "type": "string", "description": "Candle size.", "enum": ["1m", "5m", "15m", "30m", "1h", "4h", "12h", "1d", "7d"]},
-        "time_range": {"in": "query", "type": "string", "description": "Window to return; max gives the widest 1,500-bar window for the interval. Ignored when from and to are both set. Default 24h.", "enum": ["1h", "6h", "12h", "24h", "7d", "30d", "90d", "180d", "365d", "max"]},
-        "from": {"in": "query", "type": "string", "description": "Start of a custom range (Unix seconds or YYYY-MM-DD); set with to."},
-        "to": {"in": "query", "type": "string", "description": "End of a custom range (Unix seconds or YYYY-MM-DD); set with from."}
-      },
-      "notes": ["For tokens surf.market.price does not cover. At most 1,500 bars a call (a larger interval-and-range mix answers 422)."],
-      "job": "crypto.ohlc",
-      "docs_url": "https://docs.asksurf.ai/data-api/dex/token-price",
-      "verified": {"docs": "https://docs.asksurf.ai/data-api/dex/token-price"}
     },
     {
       "id": "surf.project.ai_news",

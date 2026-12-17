@@ -19,7 +19,7 @@ The tables below are generated from `src/web_router/data/vendors/` by
 `make vendors`; edit the JSON files, never the tables.
 
 <!-- vendors -->
-501 vendors, 4177 endpoints.
+501 vendors, 4176 endpoints.
 
 ### advertising
 
@@ -327,7 +327,7 @@ Markets, crypto, filings and economic statistics.
 | [SEC EDGAR](https://www.sec.gov/search-filings/edgar-application-programming-interfaces) `sec-edgar` | US public company filing histories and XBRL financial data (company facts, single concepts, cross-company frames) from the SEC's free EDGAR APIs. | 5 read | none | none | docs 2026-11-09 |
 | [Statistics Canada Web Data Service](https://www.statcan.gc.ca/en/developers/wds/user-guide) `statcan` | Statistics Canada tables (cubes) and time series: table lists and metadata, the latest data points of a series, and data by release-date range, from the keyless Web Data Service. | 8 read | none | none | docs 2026-11-09 |
 | [Stripe](https://docs.stripe.com/api) `stripe` | Payments data from a Stripe account: charges, customers, payment intents, invoices, subscriptions and the balance. | 10 read | key in header | `STRIPE_SECRET_KEY` | docs 2026-11-09 |
-| [Surf](https://docs.asksurf.ai/data-api/overview) `surf` | Crypto market, exchange, on-chain, wallet, project, fund, news, smart-money and prediction-market data from Surf (asksurf.ai), plus US equity prices and financials: candles, order books, funding, liquidations, holders, transfers, DeFi metrics, Hyperliquid accounts and on-chain SQL. | 70 read | key in header | `SURF_API_KEY` | docs 2026-12-09 |
+| [Surf](https://docs.asksurf.ai/data-api/overview) `surf` | Crypto market, exchange, on-chain, wallet, project, fund, news, smart-money and prediction-market data from Surf (asksurf.ai), plus US equity prices and financials: candles, order books, funding, liquidations, holders, transfers, DeFi metrics, Hyperliquid accounts and on-chain SQL. | 69 read | key in header | `SURF_API_KEY` | docs 2026-12-09 |
 | [Tiingo](https://www.tiingo.com/documentation/general/overview) `tiingo` | End-of-day and intraday stock prices, crypto prices and financial news from Tiingo. | 7 read | key in header | `TIINGO_API_KEY` | docs 2026-11-08 |
 | [US Treasury Fiscal Data](https://fiscaldata.treasury.gov/api-documentation/) `treasury-fiscal-data` | US federal finance datasets from the Treasury's keyless Fiscal Data API: public debt, average interest rates on Treasury securities, Treasury reporting exchange rates, Daily and Monthly Treasury Statements. | 5 read | none | none | docs 2026-11-09 |
 | [Twelve Data](https://twelvedata.com/docs) `twelvedata` | Prices, quotes, time series, symbol search and fundamentals for stocks, forex, crypto and ETFs worldwide. | 9 read | key in header | `TWELVEDATA_API_KEY` | docs 2026-11-08 |
