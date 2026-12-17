@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import threading
 from collections.abc import Mapping
+from typing import Any
 
 import httpx
 
@@ -153,13 +154,21 @@ class VendorCaller:
         values = resolve(plan, self.credentials)
         return values, self._token_request(plan, values)
 
+    def _send_kwargs(self, prepared: Prepared) -> dict[str, Any]:
+        """The request's keyword arguments, with the endpoint's own timeout when it is longer than the router's."""
+        kwargs = send_kwargs(prepared)
+        endpoint_timeout = prepared.plan.timeout
+        if endpoint_timeout is not None and endpoint_timeout > self._timeout:
+            kwargs["timeout"] = endpoint_timeout
+        return kwargs
+
     def send(self, plan: _Plan, *, allow_writes: bool = False) -> VendorResponse:
         values, token = self._begin(plan, allow_writes=allow_writes)
         if token is not None:
             values[ACCESS_TOKEN] = self._tokens.get(token, self._client())
         prepared = self._prepare(plan, values)
         try:
-            answer = self._client().request(plan.method, prepared.url, **send_kwargs(prepared))
+            answer = self._client().request(plan.method, prepared.url, **self._send_kwargs(prepared))
         except httpx.HTTPError as exc:
             raise transport_error(prepared, exc) from None
         return response(prepared, answer)
@@ -170,7 +179,7 @@ class VendorCaller:
             values[ACCESS_TOKEN] = await self._tokens.aget(token, self._aclient())
         prepared = self._prepare(plan, values)
         try:
-            answer = await self._aclient().request(plan.method, prepared.url, **send_kwargs(prepared))
+            answer = await self._aclient().request(plan.method, prepared.url, **self._send_kwargs(prepared))
         except httpx.HTTPError as exc:
             raise transport_error(prepared, exc) from None
         return response(prepared, answer)
