@@ -8518,8 +8518,15 @@
         "max_price_cents": {
           "in": "body",
           "type": "integer",
-          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
-          "example": 2
+          "description": "The most this call may cost, in EUR cents. Strale refuses a keyed call without it.",
+          "example": 2,
+          "required": true
+        },
+        "idempotency_key": {
+          "in": "header",
+          "type": "string",
+          "wire_name": "Idempotency-Key",
+          "description": "Optional, with an API key: a retry with the same key (up to 255 characters) returns the first result without running or charging twice; reused for another request, 409."
         }
       },
       "notes": [
@@ -8531,7 +8538,10 @@
       "docs_url": "https://strale.io/tools/ens-reverse-lookup",
       "verified": {
         "docs": "https://api.strale.io/openapi.json"
-      }
+      },
+      "credentials": [
+        "api_key"
+      ]
     },
     {
       "id": "strale.wallet_age_check",
@@ -8563,8 +8573,15 @@
         "max_price_cents": {
           "in": "body",
           "type": "integer",
-          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
-          "example": 2
+          "description": "The most this call may cost, in EUR cents. Strale refuses a keyed call without it.",
+          "example": 2,
+          "required": true
+        },
+        "idempotency_key": {
+          "in": "header",
+          "type": "string",
+          "wire_name": "Idempotency-Key",
+          "description": "Optional, with an API key: a retry with the same key (up to 255 characters) returns the first result without running or charging twice; reused for another request, 409."
         }
       },
       "notes": [
@@ -8575,7 +8592,10 @@
       "docs_url": "https://strale.io/tools/wallet-age-check",
       "verified": {
         "docs": "https://api.strale.io/openapi.json"
-      }
+      },
+      "credentials": [
+        "api_key"
+      ]
     },
     {
       "id": "strale.wallet_balance_lookup",
@@ -8607,8 +8627,15 @@
         "max_price_cents": {
           "in": "body",
           "type": "integer",
-          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
-          "example": 2
+          "description": "The most this call may cost, in EUR cents. Strale refuses a keyed call without it.",
+          "example": 2,
+          "required": true
+        },
+        "idempotency_key": {
+          "in": "header",
+          "type": "string",
+          "wire_name": "Idempotency-Key",
+          "description": "Optional, with an API key: a retry with the same key (up to 255 characters) returns the first result without running or charging twice; reused for another request, 409."
         }
       },
       "notes": [
@@ -8619,7 +8646,10 @@
       "docs_url": "https://strale.io/tools/wallet-balance-lookup",
       "verified": {
         "docs": "https://api.strale.io/openapi.json"
-      }
+      },
+      "credentials": [
+        "api_key"
+      ]
     },
     {
       "id": "strale.wallet_transactions_lookup",
@@ -8652,8 +8682,15 @@
         "max_price_cents": {
           "in": "body",
           "type": "integer",
-          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
-          "example": 2
+          "description": "The most this call may cost, in EUR cents. Strale refuses a keyed call without it.",
+          "example": 2,
+          "required": true
+        },
+        "idempotency_key": {
+          "in": "header",
+          "type": "string",
+          "wire_name": "Idempotency-Key",
+          "description": "Optional, with an API key: a retry with the same key (up to 255 characters) returns the first result without running or charging twice; reused for another request, 409."
         }
       },
       "notes": [
@@ -8664,7 +8701,10 @@
       "docs_url": "https://strale.io/tools/wallet-transactions-lookup",
       "verified": {
         "docs": "https://api.strale.io/openapi.json"
-      }
+      },
+      "credentials": [
+        "api_key"
+      ]
     },
     {
       "id": "strale.gas_price_check",
@@ -8696,8 +8736,15 @@
         "max_price_cents": {
           "in": "body",
           "type": "integer",
-          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
-          "example": 2
+          "description": "The most this call may cost, in EUR cents. Strale refuses a keyed call without it.",
+          "example": 2,
+          "required": true
+        },
+        "idempotency_key": {
+          "in": "header",
+          "type": "string",
+          "wire_name": "Idempotency-Key",
+          "description": "Optional, with an API key: a retry with the same key (up to 255 characters) returns the first result without running or charging twice; reused for another request, 409."
         }
       },
       "notes": [
@@ -8708,7 +8755,10 @@
       "docs_url": "https://strale.io/tools/gas-price-check",
       "verified": {
         "docs": "https://api.strale.io/openapi.json"
-      }
+      },
+      "credentials": [
+        "api_key"
+      ]
     },
     {
       "id": "strale.fear_greed_index",
@@ -8740,8 +8790,15 @@
         "max_price_cents": {
           "in": "body",
           "type": "integer",
-          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
-          "example": 2
+          "description": "The most this call may cost, in EUR cents. Strale refuses a keyed call without it.",
+          "example": 2,
+          "required": true
+        },
+        "idempotency_key": {
+          "in": "header",
+          "type": "string",
+          "wire_name": "Idempotency-Key",
+          "description": "Optional, with an API key: a retry with the same key (up to 255 characters) returns the first result without running or charging twice; reused for another request, 409."
         }
       },
       "notes": [
@@ -8752,7 +8809,10 @@
       "docs_url": "https://strale.io/tools/fear-greed-index",
       "verified": {
         "docs": "https://api.strale.io/openapi.json"
-      }
+      },
+      "credentials": [
+        "api_key"
+      ]
     },
     {
       "id": "strale.protocol_tvl_lookup",
@@ -8784,8 +8844,15 @@
         "max_price_cents": {
           "in": "body",
           "type": "integer",
-          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
-          "example": 2
+          "description": "The most this call may cost, in EUR cents. Strale refuses a keyed call without it.",
+          "example": 2,
+          "required": true
+        },
+        "idempotency_key": {
+          "in": "header",
+          "type": "string",
+          "wire_name": "Idempotency-Key",
+          "description": "Optional, with an API key: a retry with the same key (up to 255 characters) returns the first result without running or charging twice; reused for another request, 409."
         }
       },
       "notes": [
@@ -8796,7 +8863,10 @@
       "docs_url": "https://strale.io/tools/protocol-tvl-lookup",
       "verified": {
         "docs": "https://api.strale.io/openapi.json"
-      }
+      },
+      "credentials": [
+        "api_key"
+      ]
     },
     {
       "id": "strale.protocol_fees_lookup",
@@ -8828,8 +8898,15 @@
         "max_price_cents": {
           "in": "body",
           "type": "integer",
-          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
-          "example": 2
+          "description": "The most this call may cost, in EUR cents. Strale refuses a keyed call without it.",
+          "example": 2,
+          "required": true
+        },
+        "idempotency_key": {
+          "in": "header",
+          "type": "string",
+          "wire_name": "Idempotency-Key",
+          "description": "Optional, with an API key: a retry with the same key (up to 255 characters) returns the first result without running or charging twice; reused for another request, 409."
         }
       },
       "notes": [
@@ -8841,7 +8918,10 @@
       "docs_url": "https://strale.io/tools/protocol-fees-lookup",
       "verified": {
         "docs": "https://api.strale.io/openapi.json"
-      }
+      },
+      "credentials": [
+        "api_key"
+      ]
     },
     {
       "id": "strale.stablecoin_flow_check",
@@ -8873,8 +8953,15 @@
         "max_price_cents": {
           "in": "body",
           "type": "integer",
-          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
-          "example": 2
+          "description": "The most this call may cost, in EUR cents. Strale refuses a keyed call without it.",
+          "example": 2,
+          "required": true
+        },
+        "idempotency_key": {
+          "in": "header",
+          "type": "string",
+          "wire_name": "Idempotency-Key",
+          "description": "Optional, with an API key: a retry with the same key (up to 255 characters) returns the first result without running or charging twice; reused for another request, 409."
         }
       },
       "notes": [
@@ -8885,7 +8972,10 @@
       "docs_url": "https://strale.io/tools/stablecoin-flow-check",
       "verified": {
         "docs": "https://api.strale.io/openapi.json"
-      }
+      },
+      "credentials": [
+        "api_key"
+      ]
     },
     {
       "id": "strale.vasp_verify",
@@ -8917,8 +9007,15 @@
         "max_price_cents": {
           "in": "body",
           "type": "integer",
-          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
-          "example": 2
+          "description": "The most this call may cost, in EUR cents. Strale refuses a keyed call without it.",
+          "example": 2,
+          "required": true
+        },
+        "idempotency_key": {
+          "in": "header",
+          "type": "string",
+          "wire_name": "Idempotency-Key",
+          "description": "Optional, with an API key: a retry with the same key (up to 255 characters) returns the first result without running or charging twice; reused for another request, 409."
         }
       },
       "notes": [
@@ -8930,7 +9027,10 @@
       "docs_url": "https://strale.io/tools/vasp-verify",
       "verified": {
         "docs": "https://api.strale.io/openapi.json"
-      }
+      },
+      "credentials": [
+        "api_key"
+      ]
     },
     {
       "id": "strale.vasp_non_compliant_check",
@@ -8962,8 +9062,15 @@
         "max_price_cents": {
           "in": "body",
           "type": "integer",
-          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
-          "example": 2
+          "description": "The most this call may cost, in EUR cents. Strale refuses a keyed call without it.",
+          "example": 2,
+          "required": true
+        },
+        "idempotency_key": {
+          "in": "header",
+          "type": "string",
+          "wire_name": "Idempotency-Key",
+          "description": "Optional, with an API key: a retry with the same key (up to 255 characters) returns the first result without running or charging twice; reused for another request, 409."
         }
       },
       "notes": [
@@ -8975,7 +9082,10 @@
       "docs_url": "https://strale.io/tools/vasp-non-compliant-check",
       "verified": {
         "docs": "https://api.strale.io/openapi.json"
-      }
+      },
+      "credentials": [
+        "api_key"
+      ]
     },
     {
       "id": "strale.bitcoin_address_validate",
@@ -9007,12 +9117,19 @@
         "max_price_cents": {
           "in": "body",
           "type": "integer",
-          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
-          "example": 5
+          "description": "The most this call may cost, in EUR cents. Strale refuses a keyed call without it; a free tool never charges.",
+          "example": 5,
+          "required": true
+        },
+        "idempotency_key": {
+          "in": "header",
+          "type": "string",
+          "wire_name": "Idempotency-Key",
+          "description": "Optional, with an API key: a retry with the same key (up to 255 characters) returns the first result without running or charging twice; reused for another request, 409."
         }
       },
       "notes": [
-        "Starts a billed call when sent with a key (the docs' example caps it at 5 EUR cents); Strale also offers it keyless within 300 free calls a month per IP.",
+        "Free tool: never charged with a key; without one it runs within Strale's 300 free calls a month per IP.",
         "A read over POST /v1/do."
       ],
       "job": "account.validate",
@@ -9051,12 +9168,19 @@
         "max_price_cents": {
           "in": "body",
           "type": "integer",
-          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
-          "example": 5
+          "description": "The most this call may cost, in EUR cents. Strale refuses a keyed call without it; a free tool never charges.",
+          "example": 5,
+          "required": true
+        },
+        "idempotency_key": {
+          "in": "header",
+          "type": "string",
+          "wire_name": "Idempotency-Key",
+          "description": "Optional, with an API key: a retry with the same key (up to 255 characters) returns the first result without running or charging twice; reused for another request, 409."
         }
       },
       "notes": [
-        "Starts a billed call when sent with a key (the docs' example caps it at 5 EUR cents); Strale also offers it keyless within 300 free calls a month per IP.",
+        "Free tool: never charged with a key; without one it runs within Strale's 300 free calls a month per IP.",
         "A read over POST /v1/do."
       ],
       "job": "account.validate",
@@ -9095,12 +9219,19 @@
         "max_price_cents": {
           "in": "body",
           "type": "integer",
-          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
-          "example": 5
+          "description": "The most this call may cost, in EUR cents. Strale refuses a keyed call without it; a free tool never charges.",
+          "example": 5,
+          "required": true
+        },
+        "idempotency_key": {
+          "in": "header",
+          "type": "string",
+          "wire_name": "Idempotency-Key",
+          "description": "Optional, with an API key: a retry with the same key (up to 255 characters) returns the first result without running or charging twice; reused for another request, 409."
         }
       },
       "notes": [
-        "Starts a billed call when sent with a key (the docs' example caps it at 5 EUR cents); Strale also offers it keyless within 300 free calls a month per IP.",
+        "Free tool: never charged with a key; without one it runs within Strale's 300 free calls a month per IP.",
         "A read over POST /v1/do.",
         "Structure only: a one-character typo can still pass."
       ],
@@ -9140,12 +9271,19 @@
         "max_price_cents": {
           "in": "body",
           "type": "integer",
-          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
-          "example": 5
+          "description": "The most this call may cost, in EUR cents. Strale refuses a keyed call without it; a free tool never charges.",
+          "example": 5,
+          "required": true
+        },
+        "idempotency_key": {
+          "in": "header",
+          "type": "string",
+          "wire_name": "Idempotency-Key",
+          "description": "Optional, with an API key: a retry with the same key (up to 255 characters) returns the first result without running or charging twice; reused for another request, 409."
         }
       },
       "notes": [
-        "Starts a billed call when sent with a key (the docs' example caps it at 5 EUR cents); Strale also offers it keyless within 300 free calls a month per IP.",
+        "Free tool: never charged with a key; without one it runs within Strale's 300 free calls a month per IP.",
         "A read over POST /v1/do."
       ],
       "job": "account.validate",
@@ -9184,12 +9322,19 @@
         "max_price_cents": {
           "in": "body",
           "type": "integer",
-          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
-          "example": 5
+          "description": "The most this call may cost, in EUR cents. Strale refuses a keyed call without it; a free tool never charges.",
+          "example": 5,
+          "required": true
+        },
+        "idempotency_key": {
+          "in": "header",
+          "type": "string",
+          "wire_name": "Idempotency-Key",
+          "description": "Optional, with an API key: a retry with the same key (up to 255 characters) returns the first result without running or charging twice; reused for another request, 409."
         }
       },
       "notes": [
-        "Starts a billed call when sent with a key (the docs' example caps it at 5 EUR cents); Strale also offers it keyless within 300 free calls a month per IP.",
+        "Free tool: never charged with a key; without one it runs within Strale's 300 free calls a month per IP.",
         "A read over POST /v1/do.",
         "Legacy P2PKH and P2SH formats only."
       ],
@@ -9229,12 +9374,19 @@
         "max_price_cents": {
           "in": "body",
           "type": "integer",
-          "description": "The most this call may cost, in EUR cents. Required with an API key on a paid capability.",
-          "example": 5
+          "description": "The most this call may cost, in EUR cents. Strale refuses a keyed call without it; a free tool never charges.",
+          "example": 5,
+          "required": true
+        },
+        "idempotency_key": {
+          "in": "header",
+          "type": "string",
+          "wire_name": "Idempotency-Key",
+          "description": "Optional, with an API key: a retry with the same key (up to 255 characters) returns the first result without running or charging twice; reused for another request, 409."
         }
       },
       "notes": [
-        "Starts a billed call when sent with a key (the docs' example caps it at 5 EUR cents); Strale also offers it keyless within 300 free calls a month per IP.",
+        "Free tool: never charged with a key; without one it runs within Strale's 300 free calls a month per IP.",
         "A read over POST /v1/do."
       ],
       "job": "account.validate",
