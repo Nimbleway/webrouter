@@ -19,7 +19,7 @@ The tables below are generated from `src/web_router/data/vendors/` by
 `make vendors`; edit the JSON files, never the tables.
 
 <!-- vendors -->
-501 vendors, 3857 endpoints.
+501 vendors, 3901 endpoints.
 
 ### advertising
 
@@ -45,7 +45,7 @@ Web and product analytics, tag management, CRM and marketing data.
 |---|---|---|---|---|---|
 | [Affinity](https://developer.affinity.co/pages/external-api-v2/introduction) `affinity` | An Affinity relationship CRM: companies, people and opportunities with their field data, lists and saved views, relationship strength, and notes. | 14 read | key in header | `AFFINITY_API_KEY` | docs 2026-11-16 |
 | [Amplitude](https://amplitude.com/docs/apis/analytics/dashboard-rest) `amplitude` | Product analytics from an Amplitude project: saved chart results, event segmentation, funnels, retention, active users, revenue LTV and a user's event stream. | 11 read | HTTP Basic | `AMPLITUDE_API_KEY`, `AMPLITUDE_SECRET_KEY` | docs 2026-11-16 |
-| [Appfigures](https://docs.appfigures.com/) `appfigures` | App store intelligence: app metadata and search, rank history and top charts, reviews and ratings, and your own apps' sales and usage reports. | 10 read | key in header | `APPFIGURES_API_KEY` | docs 2026-12-09 |
+| [Appfigures](https://docs.appfigures.com/) `appfigures` | App store intelligence: app metadata and search, rank history and top charts, reviews and ratings, and your own apps' sales and usage reports. | 16 read | key in header | `APPFIGURES_API_KEY` | docs 2026-12-09 |
 | [Attio](https://docs.attio.com/rest-api/overview) `attio` | An Attio CRM workspace: people, companies, deals and custom objects, list entries (pipelines), notes, tasks and the workspace's schema. | 11 read | key in header | `ATTIO_API_KEY` | docs 2026-11-16 |
 | [Close](https://developer.close.com/api/overview) `close-crm` | A Close CRM organization: leads, contacts, opportunities, activities and tasks, advanced-filter search, and activity and pipeline reports. | 12 read | HTTP Basic | `CLOSE_API_KEY` | docs 2026-11-16 |
 | [Cloudflare](https://developers.cloudflare.com/api/) `cloudflare` | Zone traffic, firewall and security analytics through Cloudflare's GraphQL Analytics API, plus zones and DNS records from the v4 REST API. | 5 read | key in header | `CLOUDFLARE_API_TOKEN` | docs 2026-11-09 |
@@ -411,7 +411,7 @@ Stock images, video, music, films and texts.
 | Vendor | What it holds | Endpoints | Auth | Variables | Checked |
 |---|---|---|---|---|---|
 | [ambientCG](https://docs.ambientcg.com/api/v3/) `ambientcg` | CC0 PBR materials, HDRIs, decals and 3D models from ambientCG: search assets with their metadata and download links, and list categories and collections. | 3 read | key in header | `AMBIENTCG_API_KEY` | docs 2026-11-09 |
-| [Apple Music API](https://developer.apple.com/documentation/applemusicapi) `apple-music` | Apple Music's catalog API: songs, albums, artists, music videos, playlists, stations, curators, record labels, charts, genres and search, per storefront. | 14 read | key in header | `APPLE_MUSIC_API_KEY` | docs 2026-12-09 |
+| [Apple Music API](https://developer.apple.com/documentation/applemusicapi) `apple-music` | Apple Music's catalog API: songs, albums, artists, music videos, playlists, stations, curators, record labels, charts, genres and search, per storefront. | 52 read | key in header | `APPLE_MUSIC_API_KEY` | docs 2026-12-09 |
 | [bible-api.com](https://bible-api.com/) `bible-api` | Free, keyless Bible verses by reference, book and chapter listings, and random verses in public-domain translations. | 5 read | none | none | docs 2026-11-09 |
 | [ccMixter](https://ccmixter.org/query-api) `ccmixter` | Creative Commons music, samples and a cappellas from the ccMixter community, through its Query API: search uploads by tags, user, license, remixes and dates. | 1 read | none | none | docs 2026-11-09 |
 | [Discogs](https://www.discogs.com/developers) `discogs` | The Discogs music database (releases, masters, artists, labels, search) and marketplace prices and stats for a release. | 10 read | key in header | `DISCOGS_API_KEY` | docs 2026-11-09 |
