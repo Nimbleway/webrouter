@@ -1,0 +1,955 @@
+{
+  "vendor": "charity-commission",
+  "name": "Charity Commission for England and Wales",
+  "category": "government",
+  "summary": "The Register of Charities for England and Wales: charity search, details, trustees, finances, governance, regulatory reports and sector statistics.",
+  "docs_url": "https://api-portal.charitycommission.gov.uk/",
+  "base_url": "https://api.charitycommission.gov.uk/register/api",
+  "auth": {
+    "credentials": {
+      "subscription_key": {
+        "env": [
+          "CHARITY_COMMISSION_API_KEY"
+        ],
+        "description": "A subscription key from the Charity Commission developer portal (free sign-up). Sent in the Ocp-Apim-Subscription-Key header."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Ocp-Apim-Subscription-Key",
+        "value": "{subscription_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Free with a developer-portal subscription key; data is under the Open Government Licence.",
+    "Most calls take the registered number and a suffix: 0 is the main charity, a higher suffix a linked or subsidiary charity sharing the number.",
+    "Field meanings and code values are in the portal's data-definition and reference-data PDFs."
+  ],
+  "sites": [
+    "register-of-charities.charitycommission.gov.uk"
+  ],
+  "sources": [
+    "https://api-portal.charitycommission.gov.uk/",
+    "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf",
+    "https://api-portal.charitycommission.gov.uk/content/API_data_definition_v1.2.pdf"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "charity-commission.search.by_name",
+      "name": "Search charities by name",
+      "summary": "Charities whose name matches the text, with number, suffix, status and registration dates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/searchCharityName/{charityname}",
+      "params": {
+        "charityname": {
+          "in": "path",
+          "required": true,
+          "description": "Charity name or part of it.",
+          "example": "Oxfam"
+        }
+      },
+      "job": "company.search",
+      "docs_url": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf",
+      "verified": {
+        "docs": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf"
+      }
+    },
+    {
+      "id": "charity-commission.search.by_number",
+      "name": "Look up a charity by number",
+      "summary": "The charity, or its linked charity, with a registered number and suffix.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/charityRegNumber/{RegisteredNumber}/{suffix}",
+      "params": {
+        "RegisteredNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Registered charity number.",
+          "example": 202918
+        },
+        "suffix": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Subsidiary suffix: 0 for the main charity, above 0 for a linked or subsidiary charity.",
+          "example": 0
+        }
+      },
+      "docs_url": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf",
+      "verified": {
+        "docs": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf"
+      }
+    },
+    {
+      "id": "charity-commission.search.by_registration_date",
+      "name": "Search charities by registration date",
+      "summary": "Charities registered between two dates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/searchCharityRegDate/{startDate}/{endDate}",
+      "params": {
+        "startDate": {
+          "in": "path",
+          "required": true,
+          "description": "Start of the registration date range."
+        },
+        "endDate": {
+          "in": "path",
+          "required": true,
+          "description": "End of the registration date range."
+        }
+      },
+      "docs_url": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf",
+      "verified": {
+        "docs": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf"
+      }
+    },
+    {
+      "id": "charity-commission.search.by_removal_date",
+      "name": "Search charities by removal date",
+      "summary": "Charities removed from the register between two dates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/searchCharityRemDate/{startDate}/{endDate}",
+      "params": {
+        "startDate": {
+          "in": "path",
+          "required": true,
+          "description": "Start of the removal date range."
+        },
+        "endDate": {
+          "in": "path",
+          "required": true,
+          "description": "End of the removal date range."
+        }
+      },
+      "docs_url": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf",
+      "verified": {
+        "docs": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf"
+      }
+    },
+    {
+      "id": "charity-commission.charities.get_multi",
+      "name": "Get details of several charities",
+      "summary": "Main details of several charities at once.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/charitydetailsmulti/{RegisteredNumbers}",
+      "params": {
+        "RegisteredNumbers": {
+          "in": "path",
+          "required": true,
+          "description": "Several registered charity numbers."
+        }
+      },
+      "docs_url": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf",
+      "verified": {
+        "docs": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf"
+      }
+    },
+    {
+      "id": "charity-commission.charities.get_all",
+      "name": "Get full charity details",
+      "summary": "Extended main details of a charity: status, type, dates, contact, trustees, classifications and areas of operation.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/allcharitydetailsV2/{RegisteredNumber}/{suffix}",
+      "params": {
+        "RegisteredNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Registered charity number.",
+          "example": 202918
+        },
+        "suffix": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Subsidiary suffix: 0 for the main charity, above 0 for a linked or subsidiary charity.",
+          "example": 0
+        }
+      },
+      "job": "company.enrich",
+      "docs_url": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf",
+      "verified": {
+        "docs": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf"
+      }
+    },
+    {
+      "id": "charity-commission.charities.get",
+      "name": "Get charity details",
+      "summary": "Main details of a charity: name, number, type, status, registration date, latest income and spending.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/charitydetails/{RegisteredNumber}/{suffix}",
+      "params": {
+        "RegisteredNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Registered charity number.",
+          "example": 202918
+        },
+        "suffix": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Subsidiary suffix: 0 for the main charity, above 0 for a linked or subsidiary charity.",
+          "example": 0
+        }
+      },
+      "job": "company.enrich",
+      "docs_url": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf",
+      "verified": {
+        "docs": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf"
+      }
+    },
+    {
+      "id": "charity-commission.operations.countries",
+      "name": "Get countries of operation",
+      "summary": "The continents and countries a charity operates in.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/CharityAoOCountryContinent/{RegisteredNumber}/{suffix}",
+      "params": {
+        "RegisteredNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Registered charity number.",
+          "example": 202918
+        },
+        "suffix": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Subsidiary suffix: 0 for the main charity, above 0 for a linked or subsidiary charity.",
+          "example": 0
+        }
+      },
+      "docs_url": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf",
+      "verified": {
+        "docs": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf"
+      }
+    },
+    {
+      "id": "charity-commission.operations.local_authorities",
+      "name": "Get local authorities of operation",
+      "summary": "The local authorities a charity operates in.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/charityaoolocalauthority/{RegisteredNumber}/{suffix}",
+      "params": {
+        "RegisteredNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Registered charity number.",
+          "example": 202918
+        },
+        "suffix": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Subsidiary suffix: 0 for the main charity, above 0 for a linked or subsidiary charity.",
+          "example": 0
+        }
+      },
+      "docs_url": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf",
+      "verified": {
+        "docs": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf"
+      }
+    },
+    {
+      "id": "charity-commission.operations.regions",
+      "name": "Get regions of operation",
+      "summary": "The regions a charity operates in.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/charityaooregion/{RegisteredNumber}/{suffix}",
+      "params": {
+        "RegisteredNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Registered charity number.",
+          "example": 202918
+        },
+        "suffix": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Subsidiary suffix: 0 for the main charity, above 0 for a linked or subsidiary charity.",
+          "example": 0
+        }
+      },
+      "docs_url": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf",
+      "verified": {
+        "docs": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf"
+      }
+    },
+    {
+      "id": "charity-commission.operations.all",
+      "name": "Get all areas of operation",
+      "summary": "Every area of operation of a charity.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/charityareaofoperation/{RegisteredNumber}/{suffix}",
+      "params": {
+        "RegisteredNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Registered charity number.",
+          "example": 202918
+        },
+        "suffix": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Subsidiary suffix: 0 for the main charity, above 0 for a linked or subsidiary charity.",
+          "example": 0
+        }
+      },
+      "docs_url": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf",
+      "verified": {
+        "docs": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf"
+      }
+    },
+    {
+      "id": "charity-commission.info.primary_grants",
+      "name": "Check if grant making is the primary purpose",
+      "summary": "Whether a charity's primary purpose is grant making.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/checkprimarygrants/{RegisteredNumber}/{suffix}",
+      "params": {
+        "RegisteredNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Registered charity number.",
+          "example": 202918
+        },
+        "suffix": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Subsidiary suffix: 0 for the main charity, above 0 for a linked or subsidiary charity.",
+          "example": 0
+        }
+      },
+      "docs_url": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf",
+      "verified": {
+        "docs": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf"
+      }
+    },
+    {
+      "id": "charity-commission.info.constituency",
+      "name": "Get the charity's constituency",
+      "summary": "The parliamentary constituency of the charity's public contact address.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/charityconstituency/{RegisteredNumber}/{suffix}",
+      "params": {
+        "RegisteredNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Registered charity number.",
+          "example": 202918
+        },
+        "suffix": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Subsidiary suffix: 0 for the main charity, above 0 for a linked or subsidiary charity.",
+          "example": 0
+        }
+      },
+      "docs_url": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf",
+      "verified": {
+        "docs": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf"
+      }
+    },
+    {
+      "id": "charity-commission.info.contact",
+      "name": "Get contact details",
+      "summary": "The charity's public contact details: address, phone, email, website.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/charitycontactinformation/{RegisteredNumber}/{suffix}",
+      "params": {
+        "RegisteredNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Registered charity number.",
+          "example": 202918
+        },
+        "suffix": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Subsidiary suffix: 0 for the main charity, above 0 for a linked or subsidiary charity.",
+          "example": 0
+        }
+      },
+      "docs_url": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf",
+      "verified": {
+        "docs": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf"
+      }
+    },
+    {
+      "id": "charity-commission.info.other_regulators",
+      "name": "Get other regulators",
+      "summary": "Other bodies that regulate the charity.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/CharityOtherRegulators/{RegisteredNumber}/{suffix}",
+      "params": {
+        "RegisteredNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Registered charity number.",
+          "example": 202918
+        },
+        "suffix": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Subsidiary suffix: 0 for the main charity, above 0 for a linked or subsidiary charity.",
+          "example": 0
+        }
+      },
+      "docs_url": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf",
+      "verified": {
+        "docs": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf"
+      }
+    },
+    {
+      "id": "charity-commission.info.policies",
+      "name": "Get policies",
+      "summary": "The policies the charity has in place.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/charitypolicyinformation/{RegisteredNumber}/{suffix}",
+      "params": {
+        "RegisteredNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Registered charity number.",
+          "example": 202918
+        },
+        "suffix": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Subsidiary suffix: 0 for the main charity, above 0 for a linked or subsidiary charity.",
+          "example": 0
+        }
+      },
+      "docs_url": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf",
+      "verified": {
+        "docs": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf"
+      }
+    },
+    {
+      "id": "charity-commission.trustees.details",
+      "name": "Get trustee details",
+      "summary": "The charity's trustees and other charities each is linked to.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/charitytrusteeinformationV2/{RegisteredNumber}/{suffix}",
+      "params": {
+        "RegisteredNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Registered charity number.",
+          "example": 202918
+        },
+        "suffix": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Subsidiary suffix: 0 for the main charity, above 0 for a linked or subsidiary charity.",
+          "example": 0
+        }
+      },
+      "docs_url": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf",
+      "verified": {
+        "docs": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf"
+      }
+    },
+    {
+      "id": "charity-commission.trustees.names",
+      "name": "Get trustee names",
+      "summary": "The names of the charity's trustees.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/charitytrusteenamesV2/{RegisteredNumber}/{suffix}",
+      "params": {
+        "RegisteredNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Registered charity number.",
+          "example": 202918
+        },
+        "suffix": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Subsidiary suffix: 0 for the main charity, above 0 for a linked or subsidiary charity.",
+          "example": 0
+        }
+      },
+      "docs_url": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf",
+      "verified": {
+        "docs": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf"
+      }
+    },
+    {
+      "id": "charity-commission.info.classifications",
+      "name": "Get classifications",
+      "summary": "The charity's who/what/how classifications.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/charitywhowhathow/{RegisteredNumber}/{suffix}",
+      "params": {
+        "RegisteredNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Registered charity number.",
+          "example": 202918
+        },
+        "suffix": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Subsidiary suffix: 0 for the main charity, above 0 for a linked or subsidiary charity.",
+          "example": 0
+        }
+      },
+      "docs_url": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf",
+      "verified": {
+        "docs": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf"
+      }
+    },
+    {
+      "id": "charity-commission.finance.submissions",
+      "name": "Get annual return and accounts submissions",
+      "summary": "The charity's annual return and accounts submission history, with dates and status.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/charityaraccounts/{RegisteredNumber}/{suffix}",
+      "params": {
+        "RegisteredNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Registered charity number.",
+          "example": 202918
+        },
+        "suffix": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Subsidiary suffix: 0 for the main charity, above 0 for a linked or subsidiary charity.",
+          "example": 0
+        }
+      },
+      "docs_url": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf",
+      "verified": {
+        "docs": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf"
+      }
+    },
+    {
+      "id": "charity-commission.finance.assets_liabilities",
+      "name": "Get assets and liabilities",
+      "summary": "The charity's latest assets and liabilities figures.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/charityassetsliabilities/{RegisteredNumber}/{suffix}",
+      "params": {
+        "RegisteredNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Registered charity number.",
+          "example": 202918
+        },
+        "suffix": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Subsidiary suffix: 0 for the main charity, above 0 for a linked or subsidiary charity.",
+          "example": 0
+        }
+      },
+      "docs_url": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf",
+      "verified": {
+        "docs": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf"
+      }
+    },
+    {
+      "id": "charity-commission.finance.history",
+      "name": "Get financial history",
+      "summary": "The charity's last five years of income and spending.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/charityfinancialhistory/{RegisteredNumber}/{suffix}",
+      "params": {
+        "RegisteredNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Registered charity number.",
+          "example": 202918
+        },
+        "suffix": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Subsidiary suffix: 0 for the main charity, above 0 for a linked or subsidiary charity.",
+          "example": 0
+        }
+      },
+      "docs_url": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf",
+      "verified": {
+        "docs": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf"
+      }
+    },
+    {
+      "id": "charity-commission.finance.overview",
+      "name": "Get annual return overview",
+      "summary": "An overview of the charity's latest annual return: income, spending, employees, volunteers.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/charityoverview/{RegisteredNumber}/{suffix}",
+      "params": {
+        "RegisteredNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Registered charity number.",
+          "example": 202918
+        },
+        "suffix": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Subsidiary suffix: 0 for the main charity, above 0 for a linked or subsidiary charity.",
+          "example": 0
+        }
+      },
+      "docs_url": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf",
+      "verified": {
+        "docs": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf"
+      }
+    },
+    {
+      "id": "charity-commission.governance.info",
+      "name": "Get governance details",
+      "summary": "Simple governance details of the charity.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/charitygovernanceinformation/{RegisteredNumber}/{suffix}",
+      "params": {
+        "RegisteredNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Registered charity number.",
+          "example": 202918
+        },
+        "suffix": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Subsidiary suffix: 0 for the main charity, above 0 for a linked or subsidiary charity.",
+          "example": 0
+        }
+      },
+      "docs_url": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf",
+      "verified": {
+        "docs": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf"
+      }
+    },
+    {
+      "id": "charity-commission.governance.document",
+      "name": "Get governing document",
+      "summary": "The charity's governing document and charitable objects.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/charitygoverningdocument/{RegisteredNumber}/{suffix}",
+      "params": {
+        "RegisteredNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Registered charity number.",
+          "example": 202918
+        },
+        "suffix": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Subsidiary suffix: 0 for the main charity, above 0 for a linked or subsidiary charity.",
+          "example": 0
+        }
+      },
+      "docs_url": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf",
+      "verified": {
+        "docs": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf"
+      }
+    },
+    {
+      "id": "charity-commission.governance.linked_charities",
+      "name": "List linked charities",
+      "summary": "All charities linked to a main charity.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/linkedcharities/{RegisteredNumber}/{suffix}",
+      "params": {
+        "RegisteredNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Registered charity number.",
+          "example": 202918
+        },
+        "suffix": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Subsidiary suffix: 0 for the main charity, above 0 for a linked or subsidiary charity.",
+          "example": 0
+        }
+      },
+      "docs_url": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf",
+      "verified": {
+        "docs": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf"
+      }
+    },
+    {
+      "id": "charity-commission.governance.linked_charity",
+      "name": "Get a linked charity",
+      "summary": "One linked charity, by the main number and the linked charity's suffix.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/linkedcharity/{RegisteredNumber}/{suffix}",
+      "params": {
+        "RegisteredNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Registered charity number.",
+          "example": 202918
+        },
+        "suffix": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Subsidiary suffix: 0 for the main charity, above 0 for a linked or subsidiary charity.",
+          "example": 0
+        }
+      },
+      "docs_url": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf",
+      "verified": {
+        "docs": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf"
+      }
+    },
+    {
+      "id": "charity-commission.governance.other_names",
+      "name": "Get other names",
+      "summary": "Names the charity is or has been known by.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/charityothernames/{RegisteredNumber}/{suffix}",
+      "params": {
+        "RegisteredNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Registered charity number.",
+          "example": 202918
+        },
+        "suffix": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Subsidiary suffix: 0 for the main charity, above 0 for a linked or subsidiary charity.",
+          "example": 0
+        }
+      },
+      "docs_url": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf",
+      "verified": {
+        "docs": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf"
+      }
+    },
+    {
+      "id": "charity-commission.governance.registration_history",
+      "name": "Get registration history",
+      "summary": "The charity's registration and removal events.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/charityregistrationhistory/{RegisteredNumber}/{suffix}",
+      "params": {
+        "RegisteredNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Registered charity number.",
+          "example": 202918
+        },
+        "suffix": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Subsidiary suffix: 0 for the main charity, above 0 for a linked or subsidiary charity.",
+          "example": 0
+        }
+      },
+      "docs_url": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf",
+      "verified": {
+        "docs": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf"
+      }
+    },
+    {
+      "id": "charity-commission.regulatory.cio_dissolution",
+      "name": "Get CIO dissolution details",
+      "summary": "Details of a charitable incorporated organisation's dissolution.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ciodissolution/{RegisteredNumber}/{suffix}",
+      "params": {
+        "RegisteredNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Registered charity number.",
+          "example": 202918
+        },
+        "suffix": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Subsidiary suffix: 0 for the main charity, above 0 for a linked or subsidiary charity.",
+          "example": 0
+        }
+      },
+      "docs_url": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf",
+      "verified": {
+        "docs": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf"
+      }
+    },
+    {
+      "id": "charity-commission.regulatory.reports",
+      "name": "Get regulatory reports",
+      "summary": "Published regulatory reports on the charity (inquiries, case reports).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/charityregulatoryreport/{RegisteredNumber}/{suffix}",
+      "params": {
+        "RegisteredNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Registered charity number.",
+          "example": 202918
+        },
+        "suffix": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Subsidiary suffix: 0 for the main charity, above 0 for a linked or subsidiary charity.",
+          "example": 0
+        }
+      },
+      "docs_url": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf",
+      "verified": {
+        "docs": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf"
+      }
+    },
+    {
+      "id": "charity-commission.sector.top10",
+      "name": "Get a sector top-10 list",
+      "summary": "One top-10 list of charities from the sector data.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/sectordatatop10/{listType}",
+      "params": {
+        "listType": {
+          "in": "path",
+          "required": true,
+          "description": "Which list: Employees, Expenditure, Expenditure charitable activities, Expenditure growth, Income, Income growth, Investment gains, Investments, Overdue or Volunteers.",
+          "example": "Income"
+        }
+      },
+      "docs_url": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf",
+      "verified": {
+        "docs": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf"
+      }
+    },
+    {
+      "id": "charity-commission.sector.top10_all",
+      "name": "Get all sector top-10 lists",
+      "summary": "Every top-10 list of charities from the sector data.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/sectordatatop10",
+      "docs_url": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf",
+      "verified": {
+        "docs": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf"
+      }
+    },
+    {
+      "id": "charity-commission.sector.income_bands",
+      "name": "Get sector data by income band",
+      "summary": "Sector totals split by income band.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/sectorincomeband",
+      "docs_url": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf",
+      "verified": {
+        "docs": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf"
+      }
+    },
+    {
+      "id": "charity-commission.sector.income_categories",
+      "name": "Get sector data by income category",
+      "summary": "Sector totals split by income category.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/sectorincomecategory",
+      "docs_url": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf",
+      "verified": {
+        "docs": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf"
+      }
+    },
+    {
+      "id": "charity-commission.sector.overview",
+      "name": "Get a sector overview",
+      "summary": "An overview of the registered charity sector in England and Wales.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/sectoroverview",
+      "docs_url": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf",
+      "verified": {
+        "docs": "https://api-portal.charitycommission.gov.uk/content/API_GET_operations_v1.1.pdf"
+      }
+    }
+  ]
+}

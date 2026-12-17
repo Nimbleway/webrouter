@@ -1,0 +1,669 @@
+{
+  "vendor": "food-standards-agency",
+  "name": "Food Standards Agency (food hygiene ratings)",
+  "category": "health",
+  "summary": "UK food hygiene ratings for restaurants, shops and other food businesses in England, Wales, Northern Ireland and Scotland, keyless.",
+  "docs_url": "https://api.ratings.food.gov.uk/Help",
+  "base_url": "https://api.ratings.food.gov.uk",
+  "headers": {
+    "x-api-version": "2",
+    "Accept": "application/json"
+  },
+  "notes": [
+    "Free and keyless. Every call needs the x-api-version: 2 header (sent here) or it returns no data; Accept: application/json gets JSON instead of XML. Accept-Language: cy-GB returns Welsh.",
+    "Calls are throttled (403/429); page sizes above 200 are rate limited. For whole authorities, the nightly open-data files linked from each authority are the intended route.",
+    "Scotland uses FHIS (Pass / Improvement Required); the rest of the UK uses FHRS (0-5)."
+  ],
+  "sites": [
+    "ratings.food.gov.uk"
+  ],
+  "sources": [
+    "https://api.ratings.food.gov.uk/Help",
+    "https://api.ratings.food.gov.uk/Help/Index",
+    "https://api.ratings.food.gov.uk/Help/BestPractices"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "food-standards-agency.regions.list",
+      "name": "List regions",
+      "summary": "All regions with full details, unpaged.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Regions",
+      "docs_url": "https://api.ratings.food.gov.uk/Help/Api/GET-Regions",
+      "verified": {
+        "docs": "https://api.ratings.food.gov.uk/Help/Api/GET-Regions"
+      }
+    },
+    {
+      "id": "food-standards-agency.regions.list_paged",
+      "name": "List regions, paged",
+      "summary": "A page of regions with full details.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Regions/{pageNumber}/{pageSize}",
+      "params": {
+        "pageNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Page number, from 1.",
+          "example": 1
+        },
+        "pageSize": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Page size; keep it at 200 or less to avoid throttling.",
+          "example": 50
+        }
+      },
+      "docs_url": "https://api.ratings.food.gov.uk/Help/Api/GET-Regions-pageNumber-pageSize",
+      "verified": {
+        "docs": "https://api.ratings.food.gov.uk/Help/Api/GET-Regions-pageNumber-pageSize"
+      }
+    },
+    {
+      "id": "food-standards-agency.regions.list_basic",
+      "name": "List regions, basic",
+      "summary": "Ids and names of all regions.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Regions/basic",
+      "docs_url": "https://api.ratings.food.gov.uk/Help/Api/GET-Regions-basic",
+      "verified": {
+        "docs": "https://api.ratings.food.gov.uk/Help/Api/GET-Regions-basic"
+      }
+    },
+    {
+      "id": "food-standards-agency.regions.list_basic_paged",
+      "name": "List regions, basic and paged",
+      "summary": "A page of regions ids and names.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Regions/basic/{pageNumber}/{pageSize}",
+      "params": {
+        "pageNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Page number, from 1.",
+          "example": 1
+        },
+        "pageSize": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Page size; keep it at 200 or less to avoid throttling.",
+          "example": 50
+        }
+      },
+      "docs_url": "https://api.ratings.food.gov.uk/Help/Api/GET-Regions-basic-pageNumber-pageSize",
+      "verified": {
+        "docs": "https://api.ratings.food.gov.uk/Help/Api/GET-Regions-basic-pageNumber-pageSize"
+      }
+    },
+    {
+      "id": "food-standards-agency.regions.get",
+      "name": "Get one of the regions",
+      "summary": "One of the regions by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Regions/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Id from the list.",
+          "example": 1
+        }
+      },
+      "docs_url": "https://api.ratings.food.gov.uk/Help/Api/GET-Regions-id",
+      "verified": {
+        "docs": "https://api.ratings.food.gov.uk/Help/Api/GET-Regions-id"
+      }
+    },
+    {
+      "id": "food-standards-agency.authorities.list",
+      "name": "List local authorities",
+      "summary": "All local authorities with full details, unpaged.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Authorities",
+      "notes": [
+        "Each authority carries the URL of its nightly open-data file."
+      ],
+      "docs_url": "https://api.ratings.food.gov.uk/Help/Api/GET-Authorities",
+      "verified": {
+        "docs": "https://api.ratings.food.gov.uk/Help/Api/GET-Authorities"
+      }
+    },
+    {
+      "id": "food-standards-agency.authorities.list_paged",
+      "name": "List local authorities, paged",
+      "summary": "A page of local authorities with full details.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Authorities/{pageNumber}/{pageSize}",
+      "params": {
+        "pageNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Page number, from 1.",
+          "example": 1
+        },
+        "pageSize": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Page size; keep it at 200 or less to avoid throttling.",
+          "example": 50
+        }
+      },
+      "notes": [
+        "Each authority carries the URL of its nightly open-data file."
+      ],
+      "docs_url": "https://api.ratings.food.gov.uk/Help/Api/GET-Authorities-pageNumber-pageSize",
+      "verified": {
+        "docs": "https://api.ratings.food.gov.uk/Help/Api/GET-Authorities-pageNumber-pageSize"
+      }
+    },
+    {
+      "id": "food-standards-agency.authorities.list_basic",
+      "name": "List local authorities, basic",
+      "summary": "Ids and names of all local authorities.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Authorities/basic",
+      "docs_url": "https://api.ratings.food.gov.uk/Help/Api/GET-Authorities-basic",
+      "verified": {
+        "docs": "https://api.ratings.food.gov.uk/Help/Api/GET-Authorities-basic"
+      }
+    },
+    {
+      "id": "food-standards-agency.authorities.list_basic_paged",
+      "name": "List local authorities, basic and paged",
+      "summary": "A page of local authorities ids and names.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Authorities/basic/{pageNumber}/{pageSize}",
+      "params": {
+        "pageNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Page number, from 1.",
+          "example": 1
+        },
+        "pageSize": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Page size; keep it at 200 or less to avoid throttling.",
+          "example": 50
+        }
+      },
+      "docs_url": "https://api.ratings.food.gov.uk/Help/Api/GET-Authorities-basic-pageNumber-pageSize",
+      "verified": {
+        "docs": "https://api.ratings.food.gov.uk/Help/Api/GET-Authorities-basic-pageNumber-pageSize"
+      }
+    },
+    {
+      "id": "food-standards-agency.authorities.get",
+      "name": "Get one of the local authorities",
+      "summary": "One of the local authorities by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Authorities/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Id from the list.",
+          "example": 197
+        }
+      },
+      "notes": [
+        "Each authority carries the URL of its nightly open-data file."
+      ],
+      "docs_url": "https://api.ratings.food.gov.uk/Help/Api/GET-Authorities-id",
+      "verified": {
+        "docs": "https://api.ratings.food.gov.uk/Help/Api/GET-Authorities-id"
+      }
+    },
+    {
+      "id": "food-standards-agency.business-types.list",
+      "name": "List business types",
+      "summary": "All business types with full details, unpaged.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/BusinessTypes",
+      "docs_url": "https://api.ratings.food.gov.uk/Help/Api/GET-BusinessTypes",
+      "verified": {
+        "docs": "https://api.ratings.food.gov.uk/Help/Api/GET-BusinessTypes"
+      }
+    },
+    {
+      "id": "food-standards-agency.business-types.list_paged",
+      "name": "List business types, paged",
+      "summary": "A page of business types with full details.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/BusinessTypes/{pageNumber}/{pageSize}",
+      "params": {
+        "pageNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Page number, from 1.",
+          "example": 1
+        },
+        "pageSize": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Page size; keep it at 200 or less to avoid throttling.",
+          "example": 50
+        }
+      },
+      "docs_url": "https://api.ratings.food.gov.uk/Help/Api/GET-BusinessTypes-pageNumber-pageSize",
+      "verified": {
+        "docs": "https://api.ratings.food.gov.uk/Help/Api/GET-BusinessTypes-pageNumber-pageSize"
+      }
+    },
+    {
+      "id": "food-standards-agency.business-types.list_basic",
+      "name": "List business types, basic",
+      "summary": "Ids and names of all business types.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/BusinessTypes/basic",
+      "docs_url": "https://api.ratings.food.gov.uk/Help/Api/GET-BusinessTypes-basic",
+      "verified": {
+        "docs": "https://api.ratings.food.gov.uk/Help/Api/GET-BusinessTypes-basic"
+      }
+    },
+    {
+      "id": "food-standards-agency.business-types.list_basic_paged",
+      "name": "List business types, basic and paged",
+      "summary": "A page of business types ids and names.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/BusinessTypes/basic/{pageNumber}/{pageSize}",
+      "params": {
+        "pageNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Page number, from 1.",
+          "example": 1
+        },
+        "pageSize": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Page size; keep it at 200 or less to avoid throttling.",
+          "example": 50
+        }
+      },
+      "docs_url": "https://api.ratings.food.gov.uk/Help/Api/GET-BusinessTypes-basic-pageNumber-pageSize",
+      "verified": {
+        "docs": "https://api.ratings.food.gov.uk/Help/Api/GET-BusinessTypes-basic-pageNumber-pageSize"
+      }
+    },
+    {
+      "id": "food-standards-agency.business-types.get",
+      "name": "Get one of the business types",
+      "summary": "One of the business types by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/BusinessTypes/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Id from the list.",
+          "example": 7844
+        }
+      },
+      "docs_url": "https://api.ratings.food.gov.uk/Help/Api/GET-BusinessTypes-id",
+      "verified": {
+        "docs": "https://api.ratings.food.gov.uk/Help/Api/GET-BusinessTypes-id"
+      }
+    },
+    {
+      "id": "food-standards-agency.countries.list",
+      "name": "List countries",
+      "summary": "All countries with full details, unpaged.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Countries",
+      "docs_url": "https://api.ratings.food.gov.uk/Help/Api/GET-Countries",
+      "verified": {
+        "docs": "https://api.ratings.food.gov.uk/Help/Api/GET-Countries"
+      }
+    },
+    {
+      "id": "food-standards-agency.countries.list_paged",
+      "name": "List countries, paged",
+      "summary": "A page of countries with full details.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Countries/{pageNumber}/{pageSize}",
+      "params": {
+        "pageNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Page number, from 1.",
+          "example": 1
+        },
+        "pageSize": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Page size; keep it at 200 or less to avoid throttling.",
+          "example": 50
+        }
+      },
+      "docs_url": "https://api.ratings.food.gov.uk/Help/Api/GET-Countries-pageNumber-pageSize",
+      "verified": {
+        "docs": "https://api.ratings.food.gov.uk/Help/Api/GET-Countries-pageNumber-pageSize"
+      }
+    },
+    {
+      "id": "food-standards-agency.countries.list_basic",
+      "name": "List countries, basic",
+      "summary": "Ids and names of all countries.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Countries/basic",
+      "docs_url": "https://api.ratings.food.gov.uk/Help/Api/GET-Countries-basic",
+      "verified": {
+        "docs": "https://api.ratings.food.gov.uk/Help/Api/GET-Countries-basic"
+      }
+    },
+    {
+      "id": "food-standards-agency.countries.list_basic_paged",
+      "name": "List countries, basic and paged",
+      "summary": "A page of countries ids and names.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Countries/basic/{pageNumber}/{pageSize}",
+      "params": {
+        "pageNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Page number, from 1.",
+          "example": 1
+        },
+        "pageSize": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Page size; keep it at 200 or less to avoid throttling.",
+          "example": 50
+        }
+      },
+      "docs_url": "https://api.ratings.food.gov.uk/Help/Api/GET-Countries-basic-pageNumber-pageSize",
+      "verified": {
+        "docs": "https://api.ratings.food.gov.uk/Help/Api/GET-Countries-basic-pageNumber-pageSize"
+      }
+    },
+    {
+      "id": "food-standards-agency.countries.get",
+      "name": "Get one of the countries",
+      "summary": "One of the countries by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Countries/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Id from the list.",
+          "example": 1
+        }
+      },
+      "docs_url": "https://api.ratings.food.gov.uk/Help/Api/GET-Countries-id",
+      "verified": {
+        "docs": "https://api.ratings.food.gov.uk/Help/Api/GET-Countries-id"
+      }
+    },
+    {
+      "id": "food-standards-agency.establishments.search",
+      "name": "Search food businesses",
+      "summary": "Food businesses with their hygiene rating, inspection date, scores and address, by name, address or postcode, distance from a point, business type, rating, authority or country.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Establishments",
+      "params": {
+        "name": {
+          "in": "query",
+          "description": "Words in the business name.",
+          "example": "Greggs"
+        },
+        "address": {
+          "in": "query",
+          "description": "Words in the address or postcode."
+        },
+        "longitude": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude of the centre of a distance search."
+        },
+        "latitude": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude of the centre of a distance search."
+        },
+        "maxDistanceLimit": {
+          "in": "query",
+          "type": "number",
+          "description": "Maximum distance from the centre, in miles; the system may cap it."
+        },
+        "businessTypeId": {
+          "in": "query",
+          "type": "integer",
+          "description": "Business type id (business-types.list)."
+        },
+        "schemeTypeKey": {
+          "in": "query",
+          "description": "Rating scheme: FHRS (England, Wales, Northern Ireland) or FHIS (Scotland).",
+          "enum": [
+            "FHRS",
+            "FHIS"
+          ]
+        },
+        "ratingKey": {
+          "in": "query",
+          "description": "Rating: 0-5 for FHRS; Pass, ImprovementRequired, AwaitingPublication, AwatingInspection or Exempt for FHIS."
+        },
+        "ratingOperatorKey": {
+          "in": "query",
+          "description": "How ratingKey compares (FHRS only); default Equal.",
+          "enum": [
+            "Equal",
+            "LessThanOrEqual",
+            "GreaterThanOrEqual"
+          ]
+        },
+        "localAuthorityId": {
+          "in": "query",
+          "type": "integer",
+          "description": "Local authority id (authorities.list)."
+        },
+        "countryId": {
+          "in": "query",
+          "type": "integer",
+          "description": "Country id (countries.list)."
+        },
+        "sortOptionKey": {
+          "in": "query",
+          "description": "Sort order.",
+          "enum": [
+            "Relevance",
+            "rating",
+            "desc_rating",
+            "alpha",
+            "desc_alpha",
+            "distance"
+          ]
+        },
+        "pageNumber": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number."
+        },
+        "pageSize": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page; the system caps it, and sizes above 200 are rate limited."
+        }
+      },
+      "job": "food.search",
+      "docs_url": "https://api.ratings.food.gov.uk/Help/Api/GET-Establishments_name_address_longitude_latitude_maxDistanceLimit_businessTypeId_schemeTypeKey_ratingKey_ratingOperatorKey_localAuthorityId_countryId_sortOptionKey_pageNumber_pageSize",
+      "verified": {
+        "docs": "https://api.ratings.food.gov.uk/Help/Api/GET-Establishments_name_address_longitude_latitude_maxDistanceLimit_businessTypeId_schemeTypeKey_ratingKey_ratingOperatorKey_localAuthorityId_countryId_sortOptionKey_pageNumber_pageSize"
+      }
+    },
+    {
+      "id": "food-standards-agency.establishments.get",
+      "name": "Get a food business",
+      "summary": "One food business by FHRS id: rating, rating date, hygiene, structural and management scores, address, geocode and the local authority's contacts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Establishments/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "FHRSID of the establishment.",
+          "example": 1034337
+        }
+      },
+      "job": "food.details",
+      "docs_url": "https://api.ratings.food.gov.uk/Help/Api/GET-Establishments-id",
+      "verified": {
+        "docs": "https://api.ratings.food.gov.uk/Help/Api/GET-Establishments-id"
+      }
+    },
+    {
+      "id": "food-standards-agency.establishments.list_basic",
+      "name": "List food businesses, basic",
+      "summary": "Ids, names, types and ratings of establishments.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Establishments/basic",
+      "docs_url": "https://api.ratings.food.gov.uk/Help/Api/GET-Establishments-basic",
+      "verified": {
+        "docs": "https://api.ratings.food.gov.uk/Help/Api/GET-Establishments-basic"
+      }
+    },
+    {
+      "id": "food-standards-agency.establishments.list_basic_paged",
+      "name": "List food businesses, basic and paged",
+      "summary": "A page of establishment ids, names, types and ratings.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Establishments/basic/{pageNumber}/{pageSize}",
+      "params": {
+        "pageNumber": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Page number, from 1.",
+          "example": 1
+        },
+        "pageSize": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Page size; keep it at 200 or less to avoid throttling.",
+          "example": 50
+        }
+      },
+      "docs_url": "https://api.ratings.food.gov.uk/Help/Api/GET-Establishments-basic-pageNumber-pageSize",
+      "verified": {
+        "docs": "https://api.ratings.food.gov.uk/Help/Api/GET-Establishments-basic-pageNumber-pageSize"
+      }
+    },
+    {
+      "id": "food-standards-agency.score-descriptors.list",
+      "name": "Get score descriptors",
+      "summary": "What each hygiene, structural and confidence-in-management score means, for one establishment.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ScoreDescriptors",
+      "params": {
+        "establishmentId": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "FHRSID of the establishment.",
+          "example": 1034337
+        }
+      },
+      "docs_url": "https://api.ratings.food.gov.uk/Help/Api/GET-ScoreDescriptors_establishmentId",
+      "verified": {
+        "docs": "https://api.ratings.food.gov.uk/Help/Api/GET-ScoreDescriptors_establishmentId"
+      }
+    },
+    {
+      "id": "food-standards-agency.scheme-types.list",
+      "name": "List scheme types",
+      "summary": "The rating schemes (FHRS, FHIS).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/SchemeTypes",
+      "docs_url": "https://api.ratings.food.gov.uk/Help/Api/GET-SchemeTypes",
+      "verified": {
+        "docs": "https://api.ratings.food.gov.uk/Help/Api/GET-SchemeTypes"
+      }
+    },
+    {
+      "id": "food-standards-agency.sort-options.list",
+      "name": "List sort options",
+      "summary": "The sort keys establishments.search accepts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/SortOptions",
+      "docs_url": "https://api.ratings.food.gov.uk/Help/Api/GET-SortOptions",
+      "verified": {
+        "docs": "https://api.ratings.food.gov.uk/Help/Api/GET-SortOptions"
+      }
+    },
+    {
+      "id": "food-standards-agency.ratings.list",
+      "name": "List ratings",
+      "summary": "Every rating value of both schemes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Ratings",
+      "docs_url": "https://api.ratings.food.gov.uk/Help/Api/GET-Ratings",
+      "verified": {
+        "docs": "https://api.ratings.food.gov.uk/Help/Api/GET-Ratings"
+      }
+    },
+    {
+      "id": "food-standards-agency.rating-operators.list",
+      "name": "List rating operators",
+      "summary": "The comparison operators for rating filters.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/RatingOperators",
+      "docs_url": "https://api.ratings.food.gov.uk/Help/Api/GET-RatingOperators",
+      "verified": {
+        "docs": "https://api.ratings.food.gov.uk/Help/Api/GET-RatingOperators"
+      }
+    }
+  ]
+}

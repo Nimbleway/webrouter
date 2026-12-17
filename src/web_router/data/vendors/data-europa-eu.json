@@ -1,0 +1,1033 @@
+{
+  "vendor": "data-europa-eu",
+  "name": "data.europa.eu",
+  "category": "government",
+  "summary": "The official portal for European open data: search about 1.8 million datasets from EU institutions and national portals, with catalogues, publishers, vocabularies and feeds, keyless.",
+  "docs_url": "https://data.europa.eu/api/hub/search/",
+  "base_url": "https://data.europa.eu/api/hub/search",
+  "notes": [
+    "Free and keyless for reading; the create, update and delete calls need a publisher key and are not listed here.",
+    "search returns {result: {count, results, facets}}; page from 0 with limit per page. For deep paging use searchAfter with pitId and searchAfterSort, or scroll then GET /scroll.",
+    "facets is a JSON string, e.g. {\"country\":[\"de\"],\"format\":[\"CSV\"]}; facet names include country, catalog, superCatalog, categories, publisher, keywords, format, license, is_hvd and hvdCategory (high-value datasets).",
+    "Titles and descriptions are multilingual objects keyed by language code."
+  ],
+  "sources": [
+    "https://data.europa.eu/api/hub/search/",
+    "https://data.europa.eu/api/hub/search/openapi.yaml"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "data-europa-eu.search.query",
+      "name": "Search datasets and catalogues",
+      "summary": "Datasets (or catalogues, data services, series, vocabularies) matching a query and facets, with facet counts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/search",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Free-text query.",
+          "example": "air quality"
+        },
+        "filter": {
+          "in": "query",
+          "type": "string",
+          "description": "Document type to search, e.g. dataset or catalogue.",
+          "example": "dataset"
+        },
+        "filters": {
+          "in": "query",
+          "type": "string",
+          "description": "Several document types, comma-separated (e.g. dataset,catalogue)."
+        },
+        "facets": {
+          "in": "query",
+          "type": "string",
+          "description": "Facet filter as a JSON string, e.g. {\"country\":[\"fr\"],\"format\":[\"CSV\"]}."
+        },
+        "includeChildren": {
+          "in": "query",
+          "type": "boolean",
+          "description": "With an organization facet, include datasets of its child organizations."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 0."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page (default 10)."
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Fields the query is matched against, comma-separated (e.g. title)."
+        },
+        "minDate": {
+          "in": "query",
+          "type": "string",
+          "description": "Earliest date, ISO 8601, applied to dateType."
+        },
+        "maxDate": {
+          "in": "query",
+          "type": "string",
+          "description": "Latest date, ISO 8601, applied to dateType."
+        },
+        "dateType": {
+          "in": "query",
+          "type": "string",
+          "description": "Which date minDate and maxDate filter on.",
+          "enum": [
+            "issued",
+            "modified",
+            "temporal"
+          ]
+        },
+        "globalAggregation": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Count facets over all results (default true) rather than the current filter."
+        },
+        "facetOperator": {
+          "in": "query",
+          "type": "string",
+          "description": "How values within a facet combine (default OR).",
+          "enum": [
+            "AND",
+            "OR"
+          ]
+        },
+        "facetGroupOperator": {
+          "in": "query",
+          "type": "string",
+          "description": "How different facets combine (default AND).",
+          "enum": [
+            "AND",
+            "OR"
+          ]
+        },
+        "bboxMinLon": {
+          "in": "query",
+          "type": "number",
+          "description": "Bounding box west longitude."
+        },
+        "bboxMaxLon": {
+          "in": "query",
+          "type": "number",
+          "description": "Bounding box east longitude."
+        },
+        "bboxMaxLat": {
+          "in": "query",
+          "type": "number",
+          "description": "Bounding box north latitude."
+        },
+        "bboxMinLat": {
+          "in": "query",
+          "type": "number",
+          "description": "Bounding box south latitude."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort as field+asc or field+desc (e.g. modified+desc), comma-separated for several."
+        },
+        "filterDistributions": {
+          "in": "query",
+          "type": "boolean",
+          "description": "When filtering by facets, also filter each dataset's distributions."
+        },
+        "aggregation": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Return facet counts (default true)."
+        },
+        "includes": {
+          "in": "query",
+          "type": "string",
+          "description": "Fields to include in each result, comma-separated (default all)."
+        },
+        "scroll": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Return a scrollId for paging through every result with /scroll."
+        },
+        "searchAfter": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Page with search-after: true for the first page, then pass pitId and searchAfterSort from the previous answer."
+        },
+        "searchAfterSort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort values of the last result of the previous page."
+        },
+        "pitId": {
+          "in": "query",
+          "type": "string",
+          "description": "Point-in-time id from the previous page."
+        },
+        "minScoring": {
+          "in": "query",
+          "type": "integer",
+          "description": "Minimum metadata-quality score."
+        },
+        "maxScoring": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum metadata-quality score."
+        },
+        "aggregationAllFields": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Aggregate every facet (default true)."
+        },
+        "aggregationFields": {
+          "in": "query",
+          "type": "string",
+          "description": "Facets to aggregate, comma-separated (when aggregationAllFields is false)."
+        },
+        "countryData": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true: only datasets from country catalogues; false: only from non-country catalogues."
+        },
+        "showScore": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Return each result's relevance score."
+        },
+        "vocabulary": {
+          "in": "query",
+          "type": "string",
+          "description": "Vocabulary ids, when filters includes vocabulary."
+        },
+        "resource": {
+          "in": "query",
+          "type": "string",
+          "description": "Resource types, when filters includes resource."
+        },
+        "dataServices": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only datasets with at least one access service."
+        },
+        "autocomplete": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Autocomplete-style matching on the title."
+        },
+        "countOnly": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Return only the count."
+        }
+      },
+      "job": "opendata.datasets.search",
+      "docs_url": "https://data.europa.eu/api/hub/search/openapi.yaml",
+      "verified": {
+        "docs": "https://data.europa.eu/api/hub/search/openapi.yaml"
+      }
+    },
+    {
+      "id": "data-europa-eu.search.scroll",
+      "name": "Get the next scroll page",
+      "summary": "The next page of a scrolled search.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/scroll",
+      "params": {
+        "scrollId": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Scroll id from the previous answer."
+        }
+      },
+      "docs_url": "https://data.europa.eu/api/hub/search/openapi.yaml",
+      "verified": {
+        "docs": "https://data.europa.eu/api/hub/search/openapi.yaml"
+      }
+    },
+    {
+      "id": "data-europa-eu.feeds.atom",
+      "name": "Get an Atom feed of datasets",
+      "summary": "Datasets matching a query as an Atom feed.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/{lang}/feeds/datasets.atom",
+      "params": {
+        "lang": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Feed language.",
+          "example": "en",
+          "enum": [
+            "bg",
+            "es",
+            "cs",
+            "da",
+            "et",
+            "el",
+            "en",
+            "fr",
+            "ga",
+            "hr",
+            "it",
+            "lv",
+            "lt",
+            "hu",
+            "mt",
+            "nl",
+            "pl",
+            "pt",
+            "ro",
+            "sk",
+            "sl",
+            "fi",
+            "sv",
+            "no",
+            "de"
+          ]
+        },
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Free-text query.",
+          "example": "air quality"
+        },
+        "facets": {
+          "in": "query",
+          "type": "string",
+          "description": "Facet filter as a JSON string, e.g. {\"country\":[\"fr\"],\"format\":[\"CSV\"]}."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 0."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page (default 10)."
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Fields the query is matched against, comma-separated (e.g. title)."
+        },
+        "minDate": {
+          "in": "query",
+          "type": "string",
+          "description": "Earliest date, ISO 8601, applied to dateType."
+        },
+        "maxDate": {
+          "in": "query",
+          "type": "string",
+          "description": "Latest date, ISO 8601, applied to dateType."
+        },
+        "globalAggregation": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Count facets over all results (default true) rather than the current filter."
+        },
+        "facetOperator": {
+          "in": "query",
+          "type": "string",
+          "description": "How values within a facet combine (default OR).",
+          "enum": [
+            "AND",
+            "OR"
+          ]
+        },
+        "facetGroupOperator": {
+          "in": "query",
+          "type": "string",
+          "description": "How different facets combine (default AND).",
+          "enum": [
+            "AND",
+            "OR"
+          ]
+        },
+        "bboxMinLon": {
+          "in": "query",
+          "type": "number",
+          "description": "Bounding box west longitude."
+        },
+        "bboxMaxLon": {
+          "in": "query",
+          "type": "number",
+          "description": "Bounding box east longitude."
+        },
+        "bboxMaxLat": {
+          "in": "query",
+          "type": "number",
+          "description": "Bounding box north latitude."
+        },
+        "bboxMinLat": {
+          "in": "query",
+          "type": "number",
+          "description": "Bounding box south latitude."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort as field+asc or field+desc (e.g. modified+desc), comma-separated for several."
+        },
+        "filterDistributions": {
+          "in": "query",
+          "type": "boolean",
+          "description": "When filtering by facets, also filter each dataset's distributions."
+        },
+        "minScoring": {
+          "in": "query",
+          "type": "integer",
+          "description": "Minimum metadata-quality score."
+        },
+        "maxScoring": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum metadata-quality score."
+        },
+        "countryData": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true: only datasets from country catalogues; false: only from non-country catalogues."
+        }
+      },
+      "docs_url": "https://data.europa.eu/api/hub/search/openapi.yaml",
+      "verified": {
+        "docs": "https://data.europa.eu/api/hub/search/openapi.yaml"
+      }
+    },
+    {
+      "id": "data-europa-eu.feeds.rss",
+      "name": "Get an RSS feed of datasets",
+      "summary": "Datasets matching a query as an RSS feed.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/{lang}/feeds/datasets.rss",
+      "params": {
+        "lang": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Feed language.",
+          "example": "en",
+          "enum": [
+            "bg",
+            "es",
+            "cs",
+            "da",
+            "et",
+            "el",
+            "en",
+            "fr",
+            "ga",
+            "hr",
+            "it",
+            "lv",
+            "lt",
+            "hu",
+            "mt",
+            "nl",
+            "pl",
+            "pt",
+            "ro",
+            "sk",
+            "sl",
+            "fi",
+            "sv",
+            "no",
+            "de"
+          ]
+        },
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Free-text query.",
+          "example": "air quality"
+        },
+        "facets": {
+          "in": "query",
+          "type": "string",
+          "description": "Facet filter as a JSON string, e.g. {\"country\":[\"fr\"],\"format\":[\"CSV\"]}."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 0."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page (default 10)."
+        },
+        "fields": {
+          "in": "query",
+          "type": "string",
+          "description": "Fields the query is matched against, comma-separated (e.g. title)."
+        },
+        "minDate": {
+          "in": "query",
+          "type": "string",
+          "description": "Earliest date, ISO 8601, applied to dateType."
+        },
+        "maxDate": {
+          "in": "query",
+          "type": "string",
+          "description": "Latest date, ISO 8601, applied to dateType."
+        },
+        "globalAggregation": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Count facets over all results (default true) rather than the current filter."
+        },
+        "facetOperator": {
+          "in": "query",
+          "type": "string",
+          "description": "How values within a facet combine (default OR).",
+          "enum": [
+            "AND",
+            "OR"
+          ]
+        },
+        "facetGroupOperator": {
+          "in": "query",
+          "type": "string",
+          "description": "How different facets combine (default AND).",
+          "enum": [
+            "AND",
+            "OR"
+          ]
+        },
+        "bboxMinLon": {
+          "in": "query",
+          "type": "number",
+          "description": "Bounding box west longitude."
+        },
+        "bboxMaxLon": {
+          "in": "query",
+          "type": "number",
+          "description": "Bounding box east longitude."
+        },
+        "bboxMaxLat": {
+          "in": "query",
+          "type": "number",
+          "description": "Bounding box north latitude."
+        },
+        "bboxMinLat": {
+          "in": "query",
+          "type": "number",
+          "description": "Bounding box south latitude."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort as field+asc or field+desc (e.g. modified+desc), comma-separated for several."
+        },
+        "filterDistributions": {
+          "in": "query",
+          "type": "boolean",
+          "description": "When filtering by facets, also filter each dataset's distributions."
+        },
+        "minScoring": {
+          "in": "query",
+          "type": "integer",
+          "description": "Minimum metadata-quality score."
+        },
+        "maxScoring": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum metadata-quality score."
+        },
+        "countryData": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true: only datasets from country catalogues; false: only from non-country catalogues."
+        }
+      },
+      "docs_url": "https://data.europa.eu/api/hub/search/openapi.yaml",
+      "verified": {
+        "docs": "https://data.europa.eu/api/hub/search/openapi.yaml"
+      }
+    },
+    {
+      "id": "data-europa-eu.feeds.dataset",
+      "name": "Get a dataset's RSS feed",
+      "summary": "One dataset's RSS feed.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/{lang}/feeds/datasets/{id}",
+      "params": {
+        "lang": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Feed language.",
+          "example": "en",
+          "enum": [
+            "bg",
+            "es",
+            "cs",
+            "da",
+            "et",
+            "el",
+            "en",
+            "fr",
+            "ga",
+            "hr",
+            "it",
+            "lv",
+            "lt",
+            "hu",
+            "mt",
+            "nl",
+            "pl",
+            "pt",
+            "ro",
+            "sk",
+            "sl",
+            "fi",
+            "sv",
+            "no",
+            "de"
+          ]
+        },
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Dataset id, from a search result.",
+          "example": "bristol-air-quality"
+        }
+      },
+      "docs_url": "https://data.europa.eu/api/hub/search/openapi.yaml",
+      "verified": {
+        "docs": "https://data.europa.eu/api/hub/search/openapi.yaml"
+      }
+    },
+    {
+      "id": "data-europa-eu.sitemap.index",
+      "name": "Get the sitemap index",
+      "summary": "The index of the portal's dataset sitemaps.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/sitemap",
+      "docs_url": "https://data.europa.eu/api/hub/search/openapi.yaml",
+      "verified": {
+        "docs": "https://data.europa.eu/api/hub/search/openapi.yaml"
+      }
+    },
+    {
+      "id": "data-europa-eu.sitemap.get",
+      "name": "Get a sitemap",
+      "summary": "One dataset sitemap, in XML.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/sitemap/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Sitemap id, from the index.",
+          "example": "1"
+        }
+      },
+      "docs_url": "https://data.europa.eu/api/hub/search/openapi.yaml",
+      "verified": {
+        "docs": "https://data.europa.eu/api/hub/search/openapi.yaml"
+      }
+    },
+    {
+      "id": "data-europa-eu.datasets.get",
+      "name": "Get a dataset",
+      "summary": "One dataset's DCAT-AP metadata: title, description, publisher, catalogue, distributions with download URLs, licence, dates and quality data.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/datasets/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Dataset id, from a search result.",
+          "example": "bristol-air-quality"
+        }
+      },
+      "job": "opendata.dataset.get",
+      "docs_url": "https://data.europa.eu/api/hub/search/openapi.yaml",
+      "verified": {
+        "docs": "https://data.europa.eu/api/hub/search/openapi.yaml"
+      }
+    },
+    {
+      "id": "data-europa-eu.datasets.revision",
+      "name": "Get a dataset revision",
+      "summary": "An earlier saved version of a dataset.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/datasets/{id}/revisions/{revisionId}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Dataset id, from a search result.",
+          "example": "bristol-air-quality"
+        },
+        "revisionId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Revision id."
+        }
+      },
+      "docs_url": "https://data.europa.eu/api/hub/search/openapi.yaml",
+      "verified": {
+        "docs": "https://data.europa.eu/api/hub/search/openapi.yaml"
+      }
+    },
+    {
+      "id": "data-europa-eu.dataservices.get",
+      "name": "Get a data service",
+      "summary": "One data service (an API publishing data).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/dataservices/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Data service id."
+        }
+      },
+      "docs_url": "https://data.europa.eu/api/hub/search/openapi.yaml",
+      "verified": {
+        "docs": "https://data.europa.eu/api/hub/search/openapi.yaml"
+      }
+    },
+    {
+      "id": "data-europa-eu.datasetseries.get",
+      "name": "Get a dataset series",
+      "summary": "One dataset series.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/datasetseries/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Dataset series id."
+        }
+      },
+      "docs_url": "https://data.europa.eu/api/hub/search/openapi.yaml",
+      "verified": {
+        "docs": "https://data.europa.eu/api/hub/search/openapi.yaml"
+      }
+    },
+    {
+      "id": "data-europa-eu.catalogues.list",
+      "name": "List catalogues",
+      "summary": "Ids of every source catalogue harvested by the portal.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/catalogues",
+      "docs_url": "https://data.europa.eu/api/hub/search/openapi.yaml",
+      "verified": {
+        "docs": "https://data.europa.eu/api/hub/search/openapi.yaml"
+      }
+    },
+    {
+      "id": "data-europa-eu.catalogues.get",
+      "name": "Get a catalogue",
+      "summary": "One catalogue: title, publisher, country, homepage and dataset count.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/catalogues/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Catalogue id.",
+          "example": "govdata"
+        }
+      },
+      "docs_url": "https://data.europa.eu/api/hub/search/openapi.yaml",
+      "verified": {
+        "docs": "https://data.europa.eu/api/hub/search/openapi.yaml"
+      }
+    },
+    {
+      "id": "data-europa-eu.vocabularies.list",
+      "name": "List vocabularies",
+      "summary": "The controlled vocabularies the portal indexes (licences, data themes, file types...).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/vocabularies",
+      "docs_url": "https://data.europa.eu/api/hub/search/openapi.yaml",
+      "verified": {
+        "docs": "https://data.europa.eu/api/hub/search/openapi.yaml"
+      }
+    },
+    {
+      "id": "data-europa-eu.vocabularies.get",
+      "name": "Get a vocabulary",
+      "summary": "Every entry of a vocabulary.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/vocabularies/{vocabulary}",
+      "params": {
+        "vocabulary": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Vocabulary id, from the vocabulary list.",
+          "example": "data-theme"
+        }
+      },
+      "docs_url": "https://data.europa.eu/api/hub/search/openapi.yaml",
+      "verified": {
+        "docs": "https://data.europa.eu/api/hub/search/openapi.yaml"
+      }
+    },
+    {
+      "id": "data-europa-eu.vocabularies.vocable_by_uri",
+      "name": "Get a vocabulary entry by URI",
+      "summary": "One vocabulary entry looked up by its URI.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/vocabularies/{vocabulary}/vocable",
+      "params": {
+        "vocabulary": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Vocabulary id, from the vocabulary list.",
+          "example": "data-theme"
+        },
+        "resource": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "URI of the entry.",
+          "example": "http://publications.europa.eu/resource/authority/data-theme/ENVI"
+        }
+      },
+      "docs_url": "https://data.europa.eu/api/hub/search/openapi.yaml",
+      "verified": {
+        "docs": "https://data.europa.eu/api/hub/search/openapi.yaml"
+      }
+    },
+    {
+      "id": "data-europa-eu.vocabularies.vocable",
+      "name": "Get a vocabulary entry",
+      "summary": "One vocabulary entry by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/vocabularies/{vocabulary}/{id}",
+      "params": {
+        "vocabulary": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Vocabulary id, from the vocabulary list.",
+          "example": "data-theme"
+        },
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Entry id.",
+          "example": "ENVI"
+        }
+      },
+      "docs_url": "https://data.europa.eu/api/hub/search/openapi.yaml",
+      "verified": {
+        "docs": "https://data.europa.eu/api/hub/search/openapi.yaml"
+      }
+    },
+    {
+      "id": "data-europa-eu.gazetteer.autocomplete",
+      "name": "Autocomplete place names",
+      "summary": "Place names matching a prefix, with their bounding boxes, for geographic search.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/gazetteer/autocomplete",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Start of a place name.",
+          "example": "Berlin"
+        }
+      },
+      "docs_url": "https://data.europa.eu/api/hub/search/openapi.yaml",
+      "verified": {
+        "docs": "https://data.europa.eu/api/hub/search/openapi.yaml"
+      }
+    },
+    {
+      "id": "data-europa-eu.ckan.package_list",
+      "name": "List dataset names (CKAN style)",
+      "summary": "Dataset names, in the CKAN API's shape.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ckan/package_list",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Names to return."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Where in the list to start."
+        }
+      },
+      "docs_url": "https://data.europa.eu/api/hub/search/openapi.yaml",
+      "verified": {
+        "docs": "https://data.europa.eu/api/hub/search/openapi.yaml"
+      }
+    },
+    {
+      "id": "data-europa-eu.ckan.package_search",
+      "name": "Search datasets (CKAN style)",
+      "summary": "Dataset search in the CKAN API's shape.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ckan/package_search",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Free-text query.",
+          "example": "air quality"
+        },
+        "fq": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter queries."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort order."
+        },
+        "rows": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results to return."
+        },
+        "start": {
+          "in": "query",
+          "type": "integer",
+          "description": "Offset of the first result."
+        },
+        "facet": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Return facets."
+        },
+        "facet_mincount": {
+          "in": "query",
+          "type": "integer",
+          "description": "Minimum count for a facet value to be returned.",
+          "wire_name": "facet.mincount"
+        },
+        "facet_field": {
+          "in": "query",
+          "type": "string",
+          "description": "Facet fields to return.",
+          "wire_name": "facet.field"
+        }
+      },
+      "docs_url": "https://data.europa.eu/api/hub/search/openapi.yaml",
+      "verified": {
+        "docs": "https://data.europa.eu/api/hub/search/openapi.yaml"
+      }
+    },
+    {
+      "id": "data-europa-eu.ckan.package_show",
+      "name": "Get a dataset (CKAN style)",
+      "summary": "One dataset's metadata in the CKAN API's shape.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ckan/package_show",
+      "params": {
+        "id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Dataset id.",
+          "example": "bristol-air-quality"
+        }
+      },
+      "docs_url": "https://data.europa.eu/api/hub/search/openapi.yaml",
+      "verified": {
+        "docs": "https://data.europa.eu/api/hub/search/openapi.yaml"
+      }
+    },
+    {
+      "id": "data-europa-eu.organizations.list",
+      "name": "List publishing organizations",
+      "summary": "Organizations that publish data on the portal.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/organizations",
+      "params": {
+        "hierarchy": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Return organizations as nested trees."
+        }
+      },
+      "docs_url": "https://data.europa.eu/api/hub/search/openapi.yaml",
+      "verified": {
+        "docs": "https://data.europa.eu/api/hub/search/openapi.yaml"
+      }
+    },
+    {
+      "id": "data-europa-eu.organizations.get",
+      "name": "Get an organization",
+      "summary": "One publishing organization.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/organizations/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Organization id."
+        }
+      },
+      "docs_url": "https://data.europa.eu/api/hub/search/openapi.yaml",
+      "verified": {
+        "docs": "https://data.europa.eu/api/hub/search/openapi.yaml"
+      }
+    },
+    {
+      "id": "data-europa-eu.resources.types",
+      "name": "List resource types",
+      "summary": "The custom resource types the portal holds.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/resources",
+      "docs_url": "https://data.europa.eu/api/hub/search/openapi.yaml",
+      "verified": {
+        "docs": "https://data.europa.eu/api/hub/search/openapi.yaml"
+      }
+    }
+  ]
+}

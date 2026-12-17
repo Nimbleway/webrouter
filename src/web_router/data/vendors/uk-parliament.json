@@ -1,0 +1,4312 @@
+{
+  "vendor": "uk-parliament",
+  "name": "UK Parliament",
+  "category": "government",
+  "summary": "UK Parliament open data: MPs and Lords, constituencies and election results, bills and amendments, votes, committees and evidence, written and oral questions, early day motions, treaties, statutory instruments, registered interests and Erskine May.",
+  "docs_url": "https://developer.parliament.uk/",
+  "base_url": "https://members-api.parliament.uk",
+  "hosts": {
+    "bills": "https://bills-api.parliament.uk",
+    "committees": "https://committees-api.parliament.uk",
+    "questions": "https://questions-statements-api.parliament.uk",
+    "commons_votes": "https://commonsvotes-api.parliament.uk",
+    "lords_votes": "https://lordsvotes-api.parliament.uk",
+    "erskine_may": "https://erskinemay-api.parliament.uk",
+    "treaties": "https://treaties-api.parliament.uk",
+    "statutory_instruments": "https://statutoryinstruments-api.parliament.uk",
+    "interests": "https://interests-api.parliament.uk",
+    "oral_questions": "https://oralquestionsandmotions-api.parliament.uk",
+    "now": "https://now-api.parliament.uk"
+  },
+  "notes": [
+    "Free and keyless; each Parliament API lives on its own host (members-api, bills-api, committees-api...).",
+    "Paging is by skip and take (names vary: Skip/Take, parameters.skip, queryParameters.take); take is capped per API, often at 20-100.",
+    "Members are identified by the Members API id, used across the other APIs (askingMemberId, memberId)."
+  ],
+  "sites": [
+    "parliament.uk",
+    "members.parliament.uk",
+    "bills.parliament.uk",
+    "committees.parliament.uk",
+    "votes.parliament.uk",
+    "questions-statements.parliament.uk",
+    "erskinemay.parliament.uk",
+    "treaties.parliament.uk",
+    "statutoryinstruments.parliament.uk",
+    "edm.parliament.uk"
+  ],
+  "sources": [
+    "https://developer.parliament.uk/",
+    "https://members-api.parliament.uk/swagger/v1/swagger.json",
+    "https://bills-api.parliament.uk/swagger/v1/swagger.json",
+    "https://committees-api.parliament.uk/swagger/v1/swagger.json",
+    "https://questions-statements-api.parliament.uk/swagger/v1/swagger.json",
+    "https://commonsvotes-api.parliament.uk/swagger/docs/v1",
+    "https://lordsvotes-api.parliament.uk/swagger/v1/swagger.json",
+    "https://erskinemay-api.parliament.uk/swagger/v1/swagger.json",
+    "https://treaties-api.parliament.uk/swagger/v1/swagger.json",
+    "https://statutoryinstruments-api.parliament.uk/swagger/v2/swagger.json",
+    "https://interests-api.parliament.uk/swagger/v1/swagger.json",
+    "https://oralquestionsandmotions-api.parliament.uk/swagger/docs/v1",
+    "https://now-api.parliament.uk/swagger/v1/swagger.json"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "uk-parliament.members.location_constituency_search",
+      "name": "Members: Returns a list of constituencies",
+      "summary": "Returns a list of constituencies",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/Location/Constituency/Search",
+      "params": {
+        "searchText": {
+          "in": "query",
+          "description": "Constituencies containing serach term in their name"
+        },
+        "skip": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records to skip from the first, default is 0"
+        },
+        "take": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records to return, default is 20. Maximum is 20"
+        }
+      },
+      "docs_url": "https://members-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://members-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.members.location_constituency_by_id",
+      "name": "Members: Returns a constituency by ID",
+      "summary": "Returns a constituency by ID",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/Location/Constituency/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Constituency by ID"
+        }
+      },
+      "docs_url": "https://members-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://members-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.members.location_constituency_synopsis",
+      "name": "Members: Returns a synopsis by constituency ID",
+      "summary": "Returns a synopsis by constituency ID",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/Location/Constituency/{id}/Synopsis",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Synopsis by constituency ID"
+        }
+      },
+      "docs_url": "https://members-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://members-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.members.location_constituency_representations",
+      "name": "Members: Returns a list of representations by constituency ID",
+      "summary": "Returns a list of representations by constituency ID",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/Location/Constituency/{id}/Representations",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Representations by constituency ID"
+        }
+      },
+      "docs_url": "https://members-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://members-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.members.location_constituency_election_results",
+      "name": "Members: Returns a list of election results by constituency ID",
+      "summary": "Returns a list of election results by constituency ID",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/Location/Constituency/{id}/ElectionResults",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Elections results by constituency ID"
+        }
+      },
+      "docs_url": "https://members-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://members-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.members.location_constituency_election_result_by_election_id",
+      "name": "Members: Returns an election result by constituency and election id",
+      "summary": "Returns an election result by constituency and election id",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/Location/Constituency/{id}/ElectionResult/{electionId}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Election result by constituency id"
+        },
+        "electionId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Election result by election id"
+        }
+      },
+      "docs_url": "https://members-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://members-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.members.location_constituency_election_result_latest",
+      "name": "Members: Returns latest election result by constituency id",
+      "summary": "Returns latest election result by constituency id",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/Location/Constituency/{id}/ElectionResult/Latest",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Latest election result by constituency id"
+        }
+      },
+      "docs_url": "https://members-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://members-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.members.lords_interests_register",
+      "name": "Members: Returns a list of registered interests",
+      "summary": "Returns a list of registered interests",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/LordsInterests/Register",
+      "params": {
+        "searchTerm": {
+          "in": "query",
+          "description": "Registered interests containing search term"
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page of results to return, default 0. Results per page 20."
+        },
+        "includeDeleted": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Registered interests that have been deleted"
+        }
+      },
+      "docs_url": "https://members-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://members-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.members.members_search",
+      "name": "Members: Returns a list of current members of the Commons or Lords",
+      "summary": "Returns a list of current members of the Commons or Lords",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/Members/Search",
+      "params": {
+        "Name": {
+          "in": "query",
+          "description": "Members where name contains term specified"
+        },
+        "Location": {
+          "in": "query",
+          "description": "Members where postcode or geographical location matches the term specified Searches for current constituencies with full postcode, or outward code; and name of constituency If there are no results based on above,..."
+        },
+        "PostTitle": {
+          "in": "query",
+          "description": "Members which have held the post specified"
+        },
+        "PartyId": {
+          "in": "query",
+          "type": "integer",
+          "description": "Members which are currently affiliated with party with party ID"
+        },
+        "House": {
+          "in": "query",
+          "type": "integer",
+          "description": "Members where their most recent house is the house specified: 1 Commons, 2 Lords.",
+          "enum": [
+            1,
+            2
+          ]
+        },
+        "ConstituencyId": {
+          "in": "query",
+          "type": "integer",
+          "description": "Members which currently hold the constituency with constituency id"
+        },
+        "NameStartsWith": {
+          "in": "query",
+          "description": "Members with surname begining with letter(s) specified"
+        },
+        "Gender": {
+          "in": "query",
+          "description": "Members with the gender specified"
+        },
+        "MembershipStartedSince": {
+          "in": "query",
+          "description": "Members who started on or after the date given"
+        },
+        "MembershipEnded_MembershipEndedSince": {
+          "in": "query",
+          "description": "Members who left the House on or after the date given",
+          "wire_name": "MembershipEnded.MembershipEndedSince"
+        },
+        "MembershipEnded_MembershipEndReasonIds": {
+          "in": "query",
+          "type": "array",
+          "description": "MembershipEnded.MembershipEndReasonIds.",
+          "wire_name": "MembershipEnded.MembershipEndReasonIds"
+        },
+        "MembershipInDateRange_WasMemberOnOrAfter": {
+          "in": "query",
+          "description": "Members who were active on or after the date specified",
+          "wire_name": "MembershipInDateRange.WasMemberOnOrAfter"
+        },
+        "MembershipInDateRange_WasMemberOnOrBefore": {
+          "in": "query",
+          "description": "Members who were active on or before the date specified",
+          "wire_name": "MembershipInDateRange.WasMemberOnOrBefore"
+        },
+        "MembershipInDateRange_WasMemberOfHouse": {
+          "in": "query",
+          "type": "integer",
+          "description": "Members who were active in the house specifid",
+          "enum": [
+            1,
+            2
+          ],
+          "wire_name": "MembershipInDateRange.WasMemberOfHouse"
+        },
+        "IsEligible": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Members currently Eligible to sit in their House"
+        },
+        "IsCurrentMember": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Members who are current or former members"
+        },
+        "PolicyInterestId": {
+          "in": "query",
+          "type": "integer",
+          "description": "Members with specified policy interest"
+        },
+        "Experience": {
+          "in": "query",
+          "description": "Members with specified experience"
+        },
+        "skip": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records to skip from the first, default is 0"
+        },
+        "take": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records to return, default is 20. Maximum is 20"
+        }
+      },
+      "docs_url": "https://members-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://members-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.members.members_search_historical",
+      "name": "Members: Returns a list of members of the Commons or Lords",
+      "summary": "Returns a list of members of the Commons or Lords",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/Members/SearchHistorical",
+      "params": {
+        "name": {
+          "in": "query",
+          "description": "Members with names containing the term specified"
+        },
+        "dateToSearchFor": {
+          "in": "query",
+          "description": "Members that were an active member of the Commons or Lords on the date specified"
+        },
+        "skip": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records to skip from the first, default is 0"
+        },
+        "take": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records to return, default is 20. Maximum is 20"
+        }
+      },
+      "docs_url": "https://members-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://members-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.members.members_by_id",
+      "name": "Members: Return member by ID",
+      "summary": "Return member by ID",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/Members/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Member by ID specified"
+        },
+        "detailsForDate": {
+          "in": "query",
+          "description": "Member object will be populated with details from the date specified"
+        }
+      },
+      "docs_url": "https://members-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://members-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.members.members_biography",
+      "name": "Members: Return biography of member by ID",
+      "summary": "Return biography of member by ID",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/Members/{id}/Biography",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Biography of Member by ID specified"
+        }
+      },
+      "docs_url": "https://members-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://members-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.members.members_contact",
+      "name": "Members: Return list of contact details of member by ID",
+      "summary": "Return list of contact details of member by ID",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/Members/{id}/Contact",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Contact details of Member by ID specified"
+        }
+      },
+      "docs_url": "https://members-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://members-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.members.members_contribution_summary",
+      "name": "Members: Return contribution summary of member by ID",
+      "summary": "Return contribution summary of member by ID",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/Members/{id}/ContributionSummary",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Contribution summary of Member by ID specified"
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page."
+        }
+      },
+      "docs_url": "https://members-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://members-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.members.members_edms",
+      "name": "Members: Return list of early day motions of member by ID",
+      "summary": "Return list of early day motions of member by ID",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/Members/{id}/Edms",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Early day motions of Member by ID specified"
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page."
+        }
+      },
+      "docs_url": "https://members-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://members-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.members.members_experience",
+      "name": "Members: Return experience of member by ID",
+      "summary": "Return experience of member by ID",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/Members/{id}/Experience",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Experience of Member by ID specified"
+        }
+      },
+      "docs_url": "https://members-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://members-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.members.members_history",
+      "name": "Members: Return members by ID with list of their historical names, parties and...",
+      "summary": "Return members by ID with list of their historical names, parties and memberships",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/Members/History",
+      "params": {
+        "ids": {
+          "in": "query",
+          "type": "array",
+          "description": "List of MemberIds to find"
+        }
+      },
+      "docs_url": "https://members-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://members-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.members.members_latest_election_result",
+      "name": "Members: Return latest election result of member by ID",
+      "summary": "Return latest election result of member by ID",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/Members/{id}/LatestElectionResult",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Latest election result of Member by ID specified"
+        }
+      },
+      "docs_url": "https://members-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://members-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.members.members_registered_interests",
+      "name": "Members: Return list of registered interests of member by ID",
+      "summary": "Return list of registered interests of member by ID",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/Members/{id}/RegisteredInterests",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Registered interests of Member by ID specified"
+        },
+        "house": {
+          "in": "query",
+          "type": "integer",
+          "description": "Registered interests of Member by House specified: 1 Commons, 2 Lords.",
+          "enum": [
+            1,
+            2
+          ]
+        }
+      },
+      "docs_url": "https://members-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://members-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.members.members_synopsis",
+      "name": "Members: Return synopsis of member by ID",
+      "summary": "Return synopsis of member by ID",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/Members/{id}/Synopsis",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Synopsis of Member by ID specified"
+        }
+      },
+      "docs_url": "https://members-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://members-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.members.members_voting",
+      "name": "Members: Return list of votes by member by ID",
+      "summary": "Return list of votes by member by ID",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/Members/{id}/Voting",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Votes by Member by ID specified"
+        },
+        "house": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "House: 1 Commons, 2 Lords.",
+          "enum": [
+            1,
+            2
+          ]
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page."
+        }
+      },
+      "docs_url": "https://members-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://members-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.members.members_written_questions",
+      "name": "Members: Return list of written questions by member by ID",
+      "summary": "Return list of written questions by member by ID",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/Members/{id}/WrittenQuestions",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Written questions by Member by ID specified"
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page."
+        }
+      },
+      "docs_url": "https://members-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://members-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.members.parties_state_of_the_parties_by_for_date",
+      "name": "Members: Returns current state of parties",
+      "summary": "Returns current state of parties",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/Parties/StateOfTheParties/{house}/{forDate}",
+      "params": {
+        "house": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "State of parties in Commons or Lords: 1 Commons, 2 Lords.",
+          "example": 1,
+          "enum": [
+            1,
+            2
+          ]
+        },
+        "forDate": {
+          "in": "path",
+          "required": true,
+          "description": "State of parties for the date specified"
+        }
+      },
+      "docs_url": "https://members-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://members-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.members.parties_get_active_by_house",
+      "name": "Members: Returns a list of current parties with at least one active member",
+      "summary": "Returns a list of current parties with at least one active member.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/Parties/GetActive/{house}",
+      "params": {
+        "house": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Current parties by house: 1 Commons, 2 Lords.",
+          "example": 1,
+          "enum": [
+            1,
+            2
+          ]
+        }
+      },
+      "docs_url": "https://members-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://members-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.members.posts_government_posts",
+      "name": "Members: Returns a list of government posts",
+      "summary": "Returns a list of government posts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/Posts/GovernmentPosts",
+      "params": {
+        "departmentId": {
+          "in": "query",
+          "type": "integer",
+          "description": "Government posts by department ID"
+        }
+      },
+      "docs_url": "https://members-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://members-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.members.posts_opposition_posts",
+      "name": "Members: Returns a list of opposition posts",
+      "summary": "Returns a list of opposition posts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/Posts/OppositionPosts",
+      "params": {
+        "departmentId": {
+          "in": "query",
+          "type": "integer",
+          "description": "Opposition posts by department ID"
+        }
+      },
+      "docs_url": "https://members-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://members-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.members.posts_spokespersons",
+      "name": "Members: Returns a list of spokespersons",
+      "summary": "Returns a list of spokespersons.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/Posts/Spokespersons",
+      "params": {
+        "partyId": {
+          "in": "query",
+          "type": "integer",
+          "description": "Spokespersons by party ID"
+        }
+      },
+      "docs_url": "https://members-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://members-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.members.posts_speaker_and_deputies_by_for_date",
+      "name": "Members: Returns a list containing the speaker and deputy speakers",
+      "summary": "Returns a list containing the speaker and deputy speakers.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/Posts/SpeakerAndDeputies/{forDate}",
+      "params": {
+        "forDate": {
+          "in": "path",
+          "required": true,
+          "description": "Speaker and deputy speakers for date specified"
+        }
+      },
+      "docs_url": "https://members-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://members-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.members.reference_departments",
+      "name": "Members: Returns a list of departments",
+      "summary": "Returns a list of departments.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/Reference/Departments",
+      "params": {
+        "id": {
+          "in": "query",
+          "type": "integer",
+          "description": "Id."
+        },
+        "nameContains": {
+          "in": "query",
+          "description": "NameContains."
+        }
+      },
+      "docs_url": "https://members-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://members-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.bills.bills_stages_amendments",
+      "name": "Bills: Returns a list of amendments",
+      "summary": "Returns a list of amendments.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/Bills/{billId}/Stages/{billStageId}/Amendments",
+      "params": {
+        "billId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Amendments relating to a Bill with Bill ID specified"
+        },
+        "billStageId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Amendments relating to a Bill stage with Bill stage ID specified"
+        },
+        "SearchTerm": {
+          "in": "query",
+          "description": "SearchTerm."
+        },
+        "AmendmentNumber": {
+          "in": "query",
+          "description": "AmendmentNumber."
+        },
+        "Decision": {
+          "in": "query",
+          "description": "Decision.",
+          "enum": [
+            "All",
+            "NoDecision",
+            "Withdrawn",
+            "Disagreed",
+            "NotMoved",
+            "Agreed",
+            "QuestionProposed",
+            "NotSelected",
+            "WithdrawnBeforeDebate",
+            "StoodPart",
+            "NotStoodPart",
+            "Preempted",
+            "NotCalled",
+            "NegativedOnDivision",
+            "AgreedOnDivision"
+          ]
+        },
+        "MemberId": {
+          "in": "query",
+          "type": "integer",
+          "description": "MemberId."
+        },
+        "Skip": {
+          "in": "query",
+          "type": "integer",
+          "description": "Skip."
+        },
+        "Take": {
+          "in": "query",
+          "type": "integer",
+          "description": "Take."
+        }
+      },
+      "host": "bills",
+      "docs_url": "https://bills-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://bills-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.bills.bills_stages_amendments_by_amendment_id",
+      "name": "Bills: Returns an amendment",
+      "summary": "Returns an amendment.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/Bills/{billId}/Stages/{billStageId}/Amendments/{amendmentId}",
+      "params": {
+        "billId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Amendment relating to a bill with bill ID specified"
+        },
+        "billStageId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Amendment relating to a bill stage with bill stage ID specified"
+        },
+        "amendmentId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Amendment with amendment ID specified"
+        }
+      },
+      "host": "bills",
+      "docs_url": "https://bills-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://bills-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.bills.bills_news_articles",
+      "name": "Bills: Returns a list of news articles for a Bill",
+      "summary": "Returns a list of news articles for a Bill.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/Bills/{billId}/NewsArticles",
+      "params": {
+        "billId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "BillId."
+        },
+        "Skip": {
+          "in": "query",
+          "type": "integer",
+          "description": "Skip."
+        },
+        "Take": {
+          "in": "query",
+          "type": "integer",
+          "description": "Take."
+        }
+      },
+      "host": "bills",
+      "docs_url": "https://bills-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://bills-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.bills.bill_types",
+      "name": "Bills: Returns a list of Bill types",
+      "summary": "Returns a list of Bill types.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/BillTypes",
+      "params": {
+        "Category": {
+          "in": "query",
+          "description": "Category.",
+          "enum": [
+            "Public",
+            "Private",
+            "Hybrid"
+          ]
+        },
+        "Skip": {
+          "in": "query",
+          "type": "integer",
+          "description": "Skip."
+        },
+        "Take": {
+          "in": "query",
+          "type": "integer",
+          "description": "Take."
+        }
+      },
+      "host": "bills",
+      "docs_url": "https://bills-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://bills-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.bills.bills",
+      "name": "Bills: Returns a list of Bills",
+      "summary": "Returns a list of Bills.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/Bills",
+      "params": {
+        "SearchTerm": {
+          "in": "query",
+          "description": "SearchTerm."
+        },
+        "Session": {
+          "in": "query",
+          "type": "integer",
+          "description": "Session."
+        },
+        "CurrentHouse": {
+          "in": "query",
+          "description": "CurrentHouse.",
+          "enum": [
+            "All",
+            "Commons",
+            "Lords",
+            "Unassigned"
+          ]
+        },
+        "OriginatingHouse": {
+          "in": "query",
+          "description": "OriginatingHouse.",
+          "enum": [
+            "All",
+            "Commons",
+            "Lords"
+          ]
+        },
+        "MemberId": {
+          "in": "query",
+          "type": "integer",
+          "description": "MemberId."
+        },
+        "DepartmentId": {
+          "in": "query",
+          "type": "integer",
+          "description": "DepartmentId."
+        },
+        "BillStage": {
+          "in": "query",
+          "type": "array",
+          "description": "BillStage."
+        },
+        "BillStagesExcluded": {
+          "in": "query",
+          "type": "array",
+          "description": "BillStagesExcluded."
+        },
+        "IsDefeated": {
+          "in": "query",
+          "type": "boolean",
+          "description": "IsDefeated."
+        },
+        "IsWithdrawn": {
+          "in": "query",
+          "type": "boolean",
+          "description": "IsWithdrawn."
+        },
+        "BillType": {
+          "in": "query",
+          "type": "array",
+          "description": "BillType."
+        },
+        "SortOrder": {
+          "in": "query",
+          "description": "SortOrder.",
+          "enum": [
+            "TitleAscending",
+            "TitleDescending",
+            "DateUpdatedAscending",
+            "DateUpdatedDescending"
+          ]
+        },
+        "BillIds": {
+          "in": "query",
+          "type": "array",
+          "description": "BillIds."
+        },
+        "IsInAmendableStage": {
+          "in": "query",
+          "type": "boolean",
+          "description": "IsInAmendableStage."
+        },
+        "Skip": {
+          "in": "query",
+          "type": "integer",
+          "description": "Skip."
+        },
+        "Take": {
+          "in": "query",
+          "type": "integer",
+          "description": "Take."
+        }
+      },
+      "host": "bills",
+      "docs_url": "https://bills-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://bills-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.bills.bills_by_bill_id",
+      "name": "Bills: Return a Bill",
+      "summary": "Return a Bill.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/Bills/{billId}",
+      "params": {
+        "billId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Bill with ID specified"
+        }
+      },
+      "host": "bills",
+      "docs_url": "https://bills-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://bills-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.bills.bills_stages_by_bill_stage_id",
+      "name": "Bills: Returns a Bill stage",
+      "summary": "Returns a Bill stage.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/Bills/{billId}/Stages/{billStageId}",
+      "params": {
+        "billId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Bill stage relating to Bill with Bill ID specified"
+        },
+        "billStageId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Bill stage with ID specified"
+        }
+      },
+      "host": "bills",
+      "docs_url": "https://bills-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://bills-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.bills.bills_stages",
+      "name": "Bills: Returns all Bill stages",
+      "summary": "Returns all Bill stages.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/Bills/{billId}/Stages",
+      "params": {
+        "billId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Stages relating to a Bill with Bill ID specified"
+        },
+        "Skip": {
+          "in": "query",
+          "type": "integer",
+          "description": "Skip."
+        },
+        "Take": {
+          "in": "query",
+          "type": "integer",
+          "description": "Take."
+        }
+      },
+      "host": "bills",
+      "docs_url": "https://bills-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://bills-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.bills.publications_documents_by_document_id",
+      "name": "Bills: Return information on a document",
+      "summary": "Return information on a document.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/Publications/{publicationId}/Documents/{documentId}",
+      "params": {
+        "publicationId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Document with publication Id specified"
+        },
+        "documentId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Document with Id specified"
+        }
+      },
+      "host": "bills",
+      "notes": [
+        "Returns a file or image, not JSON."
+      ],
+      "docs_url": "https://bills-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://bills-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.bills.publications_documents_download",
+      "name": "Bills: Return a document",
+      "summary": "Return a document.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/Publications/{publicationId}/Documents/{documentId}/Download",
+      "params": {
+        "publicationId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Document with publication Id specified"
+        },
+        "documentId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Document with Id specified"
+        }
+      },
+      "host": "bills",
+      "notes": [
+        "Returns a file or image, not JSON."
+      ],
+      "docs_url": "https://bills-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://bills-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.bills.bills_stages_ping_pong_items",
+      "name": "Bills: Returns a list of motions or amendments",
+      "summary": "Returns a list of motions or amendments.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/Bills/{billId}/Stages/{billStageId}/PingPongItems",
+      "params": {
+        "billId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Motions or amendments relating to a Bill with Bill ID specified"
+        },
+        "billStageId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Motions or amendments relating to a Bill stage with Bill stage ID specified"
+        },
+        "SearchTerm": {
+          "in": "query",
+          "description": "SearchTerm."
+        },
+        "AmendmentNumber": {
+          "in": "query",
+          "description": "AmendmentNumber."
+        },
+        "Decision": {
+          "in": "query",
+          "description": "Decision.",
+          "enum": [
+            "All",
+            "NoDecision",
+            "Withdrawn",
+            "Disagreed",
+            "NotMoved",
+            "Agreed",
+            "QuestionProposed",
+            "NotSelected",
+            "WithdrawnBeforeDebate",
+            "StoodPart",
+            "NotStoodPart",
+            "Preempted",
+            "NotCalled",
+            "NegativedOnDivision",
+            "AgreedOnDivision"
+          ]
+        },
+        "MemberId": {
+          "in": "query",
+          "type": "integer",
+          "description": "MemberId."
+        },
+        "Skip": {
+          "in": "query",
+          "type": "integer",
+          "description": "Skip."
+        },
+        "Take": {
+          "in": "query",
+          "type": "integer",
+          "description": "Take."
+        }
+      },
+      "host": "bills",
+      "docs_url": "https://bills-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://bills-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.bills.bills_stages_ping_pong_items_by_ping_pong_item_id",
+      "name": "Bills: Returns amendment or motion detail",
+      "summary": "Returns amendment or motion detail.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/Bills/{billId}/Stages/{billStageId}/PingPongItems/{pingPongItemId}",
+      "params": {
+        "billId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Motions or amendments relating to a bill with bill ID specified"
+        },
+        "billStageId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Motions or amendments relating to a bill stage with bill stage ID specified"
+        },
+        "pingPongItemId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Motions or amendments with ping pong item ID specified"
+        }
+      },
+      "host": "bills",
+      "docs_url": "https://bills-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://bills-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.bills.publication_types",
+      "name": "Bills: Returns a list of publication types",
+      "summary": "Returns a list of publication types.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/PublicationTypes",
+      "params": {
+        "Skip": {
+          "in": "query",
+          "type": "integer",
+          "description": "Skip."
+        },
+        "Take": {
+          "in": "query",
+          "type": "integer",
+          "description": "Take."
+        }
+      },
+      "host": "bills",
+      "docs_url": "https://bills-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://bills-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.bills.publications",
+      "name": "Bills: Return publications, optionally filtered by display date range and house",
+      "summary": "Return publications, optionally filtered by display date range and house.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/Publications",
+      "params": {
+        "dateFrom": {
+          "in": "query",
+          "required": true,
+          "description": "Required. Publications with a display date on or after this day. Any time part is ignored."
+        },
+        "dateTo": {
+          "in": "query",
+          "description": "Optional. Publications with a display date on or before this day. Any time part is ignored. Defaults to dateFrom, returning a single day."
+        },
+        "house": {
+          "in": "query",
+          "description": "Publications relating to the house specified.",
+          "enum": [
+            "All",
+            "Commons",
+            "Lords",
+            "Unassigned"
+          ]
+        }
+      },
+      "host": "bills",
+      "docs_url": "https://bills-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://bills-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.bills.bills_publications",
+      "name": "Bills: Return a list of Bill publications",
+      "summary": "Return a list of Bill publications.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/Bills/{billId}/Publications",
+      "params": {
+        "billId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Publications relating to Bill with Bill ID specified"
+        }
+      },
+      "host": "bills",
+      "docs_url": "https://bills-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://bills-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.bills.bills_stages_publications",
+      "name": "Bills: Return a list of Bill stage publications",
+      "summary": "Return a list of Bill stage publications.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/Bills/{billId}/Stages/{stageId}/Publications",
+      "params": {
+        "billId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "BillId."
+        },
+        "stageId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "StageId."
+        }
+      },
+      "host": "bills",
+      "docs_url": "https://bills-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://bills-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.bills.rss_allbills_rss",
+      "name": "Bills: Returns an Rss feed of all Bills",
+      "summary": "Returns an Rss feed of all Bills.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/Rss/allbills.rss",
+      "host": "bills",
+      "notes": [
+        "Returns an RSS feed (XML)."
+      ],
+      "docs_url": "https://bills-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://bills-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.bills.rss_publicbills_rss",
+      "name": "Bills: Returns an Rss feed of public Bills",
+      "summary": "Returns an Rss feed of public Bills.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/Rss/publicbills.rss",
+      "host": "bills",
+      "notes": [
+        "Returns an RSS feed (XML)."
+      ],
+      "docs_url": "https://bills-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://bills-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.bills.rss_privatebills_rss",
+      "name": "Bills: Returns an Rss feed of private Bills",
+      "summary": "Returns an Rss feed of private Bills.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/Rss/privatebills.rss",
+      "host": "bills",
+      "notes": [
+        "Returns an RSS feed (XML)."
+      ],
+      "docs_url": "https://bills-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://bills-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.bills.rss_bills_rss_by_id",
+      "name": "Bills: Returns an Rss feed of a certain Bill",
+      "summary": "Returns an Rss feed of a certain Bill.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/Rss/Bills/{id}.rss",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Id of Bill"
+        }
+      },
+      "host": "bills",
+      "notes": [
+        "Returns an RSS feed (XML)."
+      ],
+      "docs_url": "https://bills-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://bills-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.bills.sittings",
+      "name": "Bills: Returns a list of Sittings",
+      "summary": "Returns a list of Sittings.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/Sittings",
+      "params": {
+        "House": {
+          "in": "query",
+          "description": "House.",
+          "enum": [
+            "All",
+            "Commons",
+            "Lords",
+            "Unassigned"
+          ]
+        },
+        "DateFrom": {
+          "in": "query",
+          "description": "DateFrom."
+        },
+        "DateTo": {
+          "in": "query",
+          "description": "DateTo."
+        },
+        "Skip": {
+          "in": "query",
+          "type": "integer",
+          "description": "Skip."
+        },
+        "Take": {
+          "in": "query",
+          "type": "integer",
+          "description": "Take."
+        }
+      },
+      "host": "bills",
+      "docs_url": "https://bills-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://bills-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.bills.stages",
+      "name": "Bills: Returns a list of Bill stages",
+      "summary": "Returns a list of Bill stages.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/Stages",
+      "params": {
+        "Skip": {
+          "in": "query",
+          "type": "integer",
+          "description": "Skip."
+        },
+        "Take": {
+          "in": "query",
+          "type": "integer",
+          "description": "Take."
+        }
+      },
+      "host": "bills",
+      "docs_url": "https://bills-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://bills-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.committees.committee_business",
+      "name": "Committees: Return a list of committee businesses",
+      "summary": "Return a list of committee businesses",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/CommitteeBusiness",
+      "params": {
+        "SearchTerm": {
+          "in": "query",
+          "description": "Search by committee business name. Must be 2 characters or more."
+        },
+        "CommitteeId": {
+          "in": "query",
+          "type": "integer",
+          "description": "Id for the related committee."
+        },
+        "DateFrom": {
+          "in": "query",
+          "description": "List of committee business starting on or after the date provided."
+        },
+        "DateTo": {
+          "in": "query",
+          "description": "List of committee business opened on or before the date provided."
+        },
+        "BusinessTypeId": {
+          "in": "query",
+          "type": "integer",
+          "description": "Id for committee business type."
+        },
+        "Status": {
+          "in": "query",
+          "description": "List of committees business by status.",
+          "enum": [
+            "Open",
+            "Closed"
+          ]
+        },
+        "CurrentlyAcceptingPetitions": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Limit to committee businesses that are currently accepting hybrid or private bill petitions."
+        },
+        "CurrentlyAcceptingEvidence": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Limit to committee businesses that are currently accepting written evidence submissions."
+        },
+        "SortOrder": {
+          "in": "query",
+          "description": "List committee business by specified sort order.",
+          "enum": [
+            "DateOpenedNewest",
+            "DateOpenedOldest",
+            "PublicationDateAscending",
+            "PublicationDateDescending"
+          ]
+        },
+        "CommitteeBusinessIds": {
+          "in": "query",
+          "type": "array",
+          "description": "List of committee businesses by Ids."
+        },
+        "ShowOnWebsiteOnly": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only return committee website results - defaults to true."
+        },
+        "Skip": {
+          "in": "query",
+          "type": "integer",
+          "description": "Numbers of items to skip - defaults to 0."
+        },
+        "Take": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of items to be returned - defaults to 30."
+        }
+      },
+      "host": "committees",
+      "docs_url": "https://committees-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://committees-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.committees.committee_business_by_id",
+      "name": "Committees: Return a committee business",
+      "summary": "Return a committee business",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/CommitteeBusiness/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Committee business Id to return"
+        },
+        "includeBanners": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include banner image file in result - defaults to false"
+        },
+        "showOnWebsiteOnly": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only return committee website results - defaults to true"
+        }
+      },
+      "host": "committees",
+      "docs_url": "https://committees-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://committees-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.committees.committees",
+      "name": "Committees: Return a list of Committees",
+      "summary": "Return a list of Committees",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/Committees",
+      "params": {
+        "CommitteeBusinessId": {
+          "in": "query",
+          "type": "integer",
+          "description": "Gets or sets the ID of the committee business to filter committees."
+        },
+        "SearchTerm": {
+          "in": "query",
+          "description": "Gets or sets the search term for filtering committees by name or metadata."
+        },
+        "ParentCommitteeId": {
+          "in": "query",
+          "type": "integer",
+          "description": "Gets or sets the ID of the parent committee to filter child committees."
+        },
+        "CommitteeStatus": {
+          "in": "query",
+          "description": "Gets or sets the status of the committees to filter. Defaults to Committees.Common.Enums.CommitteeStatus.Current.",
+          "enum": [
+            "Current",
+            "Former",
+            "All"
+          ]
+        },
+        "CommitteeTypeId": {
+          "in": "query",
+          "type": "integer",
+          "description": "Gets or sets the ID of the committee type to filter committees."
+        },
+        "CommitteeCategory": {
+          "in": "query",
+          "description": "Gets or sets the category of the committees to filter.",
+          "enum": [
+            "Select",
+            "General",
+            "Other"
+          ]
+        },
+        "House": {
+          "in": "query",
+          "description": "Gets or sets the house associated with the committees to filter.",
+          "enum": [
+            "Commons",
+            "Lords",
+            "Joint"
+          ]
+        },
+        "CommitteeIds": {
+          "in": "query",
+          "type": "array",
+          "description": "Gets or sets the IDs of the committees to filter."
+        },
+        "ShowOnWebsiteOnly": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only return committee website results - defaults to true."
+        },
+        "Skip": {
+          "in": "query",
+          "type": "integer",
+          "description": "Numbers of items to skip - defaults to 0."
+        },
+        "Take": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of items to be returned - defaults to 30."
+        }
+      },
+      "host": "committees",
+      "docs_url": "https://committees-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://committees-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.committees.committees_by_id",
+      "name": "Committees: Return a Committee",
+      "summary": "Return a Committee",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/Committees/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Committee with ID specified"
+        },
+        "includeBanners": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include banner image file in result - defaults to false"
+        },
+        "showOnWebsiteOnly": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only return committee website results - defaults to true"
+        }
+      },
+      "host": "committees",
+      "docs_url": "https://committees-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://committees-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.committees.committees_events",
+      "name": "Committees: Return events related to the committee id provided",
+      "summary": "Return events related to the committee id provided",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/Committees/{id}/Events",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Committee with id specified"
+        },
+        "CommitteeBusinessId": {
+          "in": "query",
+          "type": "integer",
+          "description": "List of events related to a committee business."
+        },
+        "SearchTerm": {
+          "in": "query",
+          "description": "List of events containing the search term specified. Must be 2 characters or more."
+        },
+        "StartDateFrom": {
+          "in": "query",
+          "description": "List of events starting after the date provided."
+        },
+        "StartDateTo": {
+          "in": "query",
+          "description": "List of events starting before the date provided."
+        },
+        "EndDateFrom": {
+          "in": "query",
+          "description": "List of events ending after the date provided."
+        },
+        "House": {
+          "in": "query",
+          "description": "List of events with committees pertaining to the house specified.",
+          "enum": [
+            "Commons",
+            "Lords",
+            "Joint"
+          ]
+        },
+        "LocationId": {
+          "in": "query",
+          "type": "integer",
+          "description": "List of events with the location id specified."
+        },
+        "ExcludeCancelledEvents": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Exclude cancelled events from the response."
+        },
+        "SortAscending": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Sort by start date ascending."
+        },
+        "EventTypeId": {
+          "in": "query",
+          "type": "integer",
+          "description": "List of events with the specified event type."
+        },
+        "IncludeEventAttendees": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include the events attendees in the response (it's a little more expensive to do so)."
+        },
+        "ShowOnWebsiteOnly": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only return committee website results - defaults to true."
+        },
+        "Skip": {
+          "in": "query",
+          "type": "integer",
+          "description": "Numbers of items to skip - defaults to 0."
+        },
+        "Take": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of items to be returned - defaults to 30."
+        }
+      },
+      "host": "committees",
+      "docs_url": "https://committees-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://committees-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.committees.committees_members",
+      "name": "Committees: Return a list of Memberships of a Committee",
+      "summary": "Return a list of Memberships of a Committee",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/Committees/{id}/Members",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The committee id"
+        },
+        "MembershipStatus": {
+          "in": "query",
+          "description": "Gets or sets the membership status for filtering committee person memberships.",
+          "enum": [
+            "Current",
+            "Former",
+            "All"
+          ]
+        },
+        "ShowOnWebsiteOnly": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only return committee website results - defaults to true."
+        },
+        "Skip": {
+          "in": "query",
+          "type": "integer",
+          "description": "Numbers of items to skip - defaults to 0."
+        },
+        "Take": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of items to be returned - defaults to 30."
+        }
+      },
+      "host": "committees",
+      "docs_url": "https://committees-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://committees-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.committees.events",
+      "name": "Committees: Return a list of events",
+      "summary": "Return a list of events",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/Events",
+      "params": {
+        "CommitteeId": {
+          "in": "query",
+          "type": "integer",
+          "description": "Gets or sets the ID of the committee for which events are being queried."
+        },
+        "CommitteeBusinessId": {
+          "in": "query",
+          "type": "integer",
+          "description": "Gets or sets the business ID of the committee for which events are being queried."
+        },
+        "GroupChildEventsWithParent": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Gets or sets a value indicating whether child events should be grouped with their parent event. Defaults to false."
+        },
+        "SearchTerm": {
+          "in": "query",
+          "description": "List of events containing the search term specified. Must be 2 characters or more."
+        },
+        "StartDateFrom": {
+          "in": "query",
+          "description": "List of events starting after the date provided."
+        },
+        "StartDateTo": {
+          "in": "query",
+          "description": "List of events starting before the date provided."
+        },
+        "EndDateFrom": {
+          "in": "query",
+          "description": "List of events ending after the date provided."
+        },
+        "House": {
+          "in": "query",
+          "description": "List of events with committees pertaining to the house specified.",
+          "enum": [
+            "Commons",
+            "Lords",
+            "Joint"
+          ]
+        },
+        "LocationId": {
+          "in": "query",
+          "type": "integer",
+          "description": "List of events with the location id specified."
+        },
+        "ExcludeCancelledEvents": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Exclude cancelled events from the response."
+        },
+        "SortAscending": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Sort by start date ascending."
+        },
+        "EventTypeId": {
+          "in": "query",
+          "type": "integer",
+          "description": "List of events with the specified event type."
+        },
+        "IncludeEventAttendees": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include the events attendees in the response (it's a little more expensive to do so)."
+        },
+        "ShowOnWebsiteOnly": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only return committee website results - defaults to true."
+        },
+        "Skip": {
+          "in": "query",
+          "type": "integer",
+          "description": "Numbers of items to skip - defaults to 0."
+        },
+        "Take": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of items to be returned - defaults to 30."
+        }
+      },
+      "host": "committees",
+      "docs_url": "https://committees-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://committees-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.committees.events_by_id",
+      "name": "Committees: Return an event",
+      "summary": "Return an event",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/Events/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Event Id to return"
+        },
+        "showOnWebsiteOnly": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only return committee website results - defaults to true"
+        }
+      },
+      "host": "committees",
+      "docs_url": "https://committees-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://committees-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.committees.oral_evidence",
+      "name": "Committees: Return a list of Oral Evidence",
+      "summary": "Return a list of Oral Evidence",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/OralEvidence",
+      "params": {
+        "CommitteeBusinessId": {
+          "in": "query",
+          "type": "integer",
+          "description": "List of evidence related to a committee business with the committee business id."
+        },
+        "CommitteeId": {
+          "in": "query",
+          "type": "integer",
+          "description": "List of evidence related to a committee with the committee id."
+        },
+        "SearchTerm": {
+          "in": "query",
+          "description": "Search by witness names, organization names, and submission identifiers (where applicable). Must be 2 characters or more."
+        },
+        "StartDate": {
+          "in": "query",
+          "description": "List of evidence published on or after the date provided."
+        },
+        "EndDate": {
+          "in": "query",
+          "description": "List of evidence published on or before the date provided."
+        },
+        "ShowOnWebsiteOnly": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only return committee website results - defaults to true."
+        },
+        "Skip": {
+          "in": "query",
+          "type": "integer",
+          "description": "Numbers of items to skip - defaults to 0."
+        },
+        "Take": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of items to be returned - defaults to 30."
+        }
+      },
+      "host": "committees",
+      "docs_url": "https://committees-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://committees-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.committees.oral_evidence_by_id",
+      "name": "Committees: Return an Oral Evidence",
+      "summary": "Return an Oral Evidence",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/OralEvidence/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Oral Evidence with ID specified"
+        },
+        "showOnWebsiteOnly": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only return committee website results - defaults to true"
+        }
+      },
+      "host": "committees",
+      "docs_url": "https://committees-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://committees-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.committees.publications",
+      "name": "Committees: Return a list of publications",
+      "summary": "Return a list of publications",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/Publications",
+      "params": {
+        "PublicationTypeIds": {
+          "in": "query",
+          "type": "array",
+          "description": "Ids for types of publications."
+        },
+        "SearchTerm": {
+          "in": "query",
+          "description": "Search by publication description, metadata, and paper number (where applicable). Must be 2 characters or more."
+        },
+        "StartDate": {
+          "in": "query",
+          "description": "List of publications published on or after the date provided."
+        },
+        "EndDate": {
+          "in": "query",
+          "description": "List of publications published on or before the date provided."
+        },
+        "SortOrder": {
+          "in": "query",
+          "description": "List publications by specified sort order.",
+          "enum": [
+            "PublicationDateDescending",
+            "PublicationDateAscending",
+            "ResponseDateDescending",
+            "ResponseDateAscending"
+          ]
+        },
+        "PaperNumbers": {
+          "in": "query",
+          "type": "array",
+          "description": "List of publications by specified paper numbers."
+        },
+        "CommitteeBusinessId": {
+          "in": "query",
+          "type": "integer",
+          "description": "List of publications related to a committee business with the committee business ID."
+        },
+        "CommitteeId": {
+          "in": "query",
+          "type": "integer",
+          "description": "List of publications related to a committee with the committee ID."
+        },
+        "ShowOnWebsiteOnly": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only return committee website results - defaults to true."
+        },
+        "Skip": {
+          "in": "query",
+          "type": "integer",
+          "description": "Numbers of items to skip - defaults to 0."
+        },
+        "Take": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of items to be returned - defaults to 30."
+        }
+      },
+      "host": "committees",
+      "docs_url": "https://committees-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://committees-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.committees.publications_by_id",
+      "name": "Committees: Return a publication",
+      "summary": "Return a publication",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/Publications/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Publication Id to return"
+        },
+        "showOnWebsiteOnly": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only return committee website results - defaults to true"
+        }
+      },
+      "host": "committees",
+      "docs_url": "https://committees-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://committees-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.committees.written_evidence",
+      "name": "Committees: Return a list of Written Evidence",
+      "summary": "Return a list of Written Evidence",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/WrittenEvidence",
+      "params": {
+        "CommitteeBusinessId": {
+          "in": "query",
+          "type": "integer",
+          "description": "List of evidence related to a committee business with the committee business id."
+        },
+        "CommitteeId": {
+          "in": "query",
+          "type": "integer",
+          "description": "List of evidence related to a committee with the committee id."
+        },
+        "SearchTerm": {
+          "in": "query",
+          "description": "Search by witness names, organization names, and submission identifiers (where applicable). Must be 2 characters or more."
+        },
+        "StartDate": {
+          "in": "query",
+          "description": "List of evidence published on or after the date provided."
+        },
+        "EndDate": {
+          "in": "query",
+          "description": "List of evidence published on or before the date provided."
+        },
+        "ShowOnWebsiteOnly": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only return committee website results - defaults to true."
+        },
+        "Skip": {
+          "in": "query",
+          "type": "integer",
+          "description": "Numbers of items to skip - defaults to 0."
+        },
+        "Take": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of items to be returned - defaults to 30."
+        }
+      },
+      "host": "committees",
+      "docs_url": "https://committees-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://committees-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.committees.written_evidence_by_id",
+      "name": "Committees: Return a Written Evidence",
+      "summary": "Return a Written Evidence",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/WrittenEvidence/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Written Evidence with the Id specified"
+        },
+        "showOnWebsiteOnly": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only return committee website results - defaults to true"
+        }
+      },
+      "host": "committees",
+      "docs_url": "https://committees-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://committees-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.questions.dailyreports_dailyreports",
+      "name": "Written questions and statements: Returns a list of daily reports",
+      "summary": "Returns a list of daily reports",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/dailyreports/dailyreports",
+      "params": {
+        "dateFrom": {
+          "in": "query",
+          "description": "Daily report with report date on or after the date specified. Date format yyyy-mm-dd"
+        },
+        "dateTo": {
+          "in": "query",
+          "description": "Daily report with report date on or before the date specified. Date format yyyy-mm-dd"
+        },
+        "house": {
+          "in": "query",
+          "description": "Daily report relating to the House specified. Defaults to Bicameral",
+          "enum": [
+            "Bicameral",
+            "Commons",
+            "Lords"
+          ]
+        },
+        "skip": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of records to skip, default is 0"
+        },
+        "take": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of records to take, default is 20"
+        },
+        "includeTotalResults": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Whether to return the total number of matching results. Defaults to true."
+        }
+      },
+      "host": "questions",
+      "docs_url": "https://questions-statements-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://questions-statements-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.questions.writtenquestions_questions",
+      "name": "Written questions and statements: Returns a list of written questions",
+      "summary": "Returns a list of written questions",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/writtenquestions/questions",
+      "params": {
+        "askingMemberId": {
+          "in": "query",
+          "type": "integer",
+          "description": "Written questions asked by member with member ID specified"
+        },
+        "answeringMemberId": {
+          "in": "query",
+          "type": "integer",
+          "description": "Written questions answered by member with member ID specified"
+        },
+        "tabledWhenFrom": {
+          "in": "query",
+          "description": "Written questions tabled on or after the date specified. Date format yyyy-mm-dd"
+        },
+        "tabledWhenTo": {
+          "in": "query",
+          "description": "Written questions tabled on or before the date specified. Date format yyyy-mm-dd"
+        },
+        "dateForAnswerWhenFrom": {
+          "in": "query",
+          "description": "Written questions DateForAnswer on or after the date specified format yyyy-mm-dd"
+        },
+        "dateForAnswerWhenTo": {
+          "in": "query",
+          "description": "Written questions DateForAnswer on or before the date specified format yyyy-mm-dd"
+        },
+        "answered": {
+          "in": "query",
+          "description": "Written questions that have been answered, unanswered or either.",
+          "enum": [
+            "Any",
+            "Answered",
+            "Unanswered"
+          ]
+        },
+        "answeredWhenFrom": {
+          "in": "query",
+          "description": "Written questions answered on or after the date specified. Date format yyyy-mm-dd"
+        },
+        "answeredWhenTo": {
+          "in": "query",
+          "description": "Written questions answered on or before the date specified. Date format yyyy-mm-dd"
+        },
+        "questionStatus": {
+          "in": "query",
+          "description": "Written questions with the status specified",
+          "enum": [
+            "NotAnswered",
+            "AnsweredOnly",
+            "AllQuestions"
+          ]
+        },
+        "includeWithdrawn": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include written questions that have been withdrawn"
+        },
+        "expandMember": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Expand the details of Members in the results"
+        },
+        "correctedWhenFrom": {
+          "in": "query",
+          "description": "Written questions corrected on or after the date specified. Date format yyyy-mm-dd"
+        },
+        "correctedWhenTo": {
+          "in": "query",
+          "description": "Written questions corrected on or before the date specified. Date format yyyy-mm-dd"
+        },
+        "sessionStatus": {
+          "in": "query",
+          "description": "The Session status for which the Questions data will be returned",
+          "enum": [
+            "Current",
+            "Any"
+          ]
+        },
+        "includeQuestionGrouping": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Whether to include grouped question data in the results. Defaults to true."
+        },
+        "includeTotalResults": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Whether to return the total number of matching results. Defaults to true."
+        },
+        "searchTerm": {
+          "in": "query",
+          "description": "Written questions / statements containing the search term specified, searches item content"
+        },
+        "uIN": {
+          "in": "query",
+          "description": "Written questions / statements with the uin specified"
+        },
+        "answeringBodies": {
+          "in": "query",
+          "type": "array",
+          "description": "Written questions / statements relating to the answering bodies with the IDs specified"
+        },
+        "members": {
+          "in": "query",
+          "type": "array",
+          "description": "Written questions / statements relating to the members with the IDs specified"
+        },
+        "house": {
+          "in": "query",
+          "description": "Written questions / statements relating to the House specified",
+          "enum": [
+            "Bicameral",
+            "Commons",
+            "Lords"
+          ]
+        },
+        "skip": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of records to skip, default is 0"
+        },
+        "take": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of records to take, default is 20"
+        }
+      },
+      "host": "questions",
+      "docs_url": "https://questions-statements-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://questions-statements-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.questions.writtenquestions_questions_by_id",
+      "name": "Written questions and statements: Returns a written question",
+      "summary": "Returns a written question",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/writtenquestions/questions/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "written question with ID specified"
+        },
+        "expandMember": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Expand the details of Members in the result"
+        },
+        "sessionStatus": {
+          "in": "query",
+          "description": "Session status to get the Questions data for",
+          "enum": [
+            "Current",
+            "Any"
+          ]
+        }
+      },
+      "host": "questions",
+      "docs_url": "https://questions-statements-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://questions-statements-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.questions.writtenquestions_questions_by_uin",
+      "name": "Written questions and statements: Returns a written question",
+      "summary": "Returns a written question",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/writtenquestions/questions/{date}/{uin}",
+      "params": {
+        "date": {
+          "in": "path",
+          "required": true,
+          "description": "Written question on date specified"
+        },
+        "uin": {
+          "in": "path",
+          "required": true,
+          "description": "Written question with uid specified"
+        },
+        "expandMember": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Expand the details of Members in the results"
+        },
+        "sessionStatus": {
+          "in": "query",
+          "description": "Session status to get the Questions data for",
+          "enum": [
+            "Current",
+            "Any"
+          ]
+        }
+      },
+      "host": "questions",
+      "docs_url": "https://questions-statements-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://questions-statements-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.questions.writtenstatements_statements",
+      "name": "Written questions and statements: Returns a list of written statements",
+      "summary": "Returns a list of written statements",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/writtenstatements/statements",
+      "params": {
+        "madeWhenFrom": {
+          "in": "query",
+          "description": "Written statements made on or after the date specified. Date format yyyy-mm-dd"
+        },
+        "madeWhenTo": {
+          "in": "query",
+          "description": "Written statements made on or before the date specified. Date format yyyy-mm-dd"
+        },
+        "sessionStatus": {
+          "in": "query",
+          "description": "The Session status for which the Written statements data will be returned",
+          "enum": [
+            "Current",
+            "Any"
+          ]
+        },
+        "includeTotalResults": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Whether to return the total number of matching results. Defaults to true."
+        },
+        "searchTerm": {
+          "in": "query",
+          "description": "Written questions / statements containing the search term specified, searches item content"
+        },
+        "uIN": {
+          "in": "query",
+          "description": "Written questions / statements with the uin specified"
+        },
+        "answeringBodies": {
+          "in": "query",
+          "type": "array",
+          "description": "Written questions / statements relating to the answering bodies with the IDs specified"
+        },
+        "members": {
+          "in": "query",
+          "type": "array",
+          "description": "Written questions / statements relating to the members with the IDs specified"
+        },
+        "house": {
+          "in": "query",
+          "description": "Written questions / statements relating to the House specified",
+          "enum": [
+            "Bicameral",
+            "Commons",
+            "Lords"
+          ]
+        },
+        "skip": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of records to skip, default is 0"
+        },
+        "take": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of records to take, default is 20"
+        },
+        "expandMember": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Expand the details of Members in the results"
+        }
+      },
+      "host": "questions",
+      "docs_url": "https://questions-statements-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://questions-statements-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.questions.writtenstatements_statements_by_id",
+      "name": "Written questions and statements: Returns a written statement",
+      "summary": "Returns a written statement",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/writtenstatements/statements/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Written statement with ID specified"
+        },
+        "expandMember": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Expand the details of Members in the results"
+        },
+        "sessionStatus": {
+          "in": "query",
+          "description": "Session status to filter the Written statement records",
+          "enum": [
+            "Current",
+            "Any"
+          ]
+        }
+      },
+      "host": "questions",
+      "docs_url": "https://questions-statements-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://questions-statements-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.questions.writtenstatements_statements_by_uin",
+      "name": "Written questions and statements: Returns a written statemnet",
+      "summary": "Returns a written statemnet",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/writtenstatements/statements/{date}/{uin}",
+      "params": {
+        "date": {
+          "in": "path",
+          "required": true,
+          "description": "Written statement on date specified"
+        },
+        "uin": {
+          "in": "path",
+          "required": true,
+          "description": "Written statement with uid specified"
+        },
+        "expandMember": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Expand the details of Members in the results"
+        },
+        "sessionStatus": {
+          "in": "query",
+          "description": "Session status to filter the Written statement records",
+          "enum": [
+            "Current",
+            "Any"
+          ]
+        }
+      },
+      "host": "questions",
+      "docs_url": "https://questions-statements-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://questions-statements-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.commons_votes.division_by_format",
+      "name": "Commons votes: Return a Division",
+      "summary": "Return a Division",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/division/{divisionId}.{format}",
+      "params": {
+        "divisionId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Id number of a Division whose records are to be returned"
+        },
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "xml or json",
+          "example": "json",
+          "enum": [
+            "json",
+            "xml"
+          ]
+        }
+      },
+      "host": "commons_votes",
+      "docs_url": "https://commonsvotes-api.parliament.uk/swagger/ui/index",
+      "verified": {
+        "docs": "https://commonsvotes-api.parliament.uk/swagger/ui/index"
+      }
+    },
+    {
+      "id": "uk-parliament.commons_votes.divisions_groupedbyparty",
+      "name": "Commons votes: Return Divisions results grouped by party",
+      "summary": "Return Divisions results grouped by party",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/divisions.{format}/groupedbyparty",
+      "params": {
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "xml or json",
+          "example": "json",
+          "enum": [
+            "json",
+            "xml"
+          ]
+        },
+        "queryParameters_searchTerm": {
+          "in": "query",
+          "description": "Divisions containing search term within title or number",
+          "wire_name": "queryParameters.searchTerm"
+        },
+        "queryParameters_memberId": {
+          "in": "query",
+          "type": "integer",
+          "description": "Divisions returning Member with Member ID voting records",
+          "wire_name": "queryParameters.memberId"
+        },
+        "queryParameters_includeWhenMemberWasTeller": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Divisions where member was a teller as well as if they actually voted",
+          "wire_name": "queryParameters.includeWhenMemberWasTeller"
+        },
+        "queryParameters_startDate": {
+          "in": "query",
+          "description": "Divisions where division date in one or after date provided. Date format is yyyy-MM-dd",
+          "wire_name": "queryParameters.startDate"
+        },
+        "queryParameters_endDate": {
+          "in": "query",
+          "description": "Divisions where division date in one or before date provided. Date format is yyyy-MM-dd",
+          "wire_name": "queryParameters.endDate"
+        },
+        "queryParameters_divisionNumber": {
+          "in": "query",
+          "type": "integer",
+          "description": "Division Number - as specified by the House, unique within a session. This is different to the division id which uniquely identifies a division in this system and is passed to the GET division endpoint",
+          "wire_name": "queryParameters.divisionNumber"
+        }
+      },
+      "host": "commons_votes",
+      "docs_url": "https://commonsvotes-api.parliament.uk/swagger/ui/index",
+      "verified": {
+        "docs": "https://commonsvotes-api.parliament.uk/swagger/ui/index"
+      }
+    },
+    {
+      "id": "uk-parliament.commons_votes.divisions_membervoting",
+      "name": "Commons votes: Return voting records for a Member",
+      "summary": "Return voting records for a Member",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/divisions.{format}/membervoting",
+      "params": {
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "xml or json",
+          "example": "json",
+          "enum": [
+            "json",
+            "xml"
+          ]
+        },
+        "queryParameters_memberId": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "Id number of a Member whose voting records are to be returned",
+          "wire_name": "queryParameters.memberId"
+        },
+        "queryParameters_skip": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records to skip. Default is 0",
+          "wire_name": "queryParameters.skip"
+        },
+        "queryParameters_take": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records to return per page. Default is 25",
+          "wire_name": "queryParameters.take"
+        },
+        "queryParameters_searchTerm": {
+          "in": "query",
+          "description": "Divisions containing search term within title or number",
+          "wire_name": "queryParameters.searchTerm"
+        },
+        "queryParameters_includeWhenMemberWasTeller": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Divisions where member was a teller as well as if they actually voted",
+          "wire_name": "queryParameters.includeWhenMemberWasTeller"
+        },
+        "queryParameters_startDate": {
+          "in": "query",
+          "description": "Divisions where division date in one or after date provided. Date format is yyyy-MM-dd",
+          "wire_name": "queryParameters.startDate"
+        },
+        "queryParameters_endDate": {
+          "in": "query",
+          "description": "Divisions where division date in one or before date provided. Date format is yyyy-MM-dd",
+          "wire_name": "queryParameters.endDate"
+        },
+        "queryParameters_divisionNumber": {
+          "in": "query",
+          "type": "integer",
+          "description": "Division Number - as specified by the House, unique within a session. This is different to the division id which uniquely identifies a division in this system and is passed to the GET division endpoint",
+          "wire_name": "queryParameters.divisionNumber"
+        }
+      },
+      "host": "commons_votes",
+      "docs_url": "https://commonsvotes-api.parliament.uk/swagger/ui/index",
+      "verified": {
+        "docs": "https://commonsvotes-api.parliament.uk/swagger/ui/index"
+      }
+    },
+    {
+      "id": "uk-parliament.commons_votes.divisions_search",
+      "name": "Commons votes: Return a list of Divisions",
+      "summary": "Return a list of Divisions",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/divisions.{format}/search",
+      "params": {
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "json or xml",
+          "example": "json",
+          "enum": [
+            "json",
+            "xml"
+          ]
+        },
+        "queryParameters_skip": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records to skip. Default is 0",
+          "wire_name": "queryParameters.skip"
+        },
+        "queryParameters_take": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records to return per page. Default is 25",
+          "wire_name": "queryParameters.take"
+        },
+        "queryParameters_searchTerm": {
+          "in": "query",
+          "description": "Divisions containing search term within title or number",
+          "wire_name": "queryParameters.searchTerm"
+        },
+        "queryParameters_memberId": {
+          "in": "query",
+          "type": "integer",
+          "description": "Divisions returning Member with Member ID voting records",
+          "wire_name": "queryParameters.memberId"
+        },
+        "queryParameters_includeWhenMemberWasTeller": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Divisions where member was a teller as well as if they actually voted",
+          "wire_name": "queryParameters.includeWhenMemberWasTeller"
+        },
+        "queryParameters_startDate": {
+          "in": "query",
+          "description": "Divisions where division date in one or after date provided. Date format is yyyy-MM-dd",
+          "wire_name": "queryParameters.startDate"
+        },
+        "queryParameters_endDate": {
+          "in": "query",
+          "description": "Divisions where division date in one or before date provided. Date format is yyyy-MM-dd",
+          "wire_name": "queryParameters.endDate"
+        },
+        "queryParameters_divisionNumber": {
+          "in": "query",
+          "type": "integer",
+          "description": "Division Number - as specified by the House, unique within a session. This is different to the division id which uniquely identifies a division in this system and is passed to the GET division endpoint",
+          "wire_name": "queryParameters.divisionNumber"
+        }
+      },
+      "host": "commons_votes",
+      "docs_url": "https://commonsvotes-api.parliament.uk/swagger/ui/index",
+      "verified": {
+        "docs": "https://commonsvotes-api.parliament.uk/swagger/ui/index"
+      }
+    },
+    {
+      "id": "uk-parliament.commons_votes.divisions_search_total_results",
+      "name": "Commons votes: Return total results count",
+      "summary": "Return total results count",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/divisions.{format}/searchTotalResults",
+      "params": {
+        "format": {
+          "in": "path",
+          "required": true,
+          "description": "json or xml",
+          "example": "json",
+          "enum": [
+            "json",
+            "xml"
+          ]
+        },
+        "queryParameters_searchTerm": {
+          "in": "query",
+          "description": "Divisions containing search term within title or number",
+          "wire_name": "queryParameters.searchTerm"
+        },
+        "queryParameters_memberId": {
+          "in": "query",
+          "type": "integer",
+          "description": "Divisions returning Member with Member ID voting records",
+          "wire_name": "queryParameters.memberId"
+        },
+        "queryParameters_includeWhenMemberWasTeller": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Divisions where member was a teller as well as if they actually voted",
+          "wire_name": "queryParameters.includeWhenMemberWasTeller"
+        },
+        "queryParameters_startDate": {
+          "in": "query",
+          "description": "Divisions where division date in one or after date provided. Date format is yyyy-MM-dd",
+          "wire_name": "queryParameters.startDate"
+        },
+        "queryParameters_endDate": {
+          "in": "query",
+          "description": "Divisions where division date in one or before date provided. Date format is yyyy-MM-dd",
+          "wire_name": "queryParameters.endDate"
+        },
+        "queryParameters_divisionNumber": {
+          "in": "query",
+          "type": "integer",
+          "description": "Division Number - as specified by the House, unique within a session. This is different to the division id which uniquely identifies a division in this system and is passed to the GET division endpoint",
+          "wire_name": "queryParameters.divisionNumber"
+        }
+      },
+      "host": "commons_votes",
+      "docs_url": "https://commonsvotes-api.parliament.uk/swagger/ui/index",
+      "verified": {
+        "docs": "https://commonsvotes-api.parliament.uk/swagger/ui/index"
+      }
+    },
+    {
+      "id": "uk-parliament.lords_votes.divisions_by_division_id",
+      "name": "Lords votes: Return a Division",
+      "summary": "Return a Division",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/Divisions/{divisionId}",
+      "params": {
+        "divisionId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Division with ID specified"
+        }
+      },
+      "host": "lords_votes",
+      "docs_url": "https://lordsvotes-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://lordsvotes-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.lords_votes.divisions_search_total_results",
+      "name": "Lords votes: Return total results count",
+      "summary": "Return total results count",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/Divisions/searchTotalResults",
+      "params": {
+        "SearchTerm": {
+          "in": "query",
+          "description": "SearchTerm."
+        },
+        "MemberId": {
+          "in": "query",
+          "type": "integer",
+          "description": "MemberId."
+        },
+        "IncludeWhenMemberWasTeller": {
+          "in": "query",
+          "type": "boolean",
+          "description": "IncludeWhenMemberWasTeller."
+        },
+        "StartDate": {
+          "in": "query",
+          "description": "StartDate."
+        },
+        "EndDate": {
+          "in": "query",
+          "description": "EndDate."
+        },
+        "DivisionNumber": {
+          "in": "query",
+          "type": "integer",
+          "description": "DivisionNumber."
+        },
+        "TotalVotesCast_Comparator": {
+          "in": "query",
+          "description": "TotalVotesCast.Comparator.",
+          "enum": [
+            "LessThan",
+            "LessThanOrEqualTo",
+            "EqualTo",
+            "GreaterThanOrEqualTo",
+            "GreaterThan"
+          ],
+          "wire_name": "TotalVotesCast.Comparator"
+        },
+        "TotalVotesCast_ValueToCompare": {
+          "in": "query",
+          "type": "integer",
+          "description": "TotalVotesCast.ValueToCompare.",
+          "wire_name": "TotalVotesCast.ValueToCompare"
+        },
+        "Majority_Comparator": {
+          "in": "query",
+          "description": "Majority.Comparator.",
+          "enum": [
+            "LessThan",
+            "LessThanOrEqualTo",
+            "EqualTo",
+            "GreaterThanOrEqualTo",
+            "GreaterThan"
+          ],
+          "wire_name": "Majority.Comparator"
+        },
+        "Majority_ValueToCompare": {
+          "in": "query",
+          "type": "integer",
+          "description": "Majority.ValueToCompare.",
+          "wire_name": "Majority.ValueToCompare"
+        }
+      },
+      "host": "lords_votes",
+      "docs_url": "https://lordsvotes-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://lordsvotes-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.lords_votes.divisions_search",
+      "name": "Lords votes: Return a list of Divisions",
+      "summary": "Return a list of Divisions",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/Divisions/search",
+      "params": {
+        "SearchTerm": {
+          "in": "query",
+          "description": "SearchTerm."
+        },
+        "MemberId": {
+          "in": "query",
+          "type": "integer",
+          "description": "MemberId."
+        },
+        "IncludeWhenMemberWasTeller": {
+          "in": "query",
+          "type": "boolean",
+          "description": "IncludeWhenMemberWasTeller."
+        },
+        "StartDate": {
+          "in": "query",
+          "description": "StartDate."
+        },
+        "EndDate": {
+          "in": "query",
+          "description": "EndDate."
+        },
+        "DivisionNumber": {
+          "in": "query",
+          "type": "integer",
+          "description": "DivisionNumber."
+        },
+        "TotalVotesCast_Comparator": {
+          "in": "query",
+          "description": "TotalVotesCast.Comparator.",
+          "enum": [
+            "LessThan",
+            "LessThanOrEqualTo",
+            "EqualTo",
+            "GreaterThanOrEqualTo",
+            "GreaterThan"
+          ],
+          "wire_name": "TotalVotesCast.Comparator"
+        },
+        "TotalVotesCast_ValueToCompare": {
+          "in": "query",
+          "type": "integer",
+          "description": "TotalVotesCast.ValueToCompare.",
+          "wire_name": "TotalVotesCast.ValueToCompare"
+        },
+        "Majority_Comparator": {
+          "in": "query",
+          "description": "Majority.Comparator.",
+          "enum": [
+            "LessThan",
+            "LessThanOrEqualTo",
+            "EqualTo",
+            "GreaterThanOrEqualTo",
+            "GreaterThan"
+          ],
+          "wire_name": "Majority.Comparator"
+        },
+        "Majority_ValueToCompare": {
+          "in": "query",
+          "type": "integer",
+          "description": "Majority.ValueToCompare.",
+          "wire_name": "Majority.ValueToCompare"
+        },
+        "skip": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records to skip. Must be a positive integer. Default is 0"
+        },
+        "take": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records to return per page. Must be more than 0. Default is 25"
+        }
+      },
+      "host": "lords_votes",
+      "docs_url": "https://lordsvotes-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://lordsvotes-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.lords_votes.divisions_membervoting",
+      "name": "Lords votes: Return voting records for a Member",
+      "summary": "Return voting records for a Member",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/Divisions/membervoting",
+      "params": {
+        "MemberId": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "MemberId."
+        },
+        "SearchTerm": {
+          "in": "query",
+          "description": "SearchTerm."
+        },
+        "IncludeWhenMemberWasTeller": {
+          "in": "query",
+          "type": "boolean",
+          "description": "IncludeWhenMemberWasTeller."
+        },
+        "StartDate": {
+          "in": "query",
+          "description": "StartDate."
+        },
+        "EndDate": {
+          "in": "query",
+          "description": "EndDate."
+        },
+        "DivisionNumber": {
+          "in": "query",
+          "type": "integer",
+          "description": "DivisionNumber."
+        },
+        "TotalVotesCast_Comparator": {
+          "in": "query",
+          "description": "TotalVotesCast.Comparator.",
+          "enum": [
+            "LessThan",
+            "LessThanOrEqualTo",
+            "EqualTo",
+            "GreaterThanOrEqualTo",
+            "GreaterThan"
+          ],
+          "wire_name": "TotalVotesCast.Comparator"
+        },
+        "TotalVotesCast_ValueToCompare": {
+          "in": "query",
+          "type": "integer",
+          "description": "TotalVotesCast.ValueToCompare.",
+          "wire_name": "TotalVotesCast.ValueToCompare"
+        },
+        "Majority_Comparator": {
+          "in": "query",
+          "description": "Majority.Comparator.",
+          "enum": [
+            "LessThan",
+            "LessThanOrEqualTo",
+            "EqualTo",
+            "GreaterThanOrEqualTo",
+            "GreaterThan"
+          ],
+          "wire_name": "Majority.Comparator"
+        },
+        "Majority_ValueToCompare": {
+          "in": "query",
+          "type": "integer",
+          "description": "Majority.ValueToCompare.",
+          "wire_name": "Majority.ValueToCompare"
+        },
+        "skip": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records to skip. Must be a positive integer. Default is 0"
+        },
+        "take": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records to return per page. Must be more than 0. Default is 25"
+        }
+      },
+      "host": "lords_votes",
+      "docs_url": "https://lordsvotes-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://lordsvotes-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.lords_votes.divisions_groupedbyparty",
+      "name": "Lords votes: Return Divisions results grouped by party",
+      "summary": "Return Divisions results grouped by party",
+      "kind": "read",
+      "method": "GET",
+      "path": "/data/Divisions/groupedbyparty",
+      "params": {
+        "SearchTerm": {
+          "in": "query",
+          "description": "SearchTerm."
+        },
+        "MemberId": {
+          "in": "query",
+          "type": "integer",
+          "description": "MemberId."
+        },
+        "IncludeWhenMemberWasTeller": {
+          "in": "query",
+          "type": "boolean",
+          "description": "IncludeWhenMemberWasTeller."
+        },
+        "StartDate": {
+          "in": "query",
+          "description": "StartDate."
+        },
+        "EndDate": {
+          "in": "query",
+          "description": "EndDate."
+        },
+        "DivisionNumber": {
+          "in": "query",
+          "type": "integer",
+          "description": "DivisionNumber."
+        },
+        "TotalVotesCast_Comparator": {
+          "in": "query",
+          "description": "TotalVotesCast.Comparator.",
+          "enum": [
+            "LessThan",
+            "LessThanOrEqualTo",
+            "EqualTo",
+            "GreaterThanOrEqualTo",
+            "GreaterThan"
+          ],
+          "wire_name": "TotalVotesCast.Comparator"
+        },
+        "TotalVotesCast_ValueToCompare": {
+          "in": "query",
+          "type": "integer",
+          "description": "TotalVotesCast.ValueToCompare.",
+          "wire_name": "TotalVotesCast.ValueToCompare"
+        },
+        "Majority_Comparator": {
+          "in": "query",
+          "description": "Majority.Comparator.",
+          "enum": [
+            "LessThan",
+            "LessThanOrEqualTo",
+            "EqualTo",
+            "GreaterThanOrEqualTo",
+            "GreaterThan"
+          ],
+          "wire_name": "Majority.Comparator"
+        },
+        "Majority_ValueToCompare": {
+          "in": "query",
+          "type": "integer",
+          "description": "Majority.ValueToCompare.",
+          "wire_name": "Majority.ValueToCompare"
+        }
+      },
+      "host": "lords_votes",
+      "docs_url": "https://lordsvotes-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://lordsvotes-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.treaties.business_item_by_id",
+      "name": "Treaties: Returns business item by ID",
+      "summary": "Returns business item by ID.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/BusinessItem/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Business item with the ID specified"
+        }
+      },
+      "host": "treaties",
+      "docs_url": "https://treaties-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://treaties-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.treaties.government_organisation",
+      "name": "Treaties: Returns all government organisations",
+      "summary": "Returns all government organisations.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/GovernmentOrganisation",
+      "host": "treaties",
+      "docs_url": "https://treaties-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://treaties-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.treaties.series_membership",
+      "name": "Treaties: Returns all series memberships",
+      "summary": "Returns all series memberships.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/SeriesMembership",
+      "host": "treaties",
+      "docs_url": "https://treaties-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://treaties-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.treaties.treaty",
+      "name": "Treaties: Returns a list of treaties",
+      "summary": "Returns a list of treaties.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/Treaty",
+      "params": {
+        "SearchText": {
+          "in": "query",
+          "description": "SearchText."
+        },
+        "GovernmentOrganisationId": {
+          "in": "query",
+          "type": "integer",
+          "description": "GovernmentOrganisationId."
+        },
+        "Series": {
+          "in": "query",
+          "description": "Series.",
+          "enum": [
+            "CountrySeriesMembership",
+            "EuropeanUnionSeriesMembership",
+            "MiscellaneousSeriesMembership"
+          ]
+        },
+        "ParliamentaryProcess": {
+          "in": "query",
+          "description": "ParliamentaryProcess.",
+          "enum": [
+            "NotConcluded",
+            "Concluded"
+          ]
+        },
+        "DebateScheduled": {
+          "in": "query",
+          "type": "boolean",
+          "description": "DebateScheduled."
+        },
+        "MotionsTabledAboutATreaty": {
+          "in": "query",
+          "type": "boolean",
+          "description": "MotionsTabledAboutATreaty."
+        },
+        "CommitteeRaisedConcerns": {
+          "in": "query",
+          "type": "boolean",
+          "description": "CommitteeRaisedConcerns."
+        },
+        "House": {
+          "in": "query",
+          "description": "House.",
+          "enum": [
+            "Commons",
+            "Lords"
+          ]
+        },
+        "Skip": {
+          "in": "query",
+          "type": "integer",
+          "description": "Skip."
+        },
+        "Take": {
+          "in": "query",
+          "type": "integer",
+          "description": "Take."
+        }
+      },
+      "host": "treaties",
+      "docs_url": "https://treaties-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://treaties-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.treaties.treaty_by_id",
+      "name": "Treaties: Returns a treaty by ID",
+      "summary": "Returns a treaty by ID.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/Treaty/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Treaty with ID specified"
+        }
+      },
+      "host": "treaties",
+      "docs_url": "https://treaties-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://treaties-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.treaties.treaty_business_items",
+      "name": "Treaties: Returns business items belonging to the treaty with ID",
+      "summary": "Returns business items belonging to the treaty with ID.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/Treaty/{id}/BusinessItems",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Business items belonging to treaty with the ID specified"
+        }
+      },
+      "host": "treaties",
+      "docs_url": "https://treaties-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://treaties-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.statutory_instruments.act_of_parliament",
+      "name": "Statutory instruments: Search through Acts of Parliament",
+      "summary": "Search through Acts of Parliament",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v2/ActOfParliament",
+      "params": {
+        "Id": {
+          "in": "query",
+          "type": "array",
+          "description": "Acts of Parliament with the IDs specified."
+        },
+        "Name": {
+          "in": "query",
+          "description": "Acts of Parliament with the name specified."
+        }
+      },
+      "host": "statutory_instruments",
+      "docs_url": "https://statutoryinstruments-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://statutoryinstruments-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.statutory_instruments.act_of_parliament_by_id",
+      "name": "Statutory instruments: Search individual Act of Parliament by ID",
+      "summary": "Search individual Act of Parliament by ID",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v2/ActOfParliament/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Id."
+        }
+      },
+      "host": "statutory_instruments",
+      "docs_url": "https://statutoryinstruments-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://statutoryinstruments-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.statutory_instruments.laying_body",
+      "name": "Statutory instruments: Returns all laying bodies",
+      "summary": "Returns all laying bodies.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v2/LayingBody",
+      "host": "statutory_instruments",
+      "docs_url": "https://statutoryinstruments-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://statutoryinstruments-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.statutory_instruments.procedure",
+      "name": "Statutory instruments: Returns all procedures",
+      "summary": "Returns all procedures.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v2/Procedure",
+      "host": "statutory_instruments",
+      "docs_url": "https://statutoryinstruments-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://statutoryinstruments-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.statutory_instruments.procedure_by_id",
+      "name": "Statutory instruments: Returns procedure by ID",
+      "summary": "Returns procedure by ID.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v2/Procedure/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Procedure with the ID specified"
+        }
+      },
+      "host": "statutory_instruments",
+      "docs_url": "https://statutoryinstruments-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://statutoryinstruments-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.statutory_instruments.statutory_instrument",
+      "name": "Statutory instruments: Search through statutory instruments and proposed negatives",
+      "summary": "Search through statutory instruments and proposed negatives",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v2/StatutoryInstrument",
+      "params": {
+        "Name": {
+          "in": "query",
+          "description": "Statutory instruments with the name specified"
+        },
+        "Procedure": {
+          "in": "query",
+          "description": "Statutory instruments made under the specified procedure"
+        },
+        "ScheduledDebate": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Statutory instrument which contains a scheduled debate"
+        },
+        "MotionToStop": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Statutory instruments which contains a motion to stop"
+        },
+        "ConcernsRaisedByCommittee": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Statutory instruments which contains concerns raised by committee"
+        },
+        "ParliamentaryProcessConcluded": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Statutory instruments where the parliamentary process is concluded or notconcluded"
+        },
+        "DepartmentId": {
+          "in": "query",
+          "type": "integer",
+          "description": "Statutory instruments with the department ID specified"
+        },
+        "LayingBodyId": {
+          "in": "query",
+          "description": "Statutory instruments with the laying body ID specified"
+        },
+        "RecommendedForProcedureChange": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Statutory instruments recommended for procedure change"
+        },
+        "ActOfParliamentId": {
+          "in": "query",
+          "type": "array",
+          "description": "Statutory instruments with the Act of Parliament ID specified"
+        },
+        "House": {
+          "in": "query",
+          "description": "Statutory instruments laid in the house specified",
+          "enum": [
+            "Commons",
+            "Lords"
+          ]
+        },
+        "Skip": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records to skip from the first, default is 0"
+        },
+        "Take": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records to return, default is 20"
+        }
+      },
+      "host": "statutory_instruments",
+      "docs_url": "https://statutoryinstruments-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://statutoryinstruments-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.statutory_instruments.statutory_instrument_by_instrument_id",
+      "name": "Statutory instruments: Get individual statutory instrument or proposed negative by id",
+      "summary": "Get individual statutory instrument or proposed negative by id",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v2/StatutoryInstrument/{instrumentId}",
+      "params": {
+        "instrumentId": {
+          "in": "path",
+          "required": true,
+          "description": "Id of instrument requested"
+        }
+      },
+      "host": "statutory_instruments",
+      "docs_url": "https://statutoryinstruments-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://statutoryinstruments-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.statutory_instruments.statutory_instrument_business_items",
+      "name": "Statutory instruments: Get business items associated with a particular instrument",
+      "summary": "Get business items associated with a particular instrument",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v2/StatutoryInstrument/{instrumentId}/BusinessItems",
+      "params": {
+        "instrumentId": {
+          "in": "path",
+          "required": true,
+          "description": "Id of instrument to get business items for"
+        }
+      },
+      "host": "statutory_instruments",
+      "docs_url": "https://statutoryinstruments-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://statutoryinstruments-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.statutory_instruments.timeline_business_items",
+      "name": "Statutory instruments: Get business items associated with a particular timeline",
+      "summary": "Get business items associated with a particular timeline",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v2/Timeline/{timelineId}/BusinessItems",
+      "params": {
+        "timelineId": {
+          "in": "path",
+          "required": true,
+          "description": "Id of timeline to get business items for"
+        }
+      },
+      "host": "statutory_instruments",
+      "docs_url": "https://statutoryinstruments-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://statutoryinstruments-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.interests.categories",
+      "name": "Commons registered interests: Return a list of categories interests should be registered under, sorted by...",
+      "summary": "Return a list of categories interests should be registered under, sorted by category number.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/Categories",
+      "params": {
+        "Skip": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records to skip from the first, default is 0."
+        },
+        "Take": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records to return, default is 20."
+        }
+      },
+      "host": "interests",
+      "docs_url": "https://interests-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://interests-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.interests.categories_by_id",
+      "name": "Commons registered interests: Return details of an interest category by ID",
+      "summary": "Return details of an interest category by ID.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/Categories/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "ID of the category."
+        }
+      },
+      "host": "interests",
+      "docs_url": "https://interests-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://interests-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.interests.interests",
+      "name": "Commons registered interests: Return a list of interests that have been published on a register",
+      "summary": "Return a list of interests that have been published on a register.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/Interests",
+      "params": {
+        "MemberId": {
+          "in": "query",
+          "type": "integer",
+          "description": "Search for an interest created by member with this ID."
+        },
+        "CategoryId": {
+          "in": "query",
+          "type": "integer",
+          "description": "Search for an interest within a specific category with this ID."
+        },
+        "PublishedFrom": {
+          "in": "query",
+          "description": "Search for an interest published on or after this date."
+        },
+        "PublishedTo": {
+          "in": "query",
+          "description": "Search for an interest published on or before this date."
+        },
+        "RegisteredFrom": {
+          "in": "query",
+          "description": "Search for an interest registered on or after this date."
+        },
+        "RegisteredTo": {
+          "in": "query",
+          "description": "Search for an interest registered on or before this date."
+        },
+        "UpdatedFrom": {
+          "in": "query",
+          "description": "Search for an interest which has any updates on or after this date."
+        },
+        "UpdatedTo": {
+          "in": "query",
+          "description": "Search for an interest which has any updates on or before this date."
+        },
+        "RegisterId": {
+          "in": "query",
+          "type": "integer",
+          "description": "Search for an interest published in a register with this ID. If not provided, default value is latest register ID."
+        },
+        "ExpandChildInterests": {
+          "in": "query",
+          "type": "boolean",
+          "description": "If true returns related interests in a nested format, rather than as individual items."
+        },
+        "Take": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records to return, default is 20. Maximum is 20."
+        },
+        "SortOrder": {
+          "in": "query",
+          "description": "The order in which to return records.",
+          "enum": [
+            "PublishingDateDescending",
+            "CategoryAscending"
+          ]
+        },
+        "Skip": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records to skip from the first, default is 0."
+        }
+      },
+      "host": "interests",
+      "docs_url": "https://interests-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://interests-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.interests.interests_csv",
+      "name": "Commons registered interests: Return interests that have been published on a register as a collection of...",
+      "summary": "Return interests that have been published on a register as a collection of CSVs packaged in a ZIP file.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/Interests/csv",
+      "params": {
+        "MemberId": {
+          "in": "query",
+          "type": "integer",
+          "description": "Search for an interest created by member with this ID."
+        },
+        "CategoryId": {
+          "in": "query",
+          "type": "integer",
+          "description": "Search for an interest with associated category with this ID."
+        },
+        "PublishedFrom": {
+          "in": "query",
+          "description": "Search for an interest published on or after this date."
+        },
+        "PublishedTo": {
+          "in": "query",
+          "description": "Search for an interest published on or before this date."
+        },
+        "RegisteredFrom": {
+          "in": "query",
+          "description": "Search for an interest registered on or after this date."
+        },
+        "RegisteredTo": {
+          "in": "query",
+          "description": "Search for an interest registered on or before this date."
+        },
+        "UpdatedFrom": {
+          "in": "query",
+          "description": "Search for an interest which has any updates on or after this date."
+        },
+        "UpdatedTo": {
+          "in": "query",
+          "description": "Search for an interest which has any updates on or before this date."
+        },
+        "RegisterId": {
+          "in": "query",
+          "type": "integer",
+          "description": "Search for an interest published in a register with this ID. If not provided, default value is latest register ID."
+        },
+        "IncludeFieldDescriptions": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Returns a metadata file for each category, containing a list of fields which are available for a member to add further information about the interest."
+        }
+      },
+      "host": "interests",
+      "docs_url": "https://interests-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://interests-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.interests.interests_by_id",
+      "name": "Commons registered interests: Return the latest version of an interest which has been published",
+      "summary": "Return the latest version of an interest which has been published.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/Interests/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "ID of the interest."
+        }
+      },
+      "host": "interests",
+      "docs_url": "https://interests-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://interests-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.interests.registers",
+      "name": "Commons registered interests: Return a list of published versions of registers of interests",
+      "summary": "Return a list of published versions of registers of interests.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/Registers",
+      "params": {
+        "SessionId": {
+          "in": "query",
+          "type": "integer",
+          "description": "Search for registers published within a parliamentary session with this ID. Find session data at https://whatson-api.parliament.uk/."
+        },
+        "Skip": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records to skip from the first, default is 0."
+        },
+        "Take": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records to return, default is 20."
+        }
+      },
+      "host": "interests",
+      "docs_url": "https://interests-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://interests-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.interests.registers_by_id",
+      "name": "Commons registered interests: Return a published version of a register of interests by ID",
+      "summary": "Return a published version of a register of interests by ID.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/Registers/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "ID of the register."
+        }
+      },
+      "host": "interests",
+      "docs_url": "https://interests-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://interests-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.interests.registers_document",
+      "name": "Commons registered interests: Return a published register as a PDF document by ID",
+      "summary": "Return a published register as a PDF document by ID.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/Registers/{id}/document",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "ID of the register."
+        },
+        "type": {
+          "in": "query",
+          "description": "Whether to return a document containing the full register or only updates. Default value is Full.",
+          "enum": [
+            "Full",
+            "Updated"
+          ]
+        }
+      },
+      "host": "interests",
+      "notes": [
+        "Returns a file or image, not JSON."
+      ],
+      "docs_url": "https://interests-api.parliament.uk/index.html",
+      "verified": {
+        "docs": "https://interests-api.parliament.uk/index.html"
+      }
+    },
+    {
+      "id": "uk-parliament.oral_questions.early_day_motion_by_id",
+      "name": "Oral questions and early day motions: Returns a single Early Day Motion by ID",
+      "summary": "Returns a single Early Day Motion by ID",
+      "kind": "read",
+      "method": "GET",
+      "path": "/EarlyDayMotion/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Early Day Motion with the ID specified."
+        }
+      },
+      "host": "oral_questions",
+      "docs_url": "https://oralquestionsandmotions-api.parliament.uk/swagger/ui/index",
+      "verified": {
+        "docs": "https://oralquestionsandmotions-api.parliament.uk/swagger/ui/index"
+      }
+    },
+    {
+      "id": "uk-parliament.oral_questions.early_day_motions_list",
+      "name": "Oral questions and early day motions: Returns a list of Early Day Motions",
+      "summary": "Returns a list of Early Day Motions",
+      "kind": "read",
+      "method": "GET",
+      "path": "/EarlyDayMotions/list",
+      "params": {
+        "parameters_edmIds": {
+          "in": "query",
+          "type": "array",
+          "description": "Early Day Motions with an ID in the list provided.",
+          "wire_name": "parameters.edmIds"
+        },
+        "parameters_uINWithAmendmentSuffix": {
+          "in": "query",
+          "description": "Early Day Motions with an UINWithAmendmentSuffix provided.",
+          "wire_name": "parameters.uINWithAmendmentSuffix"
+        },
+        "parameters_searchTerm": {
+          "in": "query",
+          "description": "Early Day Motions where the title includes the search term provided.",
+          "wire_name": "parameters.searchTerm"
+        },
+        "parameters_currentStatusDateStart": {
+          "in": "query",
+          "description": "Early Day Motions where the current status has been set on or after the date provided. Date format YYYY-MM-DD.",
+          "wire_name": "parameters.currentStatusDateStart"
+        },
+        "parameters_currentStatusDateEnd": {
+          "in": "query",
+          "description": "Early Day Motions where the current status has been set on or before the date provided. Date format YYYY-MM-DD.",
+          "wire_name": "parameters.currentStatusDateEnd"
+        },
+        "parameters_isPrayer": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Early Day Motions which are a prayer against a Negative Statutory Instrument.",
+          "wire_name": "parameters.isPrayer"
+        },
+        "parameters_memberId": {
+          "in": "query",
+          "type": "integer",
+          "description": "Return Early Day Motions tabled by Member with ID provided.",
+          "wire_name": "parameters.memberId"
+        },
+        "parameters_includeSponsoredByMember": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include Early Day Motions sponsored by Member specified",
+          "wire_name": "parameters.includeSponsoredByMember"
+        },
+        "parameters_tabledStartDate": {
+          "in": "query",
+          "description": "Early Day Motions where the date tabled is on or after the date provided. Date format YYYY-MM-DD.",
+          "wire_name": "parameters.tabledStartDate"
+        },
+        "parameters_tabledEndDate": {
+          "in": "query",
+          "description": "Early Day Motions where the date tabled is on or before the date provided. Date format YYYY-MM-DD.",
+          "wire_name": "parameters.tabledEndDate"
+        },
+        "parameters_statuses": {
+          "in": "query",
+          "type": "array",
+          "description": "Early Day Motions where current status is in the selected list.",
+          "wire_name": "parameters.statuses"
+        },
+        "parameters_orderBy": {
+          "in": "query",
+          "description": "Order results by date tabled, title or signature count. Default is date tabled.",
+          "enum": [
+            "DateTabledAsc",
+            "DateTabledDesc",
+            "TitleAsc",
+            "TitleDesc",
+            "SignatureCountAsc",
+            "SignatureCountDesc"
+          ],
+          "wire_name": "parameters.orderBy"
+        },
+        "parameters_skip": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records to skip from the first, default is 0.",
+          "wire_name": "parameters.skip"
+        },
+        "parameters_take": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records to return, default is 25, maximum is 100.",
+          "wire_name": "parameters.take"
+        }
+      },
+      "host": "oral_questions",
+      "docs_url": "https://oralquestionsandmotions-api.parliament.uk/swagger/ui/index",
+      "verified": {
+        "docs": "https://oralquestionsandmotions-api.parliament.uk/swagger/ui/index"
+      }
+    },
+    {
+      "id": "uk-parliament.oral_questions.oralquestions_list",
+      "name": "Oral questions and early day motions: Returns a list of oral questions",
+      "summary": "Returns a list of oral questions",
+      "kind": "read",
+      "method": "GET",
+      "path": "/oralquestions/list",
+      "params": {
+        "parameters_answeringDateStart": {
+          "in": "query",
+          "description": "Oral Questions where the answering date has been set on or after the date provided. Date format YYYY-MM-DD.",
+          "wire_name": "parameters.answeringDateStart"
+        },
+        "parameters_answeringDateEnd": {
+          "in": "query",
+          "description": "Oral Questions where the answering date has been set on or before the date provided. Date format YYYY-MM-DD.",
+          "wire_name": "parameters.answeringDateEnd"
+        },
+        "parameters_questionType": {
+          "in": "query",
+          "description": "Oral Questions where the question type is the selected type, substantive or topical.",
+          "enum": [
+            "Substantive",
+            "Topical"
+          ],
+          "wire_name": "parameters.questionType"
+        },
+        "parameters_oralQuestionTimeId": {
+          "in": "query",
+          "type": "integer",
+          "description": "Oral Questions where the question is within the question time with the ID provided",
+          "wire_name": "parameters.oralQuestionTimeId"
+        },
+        "parameters_statuses": {
+          "in": "query",
+          "type": "array",
+          "description": "Oral Questions where current status is in the selected list",
+          "wire_name": "parameters.statuses"
+        },
+        "parameters_askingMemberIds": {
+          "in": "query",
+          "type": "array",
+          "description": "The ID of the member asking the question. Lists of member IDs for each house are available <a href=\"http://data.parliament.uk/membersdataplatform/services/mnis/members/query/house=Commons\" target=\"_blank\">Commons</a>...",
+          "wire_name": "parameters.askingMemberIds"
+        },
+        "parameters_uINs": {
+          "in": "query",
+          "type": "array",
+          "description": "The UIN for the question - note that UINs reset at the start of each Parliamentary session.",
+          "wire_name": "parameters.uINs"
+        },
+        "parameters_answeringBodyIds": {
+          "in": "query",
+          "type": "array",
+          "description": "Which answering body is to respond. A list of answering bodies can be found <a target=\"_blank\" href=\"http://data.parliament.uk/membersdataplatform/services/mnis/referencedata/AnsweringBodies/\">here</a>.",
+          "wire_name": "parameters.answeringBodyIds"
+        },
+        "parameters_skip": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records to skip from the first, default is 0.",
+          "wire_name": "parameters.skip"
+        },
+        "parameters_take": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records to return, default is 25, maximum is 100.",
+          "wire_name": "parameters.take"
+        }
+      },
+      "host": "oral_questions",
+      "docs_url": "https://oralquestionsandmotions-api.parliament.uk/swagger/ui/index",
+      "verified": {
+        "docs": "https://oralquestionsandmotions-api.parliament.uk/swagger/ui/index"
+      }
+    },
+    {
+      "id": "uk-parliament.oral_questions.oralquestiontimes_list",
+      "name": "Oral questions and early day motions: Returns a list of oral question times",
+      "summary": "Returns a list of oral question times",
+      "kind": "read",
+      "method": "GET",
+      "path": "/oralquestiontimes/list",
+      "params": {
+        "parameters_answeringDateStart": {
+          "in": "query",
+          "description": "Oral Questions Time where the answering date has been set on or after the date provided. Date format YYYY-MM-DD.",
+          "wire_name": "parameters.answeringDateStart"
+        },
+        "parameters_answeringDateEnd": {
+          "in": "query",
+          "description": "Oral Questions Time where the answering date has been set on or before the date provided. Date format YYYY-MM-DD.",
+          "wire_name": "parameters.answeringDateEnd"
+        },
+        "parameters_deadlineDateStart": {
+          "in": "query",
+          "description": "Oral Questions Time where the deadline date has been set on or after the date provided. Date format YYYY-MM-DD.",
+          "wire_name": "parameters.deadlineDateStart"
+        },
+        "parameters_deadlineDateEnd": {
+          "in": "query",
+          "description": "Oral Questions Time where the deadline date has been set on or before the date provided. Date format YYYY-MM-DD.",
+          "wire_name": "parameters.deadlineDateEnd"
+        },
+        "parameters_oralQuestionTimeId": {
+          "in": "query",
+          "type": "integer",
+          "description": "Identifier of the OQT",
+          "wire_name": "parameters.oralQuestionTimeId"
+        },
+        "parameters_answeringBodyIds": {
+          "in": "query",
+          "type": "array",
+          "description": "Which answering body is to respond. A list of answering bodies can be found <a target=\"_blank\" href=\"http://data.parliament.uk/membersdataplatform/services/mnis/referencedata/AnsweringBodies/\">here</a>.",
+          "wire_name": "parameters.answeringBodyIds"
+        },
+        "parameters_skip": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records to skip from the first, default is 0.",
+          "wire_name": "parameters.skip"
+        },
+        "parameters_take": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of records to return, default is 25, maximum is 100.",
+          "wire_name": "parameters.take"
+        }
+      },
+      "host": "oral_questions",
+      "docs_url": "https://oralquestionsandmotions-api.parliament.uk/swagger/ui/index",
+      "verified": {
+        "docs": "https://oralquestionsandmotions-api.parliament.uk/swagger/ui/index"
+      }
+    }
+  ]
+}
