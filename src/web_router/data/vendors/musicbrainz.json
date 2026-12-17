@@ -1,0 +1,1856 @@
+{
+  "vendor": "musicbrainz",
+  "name": "MusicBrainz",
+  "category": "media",
+  "summary": "Keyless open music encyclopedia: artists, releases, release groups, recordings, works, labels, events, places, areas, series, instruments and genres by MBID, browse and Lucene search, plus disc ID, ISRC, ISWC and URL lookups.",
+  "docs_url": "https://musicbrainz.org/doc/MusicBrainz_API",
+  "base_url": "https://musicbrainz.org",
+  "settings": {
+    "user_agent": {
+      "env": [
+        "MUSICBRAINZ_USER_AGENT"
+      ],
+      "default": "WebRouter (+https://github.com/Nimbleway/webrouter)",
+      "description": "the meaningful User-Agent MusicBrainz requires, as AppName/Version (contact URL or email), e.g. 'MyApp/1.0 (me@example.com)'; the default names WebRouter, so set your own with contact details."
+    }
+  },
+  "headers": {
+    "User-Agent": "{user_agent}",
+    "Accept": "application/json"
+  },
+  "notes": [
+    "Keyless, but at most one request per second per client and a meaningful User-Agent (set MUSICBRAINZ_USER_AGENT); going over gets 503s and can get the IP blocked.",
+    "Non-commercial use is free; commercial use needs a MetaBrainz supporter plan.",
+    "Lookup needs an MBID: search first, then look up or browse. Only browse and search page (limit up to 100, default 25, with offset).",
+    "Answers are JSON (the entry sends Accept: application/json; fmt=xml gives the XML format). inc values are joined with +.",
+    "Ratings, tags, collections and ISRC or barcode submission are writes and are not in this entry; user-tags, user-ratings and private collections need authentication, which this entry does not carry."
+  ],
+  "sites": [
+    "musicbrainz.org"
+  ],
+  "sources": [
+    "https://musicbrainz.org/doc/MusicBrainz_API",
+    "https://musicbrainz.org/doc/MusicBrainz_API/Search",
+    "https://musicbrainz.org/doc/MusicBrainz_API/Rate_Limiting"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "musicbrainz.area.get",
+      "name": "Look up an area by MBID",
+      "summary": "One area by its MusicBrainz ID, with optional linked data and relationships.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ws/2/area/{mbid}",
+      "params": {
+        "mbid": {
+          "in": "path",
+          "required": true,
+          "description": "The area's MBID.",
+          "example": "08310658-51eb-3801-80de-5a0739207115"
+        },
+        "inc": {
+          "in": "query",
+          "description": "Extra data joined with +: aliases, annotation, tags, genres, and relationships as <type>-rels (artist-rels, url-rels, work-rels...). user-tags, user-genres need authentication (not supported here)."
+        }
+      },
+      "notes": [
+        "Linked entities from a subquery are capped at 25; browse for the rest."
+      ],
+      "job": "music.area.get",
+      "docs_url": "https://musicbrainz.org/doc/MusicBrainz_API#Lookups",
+      "verified": {
+        "docs": "https://musicbrainz.org/doc/MusicBrainz_API#Lookups"
+      }
+    },
+    {
+      "id": "musicbrainz.artist.get",
+      "name": "Look up an artist by MBID",
+      "summary": "One artist by its MusicBrainz ID, with optional linked data and relationships.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ws/2/artist/{mbid}",
+      "params": {
+        "mbid": {
+          "in": "path",
+          "required": true,
+          "description": "The artist's MBID.",
+          "example": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+        },
+        "inc": {
+          "in": "query",
+          "description": "Extra data joined with +: subqueries (recordings, releases, release-groups, works), media, discids, isrcs, artist-credits where they apply, aliases, annotation, tags, genres, ratings, and relationships as <type>-rels (artist-rels, url-rels, work-rels...). user-tags, user-genres, user-ratings need authentication (not supported here)."
+        },
+        "type": {
+          "in": "query",
+          "description": "With releases or release-groups included: only these release-group types, joined with | (album, single, ep, broadcast, other, compilation, live, soundtrack...)."
+        },
+        "status": {
+          "in": "query",
+          "description": "With releases included: only these statuses, joined with | (official, promotion, bootleg, pseudo-release, withdrawn, cancelled)."
+        }
+      },
+      "notes": [
+        "Linked entities from a subquery are capped at 25; browse for the rest."
+      ],
+      "job": "music.artist.get",
+      "docs_url": "https://musicbrainz.org/doc/MusicBrainz_API#Lookups",
+      "verified": {
+        "docs": "https://musicbrainz.org/doc/MusicBrainz_API#Lookups"
+      }
+    },
+    {
+      "id": "musicbrainz.collection.get",
+      "name": "Look up a collection by MBID",
+      "summary": "One collection by its MusicBrainz ID, with optional linked data and relationships.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ws/2/collection/{mbid}",
+      "params": {
+        "mbid": {
+          "in": "path",
+          "required": true,
+          "description": "The collection's MBID.",
+          "example": "4a0a2cd0-3b20-4093-bd99-92788045845e"
+        },
+        "inc": {
+          "in": "query",
+          "description": "Extra data joined with +: subqueries (user-collections (private collections, needs authentication)), aliases, annotation, tags, genres, and relationships as <type>-rels (artist-rels, url-rels, work-rels...). user-tags, user-genres need authentication (not supported here)."
+        },
+        "type": {
+          "in": "query",
+          "description": "With releases or release-groups included: only these release-group types, joined with | (album, single, ep, broadcast, other, compilation, live, soundtrack...)."
+        },
+        "status": {
+          "in": "query",
+          "description": "With releases included: only these statuses, joined with | (official, promotion, bootleg, pseudo-release, withdrawn, cancelled)."
+        }
+      },
+      "notes": [
+        "A public collection's description; private ones need authentication. Its contents are browsed through the other entities' browse calls with collection=<mbid>."
+      ],
+      "job": "music.collection.get",
+      "docs_url": "https://musicbrainz.org/doc/MusicBrainz_API#Lookups",
+      "verified": {
+        "docs": "https://musicbrainz.org/doc/MusicBrainz_API#Lookups"
+      }
+    },
+    {
+      "id": "musicbrainz.event.get",
+      "name": "Look up an event by MBID",
+      "summary": "One event by its MusicBrainz ID, with optional linked data and relationships.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ws/2/event/{mbid}",
+      "params": {
+        "mbid": {
+          "in": "path",
+          "required": true,
+          "description": "The event's MBID.",
+          "example": "27ba6fd7-60af-4c38-8128-27053c8dc130"
+        },
+        "inc": {
+          "in": "query",
+          "description": "Extra data joined with +: aliases, annotation, tags, genres, ratings, and relationships as <type>-rels (artist-rels, url-rels, work-rels...). user-tags, user-genres, user-ratings need authentication (not supported here)."
+        }
+      },
+      "notes": [
+        "Linked entities from a subquery are capped at 25; browse for the rest."
+      ],
+      "job": "music.event.get",
+      "docs_url": "https://musicbrainz.org/doc/MusicBrainz_API#Lookups",
+      "verified": {
+        "docs": "https://musicbrainz.org/doc/MusicBrainz_API#Lookups"
+      }
+    },
+    {
+      "id": "musicbrainz.genre.get",
+      "name": "Look up a genre by MBID",
+      "summary": "One genre by its MusicBrainz ID, with optional linked data and relationships.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ws/2/genre/{mbid}",
+      "params": {
+        "mbid": {
+          "in": "path",
+          "required": true,
+          "description": "The genre's MBID.",
+          "example": "edd74ef3-a9a4-4a14-8bea-d063ab03af96"
+        },
+        "inc": {
+          "in": "query",
+          "description": "Extra data joined with +: aliases, annotation, tags, genres."
+        }
+      },
+      "notes": [
+        "Linked entities from a subquery are capped at 25; browse for the rest."
+      ],
+      "job": "music.genre.get",
+      "docs_url": "https://musicbrainz.org/doc/MusicBrainz_API#Lookups",
+      "verified": {
+        "docs": "https://musicbrainz.org/doc/MusicBrainz_API#Lookups"
+      }
+    },
+    {
+      "id": "musicbrainz.instrument.get",
+      "name": "Look up an instrument by MBID",
+      "summary": "One instrument by its MusicBrainz ID, with optional linked data and relationships.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ws/2/instrument/{mbid}",
+      "params": {
+        "mbid": {
+          "in": "path",
+          "required": true,
+          "description": "The instrument's MBID.",
+          "example": "b3eac5f9-7859-4416-ac39-7154e2e8d348"
+        },
+        "inc": {
+          "in": "query",
+          "description": "Extra data joined with +: aliases, annotation, tags, genres, ratings, and relationships as <type>-rels (artist-rels, url-rels, work-rels...). user-tags, user-genres, user-ratings need authentication (not supported here)."
+        }
+      },
+      "notes": [
+        "Linked entities from a subquery are capped at 25; browse for the rest."
+      ],
+      "job": "music.instrument.get",
+      "docs_url": "https://musicbrainz.org/doc/MusicBrainz_API#Lookups",
+      "verified": {
+        "docs": "https://musicbrainz.org/doc/MusicBrainz_API#Lookups"
+      }
+    },
+    {
+      "id": "musicbrainz.label.get",
+      "name": "Look up a label by MBID",
+      "summary": "One label by its MusicBrainz ID, with optional linked data and relationships.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ws/2/label/{mbid}",
+      "params": {
+        "mbid": {
+          "in": "path",
+          "required": true,
+          "description": "The label's MBID.",
+          "example": "47e718e1-7ee4-460c-b1cc-1192a841c6e5"
+        },
+        "inc": {
+          "in": "query",
+          "description": "Extra data joined with +: subqueries (releases), media, discids, isrcs, artist-credits where they apply, aliases, annotation, tags, genres, ratings, and relationships as <type>-rels (artist-rels, url-rels, work-rels...). user-tags, user-genres, user-ratings need authentication (not supported here)."
+        },
+        "type": {
+          "in": "query",
+          "description": "With releases or release-groups included: only these release-group types, joined with | (album, single, ep, broadcast, other, compilation, live, soundtrack...)."
+        },
+        "status": {
+          "in": "query",
+          "description": "With releases included: only these statuses, joined with | (official, promotion, bootleg, pseudo-release, withdrawn, cancelled)."
+        }
+      },
+      "notes": [
+        "Linked entities from a subquery are capped at 25; browse for the rest."
+      ],
+      "job": "music.label.get",
+      "docs_url": "https://musicbrainz.org/doc/MusicBrainz_API#Lookups",
+      "verified": {
+        "docs": "https://musicbrainz.org/doc/MusicBrainz_API#Lookups"
+      }
+    },
+    {
+      "id": "musicbrainz.place.get",
+      "name": "Look up a place by MBID",
+      "summary": "One place by its MusicBrainz ID, with optional linked data and relationships.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ws/2/place/{mbid}",
+      "params": {
+        "mbid": {
+          "in": "path",
+          "required": true,
+          "description": "The place's MBID.",
+          "example": "bd55aeb7-19d1-4607-a500-14b8479d3fed"
+        },
+        "inc": {
+          "in": "query",
+          "description": "Extra data joined with +: aliases, annotation, tags, genres, and relationships as <type>-rels (artist-rels, url-rels, work-rels...). user-tags, user-genres need authentication (not supported here)."
+        }
+      },
+      "notes": [
+        "Linked entities from a subquery are capped at 25; browse for the rest."
+      ],
+      "job": "music.place.get",
+      "docs_url": "https://musicbrainz.org/doc/MusicBrainz_API#Lookups",
+      "verified": {
+        "docs": "https://musicbrainz.org/doc/MusicBrainz_API#Lookups"
+      }
+    },
+    {
+      "id": "musicbrainz.recording.get",
+      "name": "Look up a recording by MBID",
+      "summary": "One recording by its MusicBrainz ID, with optional linked data and relationships.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ws/2/recording/{mbid}",
+      "params": {
+        "mbid": {
+          "in": "path",
+          "required": true,
+          "description": "The recording's MBID.",
+          "example": "df3543df-dd02-4415-a92b-15ee3e3da451"
+        },
+        "inc": {
+          "in": "query",
+          "description": "Extra data joined with +: subqueries (releases, release-groups), media, discids, isrcs, artist-credits where they apply, aliases, annotation, tags, genres, ratings, and relationships as <type>-rels (artist-rels, url-rels, work-rels...). user-tags, user-genres, user-ratings need authentication (not supported here)."
+        },
+        "type": {
+          "in": "query",
+          "description": "With releases or release-groups included: only these release-group types, joined with | (album, single, ep, broadcast, other, compilation, live, soundtrack...)."
+        },
+        "status": {
+          "in": "query",
+          "description": "With releases included: only these statuses, joined with | (official, promotion, bootleg, pseudo-release, withdrawn, cancelled)."
+        }
+      },
+      "notes": [
+        "Linked entities from a subquery are capped at 25; browse for the rest."
+      ],
+      "job": "music.recording.get",
+      "docs_url": "https://musicbrainz.org/doc/MusicBrainz_API#Lookups",
+      "verified": {
+        "docs": "https://musicbrainz.org/doc/MusicBrainz_API#Lookups"
+      }
+    },
+    {
+      "id": "musicbrainz.release.get",
+      "name": "Look up a release by MBID",
+      "summary": "One release by its MusicBrainz ID, with optional linked data and relationships.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ws/2/release/{mbid}",
+      "params": {
+        "mbid": {
+          "in": "path",
+          "required": true,
+          "description": "The release's MBID.",
+          "example": "1e14b2d6-8652-3dcc-b60b-4fb5fe79e024"
+        },
+        "inc": {
+          "in": "query",
+          "description": "Extra data joined with +: subqueries (collections, labels, recordings, release-groups), media, discids, isrcs, artist-credits where they apply, aliases, annotation, tags, genres, and relationships as <type>-rels (artist-rels, url-rels, work-rels...). user-tags, user-genres need authentication (not supported here)."
+        },
+        "type": {
+          "in": "query",
+          "description": "With releases or release-groups included: only these release-group types, joined with | (album, single, ep, broadcast, other, compilation, live, soundtrack...)."
+        },
+        "status": {
+          "in": "query",
+          "description": "With releases included: only these statuses, joined with | (official, promotion, bootleg, pseudo-release, withdrawn, cancelled)."
+        }
+      },
+      "notes": [
+        "Linked entities from a subquery are capped at 25; browse for the rest."
+      ],
+      "job": "music.release.get",
+      "docs_url": "https://musicbrainz.org/doc/MusicBrainz_API#Lookups",
+      "verified": {
+        "docs": "https://musicbrainz.org/doc/MusicBrainz_API#Lookups"
+      }
+    },
+    {
+      "id": "musicbrainz.release_group.get",
+      "name": "Look up a release group by MBID",
+      "summary": "One release group by its MusicBrainz ID, with optional linked data and relationships.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ws/2/release-group/{mbid}",
+      "params": {
+        "mbid": {
+          "in": "path",
+          "required": true,
+          "description": "The release group's MBID.",
+          "example": "3bd76d40-7f0e-36b7-9348-91a33afee20e"
+        },
+        "inc": {
+          "in": "query",
+          "description": "Extra data joined with +: subqueries (releases), media, discids, isrcs, artist-credits where they apply, aliases, annotation, tags, genres, ratings, and relationships as <type>-rels (artist-rels, url-rels, work-rels...). user-tags, user-genres, user-ratings need authentication (not supported here)."
+        },
+        "type": {
+          "in": "query",
+          "description": "With releases or release-groups included: only these release-group types, joined with | (album, single, ep, broadcast, other, compilation, live, soundtrack...)."
+        },
+        "status": {
+          "in": "query",
+          "description": "With releases included: only these statuses, joined with | (official, promotion, bootleg, pseudo-release, withdrawn, cancelled)."
+        }
+      },
+      "notes": [
+        "Linked entities from a subquery are capped at 25; browse for the rest."
+      ],
+      "job": "music.release_group.get",
+      "docs_url": "https://musicbrainz.org/doc/MusicBrainz_API#Lookups",
+      "verified": {
+        "docs": "https://musicbrainz.org/doc/MusicBrainz_API#Lookups"
+      }
+    },
+    {
+      "id": "musicbrainz.series.get",
+      "name": "Look up a series by MBID",
+      "summary": "One series by its MusicBrainz ID, with optional linked data and relationships.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ws/2/series/{mbid}",
+      "params": {
+        "mbid": {
+          "in": "path",
+          "required": true,
+          "description": "The series's MBID.",
+          "example": "b35dd770-e67d-4a54-b25a-45b17aaada54"
+        },
+        "inc": {
+          "in": "query",
+          "description": "Extra data joined with +: aliases, annotation, tags, genres, and relationships as <type>-rels (artist-rels, url-rels, work-rels...). user-tags, user-genres need authentication (not supported here)."
+        }
+      },
+      "notes": [
+        "Linked entities from a subquery are capped at 25; browse for the rest."
+      ],
+      "job": "music.series.get",
+      "docs_url": "https://musicbrainz.org/doc/MusicBrainz_API#Lookups",
+      "verified": {
+        "docs": "https://musicbrainz.org/doc/MusicBrainz_API#Lookups"
+      }
+    },
+    {
+      "id": "musicbrainz.work.get",
+      "name": "Look up a work by MBID",
+      "summary": "One work by its MusicBrainz ID, with optional linked data and relationships.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ws/2/work/{mbid}",
+      "params": {
+        "mbid": {
+          "in": "path",
+          "required": true,
+          "description": "The work's MBID.",
+          "example": "41c94a08-a551-3c86-bb17-d9a52e3a618b"
+        },
+        "inc": {
+          "in": "query",
+          "description": "Extra data joined with +: aliases, annotation, tags, genres, ratings, and relationships as <type>-rels (artist-rels, url-rels, work-rels...). user-tags, user-genres, user-ratings need authentication (not supported here)."
+        }
+      },
+      "notes": [
+        "Linked entities from a subquery are capped at 25; browse for the rest."
+      ],
+      "job": "music.work.get",
+      "docs_url": "https://musicbrainz.org/doc/MusicBrainz_API#Lookups",
+      "verified": {
+        "docs": "https://musicbrainz.org/doc/MusicBrainz_API#Lookups"
+      }
+    },
+    {
+      "id": "musicbrainz.url.get",
+      "name": "Look up an URL by MBID",
+      "summary": "One URL by its MusicBrainz ID, with optional linked data and relationships.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ws/2/url/{mbid}",
+      "params": {
+        "mbid": {
+          "in": "path",
+          "required": true,
+          "description": "The URL's MBID.",
+          "example": "b663423b-9b54-4067-9674-fffaecf68851"
+        },
+        "inc": {
+          "in": "query",
+          "description": "Extra data joined with +: aliases, annotation, tags, genres, and relationships as <type>-rels (artist-rels, url-rels, work-rels...). user-tags, user-genres need authentication (not supported here)."
+        }
+      },
+      "notes": [
+        "Linked entities from a subquery are capped at 25; browse for the rest."
+      ],
+      "job": "music.url.get",
+      "docs_url": "https://musicbrainz.org/doc/MusicBrainz_API#Lookups",
+      "verified": {
+        "docs": "https://musicbrainz.org/doc/MusicBrainz_API#Lookups"
+      }
+    },
+    {
+      "id": "musicbrainz.collection.entities",
+      "name": "Look up a collection with its entities",
+      "summary": "A public collection's description and a summary of the entities of one type it holds.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ws/2/collection/{mbid}/{entity_type}",
+      "params": {
+        "mbid": {
+          "in": "path",
+          "required": true,
+          "description": "The collection's MBID.",
+          "example": "4a0a2cd0-3b20-4093-bd99-92788045845e"
+        },
+        "entity_type": {
+          "in": "path",
+          "required": true,
+          "description": "The collection's entity type, plural.",
+          "enum": [
+            "areas",
+            "artists",
+            "events",
+            "labels",
+            "places",
+            "recordings",
+            "releases",
+            "release-groups",
+            "works"
+          ],
+          "example": "releases"
+        }
+      },
+      "docs_url": "https://musicbrainz.org/doc/MusicBrainz_API#collections",
+      "verified": {
+        "docs": "https://musicbrainz.org/doc/MusicBrainz_API#collections"
+      }
+    },
+    {
+      "id": "musicbrainz.area.browse",
+      "name": "Browse areas linked to an entity",
+      "summary": "Every area directly linked to one collection, paged.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ws/2/area",
+      "params": {
+        "collection": {
+          "in": "query",
+          "description": "MBID of the linked collection.",
+          "example": "4a0a2cd0-3b20-4093-bd99-92788045845e"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page, 1-100; default 25."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results to skip, for paging."
+        },
+        "inc": {
+          "in": "query",
+          "description": "Extra data joined with +: aliases, annotation, tags, genres, and <type>-rels relationships."
+        }
+      },
+      "notes": [
+        "Pass exactly one linked-entity MBID. Browse needs an MBID: find it with a search first."
+      ],
+      "job": "music.area.list",
+      "docs_url": "https://musicbrainz.org/doc/MusicBrainz_API#Browse",
+      "verified": {
+        "docs": "https://musicbrainz.org/doc/MusicBrainz_API#Browse"
+      }
+    },
+    {
+      "id": "musicbrainz.artist.browse",
+      "name": "Browse artists linked to an entity",
+      "summary": "Every artist directly linked to one area, collection, recording, release, release group, work, paged.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ws/2/artist",
+      "params": {
+        "area": {
+          "in": "query",
+          "description": "MBID of the linked area.",
+          "example": "08310658-51eb-3801-80de-5a0739207115"
+        },
+        "collection": {
+          "in": "query",
+          "description": "MBID of the linked collection."
+        },
+        "recording": {
+          "in": "query",
+          "description": "MBID of the linked recording."
+        },
+        "release": {
+          "in": "query",
+          "description": "MBID of the linked release."
+        },
+        "release_group": {
+          "in": "query",
+          "description": "MBID of the linked release group.",
+          "wire_name": "release-group"
+        },
+        "work": {
+          "in": "query",
+          "description": "MBID of the linked work."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page, 1-100; default 25."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results to skip, for paging."
+        },
+        "inc": {
+          "in": "query",
+          "description": "Extra data joined with +: aliases, annotation, tags, genres, ratings, and <type>-rels relationships."
+        }
+      },
+      "notes": [
+        "Pass exactly one linked-entity MBID. Browse needs an MBID: find it with a search first."
+      ],
+      "job": "music.artist.list",
+      "docs_url": "https://musicbrainz.org/doc/MusicBrainz_API#Browse",
+      "verified": {
+        "docs": "https://musicbrainz.org/doc/MusicBrainz_API#Browse"
+      }
+    },
+    {
+      "id": "musicbrainz.collection.browse",
+      "name": "Browse collections linked to an entity",
+      "summary": "Every collection directly linked to one area, artist, editor, event, label, place, recording, release, release group, work, paged.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ws/2/collection",
+      "params": {
+        "area": {
+          "in": "query",
+          "description": "MBID of the linked area.",
+          "example": "08310658-51eb-3801-80de-5a0739207115"
+        },
+        "artist": {
+          "in": "query",
+          "description": "MBID of the linked artist."
+        },
+        "editor": {
+          "in": "query",
+          "description": "A MusicBrainz editor's user name: their public collections."
+        },
+        "event": {
+          "in": "query",
+          "description": "MBID of the linked event."
+        },
+        "label": {
+          "in": "query",
+          "description": "MBID of the linked label."
+        },
+        "place": {
+          "in": "query",
+          "description": "MBID of the linked place."
+        },
+        "recording": {
+          "in": "query",
+          "description": "MBID of the linked recording."
+        },
+        "release": {
+          "in": "query",
+          "description": "MBID of the linked release."
+        },
+        "release_group": {
+          "in": "query",
+          "description": "MBID of the linked release group.",
+          "wire_name": "release-group"
+        },
+        "work": {
+          "in": "query",
+          "description": "MBID of the linked work."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page, 1-100; default 25."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results to skip, for paging."
+        },
+        "inc": {
+          "in": "query",
+          "description": "Extra data joined with +: annotation, tags, genres, and <type>-rels relationships. user-collections lists private collections and needs authentication."
+        }
+      },
+      "notes": [
+        "Pass exactly one linked-entity MBID. Browse needs an MBID: find it with a search first."
+      ],
+      "job": "music.collection.list",
+      "docs_url": "https://musicbrainz.org/doc/MusicBrainz_API#Browse",
+      "verified": {
+        "docs": "https://musicbrainz.org/doc/MusicBrainz_API#Browse"
+      }
+    },
+    {
+      "id": "musicbrainz.event.browse",
+      "name": "Browse events linked to an entity",
+      "summary": "Every event directly linked to one area, artist, collection, event, place, paged.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ws/2/event",
+      "params": {
+        "area": {
+          "in": "query",
+          "description": "MBID of the linked area.",
+          "example": "08310658-51eb-3801-80de-5a0739207115"
+        },
+        "artist": {
+          "in": "query",
+          "description": "MBID of the linked artist."
+        },
+        "collection": {
+          "in": "query",
+          "description": "MBID of the linked collection."
+        },
+        "event": {
+          "in": "query",
+          "description": "MBID of the linked event."
+        },
+        "place": {
+          "in": "query",
+          "description": "MBID of the linked place."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page, 1-100; default 25."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results to skip, for paging."
+        },
+        "inc": {
+          "in": "query",
+          "description": "Extra data joined with +: aliases, annotation, tags, genres, ratings, and <type>-rels relationships."
+        }
+      },
+      "notes": [
+        "Pass exactly one linked-entity MBID. Browse needs an MBID: find it with a search first."
+      ],
+      "job": "music.event.list",
+      "docs_url": "https://musicbrainz.org/doc/MusicBrainz_API#Browse",
+      "verified": {
+        "docs": "https://musicbrainz.org/doc/MusicBrainz_API#Browse"
+      }
+    },
+    {
+      "id": "musicbrainz.genre.browse",
+      "name": "Browse genres linked to an entity",
+      "summary": "Every genre directly linked to one collection, paged.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ws/2/genre",
+      "params": {
+        "collection": {
+          "in": "query",
+          "description": "MBID of the linked collection.",
+          "example": "4a0a2cd0-3b20-4093-bd99-92788045845e"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page, 1-100; default 25."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results to skip, for paging."
+        },
+        "inc": {
+          "in": "query",
+          "description": "Extra data joined with +: annotation, tags, genres, and <type>-rels relationships."
+        }
+      },
+      "notes": [
+        "Pass exactly one linked-entity MBID. Browse needs an MBID: find it with a search first."
+      ],
+      "job": "music.genre.list",
+      "docs_url": "https://musicbrainz.org/doc/MusicBrainz_API#Browse",
+      "verified": {
+        "docs": "https://musicbrainz.org/doc/MusicBrainz_API#Browse"
+      }
+    },
+    {
+      "id": "musicbrainz.instrument.browse",
+      "name": "Browse instruments linked to an entity",
+      "summary": "Every instrument directly linked to one collection, paged.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ws/2/instrument",
+      "params": {
+        "collection": {
+          "in": "query",
+          "description": "MBID of the linked collection.",
+          "example": "4a0a2cd0-3b20-4093-bd99-92788045845e"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page, 1-100; default 25."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results to skip, for paging."
+        },
+        "inc": {
+          "in": "query",
+          "description": "Extra data joined with +: aliases, annotation, tags, genres, ratings, and <type>-rels relationships."
+        }
+      },
+      "notes": [
+        "Pass exactly one linked-entity MBID. Browse needs an MBID: find it with a search first."
+      ],
+      "job": "music.instrument.list",
+      "docs_url": "https://musicbrainz.org/doc/MusicBrainz_API#Browse",
+      "verified": {
+        "docs": "https://musicbrainz.org/doc/MusicBrainz_API#Browse"
+      }
+    },
+    {
+      "id": "musicbrainz.label.browse",
+      "name": "Browse labels linked to an entity",
+      "summary": "Every label directly linked to one area, collection, release, paged.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ws/2/label",
+      "params": {
+        "area": {
+          "in": "query",
+          "description": "MBID of the linked area.",
+          "example": "08310658-51eb-3801-80de-5a0739207115"
+        },
+        "collection": {
+          "in": "query",
+          "description": "MBID of the linked collection."
+        },
+        "release": {
+          "in": "query",
+          "description": "MBID of the linked release."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page, 1-100; default 25."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results to skip, for paging."
+        },
+        "inc": {
+          "in": "query",
+          "description": "Extra data joined with +: aliases, annotation, tags, genres, ratings, and <type>-rels relationships."
+        }
+      },
+      "notes": [
+        "Pass exactly one linked-entity MBID. Browse needs an MBID: find it with a search first."
+      ],
+      "job": "music.label.list",
+      "docs_url": "https://musicbrainz.org/doc/MusicBrainz_API#Browse",
+      "verified": {
+        "docs": "https://musicbrainz.org/doc/MusicBrainz_API#Browse"
+      }
+    },
+    {
+      "id": "musicbrainz.place.browse",
+      "name": "Browse places linked to an entity",
+      "summary": "Every place directly linked to one area, collection, paged.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ws/2/place",
+      "params": {
+        "area": {
+          "in": "query",
+          "description": "MBID of the linked area.",
+          "example": "08310658-51eb-3801-80de-5a0739207115"
+        },
+        "collection": {
+          "in": "query",
+          "description": "MBID of the linked collection."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page, 1-100; default 25."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results to skip, for paging."
+        },
+        "inc": {
+          "in": "query",
+          "description": "Extra data joined with +: aliases, annotation, tags, genres, and <type>-rels relationships."
+        }
+      },
+      "notes": [
+        "Pass exactly one linked-entity MBID. Browse needs an MBID: find it with a search first."
+      ],
+      "job": "music.place.list",
+      "docs_url": "https://musicbrainz.org/doc/MusicBrainz_API#Browse",
+      "verified": {
+        "docs": "https://musicbrainz.org/doc/MusicBrainz_API#Browse"
+      }
+    },
+    {
+      "id": "musicbrainz.recording.browse",
+      "name": "Browse recordings linked to an entity",
+      "summary": "Every recording directly linked to one artist, collection, release, work, paged.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ws/2/recording",
+      "params": {
+        "artist": {
+          "in": "query",
+          "description": "MBID of the linked artist.",
+          "example": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+        },
+        "collection": {
+          "in": "query",
+          "description": "MBID of the linked collection."
+        },
+        "release": {
+          "in": "query",
+          "description": "MBID of the linked release."
+        },
+        "work": {
+          "in": "query",
+          "description": "MBID of the linked work."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page, 1-100; default 25."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results to skip, for paging."
+        },
+        "inc": {
+          "in": "query",
+          "description": "Extra data joined with +: artist-credits, isrcs, annotation, tags, genres, ratings, and <type>-rels relationships."
+        }
+      },
+      "notes": [
+        "Pass exactly one linked-entity MBID. Browse needs an MBID: find it with a search first."
+      ],
+      "job": "music.recording.list",
+      "docs_url": "https://musicbrainz.org/doc/MusicBrainz_API#Browse",
+      "verified": {
+        "docs": "https://musicbrainz.org/doc/MusicBrainz_API#Browse"
+      }
+    },
+    {
+      "id": "musicbrainz.release.browse",
+      "name": "Browse releases linked to an entity",
+      "summary": "Every release directly linked to one area, artist, collection, label, track, track artist, recording, release group, paged.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ws/2/release",
+      "params": {
+        "area": {
+          "in": "query",
+          "description": "MBID of the linked area."
+        },
+        "artist": {
+          "in": "query",
+          "description": "MBID of the linked artist."
+        },
+        "collection": {
+          "in": "query",
+          "description": "MBID of the linked collection."
+        },
+        "label": {
+          "in": "query",
+          "description": "MBID of the linked label.",
+          "example": "47e718e1-7ee4-460c-b1cc-1192a841c6e5"
+        },
+        "track": {
+          "in": "query",
+          "description": "A track MBID."
+        },
+        "track_artist": {
+          "in": "query",
+          "description": "An artist MBID: releases where the artist is credited on a track but not on the release."
+        },
+        "recording": {
+          "in": "query",
+          "description": "MBID of the linked recording."
+        },
+        "release_group": {
+          "in": "query",
+          "description": "MBID of the linked release group.",
+          "wire_name": "release-group"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page, 1-100; default 25."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results to skip, for paging."
+        },
+        "inc": {
+          "in": "query",
+          "description": "Extra data joined with +: artist-credits, labels, recordings, release-groups, media, discids, isrcs (with recordings), annotation, tags, genres, and <type>-rels relationships."
+        },
+        "type": {
+          "in": "query",
+          "description": "Only these release-group types, joined with | (album, single, ep, broadcast, other, compilation, live, soundtrack, remix...)."
+        },
+        "status": {
+          "in": "query",
+          "description": "Only these statuses, joined with | (official, promotion, bootleg, pseudo-release, withdrawn, cancelled)."
+        }
+      },
+      "notes": [
+        "Pass exactly one linked-entity MBID. Browse needs an MBID: find it with a search first.",
+        "A page holds at most about 500 tracks, so it can hold fewer releases than limit: advance offset by the number of releases returned."
+      ],
+      "job": "music.release.list",
+      "docs_url": "https://musicbrainz.org/doc/MusicBrainz_API#Browse",
+      "verified": {
+        "docs": "https://musicbrainz.org/doc/MusicBrainz_API#Browse"
+      }
+    },
+    {
+      "id": "musicbrainz.release_group.browse",
+      "name": "Browse release groups linked to an entity",
+      "summary": "Every release group directly linked to one artist, collection, release, paged.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ws/2/release-group",
+      "params": {
+        "artist": {
+          "in": "query",
+          "description": "MBID of the linked artist.",
+          "example": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+        },
+        "collection": {
+          "in": "query",
+          "description": "MBID of the linked collection."
+        },
+        "release": {
+          "in": "query",
+          "description": "MBID of the linked release."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page, 1-100; default 25."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results to skip, for paging."
+        },
+        "inc": {
+          "in": "query",
+          "description": "Extra data joined with +: artist-credits, annotation, tags, genres, ratings, and <type>-rels relationships."
+        },
+        "type": {
+          "in": "query",
+          "description": "Only these release-group types, joined with | (album, single, ep, broadcast, other, compilation, live, soundtrack, remix...)."
+        },
+        "release_group_status": {
+          "in": "query",
+          "wire_name": "release-group-status",
+          "description": "With artist: website-default (hides groups with only promotional, bootleg or pseudo-releases) or all.",
+          "enum": [
+            "website-default",
+            "all"
+          ]
+        }
+      },
+      "notes": [
+        "Pass exactly one linked-entity MBID. Browse needs an MBID: find it with a search first."
+      ],
+      "job": "music.release.list",
+      "docs_url": "https://musicbrainz.org/doc/MusicBrainz_API#Browse",
+      "verified": {
+        "docs": "https://musicbrainz.org/doc/MusicBrainz_API#Browse"
+      }
+    },
+    {
+      "id": "musicbrainz.series.browse",
+      "name": "Browse series linked to an entity",
+      "summary": "Every series directly linked to one collection, paged.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ws/2/series",
+      "params": {
+        "collection": {
+          "in": "query",
+          "description": "MBID of the linked collection.",
+          "example": "4a0a2cd0-3b20-4093-bd99-92788045845e"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page, 1-100; default 25."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results to skip, for paging."
+        },
+        "inc": {
+          "in": "query",
+          "description": "Extra data joined with +: aliases, annotation, tags, genres, and <type>-rels relationships."
+        }
+      },
+      "notes": [
+        "Pass exactly one linked-entity MBID. Browse needs an MBID: find it with a search first."
+      ],
+      "job": "music.series.list",
+      "docs_url": "https://musicbrainz.org/doc/MusicBrainz_API#Browse",
+      "verified": {
+        "docs": "https://musicbrainz.org/doc/MusicBrainz_API#Browse"
+      }
+    },
+    {
+      "id": "musicbrainz.work.browse",
+      "name": "Browse works linked to an entity",
+      "summary": "Every work directly linked to one artist, collection, paged.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ws/2/work",
+      "params": {
+        "artist": {
+          "in": "query",
+          "description": "MBID of the linked artist.",
+          "example": "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+        },
+        "collection": {
+          "in": "query",
+          "description": "MBID of the linked collection."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page, 1-100; default 25."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results to skip, for paging."
+        },
+        "inc": {
+          "in": "query",
+          "description": "Extra data joined with +: aliases, annotation, tags, genres, ratings, and <type>-rels relationships."
+        }
+      },
+      "notes": [
+        "Pass exactly one linked-entity MBID. Browse needs an MBID: find it with a search first."
+      ],
+      "job": "music.work.list",
+      "docs_url": "https://musicbrainz.org/doc/MusicBrainz_API#Browse",
+      "verified": {
+        "docs": "https://musicbrainz.org/doc/MusicBrainz_API#Browse"
+      }
+    },
+    {
+      "id": "musicbrainz.annotation.search",
+      "name": "Search annotations",
+      "summary": "Annotations matching a Lucene query over the annotation index's fields, with relevance scores.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ws/2/annotation",
+      "params": {
+        "query": {
+          "in": "query",
+          "required": true,
+          "description": "Lucene query; field:value terms (see the search page for this index's fields), AND/OR, quotes for phrases.",
+          "example": "entity:bdb24cb5-404b-4f60-bba4-7b730325ae47"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results, 1-100; default 25."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results to skip, for paging."
+        },
+        "dismax": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true escapes Lucene syntax and searches plainly; default false."
+        }
+      },
+      "job": "music.search",
+      "docs_url": "https://musicbrainz.org/doc/MusicBrainz_API/Search#Annotation",
+      "verified": {
+        "docs": "https://musicbrainz.org/doc/MusicBrainz_API/Search#Annotation"
+      }
+    },
+    {
+      "id": "musicbrainz.area.search",
+      "name": "Search areas",
+      "summary": "Areas matching a Lucene query over the area index's fields, with relevance scores.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ws/2/area",
+      "params": {
+        "query": {
+          "in": "query",
+          "required": true,
+          "description": "Lucene query; field:value terms (see the search page for this index's fields), AND/OR, quotes for phrases.",
+          "example": "\"Île-de-France\""
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results, 1-100; default 25."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results to skip, for paging."
+        },
+        "dismax": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true escapes Lucene syntax and searches plainly; default false."
+        }
+      },
+      "job": "music.search",
+      "docs_url": "https://musicbrainz.org/doc/MusicBrainz_API/Search#Area",
+      "verified": {
+        "docs": "https://musicbrainz.org/doc/MusicBrainz_API/Search#Area"
+      }
+    },
+    {
+      "id": "musicbrainz.artist.search",
+      "name": "Search artists",
+      "summary": "Artists matching a Lucene query over the artist index's fields, with relevance scores.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ws/2/artist",
+      "params": {
+        "query": {
+          "in": "query",
+          "required": true,
+          "description": "Lucene query; field:value terms (see the search page for this index's fields), AND/OR, quotes for phrases.",
+          "example": "artist:queen AND type:group"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results, 1-100; default 25."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results to skip, for paging."
+        },
+        "dismax": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true escapes Lucene syntax and searches plainly; default false."
+        }
+      },
+      "job": "music.search",
+      "docs_url": "https://musicbrainz.org/doc/MusicBrainz_API/Search#Artist",
+      "verified": {
+        "docs": "https://musicbrainz.org/doc/MusicBrainz_API/Search#Artist"
+      }
+    },
+    {
+      "id": "musicbrainz.cdstub.search",
+      "name": "Search CD stubs",
+      "summary": "Cd stubs matching a Lucene query over the CD stub index's fields, with relevance scores.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ws/2/cdstub",
+      "params": {
+        "query": {
+          "in": "query",
+          "required": true,
+          "description": "Lucene query; field:value terms (see the search page for this index's fields), AND/OR, quotes for phrases.",
+          "example": "title:Doo"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results, 1-100; default 25."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results to skip, for paging."
+        },
+        "dismax": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true escapes Lucene syntax and searches plainly; default false."
+        }
+      },
+      "job": "music.search",
+      "docs_url": "https://musicbrainz.org/doc/MusicBrainz_API/Search#CDStubs",
+      "verified": {
+        "docs": "https://musicbrainz.org/doc/MusicBrainz_API/Search#CDStubs"
+      }
+    },
+    {
+      "id": "musicbrainz.event.search",
+      "name": "Search events",
+      "summary": "Events matching a Lucene query over the event index's fields, with relevance scores.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ws/2/event",
+      "params": {
+        "query": {
+          "in": "query",
+          "required": true,
+          "description": "Lucene query; field:value terms (see the search page for this index's fields), AND/OR, quotes for phrases.",
+          "example": "glastonbury"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results, 1-100; default 25."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results to skip, for paging."
+        },
+        "dismax": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true escapes Lucene syntax and searches plainly; default false."
+        }
+      },
+      "job": "music.search",
+      "docs_url": "https://musicbrainz.org/doc/MusicBrainz_API/Search#Event",
+      "verified": {
+        "docs": "https://musicbrainz.org/doc/MusicBrainz_API/Search#Event"
+      }
+    },
+    {
+      "id": "musicbrainz.instrument.search",
+      "name": "Search instruments",
+      "summary": "Instruments matching a Lucene query over the instrument index's fields, with relevance scores.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ws/2/instrument",
+      "params": {
+        "query": {
+          "in": "query",
+          "required": true,
+          "description": "Lucene query; field:value terms (see the search page for this index's fields), AND/OR, quotes for phrases.",
+          "example": "piano"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results, 1-100; default 25."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results to skip, for paging."
+        },
+        "dismax": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true escapes Lucene syntax and searches plainly; default false."
+        }
+      },
+      "job": "music.search",
+      "docs_url": "https://musicbrainz.org/doc/MusicBrainz_API/Search#Instrument",
+      "verified": {
+        "docs": "https://musicbrainz.org/doc/MusicBrainz_API/Search#Instrument"
+      }
+    },
+    {
+      "id": "musicbrainz.label.search",
+      "name": "Search labels",
+      "summary": "Labels matching a Lucene query over the label index's fields, with relevance scores.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ws/2/label",
+      "params": {
+        "query": {
+          "in": "query",
+          "required": true,
+          "description": "Lucene query; field:value terms (see the search page for this index's fields), AND/OR, quotes for phrases.",
+          "example": "\"Devil's Records\""
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results, 1-100; default 25."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results to skip, for paging."
+        },
+        "dismax": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true escapes Lucene syntax and searches plainly; default false."
+        }
+      },
+      "job": "music.search",
+      "docs_url": "https://musicbrainz.org/doc/MusicBrainz_API/Search#Label",
+      "verified": {
+        "docs": "https://musicbrainz.org/doc/MusicBrainz_API/Search#Label"
+      }
+    },
+    {
+      "id": "musicbrainz.place.search",
+      "name": "Search places",
+      "summary": "Places matching a Lucene query over the place index's fields, with relevance scores.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ws/2/place",
+      "params": {
+        "query": {
+          "in": "query",
+          "required": true,
+          "description": "Lucene query; field:value terms (see the search page for this index's fields), AND/OR, quotes for phrases.",
+          "example": "chipping"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results, 1-100; default 25."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results to skip, for paging."
+        },
+        "dismax": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true escapes Lucene syntax and searches plainly; default false."
+        }
+      },
+      "job": "music.search",
+      "docs_url": "https://musicbrainz.org/doc/MusicBrainz_API/Search#Place",
+      "verified": {
+        "docs": "https://musicbrainz.org/doc/MusicBrainz_API/Search#Place"
+      }
+    },
+    {
+      "id": "musicbrainz.recording.search",
+      "name": "Search recordings",
+      "summary": "Recordings matching a Lucene query over the recording index's fields, with relevance scores.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ws/2/recording",
+      "params": {
+        "query": {
+          "in": "query",
+          "required": true,
+          "description": "Lucene query; field:value terms (see the search page for this index's fields), AND/OR, quotes for phrases.",
+          "example": "\"we will rock you\" AND arid:0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results, 1-100; default 25."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results to skip, for paging."
+        },
+        "dismax": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true escapes Lucene syntax and searches plainly; default false."
+        }
+      },
+      "job": "music.search",
+      "docs_url": "https://musicbrainz.org/doc/MusicBrainz_API/Search#Recording",
+      "verified": {
+        "docs": "https://musicbrainz.org/doc/MusicBrainz_API/Search#Recording"
+      }
+    },
+    {
+      "id": "musicbrainz.release.search",
+      "name": "Search releases",
+      "summary": "Releases matching a Lucene query over the release index's fields, with relevance scores.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ws/2/release",
+      "params": {
+        "query": {
+          "in": "query",
+          "required": true,
+          "description": "Lucene query; field:value terms (see the search page for this index's fields), AND/OR, quotes for phrases.",
+          "example": "release:Schneider AND Shake"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results, 1-100; default 25."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results to skip, for paging."
+        },
+        "dismax": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true escapes Lucene syntax and searches plainly; default false."
+        }
+      },
+      "job": "music.search",
+      "docs_url": "https://musicbrainz.org/doc/MusicBrainz_API/Search#Release",
+      "verified": {
+        "docs": "https://musicbrainz.org/doc/MusicBrainz_API/Search#Release"
+      }
+    },
+    {
+      "id": "musicbrainz.release_group.search",
+      "name": "Search release groups",
+      "summary": "Release groups matching a Lucene query over the release group index's fields, with relevance scores.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ws/2/release-group",
+      "params": {
+        "query": {
+          "in": "query",
+          "required": true,
+          "description": "Lucene query; field:value terms (see the search page for this index's fields), AND/OR, quotes for phrases.",
+          "example": "release:Tenance"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results, 1-100; default 25."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results to skip, for paging."
+        },
+        "dismax": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true escapes Lucene syntax and searches plainly; default false."
+        }
+      },
+      "job": "music.search",
+      "docs_url": "https://musicbrainz.org/doc/MusicBrainz_API/Search#Release_Group",
+      "verified": {
+        "docs": "https://musicbrainz.org/doc/MusicBrainz_API/Search#Release_Group"
+      }
+    },
+    {
+      "id": "musicbrainz.series.search",
+      "name": "Search seriess",
+      "summary": "Seriess matching a Lucene query over the series index's fields, with relevance scores.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ws/2/series",
+      "params": {
+        "query": {
+          "in": "query",
+          "required": true,
+          "description": "Lucene query; field:value terms (see the search page for this index's fields), AND/OR, quotes for phrases.",
+          "example": "\"Studio Brussel\""
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results, 1-100; default 25."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results to skip, for paging."
+        },
+        "dismax": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true escapes Lucene syntax and searches plainly; default false."
+        }
+      },
+      "job": "music.search",
+      "docs_url": "https://musicbrainz.org/doc/MusicBrainz_API/Search#Series",
+      "verified": {
+        "docs": "https://musicbrainz.org/doc/MusicBrainz_API/Search#Series"
+      }
+    },
+    {
+      "id": "musicbrainz.tag.search",
+      "name": "Search tags",
+      "summary": "Tags matching a Lucene query over the tag index's fields, with relevance scores.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ws/2/tag",
+      "params": {
+        "query": {
+          "in": "query",
+          "required": true,
+          "description": "Lucene query; field:value terms (see the search page for this index's fields), AND/OR, quotes for phrases.",
+          "example": "shoegaze"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results, 1-100; default 25."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results to skip, for paging."
+        },
+        "dismax": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true escapes Lucene syntax and searches plainly; default false."
+        }
+      },
+      "job": "music.search",
+      "docs_url": "https://musicbrainz.org/doc/MusicBrainz_API/Search#Tag",
+      "verified": {
+        "docs": "https://musicbrainz.org/doc/MusicBrainz_API/Search#Tag"
+      }
+    },
+    {
+      "id": "musicbrainz.url.search",
+      "name": "Search URLs",
+      "summary": "Urls matching a Lucene query over the URL index's fields, with relevance scores.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ws/2/url",
+      "params": {
+        "query": {
+          "in": "query",
+          "required": true,
+          "description": "Lucene query; field:value terms (see the search page for this index's fields), AND/OR, quotes for phrases.",
+          "example": "Hello"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results, 1-100; default 25."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results to skip, for paging."
+        },
+        "dismax": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true escapes Lucene syntax and searches plainly; default false."
+        }
+      },
+      "job": "music.search",
+      "docs_url": "https://musicbrainz.org/doc/MusicBrainz_API/Search#URL",
+      "verified": {
+        "docs": "https://musicbrainz.org/doc/MusicBrainz_API/Search#URL"
+      }
+    },
+    {
+      "id": "musicbrainz.work.search",
+      "name": "Search works",
+      "summary": "Works matching a Lucene query over the work index's fields, with relevance scores.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ws/2/work",
+      "params": {
+        "query": {
+          "in": "query",
+          "required": true,
+          "description": "Lucene query; field:value terms (see the search page for this index's fields), AND/OR, quotes for phrases.",
+          "example": "work:Frozen"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results, 1-100; default 25."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results to skip, for paging."
+        },
+        "dismax": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true escapes Lucene syntax and searches plainly; default false."
+        }
+      },
+      "job": "music.search",
+      "docs_url": "https://musicbrainz.org/doc/MusicBrainz_API/Search#Work",
+      "verified": {
+        "docs": "https://musicbrainz.org/doc/MusicBrainz_API/Search#Work"
+      }
+    },
+    {
+      "id": "musicbrainz.genre.list",
+      "name": "List all genres",
+      "summary": "Every MusicBrainz genre, alphabetical and paged, or as a plain-text list of names.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ws/2/genre/all",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Genres per page."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Genres to skip."
+        },
+        "fmt": {
+          "in": "query",
+          "description": "txt returns every genre name, one per line, without paging.",
+          "enum": [
+            "json",
+            "xml",
+            "txt"
+          ]
+        }
+      },
+      "docs_url": "https://musicbrainz.org/doc/MusicBrainz_API#Introduction",
+      "verified": {
+        "docs": "https://musicbrainz.org/doc/MusicBrainz_API#Introduction"
+      }
+    },
+    {
+      "id": "musicbrainz.discid.get",
+      "name": "Look up releases by disc ID",
+      "summary": "Releases (or a CD stub) for a CD's disc ID, with a fuzzy table-of-contents match when the ID is unknown.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ws/2/discid/{discid}",
+      "params": {
+        "discid": {
+          "in": "path",
+          "required": true,
+          "description": "The disc ID; '-' to match on toc alone.",
+          "example": "I5l9cCSFccLKFEKS.7wqSZAorPU-"
+        },
+        "toc": {
+          "in": "query",
+          "description": "Table of contents: first track (1), track count, leadout offset, then each track's sector offset, joined with +. Used for a fuzzy match when the disc ID is unknown."
+        },
+        "cdstubs": {
+          "in": "query",
+          "description": "no leaves out CD stubs.",
+          "enum": [
+            "yes",
+            "no"
+          ]
+        },
+        "media_format": {
+          "in": "query",
+          "wire_name": "media-format",
+          "description": "all matches every medium format in a fuzzy toc search, not only CD.",
+          "enum": [
+            "all"
+          ]
+        },
+        "inc": {
+          "in": "query",
+          "description": "The same inc values as a release lookup, joined with +."
+        }
+      },
+      "notes": [
+        "Returns every matching release; no paging."
+      ],
+      "docs_url": "https://musicbrainz.org/doc/MusicBrainz_API#discid",
+      "verified": {
+        "docs": "https://musicbrainz.org/doc/MusicBrainz_API#discid"
+      }
+    },
+    {
+      "id": "musicbrainz.isrc.get",
+      "name": "Look up recordings by ISRC",
+      "summary": "Every recording carrying an ISRC.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ws/2/isrc/{isrc}",
+      "params": {
+        "isrc": {
+          "in": "path",
+          "required": true,
+          "description": "The ISRC.",
+          "example": "GBAHT1600302"
+        },
+        "inc": {
+          "in": "query",
+          "description": "The same inc values as a recording lookup, joined with +."
+        }
+      },
+      "docs_url": "https://musicbrainz.org/doc/MusicBrainz_API#isrc",
+      "verified": {
+        "docs": "https://musicbrainz.org/doc/MusicBrainz_API#isrc"
+      }
+    },
+    {
+      "id": "musicbrainz.iswc.get",
+      "name": "Look up works by ISWC",
+      "summary": "Every work carrying an ISWC.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ws/2/iswc/{iswc}",
+      "params": {
+        "iswc": {
+          "in": "path",
+          "required": true,
+          "description": "The ISWC.",
+          "example": "T-010.475.727-8"
+        },
+        "inc": {
+          "in": "query",
+          "description": "The same inc values as a work lookup, joined with +."
+        }
+      },
+      "docs_url": "https://musicbrainz.org/doc/MusicBrainz_API#iswc",
+      "verified": {
+        "docs": "https://musicbrainz.org/doc/MusicBrainz_API#iswc"
+      }
+    },
+    {
+      "id": "musicbrainz.url.lookup",
+      "name": "Look up a URL entity by address",
+      "summary": "The MusicBrainz URL entity (and its relationships) for a web address, or for up to 100 addresses at once.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ws/2/url",
+      "params": {
+        "resource": {
+          "in": "query",
+          "type": "array",
+          "required": true,
+          "description": "The URL itself; repeat the key for up to 100.",
+          "example": [
+            "http://www.madonna.com/"
+          ]
+        },
+        "inc": {
+          "in": "query",
+          "description": "Relationship includes only (<type>-rels), joined with +."
+        }
+      },
+      "notes": [
+        "404 when a single resource is unknown; with several, unknown ones are skipped."
+      ],
+      "docs_url": "https://musicbrainz.org/doc/MusicBrainz_API#url_(by_text)",
+      "verified": {
+        "docs": "https://musicbrainz.org/doc/MusicBrainz_API#url_(by_text)"
+      }
+    }
+  ]
+}

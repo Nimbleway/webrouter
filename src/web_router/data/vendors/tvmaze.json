@@ -1,0 +1,762 @@
+{
+  "vendor": "tvmaze",
+  "name": "TVmaze",
+  "category": "media",
+  "summary": "Keyless TV show data: show and people search, lookup by TheTVDB or IMDb id, episodes, seasons, cast and crew, country and streaming schedules, and full indexes with update times.",
+  "docs_url": "https://www.tvmaze.com/api",
+  "base_url": "https://api.tvmaze.com",
+  "notes": [
+    "Keyless. Rate limit at least 20 calls per 10 seconds per IP; back off and retry on HTTP 429.",
+    "Answers are cached for up to an hour, so recent edits on tvmaze.com can take that long to appear.",
+    "Data is CC BY-SA: credit TVmaze, e.g. by linking back to it.",
+    "The user API (followed shows, marked episodes) needs a premium account and is not in this entry."
+  ],
+  "sites": [
+    "tvmaze.com"
+  ],
+  "sources": [
+    "https://www.tvmaze.com/api"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "tvmaze.search.shows",
+      "name": "Search shows",
+      "summary": "Shows matching a name, best match first, each with a relevance score and full show information.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/search/shows",
+      "params": {
+        "q": {
+          "in": "query",
+          "required": true,
+          "description": "Name to search for; fuzzy, tolerates small typos.",
+          "example": "girls"
+        }
+      },
+      "job": "media.tv.search",
+      "docs_url": "https://www.tvmaze.com/api#show-search",
+      "verified": {
+        "docs": "https://www.tvmaze.com/api#show-search"
+      }
+    },
+    {
+      "id": "tvmaze.search.show_single",
+      "name": "Find one show by name",
+      "summary": "The single best-matching show, or 404 when none matches; less typo-tolerant than search.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/singlesearch/shows",
+      "params": {
+        "q": {
+          "in": "query",
+          "required": true,
+          "description": "Name to search for; fuzzy, tolerates small typos.",
+          "example": "girls"
+        },
+        "embed": {
+          "in": "query",
+          "description": "A linked resource to include in the same answer, e.g. episodes, cast. For several, repeat as embed[]=a&embed[]=b (send that through the raw request)."
+        }
+      },
+      "notes": [
+        "With several shows of the same name, which one comes back is undefined; use search.shows to be sure."
+      ],
+      "docs_url": "https://www.tvmaze.com/api#show-single-search",
+      "verified": {
+        "docs": "https://www.tvmaze.com/api#show-single-search"
+      }
+    },
+    {
+      "id": "tvmaze.lookup.show",
+      "name": "Look up a show by external id",
+      "summary": "The TVmaze show for a TheTVDB, IMDb or TVRage id, answered as a 301 redirect to the show; 404 when unknown.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/lookup/shows",
+      "params": {
+        "thetvdb": {
+          "in": "query",
+          "type": "integer",
+          "description": "TheTVDB id.",
+          "example": 81189
+        },
+        "imdb": {
+          "in": "query",
+          "description": "IMDb id, e.g. tt0944947."
+        },
+        "tvrage": {
+          "in": "query",
+          "type": "integer",
+          "description": "TVRage id."
+        }
+      },
+      "notes": [
+        "Send exactly one of thetvdb, imdb or tvrage."
+      ],
+      "docs_url": "https://www.tvmaze.com/api#show-lookup",
+      "verified": {
+        "docs": "https://www.tvmaze.com/api#show-lookup"
+      }
+    },
+    {
+      "id": "tvmaze.search.people",
+      "name": "Search people",
+      "summary": "People matching a name, best match first, with a relevance score.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/search/people",
+      "params": {
+        "q": {
+          "in": "query",
+          "required": true,
+          "description": "Name to search for; fuzzy, tolerates small typos.",
+          "example": "lauren"
+        }
+      },
+      "docs_url": "https://www.tvmaze.com/api#people-search",
+      "verified": {
+        "docs": "https://www.tvmaze.com/api#people-search"
+      }
+    },
+    {
+      "id": "tvmaze.schedule.get",
+      "name": "Get a country's TV schedule",
+      "summary": "Every episode airing in one country on one date on its networks and local web channels, with full episode and show data, in airing order.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/schedule",
+      "params": {
+        "country": {
+          "in": "query",
+          "description": "ISO 3166-1 country code; default US. The United Kingdom is GB.",
+          "example": "US"
+        },
+        "date": {
+          "in": "query",
+          "description": "ISO 8601 date; default today.",
+          "example": "2014-12-01"
+        }
+      },
+      "notes": [
+        "Global web channels such as Netflix are not included; use schedule.web."
+      ],
+      "docs_url": "https://www.tvmaze.com/api#schedule",
+      "verified": {
+        "docs": "https://www.tvmaze.com/api#schedule"
+      }
+    },
+    {
+      "id": "tvmaze.schedule.web",
+      "name": "Get the web/streaming schedule",
+      "summary": "Episodes airing on web and streaming channels on one date.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/schedule/web",
+      "params": {
+        "date": {
+          "in": "query",
+          "description": "ISO 8601 date; default today.",
+          "example": "2020-05-29"
+        },
+        "country": {
+          "in": "query",
+          "description": "ISO country code for that country's local web channels only; an empty value gives only global channels; leave it out for both."
+        }
+      },
+      "docs_url": "https://www.tvmaze.com/api#web-schedule",
+      "verified": {
+        "docs": "https://www.tvmaze.com/api#web-schedule"
+      }
+    },
+    {
+      "id": "tvmaze.schedule.full",
+      "name": "Get the full future schedule",
+      "summary": "Every future episode TVmaze knows of, in any country.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/schedule/full",
+      "notes": [
+        "The answer is several MB and is cached for 24 hours."
+      ],
+      "docs_url": "https://www.tvmaze.com/api#full-schedule",
+      "verified": {
+        "docs": "https://www.tvmaze.com/api#full-schedule"
+      }
+    },
+    {
+      "id": "tvmaze.shows.get",
+      "name": "Get a show",
+      "summary": "Primary information for a show: name, type, language, genres, status, premiere and end dates, schedule, rating, network, external ids, image and summary.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/shows/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "TVmaze show id.",
+          "example": 1
+        },
+        "embed": {
+          "in": "query",
+          "description": "A linked resource to include in the same answer, e.g. episodes, cast, nextepisode, previousepisode. For several, repeat as embed[]=a&embed[]=b (send that through the raw request)."
+        }
+      },
+      "job": "media.tv.get",
+      "docs_url": "https://www.tvmaze.com/api#show-main-information",
+      "verified": {
+        "docs": "https://www.tvmaze.com/api#show-main-information"
+      }
+    },
+    {
+      "id": "tvmaze.shows.episodes",
+      "name": "List a show's episodes",
+      "summary": "Every episode of a show in airing order, with full episode information.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/shows/{id}/episodes",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "TVmaze show id.",
+          "example": 1
+        },
+        "specials": {
+          "in": "query",
+          "type": "integer",
+          "description": "1 to include significant and insignificant specials; left out by default."
+        }
+      },
+      "docs_url": "https://www.tvmaze.com/api#show-episode-list",
+      "verified": {
+        "docs": "https://www.tvmaze.com/api#show-episode-list"
+      }
+    },
+    {
+      "id": "tvmaze.shows.alternatelists",
+      "name": "List a show's alternate episode lists",
+      "summary": "Alternate orderings for a show, such as DVD order.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/shows/{id}/alternatelists",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "TVmaze show id.",
+          "example": 180
+        }
+      },
+      "docs_url": "https://www.tvmaze.com/api#show-alternate-lists",
+      "verified": {
+        "docs": "https://www.tvmaze.com/api#show-alternate-lists"
+      }
+    },
+    {
+      "id": "tvmaze.alternatelists.get",
+      "name": "Get an alternate list",
+      "summary": "One alternate episode list.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/alternatelists/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Alternate list id.",
+          "example": 1
+        },
+        "embed": {
+          "in": "query",
+          "description": "A linked resource to include in the same answer, e.g. alternateepisodes. For several, repeat as embed[]=a&embed[]=b (send that through the raw request)."
+        }
+      },
+      "docs_url": "https://www.tvmaze.com/api#show-alternate-lists",
+      "verified": {
+        "docs": "https://www.tvmaze.com/api#show-alternate-lists"
+      }
+    },
+    {
+      "id": "tvmaze.alternatelists.episodes",
+      "name": "List an alternate list's episodes",
+      "summary": "The episodes of an alternate list in its order.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/alternatelists/{id}/alternateepisodes",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Alternate list id.",
+          "example": 1
+        },
+        "embed": {
+          "in": "query",
+          "description": "A linked resource to include in the same answer, e.g. episodes. For several, repeat as embed[]=a&embed[]=b (send that through the raw request)."
+        }
+      },
+      "docs_url": "https://www.tvmaze.com/api#show-alternate-lists",
+      "verified": {
+        "docs": "https://www.tvmaze.com/api#show-alternate-lists"
+      }
+    },
+    {
+      "id": "tvmaze.shows.episode_by_number",
+      "name": "Get an episode by season and number",
+      "summary": "One episode of a show by season and episode number, or 404.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/shows/{id}/episodebynumber",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "TVmaze show id.",
+          "example": 1
+        },
+        "season": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "Season number.",
+          "example": 1
+        },
+        "number": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "Episode number.",
+          "example": 1
+        }
+      },
+      "docs_url": "https://www.tvmaze.com/api#episode-by-number",
+      "verified": {
+        "docs": "https://www.tvmaze.com/api#episode-by-number"
+      }
+    },
+    {
+      "id": "tvmaze.shows.episodes_by_date",
+      "name": "Get a show's episodes on a date",
+      "summary": "Episodes of a show that aired on one date, or 404; for daily shows.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/shows/{id}/episodesbydate",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "TVmaze show id.",
+          "example": 1
+        },
+        "date": {
+          "in": "query",
+          "required": true,
+          "description": "ISO 8601 date.",
+          "example": "2013-07-01"
+        }
+      },
+      "docs_url": "https://www.tvmaze.com/api#episodes-by-date",
+      "verified": {
+        "docs": "https://www.tvmaze.com/api#episodes-by-date"
+      }
+    },
+    {
+      "id": "tvmaze.shows.seasons",
+      "name": "List a show's seasons",
+      "summary": "Every season of a show in ascending order.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/shows/{id}/seasons",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "TVmaze show id.",
+          "example": 1
+        }
+      },
+      "docs_url": "https://www.tvmaze.com/api#show-seasons",
+      "verified": {
+        "docs": "https://www.tvmaze.com/api#show-seasons"
+      }
+    },
+    {
+      "id": "tvmaze.seasons.episodes",
+      "name": "List a season's episodes",
+      "summary": "Episodes of one season, specials included.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/seasons/{id}/episodes",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "TVmaze season id (from shows.seasons).",
+          "example": 1
+        },
+        "embed": {
+          "in": "query",
+          "description": "A linked resource to include in the same answer, e.g. guestcast. For several, repeat as embed[]=a&embed[]=b (send that through the raw request)."
+        }
+      },
+      "docs_url": "https://www.tvmaze.com/api#season-episodes",
+      "verified": {
+        "docs": "https://www.tvmaze.com/api#season-episodes"
+      }
+    },
+    {
+      "id": "tvmaze.shows.cast",
+      "name": "List a show's main cast",
+      "summary": "Main cast as person and character pairs, most appearances first.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/shows/{id}/cast",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "TVmaze show id.",
+          "example": 1
+        }
+      },
+      "docs_url": "https://www.tvmaze.com/api#show-cast",
+      "verified": {
+        "docs": "https://www.tvmaze.com/api#show-cast"
+      }
+    },
+    {
+      "id": "tvmaze.shows.crew",
+      "name": "List a show's main crew",
+      "summary": "Main crew as person and crew type pairs.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/shows/{id}/crew",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "TVmaze show id.",
+          "example": 1
+        }
+      },
+      "docs_url": "https://www.tvmaze.com/api#show-crew",
+      "verified": {
+        "docs": "https://www.tvmaze.com/api#show-crew"
+      }
+    },
+    {
+      "id": "tvmaze.shows.akas",
+      "name": "List a show's alternative names",
+      "summary": "Aliases of a show, by country; a null country is the original country.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/shows/{id}/akas",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "TVmaze show id.",
+          "example": 1
+        }
+      },
+      "docs_url": "https://www.tvmaze.com/api#show-aka",
+      "verified": {
+        "docs": "https://www.tvmaze.com/api#show-aka"
+      }
+    },
+    {
+      "id": "tvmaze.shows.images",
+      "name": "List a show's images",
+      "summary": "Every image of a show: posters, banners, backgrounds and typography, with original and resized URLs.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/shows/{id}/images",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "TVmaze show id.",
+          "example": 1
+        }
+      },
+      "docs_url": "https://www.tvmaze.com/api#show-image",
+      "verified": {
+        "docs": "https://www.tvmaze.com/api#show-image"
+      }
+    },
+    {
+      "id": "tvmaze.shows.index",
+      "name": "List all shows",
+      "summary": "Every show with primary information, 250 show ids per page.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/shows",
+      "params": {
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number from 0; page n holds show ids n*250 to n*250+249.",
+          "example": 0
+        }
+      },
+      "notes": [
+        "Pages are by id range, so one can hold fewer than 250 shows; a 404 means the end. Cached for up to 24 hours."
+      ],
+      "docs_url": "https://www.tvmaze.com/api#show-index",
+      "verified": {
+        "docs": "https://www.tvmaze.com/api#show-index"
+      }
+    },
+    {
+      "id": "tvmaze.episodes.get",
+      "name": "Get an episode",
+      "summary": "Primary information for one episode.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/episodes/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "TVmaze episode id.",
+          "example": 1
+        },
+        "embed": {
+          "in": "query",
+          "description": "A linked resource to include in the same answer, e.g. show. For several, repeat as embed[]=a&embed[]=b (send that through the raw request)."
+        }
+      },
+      "docs_url": "https://www.tvmaze.com/api#episode-main-information",
+      "verified": {
+        "docs": "https://www.tvmaze.com/api#episode-main-information"
+      }
+    },
+    {
+      "id": "tvmaze.episodes.guestcast",
+      "name": "List an episode's guest cast",
+      "summary": "Guest cast of one episode as person and character pairs.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/episodes/{id}/guestcast",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "TVmaze episode id.",
+          "example": 1
+        }
+      },
+      "docs_url": "https://www.tvmaze.com/api#episode-guest-cast",
+      "verified": {
+        "docs": "https://www.tvmaze.com/api#episode-guest-cast"
+      }
+    },
+    {
+      "id": "tvmaze.episodes.guestcrew",
+      "name": "List an episode's guest crew",
+      "summary": "Guest crew of one episode.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/episodes/{id}/guestcrew",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "TVmaze episode id.",
+          "example": 1
+        }
+      },
+      "docs_url": "https://www.tvmaze.com/api#episode-guest-crew",
+      "verified": {
+        "docs": "https://www.tvmaze.com/api#episode-guest-crew"
+      }
+    },
+    {
+      "id": "tvmaze.people.get",
+      "name": "Get a person",
+      "summary": "Primary information for one person.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/people/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "TVmaze person id.",
+          "example": 1
+        },
+        "embed": {
+          "in": "query",
+          "description": "A linked resource to include in the same answer, e.g. castcredits. For several, repeat as embed[]=a&embed[]=b (send that through the raw request)."
+        }
+      },
+      "docs_url": "https://www.tvmaze.com/api#person-main-information",
+      "verified": {
+        "docs": "https://www.tvmaze.com/api#person-main-information"
+      }
+    },
+    {
+      "id": "tvmaze.people.castcredits",
+      "name": "List a person's cast credits",
+      "summary": "Show-level cast credits of a person, each a show and character reference.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/people/{id}/castcredits",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "TVmaze person id.",
+          "example": 1
+        },
+        "embed": {
+          "in": "query",
+          "description": "A linked resource to include in the same answer, e.g. show, character. For several, repeat as embed[]=a&embed[]=b (send that through the raw request)."
+        }
+      },
+      "docs_url": "https://www.tvmaze.com/api#person-cast-credits",
+      "verified": {
+        "docs": "https://www.tvmaze.com/api#person-cast-credits"
+      }
+    },
+    {
+      "id": "tvmaze.people.crewcredits",
+      "name": "List a person's crew credits",
+      "summary": "Show-level crew credits of a person, each a show reference and crew type.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/people/{id}/crewcredits",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "TVmaze person id.",
+          "example": 100
+        },
+        "embed": {
+          "in": "query",
+          "description": "A linked resource to include in the same answer, e.g. show. For several, repeat as embed[]=a&embed[]=b (send that through the raw request)."
+        }
+      },
+      "docs_url": "https://www.tvmaze.com/api#person-crew-credits",
+      "verified": {
+        "docs": "https://www.tvmaze.com/api#person-crew-credits"
+      }
+    },
+    {
+      "id": "tvmaze.people.guestcastcredits",
+      "name": "List a person's guest cast credits",
+      "summary": "Episode-level guest cast credits of a person, each an episode and character reference.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/people/{id}/guestcastcredits",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "TVmaze person id.",
+          "example": 1
+        },
+        "embed": {
+          "in": "query",
+          "description": "A linked resource to include in the same answer, e.g. episode, character. For several, repeat as embed[]=a&embed[]=b (send that through the raw request)."
+        }
+      },
+      "docs_url": "https://www.tvmaze.com/api#person-guestcast-credits",
+      "verified": {
+        "docs": "https://www.tvmaze.com/api#person-guestcast-credits"
+      }
+    },
+    {
+      "id": "tvmaze.people.index",
+      "name": "List all people",
+      "summary": "Every person, 1,000 person ids per page.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/people",
+      "params": {
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number from 0, by id range like shows.index.",
+          "example": 0
+        }
+      },
+      "notes": [
+        "A 404 means the end of the list."
+      ],
+      "docs_url": "https://www.tvmaze.com/api#person-index",
+      "verified": {
+        "docs": "https://www.tvmaze.com/api#person-index"
+      }
+    },
+    {
+      "id": "tvmaze.updates.shows",
+      "name": "List show update times",
+      "summary": "Every show id with the Unix time it was last updated, optionally only those changed in the past day, week or month.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/updates/shows",
+      "params": {
+        "since": {
+          "in": "query",
+          "description": "Only shows updated in this window.",
+          "enum": [
+            "day",
+            "week",
+            "month"
+          ]
+        }
+      },
+      "docs_url": "https://www.tvmaze.com/api#show-updates",
+      "verified": {
+        "docs": "https://www.tvmaze.com/api#show-updates"
+      }
+    },
+    {
+      "id": "tvmaze.updates.people",
+      "name": "List person update times",
+      "summary": "Every person id with the Unix time it was last updated, optionally only recent ones.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/updates/people",
+      "params": {
+        "since": {
+          "in": "query",
+          "description": "Only people updated in this window.",
+          "enum": [
+            "day",
+            "week",
+            "month"
+          ]
+        }
+      },
+      "docs_url": "https://www.tvmaze.com/api#person-updates",
+      "verified": {
+        "docs": "https://www.tvmaze.com/api#person-updates"
+      }
+    }
+  ]
+}
