@@ -66,7 +66,7 @@ from web_router.constants import (
 from web_router.constants_urls import MSG_URL_AMBIGUOUS
 from web_router.mcp.navigation_dns import ResolutionCache
 from web_router.mcp.navigation_rules import files_allowed, private_allowed, private_refusal
-from web_router.routing.url_policy import _ambiguous
+from web_router.routing.url_policy import _ambiguous, _as_browser_host
 
 if TYPE_CHECKING:
     from playwright.async_api import Frame, Page, Request, Route, WebSocketRoute
@@ -102,7 +102,6 @@ class NavigationPolicy:
         try:
             parts = urlsplit(url)
             scheme = parts.scheme.lower()
-            host = (parts.hostname or "").rstrip(".").lower()
             port = parts.port or MCP_BROWSER_DEFAULT_PORTS.get(scheme)
         except ValueError:
             return MCP_MSG_BROWSER_REFUSED_UNPARSEABLE
@@ -121,6 +120,10 @@ class NavigationPolicy:
             return MCP_MSG_BROWSER_REFUSED_SCHEME.format(scheme=scheme or "scheme-less")
         if _ambiguous(url):
             # A browser may read this authority's host differently (url_policy refuses it too).
+            return MSG_URL_AMBIGUOUS
+        host = _as_browser_host(parts.hostname or "")
+        if host is None:
+            # A non-ASCII host that does not map to IDNA: the browser reads it its own way, so it cannot be vouched for.
             return MSG_URL_AMBIGUOUS
         return self._host_refusal(host, port)
 
@@ -287,7 +290,8 @@ def _is_subframe(request: Request) -> bool:
 def _host_port(url: str) -> tuple[str | None, int | None]:
     try:
         parts = urlsplit(url)
-        return (parts.hostname or "").rstrip(".").lower() or None, parts.port or MCP_BROWSER_DEFAULT_PORTS.get(
+        # The host is judged and looked up as a browser reads it: IDNA-mapped, one trailing dot gone, lowercased.
+        return _as_browser_host(parts.hostname or "") or None, parts.port or MCP_BROWSER_DEFAULT_PORTS.get(
             parts.scheme.lower()
         )
     except ValueError:
