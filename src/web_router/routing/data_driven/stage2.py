@@ -94,7 +94,7 @@ def checked_stage2(data: Mapping[str, Any]) -> Stage2:
 
 @lru_cache(maxsize=1)
 def shipped_stage2() -> Stage2 | None:
-    """The model of the release this package ships, checked once; ``None`` when the release names none."""
+    """The model of the installed release, checked once; ``None`` when the release names none."""
     try:
         named = read_release(DATA_DRIVEN_MANIFEST_FILE).get(STAGE2_ENTRY)
         if named is None:

@@ -18,7 +18,8 @@ COPY --from=uv /uv /bin/uv
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never
 WORKDIR /app
 COPY pyproject.toml uv.lock README.md LICENSE ./
-RUN uv sync --frozen --no-dev --extra mcp --no-install-project
+COPY packages ./packages
+RUN uv sync --frozen --no-dev --extra mcp --no-install-workspace
 COPY src ./src
 RUN uv sync --frozen --no-dev --extra mcp --no-editable
 

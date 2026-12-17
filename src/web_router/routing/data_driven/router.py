@@ -82,7 +82,7 @@ class DataDrivenRouter:
                 best quality that fits it.
 
         Raises:
-            ConfigurationError: for a ``browse`` that is not a bool, an unknown ``prefer``, or a shipped release
+            ConfigurationError: for a ``browse`` that is not a bool, an unknown ``prefer``, or an installed release
                 this version cannot read.
         """
         if not isinstance(browse, bool):

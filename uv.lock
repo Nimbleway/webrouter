@@ -8,6 +8,12 @@ resolution-markers = [
     "python_full_version < '3.12' or (python_full_version >= '3.12' and python_full_version < '3.14' and sys_platform != 'emscripten')",
 ]
 
+[manifest]
+members = [
+    "webrouter",
+    "webrouter-ddrm",
+]
+
 [[package]]
 name = "aiohappyeyeballs"
 version = "2.7.1"
@@ -3515,6 +3521,7 @@ dependencies = [
     { name = "httpx" },
     { name = "pydantic" },
     { name = "typing-extensions" },
+    { name = "webrouter-ddrm" },
 ]
 
 [package.optional-dependencies]
@@ -3623,6 +3630,7 @@ requires-dist = [
     { name = "pywin32", marker = "sys_platform == 'win32' and extra == 'langchain'", specifier = ">=311" },
     { name = "pywin32", marker = "sys_platform == 'win32' and extra == 'mcp'", specifier = ">=311" },
     { name = "typing-extensions", specifier = ">=4.10" },
+    { name = "webrouter-ddrm", editable = "packages/webrouter-ddrm" },
 ]
 provides-extras = ["all", "answer", "aws", "browser", "evals", "evals-litellm", "extract", "langchain", "mcp", "remote", "research", "search", "vendors"]
 
@@ -3640,6 +3648,10 @@ dev = [
     { name = "python-dotenv", specifier = ">=1.0" },
     { name = "ruff", specifier = ">=0.6" },
 ]
+
+[[package]]
+name = "webrouter-ddrm"
+source = { editable = "packages/webrouter-ddrm" }
 
 [[package]]
 name = "websockets"

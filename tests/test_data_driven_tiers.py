@@ -18,7 +18,7 @@ from web_router.routing.data_driven.methods import checked_row, checked_rows, sh
 from web_router.routing.data_driven.stage2 import checked_stage2
 from web_router.routing.entry_names import candidate_id
 
-SHIPPED = resources.files("web_router").joinpath("data", "data_driven")
+SHIPPED = resources.files("webrouter_ddrm").joinpath("data")
 
 RESEARCH = "Write a detailed report comparing every major cloud provider's GPU pricing over the past three years"
 SITE = "https://www.cpsc.gov/Recalls"

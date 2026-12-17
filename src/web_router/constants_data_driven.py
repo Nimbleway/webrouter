@@ -7,8 +7,11 @@ from typing import Literal
 DATA_DRIVEN_ROUTER_NAME = "data-driven"
 """The built-in router that ranks web methods and providers from bundled data, with no routing model call."""
 
-DATA_DRIVEN_DATA_DIR = ("data", "data_driven")
-"""Where the data-driven router's release ships inside the package."""
+DATA_DRIVEN_PACKAGE = "webrouter_ddrm"
+"""The package holding the data-driven router's release, versioned apart from this one."""
+
+DATA_DRIVEN_DATA_DIR = ("data",)
+"""Where the release's files are inside :data:`DATA_DRIVEN_PACKAGE`."""
 
 DATA_DRIVEN_MANIFEST_FILE = "manifest.json"
 """The release's manifest: its version, its schema and each data file with its checksum."""
@@ -92,7 +95,6 @@ MSG_DATA_DRIVEN_METHOD_RUN = (
     "it measures {runs} in more than one row; each research or extract backend, mode and effort needs one,"
     " and each search or browse backend and mode, whatever its effort"
 )
-MSG_DATA_DRIVEN_PROVIDERS_READ = "it could not be read ({error})"
 
 MSG_DATA_DRIVEN_METHOD_TABLE = "the data-driven router's method table is not usable: {why}."
 MSG_DATA_DRIVEN_METHOD_ROW = (
@@ -113,7 +115,9 @@ MSG_DATA_DRIVEN_SCHEMA = (
 
 MSG_DATA_DRIVEN_TABLE = "the data-driven router's tool table is not usable: {why}."
 
-MSG_DATA_DRIVEN_UNREADABLE = "its release files could not be read ({error}); router=None runs without it"
+MSG_DATA_DRIVEN_UNREADABLE = (
+    "its release files could not be read ({error}): reinstall webrouter-ddrm; router=None runs without it"
+)
 MSG_DATA_DRIVEN_ROW_TOTAL = "a row's total must equal the sum of its method counts"
 MSG_DATA_DRIVEN_CHECKSUM = "its checksum does not match the manifest"
 MSG_DATA_DRIVEN_MIN_COUNT = "min_count must be a positive integer"

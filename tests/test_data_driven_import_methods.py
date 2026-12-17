@@ -16,7 +16,7 @@ from tests import test_data_driven_lookup_release as delivery_fixtures
 from web_router.exceptions import ConfigurationError
 
 release = delivery_fixtures.release
-SHIPPED = resources.files("web_router").joinpath("data", "data_driven")
+SHIPPED = resources.files("webrouter_ddrm").joinpath("data")
 BROWSE = {
     "arm": "browser-use.browse@medium",
     "method": "browse",

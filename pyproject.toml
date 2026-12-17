@@ -52,6 +52,9 @@ dependencies = [
     "pydantic>=2.0.0,<3",
     "typing-extensions>=4.10",
     "httpx>=0.27",
+    # The data-driven router's tables, released on their own. Below the next major: every release there is one
+    # this code can read (packages/webrouter-ddrm/README.md).
+    "webrouter-ddrm>=0.2.0,<1",
 ]
 
 [project.optional-dependencies]
@@ -190,10 +193,16 @@ path = "src/web_router/_version.py"
 packages = ["src/web_router"]
 
 [tool.hatch.build.targets.sdist]
-include = ["src/web_router", "tests", "scripts", "contracts", "README.md", "CHANGELOG.md", "VENDORS.md", "server.json", "/plugin.json", "/mcp.json", "/skills"]
+include = ["src/web_router", "tests", "scripts", "contracts", "/README.md", "/CHANGELOG.md", "VENDORS.md", "server.json", "/plugin.json", "/mcp.json", "/skills"]
 
 [tool.uv]
 managed = true
+
+[tool.uv.workspace]
+members = ["packages/*"]
+
+[tool.uv.sources]
+webrouter-ddrm = { workspace = true }
 
 [tool.ruff]
 line-length = 120

@@ -1,2 +1,16 @@
-# Every pull request here is reviewed by the maintainers.
+# The maintainers review every pull request, except on the paths below.
 * @ilchemla @yogev-nimble
+
+# The data-driven router: its package, code, import scripts, tests and changelog fragments.
+# The last match wins, so these replace the maintainers on these paths.
+/packages/webrouter-ddrm/ @ella-sheer @yuvalbrt @michael-levinger @koreng-nimble @eytans-nimble
+/src/web_router/routing/data_driven/ @ella-sheer @yuvalbrt @michael-levinger @koreng-nimble @eytans-nimble
+/src/web_router/constants_data_driven.py @ella-sheer @yuvalbrt @michael-levinger @koreng-nimble @eytans-nimble
+/scripts/data_driven_*.py @ella-sheer @yuvalbrt @michael-levinger @koreng-nimble @eytans-nimble
+/tests/data/data_driven/ @ella-sheer @yuvalbrt @michael-levinger @koreng-nimble @eytans-nimble
+/tests/data_driven_*.py @ella-sheer @yuvalbrt @michael-levinger @koreng-nimble @eytans-nimble
+/tests/test_data_driven_*.py @ella-sheer @yuvalbrt @michael-levinger @koreng-nimble @eytans-nimble
+/changelog.d/data-driven-* @ella-sheer @yuvalbrt @michael-levinger @koreng-nimble @eytans-nimble
+
+# Its docs page also covers the other routers, so any of them can approve it.
+/docs/smart-routing.mdx @ilchemla @yogev-nimble @ella-sheer @yuvalbrt @michael-levinger @koreng-nimble @eytans-nimble

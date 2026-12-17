@@ -150,7 +150,7 @@ def checked_rows(rows: Iterable[Mapping[str, Any]]) -> tuple[MethodRow, ...]:
 
 @lru_cache(maxsize=1)
 def shipped_methods() -> MethodTable:
-    """The method table of the release this package ships, checked once; empty when the release names none."""
+    """The method table of the installed release, checked once; empty when the release names none."""
     try:
         named = read_release(DATA_DRIVEN_MANIFEST_FILE).get(METHOD_ENTRY)
         if named is None:

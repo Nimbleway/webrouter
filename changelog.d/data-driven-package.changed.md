@@ -1,0 +1,1 @@
+The `data-driven` router's tables now ship in their own package, `webrouter-ddrm`, installed with `webrouter`. Newly measured tables can reach you without a `webrouter` release; pin `webrouter-ddrm` to stay on one version.
