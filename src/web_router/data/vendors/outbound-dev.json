@@ -65,16 +65,7 @@
         "filters": {
           "in": "body",
           "type": "object",
-          "description": "Filters by name, values from outbound-dev.people.filters and outbound-dev.people.autocomplete.",
-          "example": {
-            "job_title_levels": [
-              "director",
-              "vp"
-            ],
-            "job_title_role": [
-              "operations"
-            ]
-          }
+          "description": "Filters by name, values from outbound-dev.people.filters and outbound-dev.people.autocomplete."
         },
         "linkedinUrl": {
           "in": "body",
@@ -120,16 +111,7 @@
         "filters": {
           "in": "body",
           "type": "object",
-          "description": "Filters by name, values from outbound-dev.people.filters and outbound-dev.people.autocomplete.",
-          "example": {
-            "job_title_levels": [
-              "director",
-              "vp"
-            ],
-            "job_title_role": [
-              "operations"
-            ]
-          }
+          "description": "Filters by name, values from outbound-dev.people.filters and outbound-dev.people.autocomplete."
         }
       },
       "notes": [
@@ -224,12 +206,7 @@
         "filters": {
           "in": "body",
           "type": "object",
-          "description": "Filters by name, values from outbound-dev.companies.filters and outbound-dev.companies.autocomplete (case-sensitive).",
-          "example": {
-            "headquartersCountryCode": [
-              "PRT"
-            ]
-          }
+          "description": "Filters by name, values from outbound-dev.companies.filters and outbound-dev.companies.autocomplete (case-sensitive)."
         },
         "limit": {
           "in": "body",
@@ -270,12 +247,7 @@
         "filters": {
           "in": "body",
           "type": "object",
-          "description": "Filters by name, values from outbound-dev.companies.filters and outbound-dev.companies.autocomplete (case-sensitive).",
-          "example": {
-            "headquartersCountryCode": [
-              "PRT"
-            ]
-          }
+          "description": "Filters by name, values from outbound-dev.companies.filters and outbound-dev.companies.autocomplete (case-sensitive)."
         }
       },
       "notes": [

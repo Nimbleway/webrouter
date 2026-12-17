@@ -230,7 +230,8 @@
         }
       },
       "notes": [
-        "A read over POST. US locations only."
+        "A read over POST. US locations only.",
+        "Needs a live_ key: unlike the verification calls, it has no test-key sample answers."
       ],
       "job": "geo.reverse",
       "docs_url": "https://docs.lob.com/#operation/reverse_geocode_lookup",

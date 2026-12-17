@@ -117,13 +117,14 @@
         }
       },
       "notes": [
-        "An app Appfigures has not seen is looked up in the store live, waiting up to 90 seconds; past that you get a 202 with a URL to check later."
+        "An app Appfigures has not seen is looked up in the store live, waiting up to 90 seconds (this entry allows 120); past that you get a 202 with a URL to check later."
       ],
       "job": "apps.product",
       "docs_url": "https://docs.appfigures.com/reference/products",
       "verified": {
         "docs": "https://docs.appfigures.com/reference/products"
-      }
+      },
+      "timeout": 120
     },
     {
       "id": "appfigures.ranks.report",
