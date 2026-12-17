@@ -983,44 +983,6 @@
       }
     },
     {
-      "id": "gong.crm.entities",
-      "name": "Get CRM objects",
-      "summary": ".public-api-info { background: rgb(222, 235, 255);}.public-api-tip { background: rgb(227, 252, 239);}.public-api-parameter { background: rgba(9,30,66,0.08);}.public-api-note { background: rgb(234...",
-      "kind": "read",
-      "method": "GET",
-      "path": "/v2/crm/entities",
-      "params": {
-        "integrationId": {
-          "in": "query",
-          "type": "integer",
-          "description": "Integration ID generated when creating the integration",
-          "required": true
-        },
-        "objectType": {
-          "in": "query",
-          "type": "string",
-          "description": "Requested objects type",
-          "required": true,
-          "enum": [
-            "ACCOUNT",
-            "CONTACT",
-            "DEAL",
-            "LEAD"
-          ]
-        },
-        "objectsCrmIds": {
-          "in": "query",
-          "type": "array",
-          "description": "Request Body: The requested objects crm ids (should be sent in the request body)",
-          "required": true
-        }
-      },
-      "docs_url": "https://gong.app.gong.io/settings/api/documentation#get-/v2/crm/entities",
-      "verified": {
-        "docs": "https://gong.app.gong.io/settings/api/documentation#get-/v2/crm/entities"
-      }
-    },
-    {
       "id": "gong.crm.request_status",
       "name": "Get Request Status",
       "summary": ".public-api-info { background: rgb(222, 235, 255);}.public-api-tip { background: rgb(227, 252, 239);}.public-api-parameter { background: rgba(9,30,66,0.08);}.public-api-note { background: rgb(234...",

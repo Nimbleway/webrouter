@@ -45,7 +45,7 @@
         },
         "term": {
           "in": "query",
-          "description": "Query. + is AND, +OR+ is OR, %22 quotes a phrase; field limits title:, alt-title:, mesh:, full-summary:, group:.",
+          "description": "Query, typed plainly: spaces between words, \"double quotes\" around a phrase, OR between alternatives; field limits title:, alt-title:, mesh:, full-summary:, group:. The request encodes it.",
           "required": true,
           "example": "asthma"
         },

@@ -1179,22 +1179,6 @@
       }
     },
     {
-      "id": "locationiq.account.balance",
-      "name": "Get the day's credit balance",
-      "summary": "Request credits left for the day; the balance resets at 00:00 UTC.",
-      "kind": "read",
-      "method": "GET",
-      "path": "/balance",
-      "notes": [
-        "Free."
-      ],
-      "job": "account.usage",
-      "docs_url": "https://docs.locationiq.com/reference/balance-api-ref",
-      "verified": {
-        "docs": "https://docs.locationiq.com/reference/balance-api-ref"
-      }
-    },
-    {
       "id": "locationiq.maps.static",
       "name": "Render a static map image",
       "summary": "A PNG or JPEG map image centred on a point, with optional markers and paths.",

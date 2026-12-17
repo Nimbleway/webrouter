@@ -123,7 +123,8 @@ MCP_DESC_WEB_RUN = (
 MCP_DESC_BUDGET_START = (
     "Start a task budget, `max_cost_usd` at list prices and `time_limit_s` from now, that every billed "
     "tool spends from; a call that does not fit is refused before it bills. It replaces the previous one, "
-    "and the operator's ceiling still caps it."
+    "and the operator's ceiling still caps it. `call_data_api` is not counted: the vendor bills your own "
+    "account for it, at prices the router does not track."
 )
 
 MCP_DESC_BUDGET_STATUS = (

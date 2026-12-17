@@ -4481,7 +4481,6 @@
         "AdGroupId": {
           "in": "body",
           "type": "string",
-          "required": true,
           "description": "The identifier of the ad group whose performance data is used to help determine how well the keyword might perform in the context of the ad group. Specifying an ad group helps improve the accuracy of the suggested bid.",
           "example": "1122334455"
         },
@@ -4582,7 +4581,6 @@
         "AdGroupId": {
           "in": "body",
           "type": "string",
-          "required": true,
           "description": "The identifier of the ad group whose performance data is used to help determine how well the keyword might perform in the context of the ad group. Specifying an ad group helps improve the accuracy of the suggested position.",
           "example": "1122334455"
         },

@@ -89,11 +89,12 @@
         "depth": {
           "in": "body",
           "type": "string",
-          "description": "Optional.",
+          "description": "fast only: a deep search can run up to 170 seconds, past this client's 60-second wait, and still bill.",
           "enum": [
-            "fast",
-            "deep"
-          ]
+            "fast"
+          ],
+          "required": true,
+          "example": "fast"
         },
         "period": {
           "in": "body",

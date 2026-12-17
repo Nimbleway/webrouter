@@ -6715,7 +6715,7 @@
           "in": "body",
           "required": true,
           "description": "wallet",
-          "example": "0x28C6c06298d514Db089934071355E5743bf21d60"
+          "example": "5tzFkiKscXHK5ZXCGbXZxdw7gTjjD1mBwuoFbhUvuAi9"
         },
         "token_addresses": {
           "in": "body",
@@ -6723,13 +6723,12 @@
           "required": true,
           "description": "Token mint/contract addresses; use x-chain to select Solana or Robinhood. This release does not accept tokens/token_id entries.",
           "example": [
-            "0xdAC17F958D2ee523a2206206994597C13D831ec7"
+            "So11111111111111111111111111111111111111112"
           ]
         }
       },
       "notes": [
-        "A read sent as POST with a JSON body.",
-        "The example wallet is an EVM address: send x_chain ethereum with it."
+        "A read sent as POST with a JSON body."
       ],
       "docs_url": "https://data.birdeye.so/docs/data-api/balance-transfer/post-wallet-v2-token-balance",
       "verified": {
@@ -6823,7 +6822,7 @@
           "in": "body",
           "required": true,
           "description": "Address of the wallet to retrieve transfers for.",
-          "example": "0x28C6c06298d514Db089934071355E5743bf21d60"
+          "example": "5tzFkiKscXHK5ZXCGbXZxdw7gTjjD1mBwuoFbhUvuAi9"
         },
         "token_address": {
           "in": "body",
@@ -6908,8 +6907,7 @@
         }
       },
       "notes": [
-        "A read sent as POST with a JSON body.",
-        "The example wallet is an EVM address: send x_chain ethereum with it."
+        "A read sent as POST with a JSON body."
       ],
       "docs_url": "https://data.birdeye.so/docs/data-api/balance-transfer/post-wallet-v2-transfer",
       "verified": {
@@ -6937,7 +6935,7 @@
           "in": "body",
           "required": true,
           "description": "Address of the wallet to retrieve transfers for.",
-          "example": "0x28C6c06298d514Db089934071355E5743bf21d60"
+          "example": "5tzFkiKscXHK5ZXCGbXZxdw7gTjjD1mBwuoFbhUvuAi9"
         },
         "token_address": {
           "in": "body",
@@ -7013,8 +7011,7 @@
         }
       },
       "notes": [
-        "A read sent as POST with a JSON body.",
-        "The example wallet is an EVM address: send x_chain ethereum with it."
+        "A read sent as POST with a JSON body."
       ],
       "docs_url": "https://data.birdeye.so/docs/data-api/balance-transfer/post-wallet-v2-transfer-total",
       "verified": {
