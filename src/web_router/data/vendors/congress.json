@@ -25,7 +25,7 @@
   "notes": [
     "Responses are XML unless you pass format=json on every call.",
     "Rate limit: 5,000 requests per hour per key.",
-    "Lists page with offset and limit (at most 250, default 20); each response's pagination.next is the next page's URL.",
+    "Lists that take offset and limit page with them (limit at most 250, default 20); the member lists by state or district take fewer of them. Each response's pagination.next is the next page's URL.",
     "fromDateTime and toDateTime filter on update date, written YYYY-MM-DDT00:00:00Z.",
     "Bill types: hr, s, hjres, sjres, hconres, sconres, hres, sres. Amendment types: hamdt, samdt, suamdt. Law types: pub, priv."
   ],

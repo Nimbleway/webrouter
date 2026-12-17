@@ -1927,37 +1927,6 @@
       "verified": {
         "docs": "https://brasilapi.com.br/docs#tag/TUSS"
       }
-    },
-    {
-      "id": "brasilapi.universities.list",
-      "name": "List universities",
-      "summary": "Brazilian higher-education institutions.",
-      "kind": "read",
-      "method": "GET",
-      "path": "/universities/v1",
-      "docs_url": "https://brasilapi.com.br/docs#tag/UNIVERSITY",
-      "verified": {
-        "docs": "https://brasilapi.com.br/docs#tag/UNIVERSITY"
-      }
-    },
-    {
-      "id": "brasilapi.universities.get",
-      "name": "Get a university",
-      "summary": "One university by id.",
-      "kind": "read",
-      "method": "GET",
-      "path": "/universities/v1/{id}",
-      "params": {
-        "id": {
-          "in": "path",
-          "required": true,
-          "description": "University id."
-        }
-      },
-      "docs_url": "https://brasilapi.com.br/docs#tag/UNIVERSITY",
-      "verified": {
-        "docs": "https://brasilapi.com.br/docs#tag/UNIVERSITY"
-      }
     }
   ]
 }
