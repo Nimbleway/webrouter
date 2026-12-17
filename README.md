@@ -4,6 +4,8 @@
 
 <h1 align="center">WebRouter</h1>
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-nimbleway-webrouter-efe84f06/badge.svg)](https://www.tensorblock.co/mcp/servers/github-nimbleway-webrouter-efe84f06)
+
 <p align="center"><strong>The open source standard for agent web access.</strong><br>
 One typed interface for search, extract, answer, research, live data and browsers, across about 30 providers.<br>
 Plus <code>call_data_api</code>: a catalog of 3,500+ API endpoints from 450+ vendors, called with your own keys.</p>
