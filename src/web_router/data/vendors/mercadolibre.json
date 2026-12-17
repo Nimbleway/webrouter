@@ -71,7 +71,8 @@
         "seller_id": {
           "in": "query",
           "type": "string",
-          "description": "Seller user ID."
+          "description": "Seller user ID.",
+          "example": "179571326"
         },
         "nickname": {
           "in": "query",
@@ -801,6 +802,11 @@
           "type": "string",
           "description": "scroll_id from the previous scan answer; it expires after 5 minutes."
         },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results to skip, for the next page in standard mode; scan mode pages with scroll_id and omits it."
+        },
         "api_version": {
           "in": "query",
           "type": "string",
@@ -971,6 +977,11 @@
           "in": "query",
           "type": "string",
           "description": "scroll_id from the previous scan answer; it expires after 5 minutes."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results to skip, for the next page in standard mode; scan mode pages with scroll_id and omits it."
         },
         "limit": {
           "in": "query",
