@@ -802,7 +802,8 @@
       "docs_url": "https://dev.twitch.tv/docs/api/reference/schedule#get-channel-icalendar",
       "verified": {
         "docs": "https://dev.twitch.tv/docs/api/reference/schedule#get-channel-icalendar"
-      }
+      },
+      "credentials": []
     },
     {
       "id": "twitch.extensions.live",
@@ -826,7 +827,7 @@
         "after": {
           "in": "query",
           "type": "string",
-          "description": "Cursor from the previous response's pagination.cursor, for the next page."
+          "description": "The previous response's pagination string, when it is not empty, for the next page."
         }
       },
       "notes": [
