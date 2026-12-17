@@ -193,8 +193,8 @@
     },
     {
       "id": "orbitsearch.profile.enrich",
-      "name": "Enrich a profile",
-      "summary": "Build or upgrade one known profile to quick, partial or full depth, or regenerate it.",
+      "name": "Get a profile at its current depth",
+      "summary": "Orbit's quick operation on one known profile: the profile at its current depth, at once.",
       "kind": "read",
       "method": "POST",
       "path": "/v3/enrich/{profile_id}",
@@ -210,14 +210,11 @@
           "in": "body",
           "type": "string",
           "required": true,
-          "description": "quick (returns the current profile at once), partial (under two minutes), full or regenerate (25-30 minutes).",
+          "description": "Always quick: the profile at its current depth, at once.",
           "enum": [
-            "quick",
-            "partial",
-            "full",
-            "regenerate"
+            "quick"
           ],
-          "example": "partial"
+          "example": "quick"
         },
         "include_profile": {
           "in": "body",
@@ -237,8 +234,7 @@
         }
       },
       "notes": [
-        "Starts a billed job: holds the generation rate for the operation (regenerate holds the full rate); a profile already at that depth is not charged.",
-        "A 202 carries request_id: poll orbitsearch.enrich.status, every few seconds for partial and about every 15 s for full."
+        "quick answers at once: every known profile already holds quick depth, which is not charged. The operations that build or rebuild Orbit's stored profile (partial, full, regenerate) are left out."
       ],
       "job": "people.enrich",
       "docs_url": "https://docs.orbitsearch.com/api/enrich/enrich-profile",
