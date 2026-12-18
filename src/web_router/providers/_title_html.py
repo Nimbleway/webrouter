@@ -9,12 +9,13 @@ _H1_ENDS = frozenset(
 )
 
 
-def page_title(content: str) -> str:
-    """The first nonempty title candidate, in title / Open Graph / H1 order."""
+def page_title(content: str, *, title_only: bool = False) -> str:
+    """Read the HTML title, falling back to Open Graph and H1 unless only the title element counts."""
     parser = _Titles()
     parser.feed(content)
     parser.close()
-    return next((title for text in (parser.title, parser.og, parser.h1) if (title := " ".join(text.split()))), "")
+    candidates = (parser.title,) if title_only else (parser.title, parser.og, parser.h1)
+    return next((title for text in candidates if (title := " ".join(text.split()))), "")
 
 
 class _Titles(HTMLParser):
@@ -25,18 +26,19 @@ class _Titles(HTMLParser):
         self.h1 = ""
         self._capture = ""
         self._parts: list[str] = []
-        self._hidden = ""
+        self._hidden: list[str] = []
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        # An SVG title labels the graphic. SVGs can nest, unlike the raw text we skip.
+        if tag in {"script", "style", "textarea", "svg"} and (not self._hidden or self._hidden[-1] == "svg"):
+            self._hidden.append(tag)
         if self._hidden:
             return
         if self._capture == "h1" and tag in _H1_ENDS:
             self.handle_endtag("h1")
         if tag == "br" and self._capture:
             self._parts.append(" ")
-        if tag in {"script", "style", "textarea"}:
-            self._hidden = tag
-        elif tag == "meta" and not self.og:
+        if tag == "meta" and not self.og:
             attributes = dict(attrs)
             names = (attributes.get("property") or "", attributes.get("name") or "")
             if any(name.lower() == "og:title" for name in names):
@@ -49,8 +51,8 @@ class _Titles(HTMLParser):
         if tag == "body" and self._capture == "h1" and not self._hidden:
             self.handle_endtag("h1")
         if self._hidden:
-            if tag == self._hidden:
-                self._hidden = ""
+            if tag == self._hidden[-1]:
+                self._hidden.pop()
         elif tag == self._capture:
             setattr(self, tag, "".join(self._parts).strip())
             self._capture = ""
