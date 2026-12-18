@@ -119,3 +119,16 @@ def test_an_unmigrated_postgres_is_refused(tmp_path: Path) -> None:
     assert process.returncode == 1
     assert err.startswith("webrouter-gateway: cannot use the postgresql database"), err
     assert "Traceback" not in err
+
+
+def test_a_taken_port_stops_up_before_anything_serves(tmp_path: Path) -> None:
+    env = _env(tmp_path / "data")
+    with socket.socket() as squatter:
+        squatter.bind(("127.0.0.1", int(env["WEB_ROUTER_GATEWAY_ADMIN_PORT"])))
+        squatter.listen()
+        process = _start(env)
+        out, err = process.communicate(timeout=STARTUP_SECONDS)
+    assert process.returncode == 1, err
+    assert err.startswith("webrouter-gateway: cannot listen for server.admin on 127.0.0.1:"), err
+    assert "serving" not in out
+    assert "Traceback" not in err

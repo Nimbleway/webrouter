@@ -79,7 +79,8 @@ a start from empty volumes, TLS verified against Caddy's CA and refused without 
 unreachable through Caddy, from the edge network and from a second container on the public network,
 a restart that keeps the schema, and an image that holds exactly the locked dependencies and the same
 Gateway files as a wheel built locally with `uv build --package webrouter-gateway`. `KEEP=1 ./smoke.sh`
-leaves the project running.
+leaves the project running. It uses the same fixed `edge` subnet as the real stack, so stop a running
+deployment on the same host before running it.
 
 ## Build the image
 

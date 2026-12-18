@@ -1,4 +1,4 @@
-"""A listener on anything but loopback starts only behind a named proxy, and never on the other's socket."""
+"""The data listener leaves loopback only behind a named proxy; admin never does, nor shares its socket."""
 
 from __future__ import annotations
 
@@ -38,13 +38,26 @@ def test_a_public_bind_in_direct_mode_is_refused(listener: str) -> None:
         check_binds(config)
 
 
-def test_a_named_proxy_allows_a_public_bind() -> None:
+def test_a_named_proxy_allows_a_public_data_bind() -> None:
     check_binds(_config(data={"host": "0.0.0.0"}, client_ip=FORWARDED))
+
+
+def test_a_named_proxy_never_opens_the_admin_listener() -> None:
+    config = _config(admin={"host": "0.0.0.0"}, client_ip=FORWARDED)
+    with pytest.raises(GatewayConfigError, match="admin listener serves loopback only"):
+        check_binds(config)
 
 
 def test_both_listeners_on_one_socket_are_refused() -> None:
     config = _config(admin={"host": "127.0.0.1", "port": 4000})
-    with pytest.raises(GatewayConfigError, match=r"both bind 127\.0\.0\.1:4000"):
+    with pytest.raises(GatewayConfigError, match="would share a socket"):
+        check_binds(config)
+
+
+@pytest.mark.parametrize("wildcard", ["0.0.0.0", "::"])
+def test_a_wildcard_data_bind_covers_the_admin_port(wildcard: str) -> None:
+    config = _config(data={"host": wildcard, "port": 4001}, admin={"port": 4001}, client_ip=FORWARDED)
+    with pytest.raises(GatewayConfigError, match="would share a socket"):
         check_binds(config)
 
 

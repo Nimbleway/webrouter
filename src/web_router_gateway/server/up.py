@@ -1,7 +1,9 @@
-"""``webrouter-gateway up``: open the store, then serve both listeners until SIGTERM or SIGINT.
+"""``webrouter-gateway up``: open the store, bind both listeners, then serve until SIGTERM or SIGINT.
 
-The store stays open, and a SQLite database owned, for as long as the listeners run. One signal
-handler, installed here rather than by each uvicorn server, marks the process draining and stops both.
+The store stays open, and a SQLite database owned, for as long as the listeners run. Both sockets are
+bound before anything is served, so a taken port fails the command cleanly instead of leaving one
+listener up. One signal handler, installed here rather than by each uvicorn server, marks the process
+draining and stops both; a second signal stops them without waiting for open requests.
 """
 
 from __future__ import annotations
@@ -10,6 +12,7 @@ import argparse
 import asyncio
 import contextlib
 import signal
+import socket
 import sys
 from collections.abc import Iterator
 
@@ -19,13 +22,23 @@ from starlette.applications import Starlette
 from web_router_gateway.config import GatewayConfig, load_config
 from web_router_gateway.constants import PROG
 from web_router_gateway.server.bind import check_binds
-from web_router_gateway.server.constants import EXIT_LISTENER, EXIT_STORE, MSG_SERVING
+from web_router_gateway.server.constants import (
+    EXIT_LISTENER,
+    EXIT_STORE,
+    GRACEFUL_SHUTDOWN_SECONDS,
+    MSG_CANNOT_BIND,
+    MSG_SERVING,
+)
 from web_router_gateway.server.probes import Health, admin_app, data_app
 from web_router_gateway.storage.errors import GatewayStoreError
 from web_router_gateway.storage.store import Store, open_store
 from web_router_gateway.storage.url import database_url, is_sqlite
 
 STOP_SIGNALS = (signal.SIGINT, signal.SIGTERM)
+
+
+class ListenerBindError(Exception):
+    """A listener's socket could not be bound; the message is safe to print."""
 
 
 class _Listener(uvicorn.Server):
@@ -44,41 +57,59 @@ def run_up(args: argparse.Namespace) -> int:
     except GatewayStoreError as exc:
         print(f"{PROG}: {exc}", file=sys.stderr)
         return EXIT_STORE
-    with store:
-        return asyncio.run(_serve(config, store))
+    with store, contextlib.ExitStack() as bound:
+        try:
+            sockets = tuple(
+                bound.enter_context(_bind(field, listener.host, listener.port))
+                for field, listener in (("server.data", config.server.data), ("server.admin", config.server.admin))
+            )
+        except ListenerBindError as exc:
+            print(f"{PROG}: {exc}", file=sys.stderr)
+            return EXIT_LISTENER
+        return asyncio.run(_serve(config, store, sockets))
 
 
-def _listener(app: Starlette, host: str, port: int, config: GatewayConfig) -> _Listener:
+def _bind(field: str, host: str, port: int) -> socket.socket:
+    sock = socket.socket(socket.AF_INET6 if ":" in host else socket.AF_INET)
+    sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    try:
+        sock.bind((host, port))
+    except OSError as exc:
+        sock.close()
+        raise ListenerBindError(MSG_CANNOT_BIND.format(field=field, host=host, port=port, reason=exc.strerror)) from exc
+    return sock
+
+
+def _listener(app: Starlette, config: GatewayConfig) -> _Listener:
     # Forwarded headers are the client-IP policy's to read, never uvicorn's.
     settings = uvicorn.Config(
-        app, host=host, port=port, lifespan="off", proxy_headers=False, log_level=config.logging.level.lower()
+        app,
+        lifespan="off",
+        proxy_headers=False,
+        log_level=config.logging.level.lower(),
+        timeout_graceful_shutdown=GRACEFUL_SHUTDOWN_SECONDS,
     )
     return _Listener(settings)
 
 
-async def _serve(config: GatewayConfig, store: Store) -> int:
+async def _serve(config: GatewayConfig, store: Store, sockets: tuple[socket.socket, ...]) -> int:
     health = Health(ready=True)
-    data, admin = config.server.data, config.server.admin
-    listeners = (
-        _listener(data_app(health), data.host, data.port, config),
-        _listener(admin_app(health), admin.host, admin.port, config),
-    )
+    listeners = (_listener(data_app(health), config), _listener(admin_app(health), config))
 
     def stop() -> None:
+        force = health.draining
         health.draining = True
         for listener in listeners:
             listener.should_exit = True
+            listener.force_exit = listener.force_exit or force
 
     loop = asyncio.get_running_loop()
     for stop_signal in STOP_SIGNALS:
         loop.add_signal_handler(stop_signal, stop)
+    data, admin = config.server.data, config.server.admin
     serving = MSG_SERVING.format(
         data=f"{data.host}:{data.port}", admin=f"{admin.host}:{admin.port}", version=store.state.schema_version
     )
     print(f"{PROG}: {serving}", flush=True)
-    try:
-        await asyncio.gather(*(listener.serve() for listener in listeners))
-    except SystemExit:  # uvicorn exits when it cannot bind; stop the other listener too
-        stop()
-        return EXIT_LISTENER
+    await asyncio.gather(*(listener.serve(sockets=[sock]) for listener, sock in zip(listeners, sockets, strict=True)))
     return 0

@@ -11,6 +11,7 @@ export WEB_ROUTER_GATEWAY_HTTPS_PORT="${WEB_ROUTER_GATEWAY_HTTPS_PORT:-8443}"
 base="https://localhost:${WEB_ROUTER_GATEWAY_HTTPS_PORT}"
 image="${WEB_ROUTER_GATEWAY_IMAGE:-webrouter-gateway:local}"
 work="$(mktemp -d)"
+chmod 755 "$work"  # the image reads it as its own user; it holds no secret, only the CA cert and file lists
 
 compose() { docker compose --profile check "$@"; }
 cleanup() {
@@ -29,7 +30,7 @@ compose down -v --remove-orphans >/dev/null 2>&1 || true
 
 # 1. From nothing: migrate creates the schema, then the Gateway and Caddy become healthy.
 compose up -d --wait --quiet-pull
-compose logs migrate | grep -q "migrated .* to schema version" || fail "migrate did not create the schema"
+compose logs migrate | grep -c "migrated .* to schema version" >/dev/null || fail "migrate did not create the schema"
 pass "fresh start: migrate created the schema, every service is healthy"
 
 # 2. TLS: Caddy's local CA signs localhost; without that CA the certificate is refused.
@@ -58,7 +59,7 @@ pass "admin: 404 through Caddy, refused from the edge network and a second host,
 # 4. Restart on the same volumes: the schema is kept and nothing is migrated again.
 compose down >/dev/null 2>&1
 compose up -d --wait
-compose logs migrate | grep -q "already at schema version" || fail "the schema did not survive the restart"
+compose logs migrate | grep -c "already at schema version" >/dev/null || fail "the schema did not survive the restart"
 [[ "$(curl -sS --cacert "$work/root.crt" "$base/readyz")" == '{"status":"ready"}' ]] || fail "readyz after restart"
 pass "restart: schema and certificate authority kept, ready again"
 

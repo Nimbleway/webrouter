@@ -24,8 +24,10 @@ From a checkout of the WebRouter repository, `uv sync --all-packages` installs b
 PostgreSQL must first be brought up to date with `webrouter-gateway migrate`), then serves two listeners:
 data on `127.0.0.1:4000` and admin on `127.0.0.1:4001`. Each answers `GET /healthz` (the process is
 alive) and `GET /readyz` (200 once the database is ready, 503 again from the moment it is asked to stop).
-It refuses to bind either listener to anything but loopback unless `server.client_ip` is in forwarded
-mode and names the TLS proxy in front of it. The Gateway does not terminate TLS itself.
+The admin listener binds loopback only. The data listener binds anything else only when
+`server.client_ip` is in forwarded mode and names the TLS proxy in front of it. The Gateway does not
+terminate TLS itself. Both ports are bound before either serves, so a taken port stops the command with
+exit code 1. A stop waits up to 10 seconds for open requests; a second signal stops at once.
 
 To run it on a VM behind HTTPS with PostgreSQL, see [deploy/compose](https://github.com/Nimbleway/webrouter/tree/main/deploy/compose). The
 image is built from `gateway/Dockerfile`.
