@@ -13,6 +13,8 @@ from dataclasses import dataclass
 import yaml
 
 from web_router_gateway.config import load_config
+from web_router_gateway.storage.command import HELP as MIGRATE_HELP
+from web_router_gateway.storage.command import run_migrate
 
 
 @dataclass(frozen=True)
@@ -38,4 +40,5 @@ COMMANDS: tuple[Command, ...] = (
         "configuration with secrets as references.",
         run=export_config,
     ),
+    Command(name="migrate", help=MIGRATE_HELP, run=run_migrate),
 )

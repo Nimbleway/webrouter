@@ -1,0 +1,12 @@
+"""The Gateway's tables, one module per domain, all on one :data:`metadata`.
+
+A domain adds its module here and an Alembic revision that creates the same tables;
+``tests/gateway/storage/test_migrations.py`` fails when the two disagree.
+"""
+
+from __future__ import annotations
+
+from web_router_gateway.storage.models.base import metadata
+from web_router_gateway.storage.models.meta import META_ROW, meta
+
+__all__ = ["META_ROW", "meta", "metadata"]
