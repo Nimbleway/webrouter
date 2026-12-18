@@ -3907,7 +3907,7 @@ MCP_MSG_ENV_NOTHING_NEW = (
 
 MCP_MSG_ENV_REMEMBERED = "The path is recorded in {pointer}; the server reads that file every time it starts."
 
-MCP_MSG_TRUNCATED = "Cut to fit.{dropped} fetch_raw with this handle returns it all."
+MCP_MSG_TRUNCATED = "Cut to fit.{dropped}{rest}"
 
 MCP_MSG_DROPPED = " {dropped} of {total} items left out."
 
