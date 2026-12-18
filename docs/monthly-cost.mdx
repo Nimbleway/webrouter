@@ -1,0 +1,106 @@
+---
+title: "What 10,000 searches a month cost"
+sidebarTitle: "Monthly cost example"
+description: "A worked example for 10,000 searches a month: keyless limits, provider charges with your own keys, and the managed service, kept apart, with every price sourced."
+icon: "calculator"
+---
+
+WebRouter has no single monthly price. The library is open source and runs in
+your own process, so what you pay depends on which backend serves each call.
+This page works through 10,000 `search` calls a month in three separate cases:
+with no key, with your own keys, and on the managed service.
+
+## Assumptions
+
+- 10,000 `search` calls a month, one request each, and no `extract`, `answer`
+  or `research` calls.
+- Each backend at the mode named in its row, with its default result count.
+- Pay-as-you-go list prices in US dollars, from the price list the library ships
+  ([`web_router.prices`](/budgets#estimated-prices), shown as tables with their
+  sources in
+  [`PRICING.md`](https://github.com/Nimbleway/webrouter/blob/main/benchmarks/providers/PRICING.md)).
+  Every figure is an estimate. Volume plans and negotiated rates differ.
+- Retries and fallbacks to another backend are not counted.
+
+## With no key: $0, with no monthly quota
+
+A keyless call costs nothing: no key means no account to bill. Its response
+reports `cost_usd` as `0.0` and `cost_source` as `keyless`.
+
+Keyless backends are rate-limited per IP address, and none publishes a monthly
+allowance. These are the limits the free search backends publish:
+
+| Backend | Keyless limit |
+| --- | --- |
+| Nimble, Tavily | Not published |
+| You.com (`you-mcp`) | 100 queries a day |
+| Exa (`exa-mcp`), Parallel (`parallel-mcp`) | Rate-limited, no number published |
+| Keenable | 1,000 requests an hour per IP |
+
+10,000 searches spread over a month is about 14 an hour. Keyless can serve
+that, but nothing guarantees it. Limits change, and machines behind one IP
+address (an office, a CI runner) share them. When one backend is throttled,
+`auto` passes the call to the next. When all are throttled, the call raises
+[`AllProvidersFailedError`](/errors) with `kind` `rate_limit`. For a steady
+10,000 a month, plan on a key.
+
+## With your own keys: the provider's price
+
+With a key, the provider bills your account at its own rate, and WebRouter adds
+nothing. Multiply the per-search price by 10,000:
+
+| Provider | `provider=` | Per search | 10,000 searches | Free plan with a key |
+| --- | --- | --- | --- | --- |
+| DeepSeek | `deepseek` | $0.00075 | $7.50 | None, pay as you go |
+| Nimble, lite depth | `nimble:lite` | $0.0011 | $11 | 5,000 requests a month |
+| Keenable | `keenable` | $0.004 | $40 | 100,000 requests a month |
+| Nimble, default depth | `nimble` | $0.005 | $50 | 5,000 requests a month |
+| Brave | `brave` | $0.005 | $50 | $5 a month |
+| Perplexity | `perplexity` | $0.005 | $50 | None, pay as you go |
+| Tavily | `tavily` | $0.008 | $80 | 1,000 credits a month |
+| Exa | `exa` | $0.017 | $170 | $10 a month |
+
+Exa's price is an upper bound: $7 per 1,000 searches plus $1 per 1,000 pages of
+text, on up to 10 results. The free plans are from each vendor's pricing page
+as of November 2026 ([Free web access](/free-web-access#when-you-want-more-free-plans-with-a-key)
+lists them all). A free plan lowers the bill: Keenable's 100,000 requests a
+month would cover all 10,000.
+
+With keys for several providers, `auto` tries the ones you hold keys for first,
+so the month's bill is split across whichever backends answered. Each
+response's `cost_usd` says what that call cost, and a
+[spend log](/budgets#a-spend-log) adds them up. A
+[budget](/budgets#budgets) caps what paid calls may spend.
+
+The cheapest provider is not always the best one for your queries. Accuracy and
+speed differ by provider: see how they rank on [WeBench](https://webench.net),
+or compare them on your own queries with [`benchmark()`](/benchmarks).
+
+## On the managed service
+
+The [Web Router Managed Solution](https://docs.nimbleway.com/nimble-sdk/web-router/overview)
+runs WebRouter for you, with one Nimble key in place of a key per vendor. It
+publishes no price, so this example gives none for it. Its overview says that
+each job is billed. Ask Nimble for a quote before you plan a monthly budget
+around it.
+
+## Check the numbers yourself
+
+The library computes the same figures from its price list:
+
+```python monthly.py
+from web_router import prices
+
+for provider, mode in [("nimble", "lite"), ("nimble", None), ("tavily", None)]:
+    per_search = prices.estimate(provider, "search", mode)
+    print(provider, mode, per_search, round(per_search * 10_000, 2))
+```
+
+```text
+nimble lite 0.0011 11.0
+nimble None 0.005 50.0
+tavily None 0.008 80.0
+```
+
+`prices.estimate` returns `None` for a provider that publishes no price or bills
+by tokens. See [Estimated prices](/budgets#estimated-prices) for what it covers.
