@@ -64,6 +64,8 @@ async def test_cancelled_while_claiming_releases_the_claim(store: ClaimStore, pr
     task = asyncio.create_task(paid_call(store, principal(), OP, "retry-1", BODY, new_id(), provider))
     await asyncio.sleep(0.05)
     task.cancel()
+    await asyncio.sleep(0.01)
+    task.cancel()  # a second cancellation must not skip the release
     with pytest.raises(asyncio.CancelledError):
         await task
     await asyncio.sleep(0.3)  # long enough for the worker thread's claim to land
