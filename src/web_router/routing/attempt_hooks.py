@@ -22,7 +22,7 @@ may be asked more than once about one candidate. ``tool`` is ``live_data`` for a
 
 ``on_result`` receives one :class:`AttemptResult` per attempt admitted, when
 the call returns or raises (one that failed before it reached its backend at no
-charge): its id, its charge and how it ended, never the request,
+charge; ``max`` as each member it started, :mod:`.raced`): its id, its charge and how it ended, never the request,
 the response or an error's message. The charge is the backend's reported cost
 where the call settled one, else the attempt's list-price estimate; a job's
 later bill is not included.
@@ -38,7 +38,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -79,8 +79,6 @@ ResultHook = Callable[[AttemptResult], None]
 class _Hooks:
     admit: AdmitHook | None
     on_result: ResultHook | None
-    refused: set[str] = field(default_factory=set)
-    """The ids ``admit`` refused in this block, so a record leaves them out (:func:`refused`)."""
 
 
 _HOOKS: ContextVar[tuple[_Hooks, ...]] = ContextVar("web_router_attempt_hooks", default=())
@@ -103,16 +101,7 @@ def hooked() -> bool:
 
 def screened(attempt: Attempt) -> bool:
     """Whether every ``admit`` in force admits ``attempt``; with none, always."""
-    for hooks in _HOOKS.get():
-        if hooks.admit is not None and not hooks.admit(attempt):
-            hooks.refused.add(attempt.id)
-            return False
-    return True
-
-
-def refused(cid: str) -> bool:
-    """Whether an ``admit`` in force refused the candidate ``cid`` here."""
-    return any(cid in hooks.refused for hooks in _HOOKS.get())
+    return all(hooks.admit is None or hooks.admit(attempt) for hooks in _HOOKS.get())
 
 
 def report(ledger: Ledger) -> None:

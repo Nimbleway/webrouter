@@ -29,6 +29,34 @@ class _Tried:
     own: bool = True  # the call's own attempt, reserved in a shared budget; else a nested call's, only counted
 
 
+@dataclass
+class _Raced:
+    """A backend request a racing attempt (``max``) started (:mod:`.raced`), reported in that attempt's place."""
+
+    attempt: Attempt
+    est_cost_usd: float | None
+    started: float
+    ended: float | None = None
+    cost: float | None = None  # what its response stated, if it answered with one
+    error: str | None = None
+
+    def result(self, now: float) -> AttemptResult:
+        """As ``on_result`` hears it: charged what it stated, else its estimate; one still running, up to ``now``."""
+        charged = self.cost if self.cost is not None else self.est_cost_usd or 0.0
+        end = now if self.ended is None else self.ended
+        one = self.attempt
+        return AttemptResult(
+            id=one.id,
+            tool=one.tool,
+            provider=one.provider,
+            mode=one.mode,
+            charged_usd=charged,
+            est_cost_usd=self.est_cost_usd,
+            seconds=end - self.started,
+            error=self.error,
+        )
+
+
 class Settling:
     """The settling half of :class:`~.ledger.Ledger`, which declares this state."""
 
@@ -38,6 +66,7 @@ class Settling:
     reserved: float
     tried: list[_Tried]
     parts: list[_Tried]
+    raced: dict[int, list[_Raced]]
     trail: HopTrail
     _lock: threading.Lock
 
@@ -60,25 +89,30 @@ class Settling:
             tried.est_cost_usd = 0.0
             return tried.attempt
 
-    def results(self) -> list[AttemptResult]:
-        """The call's own attempts, each with its charge and how it ended, for :mod:`.attempt_hooks`."""
+    def race(self, raced: _Raced) -> None:
+        """Note a backend request the open attempt started in a race, to report in its place."""
         with self._lock:
-            own = [(at, one) for at, one in enumerate(self.tried) if one.own]
+            opened = self.trail.open
+            at = len(self.tried) - 1 if opened is None or opened.attempt is None else opened.attempt
+            self.raced.setdefault(at, []).append(raced)
+
+    def raced_end(self, raced: _Raced, cost: float | None, error: str | None) -> None:
+        """Note how a raced request ended: the cost its response stated, or how it failed."""
+        with self._lock:
+            raced.ended, raced.cost, raced.error = time.monotonic(), cost, error
+
+    def results(self) -> list[AttemptResult]:
+        """The call's own attempts, each with its charge and how it ended, for :mod:`.attempt_hooks`; a racing
+        attempt as the requests it started."""
+        with self._lock:
+            now, own = time.monotonic(), [(at, one) for at, one in enumerate(self.tried) if one.own]
             errors = {hop.attempt: hop.why for hop in self.trail.passed if hop.attempt is not None and hop.why}
-        ends = [later.started for _, later in own[1:]] + [time.monotonic()] * bool(own)  # nested ones run inside
-        return [
-            AttemptResult(
-                id=one.id,
-                tool=one.attempt.tool,
-                provider=one.provider,
-                mode=one.attempt.mode,
-                charged_usd=one.charged,
-                est_cost_usd=one.est_cost_usd,
-                seconds=end - one.started,
-                error=errors.get(at),
-            )
-            for (at, one), end in zip(own, ends, strict=True)
-        ]
+            raced = {at: [one.result(now) for one in ones] for at, ones in self.raced.items()}
+        ends = [later.started for _, later in own[1:]] + [now] * bool(own)  # nested ones run inside
+        results: list[AttemptResult] = []
+        for (at, one), end in zip(own, ends, strict=True):
+            results.extend(raced.get(at) or [_result(one, end - one.started, errors.get(at))])
+        return results
 
     def settle_answer(self, provider: str | None, empty: bool, cost: float) -> list[tuple[Attempt, float]]:
         """Charge the attempt that answered (``provider``'s; ``empty``, an empty answer) ``cost``, and those that read
@@ -127,3 +161,18 @@ class Settling:
         if held:
             return held[0]
         return named[-1] if named else (len(self.tried) - 1 if self.tried else None)
+
+
+def _result(one: _Tried, seconds: float, error: str | None) -> AttemptResult:
+    """``one`` as ``on_result`` hears it."""
+    attempt = one.attempt
+    return AttemptResult(
+        id=one.id,
+        tool=attempt.tool,
+        provider=one.provider,
+        mode=attempt.mode,
+        charged_usd=one.charged,
+        est_cost_usd=one.est_cost_usd,
+        seconds=seconds,
+        error=error,
+    )

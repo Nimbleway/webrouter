@@ -175,6 +175,7 @@ tools are experimental, and with neither in force a call runs exactly as it does
   and `call_data_api` are not covered yet.
 - `on_result` receives an `AttemptResult` per attempt admitted, when the call ends: its id, its
   charge, its time and how it failed. It never holds the request, the response or an error message.
+  A `max` call is reported as each member it started, winner and losers alike.
 
 ```python
 from web_router import Budget, SharedBudget

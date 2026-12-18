@@ -143,3 +143,15 @@ def test_an_unknown_id_is_still_noted_under_hooks(monkeypatch: pytest.MonkeyPatc
     with routed("search:nobody", INSTANT) as wr, attempt_hooks(on_result=lambda result: None):
         response = wr.search("q", budget=Budget(max_cost_usd=1.0))
     assert response.decision is not None and "search:nobody" in (response.decision.ignored or {})
+
+
+def test_a_refusal_hides_its_id_in_that_call_only(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake_backends(monkeypatch)
+    exa_only = {"auto": {"chain": {"search": ["exa"]}}}
+    with attempt_hooks(admit=lambda attempt: attempt.provider != "tavily" or attempt.request.query != "secret"):
+        with routed(TAVILY, INSTANT) as wr:
+            refused = wr.search("secret", budget=Budget(max_cost_usd=1.0)).decision
+        with WebRouter(provider_config=exa_only, router=_shown(TAVILY, INSTANT)) as wr:
+            later = wr.search("q", budget=Budget(max_cost_usd=1.0)).decision
+    assert refused is not None and TAVILY not in (refused.ignored or {})
+    assert later is not None and TAVILY in (later.ignored or {}), "not a candidate here, and no refusal of this call's"

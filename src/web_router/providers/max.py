@@ -43,6 +43,7 @@ from web_router.providers.auto import AutoExtractProvider
 from web_router.providers.base import ExtractProvider
 from web_router.routing.attempt_hooks import screened
 from web_router.routing.attempts import Attempt
+from web_router.routing.raced import raced
 from web_router.types import ExtractRequest, ExtractResponse
 
 
@@ -208,7 +209,9 @@ class MaxExtractProvider(AutoExtractProvider):
         """Submit every runner's call; returns the empty list of runners left to start."""
         for provider_name, member in runners:
             with delegating():
-                future = pool.submit(contextvars.copy_context().run, member.extract, delegated)
+                future = pool.submit(
+                    contextvars.copy_context().run, raced(provider_name, delegated, member.extract), delegated
+                )
             with self._quiet:
                 self._inflight.add(future)
             # Registered outside the lock: a call already finished runs its

@@ -40,6 +40,7 @@ class Found:
     seen: set[str] = field(default_factory=set)
     priced: dict[ToolName, NormalizedRequest] = field(default_factory=dict)
     cost_order: dict[ToolName, list[str]] = field(default_factory=dict)
+    refused: set[str] = field(default_factory=set)
 
     def unbuilt(self, tool: ToolName, unbuilt: dict[str, str]) -> None:
         """Drop each member of ``tool`` that cannot be built, with why, unless it was built at another place."""
@@ -51,8 +52,13 @@ class Found:
         """Whether the hooks in force (:mod:`.attempt_hooks`) admit the candidate, on ``at`` or else the request
         ``tool`` is priced on. One refused is never offered and named nowhere; a router's order that holds it
         anyway, as the cost order may, passes it over when the call reaches it."""
-        request = at if isinstance(at, NormalizedRequest) else self.priced[tool]
-        return screened(Attempt(tool=tool, provider=name, request=request, mode=mode))
+        attempt = Attempt(
+            tool=tool, provider=name, request=at if isinstance(at, NormalizedRequest) else self.priced[tool], mode=mode
+        )
+        if screened(attempt):
+            return True
+        self.refused.add(attempt.id)
+        return False
 
 
 def price_members(
