@@ -33,6 +33,7 @@ class Principal:
     owner: str | None
     actor: str | None
     scopes: frozenset[str]
+    allowed_cidrs: tuple[str, ...] = ()  # empty: any client address; otherwise only these ranges
 
 
 class Authenticator:
@@ -53,7 +54,9 @@ class Authenticator:
             raise self._refuse(AuthCode.KEY_DISABLED, key.kid)
         if record.expires_at is not None and self._now() >= record.expires_at:
             raise self._refuse(AuthCode.KEY_EXPIRED, key.kid)
-        return Principal(self.plane, record.kid, record.team, record.owner, record.actor, record.scopes)
+        return Principal(
+            self.plane, record.kid, record.team, record.owner, record.actor, record.scopes, record.allowed_cidrs
+        )
 
     def _secret_matches(self, record: KeyRecord, key: ParsedKey) -> bool:
         presented = key.secret_hash

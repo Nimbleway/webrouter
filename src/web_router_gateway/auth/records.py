@@ -12,6 +12,7 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import Connection, Engine, Table, insert, select, update
 
 from web_router_gateway.auth.keys import NewKey, Plane, generate
+from web_router_gateway.auth.source import key_ranges
 from web_router_gateway.storage.models import META_ROW, admin_key, meta, virtual_key
 
 TABLES: dict[Plane, Table] = {Plane.DATA: virtual_key, Plane.ADMIN: admin_key}
@@ -35,6 +36,7 @@ class KeyRecord:
     owner: str | None
     actor: str | None
     scopes: frozenset[str]
+    allowed_cidrs: tuple[str, ...] = ()
 
 
 def load(connection: Connection, plane: Plane, kid: str) -> KeyRecord | None:
@@ -55,6 +57,7 @@ def load(connection: Connection, plane: Plane, kid: str) -> KeyRecord | None:
         owner=row.get("owner"),
         actor=row.get("actor"),
         scopes=frozenset(str(row.get("scopes") or "").split()),
+        allowed_cidrs=tuple(str(row.get("allowed_cidrs") or "").split()),
     )
 
 
@@ -63,10 +66,21 @@ def config_version(connection: Connection) -> int:
 
 
 def create_virtual_key(
-    engine: Engine, *, team: str, owner: str | None = None, alias: str | None = None, expires_at: datetime | None = None
+    engine: Engine,
+    *,
+    team: str,
+    owner: str | None = None,
+    alias: str | None = None,
+    expires_at: datetime | None = None,
+    allowed_cidrs: tuple[str, ...] = (),
 ) -> NewKey:
-    """Mint a ``wrk_`` key for ``team``; the returned token is the only copy of its secret."""
-    return _create(engine, Plane.DATA, {"team": team, "owner": owner, "alias": alias}, expires_at)
+    """Mint a ``wrk_`` key for ``team``; the returned token is the only copy of its secret.
+
+    ``allowed_cidrs`` restricts the key to calls whose resolved client address is in those ranges.
+    """
+    ranges = " ".join(key_ranges(allowed_cidrs)) or None
+    owned = {"team": team, "owner": owner, "alias": alias, "allowed_cidrs": ranges}
+    return _create(engine, Plane.DATA, owned, expires_at)
 
 
 def create_admin_key(
