@@ -22,6 +22,7 @@ from web_router.constants_candidates import (
     MSG_DROPPED_UNKNOWN_LATENCY,
     RANKED_METHODS,
 )
+from web_router.routing.attempt_hooks import screened
 from web_router.routing.attempts import Attempt
 from web_router.routing.candidate_modes import ModeEntry
 from web_router.routing.contract import Budget, Candidate, ToolName, candidate_id
@@ -43,8 +44,15 @@ class Found:
     def unbuilt(self, tool: ToolName, unbuilt: dict[str, str]) -> None:
         """Drop each member of ``tool`` that cannot be built, with why, unless it was built at another place."""
         for name, why in unbuilt.items():
-            if (unbuilt_id := candidate_id(tool, name)) not in self.seen:
+            if (unbuilt_id := candidate_id(tool, name)) not in self.seen and self.screened(tool, name, None, None):
                 self.dropped[unbuilt_id] = why
+
+    def screened(self, tool: ToolName, name: str, mode: str | None, at: NormalizedRequest | str | None) -> bool:
+        """Whether the hooks in force (:mod:`.attempt_hooks`) admit the candidate, on ``at`` or else the request
+        ``tool`` is priced on. One refused is never offered and named nowhere; a router's order that holds it
+        anyway, as the cost order may, passes it over when the call reaches it."""
+        request = at if isinstance(at, NormalizedRequest) else self.priced[tool]
+        return screened(Attempt(tool=tool, provider=name, request=request, mode=mode))
 
 
 def price_members(
@@ -81,6 +89,8 @@ def _place(
     if cid in found.seen:
         return
     found.seen.add(cid)
+    if not found.screened(tool, name, mode, at):
+        return
     if isinstance(at, str):
         found.dropped[cid] = at
         return

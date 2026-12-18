@@ -37,6 +37,7 @@ from web_router.constants_budget import (
 )
 from web_router.exceptions_budget import BudgetExceededError
 from web_router.providers._deadline import current_deadline
+from web_router.routing.attempt_hooks import report
 from web_router.routing.attempts import Attempt
 from web_router.routing.contract import Budget, candidate_id
 from web_router.routing.ledger_record import written
@@ -122,11 +123,12 @@ class Ledger(Settling):
                 self.reserved -= cost
 
     def close(self) -> None:
-        """Move the reservation to spend before a late job bill can adjust that spend."""
+        """Move the reservation to spend before a late job bill can adjust that spend; report the call's attempts."""
         with self._lock:
             self.closed = True
             if self.pool is not None:
                 self.pool.settle(self.reserved)
+        report(self)
 
     def _unreserved(self, cost: float | None) -> str | None:
         """Why the shared budget refused to reserve ``cost``, or ``None`` once reserved (or with no pool)."""

@@ -8,8 +8,10 @@ runs. Every one takes the ledger's lock itself.
 from __future__ import annotations
 
 import threading
+import time
 from dataclasses import dataclass
 
+from web_router.routing.attempt_hooks import AttemptResult
 from web_router.routing.attempts import Attempt
 from web_router.routing.contract import candidate_id
 from web_router.routing.pool import PoolChain
@@ -57,6 +59,27 @@ class Settling:
             self._charge(tried, 0.0)
             tried.est_cost_usd = 0.0
             return tried.attempt
+
+    def results(self) -> list[AttemptResult]:
+        """The call's own attempts, each with its charge and how it ended, for :mod:`.attempt_hooks`."""
+        with self._lock:
+            tried = list(self.tried)
+            errors = {hop.attempt: hop.why for hop in self.trail.passed if hop.attempt is not None and hop.why}
+        ends = [later.started for later in tried[1:]] + [time.monotonic()] * bool(tried)
+        return [
+            AttemptResult(
+                id=one.id,
+                tool=one.attempt.tool,
+                provider=one.provider,
+                mode=one.attempt.mode,
+                charged_usd=one.charged,
+                est_cost_usd=one.est_cost_usd,
+                seconds=end - one.started,
+                error=errors.get(at),
+            )
+            for at, (one, end) in enumerate(zip(tried, ends, strict=True))
+            if one.own
+        ]
 
     def settle_answer(self, provider: str | None, empty: bool, cost: float) -> list[tuple[Attempt, float]]:
         """Charge the attempt that answered (``provider``'s; ``empty``, an empty answer) ``cost``, and those that read
