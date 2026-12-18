@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup install sync lock requirements format lint typecheck test test-integration test-browser cov contracts oxylabs-classic prices vendors docs-site docs-preview latency chains efforts data-driven-router changelog shape-baseline check build clean
+.PHONY: help setup install sync lock requirements format lint typecheck test test-integration test-browser cov contracts oxylabs-classic prices vendors docs-site docs-preview latency chains efforts data-driven-router changelog shape-baseline check build standalone clean
 
 help: ## Show this help
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'
@@ -85,6 +85,9 @@ check: lint typecheck test ## The lint, typecheck and unit-test portion of CI (C
 
 build: ## Build the sdist and wheel
 	uv build
+
+standalone: ## Install the built wheel alone in clean venvs and check it; ARGS=--update-baseline after a deliberate API change
+	uv run --no-project python -m tests.standalone.check $(ARGS)
 
 clean: ## Remove build and cache artifacts
 	rm -rf build dist *.egg-info .pytest_cache .ruff_cache .mypy_cache .coverage htmlcov
