@@ -27,7 +27,8 @@ as `io.github.Nimbleway/webrouter`.
 
 ## Install in one line, with no credentials at all
 
-The one prerequisite is [uv](https://docs.astral.sh/uv/getting-started/installation/).
+You need [uv](https://docs.astral.sh/uv/getting-started/installation/), or
+Python 3.11 or later with pip: without uv, use the **No uv (pip)** tab.
 There is nothing to clone and no key to add: `uvx` fetches the server from PyPI
 and runs it, and the default `auto` chain falls back to backends that need no
 key.
@@ -83,6 +84,32 @@ Pick your client:
     A client started from the desktop often has no shell `PATH`, so it may not
     find `uvx`: put the output of `which uvx` in `command` instead.
   </Tab>
+  <Tab title="No uv (pip)">
+    Install the server with pip, in an activated virtualenv on Python 3.11 or
+    later (`pipx install "webrouter[mcp]"` works too):
+
+    ```bash
+    python3 -m pip install "webrouter[mcp]"
+    command -v web-router-mcp    # must print a path
+    ```
+
+    If `command -v` prints nothing, activate the virtualenv first. Then
+    register the command by its absolute path, so the client finds it outside
+    the virtualenv:
+
+    ```bash
+    # Claude Code
+    claude mcp add --scope user web-router -- "$(command -v web-router-mcp)"
+    # Codex
+    codex mcp add web-router -- "$(command -v web-router-mcp)"
+    ```
+
+    For Cursor, Claude Desktop and others, use the JSON block from the previous
+    tab with the output of `command -v web-router-mcp` as `command` and an
+    empty `args` list. On Windows, `(Get-Command web-router-mcp).Source` prints
+    that path in PowerShell. `"webrouter[all]"` installs the same command with
+    every extra.
+  </Tab>
 </Tabs>
 
 That is a working `search` and a working `extract` with no account, no key and
@@ -104,11 +131,9 @@ browser drives the Chrome or Chromium on your machine.
 [`WEB_ROUTER_MCP_TOOLS`](#serving-fewer-tools-web_router_mcp_tools) trims the
 list for a client that does not need them all.
 
-To install it rather than run it through `uvx`, `pip install "webrouter[mcp]"`
-(or `"webrouter[all]"`) puts `web-router-mcp` on your `PATH`; register that
-command with your client instead. An install without the `mcp` extra has the
-command too; it prints the line that installs the extra, and the `uvx` command
-that runs the server with the flags you gave, and exits.
+An install without the `mcp` extra has the `web-router-mcp` command too; it
+prints the line that installs the extra, and the `uvx` command that runs the
+server with the flags you gave, and exits.
 
 ### From a clone, for contributors
 
