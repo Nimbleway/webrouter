@@ -81,9 +81,11 @@ class BudgetedCall(Generic[_BackendT]):
         """``response`` with its estimated spend recorded and its reported cost charged; as it came with no budget."""
         if self.ledger is None:
             return response
-        decision: DecisionRecord | None = getattr(response, "decision", None)
         empty = _empty_response(response)
         settle_reported(self.ledger, response, empty)
+        if self.bare:
+            return response  # metered for the hooks; the response is as it is with no budget
+        decision: DecisionRecord | None = getattr(response, "decision", None)
         record = self.ledger.record(decision, answered=getattr(response, "provider", None), empty=empty)
         return response.model_copy(update={"decision": record})
 
@@ -183,7 +185,7 @@ def _name_skips(ledger: Ledger, exc: WebRouterError) -> None:
 def recorded(scope: BudgetedCall[_BackendT]) -> Iterator[BudgetedCall[_BackendT]]:
     """``scope``; or, for a call with no budget, one whose ledger caps nothing, so its record holds what it tried."""
     if scope.ledger is not None:
-        yield scope
+        yield replace(scope, bare=False)  # a hooked call's ledger caps nothing either: it writes the record
         return
     ledger = Ledger(Budget(), enclosing=LEDGERS.get())
     with call_route(_hooked(ledger)):

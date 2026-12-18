@@ -3,7 +3,7 @@
 A live data run has no ``auto`` chain to hook, so with a hook in force it runs as
 a call to its one backend: admitted before it is sent, held to the shared budgets
 in force, and reported when it ends, at its list price. With no hook in force, or
-inside a call that already holds it (the MCP server charges ``live_data`` itself),
+inside a call that already sent it (the MCP server charges ``live_data`` itself),
 it runs as it always has.
 """
 
@@ -24,9 +24,18 @@ _LIVE_DATA = cast("ToolName", "live_data")
 
 
 def _held(router: Any, backend: LiveDataProvider, request: LiveDataRequest) -> AbstractContextManager[Any]:
-    if not hooked() or LEDGERS.get():
+    if not hooked() or _holding(backend.name):
         return nullcontext()
     return budget_scope(None, _LIVE_DATA, backend, request, router)
+
+
+def _holding(name: str) -> bool:
+    """Whether the innermost call in force already sent this run itself; one made inside another call's attempt
+    is checked as any nested call is."""
+    held = LEDGERS.get()
+    return bool(held) and any(
+        one.own and one.attempt.tool == _LIVE_DATA and one.provider == name for one in held[-1].tried
+    )
 
 
 def run(router: Any, backend: LiveDataProvider, request: LiveDataRequest) -> LiveDataResponse:

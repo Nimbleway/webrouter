@@ -5,6 +5,8 @@ Offline: the fake Exa fails first, so ``auto`` falls through to Tavily.
 
 from __future__ import annotations
 
+import time
+
 import pytest
 
 from tests.attempts_helpers import CHAIN, fake_backends
@@ -108,3 +110,28 @@ def test_a_nested_calls_attempts_are_reported_once(monkeypatch: pytest.MonkeyPat
         WebRouter(provider_config=CHAIN).search("q", provider="tavily")
     assert len(calls.exa) == 1
     assert sorted(r.id for r in results) == ["search:exa", "search:tavily"], "each by the call that made it"
+
+
+def test_an_attempt_that_makes_a_nested_call_runs_until_it_returns(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake_backends(monkeypatch)
+    inner = WebRouter(provider_config=CHAIN)
+
+    def tavily_asks_exa_then_waits(self: object, req: object) -> object:
+        response = inner.search("q", provider="exa")
+        time.sleep(0.05)
+        return response
+
+    monkeypatch.setattr(TavilyProvider, "search", tavily_asks_exa_then_waits)
+    results: list[AttemptResult] = []
+    with attempt_hooks(on_result=results.append):
+        WebRouter(provider_config=CHAIN).search("q", provider="tavily")
+    assert next(r for r in results if r.id == "search:tavily").seconds >= 0.05
+
+
+def test_hooks_leave_an_unbudgeted_response_as_it_was(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake_backends(monkeypatch, 500, 500)
+    plain = WebRouter(provider_config=CHAIN).search("q")
+    with attempt_hooks(admit=_permitted, on_result=lambda result: None):
+        hooked = WebRouter(provider_config=CHAIN).search("q")
+    assert plain.decision is None and hooked.decision is None
+    assert hooked.model_dump(exclude={"elapsed_s"}) == plain.model_dump(exclude={"elapsed_s"})

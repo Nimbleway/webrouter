@@ -169,9 +169,11 @@ tools are experimental, and with neither in force a call runs exactly as it does
   caller, with `with` or `async with`.
 - `attempt_hooks(admit=..., on_result=...)` from `web_router.routing` asks `admit` about every
   candidate before a router is shown it. It asks again before each attempt is sent: `auto`
-  members, members a router appended, a backend the caller named, and `live_data` runs.
-  A refused backend is never offered, sent or charged, and no error or record names it.
-- `on_result` receives an `AttemptResult` per attempt sent, when the call ends: its id, its
+  members, members a router appended, a backend the caller named, each member `max` races,
+  and `live_data` runs. A refused backend is never offered, sent or charged, and no record names
+  it. A refused backend the caller named fails the call with `BudgetExceededError`. `open_browser`
+  and `call_data_api` are not covered yet.
+- `on_result` receives an `AttemptResult` per attempt admitted, when the call ends: its id, its
   charge, its time and how it failed. It never holds the request, the response or an error message.
 
 ```python

@@ -13,13 +13,16 @@ reaches. Hold :func:`attempt_hooks` over the calls::
 
 ``admit`` is asked about each candidate a router could be offered, before it
 ranks them, and again before each attempt is sent: every ``auto`` member, a
-member a router's decision appended, a backend the caller named, and a
-``live_data`` run. A candidate it refuses is never offered, sent or charged,
-and is named nowhere in the call's record. ``admit`` should only decide: it
+member a router's decision appended, a backend the caller named, each member
+``max`` races, and a ``live_data`` run. ``open_browser`` and ``call_data_api``
+are not covered yet. A candidate it refuses is never offered, sent or charged,
+and is named nowhere in the call's record; a refused backend the caller named fails
+the call with :class:`~web_router.BudgetExceededError`. ``admit`` should only decide: it
 may be asked more than once about one candidate. ``tool`` is ``live_data`` for a live data run.
 
-``on_result`` receives one :class:`AttemptResult` per attempt sent, when the
-call returns or raises: its id, its charge and how it ended, never the request,
+``on_result`` receives one :class:`AttemptResult` per attempt admitted, when
+the call returns or raises (one that failed before it reached its backend at no
+charge): its id, its charge and how it ended, never the request,
 the response or an error's message. The charge is the backend's reported cost
 where the call settled one, else the attempt's list-price estimate; a job's
 later bill is not included.
@@ -35,7 +38,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -76,6 +79,8 @@ ResultHook = Callable[[AttemptResult], None]
 class _Hooks:
     admit: AdmitHook | None
     on_result: ResultHook | None
+    refused: set[str] = field(default_factory=set)
+    """The ids ``admit`` refused in this block, so a record leaves them out (:func:`refused`)."""
 
 
 _HOOKS: ContextVar[tuple[_Hooks, ...]] = ContextVar("web_router_attempt_hooks", default=())
@@ -98,7 +103,16 @@ def hooked() -> bool:
 
 def screened(attempt: Attempt) -> bool:
     """Whether every ``admit`` in force admits ``attempt``; with none, always."""
-    return all(hooks.admit is None or hooks.admit(attempt) for hooks in _HOOKS.get())
+    for hooks in _HOOKS.get():
+        if hooks.admit is not None and not hooks.admit(attempt):
+            hooks.refused.add(attempt.id)
+            return False
+    return True
+
+
+def refused(cid: str) -> bool:
+    """Whether an ``admit`` in force refused the candidate ``cid`` here."""
+    return any(cid in hooks.refused for hooks in _HOOKS.get())
 
 
 def report(ledger: Ledger) -> None:

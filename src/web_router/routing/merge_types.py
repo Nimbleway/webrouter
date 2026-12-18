@@ -10,8 +10,9 @@ from dataclasses import dataclass, field
 from typing import Any, Literal
 
 from web_router._urls import shown
-from web_router.constants_merge import ROUTER_EMPTY, ROUTER_TIMEOUT
+from web_router.constants_merge import MSG_UNKNOWN_ID, ROUTER_EMPTY, ROUTER_TIMEOUT
 from web_router.constants_params import PARAMS_SOURCE_ROUTER
+from web_router.routing.attempt_hooks import refused
 from web_router.routing.contract import ToolName, candidate_id
 from web_router.routing.merge_urls import hide_urls
 
@@ -93,7 +94,13 @@ def settled(
         ranked=tuple(candidate_id(tool, p) for p in ranked),
         merged=tuple(candidate_id(tool, p) for p in providers),
         excluded=excluded,
-        ignored={hide_urls(key): hide_urls(why) for key, why in ignored.items()},
+        ignored={hide_urls(key): hide_urls(why) for key, why in ignored.items() if not _unoffered(key, why)},
         reason=hide_urls(reason),
     )
     return Merged(tool=tool, providers=providers, params=params, notes=notes)
+
+
+def _unoffered(key: str, why: str) -> bool:
+    """Whether ``key`` is an id the router named that an ``admit`` refused (:mod:`.attempt_hooks`), so the record,
+    which names it nowhere, leaves it out; any other id outside the candidates is still noted."""
+    return why == MSG_UNKNOWN_ID.format(id=key) and refused(key)

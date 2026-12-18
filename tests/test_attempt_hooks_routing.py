@@ -109,3 +109,37 @@ def test_a_refused_member_with_no_key_is_not_named_either(monkeypatch: pytest.Mo
             hooked = wr.search("q", budget=Budget(max_cost_usd=1.0)).decision
     assert plain is not None and "search:brave" in (plain.dropped or {}), "named when no hook refuses it"
     assert hooked is not None and "brave" not in repr(hooked)
+
+
+def test_a_refused_id_the_router_asks_for_is_not_noted_as_ignored(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake_backends(monkeypatch)
+    with routed(TAVILY, DEEP, INSTANT) as wr, attempt_hooks(admit=lambda a: _no_tavily(a) and _no_deep(a)):
+        response = wr.search("q", budget=Budget(max_cost_usd=1.0))
+    assert response.provider == "exa" and response.decision is not None
+    named = [*(response.decision.offered or ()), *(response.decision.ignored or {})]
+    assert "tavily" not in repr(response.decision) and DEEP not in named
+
+
+def test_an_unknown_id_is_still_noted_with_no_hooks(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake_backends(monkeypatch)
+    with routed("search:nobody", INSTANT) as wr:
+        response = wr.search("q", budget=Budget(max_cost_usd=1.0))
+    assert response.decision is not None and "search:nobody" in (response.decision.ignored or {})
+
+
+def test_a_routed_call_with_no_budget_keeps_its_record(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake_backends(monkeypatch, 500, 500)
+    with routed(INSTANT) as wr:
+        plain = wr.search("q").decision
+        with attempt_hooks(admit=lambda attempt: True):
+            hooked = wr.search("q").decision
+    assert plain is not None and hooked is not None
+    assert [a.id for a in hooked.attempts or ()] == [a.id for a in plain.attempts or ()] == [INSTANT, TAVILY]
+    assert (hooked.merged, hooked.offered, hooked.hops) == (plain.merged, plain.offered, plain.hops)
+
+
+def test_an_unknown_id_is_still_noted_under_hooks(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake_backends(monkeypatch)
+    with routed("search:nobody", INSTANT) as wr, attempt_hooks(on_result=lambda result: None):
+        response = wr.search("q", budget=Budget(max_cost_usd=1.0))
+    assert response.decision is not None and "search:nobody" in (response.decision.ignored or {})

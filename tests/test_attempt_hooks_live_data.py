@@ -10,7 +10,7 @@ from typing import Any
 import pytest
 
 from tests._live_data_fake import FakeLiveDataProvider
-from web_router import AsyncWebRouter, Budget, BudgetExceededError, ProviderError, WebRouter
+from web_router import AsyncWebRouter, Budget, BudgetExceededError, ProviderError, SharedBudget, WebRouter
 from web_router.routing import Attempt, AttemptResult, attempt_hooks
 from web_router.routing.budget import budget_scope
 from web_router.types_live_data import LiveDataRequest
@@ -80,3 +80,26 @@ def test_a_run_inside_a_call_that_holds_it_is_not_checked_twice(fake_live_data_p
 def test_no_hooks_leave_the_run_as_it_was(fake_live_data_provider: Any) -> None:
     response = WebRouter().live_data("books_pdp", INPUTS, provider="fake")
     assert response.records and response.provider == "fake"
+
+
+def test_a_run_inside_another_calls_attempt_is_checked(
+    fake_live_data_provider: Any, fake_provider: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    router = WebRouter()
+
+    def search_that_runs_live_data(self: Any, request: Any) -> Any:
+        return router.live_data("books_pdp", INPUTS, provider="fake")
+
+    monkeypatch.setattr(fake_provider, "search", search_that_runs_live_data)
+    with attempt_hooks(admit=lambda attempt: attempt.tool != "live_data"), pytest.raises(BudgetExceededError):
+        router.search("q", provider="fake")
+
+
+def test_a_spent_shared_budget_refuses_the_run(fake_live_data_provider: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    ran: list[LiveDataRequest] = []
+    monkeypatch.setattr(FakeLiveDataProvider, "run", lambda self, req: ran.append(req))
+    results: list[AttemptResult] = []
+    spent = SharedBudget(Budget(max_cost_usd=0.0))
+    with spent, attempt_hooks(on_result=results.append), pytest.raises(BudgetExceededError):
+        WebRouter().live_data("books_pdp", INPUTS, provider="fake")
+    assert ran == [] and results == []

@@ -63,9 +63,9 @@ class Settling:
     def results(self) -> list[AttemptResult]:
         """The call's own attempts, each with its charge and how it ended, for :mod:`.attempt_hooks`."""
         with self._lock:
-            tried = list(self.tried)
+            own = [(at, one) for at, one in enumerate(self.tried) if one.own]
             errors = {hop.attempt: hop.why for hop in self.trail.passed if hop.attempt is not None and hop.why}
-        ends = [later.started for later in tried[1:]] + [time.monotonic()] * bool(tried)
+        ends = [later.started for _, later in own[1:]] + [time.monotonic()] * bool(own)  # nested ones run inside
         return [
             AttemptResult(
                 id=one.id,
@@ -77,8 +77,7 @@ class Settling:
                 seconds=end - one.started,
                 error=errors.get(at),
             )
-            for at, (one, end) in enumerate(zip(tried, ends, strict=True))
-            if one.own
+            for (at, one), end in zip(own, ends, strict=True)
         ]
 
     def settle_answer(self, provider: str | None, empty: bool, cost: float) -> list[tuple[Attempt, float]]:
