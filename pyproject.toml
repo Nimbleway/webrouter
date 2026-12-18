@@ -159,6 +159,7 @@ Changelog = "https://github.com/Nimbleway/webrouter/blob/main/CHANGELOG.md"
 [dependency-groups]
 dev = [
     "mypy>=1.11",
+    "pg8000>=1.31",
     "pre-commit>=3.7",
     "pytest>=8.0",
     "pytest-asyncio>=0.24",
