@@ -7,7 +7,8 @@ A domain adds its module here and an Alembic revision that creates the same tabl
 from __future__ import annotations
 
 from web_router_gateway.storage.models.base import metadata
+from web_router_gateway.storage.models.claims import request_claim
 from web_router_gateway.storage.models.keys import admin_key, virtual_key
 from web_router_gateway.storage.models.meta import META_ROW, meta
 
-__all__ = ["META_ROW", "admin_key", "meta", "metadata", "virtual_key"]
+__all__ = ["META_ROW", "admin_key", "meta", "metadata", "request_claim", "virtual_key"]
