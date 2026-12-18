@@ -147,3 +147,17 @@ def test_a_router_rebuilt_keeping_credentials_stays_off() -> None:
         source = second.keeping_vendor_credentials_of(first).vendor_credential_source()
     assert source.get("datadog", "app_key", ["DD_APPLICATION_KEY"]) == "alice-app"
     assert isinstance(source, MappingCredentials)
+
+
+def test_an_optional_token_off_is_left_off_not_taken_from_the_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    """GitHub's token is optional, so nothing would raise: an environment token sent here would leak silently."""
+    for variable in get_catalog().vendor("github").auth.credentials["token"].env:
+        monkeypatch.setenv(variable, POISON)
+    recorder = Recorder()
+    with WebRouter(router=None, use_environment=False) as off, WebRouter(router=None) as on:
+        _recorded(off, recorder)
+        off.call_data_api("github.repos.get", {"owner": "octo", "repo": "demo"})
+        assert "Authorization" not in recorder.last.headers
+        _recorded(on, recorder)
+        on.call_data_api("github.repos.get", {"owner": "octo", "repo": "demo"})
+        assert recorder.last.headers["Authorization"] == f"Bearer {POISON}"

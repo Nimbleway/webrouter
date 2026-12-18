@@ -201,6 +201,8 @@ The switch belongs to the router: another router in the same process, and
 - Standard HTTP proxy and CA settings such as `HTTP_PROXY`, `HTTPS_PROXY`,
   `ALL_PROXY`, `SSL_CERT_FILE` and `SSL_CERT_DIR`, or netrc authentication.
 - `CHROME_PATH`, `OBSCURA_PATH`, or a vendor SDK's own non-key variables.
+- `WEB_ROUTER_VENDOR_CATALOG`, a process-wide folder of data API definitions, which sets
+  each data API's host and where its credentials go.
 - The CLI and MCP server: both build routers with environment reads enabled.
 
 A custom provider honours the switch when it uses the base class's `env_api_key`
