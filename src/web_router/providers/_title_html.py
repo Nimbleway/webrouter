@@ -28,10 +28,18 @@ class _Titles(HTMLParser):
         self._parts: list[str] = []
         self._hidden: list[str] = []
 
-    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        # An SVG title labels the graphic. SVGs can nest, unlike the raw text we skip.
-        if tag in {"script", "style", "textarea", "svg"} and (not self._hidden or self._hidden[-1] == "svg"):
+    def _enter_hidden(self, tag: str) -> None:
+        if self._hidden and self._hidden[-1] == "svg":
+            # These HTML title candidates end unclosed SVGs, except inside an SVG's own HTML content.
+            if tag in {"h1", "meta"}:
+                self._hidden.clear()
+            elif tag in {"svg", "foreignobject", "title", "desc"}:
+                self._hidden.append(tag)
+        if not self._hidden and tag in {"script", "style", "textarea", "svg"}:
             self._hidden.append(tag)
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        self._enter_hidden(tag)
         if self._hidden:
             return
         if self._capture == "h1" and tag in _H1_ENDS:
