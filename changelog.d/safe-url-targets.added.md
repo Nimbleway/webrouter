@@ -1,0 +1,1 @@
+New experimental `web_router.routing.url_targets`: a check for a URL handed straight to extract, live data or a browser. A vendor-fetched ("hosted") URL is checked as sent; a locally fetched one is looked up once, refused unless every answer is public, connected to that same answer, and each redirect is checked again before it is requested. LiteParse now uses it.
