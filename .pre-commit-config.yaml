@@ -67,5 +67,13 @@ repos:
         pass_filenames: false
         files: ^(src/web_router/(providers/|constants.*\.py|registry\.py|types\.py|exceptions\.py)|scripts/contracts\.py|contracts/|pyproject\.toml|uv\.lock)
 
+      - id: pr-changelog
+        name: changelog fragment for the PR
+        entry: uv run --no-sync python -m scripts.check_pr_changelog
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
+
 default_stages: [pre-commit]
 default_install_hook_types: [pre-commit, pre-push]
