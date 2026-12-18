@@ -21,6 +21,7 @@ from web_router_gateway.config.schema_server import ClientIp
 IpAddress = ipaddress.IPv4Address | ipaddress.IPv6Address
 IpNetwork = ipaddress.IPv4Network | ipaddress.IPv6Network
 FORWARDED_FOR = b"x-forwarded-for"
+MAPPED_PREFIX = 96  # ::ffff:0:0/96 holds the IPv4-mapped addresses
 
 
 class Unresolved(StrEnum):
@@ -51,8 +52,18 @@ def parse_ip(text: str) -> IpAddress | None:
     return address
 
 
+def parse_network(text: str) -> IpNetwork:
+    """An address or CIDR range; raises ``ValueError``. An IPv4-mapped IPv6 range becomes IPv4,
+    as :func:`parse_ip` turns mapped addresses into IPv4 and only same-version addresses match."""
+    network = ipaddress.ip_network(text.strip(), strict=False)
+    mapped = network.network_address.ipv4_mapped if isinstance(network, ipaddress.IPv6Network) else None
+    if mapped is not None and network.prefixlen >= MAPPED_PREFIX:
+        return ipaddress.IPv4Network((mapped, network.prefixlen - MAPPED_PREFIX))
+    return network
+
+
 def networks(ranges: Iterable[str]) -> tuple[IpNetwork, ...]:
-    return tuple(ipaddress.ip_network(entry, strict=False) for entry in ranges)
+    return tuple(parse_network(entry) for entry in ranges)
 
 
 def contains(ranges: Iterable[IpNetwork], address: IpAddress) -> bool:

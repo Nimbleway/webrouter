@@ -2,8 +2,8 @@
 
 :class:`ClientIpMiddleware` must be the outermost layer: it reads ``scope["client"]``, the socket
 peer, before anything can rewrite it, and leaves its :class:`ClientAddress` in
-``scope["state"]["client_ip"]``. Run the server with the ASGI server's own proxy-header handling
-off (uvicorn's ``proxy_headers=False``), or the peer it hands over is already a header's claim.
+``scope["state"]["client_ip"]``. Run the server with :data:`UVICORN_OPTIONS`: uvicorn's own
+proxy-header handling is on by default and would hand over a header's claim as the socket peer.
 """
 
 from __future__ import annotations
@@ -12,6 +12,9 @@ from web_router_gateway.auth.authenticate import Authenticator
 from web_router_gateway.auth.middleware import CLIENT_IP_STATE, App, KeyAuthMiddleware, Receive, Scope, Send
 from web_router_gateway.config.schema_server import ClientIp
 from web_router_gateway.middleware.client_ip import ClientIpResolver
+
+# Pass to every uvicorn.Config that serves a guarded app; only ClientIpMiddleware reads forwarding headers.
+UVICORN_OPTIONS = {"proxy_headers": False}
 
 
 class ClientIpMiddleware:

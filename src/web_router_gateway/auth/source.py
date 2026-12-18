@@ -8,13 +8,12 @@ malformed hop, only trusted hops) is refused too: the proxy's own address is nev
 
 from __future__ import annotations
 
-import ipaddress
 import logging
 from collections.abc import Iterable
 from typing import TYPE_CHECKING
 
 from web_router_gateway.auth.errors import AuthCode, AuthError
-from web_router_gateway.middleware.client_ip import ClientAddress, IpNetwork, contains
+from web_router_gateway.middleware.client_ip import ClientAddress, IpNetwork, contains, parse_network
 
 if TYPE_CHECKING:  # records imports this module, and authenticate imports records
     from web_router_gateway.auth.authenticate import Principal
@@ -30,7 +29,7 @@ def key_ranges(entries: Iterable[str]) -> tuple[str, ...]:
     ranges: dict[str, None] = {}
     for entry in entries:
         try:
-            network = ipaddress.ip_network(entry.strip(), strict=False)
+            network = parse_network(entry)
         except ValueError:
             raise ValueError(MSG_BAD_RANGE.format(entry=entry)) from None
         if network.prefixlen == 0:
@@ -55,7 +54,7 @@ def _stored(entries: tuple[str, ...]) -> tuple[IpNetwork, ...]:
     networks: list[IpNetwork] = []
     for entry in entries:
         try:
-            networks.append(ipaddress.ip_network(entry, strict=False))
+            networks.append(parse_network(entry))
         except ValueError:
             log.warning("a stored address range does not parse and admits no client")
     return tuple(networks)

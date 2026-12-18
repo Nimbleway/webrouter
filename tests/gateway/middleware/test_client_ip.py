@@ -103,3 +103,8 @@ def test_ipv6_hops_are_walked_like_ipv4() -> None:
 def test_the_peer_is_kept_as_received() -> None:
     found = ClientIpResolver(FORWARDED).resolve(PROXY, _xff(CLIENT))
     assert (found.peer, found.address) == (PROXY, ipaddress.ip_address(CLIENT))
+
+
+def test_an_ipv4_mapped_trusted_proxy_range_still_trusts_the_proxy() -> None:
+    config = ClientIp(mode="forwarded", trusted_proxies=("::ffff:10.0.0.0/120",))
+    assert _resolve(config, PROXY, CLIENT) == (CLIENT, None)

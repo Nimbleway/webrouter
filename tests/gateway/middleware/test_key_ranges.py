@@ -77,3 +77,8 @@ def test_an_unrestricted_key_needs_no_resolved_client() -> None:
 
 def test_key_ranges_keeps_the_given_order() -> None:
     assert key_ranges(["10.1.0.0/16", "10.0.0.0/16"]) == ("10.1.0.0/16", "10.0.0.0/16")
+
+
+def test_an_ipv4_mapped_range_is_stored_as_ipv4_and_matches() -> None:
+    assert key_ranges(["::ffff:203.0.113.0/120"]) == ("203.0.113.0/24",)
+    admit(_principal("::ffff:203.0.113.0/120"), _at("203.0.113.7"))

@@ -7,13 +7,15 @@ from collections.abc import Sequence
 from typing import Any
 
 import pytest
+import uvicorn
 from sqlalchemy import Engine
+from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
 from tests.gateway.auth.conftest import bearer
 from web_router_gateway.auth import Authenticator, KeyAuthMiddleware, create_virtual_key
 from web_router_gateway.auth.middleware import Scope
 from web_router_gateway.config.schema_server import ClientIp
-from web_router_gateway.middleware.asgi import guard
+from web_router_gateway.middleware.asgi import UVICORN_OPTIONS, guard
 
 PROXY = "10.0.0.5"
 INSIDE = "203.0.113.7"  # inside the key's range
@@ -136,3 +138,17 @@ async def test_the_refusal_is_a_typed_403_that_names_no_address(
     body = json.loads(sent[1]["body"])
     assert (sent[0]["status"], body["error"]["code"]) == (403, "ip_not_allowed")
     assert OUTSIDE not in sent[1]["body"].decode()
+
+
+@pytest.mark.parametrize("path", ["/healthz", "/readyz"])
+async def test_health_paths_stay_open_to_any_address(spend: Spend, data_auth: Authenticator, path: str) -> None:
+    assert await _call(guard(spend, data_auth, FORWARDED), "", OUTSIDE, transport=("rest", "http", path)) == 200
+
+
+def test_the_server_options_keep_uvicorn_from_rewriting_the_peer(spend: Spend) -> None:
+    config = uvicorn.Config(spend, **UVICORN_OPTIONS)
+    config.load()
+    assert not isinstance(config.loaded_app, ProxyHeadersMiddleware)
+    default = uvicorn.Config(spend)
+    default.load()
+    assert isinstance(default.loaded_app, ProxyHeadersMiddleware), "uvicorn's default changed; recheck this guard"
