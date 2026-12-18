@@ -14,6 +14,7 @@ handle failures uniformly regardless of which backend served the request:
     ├── MissingParameterError       provider needs a parameter the request left unset
     ├── ResearchTimeoutError        a research run outlasted the time allowed for it
     ├── BrowseTimeoutError          a browse task outlasted the time allowed for it
+    ├── ReattachUnsupportedError    a backend cannot pick up a run started earlier by its job id
     ├── BenchmarkTimeoutError       one benchmark row outlasted the comparison's timeout
     ├── DeadlineExceededError       a call outlasted its per-call deadline
     ├── RouterError                 an attached router failed, under fail_on_router_error=True

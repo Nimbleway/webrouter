@@ -93,6 +93,7 @@ from web_router.providers._error_pages import named_failures, split_error_pages
 from web_router.providers._exhausted import nothing_returned
 from web_router.providers._left_out import left_out
 from web_router.providers._page import AsyncPage, SyncPage
+from web_router.providers._reattach import _BrowseReattach, _ResearchReattach
 from web_router.routing.metered import collected_cost
 from web_router.types import (
     BrowseRequest,
@@ -589,9 +590,8 @@ class JobProvider(_BaseProvider, Generic[_RequestT, _ProgressT, _ResponseT]):
 
     The backend accepts the work, carries on with it for somewhere between a minute and an hour, and answers when it
     is done. That shape is owned here -- starting a run, backing off while it is polled, timing out, cancelling, and
-    turning a finished run into an answer or the reason there is none -- so
-    a provider implements only how its API starts a run and how it reports one:
-    :meth:`_start` and :meth:`_fetch`, plus their async counterparts.
+    turning a finished run into an answer or the reason there is none -- so a provider implements only how its API
+    starts a run and how it reports one: :meth:`_start` and :meth:`_fetch`, plus their async counterparts.
 
     A method built on this -- :class:`ResearchProvider` is one -- names its request, progress and response types,
     implements :meth:`submit` and :meth:`asubmit` to hand back its own :class:`Job`, says in :meth:`_timed_out` what
@@ -959,7 +959,7 @@ class Job(Generic[_RequestT, _ProgressT, _ResponseT]):
         return f"<{type(self).__name__} provider={self.provider!r} job_id={self.job_id!r} state={self.state!r}>"
 
 
-class ResearchProvider(JobProvider[ResearchRequest, ResearchProgress, ResearchResponse]):
+class ResearchProvider(_ResearchReattach, JobProvider[ResearchRequest, ResearchProgress, ResearchResponse]):
     """Base class for an agentic research backend.
 
     Research is a *job* rather than a call: the backend accepts the question, works on it for somewhere between a
@@ -1049,7 +1049,7 @@ class ResearchJob(Job[ResearchRequest, ResearchProgress, ResearchResponse]):
         return await super().aresult(timeout=timeout)
 
 
-class BrowseProvider(JobProvider[BrowseRequest, BrowseProgress, BrowseResponse]):
+class BrowseProvider(_BrowseReattach, JobProvider[BrowseRequest, BrowseProgress, BrowseResponse]):
     """Base class for a hosted browser-agent backend.
 
     A browse task is research with a browser instead of a search index: the

@@ -378,6 +378,7 @@ class AutoResearchProvider(ResearchProvider):
 
     name: ClassVar[str] = PROVIDER_AUTO
     supported_parameters: ClassVar[frozenset[str]] = AUTO_RESEARCH_SUPPORTED_PARAMETERS
+    reattach_support = frozenset()  # its job ids live in the router that started them, not at a backend
 
     def __init__(
         self,
@@ -550,16 +551,15 @@ class AutoResearchProvider(ResearchProvider):
 class AutoBrowseProvider(BrowseProvider):
     """Runs a browse task through the first backend that takes it. Every member needs a credential.
 
-    A member is checked against the request before it is tried -- an option it
-    does not map, ``start_url`` on a backend that refuses one, a parameter it
-    cannot start without -- on the class, which costs no credential and starts
-    no billed task. Among the members that pass, only a failure that proves no
-    task was created moves on to the next; anything else raises, and once one
-    has accepted the task nothing else is started.
+    A member is checked against the request before it is tried -- an option it does not map, ``start_url`` on a
+    backend that refuses one, a parameter it cannot start without -- on the class, which costs no credential and
+    starts no billed task. Among the members that pass, only a failure that proves no task was created moves on to
+    the next; anything else raises, and once one has accepted the task nothing else is started.
     """
 
     name: ClassVar[str] = PROVIDER_AUTO
     supported_parameters: ClassVar[frozenset[str]] = AUTO_BROWSE_SUPPORTED_PARAMETERS
+    reattach_support = frozenset()  # its job ids live in the router that started them, not at a backend
 
     def __init__(
         self,
