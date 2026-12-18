@@ -9,7 +9,7 @@ import pytest
 from benchmarks.gateway.measure import Cell, false_refusals, measure
 from benchmarks.gateway.stores import Ledger, sqlite_ledger
 from benchmarks.gateway.timing import Clock, TimedDb
-from benchmarks.gateway.trace import CHAIN, PROFILES, generate
+from benchmarks.gateway.trace import PROFILES, generate
 
 from benchmarks.gateway import run
 from tests.gateway.accounting.admission import reserve
@@ -24,7 +24,7 @@ def test_a_trace_is_fixed_by_its_seed_and_stops_at_the_first_answer() -> None:
     assert trace != generate(PROFILES["pessimistic"], 300, 0.01, seed=4)
     assert trace.chain_estimate() == 3 * 500_000
     for call in trace.calls:
-        assert [a.provider for a in call.attempts] == list(CHAIN[: len(call.attempts)])
+        assert [a.provider for a in call.attempts] == ["vendor-a", "vendor-b", "vendor-c"][: len(call.attempts)]
         assert all(a.fate != "ok" for a in call.attempts[:-1])
     assert {a.actual_usd for c in trace.calls for a in c.attempts} == {0.01}
 
@@ -74,3 +74,9 @@ def test_the_command_writes_a_row_per_cell_and_both_ten_dollar_windows(tmp_path:
     assert [(w["store"], w["actual_usd"]) for w in windows] == [
         (s, a) for s in sorted(stores, key=["sqlite", "postgres"].index) for a in (0.01, 0.5)
     ]
+
+
+@pytest.mark.parametrize("fill", ["0", "-1", "nan", "inf"])
+def test_the_command_refuses_a_window_that_is_not_a_positive_multiple(tmp_path: Path, fill: str) -> None:
+    with pytest.raises(SystemExit):
+        run.main(["--out", str(tmp_path), "--fill", fill])

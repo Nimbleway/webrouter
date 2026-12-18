@@ -37,9 +37,16 @@ def _args(argv: list[str] | None) -> argparse.Namespace:
     parser.add_argument("--workers", default="1,8,32", help="concurrent agents, comma-separated")
     parser.add_argument("--latency-ms", default="0,20", help="mean time per attempt, comma-separated")
     parser.add_argument("--profiles", default=",".join(PROFILES), help="price profiles, comma-separated")
-    parser.add_argument("--fill", type=float, default=1.25, help="window limit as a multiple of what the calls owe")
+    parser.add_argument("--fill", type=_fill, default=1.25, help="window limit as a multiple of what the calls owe")
     parser.add_argument("--seed", type=int, default=0)
     return parser.parse_args(argv)
+
+
+def _fill(text: str) -> float:
+    value = float(text)
+    if not math.isfinite(value) or value <= 0:
+        raise argparse.ArgumentTypeError(f"--fill must be a positive number, not {text}")
+    return value
 
 
 def _ints(text: str) -> list[int]:

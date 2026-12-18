@@ -42,9 +42,12 @@ connection and router, and all workers start together.
 - `false_refusals`: refused calls whose remaining attempts would still have fit,
   checked against what the window finally spent (`spent + unrun <= limit`).
 - `utilization`: final spend divided by the limit, capped at 80% by the setup.
-- `lock_wait_ms`: time spent waiting for the window lock. On SQLite that is
-  `BEGIN IMMEDIATE` on every write transaction. On PostgreSQL it is the
-  `SELECT ... FOR UPDATE` in a reservation.
+- `lock_wait_ms`: time spent in the statement that takes the lock. On SQLite
+  that is `BEGIN IMMEDIATE` on every write transaction, settles and releases
+  included. On PostgreSQL it is only the `SELECT ... FOR UPDATE` in a
+  reservation. A settle or release that waits on the window row there is
+  counted in `sql_ms`, not here. Compare this column between strategies, not
+  between stores.
 - `sql_ms`: time from the start of a successful transaction to its commit.
 - `holds`, `holds_released`, `attempts`: ledger rows written and vendor calls made.
 - `left_reserved` and `audit_problems`: zero and empty in every row. Each run
@@ -84,8 +87,9 @@ table shows the pessimistic profile only.
 With one worker, neither strategy refuses anything. Every false refusal in the
 table is a 429, not a 402. Per-attempt holds write about 1.2 holds per call
 instead of 1 (243 holds vs 200 for the 0 ms trace). Lock waits, SQL time and
-throughput moved up to 4× between two runs of the same cell, which is more than
-the gap between the strategies. On this hardware they show no winner.
+throughput differ by up to 14× between the two seeds of the same cell. That is
+more than the gap between the strategies, so on this hardware they show no
+winner.
 
 ### The $10 window
 
@@ -99,8 +103,8 @@ have settled.
 | $0.50 | 20 answered, 20 × 429 (none false), $10.00 spent | 20 × 402, $10.00 spent |
 
 Both stores give the same results. The 429s while holds are open and the 402s
-once money is spent stay separate. With $0.01 actuals the window is 4% used
-when it starts refusing.
+once money is spent stay separate. With $0.01 actuals, the first wave refuses
+before anything is spent, and the retry wave refuses at $0.20, 2% of the window.
 
 ## Recommendation
 

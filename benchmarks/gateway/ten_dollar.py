@@ -33,7 +33,7 @@ HOLD_USD = "0.50"
 
 def _wave(store: Store, vendor: TraceVendor, trace: Trace, calls: list[Call], window_id: int) -> Tally:
     """Every call at once, each with its own connection; none is dispatched until every hold is decided."""
-    tally, everyone = Tally(), threading.Barrier(len(calls))
+    tally, everyone = Tally(), threading.Barrier(len(calls), timeout=60)
 
     def agent(db: Db, index: int) -> None:
         with WebRouter(provider_config={"auto": {"chain": list(trace.chain)}}, use_environment=False) as router:
