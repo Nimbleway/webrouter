@@ -1,0 +1,1 @@
+New `reattach_research()` and `reattach_browse()` pick up a run an earlier process submitted, by its job id, without starting or billing it again. Backends declare how in `reattachment()`; one that cannot look a run up by id, `auto` among them, raises `ReattachUnsupportedError` before any request. The answer is not metered or logged.
