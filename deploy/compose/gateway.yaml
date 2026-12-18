@@ -1,0 +1,12 @@
+# The Gateway's configuration in the single-VM Compose deployment. Mounted read-only, so the admin
+# API cannot change what it sets. Add credentials, lanes and teams here; see gateway/README.md.
+server:
+  # The data listener takes plain HTTP from Caddy alone, on the edge network.
+  data: { host: 0.0.0.0, port: 4000 }
+  # The admin listener stays on the container's own loopback: nothing outside the container reaches it.
+  admin: { host: 127.0.0.1, port: 4001 }
+  # Trust forwarded client addresses from the bundled Caddy only (its fixed address in compose.yaml).
+  client_ip: { mode: forwarded, trusted_proxies: [172.31.240.2/32] }
+database:
+  # Written by init-secrets.sh; a file, so the password never sits in the environment.
+  url: file:/run/secrets/database_url

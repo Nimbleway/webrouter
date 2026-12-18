@@ -2,8 +2,8 @@
 
 A self-hosted gateway in front of [WebRouter](https://github.com/Nimbleway/webrouter): one REST and MCP
 endpoint for a team, with its own keys, budgets and configuration, calling the vendors with the
-operator's keys. It is in development: this release holds the package, the `webrouter-gateway` command
-and the `gateway.yaml` loader, and serves no traffic yet.
+operator's keys. It is in development: this release holds the package, the `webrouter-gateway` command,
+the `gateway.yaml` loader and its storage, and `up` answers health probes only.
 
 WebRouter itself does not need it. `pip install webrouter` stays the whole install for calling vendors
 directly from your own code or agent, with no database, server or migration.
@@ -17,6 +17,18 @@ pip install webrouter-gateway
 
 From a checkout of the WebRouter repository, `uv sync --all-packages` installs both packages, and
 `uv build --package webrouter-gateway` builds this wheel.
+
+## Run
+
+`webrouter-gateway up` opens the database (SQLite is created and migrated under its process lock;
+PostgreSQL must first be brought up to date with `webrouter-gateway migrate`), then serves two listeners:
+data on `127.0.0.1:4000` and admin on `127.0.0.1:4001`. Each answers `GET /healthz` (the process is
+alive) and `GET /readyz` (200 once the database is ready, 503 again from the moment it is asked to stop).
+It refuses to bind either listener to anything but loopback unless `server.client_ip` is in forwarded
+mode and names the TLS proxy in front of it. The Gateway does not terminate TLS itself.
+
+To run it on a VM behind HTTPS with PostgreSQL, see [deploy/compose](https://github.com/Nimbleway/webrouter/tree/main/deploy/compose). The
+image is built from `gateway/Dockerfile`.
 
 ## Configuration
 
