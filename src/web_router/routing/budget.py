@@ -48,6 +48,7 @@ from web_router.exceptions import DeadlineExceededError, WebRouterError
 from web_router.exceptions_budget import BudgetExceededError
 from web_router.providers._chain import _empty_response
 from web_router.providers._deadline import Deadline, call_deadline, current_deadline, job_deadline
+from web_router.routing.attempt_hooks import hooked
 from web_router.routing.attempts import Attempt, CallRoute, admitted, call_route, current_route
 from web_router.routing.budget_hooks import LEDGERS, answered, check_own, refunds
 from web_router.routing.contract import Budget, ToolName, candidate_id
@@ -68,19 +69,23 @@ class BudgetedCall(Generic[_BackendT]):
 
     backend: _BackendT
     ledger: Ledger | None = None
+    bare: bool = False
+    """Held only for the attempt hooks in force: its router is shown no budget, as it would be without them."""
 
     @property
     def budget(self) -> Budget | None:
         """The budget the call is held to: its own, tightened by a shared budget's remainder; ``None`` with neither."""
-        return None if self.ledger is None else self.ledger.budget
+        return None if self.ledger is None or self.bare else self.ledger.budget
 
     def settle(self, response: _ResponseT) -> _ResponseT:
         """``response`` with its estimated spend recorded and its reported cost charged; as it came with no budget."""
         if self.ledger is None:
             return response
-        decision: DecisionRecord | None = getattr(response, "decision", None)
         empty = _empty_response(response)
         settle_reported(self.ledger, response, empty)
+        if self.bare:
+            return response  # metered for the hooks; the response is as it is with no budget
+        decision: DecisionRecord | None = getattr(response, "decision", None)
         record = self.ledger.record(decision, answered=getattr(response, "provider", None), empty=empty)
         return response.model_copy(update={"decision": record})
 
@@ -104,8 +109,9 @@ def budget_scope(
     if pool is not None:
         budget = pool.limit(budget)
     held = LEDGERS.get()
-    if budget is None and held:
-        budget = Budget()  # a nested call: it caps nothing of its own, but the calls it is made in check it
+    bare = budget is None and not held and hooked()
+    if budget is None and (held or bare):
+        budget = Budget()  # a nested or hooked call: it caps nothing of its own, but every attempt is checked
     if budget is None:
         yield BudgetedCall(backend)
         return
@@ -113,7 +119,7 @@ def budget_scope(
     token = LEDGERS.set((*held, ledger))
     try:
         with _held(ledger, held, tool, backend, request) as call:
-            yield call
+            yield replace(call, bare=bare)
     finally:
         LEDGERS.reset(token)
         ledger.close()
@@ -149,6 +155,8 @@ def _held(
             yield BudgetedCall(backend, ledger)
         except WebRouterError as exc:
             refund_unstarted(ledger, candidate_id(tool, name), exc)  # a named backend's refusal; auto's are noted
+            if name != PROVIDER_AUTO:
+                ledger.failed(tool, name, exc)
             # An `auto` chain whose every member the budget skipped ends as one with no backend
             # configured would. Nothing was sent, so that error is no cause: the budget is.
             if ledger.skipped and not ledger.tried and not ledger.sent:
@@ -177,7 +185,7 @@ def _name_skips(ledger: Ledger, exc: WebRouterError) -> None:
 def recorded(scope: BudgetedCall[_BackendT]) -> Iterator[BudgetedCall[_BackendT]]:
     """``scope``; or, for a call with no budget, one whose ledger caps nothing, so its record holds what it tried."""
     if scope.ledger is not None:
-        yield scope
+        yield replace(scope, bare=False)  # a hooked call's ledger caps nothing either: it writes the record
         return
     ledger = Ledger(Budget(), enclosing=LEDGERS.get())
     with call_route(_hooked(ledger)):

@@ -22,6 +22,7 @@ from web_router.providers._chain import RECOVERABLE, _exhausted
 from web_router.providers._chain_deadline import _deadline_error
 from web_router.providers._delegated import delegating
 from web_router.providers.base import ExtractProvider
+from web_router.routing.raced import araced
 from web_router.types import ExtractRequest, ExtractResponse
 
 _Runner = tuple[str, ExtractProvider]
@@ -74,7 +75,7 @@ class _AsyncRace:
         """Start every runner's call; returns the empty list of runners left to start."""
         for provider_name, member in runners:
             with delegating():
-                task = asyncio.create_task(member.aextract(delegated))
+                task = asyncio.create_task(araced(provider_name, delegated, member.aextract)(delegated))
             self._tasks[task] = provider_name
             self.running += 1
             task.add_done_callback(self._finished_one)

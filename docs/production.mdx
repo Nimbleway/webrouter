@@ -160,6 +160,39 @@ used a third more memory, and every new router pays for its clients again.
 - Per-call settings go on the call (`provider=`, `timeout=`, `budget=`), never
   on a new router.
 
+## Callers with different permissions
+
+A shared router can hold each caller to its own backends and its own spend. Both
+tools are experimental, and with neither in force a call runs exactly as it does without them.
+
+- `SharedBudget(budget)` caps every router's calls made inside its block. Enter one per
+  caller, with `with` or `async with`.
+- `attempt_hooks(admit=..., on_result=...)` from `web_router.routing` asks `admit` about every
+  candidate before a router is shown it. It asks again before each attempt is sent: `auto`
+  members, members a router appended, a backend the caller named, each member `max` races,
+  and `live_data` runs. A refused backend is never offered, sent or charged, and no record names
+  it. A refused backend the caller named fails the call with `BudgetExceededError`. `open_browser`
+  and `call_data_api` are not covered yet.
+- `on_result` receives an `AttemptResult` per attempt admitted, when the call ends: its id, its
+  charge, its time and how it failed. It never holds the request, the response or an error message.
+  A `max` call is reported as each member it started, winner and losers alike.
+
+```python
+from web_router import Budget, SharedBudget
+from web_router.routing import attempt_hooks
+
+def admit(attempt):
+    return attempt.provider in caller.allowed
+
+with SharedBudget(Budget(max_cost_usd=caller.limit)), attempt_hooks(admit=admit, on_result=meter.add):
+    router.search("...")
+```
+
+Both are held in context variables, so concurrent threads and asyncio tasks each keep their own.
+A thread started inside the block does not inherit them. Hooks set in an enclosing block still apply:
+every `admit` in force must admit an attempt. With a hook in force, a `live_data` run also spends from
+the shared budgets in force, at its list price.
+
 ## Closing a router
 
 Close a router when you are done with it, so its connections, and any browser

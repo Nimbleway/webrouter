@@ -111,6 +111,7 @@
     "SearchRequest": ["field:country", "field:effort", "field:exclude_domains", "field:include_domains", "field:index", "field:locale", "field:max_results", "field:mode", "field:provider_options", "field:query", "field:recency", "field:search_depth", "method:normalized_parameters", "method:specified_parameters"],
     "SearchResponse": ["field:answer", "field:cost_source", "field:cost_usd", "field:data_apis", "field:decision", "field:elapsed_s", "field:index", "field:provider", "field:query", "field:raw", "field:request_id", "field:results", "property:urls"],
     "SearchResult": ["field:content", "field:description", "field:extra", "field:published_date", "field:score", "field:title", "field:url"],
+    "SharedBudget": ["method:status"],
     "SpendEntry": ["field:at", "field:call_estimate_usd", "field:cost_source", "field:cost_usd", "field:decision_id", "field:elapsed_s", "field:error", "field:method", "field:outcome", "field:provider", "property:day"],
     "SpendLog": ["method:entries", "method:entries.since", "method:record", "method:record.entry", "method:report", "method:report.by", "method:report.since"],
     "SpendRow": ["field:calls", "field:cost_usd", "field:elapsed_s", "field:estimated_usd", "field:failed_attempts", "field:key", "field:reported_usd", "field:unpriced_calls"],
