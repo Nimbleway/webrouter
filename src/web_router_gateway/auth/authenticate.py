@@ -1,0 +1,77 @@
+"""Turn an ``Authorization`` header into a :class:`Principal`, or refuse it with a typed :class:`AuthError`.
+
+Each listener has its own authenticator: the data listener accepts only ``wrk_`` keys and the admin
+listener only ``wra_`` keys, read from their own tables. A malformed key or a wrong checksum is refused
+without a database read. The secret is compared in constant time before the key's state is looked
+at, so a disabled or expired answer is only ever given to someone who holds the key.
+"""
+
+from __future__ import annotations
+
+import logging
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import UTC, datetime
+
+from web_router_gateway.auth.cache import KeyCache
+from web_router_gateway.auth.errors import AuthCode, AuthError
+from web_router_gateway.auth.keys import ParsedKey, Plane, parse, same_hash
+from web_router_gateway.auth.records import KeyRecord
+
+BEARER = "bearer"
+
+log = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class Principal:
+    """Who is calling. A data key names its ``team`` and ``owner``; an admin key its ``actor`` and ``scopes``."""
+
+    plane: Plane
+    kid: str
+    team: str | None
+    owner: str | None
+    actor: str | None
+    scopes: frozenset[str]
+
+
+class Authenticator:
+    def __init__(self, plane: Plane, cache: KeyCache, *, now: Callable[[], datetime] | None = None) -> None:
+        self.plane = plane
+        self._cache = cache
+        self._now = now or (lambda: datetime.now(UTC))
+
+    def authenticate(self, authorization: str | None) -> Principal:
+        """The caller's principal; raises :class:`AuthError` for anything this listener must refuse."""
+        key = _bearer_key(authorization)
+        if key is None or key.plane is not self.plane:
+            raise self._refuse(AuthCode.INVALID_KEY, None)
+        record = self._cache.get(self.plane, key.kid)
+        if record is None or record.deleted_at is not None or not self._secret_matches(record, key):
+            raise self._refuse(AuthCode.INVALID_KEY, key.kid)
+        if record.off_at is not None:
+            raise self._refuse(AuthCode.KEY_DISABLED, key.kid)
+        if record.expires_at is not None and self._now() >= record.expires_at:
+            raise self._refuse(AuthCode.KEY_EXPIRED, key.kid)
+        return Principal(self.plane, record.kid, record.team, record.owner, record.actor, record.scopes)
+
+    def _secret_matches(self, record: KeyRecord, key: ParsedKey) -> bool:
+        presented = key.secret_hash
+        if same_hash(record.secret_hash, presented):
+            return True
+        in_grace = record.grace_until is not None and self._now() < record.grace_until
+        return in_grace and same_hash(record.previous_hash, presented)
+
+    def _refuse(self, code: AuthCode, kid: str | None) -> AuthError:
+        # The kid is public (key listings show it); the secret and the raw header are never logged.
+        log.info("refused a %s request: %s (key id %s)", self.plane.value, code.value, kid or "unknown")
+        return AuthError(code)
+
+
+def _bearer_key(authorization: str | None) -> ParsedKey | None:
+    if not authorization:
+        return None
+    scheme, _, token = authorization.strip().partition(" ")
+    if scheme.lower() != BEARER:
+        return None
+    return parse(token.strip())

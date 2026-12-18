@@ -1,0 +1,86 @@
+"""The key format is checked locally: shape, plane prefix and checksum, before any database read."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+
+import pytest
+
+from web_router_gateway.auth import Plane, generate, parse
+from web_router_gateway.auth.keys import SECRET_CHARS, hash_secret, same_hash
+
+
+@pytest.mark.parametrize("plane", list(Plane))
+def test_a_generated_key_parses_back_to_its_parts(plane: Plane) -> None:
+    new = generate(plane)
+    parsed = parse(new.token)
+    assert parsed is not None
+    assert (parsed.plane, parsed.kid, parsed.secret_hash) == (plane, new.kid, new.secret_hash)
+    prefix, kid, secret, crc = new.token.split("_")
+    assert prefix == plane.value
+    assert (len(kid), len(secret), len(crc)) == (12, 52, 6)  # the published format, not the module constants
+
+
+def test_every_key_is_new() -> None:
+    first, second = generate(Plane.DATA), generate(Plane.DATA)
+    assert first.kid != second.kid and first.secret_hash != second.secret_hash
+
+
+def test_rotation_keeps_the_kid_and_changes_the_secret() -> None:
+    old = generate(Plane.DATA)
+    new = generate(Plane.DATA, old.kid)
+    assert new.kid == old.kid and new.secret_hash != old.secret_hash
+
+
+@pytest.mark.parametrize("position", ["kid", "secret", "crc"])
+def test_one_changed_character_fails_the_checksum(position: str) -> None:
+    token = generate(Plane.DATA).token
+    prefix, kid, secret, crc = token.split("_")
+    parts = {"kid": kid, "secret": secret, "crc": crc}
+    original = parts[position]
+    parts[position] = ("b" if original[0] == "a" else "a") + original[1:]
+    assert parse(f"{prefix}_{parts['kid']}_{parts['secret']}_{parts['crc']}") is None
+
+
+def test_the_plane_prefix_is_covered_by_the_checksum() -> None:
+    token = generate(Plane.ADMIN).token
+    assert parse("wrk" + token[3:]) is None
+
+
+@pytest.mark.parametrize(
+    "mangle",
+    [
+        lambda t: t.upper(),
+        lambda t: t + "a",
+        lambda t: t[:-1],
+        lambda t: " " + t,
+        lambda t: t.replace("_", "-"),
+        lambda t: "sk" + t[3:],
+        lambda t: "",
+    ],
+    ids=["uppercase", "longer", "shorter", "leading-space", "dashes", "other-prefix", "empty"],
+)
+def test_malformed_keys_do_not_parse(mangle: Callable[[str], str]) -> None:
+    assert parse(mangle(generate(Plane.DATA).token)) is None
+
+
+def test_the_secret_never_shows_in_repr() -> None:
+    new = generate(Plane.DATA)
+    parsed = parse(new.token)
+    _, _, secret, _ = new.token.split("_")
+    assert secret not in repr(parsed) and secret not in repr(new)
+    assert new.token not in repr(new)
+
+
+def test_only_the_sha256_of_the_secret_is_kept() -> None:
+    new = generate(Plane.DATA)
+    _, _, secret, _ = new.token.split("_")
+    assert new.secret_hash == hash_secret(secret) and len(new.secret_hash) == 64
+    assert secret not in new.secret_hash
+
+
+def test_hash_comparison() -> None:
+    digest = hash_secret("a" * SECRET_CHARS)
+    assert same_hash(digest, digest)
+    assert not same_hash(digest, hash_secret("b" * SECRET_CHARS))
+    assert not same_hash(None, digest)
