@@ -27,8 +27,8 @@ with no key, with your own keys, and on the managed service.
 A keyless call costs nothing: no key means no account to bill. Its response
 reports `cost_usd` as `0.0` and `cost_source` as `keyless`.
 
-Keyless backends are rate-limited per IP address, and none publishes a monthly
-allowance. These are the limits the free search backends publish:
+Keyless backends are rate-limited (most per IP address), and none publishes a
+monthly allowance. These are the limits the free search backends publish:
 
 | Backend | Keyless limit |
 | --- | --- |
@@ -40,25 +40,28 @@ allowance. These are the limits the free search backends publish:
 10,000 searches spread over a month is about 14 an hour. Keyless can serve
 that, but nothing guarantees it. Limits change, and machines behind one IP
 address (an office, a CI runner) share them. When one backend is throttled,
-`auto` passes the call to the next. When all are throttled, the call raises
-[`AllProvidersFailedError`](/errors) with `kind` `rate_limit`. For a steady
+`auto` passes the call to the next. When every backend was throttled, the call
+raises [`AllProvidersFailedError`](/errors) with `kind` `rate_limit`. For a steady
 10,000 a month, plan on a key.
 
 ## With your own keys: the provider's price
 
 With a key, the provider bills your account at its own rate, and WebRouter adds
-nothing. Multiply the per-search price by 10,000:
+nothing. Multiply the per-search price by 10,000. These are some providers with
+a fixed search price; [`PRICING.md`](https://github.com/Nimbleway/webrouter/blob/main/benchmarks/providers/PRICING.md)
+lists the rest. `nimble:lite` is Nimble at
+its lite depth, and `nimble` is its default depth:
 
-| Provider | `provider=` | Per search | 10,000 searches | Free plan with a key |
-| --- | --- | --- | --- | --- |
-| DeepSeek | `deepseek` | $0.00075 | $7.50 | None, pay as you go |
-| Nimble, lite depth | `nimble:lite` | $0.0011 | $11 | 5,000 requests a month |
-| Keenable | `keenable` | $0.004 | $40 | 100,000 requests a month |
-| Nimble, default depth | `nimble` | $0.005 | $50 | 5,000 requests a month |
-| Brave | `brave` | $0.005 | $50 | $5 a month |
-| Perplexity | `perplexity` | $0.005 | $50 | None, pay as you go |
-| Tavily | `tavily` | $0.008 | $80 | 1,000 credits a month |
-| Exa | `exa` | $0.017 | $170 | $10 a month |
+| `provider=` | Per search | 10,000 searches | Free plan |
+| --- | --- | --- | --- |
+| `deepseek` | $0.00075 | $7.50 | None |
+| `nimble:lite` | $0.0011 | $11 | 5,000 calls |
+| `keenable` | $0.004 | $40 | 100,000 calls |
+| `nimble` | $0.005 | $50 | 5,000 calls |
+| `brave` | $0.005 | $50 | $5 |
+| `perplexity` | $0.005 | $50 | None |
+| `tavily` | $0.008 | $80 | 1,000 credits |
+| `exa` | $0.017 | $170 | $10 |
 
 Exa's price is an upper bound: $7 per 1,000 searches plus $1 per 1,000 pages of
 text, on up to 10 results. The free plans are from each vendor's pricing page
@@ -79,9 +82,9 @@ or compare them on your own queries with [`benchmark()`](/benchmarks).
 ## On the managed service
 
 The [Web Router Managed Solution](https://docs.nimbleway.com/nimble-sdk/web-router/overview)
-runs WebRouter for you, with one Nimble key in place of a key per vendor. It
-publishes no price, so this example gives none for it. Its overview says that
-each job is billed. Ask Nimble for a quote before you plan a monthly budget
+runs WebRouter for you, with one Nimble key in place of a key per vendor. As of
+December 2026 it publishes no price, so this example gives none for it. Its
+overview says that each job is billed. Ask Nimble for a quote before you plan a monthly budget
 around it.
 
 ## Check the numbers yourself

@@ -15,7 +15,7 @@ from web_router import prices
 PAGE = Path(__file__).resolve().parent.parent / "docs" / "monthly-cost.mdx"
 SEARCHES = 10_000
 ROW = re.compile(
-    r"^\| [^|]+ \| `(?P<setup>[a-z0-9:-]+)` \| \$(?P<per>[0-9.]+) \| \$(?P<month>[0-9.,]+) \|",
+    r"^\| `(?P<setup>[a-z0-9:-]+)` \| \$(?P<per>[0-9.]+) \| \$(?P<month>[0-9.,]+) \|",
     re.MULTILINE,
 )
 
@@ -24,8 +24,14 @@ def _rows() -> list[re.Match[str]]:
     return list(ROW.finditer(PAGE.read_text(encoding="utf-8")))
 
 
-def test_the_page_has_its_price_table() -> None:
-    assert len(_rows()) >= 5
+TABLE = {"deepseek", "nimble:lite", "keenable", "nimble", "brave", "perplexity", "tavily", "exa"}
+"""Every row the page's table holds, so a row reformatted out of the pattern fails rather than drops out."""
+
+
+def test_the_page_has_every_row_of_its_price_table() -> None:
+    setups = [row["setup"] for row in _rows()]
+    assert len(setups) == len(TABLE)
+    assert set(setups) == TABLE
 
 
 def test_every_row_matches_the_price_list() -> None:

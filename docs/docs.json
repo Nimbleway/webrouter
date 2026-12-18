@@ -193,12 +193,19 @@
       "",
       "with WebRouter() as router:  # no key anywhere",
       "    hits = router.search(\"latest stable Python release\", max_results=3, timeout=20)",
+      "    if not hits.urls:",
+      "        raise SystemExit(\"No search results: try another query.\")",
       "    pages = router.extract(hits.urls[:1], timeout=30)",
       "",
       "print(hits.provider, hits.cost_usd)    # which backend served the search, and 0.0 with no key",
       "print(pages.provider, pages.cost_usd)  # the same for the page read",
       "```",
-      "MCP server setup, with uvx or pip: https://docs.webrouter.net/mcp-server.md. What 10,000 searches a month cost, keyless or with your own keys: https://docs.webrouter.net/monthly-cost.md"
+      "To give Claude Code or Codex the same tools over MCP, keyless (with pip instead of uv, register `\"$(command -v web-router-mcp)\"` after `pip install \"webrouter[mcp]\"`):",
+      "```bash",
+      "claude mcp add --scope user web-router -- uvx --python \">=3.11\" --from \"webrouter[mcp]\" web-router-mcp",
+      "codex mcp add web-router -- uvx --python \">=3.11\" --from \"webrouter[mcp]\" web-router-mcp",
+      "```",
+      "Other clients and every option: https://docs.webrouter.net/mcp-server.md. What 10,000 searches a month cost, keyless or with your own keys: https://docs.webrouter.net/monthly-cost.md"
     ]
   },
   "contextual": {
