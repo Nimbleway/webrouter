@@ -2,7 +2,8 @@
 
 A store hands out a :class:`Permit` per scope or raises :class:`LimitError`. It must count a permit
 only once it is granted, so a caller cancelled or timed out while waiting holds nothing, and it must
-take each permit back exactly once, however many times :meth:`Permit.release` is called.
+take each permit back exactly once, however many times :meth:`Permit.release` is called. A permit
+given back with :meth:`Permit.refund` was never used, so it no longer counts toward the rate either.
 """
 
 from __future__ import annotations
@@ -27,9 +28,9 @@ class Scope:
 
 
 class Permit:
-    """One granted slot; :meth:`release` gives it back the first time and does nothing after."""
+    """One granted slot; :meth:`release` or :meth:`refund` gives it back the first time, then nothing."""
 
-    def __init__(self, scope: Scope, give_back: Callable[[], Awaitable[None]]) -> None:
+    def __init__(self, scope: Scope, give_back: Callable[[bool], Awaitable[None]]) -> None:
         self.scope = scope
         self._give_back = give_back
         self._released = False
@@ -39,10 +40,18 @@ class Permit:
         return self._released
 
     async def release(self) -> None:
+        """Give the slot back after the call ran; its start still counts toward the rate."""
+        await self._return(refund=False)
+
+    async def refund(self) -> None:
+        """Give the slot back for a call that never started; its start no longer counts."""
+        await self._return(refund=True)
+
+    async def _return(self, *, refund: bool) -> None:
         if self._released:
             return
         self._released = True
-        await self._give_back()
+        await self._give_back(refund)
 
 
 class PermitStore(Protocol):

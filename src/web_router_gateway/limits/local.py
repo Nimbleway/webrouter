@@ -36,12 +36,14 @@ class LocalPermitStore:
         self._clock = clock
         # Only scopes with something in flight, waiting or in the rate window are kept.
         self._counters: dict[str, _Counter] = {}
+        self._swept = clock()
 
     def in_flight(self, scope: Scope) -> int:
         counter = self._counters.get(scope.id)
         return counter.in_flight if counter else 0
 
     async def acquire(self, scope: Scope, limit: Limit, wait: float) -> Permit:
+        self._sweep()
         counter = self._counters.setdefault(scope.id, _Counter())
         try:
             await self._slot(scope, counter, limit.max_concurrency, wait)
@@ -50,10 +52,13 @@ class LocalPermitStore:
             self._forget_if_idle(scope.id, counter)
             raise
         counter.in_flight += 1
-        if limit.rpm is not None:
-            counter.starts.append(self._clock())
+        start = self._clock() if limit.rpm is not None else None
+        if start is not None:
+            counter.starts.append(start)
 
-        async def give_back() -> None:
+        async def give_back(refund: bool) -> None:
+            if refund and start is not None and start in counter.starts:
+                counter.starts.remove(start)
             self._give_back(scope.id, counter)
 
         return Permit(scope, give_back)
@@ -70,7 +75,9 @@ class LocalPermitStore:
             waiter: asyncio.Future[None] = loop.create_future()
             counter.waiters.add(waiter)
             try:
-                await asyncio.wait_for(waiter, left)
+                # Not wait_for: on Python 3.11 it can swallow a cancel that lands just after the wake.
+                async with asyncio.timeout(left):
+                    await waiter
             except TimeoutError:
                 pass  # the loop looks once more: a slot freed right at the deadline is still taken
             finally:
@@ -91,6 +98,14 @@ class LocalPermitStore:
             if not waiter.done():
                 waiter.set_result(None)
         self._forget_if_idle(scope_id, counter)
+
+    def _sweep(self) -> None:
+        """Once a window, forget scopes whose starts all expired, though nothing touched them since."""
+        if self._clock() - self._swept < WINDOW_SECONDS:
+            return
+        self._swept = self._clock()
+        for scope_id, counter in list(self._counters.items()):
+            self._forget_if_idle(scope_id, counter)
 
     def _forget_if_idle(self, scope_id: str, counter: _Counter) -> None:
         self._expire(counter, self._clock())

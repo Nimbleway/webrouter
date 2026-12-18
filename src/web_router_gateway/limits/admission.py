@@ -56,17 +56,21 @@ class Admission:
         try:
             for scope, limit in self.policy.scopes(principal):
                 held.append(await self.store.acquire(scope, limit, self.wait))
+        except BaseException:  # refused or cancelled: the call never started, so its rate is refunded too
+            await _release(held, refund=True)
+            raise
+        try:
             yield tuple(held)
         finally:
             await _release(held)
 
 
-async def _release(permits: Sequence[Permit]) -> None:
+async def _release(permits: Sequence[Permit], *, refund: bool = False) -> None:
     """Give back every permit, newest first, even when one of them fails to go back."""
     failure: BaseException | None = None
     for permit in reversed(permits):
         try:
-            await permit.release()
+            await (permit.refund() if refund else permit.release())
         except BaseException as exc:  # the rest still go back; the first failure is raised
             failure = failure or exc
     if failure is not None:

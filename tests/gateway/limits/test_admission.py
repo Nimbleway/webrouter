@@ -47,6 +47,21 @@ async def test_a_team_refusal_gives_back_the_key_permit(store: LocalPermitStore,
     assert store._counters == {}
 
 
+async def test_a_team_refusal_refunds_the_key_rate(store: LocalPermitStore, provider: Provider) -> None:
+    gate = admission(store, key=Limit(rpm=1), team=Limit(max_concurrency=1))
+    provider.gate.clear()
+    busy = asyncio.create_task(_call(gate, provider, "kid000000001"))
+    await asyncio.sleep(0.01)
+    for _ in range(3):
+        with pytest.raises(LimitError) as refused:
+            await _call(gate, provider, "kid000000002")
+        assert refused.value.kind == "team"
+    provider.gate.set()
+    await busy
+    await _call(gate, provider, "kid000000002")  # its rate was never used
+    assert provider.calls == 2
+
+
 async def test_a_team_limit_replaces_the_default(store: LocalPermitStore, provider: Provider) -> None:
     gate = admission(store, team=Limit(max_concurrency=10), research=Limit(max_concurrency=1))
     async with gate.admit(principal()) as permits:
@@ -96,7 +111,7 @@ async def test_every_permit_goes_back_even_when_one_fails() -> None:
     returned: list[str] = []
 
     def permit(name: str, fails: bool = False) -> Permit:
-        async def give_back() -> None:
+        async def give_back(refund: bool) -> None:
             returned.append(name)
             if fails:
                 raise OSError("store unreachable")

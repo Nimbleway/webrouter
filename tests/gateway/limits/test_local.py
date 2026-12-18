@@ -130,6 +130,23 @@ async def test_idle_scopes_are_forgotten(store: LocalPermitStore, clock: Clock) 
     assert store._counters == {}
 
 
+async def test_expired_scopes_nobody_touches_again_are_swept(store: LocalPermitStore, clock: Clock) -> None:
+    async def touch(name: str, limit: Limit) -> None:
+        await (await store.acquire(Scope("key", name), limit, 0)).release()
+
+    clock.now += 10
+    await touch("a", Limit(rpm=5))  # starts at 1010
+    clock.now += 50
+    await touch("b", ONE_AT_A_TIME)  # a window since the store began: sweeps, "a" not yet expired
+    assert set(store._counters) == {"key:a"}
+    clock.now += 10
+    await touch("c", ONE_AT_A_TIME)  # "a" has expired, but the next sweep is a window away
+    assert set(store._counters) == {"key:a"}
+    clock.now += 50
+    await touch("c", ONE_AT_A_TIME)
+    assert store._counters == {}
+
+
 async def test_a_waiter_cancelled_right_after_its_wake_leaves_nothing(store: LocalPermitStore) -> None:
     held = await store.acquire(KEY, ONE_AT_A_TIME, 0)
     waiting = asyncio.create_task(store.acquire(KEY, ONE_AT_A_TIME, 10))
@@ -141,13 +158,30 @@ async def test_a_waiter_cancelled_right_after_its_wake_leaves_nothing(store: Loc
     assert store._counters == {}
 
 
-async def test_permit_release_calls_the_store_once() -> None:
-    calls: list[int] = []
+async def test_permit_goes_back_to_the_store_once() -> None:
+    calls: list[bool] = []
 
-    async def give_back() -> None:
-        calls.append(1)
+    async def give_back(refund: bool) -> None:
+        calls.append(refund)
 
     permit = Permit(KEY, give_back)
     await permit.release()
     await permit.release()
-    assert calls == [1]
+    await permit.refund()
+    assert calls == [False]
+    refunded = Permit(KEY, give_back)
+    await refunded.refund()
+    await refunded.release()
+    assert calls == [False, True]
+
+
+async def test_a_refund_takes_the_start_out_of_the_rate(store: LocalPermitStore, clock: Clock) -> None:
+    limit = Limit(rpm=2)
+    kept = await store.acquire(KEY, limit, 0)
+    clock.now += 1
+    await (await store.acquire(KEY, limit, 0)).refund()
+    await kept.release()
+    await store.acquire(KEY, limit, 0)  # the refunded start left a place in the window
+    with pytest.raises(LimitError) as refused:
+        await store.acquire(KEY, limit, 0)
+    assert refused.value.retry_after == 59  # the kept start, a second older, is still the oldest
