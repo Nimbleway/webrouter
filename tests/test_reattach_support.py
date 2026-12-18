@@ -7,20 +7,19 @@ from typing import Any
 
 import pytest
 
-from web_router import InvalidParameterError, ReattachUnsupportedError, WebRouter
+from web_router import InvalidParameterError, ReattachUnsupportedError, UnsupportedParameterError, WebRouter
 from web_router.providers.auto import AutoBrowseProvider, AutoResearchProvider
-from web_router.providers.base import JobProvider
 from web_router.registry import _BUILTIN_BROWSE_PROVIDERS, _BUILTIN_RESEARCH_PROVIDERS
 from web_router.types import BrowseRequest, ResearchRequest
 
 
-def _classes() -> list[type[JobProvider[Any, Any, Any]]]:
+def _classes() -> list[Any]:
     table = [*_BUILTIN_RESEARCH_PROVIDERS.values(), *_BUILTIN_BROWSE_PROVIDERS.values()]
     return [getattr(import_module(module), name) for module, name, _extra in table]
 
 
 @pytest.mark.parametrize("cls", _classes(), ids=lambda cls: f"{cls.__module__}.{cls.__name__}")
-def test_every_registered_job_backend_declares_a_known_way_back(cls: type[JobProvider[Any, Any, Any]]) -> None:
+def test_every_registered_job_backend_declares_a_known_way_back(cls: Any) -> None:
     assert cls.reattachment() <= {"lookup", "idempotent_submit"}
     if cls in (AutoResearchProvider, AutoBrowseProvider):
         assert cls.reattachment() == frozenset()  # its handles live in the router that started them
@@ -55,9 +54,9 @@ def test_idempotent_submit_alone_is_not_enough_to_reattach_by_id(fake_research_p
 )
 async def test_auto_refuses_and_says_which_backend_to_name(provider_cls: Any, request_: Any) -> None:
     provider = provider_cls(chain=["fake"])
-    with pytest.raises(ReattachUnsupportedError, match="whose name begins the job id"):
+    with pytest.raises(ReattachUnsupportedError, match="known only to the router that started them"):
         provider.reattach(request_, "fake:job-1")
-    with pytest.raises(ReattachUnsupportedError, match="whose name begins the job id"):
+    with pytest.raises(ReattachUnsupportedError, match="known only to the router that started them"):
         await provider.areattach(request_, "fake:job-1")
 
 
@@ -73,3 +72,12 @@ def test_a_supported_reattach_polls_once_and_starts_nothing(fake_research_provid
         job = router.reattach_research("job-1", "q", provider="fake")
         backend = router.get_research_provider("fake")
         assert (backend.polls, backend.requests, job.state) == (1, [], "completed")
+
+
+def test_an_argument_the_backend_does_not_take_is_refused_before_any_request(
+    fake_research_provider: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(fake_research_provider, "supported_parameters", frozenset({"query"}))
+    with WebRouter("fake") as router, pytest.raises(UnsupportedParameterError, match="effort"):
+        router.reattach_research("job-1", "q", provider="fake", effort="high")
+    assert router.get_research_provider("fake").polls == 0

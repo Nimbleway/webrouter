@@ -156,7 +156,10 @@ async def test_the_async_router_reattaches_too() -> None:
 def test_a_backend_that_tracks_no_runs_refuses_before_any_request() -> None:
     AccountResearch.resumable = False
     try:
-        with _router() as router, pytest.raises(ReattachUnsupportedError, match="Nothing was started") as raised:
+        with (
+            _router() as router,
+            pytest.raises(ReattachUnsupportedError, match=r"answers inside the request.*Nothing was started") as raised,
+        ):
             router.reattach_research("run-1", "q", provider="fake-account")
     finally:
         AccountResearch.resumable = True

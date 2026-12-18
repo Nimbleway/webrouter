@@ -8,17 +8,15 @@ A name does not imply every method: most search backends do not extract, and som
 Each method resolves the name against its own registry, so asking one for a backend that only serves another
 reports it as unknown and lists the ones that method does serve.
 
-:meth:`WebRouter.live_data` runs one of a vendor's ready-made scrapers for one
-site and returns structured records fetched for this call;
-:meth:`WebRouter.live_data_sources` and :meth:`WebRouter.live_data_source`
-list and describe the catalogue (``client_live_data.py``).
+:meth:`WebRouter.live_data` runs one of a vendor's ready-made scrapers for one site and returns structured records
+fetched for this call; :meth:`WebRouter.live_data_sources` and :meth:`WebRouter.live_data_source` list and describe
+the catalogue (``client_live_data.py``).
 
 :meth:`WebRouter.research` behaves differently (:meth:`WebRouter.answer`, one cited answer, does not): an agentic
 run takes minutes rather than milliseconds, so it waits for the answer -- or hands back a
 :class:`~web_router.ResearchJob` through :meth:`WebRouter.submit_research` when you would rather not sit on it.
 :meth:`WebRouter.browse` and :meth:`WebRouter.submit_browse` are the same shape with a hosted browser agent in
-place of a search index. :meth:`WebRouter.reattach_research` and :meth:`WebRouter.reattach_browse` pick a submitted
-run back up by its job id, in a later process, without starting it again (``client_reattach.py``).
+place of a search index; :meth:`WebRouter.reattach_research` picks a submitted run back up (``client_reattach.py``).
 
 :meth:`WebRouter.open_browser` returns no answer but a handle on a cloud browser the caller drives over CDP; the
 router releases every handle still open when it is closed.
@@ -406,10 +404,9 @@ class WebRouter(
     ) -> BrowseResponse:
         """Hand a task to a hosted browser agent through ``provider`` (or the router's default), and wait.
 
-        A job, like :meth:`research`: the vendor's agent drives one of its own
-        browsers through the task and answers in minutes. It blocks until it
-        has an answer -- use :meth:`submit_browse` where that would hold a
-        request thread.
+        A job, like :meth:`research`: the vendor's agent drives one of its own browsers through the task and answers in
+        minutes. It blocks until it has an answer -- use :meth:`submit_browse` where that would hold a request
+        thread.
 
         Args:
             start_url: The page to start on. A backend that cannot find a first
@@ -445,9 +442,8 @@ class WebRouter(
     ) -> BrowseJob:
         """Start a browse task and hand back the job, without waiting for it.
 
-        The same call as :meth:`browse` up to the point the backend accepts the
-        task; the job polls with :meth:`~web_router.BrowseJob.status` and blocks
-        with :meth:`~web_router.BrowseJob.result`.
+        The same call as :meth:`browse` up to the point the backend accepts the task; the job polls with
+        :meth:`~web_router.BrowseJob.status` and blocks with :meth:`~web_router.BrowseJob.result`.
         """
         request = build_browse_request(
             task,

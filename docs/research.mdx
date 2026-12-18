@@ -111,13 +111,20 @@ job.status()  # asked once already: reattaching polls where the run is
 job.result(timeout=30)  # or job.cancel()
 ```
 
-Where the id is kept is up to you; the library stores none of it. A backend
-that cannot look a run up by its id raises `ReattachUnsupportedError` before any
+Where the id is kept is up to you; the library stores none of it. A backend that
+cannot look a run up by its id raises `ReattachUnsupportedError` before any
 request, so nothing is started or billed. `auto` is one: its job ids are held by
-the router that started them, so reattach on the backend whose name begins the
-id, with the id that follows its `:`. Each job backend says which ways back it
-offers in `reattachment()`: `lookup` (polled and cancelled by id) or
-`idempotent_submit` (submitting the same request again returns the same run).
+the router that started them. An `auto` job id is the chain entry that ran the
+job (with its mode, if the chain pins one), a `:`, then that backend's own id:
+reattach on that entry with that id. The arguments are checked as
+`submit_research()` checks them, so one the backend does not take raises before
+any request. A reattached job's answer carries no `decision` and is not written
+to a spend log or charged to a budget: the run was paid for when it started.
+Each job backend says which ways back it offers in `reattachment()`: `lookup`
+(polled and cancelled by id), which `reattach_research()` needs, or
+`idempotent_submit` (submitting the same request again returns the same run
+rather than billing a second), which tells a caller that resubmitting is safe
+but does not let `reattach_research()` look a run up.
 
 ## What comes back
 
