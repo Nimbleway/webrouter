@@ -315,6 +315,14 @@ time.
   PRs never conflict on it. A check fails the PR without a fragment; a PR with nothing to note
   (CI, docs, tests, refactors) takes the `skip-changelog` label instead (release bumps too, and a
   typo fix in an entry already in `CHANGELOG.md`).
+- The pre-push hook installed by `make install` uses `gh` to read the open PR's
+  base and labels. Pre-commit passes one ref to the hook, so push one branch at
+  a time. Before opening a stacked PR, set
+  `WEBROUTER_PR_BASE` to the intended base ref (for example, `origin/parent`).
+  The first push defaults to `main`. For a first push that qualifies for the
+  changelog exception, use `WEBROUTER_SKIP_CHANGELOG=1` for that push and open
+  the PR with the `skip-changelog` label. Once the PR exists, its GitHub label
+  controls the exception.
 - Direct commits to `main` are blocked; work on a branch and open a PR.
 - A page under `docs/` or an example README follows the
   [docs writing skill](.claude/skills/writing-webrouter-docs/SKILL.md), and passes
