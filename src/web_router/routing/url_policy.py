@@ -19,7 +19,9 @@ It holds the URLs :meth:`~web_router.WebRouter.plan` finds in a prompt, before
 any candidate is built, and the URLs a router sets in ``params``, through the
 merge rule -- only those: a URL the caller passes to ``extract()`` or
 ``browse()`` directly is not held to it (the MCP server screens its own
-tools' URLs with :func:`public_only` before calling the library). A refused URL is never fetched and
+tools' URLs with :func:`public_only` before calling the library; for such a
+direct request, :mod:`.url_targets` says how a URL is checked when a vendor
+fetches it and when this machine does). A refused URL is never fetched and
 never passed as ``urls`` or ``start_url``, but it is not cut from the prompt:
 the prompt's text, the URL in it, is still what a search, answer or research
 backend gets as its query and a browse agent as its task. The MCP browser
@@ -30,22 +32,19 @@ redirects, but admits loopback and private hosts.
 from __future__ import annotations
 
 import ipaddress
-import socket
 from collections.abc import Sequence
 from typing import Literal, get_args
 from urllib.parse import urlsplit
 
-from web_router._hosts import host_address, is_loopback, is_metadata, is_private, numeric_host
+from web_router._hosts import host_address, numeric_host
 from web_router._urls import host_of
 from web_router.constants_urls import (
     AUTHORITY_REFUSED,
     LOCALHOST_SUFFIX,
     MSG_URL_AMBIGUOUS,
     MSG_URL_LOOPBACK,
-    MSG_URL_METADATA,
     MSG_URL_NO_HOST,
     MSG_URL_POLICY,
-    MSG_URL_PRIVATE,
     MSG_URL_SCHEME,
     MSG_URL_UNPARSEABLE,
     URL_REFUSED_KEY,
@@ -53,6 +52,7 @@ from web_router.constants_urls import (
 )
 from web_router.exceptions import ConfigurationError
 from web_router.routing.merge_urls import UrlCheck
+from web_router.routing.url_lookup import address_refusal, answers, answers_refusal
 
 UrlPolicy = Literal["public_only"]
 """The URL policies a router takes; ``None`` is none."""
@@ -134,7 +134,7 @@ def _public_refusal(url: str, *, resolve: bool) -> str | None:
         return MSG_URL_AMBIGUOUS
     if host.endswith(LOCALHOST_SUFFIX):
         return MSG_URL_LOOPBACK
-    if why := _address_refusal(host):
+    if why := address_refusal(host):
         return why
     if numeric_host(host) and not _canonical_address(host):
         # 010.0.0.1: a browser reads octal, macOS's getaddrinfo decimal; 127.0.0.09, no octal, decimal there too.
@@ -142,39 +142,9 @@ def _public_refusal(url: str, *, resolve: bool) -> str | None:
         return MSG_URL_AMBIGUOUS
     if resolve and host_address(host) is None:
         # A name is only as public as the addresses it resolves to; a literal address was judged as it stands.
-        return _resolved_refusal(host)
-    return None
-
-
-def _address_refusal(address: str) -> str | None:
-    """Why ``address`` may not be fetched, or ``None`` when it is public."""
-    if is_metadata(address):
-        return MSG_URL_METADATA
-    if is_loopback(address):
-        return MSG_URL_LOOPBACK
-    if is_private(address):
-        return MSG_URL_PRIVATE
-    return None
-
-
-def _answers(host: str) -> frozenset[str] | None:
-    """The addresses ``host`` resolves to now, or ``None`` when the name does not resolve here."""
-    try:
-        answers = socket.getaddrinfo(host, None, type=socket.SOCK_STREAM)
-    except (OSError, UnicodeError):
-        return None
-    return frozenset(str(answer[4][0]).split("%", 1)[0].lower() for answer in answers)
-
-
-def _resolved_refusal(host: str) -> str | None:
-    """Why ``host``'s addresses may not be fetched, or ``None``; one lookup suffices as public sites rotate answers."""
-    addresses = _answers(host)
-    if addresses is None:
-        # A name that does not resolve here reaches nothing when fetched either.
-        return None
-    for address in addresses:
-        if why := _address_refusal(address):
-            return why
+        # One lookup suffices, as public sites rotate answers; a name that resolves nowhere reaches nothing.
+        found = answers(host)
+        return None if found is None else answers_refusal(found)
     return None
 
 
