@@ -12,7 +12,7 @@ from web_router.constants import (
     MCP_TRUNCATION_MARKER,
     MCP_WORD_SEARCH_WINDOW,
 )
-from web_router.constants_mcp_context import MCP_JSON_SEPARATORS
+from web_router.constants_mcp_context import MCP_JSON_SEPARATORS, MCP_MSG_RAW_HINT
 from web_router.constants_mcp_instructions import MCP_UNTRUSTED_MARK
 
 
@@ -131,7 +131,9 @@ def _set_note(payload: dict[str, Any], handle: str, dropped: int, total: int, ex
 
 def _truncation_note(handle: str, dropped: int, total: int) -> str:
     dropped_note = MCP_MSG_DROPPED.format(dropped=dropped, total=total) if dropped else ""
-    return MCP_MSG_TRUNCATED.format(marker=MCP_TRUNCATION_MARKER, dropped=dropped_note, handle=handle)
+    return MCP_MSG_TRUNCATED.format(
+        marker=MCP_TRUNCATION_MARKER, dropped=dropped_note, handle=handle, rest=MCP_MSG_RAW_HINT
+    )
 
 
 def _shorten(item: dict[str, Any], text_keys: tuple[str, ...], limit: int) -> bool:
