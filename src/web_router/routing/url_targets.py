@@ -1,7 +1,8 @@
-"""Safe targets for direct requests: the check a caller's URL passes before anything fetches it.
+"""Safe targets for direct requests: a check a caller's URL can pass before anything fetches it.
 
-Experimental. A URL handed to ``extract``, ``live_data`` or a browser is
-fetched in one of two ways, and each is checked its own way:
+Experimental. A URL handed straight to ``extract``, ``live_data`` or a browser
+is fetched in one of two ways, and this module checks each its own way; the
+LiteParse backend's local fetch uses it today:
 
 - ``"hosted"``: a vendor fetches it from its own network. The URL is checked as
   it is sent, by :func:`~web_router.routing.url_policy.public_only`. The
@@ -23,13 +24,19 @@ handing the name on would only look it up again.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Literal
 
 import httpx
 
 from web_router._hosts import host_address
-from web_router.constants_urls import MSG_TARGET_KIND, MSG_URL_UNPARSEABLE, MSG_URL_UNRESOLVED
+from web_router.constants_urls import (
+    MSG_TARGET_KIND,
+    MSG_URL_UNPARSEABLE,
+    MSG_URL_UNRESOLVED,
+    PINNED_HOST_HEADER,
+    PINNED_TLS_NAME,
+)
 from web_router.routing.url_lookup import answers, answers_refusal
 from web_router.routing.url_policy import public_as_written, public_only
 
@@ -45,10 +52,11 @@ class Target:
     """A URL checked for a local fetch: the host httpx connects to and the address it was checked against.
 
     ``address`` is ``None`` when the host is a literal address (judged as
-    written, nothing to pin) or when the target is refused; ``refused`` says why.
+    written, nothing to pin) or when the target is refused; ``refused`` says why. ``url`` is left out of the
+    repr, since a signed link's query can carry a credential.
     """
 
-    url: str
+    url: str = field(repr=False)
     host: str
     address: str | None = None
     refused: str | None = None
@@ -67,8 +75,8 @@ class Target:
         url, sent = httpx.URL(self.url), dict(headers or {})
         if self.address is None:
             return url, sent, {}
-        host = {"Host": url.netloc.decode("ascii")}
-        return url.copy_with(host=self.address), {**sent, **host}, {"sni_hostname": self.host}
+        host = {PINNED_HOST_HEADER: url.netloc.decode("ascii")}
+        return url.copy_with(host=self.address), {**sent, **host}, {PINNED_TLS_NAME: self.host}
 
 
 def local_target(url: str) -> Target:

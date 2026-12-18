@@ -153,3 +153,9 @@ def test_a_redirect_is_joined_to_the_hop_as_asked_and_checked_again(monkeypatch:
     assert (relative.url, relative.address) == ("https://files.example.com/b/y.pdf?sig=1", PUBLIC_IP)
     assert (private.refused, loopback.refused) == (MSG_URL_PRIVATE, MSG_URL_LOOPBACK)
     assert asked == ["files.example.com", "intranet.example"]
+
+
+def test_a_target_repr_leaves_out_the_url_a_signed_link_could_carry(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake_dns(monkeypatch, {})
+
+    assert "sig=" not in repr(local_target("https://files.example.com/x.pdf?sig=s3cr3t"))
