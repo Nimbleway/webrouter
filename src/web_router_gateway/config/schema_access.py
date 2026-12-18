@@ -8,6 +8,7 @@ from pydantic import Field, field_validator
 
 from web_router_gateway.config.base import Id, Section
 from web_router_gateway.config.refs import SecretRef
+from web_router_gateway.config.schema_limits import Limit
 from web_router_gateway.constants import MSG_BAD_ALERT
 
 
@@ -54,3 +55,4 @@ class Team(Section):
     id: Id
     lane: Id | None = None
     budgets: tuple[Budget, ...] = ()
+    limits: Limit | None = None

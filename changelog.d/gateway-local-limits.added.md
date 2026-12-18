@@ -1,0 +1,1 @@
+The self-hosted Gateway can cap each virtual key and each team: `limits` in gateway.yaml sets calls in flight (`max_concurrency`) and calls per minute (`rpm`), and a team may set its own. A call over a limit is refused with 429 and `concurrency_limited` or `rate_limited`, apart from budget refusals, before any provider is called.
