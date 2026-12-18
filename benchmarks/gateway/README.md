@@ -1,0 +1,123 @@
+# Gateway hold benchmark: whole-chain vs per-attempt holds
+
+A gateway that enforces a spend window has to hold money before it calls a
+backend, because the real cost is only known afterwards. This benchmark compares
+two ways to hold it, on the budget ledger prototype in `tests/gateway/accounting/`
+and the fake vendor in `tests/fixtures/fake_provider/`. It makes no network or paid
+calls.
+
+- **Whole-chain hold.** One hold per call, for the sum of every backend's list
+  price in the fallback chain, settled once when the chain ends.
+- **Per-attempt hold.** One hold before each backend attempt, for that backend's
+  price. It is settled or released as soon as the attempt ends, and a refused
+  hold stops the chain.
+
+## Method
+
+A trace is a fixed list of calls. Each call is a list of attempts down a
+three-backend chain that stops at the first answer. Each attempt is fated to
+`ok` (80%), `fail` with a 503 (10%), `disconnect` before the vendor accepts the
+work (5%) or `lost` after it does (5%), with a scripted latency. The same trace
+is replayed through `WebRouter` with both strategies, on SQLite (WAL) and on
+PostgreSQL, so both strategies see the same fates, prices and delays.
+
+The gateway charges an attempt for what it can tell from the response. An
+answer costs its reported cost, an HTTP error costs nothing, and a dropped
+connection costs the full estimate, because the vendor may have billed it.
+
+| Profile | List price | Actual cost of an answer |
+|---|---|---|
+| `accurate` | $0.005 | 80–100% of the price |
+| `pessimistic` | $0.50 | 2% of the price ($0.01) |
+
+The window's limit is 1.25× what the trace owes, so a run that never refuses
+wrongly ends at 80% utilization. The default matrix is 200 calls per trace,
+0 and 20 ms latency, and 1, 8 and 32 workers. Each worker has its own
+connection and router, and all workers start together.
+
+### Metrics
+
+- `refused_429` / `refused_402`: refusals by status. 402 means spent money alone
+  leaves no room. 429 means the room is taken by holds still open.
+- `false_refusals`: refused calls whose remaining attempts would still have fit,
+  checked against what the window finally spent (`spent + unrun <= limit`).
+- `utilization`: final spend divided by the limit, capped at 80% by the setup.
+- `lock_wait_ms`: time spent in the statement that takes the lock. On SQLite
+  that is `BEGIN IMMEDIATE` on every write transaction, settles and releases
+  included. On PostgreSQL it is only the `SELECT ... FOR UPDATE` in a
+  reservation. A settle or release that waits on the window row there is
+  counted in `sql_ms`, not here. Compare this column between strategies, not
+  between stores.
+- `sql_ms`: time from the start of a successful transaction to its commit.
+- `holds`, `holds_released`, `attempts`: ledger rows written and vendor calls made.
+- `left_reserved` and `audit_problems`: zero and empty in every row. Each run
+  is audited.
+
+## Run it
+
+```bash
+uv run python -m benchmarks.gateway.run --out /tmp/holds
+WEBROUTER_TEST_POSTGRES_URL=postgresql://... uv run python -m benchmarks.gateway.run --out /tmp/holds
+```
+
+Without a PostgreSQL URL, only SQLite runs. `WEBROUTER_TEST_POSTGRES=docker`
+starts a container instead. The tests in `tests/benchmarks/gateway/` cover the
+same paths on small hand-made traces.
+
+## Results
+
+Raw rows are in [`results/seed-0`](results/seed-0) and
+[`results/seed-1`](results/seed-1). They come from a laptop with SQLite and a
+local PostgreSQL 16. Each cell shows whole-chain / per-attempt. Where two
+numbers are joined, they are seed 0 and seed 1. The `accurate` profile gives
+0 false refusals and 80% utilization on every row, for both strategies, so the
+table shows the pessimistic profile only.
+
+| Store | Latency | Workers | False refusals (of 200) | Utilization % | Lock wait p99 ms |
+|---|---|---:|---|---|---|
+| SQLite | 0 ms | 8 | 0,0 / 0,0 | 80 / 80 | 67–41 / 75–60 |
+| SQLite | 0 ms | 32 | 0,24 / 0,0 | 80–71 / 80 | 396–361 / 354–191 |
+| SQLite | 20 ms | 8 | 16,22 / 0,0 | 66–68 / 80 | 40–13 / 78–46 |
+| SQLite | 20 ms | 32 | 105,127 / 10,25 | 44–26 / 79–73 | 253–62 / 211–114 |
+| PostgreSQL | 0 ms | 8 | 21,9 / 0,0 | 71–74 / 80 | 217–27 / 73–22 |
+| PostgreSQL | 0 ms | 32 | 57,89 / 0,5 | 41–54 / 80–77 | 283–206 / 442–262 |
+| PostgreSQL | 20 ms | 8 | 27,27 / 0,0 | 73–65 / 80 | 104–11 / 158–11 |
+| PostgreSQL | 20 ms | 32 | 127,145 / 8,17 | 35–20 / 77–74 | 144–31 / 470–87 |
+
+With one worker, neither strategy refuses anything. Every false refusal in the
+table is a 429, not a 402. Per-attempt holds write about 1.2 holds per call
+instead of 1 (243 holds vs 200 for the 0 ms trace). Lock waits, SQL time and
+throughput differ by up to 14× between the two seeds of the same cell. That is
+more than the gap between the strategies, so on this hardware they show no
+winner.
+
+### The $10 window
+
+Twenty $0.50 holds fill a $10 window. Forty agents each take a hold together,
+the admitted twenty run, and the refused twenty retry once the first twenty
+have settled.
+
+| Actual cost | First wave | Retry wave |
+|---|---|---|
+| $0.01 | 20 answered, 20 × 429 (all false), $0.20 spent | 19 answered, 1 × 429 (false), $0.39 spent |
+| $0.50 | 20 answered, 20 × 429 (none false), $10.00 spent | 20 × 402, $10.00 spent |
+
+Both stores give the same results. The 429s while holds are open and the 402s
+once money is spent stay separate. With $0.01 actuals, the first wave refuses
+before anything is spent, and the retry wave refuses at $0.20, 2% of the window.
+
+## Recommendation
+
+Keep per-attempt holds. When holds overestimate and calls run in parallel,
+whole-chain holds refuse up to 145 of 200 calls that would have fit. Where they
+refuse, the window ends 20–74% used out of a possible 80%. In the same cells,
+per-attempt holds refuse 0–25 and end 73–80% used. Whole-chain holds also block a chain whose first backend alone would
+fit. When estimates are accurate, the two strategies behave the same. The cost
+of per-attempt holds is about 20% more hold rows and lock acquisitions, and this
+run cannot tell that cost apart from noise.
+
+The strategy does not fix the $10 window. There a single hold is 50× the actual
+cost. Fixing that needs a smaller hold: a price nearer the observed cost, or a
+hold that shrinks as the backend's costs are learned. A 429 should tell the
+client to retry soon, because the room comes back once holds settle. A 402
+should not, because the money is spent.
