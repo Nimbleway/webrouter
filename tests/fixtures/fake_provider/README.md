@@ -46,7 +46,9 @@ vendor = FakeVendor({"test-key-a": "acct-a", "test-key-b": "acct-b"})
 
 `vendor.installed(*names, methods=None)` registers a provider for each name
 and method (all six by default) as a custom backend, and removes them when the
-block ends.
+block ends. It refuses a name that is already a custom backend for one of the
+methods, so leaving the block never removes someone else's registration.
+Answers report the scripted charge as `cost_usd` with `cost_source="reported"`.
 
 ```python
 from tests.fixtures.fake_provider import FakeVendor, Step
@@ -99,7 +101,8 @@ The library waits between polls. To skip that wait in tests, monkeypatch
 
 ## Live data
 
-The catalogue holds one source, `SOURCE` (`fake_pdp`). The provider runs any
+The catalogue holds one source, `SOURCE` (`fake_pdp`), and honors `offset`
+and `limit`. Describing any other name fails with a 404. The provider runs any
 source name it is given. Catalogue reads are free and are not booked.
 
 ## Examples

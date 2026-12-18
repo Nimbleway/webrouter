@@ -13,6 +13,8 @@ from dataclasses import dataclass, field
 import httpx
 from tests.fixtures.fake_provider.ledger import KEYLESS, UNKNOWN, Call, Ledger, Step
 
+from web_router import registry
+
 FAKE_HOST = "{provider}.fake-vendor.invalid"
 """The host its errors name: ``.invalid`` never resolves, so nothing here can reach a real server."""
 MSG_DISCONNECT = "Server disconnected without sending a response."
@@ -27,6 +29,8 @@ class FakeJob:
     alias: str
     polls: int
     fails_with: str | None = None
+    charge_usd: float = 0.0
+    """What the vendor billed for the submission; the finished answer reports it."""
     cancelled: bool = False
     polled: int = field(default=0)
 
@@ -85,7 +89,7 @@ class FakeVendor:
 
     def open_job(self, call: Call, step: Step) -> None:
         """Start the job an accepted submission ``call`` asked for, under the call's attempt id."""
-        job = FakeJob(call.attempt_id, call.provider, call.alias, step.polls, step.job_fails)
+        job = FakeJob(call.attempt_id, call.provider, call.alias, step.polls, step.job_fails, call.charge_usd)
         with self._lock:
             self.jobs[job.job_id] = job
 
@@ -110,11 +114,15 @@ class FakeVendor:
     def installed(self, *names: str, methods: Iterable[str] | None = None) -> Iterator[FakeVendor]:
         """Register a provider of this vendor under each of ``names`` for ``methods`` (all of them by default).
 
-        They are custom backends of the library's registry for the block, and gone after it.
+        They are custom backends of the library's registry for the block, and gone after it. A name already
+        registered as a custom backend for one of the methods is refused, so leaving the block never removes it.
         """
         from tests.fixtures.fake_provider.providers import REGISTRIES, provider_class
 
         chosen = list(methods or REGISTRIES)
+        taken = [(m, n) for n in names for m in chosen if registry.is_custom(m, n)]
+        if taken:
+            raise ValueError(f"already registered as custom backends: {taken}")
         done: list[tuple[str, str]] = []
         try:
             for name in names:

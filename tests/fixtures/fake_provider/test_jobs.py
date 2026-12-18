@@ -14,7 +14,7 @@ def test_research_runs_for_its_polls_then_completes(vendor: FakeVendor, router: 
 
     response = router.research("q", provider="vendor-a")
 
-    assert (response.answer, response.request_id) == ("vendor-a researched q", "att-0001")
+    assert (response.answer, response.request_id, response.cost_usd) == ("vendor-a researched q", "att-0001", 0.1)
     assert vendor.ledger.rows() == [
         ("vendor-a", "research.submit", "acct-a", "ok", 0.1),
         ("vendor-a", "research.poll", "acct-a", "ok", 0.0),

@@ -10,7 +10,6 @@ from __future__ import annotations
 
 from typing import Any, Generic, TypeVar
 
-from tests.fixtures.fake_provider.ledger import Call
 from tests.fixtures.fake_provider.providers import Served, page_url
 from tests.fixtures.fake_provider.vendor import FakeJob
 
@@ -55,16 +54,14 @@ class _Jobs(Served, Generic[_ProgressT]):
         return self._finished(request, job)
 
     def _start(self, request: Any) -> _ProgressT:
-        call = self.vendor.serve(self.name, f"{self.kind}.submit", self.api_key, self._subject(request), self._open)
+        subject = self._subject(request)
+        call = self.vendor.serve(self.name, f"{self.kind}.submit", self.api_key, subject, self.vendor.open_job)
         return self._report(request, self.vendor.jobs[call.attempt_id])
 
     async def _astart(self, request: Any) -> _ProgressT:
         subject = self._subject(request)
-        call = await self.vendor.aserve(self.name, f"{self.kind}.submit", self.api_key, subject, self._open)
+        call = await self.vendor.aserve(self.name, f"{self.kind}.submit", self.api_key, subject, self.vendor.open_job)
         return self._report(request, self.vendor.jobs[call.attempt_id])
-
-    def _open(self, call: Call, step: Any) -> None:
-        self.vendor.open_job(call, step)
 
     def _fetch(self, request: Any, job_id: str) -> _ProgressT:
         self._serve(f"{self.kind}.poll", job_id)
@@ -102,6 +99,8 @@ class FakeResearch(_Jobs[ResearchProgress], ResearchProvider):
             answer=f"{self.name} researched {request.query}",
             citations=[Citation(url=page_url(self.name, job.job_id), title=self.name)],
             request_id=job.job_id,
+            cost_usd=job.charge_usd,
+            cost_source="reported",
         )
         return ResearchProgress(job_id=job.job_id, state="completed", response=response)
 
@@ -118,6 +117,11 @@ class FakeBrowse(_Jobs[BrowseProgress], BrowseProvider):
 
     def _finished(self, request: BrowseRequest, job: FakeJob) -> BrowseProgress:
         response = BrowseResponse(
-            provider=self.name, task=request.task, answer=f"{self.name} did {request.task}", request_id=job.job_id
+            provider=self.name,
+            task=request.task,
+            answer=f"{self.name} did {request.task}",
+            request_id=job.job_id,
+            cost_usd=job.charge_usd,
+            cost_source="reported",
         )
         return BrowseProgress(job_id=job.job_id, state="completed", response=response)

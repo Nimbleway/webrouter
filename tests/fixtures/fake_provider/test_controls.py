@@ -88,9 +88,21 @@ def test_scripts_play_in_order_and_unplayed_steps_show(vendor: FakeVendor, route
     assert vendor.pending() == {("vendor-a", "search"): 1}
 
 
-def test_installed_leaves_the_registry_as_it_found_it() -> None:
+def test_installed_leaves_the_registry_as_it_found_it(vendor: FakeVendor) -> None:
     fake = FakeVendor()
     with fake.installed("vendor-c", methods=["search"]):
         assert registry.is_custom("search", "vendor-c")
         assert not registry.is_custom("extract", "vendor-c")
     assert not registry.is_custom("search", "vendor-c")
+    with pytest.raises(ValueError, match="already registered"), fake.installed("vendor-a"):
+        pass
+    assert registry.is_custom("search", "vendor-a")
+
+
+def test_live_data_catalogue_pages_and_refuses_unknown_names(vendor: FakeVendor, router: WebRouter) -> None:
+    assert [s.name for s in router.live_data_sources(provider="vendor-a").sources] == [SOURCE]
+    assert router.live_data_sources(provider="vendor-a", offset=1).sources == []
+    with pytest.raises(ProviderError) as caught:
+        router.live_data_source("no_such_source", provider="vendor-a")
+    assert caught.value.status_code == 404
+    assert vendor.ledger.calls == ()
