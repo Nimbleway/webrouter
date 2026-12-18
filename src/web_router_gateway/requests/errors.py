@@ -32,7 +32,9 @@ STATUS = {
     ClaimCode.STORE_UNAVAILABLE: 503,
 }
 MESSAGES = {
-    ClaimCode.INVALID_REQUEST: "Idempotency-Key must be 1 to 255 visible ASCII characters",
+    ClaimCode.INVALID_REQUEST: (
+        "Idempotency-Key must be 1 to 255 visible ASCII characters, and the body plain JSON without NaN"
+    ),
     ClaimCode.NOT_FOUND: "no request with this ID belongs to this key",
     ClaimCode.IN_PROGRESS: "a request with this Idempotency-Key is still running; retry after it finishes",
     ClaimCode.ALREADY_COMPLETED: "a request with this Idempotency-Key already completed; read its status",
@@ -50,9 +52,10 @@ RETRY_AFTER = frozenset({ClaimCode.IN_PROGRESS, ClaimCode.STORE_UNAVAILABLE})
 class ClaimError(Exception):
     """A refusal before dispatch. ``original_id`` names the request that holds the retry key."""
 
-    def __init__(self, code: ClaimCode, original_id: str | None = None) -> None:
+    def __init__(self, code: ClaimCode, original_id: str | None = None, *, retryable: bool = True) -> None:
         super().__init__(MESSAGES[code])
         self.code = code
+        self.retryable = retryable
         self.status = STATUS[code]
         self.message = MESSAGES[code]
         self.original_id = original_id
@@ -66,6 +69,6 @@ class ClaimError(Exception):
         return {"error": error}
 
     def headers(self) -> list[tuple[bytes, bytes]]:
-        if self.code in RETRY_AFTER:
+        if self.retryable and self.code in RETRY_AFTER:
             return [(b"retry-after", str(RETRY_AFTER_SECONDS).encode())]
         return []

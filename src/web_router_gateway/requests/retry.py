@@ -1,8 +1,9 @@
 """What a retry gets when its retry key is already claimed: a refusal, a takeover, or another try.
 
-Different inputs are refused first, whatever the claim's state, so a changed request never learns
-anything else. A claim still under lease is in progress. An expired lease means the holder is gone:
-before dispatch the retry resumes the claim; after dispatch the outcome is uncertain and stays so.
+A completed claim past its retention is dropped first: the key is free again. Otherwise different
+inputs are refused before anything else, so a changed request never learns more. A claim still
+under lease is in progress. An expired lease means the holder is gone: before dispatch
+the retry resumes the claim; after dispatch the outcome is uncertain and stays so.
 """
 
 from __future__ import annotations
@@ -39,14 +40,14 @@ def _decide(store: ClaimStore, connection: Connection, scope: Scope, body: objec
     if row is None:
         return None
     original = str(row["request_id"])
+    state, now = ClaimState(row["state"]), store.now()
+    if state is ClaimState.COMPLETED and _after(now, row["retain_until"]):
+        # Past retention a reused key is a new request, whatever its inputs, and may be charged again.
+        connection.execute(delete(rc).where(rc.c.request_id == original, rc.c.state == state))
+        return None
     signature = Signature(row["hmac_key_id"], row["request_hmac"])
     if not store.digester.matches(signature, scope.operation, body):
         return ClaimError(ClaimCode.CONFLICT, original)
-    state, now = ClaimState(row["state"]), store.now()
-    if state is ClaimState.COMPLETED and _after(now, row["retain_until"]):
-        # Past retention a reused key is a new request, which may be charged again.
-        connection.execute(delete(rc).where(rc.c.request_id == original, rc.c.state == state))
-        return None
     if state in BLOCKED:
         return ClaimError(BLOCKED[state], original)
     if not _after(now, row["lease_until"]):
@@ -73,4 +74,5 @@ def _fence(connection: Connection, row: RowMapping, **values: object) -> bool:
 
 
 def _after(now: datetime, moment: datetime) -> bool:
+    """Whether ``moment`` has passed; SQLite hands times back without a zone, and they are UTC."""
     return now >= (utc(moment) or moment)

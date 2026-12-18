@@ -22,6 +22,7 @@ from web_router_gateway.requests.digest import RequestDigester, retry_key_hash
 from web_router_gateway.requests.errors import ClaimCode, ClaimError
 from web_router_gateway.requests.states import Claim, ClaimState, Scope
 from web_router_gateway.storage.models import request_claim as rc
+from web_router_gateway.storage.models.claims import OPERATION
 
 DEFAULT_LEASE = timedelta(minutes=5)
 MIN_RETENTION = timedelta(hours=24)
@@ -61,6 +62,8 @@ class ClaimStore:
         """Claim the retry key for this call, or raise :class:`ClaimError` saying why it must not run."""
         if principal.plane is not Plane.DATA or not principal.team:
             raise ValueError("only a virtual key's request can claim a retry key")
+        if not 0 < len(operation) <= OPERATION:
+            raise ValueError(f"an operation name is 1 to {OPERATION} characters")
         scope = Scope(principal.kid, principal.team, operation, retry_key_hash(retry_key))
         try:
             for _ in range(ATTEMPTS):
@@ -84,12 +87,20 @@ class ClaimStore:
         """Extend a long call's lease; ``False`` when the claim is no longer this holder's."""
         return self._move(claim, (ClaimState.CLAIMED, ClaimState.DISPATCHED), lease_until=self._lease_end())
 
-    def complete(self, claim: Claim, status_code: int, error_code: str | None = None) -> bool:
+    def complete(self, claim: Claim, status_code: int) -> bool:
         """Record how the call ended; an ``uncertain`` claim resolves too, since the call did end."""
-        now = self.now()
-        values = {"state": ClaimState.COMPLETED, "completed_at": now, "status_code": status_code}
-        values |= {"error_code": error_code, "retain_until": now + self.timing.retention}
+        values = self._finished(status_code, None)
         return self._move(claim, (ClaimState.DISPATCHED, ClaimState.UNCERTAIN), **values)
+
+    def reconcile(self, request_id: str, status_code: int, error_code: str | None = None) -> bool:
+        """Resolve an ``uncertain`` claim once an operator has checked the provider's records.
+
+        Its retry key then answers ``already_completed`` and, after retention, may be used again.
+        """
+        where = (rc.c.request_id == request_id, rc.c.state == ClaimState.UNCERTAIN)
+        with self.engine.begin() as connection:
+            statement = update(rc).where(*where).values(**self._finished(status_code, error_code))
+            return bool(connection.execute(statement).rowcount)
 
     def mark_uncertain(self, claim: Claim) -> bool:
         """The call was sent and its outcome is unknown (an error, a disconnect): block every retry."""
@@ -134,6 +145,16 @@ class ClaimStore:
         where = (rc.c.request_id == claim.request_id, rc.c.lease_token == claim.token, rc.c.state.in_(sources))
         with self.engine.begin() as connection:
             return bool(connection.execute(update(rc).where(*where).values(**values)).rowcount)
+
+    def _finished(self, status_code: int, error_code: str | None) -> dict[str, object]:
+        now = self.now()
+        return {
+            "state": ClaimState.COMPLETED,
+            "completed_at": now,
+            "status_code": status_code,
+            "error_code": error_code,
+            "retain_until": now + self.timing.retention,
+        }
 
     def _lease_end(self) -> datetime:
         return self.now() + self.timing.lease

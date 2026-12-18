@@ -19,12 +19,12 @@ from sqlalchemy.exc import SQLAlchemyError
 from web_router_gateway.auth import Plane, Principal
 from web_router_gateway.auth.middleware import REQUEST_ID_HEADER, App, Receive, Scope, Send
 from web_router_gateway.auth.records import utc
-from web_router_gateway.requests.errors import ClaimCode, ClaimError
+from web_router_gateway.requests.errors import STATUS_PATH, ClaimCode, ClaimError
 from web_router_gateway.requests.states import ClaimState
 from web_router_gateway.requests.store import ClaimStore
 from web_router_gateway.storage.models import request_claim as rc
 
-PATH = re.compile(r"/v1/requests/(?P<request_id>[0-9a-f]{32})")
+PATH = re.compile(re.escape(STATUS_PATH).replace(r"\{request_id\}", "(?P<request_id>[0-9a-f]{32})"))
 
 
 @dataclass(frozen=True)

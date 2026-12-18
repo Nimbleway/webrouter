@@ -46,7 +46,8 @@ class RequestDigester:
         key = self._keys.get(signature.key_id)
         if key is None:
             # Refusing beats guessing: the inputs cannot be compared, so nothing may be dispatched.
-            raise ClaimError(ClaimCode.STORE_UNAVAILABLE)
+            # Waiting will not bring the key back, so the refusal carries no Retry-After.
+            raise ClaimError(ClaimCode.STORE_UNAVAILABLE, retryable=False)
         return hmac.compare_digest(self._digest(key, operation, body), signature.digest)
 
     @staticmethod
@@ -56,8 +57,12 @@ class RequestDigester:
 
 
 def canonical(body: object) -> bytes:
-    """One byte string per JSON value: sorted keys, no spaces, no NaN."""
-    return json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False).encode()
+    """One byte string per JSON value: sorted keys, no spaces, no NaN. Anything else is a bad request."""
+    try:
+        text = json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
+    except (TypeError, ValueError):
+        raise ClaimError(ClaimCode.INVALID_REQUEST) from None
+    return text.encode()
 
 
 def retry_key_hash(retry_key: str) -> str:
