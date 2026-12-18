@@ -8,7 +8,7 @@ import pytest
 
 from tests.gateway.storage.conftest import postgres_target, sqlite_target
 from web_router_gateway.cli import main
-from web_router_gateway.storage import GatewayStoreError, open_store
+from web_router_gateway.storage import SCHEMA_VERSION, GatewayStoreError, open_store
 from web_router_gateway.storage.command import EXIT_STORE
 
 
@@ -23,7 +23,7 @@ def test_migrate_creates_then_reports_the_schema(
     assert _migrate(tmp_path, monkeypatch) == 0
     assert "migrated sqlite:///" in capsys.readouterr().out
     assert _migrate(tmp_path, monkeypatch) == 0
-    assert "is already at schema version 1" in capsys.readouterr().out
+    assert f"is already at schema version {SCHEMA_VERSION}" in capsys.readouterr().out
 
 
 def test_migrate_refuses_while_another_process_owns_sqlite(
