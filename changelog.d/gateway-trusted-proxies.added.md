@@ -1,0 +1,1 @@
+A Gateway virtual key can be limited to client address ranges. REST and MCP resolve the client the same way before any paid work: the socket peer by default, or X-Forwarded-For read right to left from trusted proxies only. A limited key gets 403 when its client is outside the ranges or cannot be established.

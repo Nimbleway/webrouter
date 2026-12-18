@@ -2,7 +2,9 @@
 
 A refused request gets the Gateway's error body, ``{"error": {"code", "message", "request_id",
 "details"}}``, and never reaches the wrapped app. An accepted one carries its :class:`Principal` in
-``scope["state"]["principal"]``, where Starlette's ``request.state.principal`` finds it.
+``scope["state"]["principal"]``, where Starlette's ``request.state.principal`` finds it. A key
+restricted to address ranges is refused with 403 unless ``scope["state"]["client_ip"]`` holds a
+resolved client inside them.
 """
 
 from __future__ import annotations
@@ -15,6 +17,7 @@ from typing import Any
 
 from web_router_gateway.auth.authenticate import Authenticator
 from web_router_gateway.auth.errors import AuthCode, AuthError
+from web_router_gateway.auth.source import admit
 
 Scope = MutableMapping[str, Any]
 Message = MutableMapping[str, Any]
@@ -26,6 +29,7 @@ App = Callable[[Scope, Receive, Send], Awaitable[None]]
 OPEN_PATHS = frozenset({"/healthz", "/readyz"})
 REQUEST_ID_HEADER = b"x-webrouter-request-id"
 POLICY_VIOLATION = 1008  # WebSocket close code for a refused handshake
+CLIENT_IP_STATE = "client_ip"  # where the client-ip middleware leaves its resolved address
 
 
 class KeyAuthMiddleware:
@@ -41,10 +45,12 @@ class KeyAuthMiddleware:
         try:
             # A cache miss reads SQL, which blocks; keep it off the event loop.
             principal = await asyncio.to_thread(self.authenticator.authenticate, _authorization(scope))
+            state = dict(scope.get("state") or {})
+            # Without the client-ip layer in front there is no resolved client: a restricted key is refused.
+            admit(principal, state.get(CLIENT_IP_STATE))
         except AuthError as refusal:
             await _refuse(scope, send, refusal)
             return
-        state = dict(scope.get("state") or {})
         state["principal"] = principal
         await self.app({**scope, "state": state}, receive, send)
 
