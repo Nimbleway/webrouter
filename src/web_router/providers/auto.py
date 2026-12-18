@@ -86,6 +86,7 @@ from web_router.constants import (
     MSG_AUTO_UNMAPPED,
     PROVIDER_AUTO,
 )
+from web_router.constants_reattach import MSG_REATTACH_AUTO, JobReattach
 from web_router.constants_search import MSG_AUTO_REFUSES
 from web_router.exceptions import (
     MissingParameterError,
@@ -378,6 +379,9 @@ class AutoResearchProvider(ResearchProvider):
 
     name: ClassVar[str] = PROVIDER_AUTO
     supported_parameters: ClassVar[frozenset[str]] = AUTO_RESEARCH_SUPPORTED_PARAMETERS
+    # Its handles are kept in memory by the router that started them, so a later process cannot look one up.
+    reattach_support: ClassVar[frozenset[JobReattach] | None] = frozenset()
+    _reattach_refusal = MSG_REATTACH_AUTO
 
     def __init__(
         self,
@@ -560,6 +564,9 @@ class AutoBrowseProvider(BrowseProvider):
 
     name: ClassVar[str] = PROVIDER_AUTO
     supported_parameters: ClassVar[frozenset[str]] = AUTO_BROWSE_SUPPORTED_PARAMETERS
+    # Its handles are kept in memory by the router that started them, so a later process cannot look one up.
+    reattach_support: ClassVar[frozenset[JobReattach] | None] = frozenset()
+    _reattach_refusal = MSG_REATTACH_AUTO
 
     def __init__(
         self,

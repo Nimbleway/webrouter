@@ -96,6 +96,29 @@ returns `False` where it does not rather than pretending.
 The async router is the same call with `await`, which is what makes several
 research runs at once reasonable there and not on the sync one.
 
+## Coming back to a run later
+
+A process that restarts, or a worker that takes over, does not have the job
+object any more, only the job id it kept. `reattach_research()` picks the run
+back up from that id without starting it again: build a router with the same
+credentials for the backend that accepted it, and pass the arguments the run
+was submitted with, since reading its answer may need them.
+
+```python
+job = router.reattach_research(job_id, "...", provider="parallel", effort="high")
+
+job.status()  # asked once already: reattaching polls where the run is
+job.result(timeout=30)  # or job.cancel()
+```
+
+Where the id is kept is up to you; the library stores none of it. A backend
+that cannot look a run up by its id raises `ReattachUnsupportedError` before any
+request, so nothing is started or billed. `auto` is one: its job ids are held by
+the router that started them, so reattach on the backend whose name begins the
+id, with the id that follows its `:`. Each job backend says which ways back it
+offers in `reattachment()`: `lookup` (polled and cancelled by id) or
+`idempotent_submit` (submitting the same request again returns the same run).
+
 ## What comes back
 
 ```python

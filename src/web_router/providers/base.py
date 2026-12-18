@@ -73,6 +73,12 @@ from web_router.constants_live_data import (
     MSG_LIVE_DATA_SOURCE_GET_FAILED,
     MSG_LIVE_DATA_SOURCES_FAILED,
 )
+from web_router.constants_reattach import (
+    MSG_REATTACH_BLANK_ID,
+    MSG_REATTACH_NOT_TRACKED,
+    REATTACH_LOOKUP,
+    JobReattach,
+)
 from web_router.constants_search import MSG_UNSUPPORTED_DEPTH
 from web_router.exceptions import (
     BrowseTimeoutError,
@@ -85,6 +91,8 @@ from web_router.exceptions import (
     WebRouterError,
     describe,
 )
+from web_router.exceptions_reattach import ReattachUnsupportedError
+from web_router.exceptions_typed import InvalidParameterError
 from web_router.live_data_compat import TemplateMethods
 from web_router.modes import ModeDeclarations
 from web_router.providers._credential import _CredentialMixin
@@ -623,6 +631,30 @@ class JobProvider(_BaseProvider, Generic[_RequestT, _ProgressT, _ResponseT]):
     _not_resumable_message: ClassVar[str] = MSG_JOB_NOT_RESUMABLE
     """Why a run that cannot be resumed cannot be polled, naming the ``{provider}``."""
 
+    reattach_support: ClassVar[frozenset[JobReattach] | None] = None
+    """How a run started earlier, by this process or another, can be picked back up: see :data:`JobReattach`.
+
+    Empty when neither way works. ``None``, the default, reads :attr:`resumable`: ``{"lookup"}`` for a backend that
+    polls runs by id, empty for one that answers inside the request. :meth:`reattachment` gives the value in force.
+    """
+
+    _reattach_refusal: ClassVar[str] = MSG_REATTACH_NOT_TRACKED
+    """Why :meth:`reattach` refuses on a backend without ``lookup``, in the words the error ends with."""
+
+    @classmethod
+    def reattachment(cls) -> frozenset[JobReattach]:
+        """The ways this backend lets a caller come back to a run, :attr:`reattach_support` or what it defaults to."""
+        if cls.reattach_support is not None:
+            return cls.reattach_support
+        return frozenset({REATTACH_LOOKUP}) if cls.resumable else frozenset()
+
+    def _check_reattach(self, job_id: str) -> None:
+        """Raise before any request when ``job_id`` is blank or this backend cannot look a run up by id."""
+        if not job_id.strip():
+            raise InvalidParameterError("job_id", MSG_REATTACH_BLANK_ID)
+        if REATTACH_LOOKUP not in self.reattachment():
+            raise ReattachUnsupportedError(self.name, job_id, self._reattach_refusal)
+
     # -- What subclasses implement -------------------------------------------
 
     @abc.abstractmethod
@@ -984,6 +1016,23 @@ class ResearchProvider(JobProvider[ResearchRequest, ResearchProgress, ResearchRe
         """Async counterpart of :meth:`submit`."""
         return ResearchJob(self, request, await self._abegin(request))
 
+    def reattach(self, request: ResearchRequest, job_id: str) -> ResearchJob:
+        """The run ``job_id`` names, started earlier on this backend's account, as a job: asked where it is, never
+        started again.
+
+        ``request`` is the one the run was started with, which reading its answer may need.
+
+        Raises:
+            ReattachUnsupportedError: before any request, if this backend cannot look a run up by id.
+        """
+        self._check_reattach(job_id)
+        return ResearchJob(self, request, self.poll(request, job_id))
+
+    async def areattach(self, request: ResearchRequest, job_id: str) -> ResearchJob:
+        """Async counterpart of :meth:`reattach`."""
+        self._check_reattach(job_id)
+        return ResearchJob(self, request, await self.apoll(request, job_id))
+
     def research(self, request: ResearchRequest, *, timeout: float | None = RESEARCH_TIMEOUT) -> ResearchResponse:
         """Run the research and wait for the answer.
 
@@ -1084,6 +1133,18 @@ class BrowseProvider(JobProvider[BrowseRequest, BrowseProgress, BrowseResponse])
     async def asubmit(self, request: BrowseRequest) -> BrowseJob:
         """Async counterpart of :meth:`submit`."""
         return BrowseJob(self, request, await self._abegin(request))
+
+    def reattach(self, request: BrowseRequest, job_id: str) -> BrowseJob:
+        """The task ``job_id`` names, started earlier on this backend's account, as a job: asked where it is, never
+        started again. As :meth:`ResearchProvider.reattach`, ``request`` is the one the task was started with.
+        """
+        self._check_reattach(job_id)
+        return BrowseJob(self, request, self.poll(request, job_id))
+
+    async def areattach(self, request: BrowseRequest, job_id: str) -> BrowseJob:
+        """Async counterpart of :meth:`reattach`."""
+        self._check_reattach(job_id)
+        return BrowseJob(self, request, await self.apoll(request, job_id))
 
     def browse(self, request: BrowseRequest, *, timeout: float | None = BROWSE_TIMEOUT) -> BrowseResponse:
         """Run the task and wait for the answer.

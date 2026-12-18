@@ -17,7 +17,8 @@ list and describe the catalogue (``client_live_data.py``).
 run takes minutes rather than milliseconds, so it waits for the answer -- or hands back a
 :class:`~web_router.ResearchJob` through :meth:`WebRouter.submit_research` when you would rather not sit on it.
 :meth:`WebRouter.browse` and :meth:`WebRouter.submit_browse` are the same shape with a hosted browser agent in
-place of a search index.
+place of a search index. :meth:`WebRouter.reattach_research` and :meth:`WebRouter.reattach_browse` pick a submitted
+run back up by its job id, in a later process, without starting it again (``client_reattach.py``).
 
 :meth:`WebRouter.open_browser` returns no answer but a handle on a cloud browser the caller drives over CDP; the
 router releases every handle still open when it is closed.
@@ -45,6 +46,7 @@ from web_router.client_core import AsyncCore, SyncCore
 from web_router.client_handles import _HandleT, _HandleTracking
 from web_router.client_live_data import AsyncLiveData, SyncLiveData
 from web_router.client_plan import AsyncPlan, SyncPlan
+from web_router.client_reattach import AsyncReattach, SyncReattach
 from web_router.client_requests import JsonSchema as JsonSchema
 from web_router.client_requests import (
     async_client_holders,
@@ -260,6 +262,7 @@ class WebRouter(
     SyncPlan,
     SyncBudget,
     SyncVendors,
+    SyncReattach,
 ):
     """Synchronous router.
 
@@ -559,6 +562,7 @@ class AsyncWebRouter(
     AsyncPlan,
     AsyncBudget,
     AsyncVendors,
+    AsyncReattach,
 ):
     """Asynchronous router.
 

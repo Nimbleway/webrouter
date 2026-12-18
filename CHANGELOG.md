@@ -6,6 +6,10 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html); while on
 
 ## [Unreleased]
 
+### Added
+
+- `reattach_research(job_id, query, provider=...)` and `reattach_browse(job_id, task, provider=...)` pick up a run that an earlier process submitted, by the job id it kept, on `WebRouter` and `AsyncWebRouter`. The run is polled, waited on or cancelled like any job and is never submitted again. Each research and browse backend declares in `reattachment()` how a run can be picked back up: `lookup` (by job id), `idempotent_submit`, or neither. A backend without `lookup`, `auto` among them, raises the new `ReattachUnsupportedError` before any request. The library stores no job ids.
+
 ## [0.19.0] - 2026-12-16
 
 ### Added
