@@ -105,15 +105,19 @@ class TavilyProvider(TavilyHttp, IndexedSearchProvider, HttpSearchProvider):
         """Translate a normalized request into Tavily's search fields."""
         return clamped_timeout(search_fields(request, timeout=self._timeout, modes=self), TAVILY_SEARCH_TIMEOUT)
 
-    def _to_response(self, request: SearchRequest, payload: dict[str, Any]) -> SearchResponse:
+    def _to_response(self, request: SearchRequest, payload: object) -> SearchResponse:
+        raw = payload if isinstance(payload, dict) else None
+        rows = raw.get("results") if raw is not None else None
         results = []
-        for item in payload.get("results") or []:
+        for item in rows if isinstance(rows, list) else ():
+            if not isinstance(item, dict):
+                continue
             # Tavily's `content` is the matched snippet, up to three chunks at
             # `basic`; the full page, when asked for, arrives as `raw_content`.
             snippet = item.get("content") or ""
             results.append(
                 SearchResult(
-                    url=item.get("url", ""),
+                    url=item.get("url") or "",
                     title=item.get("title") or "",
                     description=as_snippet(snippet),
                     content=lite_body(best_text(item.get("raw_content"), snippet), request.search_depth),
@@ -127,8 +131,8 @@ class TavilyProvider(TavilyHttp, IndexedSearchProvider, HttpSearchProvider):
             provider=self.name,
             query=request.query,
             results=results,
-            answer=payload.get("answer"),
-            request_id=payload.get("request_id"),
-            raw=payload,
+            answer=raw.get("answer") if raw is not None else None,
+            request_id=raw.get("request_id") if raw is not None else None,
+            raw=raw,
             **keyless_cost(self),
         )
