@@ -34,6 +34,7 @@ class _Jobs(Served, Generic[_ProgressT]):
     """Submit, poll and cancel against the vendor, for whichever job method :attr:`kind` names."""
 
     kind: str
+    progress_class: type[_ProgressT]
 
     def _subject(self, request: Any) -> str:
         raise NotImplementedError
@@ -42,7 +43,7 @@ class _Jobs(Served, Generic[_ProgressT]):
         raise NotImplementedError
 
     def _progress(self, job_id: str, state: JobState, detail: str | None = None) -> _ProgressT:
-        raise NotImplementedError
+        return self.progress_class(job_id=job_id, state=state, detail=detail)
 
     def _report(self, request: Any, job: FakeJob) -> _ProgressT:
         if job.cancelled:
@@ -84,13 +85,11 @@ class _Jobs(Served, Generic[_ProgressT]):
 
 class FakeResearch(_Jobs[ResearchProgress], ResearchProvider):
     kind = "research"
+    progress_class = ResearchProgress
     supported_parameters = RESEARCH_PARAMETERS
 
     def _subject(self, request: ResearchRequest) -> str:
         return request.query
-
-    def _progress(self, job_id: str, state: JobState, detail: str | None = None) -> ResearchProgress:
-        return ResearchProgress(job_id=job_id, state=state, detail=detail)
 
     def _finished(self, request: ResearchRequest, job: FakeJob) -> ResearchProgress:
         response = ResearchResponse(
@@ -107,13 +106,11 @@ class FakeResearch(_Jobs[ResearchProgress], ResearchProvider):
 
 class FakeBrowse(_Jobs[BrowseProgress], BrowseProvider):
     kind = "browse"
+    progress_class = BrowseProgress
     supported_parameters = BROWSE_PARAMETERS
 
     def _subject(self, request: BrowseRequest) -> str:
         return request.task
-
-    def _progress(self, job_id: str, state: JobState, detail: str | None = None) -> BrowseProgress:
-        return BrowseProgress(job_id=job_id, state=state, detail=detail)
 
     def _finished(self, request: BrowseRequest, job: FakeJob) -> BrowseProgress:
         response = BrowseResponse(
