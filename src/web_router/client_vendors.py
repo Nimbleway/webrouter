@@ -58,7 +58,7 @@ class _VendorLookup(VendorLookupMethods):
                     from web_router.vendors.caller import VendorCaller
                 except ImportError as exc:  # httpx is the vendors extra
                     raise ProviderNotInstalledError("vendors", EXTRA_VENDORS) from exc
-                self._vendor_caller = VendorCaller(self._vendor_credentials)
+                self._vendor_caller = VendorCaller(self.vendor_credential_source())
             return self._vendor_caller
 
     def keeping_vendor_credentials_of(self, previous: _VendorLookup) -> Self:
@@ -72,8 +72,8 @@ class _VendorLookup(VendorLookupMethods):
         return self
 
     def vendor_credential_source(self) -> CredentialSource:
-        """Where this router reads data API credentials: ``data_api_credentials=`` first, then the environment."""
-        return credential_source(self._vendor_credentials)
+        """Where this router reads data API credentials: ``data_api_credentials=``, then the environment unless off."""
+        return credential_source(self._vendor_credentials, use_environment=getattr(self, "use_environment", True))
 
     def data_apis(self, *, category: str | None = None, configured: bool | None = None) -> list[VendorSummary]:
         """Every data API in the catalog, by name, with whether this router holds its credentials.

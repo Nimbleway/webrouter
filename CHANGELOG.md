@@ -6,6 +6,10 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html); while on
 
 ## [Unreleased]
 
+### Changed
+
+- A router built with `use_environment=False` now reads data API credentials and settings from `data_api_credentials` only, never the environment. Before, `call_data_api`, `data_api_request` and `data_apis()` still fell back on the process environment. A vendor credential not passed in code now fails the call with `ConfigurationError` before anything is sent. Routers built with the default `use_environment=True` behave as before.
+
 ## [0.19.0] - 2026-12-16
 
 ### Added

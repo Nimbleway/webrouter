@@ -185,6 +185,10 @@ That router reads no backend key or setting from the environment:
 - Settings it would read like a key are left unread too: `AGENTCORE_GATEWAY_URL`,
   `LITELLM_PROXY_API_BASE`, `WEB_ROUTER_MERCHANT_AGENT_PROFILE_URL`, and the key of
   a router named with `router=`. Pass them in `provider_config` or `router_config`.
+- Data APIs (`call_data_api`, `data_api_request`, `data_apis()`) take vendor
+  credentials and settings from `data_api_credentials` only. A credential it
+  does not hold raises `ConfigurationError` before anything is sent, its
+  variable set or not. A `CredentialSource` you pass is used as it is.
 
 The switch belongs to the router: another router in the same process, and
 `configured_providers()`, still read the environment. The default,
@@ -197,7 +201,6 @@ The switch belongs to the router: another router in the same process, and
 - Standard HTTP proxy and CA settings such as `HTTP_PROXY`, `HTTPS_PROXY`,
   `ALL_PROXY`, `SSL_CERT_FILE` and `SSL_CERT_DIR`, or netrc authentication.
 - `CHROME_PATH`, `OBSCURA_PATH`, or a vendor SDK's own non-key variables.
-- `call_data_api`'s vendor credentials, which `data_api_credentials` passes in code.
 - The CLI and MCP server: both build routers with environment reads enabled.
 
 A custom provider honours the switch when it uses the base class's `env_api_key`
