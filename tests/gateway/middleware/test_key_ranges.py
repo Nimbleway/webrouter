@@ -82,3 +82,8 @@ def test_key_ranges_keeps_the_given_order() -> None:
 def test_an_ipv4_mapped_range_is_stored_as_ipv4_and_matches() -> None:
     assert key_ranges(["::ffff:203.0.113.0/120"]) == ("203.0.113.0/24",)
     admit(_principal("::ffff:203.0.113.0/120"), _at("203.0.113.7"))
+
+
+def test_a_mapped_range_covering_every_ipv4_address_is_refused() -> None:
+    with pytest.raises(ValueError, match="every address"):
+        key_ranges(["::ffff:0:0/96"])

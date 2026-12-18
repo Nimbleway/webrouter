@@ -13,7 +13,8 @@ from collections.abc import Iterable
 from typing import TYPE_CHECKING
 
 from web_router_gateway.auth.errors import AuthCode, AuthError
-from web_router_gateway.middleware.client_ip import ClientAddress, IpNetwork, contains, parse_network
+from web_router_gateway.config.networks import IpNetwork, parse_network
+from web_router_gateway.middleware.client_ip import ClientAddress, contains
 
 if TYPE_CHECKING:  # records imports this module, and authenticate imports records
     from web_router_gateway.auth.authenticate import Principal

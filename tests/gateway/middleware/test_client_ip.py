@@ -5,6 +5,7 @@ from __future__ import annotations
 import ipaddress
 
 import pytest
+from pydantic import ValidationError
 
 from web_router_gateway.config.schema_server import ClientIp
 from web_router_gateway.middleware import ClientIpResolver, Unresolved
@@ -108,3 +109,15 @@ def test_the_peer_is_kept_as_received() -> None:
 def test_an_ipv4_mapped_trusted_proxy_range_still_trusts_the_proxy() -> None:
     config = ClientIp(mode="forwarded", trusted_proxies=("::ffff:10.0.0.0/120",))
     assert _resolve(config, PROXY, CLIENT) == (CLIENT, None)
+
+
+@pytest.mark.parametrize("proxy", ["::ffff:0:0/96", "::ffff:0.0.0.0/96"])
+def test_a_mapped_range_that_trusts_every_ipv4_address_is_refused_at_startup(proxy: str) -> None:
+    with pytest.raises(ValidationError, match="every"):
+        ClientIp(mode="forwarded", trusted_proxies=(proxy,))
+
+
+def test_the_resolver_never_trusts_every_address_even_unvalidated() -> None:
+    config = ClientIp.model_construct(mode="forwarded", trusted_proxies=("::ffff:0:0/96",))
+    with pytest.raises(ValueError, match="every address"):
+        ClientIpResolver(config)
