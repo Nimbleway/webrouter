@@ -1,0 +1,115 @@
+"""What a caller reaches through other doors: web_run, the capabilities report, old tool names, a closed pool."""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Iterator
+
+import pytest
+
+from tests.mcp.identity_helpers import ALICE, CALLS, KEYED, TOKEN, KeyedProvider, factory, replica, rpc, running
+from web_router.constants import MCP_TOOL_EXTRACT, MCP_TOOL_FETCH_RAW, MCP_TOOL_SEARCH, MCP_TOOL_WEB_RUN
+from web_router.constants_mcp_env import ENV_MCP_LOAD_ENV, ENV_MCP_PROFILE, MCP_LOAD_ENV_LOAD, MCP_PROFILE_SLIM
+from web_router.constants_vendors_mcp import MCP_TOOL_VENDORS
+from web_router.exceptions import ConfigurationError
+from web_router.mcp import profile_report
+from web_router.mcp.http_identity import PrincipalTools
+from web_router.mcp.identity import Principal, serving
+from web_router.mcp.server import call_tool
+from web_router.mcp.tools import WebRouterTools
+from web_router.registry import register_provider, unregister_provider
+
+PLANNER = Principal("planner", frozenset({MCP_TOOL_WEB_RUN}))
+"""A caller allowed web_run and no tool it could run a plan with."""
+
+
+@pytest.fixture
+def keyed(http_switches: None) -> Iterator[None]:
+    register_provider(KEYED, KeyedProvider)
+    CALLS.clear()
+    yield
+    unregister_provider(KEYED)
+
+
+async def test_web_run_runs_nothing_the_caller_may_not_use(tools: WebRouterTools) -> None:
+    arguments = {"prompt": "latest news on solar panels"}
+    planned = await call_tool(tools, MCP_TOOL_WEB_RUN, {**arguments, "dry_run": True}, PLANNER)
+    ran = await call_tool(tools, MCP_TOOL_WEB_RUN, arguments, PLANNER)
+    everyone = await call_tool(tools, MCP_TOOL_WEB_RUN, arguments)
+
+    assert "not_served" in json.loads(planned.content[0].text)
+    assert ran.is_error
+    assert not everyone.is_error
+
+
+def test_the_capabilities_report_names_no_tool_the_caller_may_not_use() -> None:
+    every, served = [MCP_TOOL_SEARCH, MCP_TOOL_EXTRACT, MCP_TOOL_FETCH_RAW], [MCP_TOOL_SEARCH]
+    with serving(ALICE):
+        cut = profile_report.report(every, served)
+
+    assert cut["off"] == [MCP_TOOL_FETCH_RAW]
+    assert profile_report.report(every, served)["off"] == [MCP_TOOL_EXTRACT, MCP_TOOL_FETCH_RAW]
+
+
+async def test_the_capabilities_resource_a_caller_reads_lists_none_of_the_tools_withheld_from_them(
+    keyed: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv(ENV_MCP_PROFILE, MCP_PROFILE_SLIM)  # leaves browse, live_data and others off
+    async with running(replica()) as (client,):
+        result = await rpc(client, "resources/read", {"uri": "web-router://capabilities"}, token=TOKEN[ALICE.id])
+    tools = json.loads(result["contents"][0]["text"])["tools"]
+
+    assert "off" not in tools  # the process leaves browse and others off, but this caller may use none of them
+
+
+async def test_an_old_tool_name_reaches_only_a_tool_the_caller_may_use(tools: WebRouterTools) -> None:
+    result = await call_tool(tools, "vendors", {}, ALICE)
+
+    assert result.is_error
+    assert f"Unknown tool '{MCP_TOOL_VENDORS}'" in str(result.content)
+
+
+def test_a_tool_allowed_but_not_served_is_refused_naming_only_tools_the_caller_may_use() -> None:
+    with pytest.raises(ValueError, match="Unknown tool 'fetch_raw'") as refused:
+        ALICE.check(MCP_TOOL_FETCH_RAW, [MCP_TOOL_SEARCH, MCP_TOOL_EXTRACT])
+
+    assert str(refused.value).endswith(f"serves: {MCP_TOOL_SEARCH}.")
+
+
+async def test_a_pool_builds_no_caller_once_its_replica_has_shut_down(keyed: None) -> None:
+    pool = PrincipalTools(factory)
+    async with running(replica(pool)):
+        pass
+
+    with pytest.raises(ConfigurationError, match="shutting down"):
+        pool.tools_for(ALICE)
+
+
+def test_a_caller_arriving_with_load_env_on_is_refused_before_anything_is_built(
+    keyed: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    built: list[Principal] = []
+    pool = PrincipalTools(lambda principal: built.append(principal) or factory(principal))
+    monkeypatch.setenv(ENV_MCP_LOAD_ENV, MCP_LOAD_ENV_LOAD)
+
+    with pytest.raises(ConfigurationError, match="load_env"):
+        pool.tools_for(ALICE)
+    assert built == []
+
+
+async def test_tools_refused_after_they_were_built_are_released_at_shutdown(keyed: None) -> None:
+    built: list[WebRouterTools] = []
+
+    def serving_load_env(principal: Principal) -> WebRouterTools:
+        tools = factory(principal)
+        tools.served = tools.served | {"load_env"}  # as a factory that turned load_env on for one caller would
+        built.append(tools)
+        return tools
+
+    pool = PrincipalTools(serving_load_env)
+    with pytest.raises(ConfigurationError, match="load_env"):
+        pool.tools_for(ALICE)
+    provider = built[0].router.get_provider(KEYED)
+    await pool.aclose()
+
+    assert provider.closed

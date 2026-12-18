@@ -18,17 +18,16 @@ session before the process exits.
 Because the schemas are generated from what is configured, ``load_env``
 changes them, so the server advertises ``tools.listChanged`` and sends
 ``notifications/tools/list_changed`` after a load that configured a backend.
-That reaches a client on the handshake protocol versions every client speaks
-today; on the 2026-07-28 wire such notifications ride a
-``subscriptions/listen`` stream this server does not serve, and the SDK drops
-them, so a client there sees the new schemas when it next lists the tools.
+That reaches a client on the handshake protocol versions every client speaks today; on the 2026-07-28 wire
+such notifications ride a ``subscriptions/listen`` stream this server does not serve, and the SDK drops them,
+so a client there sees the new schemas when it next lists the tools.
 """
 
 from __future__ import annotations
 
 import base64
 import json
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from functools import partial
 from typing import Any
 
@@ -49,12 +48,10 @@ from mcp_types import (
 )
 
 from web_router._version import __version__
-from web_router.constants import (
-    MCP_MIME_PNG,
-    MCP_SERVER_NAME,
-)
+from web_router.constants import MCP_MIME_PNG, MCP_SERVER_NAME
 from web_router.mcp.browser_profiles import configured_profiles, require_local_stdio
 from web_router.mcp.env import EnvSources
+from web_router.mcp.identity import LOCAL, Principal, serving
 from web_router.mcp.masking import mask_configured, render_masked
 from web_router.mcp.messages import failure_result
 from web_router.mcp.resources import list_resource_templates, list_resources, read_resource
@@ -64,23 +61,28 @@ from web_router.mcp.tools import WebRouterTools
 from web_router.mcp.untrusted import tool_output
 from web_router.mcp.vendor_tools import renamed_tool, with_renamed_note
 
-
-def list_tools(tools: WebRouterTools) -> ListToolsResult:
-    """The tool list, generated against what this install is configured for."""
-    return ListToolsResult(tools=tools.list_tools())
+ToolsFor = Callable[[ServerRequestContext[object]], "tuple[WebRouterTools, Principal]"]  # per request, not session
 
 
-async def call_tool(tools: WebRouterTools, name: str, arguments: Mapping[str, Any]) -> CallToolResult:
+def list_tools(tools: WebRouterTools, principal: Principal = LOCAL) -> ListToolsResult:
+    """The tool list, generated against what this install is configured for, cut to what ``principal`` may use."""
+    return ListToolsResult(tools=[tool for tool in tools.list_tools() if principal.allows(tool.name)])
+
+
+async def call_tool(
+    tools: WebRouterTools, name: str, arguments: Mapping[str, Any], principal: Principal = LOCAL
+) -> CallToolResult:
     """Run one tool, reporting a failure as a tool error rather than a transport one.
 
-    A missing key or an unmappable parameter is something the model can act on
-    -- the library's message names the environment variable to set, and the
-    ``provider_config`` route it also offers is swapped for ``load_env`` -- so it
-    comes back as content the model reads, not as a JSON-RPC error it never sees.
+    A missing key or an unmappable parameter is something the model can act on -- the library's message names the
+    variable to set, with ``load_env`` for the ``provider_config`` route -- so it comes back as content the model
+    reads, not as a JSON-RPC error it never sees.
     """
     name, renamed_note = renamed_tool(name)
     try:
-        payload = with_renamed_note(await tools.call(name, arguments), renamed_note)
+        principal.check(name, tools.served)
+        with serving(principal):  # what a tool runs through others, such as web_run, is cut to the caller's tools
+            payload = with_renamed_note(await tools.call(name, arguments), renamed_note)
     except Exception as exc:
         # Any failure, a bug's too: its text can quote a key, so every one goes through error_text's masking.
         return with_renamed_note(failure_result(exc), renamed_note)
@@ -96,22 +98,27 @@ async def call_tool(tools: WebRouterTools, name: str, arguments: Mapping[str, An
     return CallToolResult(content=content, structured_content=json.loads(text))
 
 
-def build_server(tools: WebRouterTools, *, remote: bool = False) -> Server[object]:
-    """Wire the handlers onto a low-level server for one session's tools; ``remote`` when served over HTTP."""
+def build_server(tools: WebRouterTools, *, remote: bool = False, tools_for: ToolsFor | None = None) -> Server[object]:
+    """Wire the handlers onto a low-level server; ``remote`` when served over HTTP.
+
+    Each request is served with ``tools`` for :data:`LOCAL`, or with what ``tools_for`` resolves for it. The
+    instructions are ``tools``' either way: the SDK sends one set per server, before any caller is known."""
     require_local_stdio(tools.browser_profiles, remote)
+    bound: ToolsFor = tools_for or (lambda context: (tools, LOCAL))
 
     async def on_list_tools(
         context: ServerRequestContext[object],
         params: PaginatedRequestParams | None,
     ) -> ListToolsResult:
-        return list_tools(tools)
+        return list_tools(*bound(context))
 
     async def on_call_tool(
         context: ServerRequestContext[object],
         params: CallToolRequestParams,
     ) -> CallToolResult:
-        result = await call_tool(tools, params.name, params.arguments or {})
-        if tools.tools_changed():
+        served, principal = bound(context)
+        result = await call_tool(served, params.name, params.arguments or {}, principal)
+        if served.tools_changed():
             await context.session.send_tool_list_changed()
         return result
 
@@ -125,7 +132,9 @@ def build_server(tools: WebRouterTools, *, remote: bool = False) -> Server[objec
         context: ServerRequestContext[object],
         params: ReadResourceRequestParams,
     ) -> ReadResourceResult:
-        return read_resource(tools, params.uri)
+        served, principal = bound(context)
+        with serving(principal):
+            return read_resource(served, params.uri)
 
     return Server(
         MCP_SERVER_NAME,

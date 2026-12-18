@@ -1072,6 +1072,54 @@ Point a client at it with the token as a header. In Claude Code:
 claude mcp add --transport http web-router http://your-host:9000/mcp --header "Authorization: Bearer $WEB_ROUTER_MCP_TOKEN"
 ```
 
+### Callers who must not share: a stateless app from Python
+
+The command above serves one team that shares everything. A service that puts
+the server in front of several callers, each with their own keys and their own
+allowed tools, builds a stateless app from Python instead. It names the caller
+of every request itself, from that request alone, so any replica built the same
+way can answer any request:
+
+```python
+from web_router import AsyncWebRouter
+from web_router.mcp.http_identity import PrincipalTools, build_stateless_app
+from web_router.mcp.identity import Principal
+from web_router.mcp.tools import WebRouterTools
+
+def resolve(headers):              # every request, synchronous: who is calling, or None for a 401
+    return lookup_caller(headers.get("authorization", ""))   # yours: a Principal(id, tools) or None
+
+def tools_for(caller):             # a caller's first request to this replica: their own router and keys only
+    keys = keys_of(caller.id)
+    return WebRouterTools(AsyncWebRouter(provider_config=keys, use_environment=False))
+
+template = WebRouterTools(AsyncWebRouter(use_environment=False))   # supplies the instructions; serves no call
+app = build_stateless_app(PrincipalTools(tools_for), resolve, template=template)
+# serve `app` with any ASGI server, behind TLS
+```
+
+- **A caller sees and runs only their tools.** `Principal(id, tools)` lists the
+  tools that caller may use; any other is neither listed nor run, and a call to
+  one is refused with the same words as a tool the server does not have.
+- **Nothing is shared between callers.** Each gets their own router, budget,
+  handles and browser sessions, so one caller's handle is unknown to another.
+  Build each router with `use_environment=False`, or a backend the caller has
+  no key for falls back to the key in the server's own environment.
+- **No session, no `initialize`.** The app is the SDK's stateless one, on both
+  the 2025 handshake wire and the 2026-07-28 one: the tool list and every call
+  that names no handle work on any replica.
+- **A handle needs the replica that made it.** Handles, `research` and
+  `browse` jobs and browser sessions stay in the process that issued them, so
+  `fetch_raw`, `research_status`, `browse_status` and the `browser_*` actions
+  must reach that replica: route each caller to one replica for those.
+- **`load_env` must be off** (`WEB_ROUTER_MCP_LOAD_ENV=off`): it changes the
+  keys of the whole process, so the app refuses to start with it on. Saved
+  local browser profiles are refused too.
+- **One set of instructions.** The server sends them before any caller is
+  known, so every caller reads the `template`'s. Tool schemas and the
+  capabilities resource describe the process's configuration too, cut to the
+  tools each caller may use.
+
 ### In Docker
 
 The repository's `Dockerfile` builds the HTTP server from the lockfile and runs
