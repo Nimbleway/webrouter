@@ -23,7 +23,7 @@ from web_router_gateway.constants import (
     MSG_NO_FILE,
     MSG_NOT_A_MAPPING,
 )
-from web_router_gateway.errors import GatewayConfigError
+from web_router_gateway.errors import GatewayConfigError, read_error_reason
 
 
 @dataclass(frozen=True)
@@ -64,8 +64,7 @@ def read_document(path: Path) -> dict[str, Any]:
     except (FileNotFoundError, IsADirectoryError):
         raise GatewayConfigError(MSG_NO_FILE.format(path=path)) from None
     except (OSError, UnicodeDecodeError) as exc:
-        reason = exc.strerror if isinstance(exc, OSError) and exc.strerror else type(exc).__name__
-        raise GatewayConfigError(MSG_CONFIG_UNREADABLE.format(path=path, reason=reason)) from None
+        raise GatewayConfigError(MSG_CONFIG_UNREADABLE.format(path=path, reason=read_error_reason(exc))) from None
     try:
         document = yaml.load(text, Loader=_StrictLoader)  # a SafeLoader subclass
     except _DuplicateKeyError as exc:
@@ -81,7 +80,17 @@ def read_document(path: Path) -> dict[str, Any]:
         return {}
     if not isinstance(document, dict):
         raise GatewayConfigError(MSG_NOT_A_MAPPING.format(path=path))
-    return document
+    cleaned: dict[str, Any] = _without_nulls(document)
+    return cleaned
+
+
+def _without_nulls(value: Any) -> Any:
+    """Drop every `key: null`, at any depth: a null sets nothing, exactly like leaving the key out."""
+    if isinstance(value, dict):
+        return {key: _without_nulls(item) for key, item in value.items() if item is not None}
+    if isinstance(value, list):
+        return [_without_nulls(item) for item in value]
+    return value
 
 
 class _DuplicateKeyError(Exception):
@@ -110,8 +119,6 @@ class _StrictLoader(yaml.SafeLoader):  # type: ignore[misc,unused-ignore]  # typ
 def _locks(document: Mapping[str, Any]) -> frozenset[str]:
     locks: set[str] = set()
     for section, value in document.items():
-        if value is None:  # `section: null` sets nothing, like leaving the key out
-            continue
         if section in ID_SECTIONS:  # validated: a list of entries, each with an id
             locks.update(f"{section}.{entry['id']}" for entry in value)
         else:

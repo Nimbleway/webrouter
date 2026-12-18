@@ -6,15 +6,15 @@ from typing import Literal
 
 from pydantic import Field, field_validator
 
-from web_router_gateway.config.base import Id, Section
+from web_router_gateway.config.base import Count, Fraction, Id, ReadOnlyDict, Section, Usd
 from web_router_gateway.config.refs import SecretRef
 from web_router_gateway.constants import MSG_BAD_ALERT
 
 
 class Budget(Section):
-    limit_usd: float = Field(gt=0, allow_inf_nan=False)
+    limit_usd: Usd
     period: Literal["day", "week", "month"]
-    alerts: tuple[float, ...] = ()
+    alerts: tuple[Fraction, ...] = ()
 
     @field_validator("alerts")
     @classmethod
@@ -32,6 +32,12 @@ class Credential(Section):
     values: dict[str, SecretRef] = Field(min_length=1)
     budget: Budget | None = None
 
+    @field_validator("values")
+    @classmethod
+    def _values_are_read_only(cls, values: dict[str, str]) -> dict[str, str]:
+        # A frozen model still hands out its dict: a read-only view keeps a locked reference locked.
+        return ReadOnlyDict(values)
+
 
 class CredentialSet(Section):
     id: Id
@@ -40,14 +46,14 @@ class CredentialSet(Section):
 
 class LaneSet(Section):
     set: Id
-    weight: int = Field(default=1, ge=1)
+    weight: Count = 1
 
 
 class Lane(Section):
     id: Id
     sets: tuple[LaneSet, ...] = Field(min_length=1)
-    max_concurrency: int | None = Field(default=None, ge=1)
-    rpm: int | None = Field(default=None, ge=1)
+    max_concurrency: Count | None = None
+    rpm: Count | None = None
 
 
 class Team(Section):

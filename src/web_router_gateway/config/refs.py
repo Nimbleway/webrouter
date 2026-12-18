@@ -21,10 +21,11 @@ from web_router_gateway.constants import (
     MSG_FILE_EMPTY,
     MSG_FILE_UNREADABLE,
     MSG_NOT_A_REFERENCE,
+    MSG_SECRET_PADDED,
     REF_ENV,
     REF_FILE,
 )
-from web_router_gateway.errors import GatewayConfigError
+from web_router_gateway.errors import GatewayConfigError, read_error_reason
 
 _ENV_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 
@@ -53,14 +54,20 @@ def resolve(reference: str, environ: Mapping[str, str] | None = None) -> SecretS
         value = (os.environ if environ is None else environ).get(name, "")
         if not value.strip():
             raise GatewayConfigError(MSG_ENV_UNSET.format(name=name))
-        return SecretStr(value)
+        return _exact(value, name)
     path = Path(reference.removeprefix(REF_FILE))
     try:
         # One trailing newline is how editors and `echo` end a file, not part of the secret.
-        value = path.read_text(encoding="utf-8-sig").removesuffix("\n").removesuffix("\r")
+        value = path.read_text(encoding="utf-8-sig").removesuffix("\n")  # read_text turns CRLF into LF
     except (OSError, UnicodeDecodeError) as exc:
-        reason = exc.strerror if isinstance(exc, OSError) and exc.strerror else type(exc).__name__
-        raise GatewayConfigError(MSG_FILE_UNREADABLE.format(path=path, reason=reason)) from None
+        raise GatewayConfigError(MSG_FILE_UNREADABLE.format(path=path, reason=read_error_reason(exc))) from None
     if not value.strip():
         raise GatewayConfigError(MSG_FILE_EMPTY.format(path=path))
+    return _exact(value, f"the secret file {path}")
+
+
+def _exact(value: str, source: str) -> SecretStr:
+    """Refuse padding rather than strip it: the secret is used exactly as stored, so a stray space is an error."""
+    if value != value.strip():
+        raise GatewayConfigError(MSG_SECRET_PADDED.format(source=source))
     return SecretStr(value)

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import copy
+import pickle
 from pathlib import Path
 
 import pytest
@@ -133,3 +135,29 @@ _SETS = _CREDENTIALS + "credential_sets: [{id: s, members: [c]}, {id: s2, member
 )
 def test_ids_must_be_unique_and_resolve(write_config: WriteConfig, text: str, expected: str) -> None:
     assert expected in config_error(write_config, text)
+
+
+def test_a_null_counts_as_left_out_at_any_depth(write_config: WriteConfig) -> None:
+    loaded = load_config(
+        write_config("server: null\ncredentials:\nteams: [{id: t, budgets: null}]\nprivacy: {store_queries: null}\n"),
+        environ={},
+    )
+    assert loaded.config.server.data.port == 4000 and loaded.config.credentials == ()
+    assert loaded.config.teams[0].budgets == ()
+    assert loaded.locked == frozenset({"privacy", "teams.t"})
+
+
+def test_a_locked_credential_reference_cannot_be_replaced(write_config: WriteConfig) -> None:
+    values = load_config(write_config(EXAMPLE), environ={}).config.credentials[0].values
+    with pytest.raises(TypeError):
+        values["api_key"] = "env:SOMETHING_ELSE"
+    with pytest.raises(TypeError):
+        values.update(api_key="env:SOMETHING_ELSE")
+
+
+def test_a_loaded_config_copies_and_pickles_unchanged(write_config: WriteConfig) -> None:
+    config = load_config(write_config(EXAMPLE), environ={}).config
+    for copied in (copy.deepcopy(config), pickle.loads(pickle.dumps(config))):
+        assert copied == config
+        with pytest.raises(TypeError):
+            copied.credentials[0].values["api_key"] = "env:SOMETHING_ELSE"

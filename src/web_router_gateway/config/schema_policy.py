@@ -8,7 +8,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import Field, field_validator
 
-from web_router_gateway.config.base import Id, Section
+from web_router_gateway.config.base import Count, Id, Section, Usd
 from web_router_gateway.config.schema_server import check_url
 from web_router_gateway.constants import MSG_BAD_TIMEZONE, MSG_BAD_UNPRICED
 
@@ -33,7 +33,7 @@ class Domains(Section):
 class PolicyRule(Section):
     methods: tuple[str, ...] | None = None
     unpriced: str = "deny"
-    max_cost_per_call_usd: float | None = Field(default=None, gt=0, allow_inf_nan=False)
+    max_cost_per_call_usd: Usd | None = None
     domains: Domains = Domains()
     allow_private_networks: bool = False
 
@@ -66,7 +66,7 @@ class BudgetSettings(Section):
     def _timezone_exists(cls, zone: str) -> str:
         try:
             ZoneInfo(zone)
-        except (ZoneInfoNotFoundError, ValueError):
+        except (ZoneInfoNotFoundError, ValueError, OSError):  # a tz directory such as `Europe` is an OSError
             raise ValueError(MSG_BAD_TIMEZONE.format(zone=zone)) from None
         return zone
 
@@ -74,8 +74,8 @@ class BudgetSettings(Section):
 class Privacy(Section):
     store_queries: bool = False
     store_urls: bool = False
-    event_retention_days: int = Field(default=90, ge=1)
-    job_request_retention_hours: int = Field(default=24, ge=1)
+    event_retention_days: Count = 90
+    job_request_retention_hours: Count = 24
 
 
 class Telemetry(Section):

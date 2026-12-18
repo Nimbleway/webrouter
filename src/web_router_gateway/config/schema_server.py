@@ -6,9 +6,9 @@ import ipaddress
 from typing import Annotated, Literal
 from urllib.parse import urlsplit
 
-from pydantic import BeforeValidator, Field, field_validator, model_validator
+from pydantic import Field, field_validator, model_validator
 
-from web_router_gateway.config.base import Section
+from web_router_gateway.config.base import NotBool, Section
 from web_router_gateway.config.refs import SecretRef
 from web_router_gateway.constants import MSG_BAD_PROXY, MSG_BAD_URL, MSG_FORWARDED_NEEDS_PROXIES, MSG_TRUST_ALL
 
@@ -25,13 +25,7 @@ def check_url(url: str) -> str:
     return url
 
 
-def _not_bool(value: object) -> object:
-    if isinstance(value, bool):  # YAML `true` would otherwise load as port 1
-        raise ValueError("must be a port number")
-    return value
-
-
-Port = Annotated[int, BeforeValidator(_not_bool), Field(ge=1, le=65535)]
+Port = Annotated[int, NotBool, Field(ge=1, le=65535)]
 
 
 # Loopback until the operator says otherwise: the first run must not publish anything.

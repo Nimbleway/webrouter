@@ -40,11 +40,13 @@ credential_sets:
 
 - **Secrets are references, never values.** A database or Redis URL, the master key and every
   credential value is `env:NAME` (an environment variable) or `file:/absolute/path` (a file whose
-  contents are the secret). A literal value there is refused, and an error never repeats it.
+  contents are the secret; one final line ending is dropped). A literal value there is refused, and an
+  error never repeats it. A secret is used exactly as stored: one that starts or ends with whitespace is
+  refused rather than trimmed.
 - **The file is locked.** What it sets cannot be changed from the admin API, the admin MCP server or
   the CLI, so a team can keep it in git. In `credentials`, `credential_sets`, `lanes` and `teams` each
   entry the file defines is locked by its id, so entries added at runtime can sit beside them. A key
-  set to `null` counts as left out.
+  set to `null`, at any depth and a whole section included, counts as left out.
 - **Unknown keys are errors**, as are duplicate keys, duplicate ids and references to ids the file
   does not define.
 
