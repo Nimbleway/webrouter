@@ -1,0 +1,101 @@
+# The self-hosted WebRouter Gateway on one VM: Caddy (HTTPS) -> Gateway -> PostgreSQL.
+# Run ./init-secrets.sh once, then `docker compose up -d --wait`. See README.md.
+name: webrouter-gateway
+
+x-gateway: &gateway
+  image: ${WEB_ROUTER_GATEWAY_IMAGE:-webrouter-gateway:local}
+  build: { context: ../.., dockerfile: gateway/Dockerfile }
+  environment:
+    WEB_ROUTER_GATEWAY_CONFIG: /etc/webrouter-gateway/gateway.yaml
+    WEB_ROUTER_GATEWAY_PUBLIC_URL: https://${WEB_ROUTER_GATEWAY_DOMAIN:-localhost}
+  # Vendor keys, for credentials that reference env:NAME. Optional; never baked into the image.
+  env_file: [{ path: ./gateway.env, required: false }]
+  volumes:
+    - ./gateway.yaml:/etc/webrouter-gateway/gateway.yaml:ro
+    - gateway-data:/var/lib/webrouter-gateway
+  secrets: [database_url]
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+
+services:
+  postgres:
+    image: postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+    environment:
+      POSTGRES_USER: gateway
+      POSTGRES_DB: gateway
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    secrets: [postgres_password]
+    volumes: [postgres-data:/var/lib/postgresql/data]
+    networks: [db]
+    healthcheck:
+      test: [CMD, pg_isready, -U, gateway, -d, gateway]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  # Brings the schema up to this release, then exits; the Gateway starts only after it succeeds.
+  migrate:
+    <<: *gateway
+    command: [migrate]
+    networks: [db]
+    depends_on: { postgres: { condition: service_healthy } }
+    restart: "no"
+
+  gateway:
+    <<: *gateway
+    command: [up]
+    networks: [db, edge]
+    depends_on: { migrate: { condition: service_completed_successfully } }
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://127.0.0.1:4000/readyz', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  # The only service with published ports.
+  caddy:
+    image: caddy:2.10-alpine@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d
+    environment:
+      WEB_ROUTER_GATEWAY_DOMAIN: ${WEB_ROUTER_GATEWAY_DOMAIN:-localhost}
+    ports:
+      - ${WEB_ROUTER_GATEWAY_HTTP_PORT:-80}:80
+      - ${WEB_ROUTER_GATEWAY_HTTPS_PORT:-443}:443
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      edge: { ipv4_address: 172.31.240.2 }
+      public: {}
+    depends_on: { gateway: { condition: service_healthy } }
+    restart: unless-stopped
+
+  # A second host for the checks in smoke.sh: it shares only the public network with Caddy.
+  outside:
+    image: curlimages/curl:8.17.0@sha256:935d9100e9ba842cdb060de42472c7ca90cfe9a7c96e4dacb55e79e560b3ff40
+    profiles: [check]
+    entrypoint: [sleep, infinity]
+    networks: [public]
+
+networks:
+  # PostgreSQL has no route out, and nothing but the Gateway and migrate reach it.
+  db: { internal: true }
+  # Caddy and the Gateway; the Gateway's way out to the vendors. Dynamic addresses come from
+  # ip_range only, so no container can take Caddy's fixed address, the one gateway.yaml trusts.
+  edge:
+    ipam: { config: [{ subnet: 172.31.240.0/29, ip_range: 172.31.240.4/30 }] }
+  public: {}
+
+volumes:
+  postgres-data: {}
+  gateway-data: {}
+  caddy-data: {}
+  caddy-config: {}
+
+secrets:
+  postgres_password: { file: ./secrets/postgres_password }
+  database_url: { file: ./secrets/database_url }

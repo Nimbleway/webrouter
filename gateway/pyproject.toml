@@ -36,6 +36,9 @@ dependencies = [
     "packaging>=23.0",
     "pg8000>=1.31",
     "sqlalchemy>=2.0.30",
+    # Listeners: one uvicorn server per socket, so the admin side can stay off the public network.
+    "starlette>=0.40",
+    "uvicorn>=0.30",
 ]
 
 [project.scripts]

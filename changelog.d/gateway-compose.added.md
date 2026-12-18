@@ -1,0 +1,1 @@
+The self-hosted Gateway has an `up` command that serves health probes on separate data and admin listeners and refuses a public bind without a trusted proxy, a container image (`gateway/Dockerfile`), and a single-host Compose setup in `deploy/compose` that runs it behind Caddy for HTTPS with PostgreSQL, file-based secrets and the admin listener kept private.
