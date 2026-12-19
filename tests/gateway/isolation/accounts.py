@@ -1,4 +1,4 @@
-"""The accounts, keys and calls the isolation contract uses: two credential sets, each rotated once, and two keys.
+"""The accounts, keys and calls the isolation contract uses: two credential sets with two versions each, two keys.
 
 Every key here is made up. The fake vendor books each call under its key's alias, ``<set>@v<version>``, so an
 assertion names the account an attempt carried without a key ever being stored. Each call's query is its subject,

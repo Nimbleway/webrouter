@@ -1,7 +1,7 @@
 """Fixtures for the isolation contract: the fake vendor behind both backends, offline, and the pool under test.
 
-To run the contract against another pool, override ``make_pool`` in a conftest nearer the tests: it takes the
-credential sets and a router factory and returns a :class:`~tests.gateway.isolation.pool.RouterPool`.
+To run the contract against another pool, add its constructor to :data:`POOLS`: it takes the credential sets and a
+router factory and returns a :class:`~tests.gateway.isolation.pool.RouterPool`. Every test then runs once per pool.
 """
 
 from __future__ import annotations
@@ -18,6 +18,8 @@ from tests.gateway.isolation.vendor import RotatingVendor
 from web_router import AsyncWebRouter, WebRouter
 
 MakePool = Callable[[Mapping[str, Keys], RouterFactory[Any]], RouterPool[Any]]
+POOLS: list[MakePool] = [ReferencePool]
+"""Every pool the contract runs against."""
 
 
 @pytest.fixture
@@ -28,10 +30,11 @@ def vendor() -> Iterator[RotatingVendor]:
         yield fake
 
 
-@pytest.fixture
-def make_pool() -> MakePool:
-    """Builds the pool under test; override it to run the contract against another pool."""
-    return ReferencePool
+@pytest.fixture(params=POOLS, ids=lambda make: getattr(make, "__name__", repr(make)))
+def make_pool(request: pytest.FixtureRequest) -> MakePool:
+    """Builds the pool under test, once for each of :data:`POOLS`."""
+    pool: MakePool = request.param
+    return pool
 
 
 @pytest.fixture

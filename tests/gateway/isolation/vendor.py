@@ -42,6 +42,9 @@ class RotatingVendor(FakeVendor):
         super().__init__(credentials)
         self._holds: dict[str, Hold] = {}
         self._revoked: set[str] = set()
+        self._in_flight = 0
+        self.peak = 0
+        """The most calls that were at the vendor at once: above 1 shows calls really overlapped."""
 
     def hold(self, subject: str) -> Hold:
         """Hold the next call about ``subject`` once it reaches the vendor, until the test releases it."""
@@ -57,28 +60,42 @@ class RotatingVendor(FakeVendor):
 
     def serve(self, provider: str, method: str, api_key: str | None, subject: str, accept: Accept = None) -> Call:
         step, hold = self._arrive(provider, method, api_key, subject)
-        if hold is not None and not hold.release.wait(HOLD_TIMEOUT_S):
-            raise AssertionError(f"the held call about {subject!r} was never released")
-        if step.delay_s:
-            time.sleep(step.delay_s)
+        try:
+            if hold is not None and not hold.release.wait(HOLD_TIMEOUT_S):
+                raise AssertionError(f"the held call about {subject!r} was never released")
+            if step.delay_s:
+                time.sleep(step.delay_s)
+        finally:
+            self._leave()
         return self._settle(provider, method, api_key, subject, step, accept)
 
     async def aserve(
         self, provider: str, method: str, api_key: str | None, subject: str, accept: Accept = None
     ) -> Call:
         step, hold = self._arrive(provider, method, api_key, subject)
-        if hold is not None and not await asyncio.to_thread(hold.release.wait, HOLD_TIMEOUT_S):
-            raise AssertionError(f"the held call about {subject!r} was never released")
-        if step.delay_s:
-            await asyncio.sleep(step.delay_s)
+        try:
+            if hold is not None and not await asyncio.to_thread(hold.release.wait, HOLD_TIMEOUT_S):
+                raise AssertionError(f"the held call about {subject!r} was never released")
+            if step.delay_s:
+                await asyncio.sleep(step.delay_s)
+        finally:
+            self._leave()
         return self._settle(provider, method, api_key, subject, step, accept)
 
     def _arrive(self, provider: str, method: str, api_key: str | None, subject: str) -> tuple[Step, Hold | None]:
-        """The step this call plays, a 401 when its key is revoked, and its hold, if one waits for it."""
-        step = self._next(provider, method)
+        """The step this call plays, a 401 when its key is revoked, and its hold, if one waits for it.
+
+        A call carrying a revoked key never reaches the script, so the steps queued for the others stay in order.
+        """
         with self._lock:
             hold = self._holds.pop(subject, None)
             revoked = api_key in self._revoked
+            self._in_flight += 1
+            self.peak = max(self.peak, self._in_flight)
         if hold is not None:
             hold.entered.set()
-        return (Step.fail(401) if revoked else step), hold
+        return (Step.fail(401) if revoked else self._next(provider, method)), hold
+
+    def _leave(self) -> None:
+        with self._lock:
+            self._in_flight -= 1

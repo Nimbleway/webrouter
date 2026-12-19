@@ -14,8 +14,8 @@ from dataclasses import replace
 import pytest
 
 from tests.fixtures.fake_provider import Step
-from tests.gateway.isolation.accounts import NARROW, WIDE, Outcome, acall, alias, by_subject, call
-from tests.gateway.isolation.pool import Grant, RouterPool
+from tests.gateway.isolation.accounts import FIRST, NARROW, WIDE, Outcome, acall, alias, by_subject, call, sync_router
+from tests.gateway.isolation.pool import Grant, ReferencePool, RouterPool
 from tests.gateway.isolation.vendor import RotatingVendor
 from web_router import AsyncWebRouter, WebRouter
 
@@ -45,6 +45,7 @@ def _expected(grant: Grant) -> list[tuple[str, str, str]]:
 def _check(vendor: RotatingVendor, outcomes: list[Outcome], grants: tuple[Grant, Grant]) -> None:
     booked = by_subject(vendor.ledger)
     assert len(booked) == len(outcomes) == 2 * CALLS and vendor.pending() == {}
+    assert vendor.peak > 1, "the calls overlapped at the vendor"
     for outcome in outcomes:
         grant = next(g for g in grants if outcome.subject.startswith(f"{g.key}-"))
         assert booked[outcome.subject] == _expected(grant), outcome.subject
@@ -74,7 +75,9 @@ async def test_tasks_each_carry_their_own_account_and_permissions(
     _check(vendor, list(outcomes), grants)
 
 
-def test_keys_on_one_set_share_its_router(pool: RouterPool[WebRouter]) -> None:
+def test_the_reference_pool_gives_keys_on_one_set_its_one_router(vendor: RotatingVendor) -> None:
+    """Of the reference pool only: another pool may keep several routers per set and still keep the contract."""
+    pool = ReferencePool(FIRST, sync_router)
     with pool.lease(NARROW.credential_set) as first, pool.lease(SHARED.credential_set) as second:
         assert first is second
     with pool.lease(NARROW.credential_set) as first, pool.lease(WIDE.credential_set) as other:

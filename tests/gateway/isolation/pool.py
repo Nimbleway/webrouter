@@ -3,7 +3,7 @@
 :class:`RouterPool` is the shape the contract needs from a pool. :class:`ReferencePool` is the smallest one that
 keeps the contract: a lease pins the router current when it was taken, a rotation builds a new router for the new
 credentials and sends every later lease there, and the old router's credentials may be revoked once its last lease
-ends. A server with its own pool runs the same tests by overriding the ``make_pool`` fixture.
+ends. Another pool runs the same tests once it is added to ``POOLS`` in this folder's conftest.
 
 A :class:`Grant` is one caller's key: the credential set its calls use and the backends it may reach. Its
 permissions are held with :func:`~web_router.routing.attempt_hooks` around each call, never on the shared router.
@@ -20,6 +20,7 @@ from typing import Generic, Protocol, TypeVar
 from web_router.routing import Attempt
 
 R = TypeVar("R")
+R_co = TypeVar("R_co", covariant=True)
 
 Keys = Mapping[str, str]
 """One credential set's version: the key it holds for each backend, by backend name."""
@@ -41,10 +42,10 @@ class Grant:
         return attempt.provider in self.providers
 
 
-class RouterPool(Protocol[R]):
+class RouterPool(Protocol[R_co]):
     """What the contract needs from a pool."""
 
-    def lease(self, credential_set: str) -> AbstractContextManager[R]:
+    def lease(self, credential_set: str) -> AbstractContextManager[R_co]:
         """The set's current router, held for the block: a rotation during it does not change it."""
         ...
 
