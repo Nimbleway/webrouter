@@ -118,8 +118,6 @@ def plugin_router(name: str, dist: str, factory: Any, config: Mapping[str, Any])
     """
     try:
         built = factory(**config)
-    except WebRouterError:
-        raise
-    except Exception as exc:  # named by its type alone: its message may echo a router_config value, such as a key
-        raise ConfigurationError(MSG_PLUGIN_BUILD.format(name=name, dist=dist, kind=type(exc).__name__)) from exc
+    except Exception as exc:  # named by its type alone, unchained: its message may echo a router_config value
+        raise ConfigurationError(MSG_PLUGIN_BUILD.format(name=name, dist=dist, kind=type(exc).__name__)) from None
     return PluginRouter(name, built, dist=dist)

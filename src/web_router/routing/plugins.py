@@ -10,8 +10,8 @@ adapted by :class:`~.plugin_router.PluginRouter`. Nothing is imported until a ro
 ``import web_router`` reads no entry point, and listing names reads only the installed packages' metadata.
 
 A name resolves in this order: :func:`~.registry.register_router`'s, the built-in routers, then an entry point. An
-entry point never shadows a built-in router of the same name; once the built-in is gone, the entry point serves the
-name. Two installed packages registering one name is a configuration error, since neither can be the one meant.
+entry point never shadows a built-in router of the same name; once a release drops the built-in, the entry point
+serves the name. Two installed packages registering one name is a configuration error, since neither can be meant.
 """
 
 from __future__ import annotations
@@ -22,7 +22,12 @@ from contextlib import suppress
 from importlib import metadata
 from typing import Any
 
-from web_router.constants_router_plugins import MSG_PLUGIN_IMPORT, MSG_PLUGIN_TWICE, ROUTER_PLUGIN_GROUP
+from web_router.constants_router_plugins import (
+    MSG_PLUGIN_IMPORT,
+    MSG_PLUGIN_TWICE,
+    PLUGIN_IMPORT_WHY_CHARS,
+    ROUTER_PLUGIN_GROUP,
+)
 from web_router.exceptions import ConfigurationError
 
 
@@ -35,12 +40,16 @@ def plugin_names() -> set[str]:
     return {entry.name for entry in _entry_points()}
 
 
+def _dist_name(entry: metadata.EntryPoint) -> str:
+    """The package that registered ``entry``, or its value when its metadata names none."""
+    found = getattr(entry, "dist", None)
+    return entry.value if found is None else found.name
+
+
 def _dist(entry: metadata.EntryPoint) -> str:
     """The package that registered ``entry``, as ``name version``, or its value when its metadata says nothing."""
     found = getattr(entry, "dist", None)
-    if found is None:
-        return entry.value
-    return f"{found.metadata['Name']} {found.version}"
+    return entry.value if found is None else f"{_dist_name(entry)} {found.version}"
 
 
 def plugin_factory(name: str) -> Callable[..., Any] | None:
@@ -55,14 +64,14 @@ def plugin_factory(name: str) -> Callable[..., Any] | None:
     entries = [entry for entry in _entry_points() if entry.name == name]
     if not entries:
         return None
-    if len({entry.value for entry in entries}) > 1:  # one package seen twice on the path is not a clash
+    if len({_dist_name(entry) for entry in entries}) > 1:  # one package seen twice on the path is not a clash
         raise ConfigurationError(MSG_PLUGIN_TWICE.format(name=name, dists=", ".join(sorted(map(_dist, entries)))))
     entry = entries[0]
     dist = _dist(entry)
     try:
         loaded = entry.load()
     except Exception as exc:  # an import error, or a missing attribute: the plugin is broken, not web-router
-        why = str(exc)[:300]
+        why = str(exc)[:PLUGIN_IMPORT_WHY_CHARS]
         raise ConfigurationError(
             MSG_PLUGIN_IMPORT.format(name=name, dist=dist, kind=type(exc).__name__, why=why)
         ) from exc

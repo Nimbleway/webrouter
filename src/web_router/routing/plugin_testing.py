@@ -93,7 +93,10 @@ def check_router_plugin(
         router = plugin_router(_NAME, _NAME, factory, dict(config or {}))
     except WebRouterError as exc:
         raise AssertionError(MSG_CONFORMANCE.format(case="building it", why=exc)) from exc
-    return {case: _asked(router, case, req) for case, req in _cases().items()}
+    try:
+        return {case: _asked(router, case, req) for case, req in _cases().items()}
+    finally:
+        router.close()
 
 
 def _asked(router: PluginRouter, case: str, req: RouteRequest) -> RouteDecision:

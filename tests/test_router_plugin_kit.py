@@ -20,6 +20,22 @@ def test_a_conforming_plugin_answers_every_case() -> None:
     assert all(decision.reason == "tiny" for decision in decisions.values())
 
 
+@pytest.mark.parametrize("version", ["0.1.0", ""])
+def test_the_kit_closes_the_router_it_built_pass_or_fail(version: str) -> None:
+    built: list[Tiny] = []
+
+    def factory() -> Tiny:
+        built.append(Tiny(version="0.1.0", first="search" if version else "scrape"))
+        return built[-1]
+
+    if version:
+        check_router_plugin(factory)
+    else:
+        with pytest.raises(AssertionError):
+            check_router_plugin(factory)
+    assert built[0].closed == 1
+
+
 def test_the_sample_requests_are_wire_json_covering_each_method_and_field() -> None:
     requests = sample_requests().values()
     assert all(req["schema"] == 1 for req in requests)

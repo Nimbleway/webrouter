@@ -41,12 +41,13 @@ class Answers(Tiny):
     [
         ({"schema": 2, "version": "1"}, "speaks wire schema 2; this web-router speaks schema 1"),
         ({"version": "1"}, "names no wire schema"),
+        ({"schema": True, "version": "1"}, "names no wire schema"),
         ({"schema": 1}, "gives no version"),
         ({"schema": 1, "version": "1", "route_tools": ["scrape"]}, "route_tools attribute"),
         ({"schema": 1, "version": "1", "route_modes": "yes"}, "route_modes attribute"),
         ({"schema": 1, "version": "1", "extra_modes": {"exa": "exa-instant"}}, "extra_modes attribute"),
         ({"schema": 1, "version": "1", "timeout_s": -1}, "timeout_s must be a positive"),
-        ({"schema": 1, "version": "1", "measured_costs": {"browse": 1}}, "measured_costs that is not a list"),
+        ({"schema": 1, "version": "1", "measured_costs": {"browse": 1}}, r"not a list .* such as \{'method'"),
         ({"schema": 1, "version": "1", "measured_costs": [{"method": "browse"}]}, "measured_costs that is not a list"),
         (
             {"schema": 1, "version": "1", "measured_costs": [{"method": [], "provider": "p", "mode": None, "usd": 1}]},
@@ -59,6 +60,14 @@ class Answers(Tiny):
                 "measured_costs": [{"method": "browse", "provider": "p", "mode": None, "usd": -1}],
             },
             "measured_costs attribute",
+        ),
+        (
+            {
+                "schema": 1,
+                "version": "1",
+                "measured_costs": [{"method": "browse", "provider": "p", "mode": None, "usd": u} for u in (1, 2)],
+            },
+            "two rows for",
         ),
         ([], "answered something other than a JSON object"),
     ],

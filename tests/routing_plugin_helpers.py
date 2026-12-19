@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from importlib import metadata
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -72,6 +73,17 @@ class WireDataDriven:
 
 def entry(name: str, value: str) -> metadata.EntryPoint:
     return metadata.EntryPoint(name=name, value=value, group=GROUP)
+
+
+class PackagedEntry:
+    """An entry point as an installed package carries it: with the package's metadata on ``dist``."""
+
+    def __init__(self, name: str, value: str, package: str) -> None:
+        self.name, self.value, self.group = name, value, GROUP
+        self.dist = SimpleNamespace(name=package, version="1.0")
+
+    def load(self) -> Any:
+        return entry(self.name, self.value).load()
 
 
 @pytest.fixture(name="installed")

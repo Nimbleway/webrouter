@@ -5,12 +5,15 @@ from __future__ import annotations
 import subprocess
 import sys
 from importlib import metadata
+from typing import Any
 
 import pytest
 
-from tests.routing_plugin_helpers import NAME, entry, installed_fixture  # noqa: F401  (fixture)
+from tests.routing_plugin_helpers import NAME, PackagedEntry, entry, installed_fixture  # noqa: F401  (fixture)
 from web_router import AsyncWebRouter, Budget, WebRouter, available_routers, register_router, unregister_router
+from web_router.constants_mcp import ENV_MCP_ROUTER
 from web_router.exceptions import ConfigurationError
+from web_router.mcp.routing_config import McpRouting
 from web_router.routing.data_driven import DataDrivenRouter
 from web_router.routing.plugin_router import PluginRouter
 
@@ -63,6 +66,15 @@ def test_two_packages_registering_one_name_is_refused(installed: list[metadata.E
         WebRouter(router=NAME)
 
 
+def test_one_package_seen_twice_is_no_clash_but_two_packages_are(installed: list[Any]) -> None:
+    installed.extend([PackagedEntry(NAME, TINY, "tiny"), PackagedEntry(NAME, "tiny.old:Tiny", "tiny")])
+    with WebRouter(router=NAME) as wr:
+        assert isinstance(wr._owned_router, PluginRouter)
+    installed.append(PackagedEntry(NAME, TINY, "tiny-fork"))
+    with pytest.raises(ConfigurationError, match=r"two installed packages .*tiny 1\.0, tiny-fork 1\.0"):
+        WebRouter(router=NAME)
+
+
 def test_a_plugin_that_does_not_import_is_a_configuration_error(installed: list[metadata.EntryPoint]) -> None:
     installed.append(entry(NAME, "no_such_module_for_web_router:Router"))
     for cls in (WebRouter, AsyncWebRouter):
@@ -89,3 +101,9 @@ def test_a_plugin_router_is_closed_with_the_web_router(installed: list[metadata.
     plugin = wr._owned_router.plugin  # type: ignore[union-attr]
     wr.close()
     assert plugin.closed == 1
+
+
+def test_the_mcp_server_reports_a_plugin_as_the_operator_s_code(installed: list[metadata.EntryPoint]) -> None:
+    installed.append(entry(NAME, TINY))
+    section = McpRouting.from_environ({ENV_MCP_ROUTER: NAME}).capabilities(None)
+    assert (section["router"], section["router_runs"]) == (NAME, "operator")

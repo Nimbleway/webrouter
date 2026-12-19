@@ -25,6 +25,7 @@ from web_router.constants_router_plugins import (
     PLUGIN_DESCRIBE_LISTS,
     PLUGIN_DESCRIBE_TIMEOUT_KEY,
     PLUGIN_DESCRIBE_VERSION_KEY,
+    PLUGIN_WHY_COST_TWICE,
     PLUGIN_WHY_COSTS,
     PLUGIN_WHY_NO_VERSION,
     PLUGIN_WHY_NOT_OBJECT,
@@ -94,10 +95,16 @@ def _costs(entries: object) -> dict[tuple[Any, Any, Any], Any]:
     ):
         raise DescribeError(PLUGIN_WHY_COSTS)
     method, provider, mode, usd = PLUGIN_COST_FIELDS
-    try:
-        return {(entry[method], entry[provider], entry[mode]): entry[usd] for entry in entries}
-    except TypeError:  # a list or an object where a name belongs cannot key a cost
-        raise DescribeError(PLUGIN_WHY_COSTS) from None
+    costs: dict[tuple[Any, Any, Any], Any] = {}
+    for entry in entries:
+        key = (entry[method], entry[provider], entry[mode])
+        try:
+            if key in costs:
+                raise DescribeError(PLUGIN_WHY_COST_TWICE.format(key=key))
+            costs[key] = entry[usd]
+        except TypeError:  # a list or an object where a name belongs cannot key a cost
+            raise DescribeError(PLUGIN_WHY_COSTS) from None
+    return costs
 
 
 class _Declared:
@@ -116,4 +123,4 @@ def _check_attributes(attributes: Mapping[str, Any]) -> None:
         checked_extra_modes(declared)
         checked_measured_costs(declared)
     except ConfigurationError as exc:
-        raise DescribeError(PLUGIN_WHY_REFUSED.format(message=exc)) from None
+        raise DescribeError(PLUGIN_WHY_REFUSED.format(message=str(exc).rstrip("."))) from None

@@ -138,6 +138,11 @@ def is_builtin(name: str) -> bool:
     return name in _BUILTIN_ROUTERS and name not in _CUSTOM_ROUTERS
 
 
+def is_plugin(name: str) -> bool:
+    """Whether ``name`` builds an installed package's router: one no registered or built-in name claims."""
+    return name not in _CUSTOM_ROUTERS and name not in _BUILTIN_ROUTERS and name in plugin_names()
+
+
 def _factory(key: str) -> RouterFactory:
     if key in _CUSTOM_ROUTERS:
         return _CUSTOM_ROUTERS[key]
