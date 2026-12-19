@@ -40,6 +40,7 @@ _URL_ERROR = "must be an http or https URL"
         ("telemetry: {otlp_endpoint: 'http://user:token@collector:4318'}\n", f"telemetry.otlp_endpoint: {_URL_ERROR}"),
         ("server: {data: {port: true}}\n", "server.data.port: must be a port number"),
         ("server: {admin: {port: 0}}\n", "server.admin.port"),
+        ("server: {data: {port: 4001}, admin: {port: 4001}}\n", "both use port 4001"),
         ("policy: {default: {unpriced: maybe}}\n", "must be deny, unmetered or flat:"),
         ("policy: {default: {unpriced: '5'}}\n", "must be deny, unmetered or flat:"),
         ("policy: {default: {unpriced: 'flat:-1'}}\n", "must be deny, unmetered or flat:"),

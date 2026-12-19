@@ -3726,6 +3726,7 @@ agent-bench = [
 ]
 dev = [
     { name = "mypy" },
+    { name = "pg8000" },
     { name = "pre-commit" },
     { name = "pytest" },
     { name = "pytest-asyncio" },
@@ -3781,6 +3782,7 @@ agent-bench = [
 ]
 dev = [
     { name = "mypy", specifier = ">=1.11" },
+    { name = "pg8000", specifier = ">=1.31" },
     { name = "pre-commit", specifier = ">=3.7" },
     { name = "pytest", specifier = ">=8.0" },
     { name = "pytest-asyncio", specifier = ">=0.24" },
@@ -3799,6 +3801,7 @@ dependencies = [
     { name = "pg8000" },
     { name = "pyyaml" },
     { name = "sqlalchemy" },
+    { name = "starlette" },
     { name = "webrouter", extra = ["mcp"] },
 ]
 
@@ -3809,6 +3812,7 @@ requires-dist = [
     { name = "pg8000", specifier = ">=1.31" },
     { name = "pyyaml", specifier = ">=6.0" },
     { name = "sqlalchemy", specifier = ">=2.0.30" },
+    { name = "starlette", specifier = ">=0.40" },
     { name = "webrouter", extras = ["mcp"], editable = "." },
 ]
 
