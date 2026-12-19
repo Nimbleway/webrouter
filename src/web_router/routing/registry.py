@@ -6,7 +6,8 @@ attached as any ``router=`` object is. ``data-driven``,
 ``remote``, ``llm``, ``systemone``, ``gemini``, ``fallback``, which asks a list of
 routers in turn, ``preferred``, its deprecated ``cheapest_first`` alias and the deprecated
 ``rules`` router are built in and imported only when used; registering a name overrides a built-in one of that name, and
-unregistering it brings the built-in back.
+unregistering it brings the built-in back. Last come routers installed packages register by entry point
+(:mod:`.plugins`), which never shadow a built-in or registered name.
 
 A router the routers build by name is theirs: closing them calls its
 ``close()``, or from :class:`~web_router.AsyncWebRouter` its ``aclose()``,
@@ -41,6 +42,7 @@ from web_router.exceptions import ConfigurationError
 from web_router.routing._runner import _on_private_loop
 from web_router.routing.contract import ToolName
 from web_router.routing.invoke import RouterLike
+from web_router.routing.plugins import plugin_factory, plugin_names
 
 RouterFactory = Callable[..., RouterLike]
 """What :func:`register_router` takes: called with ``router_config``'s entries as keyword arguments."""
@@ -127,8 +129,8 @@ def unregister_router(name: str) -> None:
 
 
 def available_routers() -> list[str]:
-    """Every router name ``router=`` takes: the built-in ones and those registered."""
-    return sorted({*_BUILTIN_ROUTERS, *_CUSTOM_ROUTERS})
+    """Every router name ``router=`` takes: the built-in ones, those registered, and installed plugins'."""
+    return sorted({*_BUILTIN_ROUTERS, *_CUSTOM_ROUTERS, *plugin_names()})
 
 
 def is_builtin(name: str) -> bool:
@@ -143,6 +145,8 @@ def _factory(key: str) -> RouterFactory:
         module_path, attribute = _BUILTIN_ROUTERS[key]
         found: RouterFactory = getattr(importlib.import_module(module_path), attribute)
         return found
+    if (plugin := plugin_factory(key)) is not None:  # after the built-ins, which an entry point never shadows
+        return plugin
     raise ConfigurationError(MSG_ROUTER_UNKNOWN.format(name=key, known=", ".join(available_routers())))
 
 

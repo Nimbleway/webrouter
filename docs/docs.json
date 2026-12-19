@@ -83,6 +83,7 @@
               "agent-prompt",
               "budgets",
               "smart-routing",
+              "router-plugins",
               "vendor-modes"
             ]
           },
