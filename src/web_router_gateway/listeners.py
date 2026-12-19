@@ -19,6 +19,7 @@ from web_router_gateway.admin.app import ADMIN_PREFIX, build_admin_app
 from web_router_gateway.auth import Authenticator, KeyAuthMiddleware, KeyCache, Plane
 
 MAX_DEPTH = 16
+MSG_TOO_DEEP = " (nested too deep to inspect)"
 MSG_ADMIN_ON_DATA = "{path} serves admin routes; the data listener never serves the admin prefix " + ADMIN_PREFIX
 
 
@@ -53,13 +54,16 @@ def _admin_route(routes: Sequence[BaseRoute], prefix: str, depth: int = 0) -> st
     """The first route, at any depth of mounts and hosts, whose own path is under the admin prefix.
 
     The admin app's routes all are, so it is found wherever it is mounted, even behind middleware.
+    A tree too deep to inspect is refused as well: an uninspected subtree is never taken as safe.
     """
     for route in routes:
         path = str(getattr(route, "path", ""))
         if _under_admin(path):
             return prefix + path
-        if isinstance(route, (Mount, Host)) and depth < MAX_DEPTH:
+        if isinstance(route, (Mount, Host)):
             app = _unwrap(route.app)
+            if depth >= MAX_DEPTH or app is None:
+                return prefix + path + MSG_TOO_DEEP
             found = _admin_route(getattr(app, "routes", ()), prefix + path, depth + 1)
             if found is not None:
                 return found
@@ -67,12 +71,12 @@ def _admin_route(routes: Sequence[BaseRoute], prefix: str, depth: int = 0) -> st
 
 
 def _unwrap(app: object) -> object:
-    """Look through middleware (``.app``) to the router or application it wraps."""
+    """Look through middleware (``.app``) to the router or application it wraps; ``None`` if too deep."""
     for _ in range(MAX_DEPTH):
         if hasattr(app, "routes") or not hasattr(app, "app"):
-            break
+            return app
         app = app.app
-    return app
+    return None
 
 
 def _under_admin(path: str) -> bool:

@@ -103,3 +103,20 @@ def test_an_admin_path_added_after_build_is_still_404(engine: Engine, cache: Key
     client.app.app.app.router.routes.append(Route("/admin/v1/keys", _search))  # type: ignore[attr-defined]
     token = create_virtual_key(engine, team="default").token
     assert client.get("/admin/v1/keys", headers={"Authorization": bearer(token)}).status_code == 404
+
+
+def test_a_route_tree_too_deep_to_inspect_is_refused(engine: Engine, cache: KeyCache) -> None:
+    mounts: list[BaseRoute] = [Mount("/api", app=build_admin_app(engine))]
+    for level in range(20):
+        mounts = [Mount(f"/l{level}", routes=mounts)]
+    with pytest.raises(ValueError, match="too deep to inspect"):
+        data_listener(cache, mounts)
+    data_listener(cache, [Mount("/a", routes=[Mount("/b", routes=[Route("/c", _search)])])])
+
+
+def test_a_middleware_stack_too_deep_to_inspect_is_refused(engine: Engine, cache: KeyCache) -> None:
+    app = build_admin_app(engine)
+    for _ in range(20):
+        app = KeyAuthMiddleware(app, Authenticator(Plane.ADMIN, cache))
+    with pytest.raises(ValueError, match="too deep to inspect"):
+        data_listener(cache, [Mount("/api", app=app)])

@@ -50,7 +50,9 @@ def limit_micros(usd: str | float | Decimal) -> int:
         amount = Decimal(str(usd))
     except InvalidOperation:
         raise AdminError(AdminCode.INVALID_REQUEST, MSG_BAD_LIMIT) from None
-    if not amount.is_finite() or not 0 < settled_micros(amount) <= MAX_LIMIT_MICROS:
+    # adjusted() is the exponent of the leading digit: refusing 13 and up (ten trillion dollars)
+    # keeps an amount like 1e999999 from overflowing the conversion; the cap below is exact.
+    if not amount.is_finite() or amount.adjusted() >= 13 or not 0 < settled_micros(amount) <= MAX_LIMIT_MICROS:
         raise AdminError(AdminCode.INVALID_REQUEST, MSG_BAD_LIMIT)
     return settled_micros(amount)
 

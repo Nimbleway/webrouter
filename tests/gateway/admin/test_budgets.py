@@ -20,7 +20,9 @@ def test_a_limit_is_read_as_micro_dollars(usd: str | float, micros: int) -> None
     assert budgets.limit_micros(usd) == micros
 
 
-@pytest.mark.parametrize("usd", ["0", "-1", "nan", "inf", "-inf", "five", "", "0.0000001", "9223372036855"])
+@pytest.mark.parametrize(
+    "usd", ["0", "-1", "nan", "inf", "-inf", "five", "", "0.0000001", "9223372036855", "1e999999", "1e13"]
+)
 def test_a_limit_that_is_not_a_positive_amount_is_refused(usd: str) -> None:
     with pytest.raises(AdminError, match="positive amount") as refused:
         budgets.limit_micros(usd)
