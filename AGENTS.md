@@ -214,6 +214,7 @@ src/web_router/
 ├── constants_invoke.py a router's default timeout, its name attribute, and messages
 ├── constants_fallback.py the fallback router's name, member naming and messages
 ├── constants_mcp_router.py the MCP server's built-in router config variable, notes, messages
+├── constants_router_plugins.py router plugins' entry-point group, describe() keys and messages
 ├── constants_remote.py the remote router's and the wire format's names, env vars,
 │                       limits and messages
 ├── constants_decider.py the built-in deciders' presets, key homes, limits and messages
@@ -254,6 +255,13 @@ src/web_router/
 │   │                   from router_config, and closed by the router that built them
 │   ├── wire.py         the JSON wire format, schema 1: a RouteRequest out, a
 │   │                   RouteDecision back
+│   ├── plugins.py      router plugins: the `webrouter.routers` entry points, read after
+│   │                   the registered and built-in names, imported only when built
+│   ├── plugin_router.py PluginRouter: a plugin's route() spoken to in the wire format,
+│   │                   in process; its failures recorded as a router service's
+│   ├── plugin_describe.py a plugin's describe(): its schema, version and the router
+│   │                   attributes it declares, checked as an in-process router's
+│   ├── plugin_testing.py the conformance kit a plugin runs in its own tests
 │   ├── wire_schema.py  the JSON Schema files and docs examples made from those types
 │   ├── remote.py       RemoteRouter, router="remote": a router service over httpx,
 │   │                   async only, one try, 64 KiB answers, scheme and host shown
@@ -547,6 +555,8 @@ tests/                  mirrors src/; tests/providers/ holds per-provider tests,
                         service on a free loopback port for the remote tests, with
                         their sample request and loop and close builders;
                         routing_registry_helpers.py the routers the registry tests build;
+                        routing_plugin_helpers.py the router plugins and entry points
+                        the plugin tests install;
                         decider_helpers.py the decider tests' fixed deciders and
                         httpx on a mock transport; _live_data_paged.py the paged
                         catalogue the live data search tests read, and
