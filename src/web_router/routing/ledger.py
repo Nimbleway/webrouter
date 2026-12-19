@@ -43,6 +43,7 @@ from web_router.routing.contract import Budget, candidate_id
 from web_router.routing.ledger_record import written
 from web_router.routing.ledger_settle import Settling, _Raced, _Tried
 from web_router.routing.pool import PoolChain
+from web_router.routing.price_snapshot import PriceSnapshot, snapshot_in_force
 from web_router.routing.pricing import attempt_cost, attempt_p90, misfit, usd
 from web_router.routing.record import error_code
 from web_router.routing.trail import HopTrail
@@ -78,6 +79,8 @@ class Ledger(Settling):
     unmeasured: list[str] = field(default_factory=list)
     stamp: dict[str, Any] = field(default_factory=dict)
     """The ``decision_id`` and ``prompt_sha256`` of a record this ledger starts, with no router's to write into."""
+    snapshot: PriceSnapshot = field(default_factory=snapshot_in_force)
+    """The prices in force when the call started (:mod:`.price_snapshot`): every attempt is charged by them."""
     closed: bool = False
     """Set when the call ends: an attempt made later by work it left running is not this call's to check."""
     enclosing: tuple[Ledger, ...] = field(default=(), repr=False, compare=False)
@@ -92,7 +95,7 @@ class Ledger(Settling):
         counts only toward the cap, and leaves the call's own attempt open.
         """
         name = attempt.id
-        cost, p90 = attempt_cost(attempt), attempt_p90(attempt)
+        cost, p90 = attempt_cost(attempt, self.snapshot), attempt_p90(attempt)
         with self._lock:
             if self.closed:
                 return True

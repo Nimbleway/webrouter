@@ -12,6 +12,7 @@ from web_router.exceptions import ConfigurationError, RouterError
 from web_router.registry import get_browse_provider_class
 from web_router.routing import submitted as module
 from web_router.routing.attempts import Attempt
+from web_router.routing.price_snapshot import PriceSnapshot
 from web_router.routing.pricing import attempt_cost, measured_costs, measured_costs_in_force
 from web_router.routing.submitted import answered_job
 from web_router.types import BrowseRequest, BrowseResponse, SearchRequest
@@ -170,6 +171,7 @@ def _answered_under_a_pollers_prices(costs: Any) -> float | None:
             started=monotonic(),
             router=None,
             costs=costs,
+            snapshot=PriceSnapshot(),
         )
     return answered.cost_usd
 

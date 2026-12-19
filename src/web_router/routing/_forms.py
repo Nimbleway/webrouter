@@ -9,7 +9,14 @@ import functools
 import inspect
 import math
 
-from web_router.constants_invoke import MSG_ROUTER_TIMEOUT_S, ROUTER_NAME_ATTR, ROUTER_TIMEOUT_ATTR, ROUTER_TIMEOUT_S
+from web_router.constants_invoke import (
+    MSG_ROUTER_COST,
+    MSG_ROUTER_TIMEOUT_S,
+    ROUTER_COST_ATTR,
+    ROUTER_NAME_ATTR,
+    ROUTER_TIMEOUT_ATTR,
+    ROUTER_TIMEOUT_S,
+)
 from web_router.exceptions import ConfigurationError
 from web_router.routing._runner import _Side
 
@@ -33,6 +40,16 @@ def _declared_timeout(router: object) -> float:
         return ROUTER_TIMEOUT_S
     if isinstance(declared, bool) or not isinstance(declared, (int, float)) or not 0 < declared < math.inf:
         raise ConfigurationError(MSG_ROUTER_TIMEOUT_S.format(value=declared))
+    return float(declared)
+
+
+def _declared_cost(router: object) -> float | None:
+    """What one decision of the router costs, as its ``decision_cost_usd`` declares; ``None`` when undeclared."""
+    declared = getattr(router, ROUTER_COST_ATTR, None)
+    if declared is None:
+        return None
+    if isinstance(declared, bool) or not isinstance(declared, (int, float)) or not 0 <= declared < math.inf:
+        raise ConfigurationError(MSG_ROUTER_COST.format(value=declared))
     return float(declared)
 
 

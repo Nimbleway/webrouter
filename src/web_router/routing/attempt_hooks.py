@@ -24,8 +24,9 @@ may be asked more than once about one candidate. ``tool`` is ``live_data`` for a
 the call returns or raises (one that failed before it reached its backend at no
 charge; ``max`` as each member it started, :mod:`.raced`): its id, its charge and how it ended, never the request,
 the response or an error's message. The charge is the backend's reported cost
-where the call settled one, else the attempt's list-price estimate; a job's
-later bill is not included.
+where the call settled one, else the attempt's estimate at the call's price
+snapshot (:mod:`.price_snapshot`), whose version it names; a job's later bill is
+not included.
 
 Hooks set in an enclosing block still apply: an attempt runs only if every
 ``admit`` in force admits it, and every ``on_result`` in force hears it. An
@@ -66,6 +67,8 @@ class AttemptResult:
     """Wall-clock seconds from its start to the next attempt's start, or to the call's end."""
     error: str | None
     """How it failed: the HTTP status or the error's class name. ``None`` when it answered, empty or not."""
+    price_version: str
+    """The prices it was estimated and charged by: the version of the call's :class:`~.price_snapshot.PriceSnapshot`."""
 
 
 AdmitHook = Callable[["Attempt"], bool]

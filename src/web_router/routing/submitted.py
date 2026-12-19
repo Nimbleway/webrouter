@@ -24,6 +24,7 @@ from web_router.routing.effort_call import unrouted
 from web_router.routing.ledger import Ledger
 from web_router.routing.metered import metered
 from web_router.routing.pool import limited
+from web_router.routing.price_snapshot import PriceSnapshot, price_snapshot, snapshot_in_force
 from web_router.routing.pricing import MeasuredCosts, measured_costs
 from web_router.routing.settlement import settle_reported
 from web_router.spend_record import log_spent
@@ -75,6 +76,7 @@ def submitted(tool: ToolName, backend: _Submits[_JobT], request: NormalizedReque
         started=started,
         router=router,
         costs=_UNROUTED,
+        snapshot=snapshot_in_force(),
         ledger=scope.ledger,
     )
     job.meter(meter)
@@ -99,6 +101,7 @@ async def asubmitted(tool: ToolName, backend: _ASubmits[_JobT], request: Normali
         started=started,
         router=router,
         costs=_UNROUTED,
+        snapshot=snapshot_in_force(),
         ledger=scope.ledger,
     )
     job.meter(meter)
@@ -114,14 +117,16 @@ def answered_job(
     started: float,
     router: object,
     costs: MeasuredCosts,
+    snapshot: PriceSnapshot,
     ledger: Ledger | None = None,
 ) -> _ResponseT:
     """``response`` with what the run took and cost, written to ``router``'s spend log when it keeps one.
 
-    It is priced at ``costs``, the measured costs in force when the job started, not at those of whichever call
-    first polls it. The entry carries the job's ``decision``, which the job puts on the answer only after this runs.
+    It is priced at ``costs`` and ``snapshot``, the measured costs and prices in force when the job started, not
+    at those of whichever call first polls it. The entry carries the job's ``decision``, which the job puts on
+    the answer only after this runs.
     """
-    with measured_costs(costs):
+    with measured_costs(costs), price_snapshot(snapshot):
         answered = metered(response, tool, request, started)
     logged = answered if job.decision is None else answered.model_copy(update={"decision": job.decision})
     if ledger is not None and ledger.closed:  # the start already charged its estimate to the pool

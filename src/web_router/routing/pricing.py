@@ -5,8 +5,8 @@ candidates by it, the effort mapping fits efforts by it, and the merge rule
 checks a router's ``search_depth`` by it, so a candidate is never priced one
 way when offered and another when run.
 
-- **Cost** is the price list's estimate for (provider, method, mode); for a
-  row billed by tokens, at its default mode, the mean cost per call the
+- **Cost** is the override the price snapshot in force sets (:mod:`.price_snapshot`), else the price list's
+  estimate for (provider, method, mode); for a row billed by tokens, at its default mode, the mean cost per call the
   benchmark behind the method's ``auto`` order measured (``data/chains.json``).
   Where the list has no price, the attached router's ``measured_costs`` for
   the same (method, provider, mode) prices it, for that router's calls only.
@@ -49,11 +49,12 @@ from web_router.constants_budget import (
 from web_router.constants_modes import PART_SEP
 from web_router.exceptions_typed import InvalidParameterError
 from web_router.modes import split_mode
-from web_router.prices_modes import declared, mode_price
+from web_router.prices_modes import declared
 from web_router.providers._pinning import pinned_mode, split_pin
 from web_router.routing.attempts import Attempt
 from web_router.routing.contract import Budget
 from web_router.routing.effort_table import RESEARCH, effort_p90
+from web_router.routing.price_snapshot import PriceSnapshot, snapshot_in_force
 from web_router.types import BrowserRequest, ExtractRequest, ResearchRequest, SearchRequest
 
 
@@ -159,17 +160,15 @@ def measured_costs_in_force() -> MeasuredCosts:
     return _MEASURED.get()
 
 
-def attempt_cost(attempt: Attempt) -> float | None:
-    """The estimated list price of ``attempt`` in US dollars, or ``None`` when it cannot be known before the call.
-
-    With no list price, the cost the attached router measured for the same (method, backend, mode) is used, in
-    the list's unit (:func:`measured_costs`).
+def attempt_cost(attempt: Attempt, snapshot: PriceSnapshot | None = None) -> float | None:
+    """The estimated price of ``attempt`` in US dollars by ``snapshot`` (else the one in force,
+    :mod:`.price_snapshot`), or ``None`` when it cannot be known before the call. With neither an override nor a
+    list price, the attached router's measured cost for the (method, backend, mode) is used (:func:`measured_costs`).
     """
     if _unpriced_mode(attempt) or _more_results_than_priced(attempt):
         return None
     provider, mode = priced_as(attempt)
-    cost = mode_price(provider, attempt.tool, mode)
-    if cost is None:
+    if (cost := (snapshot or snapshot_in_force()).listed(attempt.tool, provider, mode)) is None:
         cost = _MEASURED.get().get((attempt.tool, provider, mode))
     if cost is not None and isinstance(attempt.request, ExtractRequest):
         return cost * len(attempt.request.urls)

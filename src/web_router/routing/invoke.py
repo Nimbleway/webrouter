@@ -38,7 +38,7 @@ from web_router.constants_invoke import MSG_ROUTER_CLASS, MSG_ROUTER_FORM
 from web_router.constants_merge import ROUTER_ERROR, ROUTER_INVALID, ROUTER_TIMEOUT
 from web_router.exceptions import ConfigurationError, RouterError
 from web_router.providers._deadline import current_deadline
-from web_router.routing._forms import _declared_timeout, _name_of, _sides
+from web_router.routing._forms import _declared_cost, _declared_timeout, _name_of, _sides
 from web_router.routing._runner import (
     _asettled,
     _close,
@@ -95,17 +95,16 @@ class AttachedRouter:
     def __init__(self, router: RouterLike, *, fail_on_error: bool = False) -> None:
         """
         Raises:
-            ConfigurationError: for anything but the two forms -- a string or a class included -- or a
-                ``timeout_s`` that is not a positive number of seconds.
+            ConfigurationError: for anything but the two forms -- a string or a class included -- a ``timeout_s``
+                that is not a positive number of seconds, or a ``decision_cost_usd`` that is not a price.
         """
         if isinstance(router, type):
             raise ConfigurationError(MSG_ROUTER_CLASS.format(name=router.__name__))
         self._sync, self._async = _sides(router)
         if self._sync is None and self._async is None:
             raise ConfigurationError(MSG_ROUTER_FORM.format(kind=type(router).__name__))
-        self.timeout_s = _declared_timeout(router)
-        self.fail_on_error = fail_on_error
-        self.name: str = _name_of(router)
+        self.timeout_s, self.decision_cost_usd = _declared_timeout(router), _declared_cost(router)
+        self.fail_on_error, self.name = fail_on_error, _name_of(router)
 
     def deadline(self, budget: Budget | None) -> float:
         """Seconds the router gets: its ``timeout_s``, cut to the call's deadline and its budget's time limit."""

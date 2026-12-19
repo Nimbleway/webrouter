@@ -60,3 +60,4 @@ MSG_CHEAPEST_DEPRECATED = (
 )
 
 MSG_PLAN_PIN_NOT_ALLOWED = "plan() was pinned to {tool}, which allowed_tools leaves out ({allowed})."
+MSG_ESTIMATE_TARGET = "estimate() takes a Plan or a search, extract, answer, research or browse request; got {kind}."

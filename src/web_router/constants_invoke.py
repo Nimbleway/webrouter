@@ -16,6 +16,12 @@ declares its own ``timeout_s`` -- the examples do.
 ROUTER_TIMEOUT_ATTR = "timeout_s"
 """The attribute, on a router function or object, that declares its time limit in seconds."""
 
+ROUTER_COST_ATTR = "decision_cost_usd"
+"""The attribute, on a router function or object, that declares what one decision costs in US dollars: ``0.0``
+for a local rule. Without one, the cost of asking it is unknown (``None``) in :meth:`~web_router.WebRouter.estimate`."""
+
+MSG_ROUTER_COST = "A router's decision_cost_usd must be a finite number of US dollars, 0 or more; got {value!r}."
+
 ROUTER_ROUTE_TOOLS_ATTR = "route_tools"
 """The attribute, on a router function or object, that declares the tools it is consulted on when the caller
 passes ``route_tools=None``: a collection of tool names. A caller's ``route_tools`` always wins; a router that

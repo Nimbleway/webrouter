@@ -74,6 +74,6 @@ def _ledger() -> Ledger | None:
 
 def _started(ledger: Ledger, name: str, request: ExtractRequest) -> _Raced:
     attempt = Attempt(tool="extract", provider=name, request=request)
-    one = _Raced(attempt, attempt_cost(attempt), time.monotonic())
+    one = _Raced(attempt, attempt_cost(attempt, ledger.snapshot), time.monotonic())
     ledger.race(one)
     return one
