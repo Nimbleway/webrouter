@@ -23,7 +23,6 @@ from web_router_gateway.admin import operations
 from web_router_gateway.admin.errors import AdminCode, AdminError
 
 ADMIN_PREFIX = "/admin"
-ADMIN_PLANE = "admin"
 KEYS = f"{ADMIN_PREFIX}/v1/keys"
 MSG_BAD_BODY = "send a JSON object with the fields this route documents"
 Handler = Callable[[Request], Awaitable[JSONResponse]]
@@ -70,15 +69,7 @@ def build_admin_app(engine: Engine, *, timezone: str = "UTC") -> Starlette:
         Route(KEYS + "/{name}/enable", switch(True), methods=["POST"]),
         Route(KEYS + "/{name}/budgets/{period}", budget, methods=["PUT", "DELETE"]),
     ]
-    app = Starlette(routes=routes, exception_handlers={AdminError: _refusal})
-    app.state.plane = ADMIN_PLANE
-    return app
-
-
-def is_admin_app(app: object) -> bool:
-    """Whether ``app`` is the admin API, so a data listener can refuse to mount it under any path."""
-    state = getattr(app, "state", None)
-    return getattr(state, "plane", None) == ADMIN_PLANE
+    return Starlette(routes=routes, exception_handlers={AdminError: _refusal})
 
 
 def error_body(code: str, message: str) -> dict[str, Any]:

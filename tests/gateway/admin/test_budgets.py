@@ -9,6 +9,7 @@ from sqlalchemy import Engine
 
 from web_router_gateway.admin import budgets, keys
 from web_router_gateway.admin.errors import AdminCode, AdminError
+from web_router_gateway.admin.views import usage_text, usage_view
 from web_router_gateway.budgets import Outcome, reserve, settle
 
 NOW = datetime(2026, 12, 17, 12, tzinfo=UTC)
@@ -19,7 +20,7 @@ def test_a_limit_is_read_as_micro_dollars(usd: str | float, micros: int) -> None
     assert budgets.limit_micros(usd) == micros
 
 
-@pytest.mark.parametrize("usd", ["0", "-1", "nan", "inf", "-inf", "five", "", "0.0000001"])
+@pytest.mark.parametrize("usd", ["0", "-1", "nan", "inf", "-inf", "five", "", "0.0000001", "9223372036855"])
 def test_a_limit_that_is_not_a_positive_amount_is_refused(usd: str) -> None:
     with pytest.raises(AdminError, match="positive amount") as refused:
         budgets.limit_micros(usd)
@@ -72,8 +73,12 @@ def test_a_new_limit_leaves_the_open_window_alone(engine: Engine) -> None:
     with engine.connect() as connection:
         budgets.open_windows(connection, kid, now=NOW)
     budgets.set_budget(engine, kid, "week", 9_000_000)
+    budgets.set_budget(engine, kid, "week", 9_000_000, hard=False)
     (week,) = budgets.read_usage(engine, kid, now=NOW)
     assert (week.limit_micros, week.window_limit_micros) == (9_000_000, 5_000_000)
+    assert (week.hard, week.window_hard) == (False, True)
+    text = usage_text(usage_view(keys.find_key(engine, "ci-bot"), [week]))
+    assert "week budget $5.00 (hard)" in text and "becomes soft from the next week" in text
 
 
 def test_open_windows_reuses_the_same_window(engine: Engine) -> None:

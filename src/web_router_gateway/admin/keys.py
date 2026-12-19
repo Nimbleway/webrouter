@@ -9,17 +9,19 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from sqlalchemy import Engine, RowMapping, select
+from sqlalchemy import Engine, RowMapping, delete, select, update
 from sqlalchemy.exc import IntegrityError
 
 from web_router_gateway.admin.errors import AdminCode, AdminError
 from web_router_gateway.auth import NewKey, Plane, create_virtual_key, set_off
-from web_router_gateway.storage.models import virtual_key
+from web_router_gateway.storage.models import META_ROW, key_budgets, meta, virtual_key
 
 DEFAULT_TEAM = "default"
 NAME_PATTERN = re.compile(r"[a-z0-9][a-z0-9_-]{0,62}")
 MSG_BAD_NAME = "a key name is 1 to 63 lowercase letters, digits, '-' or '_', starting with a letter or digit"
 MSG_NAME_TAKEN = "a key named {name!r} already exists in team {team!r}"
+MAX_OWNER = 128  # the owner column
+MSG_BAD_OWNER = f"an owner is at most {MAX_OWNER} characters"
 MSG_NOT_FOUND = "no key named {name!r} in team {team!r}"
 
 
@@ -43,6 +45,8 @@ def check_name(name: str) -> str:
 def create_key(engine: Engine, name: str, *, owner: str | None = None, team: str = DEFAULT_TEAM) -> NewKey:
     """Mint a named ``wrk_`` key; the returned token is the only copy of its secret."""
     check_name(name)
+    if owner is not None and len(owner) > MAX_OWNER:
+        raise AdminError(AdminCode.INVALID_REQUEST, MSG_BAD_OWNER)
     try:
         return create_virtual_key(engine, team=team, owner=owner, alias=name)
     except IntegrityError:  # the unique (team, alias) index: the name is taken
@@ -68,3 +72,12 @@ def _row(engine: Engine, name: str, team: str) -> RowMapping | None:
     query = select(virtual_key).where(virtual_key.c.team == team, virtual_key.c.alias == name)
     with engine.connect() as connection:
         return connection.execute(query).mappings().one_or_none()
+
+
+def remove_new_key(engine: Engine, kid: str) -> None:
+    """Delete a key whose creation failed part-way; its secret was never shown, so nobody holds it."""
+    with engine.begin() as connection:
+        connection.execute(delete(key_budgets).where(key_budgets.c.kid == kid))
+        connection.execute(delete(virtual_key).where(virtual_key.c.kid == kid))
+        bump = meta.c.config_version + 1  # caches drop the row they may hold for it
+        connection.execute(update(meta).where(meta.c.id == META_ROW).values(config_version=bump))

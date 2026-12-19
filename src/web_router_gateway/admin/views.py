@@ -27,6 +27,7 @@ def key_view(key: KeyInfo) -> dict[str, Any]:
 
 def budget_view(budget: BudgetUsage) -> dict[str, Any]:
     limit = budget.window_limit_micros if budget.window_limit_micros is not None else budget.limit_micros
+    hard = budget.window_hard if budget.window_hard is not None else budget.hard
     left = max(0, limit - budget.spent_micros - budget.reserved_micros)
     return {
         "period": budget.period,
@@ -36,6 +37,7 @@ def budget_view(budget: BudgetUsage) -> dict[str, Any]:
         "period_start": budget.period_start,
         "window_open": budget.window_limit_micros is not None,
         "window_limit_micros": limit,
+        "window_hard": hard,
         "spent_micros": budget.spent_micros,
         "spent_usd": usd(budget.spent_micros),
         "reserved_micros": budget.reserved_micros,
@@ -55,7 +57,7 @@ def usage_text(view: dict[str, Any]) -> str:
     if not view["budgets"]:
         lines.append("no budget set: spend is counted against a key's budgets, so set one to track it")
     for budget in view["budgets"]:
-        kind = "hard" if budget["hard"] else "soft"
+        kind = "hard" if budget["window_hard"] else "soft"
         lines.append(
             f"{budget['period']} budget {usd(budget['window_limit_micros'])} ({kind}), period from "
             f"{budget['period_start']}: spent {budget['spent_usd']}, held {usd(budget['reserved_micros'])}, "
@@ -63,4 +65,6 @@ def usage_text(view: dict[str, Any]) -> str:
         )
         if budget["window_limit_micros"] != budget["limit_micros"]:
             lines.append(f"  the limit becomes {budget['limit_usd']} from the next {budget['period']}")
+        if budget["window_hard"] != budget["hard"]:
+            lines.append(f"  it becomes {'hard' if budget['hard'] else 'soft'} from the next {budget['period']}")
     return "\n".join(lines)

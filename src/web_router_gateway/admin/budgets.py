@@ -11,7 +11,8 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
 
-from sqlalchemy import Connection, Engine, RowMapping, delete, insert, select, update
+from sqlalchemy import Connection, Engine, RowMapping, delete, select
+from sqlalchemy.dialects import postgresql, sqlite
 
 from web_router_gateway.admin.errors import AdminCode, AdminError
 from web_router_gateway.budgets.money import settled_micros
@@ -20,19 +21,24 @@ from web_router_gateway.budgets.windows import ensure_window
 from web_router_gateway.storage.models import budget_windows, key_budgets
 from web_router_gateway.storage.models.key_budgets import budget_id
 
+MAX_LIMIT_MICROS = 2**63 - 1  # the BigInteger column
 MSG_BAD_LIMIT = "a budget limit is a positive amount in US dollars, such as 5 or 12.50"
 MSG_BAD_PERIOD = "a budget period is one of: " + ", ".join(PERIODS)
 
 
 @dataclass(frozen=True)
 class BudgetUsage:
-    """One budget and its current window; ``window_limit_micros`` is ``None`` until the window opens."""
+    """One budget and its current window; the ``window_`` fields are ``None`` until the window opens.
+
+    An open window keeps the limit and hard/soft setting it opened with, until the period ends.
+    """
 
     period: Period
     limit_micros: int
     hard: bool
     period_start: str
     window_limit_micros: int | None
+    window_hard: bool | None
     spent_micros: int
     reserved_micros: int
     overage_micros: int
@@ -44,7 +50,7 @@ def limit_micros(usd: str | float | Decimal) -> int:
         amount = Decimal(str(usd))
     except InvalidOperation:
         raise AdminError(AdminCode.INVALID_REQUEST, MSG_BAD_LIMIT) from None
-    if not amount.is_finite() or settled_micros(amount) <= 0:
+    if not amount.is_finite() or not 0 < settled_micros(amount) <= MAX_LIMIT_MICROS:
         raise AdminError(AdminCode.INVALID_REQUEST, MSG_BAD_LIMIT)
     return settled_micros(amount)
 
@@ -64,8 +70,9 @@ def set_budget(engine: Engine, kid: str, period: Period, micros: int | None, *, 
             connection.execute(delete(key_budgets).where(*where))
             return
         values = {"limit_micros": micros, "hard": hard, "updated_at": datetime.now(UTC)}
-        if not connection.execute(update(key_budgets).where(*where).values(**values)).rowcount:
-            connection.execute(insert(key_budgets).values(kid=kid, period=period, **values))
+        dialect = postgresql if connection.dialect.name == "postgresql" else sqlite
+        upsert = dialect.insert(key_budgets).values(kid=kid, period=period, **values)
+        connection.execute(upsert.on_conflict_do_update(index_elements=["kid", "period"], set_=values))
 
 
 def read_usage(engine: Engine, kid: str, *, timezone: str = "UTC", now: datetime | None = None) -> list[BudgetUsage]:
@@ -77,12 +84,7 @@ def read_usage(engine: Engine, kid: str, *, timezone: str = "UTC", now: datetime
         for row in sorted(rows, key=lambda r: PERIODS.index(r["period"])):
             start = period_start(row["period"], moment, timezone)
             window = _window(connection, budget_id(kid, row["period"]), start)
-            if window is None:
-                opened, money = None, (0, 0, 0)
-            else:
-                opened = int(window["limit_micros"])
-                money = (int(window["spent_micros"]), int(window["reserved_micros"]), int(window["overage_micros"]))
-            found.append(BudgetUsage(row["period"], int(row["limit_micros"]), bool(row["hard"]), start, opened, *money))
+            found.append(_usage(row, start, window))
     return found
 
 
@@ -104,6 +106,14 @@ def open_windows(connection: Connection, kid: str, *, timezone: str = "UTC", now
         )
         for row in rows
     ]
+
+
+def _usage(row: RowMapping, start: str, window: RowMapping | None) -> BudgetUsage:
+    configured = (row["period"], int(row["limit_micros"]), bool(row["hard"]), start)
+    if window is None:
+        return BudgetUsage(*configured, None, None, 0, 0, 0)
+    money = (int(window["spent_micros"]), int(window["reserved_micros"]), int(window["overage_micros"]))
+    return BudgetUsage(*configured, int(window["limit_micros"]), bool(window["hard"]), *money)
 
 
 def _window(connection: Connection, budget: str, start: str) -> RowMapping | None:

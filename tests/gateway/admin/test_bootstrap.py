@@ -2,12 +2,17 @@
 
 from __future__ import annotations
 
+import threading
+import time
 from datetime import UTC, datetime, timedelta, timezone
+from typing import Any
 
 import pytest
 from sqlalchemy import Engine
+from sqlalchemy.exc import OperationalError
 from tests.gateway.auth.conftest import bearer, later
 
+from web_router_gateway.admin import bootstrap as bootstrap_module
 from web_router_gateway.admin.bootstrap import bootstrap, usable_admin_kid
 from web_router_gateway.admin.errors import AdminCode, AdminError
 from web_router_gateway.auth import Authenticator, AuthError, KeyCache, Plane, create_admin_key, set_off
@@ -43,3 +48,31 @@ def test_an_expired_key_does_not_block_a_new_bootstrap(engine: Engine) -> None:
     # West of UTC the wall clock reads earlier than the expiry; the instant is still after it.
     soon = (datetime.now(UTC) + timedelta(seconds=120)).astimezone(timezone(timedelta(hours=-5)))
     assert bootstrap(engine, now=soon).plane is Plane.ADMIN
+
+
+def test_concurrent_bootstraps_mint_one_key(engine: Engine, monkeypatch: pytest.MonkeyPatch) -> None:
+    read = bootstrap_module._usable
+
+    def slow_read(*args: Any) -> str | None:
+        found = read(*args)
+        time.sleep(0.3)  # both would read "none" here if the check did not hold a lock
+        return found
+
+    monkeypatch.setattr(bootstrap_module, "_usable", slow_read)
+    outcomes: list[str] = []
+
+    def attempt() -> None:
+        try:
+            bootstrap(engine)
+            outcomes.append("minted")
+        except AdminError as refused:
+            outcomes.append(refused.code.value)
+        except OperationalError:  # SQLite's write lock timed out: still not a second key
+            outcomes.append("locked")
+
+    threads = [threading.Thread(target=attempt) for _ in range(2)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert outcomes.count("minted") == 1

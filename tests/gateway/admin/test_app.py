@@ -9,6 +9,7 @@ from sqlalchemy import Engine
 from starlette.testclient import TestClient
 from tests.gateway.auth.conftest import bearer
 
+from web_router_gateway.admin import budgets
 from web_router_gateway.admin.app import KEYS
 from web_router_gateway.auth import KeyCache, Plane, create_admin_key, create_virtual_key, parse
 from web_router_gateway.listeners import admin_listener
@@ -56,6 +57,8 @@ def test_disable_enable_and_budget_routes(admin: TestClient) -> None:
         {"name": "ci-bot", "budgets": [{"period": "year", "limit_usd": 5}]},
         {"name": "ci-bot", "budgets": [{"period": "day", "limit_usd": -1}]},
         {"name": "Not A Name"},
+        {"name": "ci-bot", "owner": "o" * 129},
+        {"name": "ci-bot", "budgets": [{"period": "day", "limit_usd": "1e20"}]},
     ],
 )
 def test_a_bad_create_body_is_422_and_creates_nothing(admin: TestClient, body: object) -> None:
@@ -91,3 +94,14 @@ def test_only_admin_keys_open_the_admin_listener(engine: Engine, cache: KeyCache
         refused = client.post(KEYS, json={"name": "ci-bot"}, headers=headers)
         assert refused.status_code == 401 and refused.json()["error"]["code"] == "invalid_key"
     assert client.get(f"{KEYS}/ci-bot/usage", headers={"Authorization": bearer(data_token)}).status_code == 401
+
+
+def test_a_create_whose_budget_write_fails_leaves_no_key(admin: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    def broken(*_args: object, **_kwargs: object) -> None:
+        raise RuntimeError("database went away")
+
+    monkeypatch.setattr(budgets, "set_budget", broken)
+    with pytest.raises(RuntimeError):
+        admin.post(KEYS, json={"name": "ci-bot", "budgets": [{"period": "day", "limit_usd": 5}]})
+    assert admin.get(f"{KEYS}/ci-bot/usage").status_code == 404
+    assert admin.post(KEYS, json={"name": "ci-bot"}).status_code == 201

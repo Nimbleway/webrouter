@@ -7,12 +7,19 @@ from sqlalchemy import Engine
 from starlette.applications import Starlette
 from starlette.requests import Request
 from starlette.responses import PlainTextResponse
-from starlette.routing import Mount, Route
+from starlette.routing import BaseRoute, Host, Mount, Route
 from starlette.testclient import TestClient
 from tests.gateway.auth.conftest import bearer
 
 from web_router_gateway.admin.app import KEYS, build_admin_app
-from web_router_gateway.auth import KeyCache, create_admin_key, create_virtual_key
+from web_router_gateway.auth import (
+    Authenticator,
+    KeyAuthMiddleware,
+    KeyCache,
+    Plane,
+    create_admin_key,
+    create_virtual_key,
+)
 from web_router_gateway.listeners import data_listener
 
 ADMIN_PATHS = [
@@ -71,3 +78,28 @@ def test_the_data_listener_refuses_the_admin_app_under_any_path(engine: Engine, 
 @pytest.mark.parametrize("path", ["/", "/administrator", "/v1/admin", "/admins"])
 def test_ordinary_data_routes_are_allowed(cache: KeyCache, path: str) -> None:
     data_listener(cache, [Route(path, _search), Mount("/sub", app=Starlette())])
+
+
+def _nested(engine: Engine) -> list[list[BaseRoute]]:
+    admin = build_admin_app(engine)
+    return [
+        [Mount("", routes=[Route("/admin/v1/keys", _search)])],
+        [Mount("/api", routes=[Mount("/x", app=admin)])],
+        [Mount("", routes=[Mount("/ADMIN/", routes=[])])],
+        [Host("internal", app=admin)],
+        [Mount("/x", app=KeyAuthMiddleware(admin, Authenticator(Plane.DATA, KeyCache(engine))))],
+    ]
+
+
+@pytest.mark.parametrize("index", range(5))
+def test_the_admin_app_or_prefix_is_refused_at_any_depth(engine: Engine, cache: KeyCache, index: int) -> None:
+    with pytest.raises(ValueError, match="never serves the admin prefix"):
+        data_listener(cache, _nested(engine)[index])
+
+
+def test_an_admin_path_added_after_build_is_still_404(engine: Engine, cache: KeyCache) -> None:
+    routes: list[BaseRoute] = [Route("/v1/search", _search)]
+    client = TestClient(data_listener(cache, routes))
+    client.app.app.app.router.routes.append(Route("/admin/v1/keys", _search))  # type: ignore[attr-defined]
+    token = create_virtual_key(engine, team="default").token
+    assert client.get("/admin/v1/keys", headers={"Authorization": bearer(token)}).status_code == 404

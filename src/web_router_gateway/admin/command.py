@@ -26,6 +26,8 @@ from web_router_gateway.storage import GatewayStoreError, open_store
 
 EXIT_REFUSED = 1
 HELP = "Create the first admin key, and create, disable, enable, budget and inspect virtual keys."
+MSG_LIMIT_NEEDS_PERIOD = "give --limit and --period together"
+MSG_LIMIT_OR_CLEAR = "give either --limit or --clear"
 SHOWN_ONCE = "This is the only time the key is shown: store it now. Only its hash is kept."
 Action = Callable[[Engine, argparse.Namespace, str], int]
 
@@ -90,7 +92,7 @@ def _bootstrap(engine: Engine, args: argparse.Namespace, _timezone: str) -> int:
 
 def _create(engine: Engine, args: argparse.Namespace, timezone: str) -> int:
     if (args.limit is None) != (args.period is None):
-        raise AdminError(AdminCode.INVALID_REQUEST, "give --limit and --period together")
+        raise AdminError(AdminCode.INVALID_REQUEST, MSG_LIMIT_NEEDS_PERIOD)
     limits = [] if args.limit is None else [operations.budget_spec(args.period, args.limit, hard=not args.soft)]
     token, view = operations.create(engine, args.name, owner=args.owner, limits=limits, timezone=timezone)
     if args.json:
@@ -114,7 +116,7 @@ def _switch(*, enabled: bool) -> Action:
 
 def _budget(engine: Engine, args: argparse.Namespace, timezone: str) -> int:
     if args.clear == (args.limit is not None):
-        raise AdminError(AdminCode.INVALID_REQUEST, "give either --limit or --clear")
+        raise AdminError(AdminCode.INVALID_REQUEST, MSG_LIMIT_OR_CLEAR)
     limit = None if args.clear else args.limit
     view = operations.set_budget(engine, args.name, args.period, limit, hard=not args.soft, timezone=timezone)
     return _show(view, args)

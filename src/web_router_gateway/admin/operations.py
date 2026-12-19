@@ -31,8 +31,12 @@ def create(
 ) -> tuple[str, dict[str, Any]]:
     """Mint a named key with its budgets: the token, shown once, and the key's usage view."""
     new = keys.create_key(engine, name, owner=owner)
-    for spec in limits:
-        budgets.set_budget(engine, new.kid, spec.period, spec.limit_micros, hard=spec.hard)
+    try:
+        for spec in limits:
+            budgets.set_budget(engine, new.kid, spec.period, spec.limit_micros, hard=spec.hard)
+    except Exception:
+        keys.remove_new_key(engine, new.kid)  # never leave a key running without the budgets it was given
+        raise
     return new.token, usage(engine, name, timezone=timezone)
 
 

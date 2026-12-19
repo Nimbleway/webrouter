@@ -88,6 +88,7 @@ def test_budget_set_soft_then_clear(cli: Cli) -> None:
     code, out, _ = cli("admin", "keys", "budget", "ci-bot", "--period", "month", "--limit", "50", "--soft", "--json")
     budget = json.loads(out)["budgets"][0]
     assert code == 0 and (budget["period"], budget["hard"], budget["limit_usd"]) == ("month", False, "$50.00")
+    assert (budget["window_open"], budget["window_hard"]) == (False, False)
     code, out, _ = cli("admin", "keys", "budget", "ci-bot", "--period", "month", "--clear", "--json")
     assert code == 0 and json.loads(out)["budgets"] == []
 
