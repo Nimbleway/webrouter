@@ -540,7 +540,9 @@ src/web_router/
 tests/                  mirrors src/; tests/providers/ holds per-provider tests,
                         tests/mcp/ the server, tests/max_extract/ the race
                         (its conftest holds the fake members), tests/budget/
-                        the per-call and shared budgets (its conftest the priced chain).
+                        the per-call and shared budgets (its conftest the priced chain),
+                        tests/gateway/isolation/ the contract a pool of routers shared
+                        between keys keeps under concurrency and key rotation.
                         routing_helpers.py holds the router tests' fake members,
                         wr(), Ranker and the tool, called and priced fixtures;
                         routing_remote_helpers.py starts the reference router
