@@ -81,6 +81,20 @@ def test_a_seeded_decision_leaves_no_marker_in_sql_logs_or_rows(store: Store, ca
     assert audit(store.db) == []
 
 
+def test_a_hash_in_a_code_field_never_reaches_a_row(store: Store) -> None:
+    hashed = DecisionRecord(
+        router=HASH,
+        merged=["search:tavily", f"search:{HASH}:{HASH}"],
+        ran=1,
+        attempts=[{"id": "search:tavily"}, {"id": f"search:{HASH}:{HASH}"}],
+    )
+    team = ensure_window(store.db, "team", "day", 100_000)
+    budgets.reserve(store.db.connection, "r", [team], 10_000, expires_at=10**12)
+    assert budgets.settle(store.db.connection, "r", 9_000, sink=sink_for(project(hashed)))
+    assert store.db.rows("SELECT provider FROM attempt_events ORDER BY sequence") == [("tavily",), ("unclassified",)]
+    assert _leaks(_stored(store)) == []
+
+
 def test_the_projection_keeps_codes_and_drops_free_text() -> None:
     call = project(SEEDED)
     assert _leaks(repr(call)) == []
@@ -95,6 +109,8 @@ def test_the_projection_keeps_codes_and_drops_free_text() -> None:
     [
         ("request_id", PROMPT),
         ("decision_id", HASH),
+        ("router", HASH),
+        ("selected_backend", HASH),
         ("key_id", SECRET + " x"),
         ("method", URL),
         ("outcome", f"failed: {PROMPT}"),

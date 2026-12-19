@@ -13,7 +13,7 @@ from collections.abc import Callable
 MSG_REFUSED = "{field} must be {shape}; the value was refused and is not shown"
 
 IDENTIFIER = "an identifier of at most 64 letters, digits and . _ : - characters, with no digest-length run"
-CODE = "a code of at most 64 lowercase letters, digits and _ . : - characters"
+CODE = "a code of at most 64 lowercase letters, digits and _ . : - characters, with no digest-length run"
 DOMAIN = "a lowercase domain name ending in a letter label, with no scheme, port, path or user"
 
 _IDENTIFIER = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}")
@@ -42,7 +42,7 @@ def identifier(value: str | None, field: str) -> str | None:
 def code(value: str | None, field: str) -> str | None:
     if value is None:
         return None
-    if not _CODE.fullmatch(value):
+    if not _CODE.fullmatch(value) or _DIGEST.search(value):
         raise refused(field, CODE)
     return value
 
