@@ -158,3 +158,13 @@ def test_only_a_backend_failure_and_its_modes_empty_hop_are_one_attempt(
         attempts=[{"id": hop_id} for hop_id, _ in hops],
     )
     assert [(a.outcome, a.error_class) for a in project(decision).attempts] == expected
+
+
+def test_a_skipped_backend_does_not_fail_its_modes_empty_attempt() -> None:
+    decision = DecisionRecord(
+        merged=["search:exa", "search:exa:fast", "search:tavily"],
+        ran=2,
+        hops=[{"id": "search:exa", "error": "est. $0.01 > $0.00 left"}, {"id": "search:exa:fast", "error": None}],
+        attempts=[{"id": "search:exa:fast", "mode": "fast"}, {"id": "search:tavily"}],
+    )
+    assert [(a.outcome, a.error_class) for a in project(decision).attempts] == [("empty", None), ("answered", None)]

@@ -88,15 +88,20 @@ def _hops(decision: DecisionRecord) -> list[tuple[str, str | None]]:
     """Each hop's candidate and error, in order.
 
     A failure names its backend without the mode, and the mode's attempt then passes as an empty hop
-    right after it: the two are one failed attempt.
+    right after it: the two are one failed attempt. A skip, whose reason is free text, never started.
     """
     hops: list[tuple[str, str | None]] = []
     for hop in decision.hops or []:
-        if hop.error is None and hops and hop.id.startswith(hops[-1][0] + ":"):
+        if hop.error is None and hops and _failed(hops[-1][1]) and hop.id.startswith(hops[-1][0] + ":"):
             hops[-1] = (hop.id, hops[-1][1])
         else:
             hops.append((hop.id, hop.error))
     return hops
+
+
+def _failed(error: str | None) -> bool:
+    """Whether a hop's error is a failure code (a status, ``hop_code`` or error class), not a skip reason."""
+    return kept(identifier, error) is not None
 
 
 def _micros(dollars: float | None) -> int | None:
