@@ -115,3 +115,46 @@ def test_estimates_round_up_to_the_micro_dollar() -> None:
     decision = DecisionRecord(estimated_cost_usd=0.0000001, attempts=[{"id": "search:exa", "est_cost_usd": 0.0025}])
     call = project(decision)
     assert (call.estimated_micros, call.attempts[0].estimated_micros) == (1, 2_500)
+
+
+def test_an_earlier_attempts_held_answer_is_the_one_marked_answered() -> None:
+    decision = DecisionRecord(
+        merged=["search:exa", "search:tavily"],
+        ran=0,
+        hops=[{"id": "search:tavily", "error": "502"}],
+        attempts=[{"id": "search:exa"}, {"id": "search:tavily"}],
+    )
+    assert [(a.provider, a.outcome) for a in project(decision).attempts] == [("exa", "answered"), ("tavily", "failed")]
+
+
+def test_a_mode_attempts_failure_is_found_under_its_backend() -> None:
+    """A failure hop names ``tool:provider``; the mode's attempt then also passes as an empty hop."""
+    decision = DecisionRecord(
+        merged=["extract:nimble:render", "extract:exa"],
+        ran=1,
+        hops=[{"id": "extract:nimble", "error": "TimeoutError"}, {"id": "extract:nimble:render", "error": None}],
+        attempts=[{"id": "extract:nimble:render", "mode": "render"}, {"id": "extract:exa"}],
+    )
+    attempts = project(decision).attempts
+    assert [(a.provider, a.mode, a.outcome, a.error_class) for a in attempts] == [
+        ("nimble", "render", "failed", "TimeoutError"),
+        ("exa", None, "answered", None),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("hops", "expected"),
+    [
+        ([("search:exa:fast", None), ("search:exa", "502")], [("empty", None), ("failed", "502")]),
+        ([("search:exa", "502"), ("search:exa:fast", "TimeoutError")], [("failed", "502"), ("failed", "TimeoutError")]),
+        ([("search:exa", "502"), ("search:exa-pro", None)], [("failed", "502"), ("empty", None)]),
+    ],
+)
+def test_only_a_backend_failure_and_its_modes_empty_hop_are_one_attempt(
+    hops: list[tuple[str, str | None]], expected: list[tuple[str, str | None]]
+) -> None:
+    decision = DecisionRecord(
+        hops=[{"id": hop_id, "error": error} for hop_id, error in hops],
+        attempts=[{"id": hop_id} for hop_id, _ in hops],
+    )
+    assert [(a.outcome, a.error_class) for a in project(decision).attempts] == expected

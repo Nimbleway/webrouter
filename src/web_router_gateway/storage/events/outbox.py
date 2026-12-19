@@ -1,7 +1,9 @@
 """Read the committed outbox in delivery order, from a cursor an exporter keeps.
 
 Only committed rows are visible, so whatever survived a crash is exactly what an exporter will
-see. Delivery is at least once: an exporter deduplicates by ``event_id``.
+see. Positions commit in order (the writer serializes them on PostgreSQL), so a cursor never
+passes a row that has yet to commit. Delivery is at least once: an exporter deduplicates by
+``event_id``.
 """
 
 from __future__ import annotations

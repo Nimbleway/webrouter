@@ -12,7 +12,7 @@ import time
 import uuid
 from collections.abc import Callable
 
-from sqlalchemy import Connection, insert
+from sqlalchemy import Connection, insert, text
 
 from web_router_gateway.budgets import SpendEvent, SpendKind, SpendSink
 from web_router_gateway.storage.events.records import AttemptRecord, CallRecord
@@ -25,6 +25,8 @@ ASSUMED = "assumed"
 """The cost source of a hold recovery charged at its estimate."""
 VERIFIED = "verified"
 """The cost source of a vendor-confirmed difference."""
+OUTBOX_LOCK = 0x5745_4252_4F55_5401
+"""The PostgreSQL advisory lock that hands out outbox positions in commit order."""
 
 
 def _now_ms() -> int:
@@ -58,8 +60,20 @@ def write(connection: Connection, event: SpendEvent, call: CallRecord | None, at
             connection.execute(insert(attempt_events), rows)
         if call.domains:
             connection.execute(insert(access_events), [{"spend_event_id": event_id, "domain": d} for d in call.domains])
+    _in_commit_order(connection)
     connection.execute(insert(event_outbox).values(event_id=event_id, created_at_ms=at_ms))
     return event_id
+
+
+def _in_commit_order(connection: Connection) -> None:
+    """Hold the outbox until this transaction ends, so a lower position never commits after a higher one.
+
+    PostgreSQL takes a position when the row is inserted, not when it commits: without this, an exporter
+    that read past a later position could never see an earlier one that committed after it. The ledger
+    calls its sink last, so the lock is held only for the insert and the commit. SQLite has one writer.
+    """
+    if connection.dialect.name == "postgresql":
+        connection.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": OUTBOX_LOCK})
 
 
 def _spend_row(event_id: str, event: SpendEvent, call: CallRecord | None, at_ms: int) -> dict[str, object]:

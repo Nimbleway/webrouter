@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import threading
+
 import pytest
 from sqlalchemy import Connection
 
@@ -10,7 +12,7 @@ from tests.gateway.accounting.db import Store
 from tests.gateway.accounting.schema import ensure_window
 from tests.gateway.events.helpers import CALL, DECISION_ID, attempt_rows, counts, spend_rows
 from web_router_gateway import budgets
-from web_router_gateway.budgets import SpendEvent
+from web_router_gateway.budgets import SpendEvent, SpendKind
 from web_router_gateway.storage.events import AttemptRecord, CallRecord, pending, record, sink_for, write
 
 NOW = 1_000_000
@@ -150,3 +152,31 @@ def test_the_outbox_reads_on_from_a_cursor_in_commit_order(store: Store) -> None
     rest = pending(store.db.connection, after=first[-1].position)
     assert [e.reservation_id for e in first + rest] == ["c", "a", "b"]
     assert pending(store.db.connection, after=rest[-1].position) == []
+
+
+def test_a_later_position_waits_for_an_earlier_one_to_commit(store: Store) -> None:
+    """On PostgreSQL a position is taken at insert, so a second writer must wait or an exporter could skip a row."""
+    if store.dialect != "postgres":
+        pytest.skip("SQLite has one writer, so positions already commit in order")
+    team = ensure_window(store.db, "team", "day", 100_000)
+    for rid in ("a", "b"):
+        budgets.reserve(store.db.connection, rid, [team], 1_000, expires_at=NOW + 600)
+    first, second = store.connect(), store.connect()
+    open_write = first.connection.begin()
+    write(first.connection, SpendEvent("a", SpendKind.RELEASE, 0, (team,)), None, AT_MS)
+    done = threading.Event()
+
+    def later() -> None:
+        with second.connection.begin():
+            write(second.connection, SpendEvent("b", SpendKind.RELEASE, 0, (team,)), None, AT_MS)
+        done.set()
+
+    worker = threading.Thread(target=later)
+    worker.start()
+    assert not done.wait(0.5), "the second write committed while an earlier position was still open"
+    open_write.commit()
+    worker.join(10)
+    assert done.is_set()
+    assert [e.reservation_id for e in pending(store.db.connection)] == ["a", "b"]
+    first.close()
+    second.close()

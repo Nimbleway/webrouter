@@ -37,7 +37,7 @@ def project(decision: DecisionRecord) -> CallRecord:
         estimated_micros=_micros(decision.estimated_cost_usd),
         router_ms=_ms(decision.router_ms),
         router_timeout=decision.router_timeout,
-        attempts=_attempts(decision, answered=selected is not None),
+        attempts=_attempts(decision, selected),
     )
 
 
@@ -55,25 +55,48 @@ def _backend(candidate: str, mode: str | None = None) -> tuple[str, str | None]:
     return kept(code, provider) or UNCLASSIFIED, kept(code, mode)
 
 
-def _attempts(decision: DecisionRecord, *, answered: bool) -> tuple[AttemptRecord, ...]:
-    """Each attempt in order: the last one answered when the call did; the rest failed or came back empty."""
+def _attempts(decision: DecisionRecord, selected: str | None) -> tuple[AttemptRecord, ...]:
+    """Each attempt in order: the one that answered, and the rest failed or came back empty."""
     passed: defaultdict[str, deque[str | None]] = defaultdict(deque)
-    for hop in decision.hops or []:
-        passed[hop.id].append(hop.error)
+    for hop_id, error in _hops(decision):
+        passed[hop_id].append(error)
     tried = decision.attempts or []
+    answering = _answering([attempt.id for attempt in tried], selected)
     records = []
     for n, attempt in enumerate(tried):
         provider, mode = _backend(attempt.id, attempt.mode)
-        error = passed[attempt.id].popleft() if passed[attempt.id] else None
-        if answered and n == len(tried) - 1:
+        if n == answering:
             outcome, error_class = ANSWERED, None
         else:
+            error = passed[attempt.id].popleft() if passed[attempt.id] else None
             outcome = FAILED if error is not None else EMPTY
             error_class = None if error is None else kept(identifier, error) or UNCLASSIFIED
         estimate = _micros(attempt.est_cost_usd)
         latency = _ms(None if attempt.seconds is None else attempt.seconds * 1000)
         records.append(AttemptRecord(provider, outcome, mode, None, error_class, latency, estimate))
     return tuple(records)
+
+
+def _answering(ids: list[str], selected: str | None) -> int | None:
+    """The last attempt of the answering candidate; an earlier attempt's held answer can be the one returned."""
+    if selected is None or not ids:
+        return None
+    return next((n for n in reversed(range(len(ids))) if ids[n] == selected), len(ids) - 1)
+
+
+def _hops(decision: DecisionRecord) -> list[tuple[str, str | None]]:
+    """Each hop's candidate and error, in order.
+
+    A failure names its backend without the mode, and the mode's attempt then passes as an empty hop
+    right after it: the two are one failed attempt.
+    """
+    hops: list[tuple[str, str | None]] = []
+    for hop in decision.hops or []:
+        if hop.error is None and hops and hop.id.startswith(hops[-1][0] + ":"):
+            hops[-1] = (hop.id, hops[-1][1])
+        else:
+            hops.append((hop.id, hop.error))
+    return hops
 
 
 def _micros(dollars: float | None) -> int | None:
