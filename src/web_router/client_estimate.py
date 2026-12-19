@@ -9,25 +9,19 @@ a plan over its own order, which ``run()`` follows without routing again.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
-
 from web_router.constants import PROVIDER_AUTO
 from web_router.constants_candidates import AUTO_GETTERS
 from web_router.constants_merge import ROUTER_PARAMS
 from web_router.constants_routing import MSG_ESTIMATE_TARGET
 from web_router.exceptions_typed import InvalidParameterError
-from web_router.routing.attempt_hooks import screened
-from web_router.routing.attempts import Attempt
 from web_router.routing.candidates import REQUEST_OF, build_candidates
-from web_router.routing.candidates_priced import over_budget
-from web_router.routing.contract import Budget, Candidate, ToolName, candidate_id
+from web_router.routing.candidates_priced import Found, price_members
+from web_router.routing.contract import Budget, ToolName, candidate_id
 from web_router.routing.effort_call import Only, named
 from web_router.routing.estimate import CostEstimate, estimated
 from web_router.routing.plan_type import Plan
 from web_router.routing.pool import limited
 from web_router.routing.price_snapshot import PriceSnapshot, price_snapshot, snapshot_in_force
-from web_router.routing.pricing import attempt_cost, attempt_p90
-from web_router.routing.request_modes import runnable
 from web_router.routing.router_setup import TOOL_OF, RouterSetup
 from web_router.types import NormalizedRequest, Provider, provider_name
 
@@ -45,7 +39,9 @@ class Estimating(RouterSetup):
         """What ``target`` would cost: a plan, or a typed request sent to ``provider`` (experimental).
 
         Priced by the price snapshot in force (:mod:`~web_router.routing.price_snapshot`), the one a call made
-        under it is charged by. Sends nothing, and never asks the attached router, not even about a plan.
+        under it is charged by. Sends nothing, and never asks the attached router, not even about a plan. The
+        ``admit`` hooks in force are asked about each candidate, as the call asks them, so a hook that reserves
+        money should reserve only for calls it then sees settled.
 
         Args:
             target: A :class:`~web_router.routing.Plan`, as ``plan()`` returns it, or a
@@ -66,21 +62,43 @@ class Estimating(RouterSetup):
             if tool is None:
                 raise InvalidParameterError("target", MSG_ESTIMATE_TARGET.format(kind=type(target).__name__))
             if provider_name(provider) != PROVIDER_AUTO:
-                chain = getattr(self, AUTO_GETTERS[tool])(provider)
-                with self._priced(tool, chain):  # a named backend is never routed: its pinned mode and effort
-                    request, _ = named(chain, target, budget)
-                    found = _priced(tool, [provider_name(provider)], request, budget, snapshot)
-                return estimated(tool, found, 0.0, snapshot.version)
+                return self._estimate_named(tool, target, provider, budget, snapshot)
             return self._estimate_auto(tool, target, budget, snapshot, routed=True)
 
+    def _estimate_named(
+        self,
+        tool: ToolName,
+        request: NormalizedRequest,
+        provider: str | Provider,
+        budget: Budget | None,
+        snapshot: PriceSnapshot,
+    ) -> CostEstimate:
+        """A call to a backend the caller named, never routed: priced at its pinned mode and mapped effort."""
+        chain, found = getattr(self, AUTO_GETTERS[tool])(provider), Found()
+        with self._priced(tool, chain):
+            request, _ = named(chain, request, budget)
+            price_members(tool, request, [(provider_name(provider), False)], budget, found)
+        return estimated(tool, found.kept, 0.0, snapshot.version)
+
     def _estimate_plan(self, plan: Plan, budget: Budget | None, snapshot: PriceSnapshot) -> CostEstimate:
-        """A plan, run as ``run()`` runs it: its request, in its order, or ``auto``'s when it names none."""
+        """A plan, run as ``run()`` runs it: its request over the members of ``auto`` its order names, in that order,
+        or ``auto``'s own order when it names none."""
         request = REQUEST_OF[plan.tool](**{k: v for k, v in plan.params.items() if v is not None})
         order = plan.providers.get(plan.tool)
         if order is None:
             return self._estimate_auto(plan.tool, request, budget, snapshot, routed=False)
+        chain = getattr(self, AUTO_GETTERS[plan.tool])(PROVIDER_AUTO)
         with self._priced():  # the router's costs, as run() has them
-            return estimated(plan.tool, _priced(plan.tool, order, request, budget, snapshot), 0.0, snapshot.version)
+            found = build_candidates(
+                Only(plan.tool, chain),
+                {plan.tool: request},
+                budget=budget,
+                modes=self._route_modes,
+                extra_modes=self._extra_modes,
+            )
+        by_id = {one.id: one for one in found.candidates}
+        ids = dict.fromkeys(candidate_id(plan.tool, entry) for entry in order)
+        return estimated(plan.tool, [by_id[i] for i in ids if i in by_id], 0.0, snapshot.version)
 
     def _estimate_auto(
         self,
@@ -91,10 +109,15 @@ class Estimating(RouterSetup):
         *,
         routed: bool,
     ) -> CostEstimate:
-        """``auto``'s candidates for ``request``; ``routed``, the router's decision on them is priced as planning."""
+        """``auto``'s candidates for ``request``: those the router is shown, when it is asked, priced apart with
+        its decision; else in the order the call tries them unrouted (cheapest first under a cost cap)."""
         chain = getattr(self, AUTO_GETTERS[tool])(PROVIDER_AUTO)
-        asked = routed and self._routes(tool, chain)
         with self._priced(tool, chain) if routed else self._priced():
+            shown = self._route_request(chain, request, budget) if routed else None
+            if shown is not None and self._router is not None:  # asked only when something can run
+                may_set = tuple(sorted(ROUTER_PARAMS[tool]))
+                cost = self._router.decision_cost_usd
+                return estimated(tool, shown[1].candidates, cost, snapshot.version, routed=True, router_may_set=may_set)
             found = build_candidates(Only(tool, chain), {tool: request}, budget=budget)
         backends = {one.id: one for one in found.candidates if one.is_backend}
         order = found.cost_order.get(tool)
@@ -103,22 +126,4 @@ class Estimating(RouterSetup):
             if order is None
             else [backends[i] for i in (candidate_id(tool, n) for n in order) if i in backends]
         )
-        if not (asked and runnable(found.candidates) and self._router is not None):
-            return estimated(tool, ordered, 0.0, snapshot.version)  # a call with nothing to run asks no router
-        may_set = tuple(sorted(ROUTER_PARAMS[tool]))
-        return estimated(tool, ordered, self._router.decision_cost_usd, snapshot.version, may_set)
-
-
-def _priced(
-    tool: ToolName, names: Sequence[str], request: NormalizedRequest, budget: Budget | None, snapshot: PriceSnapshot
-) -> list[Candidate]:
-    """Each of ``names`` as a candidate priced on ``request``, unless the hooks in force or ``budget`` leave it out."""
-    found: list[Candidate] = []
-    for name in dict.fromkeys(names):
-        attempt = Attempt(tool=tool, provider=name, request=request)
-        if not screened(attempt):
-            continue
-        cost, p90 = attempt_cost(attempt, snapshot), attempt_p90(attempt)
-        if over_budget(cost, p90, budget) is None:
-            found.append(Candidate(tool=tool, provider=name, est_cost_usd=cost, est_latency_s=p90))
-    return found
+        return estimated(tool, ordered, 0.0, snapshot.version)

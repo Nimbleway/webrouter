@@ -6,6 +6,7 @@ Offline: the fake Exa answers first, or fails over to the fake Tavily (:mod:`tes
 from __future__ import annotations
 
 import math
+from contextlib import ExitStack
 from typing import Any
 
 import pytest
@@ -58,24 +59,29 @@ def test_a_dearer_override_skips_a_backend_the_list_would_fit(monkeypatch: pytes
 def test_an_edit_mid_call_changes_only_later_calls(monkeypatch: pytest.MonkeyPatch) -> None:
     fake_backends(monkeypatch, 500)  # Exa fails, so Tavily is admitted after the edit
     approved = {EXA: 0.002, ("search", "tavily", None): 0.003}
-    current = PriceSnapshot(version="v1", overrides=approved)
+    edited = ExitStack()
 
-    def edit(attempt: Attempt) -> bool:  # an operator changes the prices while the call runs
-        nonlocal current
-        approved[("search", "tavily", None)] = 0.9
-        current = PriceSnapshot(version="v2", overrides=approved)
+    def edit(attempt: Attempt) -> bool:  # an operator puts new prices in force while the call runs
+        if attempt.provider == "exa":
+            approved[("search", "tavily", None)] = 0.9
+            edited.enter_context(price_snapshot(PriceSnapshot(version="v2", overrides=approved)))
         return True
 
     router = WebRouter(provider_config=CHAIN)
     results: list[AttemptResult] = []
-    with price_snapshot(current), attempt_hooks(admit=edit, on_result=results.append):
+    with (
+        price_snapshot(PriceSnapshot(version="v1", overrides=approved)),
+        attempt_hooks(admit=edit, on_result=results.append),
+    ):
         router.search("q")
+        assert snapshot_in_force().version == "v2", "the edit is in force for what follows"
+        later = router.estimate(SearchRequest(query="q"))
+        edited.close()
     assert [(r.provider, r.charged_usd, r.price_version) for r in results] == [
         ("exa", 0.002, "v1"),
         ("tavily", 0.003, "v1"),
     ]
-    with price_snapshot(current):
-        assert router.estimate(SearchRequest(query="q")).candidates[1].est_cost_usd == 0.9
+    assert later.price_version == "v2" and later.candidates[1].est_cost_usd == 0.9
 
 
 def test_a_ledger_charges_by_the_snapshot_in_force_when_its_call_started() -> None:
@@ -137,3 +143,8 @@ def test_a_budgets_effort_pick_ranks_by_the_overrides_in_force() -> None:
     with price_snapshot(dearer):
         assert _cheapest_key("parallel", "low")[1] == 0.9
     assert _cheapest_key("parallel", "low")[1] == prices.estimate("parallel", "research", "low")
+
+
+def test_equal_snapshots_hash_alike() -> None:
+    one, two = PriceSnapshot(version="v", overrides={EXA: 0.1}), PriceSnapshot(version="v", overrides={EXA: 0.1})
+    assert one == two and hash(one) == hash(two) and len({one, two}) == 1

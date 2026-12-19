@@ -94,6 +94,9 @@ class PriceSnapshot:
                 raise InvalidParameterError("overrides", MSG_OVERRIDE_PRICE.format(key=key, value=value))
         object.__setattr__(self, "overrides", MappingProxyType({key: float(v) for key, v in frozen.items()}))
 
+    def __hash__(self) -> int:
+        return hash((self.version, frozenset(self.overrides.items())))
+
     def listed(self, method: str, backend: str, mode: str | None) -> float | None:
         """The price of one ``method`` call on ``backend`` at ``mode``: its override, else the list's, else ``None``."""
         override = self.overrides.get((method, backend, mode))

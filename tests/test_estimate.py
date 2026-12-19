@@ -122,7 +122,9 @@ def test_a_routed_call_prices_the_routers_decision_apart(declared: float | None,
     router = Shown(**attrs)
     estimate = WebRouter(provider_config=CHAIN, router=router).estimate(SearchRequest(query="q"))
     assert estimate.planning_usd == planning and router.reqs == []
-    assert estimate.expected_usd == EXA, "the decision is never part of the attempts' cost"
+    costs = {one.provider: one.est_cost_usd for one in estimate.candidates}
+    assert costs == {"exa": EXA, "tavily": TAVILY}, "the decision is never part of the attempts' cost"
+    assert estimate.routed and estimate.expected_usd is None, "the router picks the first attempt"
     assert estimate.router_may_set == ("max_results", "search_depth") and estimate.upper_bound_usd is None
 
 

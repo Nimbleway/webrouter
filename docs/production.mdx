@@ -202,9 +202,11 @@ attempts with no known price (`unpriced`) and, apart from those, what asking the
 (`planning_usd`). A router declares that cost as a `decision_cost_usd` attribute. The built-in local
 routers declare `0.0`, and one that declares nothing is unknown, `None`.
 
-When the router is asked about a call, it may set options that change the price, such as a search's
-depth or a research effort. The estimate names those options in `router_may_set` and leaves
-`upper_bound_usd` as `None`. To get a bound for a routed call, `plan()` it and estimate the plan.
+When the router is asked about a call, `routed` is true: the candidates are the ones it would be shown,
+and `expected_usd` is `None`, since the router picks the first. It may also set options that change the
+price, such as a search's depth or a research effort. The estimate names those in `router_may_set` and
+leaves `upper_bound_usd` as `None`. To get both figures for a routed call, `plan()` it and estimate the
+plan. Estimating asks the `admit` hooks in force about each candidate, as the call does.
 
 `price_snapshot(PriceSnapshot(version=..., overrides=...))` from `web_router.routing` prices the
 calls in its block with your own prices over the shipped list, keyed by `(method, backend, mode)`.
