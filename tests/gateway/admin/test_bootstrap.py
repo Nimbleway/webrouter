@@ -1,0 +1,45 @@
+"""The first admin key: minted once over the local channel, refused while a usable one exists."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime, timedelta, timezone
+
+import pytest
+from sqlalchemy import Engine
+from tests.gateway.auth.conftest import bearer, later
+
+from web_router_gateway.admin.bootstrap import bootstrap, usable_admin_kid
+from web_router_gateway.admin.errors import AdminCode, AdminError
+from web_router_gateway.auth import Authenticator, AuthError, KeyCache, Plane, create_admin_key, set_off
+
+
+def test_the_first_key_opens_the_admin_listener_and_not_the_data_one(engine: Engine, cache: KeyCache) -> None:
+    new = bootstrap(engine, actor="ops")
+    assert new.plane is Plane.ADMIN and usable_admin_kid(engine) == new.kid
+    assert Authenticator(Plane.ADMIN, cache).authenticate(bearer(new.token)).actor == "ops"
+    with pytest.raises(AuthError):
+        Authenticator(Plane.DATA, cache).authenticate(bearer(new.token))
+
+
+def test_a_second_bootstrap_is_refused_unless_recovering(engine: Engine) -> None:
+    first = bootstrap(engine)
+    with pytest.raises(AdminError, match=first.kid) as refused:
+        bootstrap(engine)
+    assert refused.value.code is AdminCode.ADMIN_KEY_EXISTS
+    assert bootstrap(engine, recover=True).kid != first.kid
+
+
+def test_a_revoked_key_does_not_block_a_new_bootstrap(engine: Engine) -> None:
+    first = bootstrap(engine)
+    set_off(engine, Plane.ADMIN, first.kid, off=True)
+    assert usable_admin_kid(engine) is None
+    assert bootstrap(engine).kid != first.kid
+
+
+def test_an_expired_key_does_not_block_a_new_bootstrap(engine: Engine) -> None:
+    create_admin_key(engine, actor="ops", expires_at=later(60))
+    assert usable_admin_kid(engine) is not None
+    assert usable_admin_kid(engine, datetime.now(UTC) + timedelta(seconds=120)) is None
+    # West of UTC the wall clock reads earlier than the expiry; the instant is still after it.
+    soon = (datetime.now(UTC) + timedelta(seconds=120)).astimezone(timezone(timedelta(hours=-5)))
+    assert bootstrap(engine, now=soon).plane is Plane.ADMIN

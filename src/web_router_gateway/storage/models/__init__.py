@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from web_router_gateway.storage.models.base import metadata
 from web_router_gateway.storage.models.budgets import budget_reservation_windows, budget_reservations, budget_windows
+from web_router_gateway.storage.models.key_budgets import key_budgets
 from web_router_gateway.storage.models.keys import admin_key, virtual_key
 from web_router_gateway.storage.models.meta import META_ROW, meta
 
@@ -17,6 +18,7 @@ __all__ = [
     "budget_reservation_windows",
     "budget_reservations",
     "budget_windows",
+    "key_budgets",
     "meta",
     "metadata",
     "virtual_key",

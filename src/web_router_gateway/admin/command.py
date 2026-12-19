@@ -1,0 +1,129 @@
+"""``webrouter-gateway admin``: bootstrap the first admin key and manage named virtual keys from the host.
+
+The CLI writes to the database directly, so it needs no admin key and works before any listener
+runs: that is the protected local channel. A new secret goes to stdout once, on a line of its own,
+and every other line to stderr, so ``KEY=$(webrouter-gateway admin keys create ci)`` keeps only the key.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from collections.abc import Callable
+from typing import Any
+
+from sqlalchemy import Engine
+
+from web_router_gateway.admin import operations
+from web_router_gateway.admin.bootstrap import DEFAULT_ACTOR, bootstrap
+from web_router_gateway.admin.errors import AdminCode, AdminError
+from web_router_gateway.admin.views import usage_text
+from web_router_gateway.budgets.periods import PERIODS
+from web_router_gateway.config import load_config
+from web_router_gateway.constants import PROG
+from web_router_gateway.storage import GatewayStoreError, open_store
+
+EXIT_REFUSED = 1
+HELP = "Create the first admin key, and create, disable, enable, budget and inspect virtual keys."
+SHOWN_ONCE = "This is the only time the key is shown: store it now. Only its hash is kept."
+Action = Callable[[Engine, argparse.Namespace, str], int]
+
+
+def run_admin(args: argparse.Namespace) -> int:
+    """Open the store, run the chosen action, and turn a refusal into a message and exit code 1."""
+    action: Action = args.admin_action
+    loaded = load_config(args.config)
+    try:
+        with open_store(loaded.config) as store:
+            return action(store.engine, args, loaded.config.budgets.timezone)
+    except (AdminError, GatewayStoreError) as exc:
+        print(f"{PROG}: {exc}", file=sys.stderr)
+        return EXIT_REFUSED
+
+
+def configure(parser: argparse.ArgumentParser) -> None:
+    actions = parser.add_subparsers(dest="admin_command", metavar="ACTION", required=True)
+    boot = _leaf(actions, "bootstrap", "Mint the first admin (wra_) key and print it once.", _bootstrap)
+    boot.add_argument("--actor", default=DEFAULT_ACTOR, help=f"who the key acts as (default: {DEFAULT_ACTOR})")
+    boot.add_argument("--recover", action="store_true", help="mint another even though an admin key exists")
+
+    keys = actions.add_parser("keys", help="Manage named virtual (wrk_) keys in the default team.")
+    verbs = keys.add_subparsers(dest="keys_command", metavar="ACTION", required=True)
+    create = _named(verbs, "create", "Create a key and print its secret once.", _create)
+    create.add_argument("--owner", help="who the key belongs to, for your records")
+    _budget_options(create, required=False)
+    _named(verbs, "disable", "Stop a key working, within about a second.", _switch(enabled=False))
+    _named(verbs, "enable", "Let a disabled key work again.", _switch(enabled=True))
+    budget = _named(verbs, "budget", "Set or clear a key's budget for one period.", _budget)
+    _budget_options(budget, required=True)
+    budget.add_argument("--clear", action="store_true", help="remove the budget for --period")
+    _named(verbs, "usage", "Show a key's state and what it has spent against each budget.", _usage)
+
+
+def _leaf(actions: Any, name: str, help_text: str, action: Action) -> argparse.ArgumentParser:
+    leaf: argparse.ArgumentParser = actions.add_parser(name, help=help_text, description=help_text)
+    leaf.set_defaults(admin_action=action)
+    return leaf
+
+
+def _named(verbs: Any, name: str, help_text: str, action: Action) -> argparse.ArgumentParser:
+    leaf = _leaf(verbs, name, help_text, action)
+    leaf.add_argument("name", help="the key's name, unique in its team")
+    leaf.add_argument("--json", action="store_true", help="print JSON instead of a text summary")
+    return leaf
+
+
+def _budget_options(parser: argparse.ArgumentParser, *, required: bool) -> None:
+    parser.add_argument("--period", choices=PERIODS, required=required, help="the budget's period")
+    parser.add_argument("--limit", metavar="USD", help="the most the key may spend in a period, in US dollars")
+    parser.add_argument("--soft", action="store_true", help="only report going over; never refuse a call")
+
+
+def _bootstrap(engine: Engine, args: argparse.Namespace, _timezone: str) -> int:
+    new = bootstrap(engine, actor=args.actor, recover=args.recover)
+    print(f"created admin key {new.kid} for {args.actor}; it opens the admin listener only", file=sys.stderr)
+    print(new.token)
+    print(SHOWN_ONCE, file=sys.stderr)
+    return 0
+
+
+def _create(engine: Engine, args: argparse.Namespace, timezone: str) -> int:
+    if (args.limit is None) != (args.period is None):
+        raise AdminError(AdminCode.INVALID_REQUEST, "give --limit and --period together")
+    limits = [] if args.limit is None else [operations.budget_spec(args.period, args.limit, hard=not args.soft)]
+    token, view = operations.create(engine, args.name, owner=args.owner, limits=limits, timezone=timezone)
+    if args.json:
+        print(json.dumps({"key": token, **view}, indent=2))
+    else:
+        print(usage_text(view), file=sys.stderr)
+        print(token)
+    print(SHOWN_ONCE, file=sys.stderr)
+    return 0
+
+
+def _switch(*, enabled: bool) -> Action:
+    def action(engine: Engine, args: argparse.Namespace, _timezone: str) -> int:
+        view = operations.set_enabled(engine, args.name, enabled)
+        state = "enabled" if view["enabled"] else "disabled"
+        print(json.dumps(view, indent=2) if args.json else f"key {view['name']!r} (key id {view['kid']}) is {state}")
+        return 0
+
+    return action
+
+
+def _budget(engine: Engine, args: argparse.Namespace, timezone: str) -> int:
+    if args.clear == (args.limit is not None):
+        raise AdminError(AdminCode.INVALID_REQUEST, "give either --limit or --clear")
+    limit = None if args.clear else args.limit
+    view = operations.set_budget(engine, args.name, args.period, limit, hard=not args.soft, timezone=timezone)
+    return _show(view, args)
+
+
+def _usage(engine: Engine, args: argparse.Namespace, timezone: str) -> int:
+    return _show(operations.usage(engine, args.name, timezone=timezone), args)
+
+
+def _show(view: dict[str, Any], args: argparse.Namespace) -> int:
+    print(json.dumps(view, indent=2) if args.json else usage_text(view))
+    return 0

@@ -1,0 +1,1 @@
+The self-hosted Gateway gains `webrouter-gateway admin`: `bootstrap` mints the first admin key on the host and prints it once, and `keys create|disable|enable|budget|usage` manages named virtual keys with day, week or month dollar budgets and shows their spend. `/admin/v1/keys` serves the same on the admin listener only; the data listener never serves admin routes.
