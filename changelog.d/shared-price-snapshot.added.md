@@ -1,0 +1,1 @@
+`estimate()` (experimental) prices a typed request or a plan without sending anything or asking the router: expected cost, upper bound, unpriced attempts and the router's own `decision_cost_usd`. `web_router.routing.price_snapshot` sets prices over the list; a call is estimated and charged by the snapshot in force when it starts, named in each `AttemptResult`.

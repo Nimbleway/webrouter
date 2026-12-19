@@ -19,7 +19,7 @@ PRICES = {"win": 0.01, "lose": 0.02, "spare": 0.04}
 
 @pytest.fixture(autouse=True)
 def priced(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(raced_module, "attempt_cost", lambda attempt: PRICES.get(attempt.provider))
+    monkeypatch.setattr(raced_module, "attempt_cost", lambda attempt, snapshot=None: PRICES.get(attempt.provider))
 
 
 def _stating(member: Any, cost: float) -> None:

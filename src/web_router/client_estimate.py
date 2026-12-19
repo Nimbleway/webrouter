@@ -1,0 +1,118 @@
+"""``estimate()`` on the routers: what a typed call or a plan would cost, priced as the call is charged.
+
+Experimental. Kept apart so ``client.py`` stops growing. It prices without
+sending anything and without asking the attached router: a typed call on
+``auto`` is priced over the candidates it would offer the router, in the order
+the call tries them with no router's answer (cheapest first under a cost cap);
+a plan over its own order, which ``run()`` follows without routing again.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+
+from web_router.constants import PROVIDER_AUTO
+from web_router.constants_candidates import AUTO_GETTERS
+from web_router.constants_routing import MSG_ESTIMATE_TARGET
+from web_router.exceptions_typed import InvalidParameterError
+from web_router.routing.attempt_hooks import screened
+from web_router.routing.attempts import Attempt
+from web_router.routing.candidates import REQUEST_OF, build_candidates
+from web_router.routing.candidates_priced import over_budget
+from web_router.routing.contract import Budget, Candidate, ToolName, candidate_id
+from web_router.routing.effort_call import Only
+from web_router.routing.estimate import CostEstimate, estimated
+from web_router.routing.plan_type import Plan
+from web_router.routing.pool import limited
+from web_router.routing.price_snapshot import PriceSnapshot, price_snapshot, snapshot_in_force
+from web_router.routing.pricing import attempt_cost, attempt_p90
+from web_router.routing.router_setup import TOOL_OF, RouterSetup
+from web_router.types import NormalizedRequest, Provider, provider_name
+
+
+class Estimating(RouterSetup):
+    """What both routers share to estimate a call before making it."""
+
+    def estimate(
+        self,
+        target: Plan | NormalizedRequest,
+        *,
+        provider: str | Provider = PROVIDER_AUTO,
+        budget: Budget | None = None,
+    ) -> CostEstimate:
+        """What ``target`` would cost: a plan, or a typed request sent to ``provider`` (experimental).
+
+        Priced by the price snapshot in force (:mod:`~web_router.routing.price_snapshot`), the one a call made
+        under it is charged by. Sends nothing, and never asks the attached router, not even about a plan.
+
+        Args:
+            target: A :class:`~web_router.routing.Plan`, as ``plan()`` returns it, or a
+                :class:`~web_router.SearchRequest`, :class:`~web_router.ExtractRequest`, answer, research or
+                browse request, as its method would send it.
+            provider: For a request, the backend it is sent to; ``auto`` by default. Ignored for a plan.
+            budget: The call's budget: a candidate it leaves out is not estimated.
+
+        Raises:
+            InvalidParameterError: for a ``target`` that is neither.
+        """
+        snapshot = snapshot_in_force()
+        with price_snapshot(snapshot):  # one snapshot for every figure, as the call's ledger keeps one
+            budget = limited(budget, self)  # a shared budget in force caps the estimate as it caps the call
+            if isinstance(target, Plan):
+                return self._estimate_plan(target, budget, snapshot)
+            tool = TOOL_OF.get(type(target))
+            if tool is None:
+                raise InvalidParameterError("target", MSG_ESTIMATE_TARGET.format(kind=type(target).__name__))
+            if provider_name(provider) != PROVIDER_AUTO:
+                with self._priced(tool, None):  # a named backend is never routed: priced from the list alone
+                    found = _priced(tool, [provider_name(provider)], target, budget, snapshot)
+                return estimated(tool, found, 0.0, snapshot.version)
+            return self._estimate_auto(tool, target, budget, snapshot, routed=True)
+
+    def _estimate_plan(self, plan: Plan, budget: Budget | None, snapshot: PriceSnapshot) -> CostEstimate:
+        """A plan, run as ``run()`` runs it: its request, in its order, or ``auto``'s when it names none."""
+        request = REQUEST_OF[plan.tool](**{k: v for k, v in plan.params.items() if v is not None})
+        order = plan.providers.get(plan.tool)
+        if order is None:
+            return self._estimate_auto(plan.tool, request, budget, snapshot, routed=False)
+        with self._priced():  # the router's costs, as run() has them
+            return estimated(plan.tool, _priced(plan.tool, order, request, budget, snapshot), 0.0, snapshot.version)
+
+    def _estimate_auto(
+        self,
+        tool: ToolName,
+        request: NormalizedRequest,
+        budget: Budget | None,
+        snapshot: PriceSnapshot,
+        *,
+        routed: bool,
+    ) -> CostEstimate:
+        """``auto``'s candidates for ``request``; ``routed``, the router's decision on them is priced as planning."""
+        chain = getattr(self, AUTO_GETTERS[tool])(PROVIDER_AUTO)
+        asked = routed and self._routes(tool, chain)
+        with self._priced(tool, chain) if routed else self._priced():
+            found = build_candidates(Only(tool, chain), {tool: request}, budget=budget)
+        backends = {one.id: one for one in found.candidates if one.is_backend}
+        order = found.cost_order.get(tool)
+        ordered = (
+            list(backends.values())
+            if order is None
+            else [backends[i] for i in (candidate_id(tool, n) for n in order) if i in backends]
+        )
+        planning = self._router.decision_cost_usd if asked and self._router is not None else 0.0
+        return estimated(tool, ordered, planning, snapshot.version)
+
+
+def _priced(
+    tool: ToolName, names: Sequence[str], request: NormalizedRequest, budget: Budget | None, snapshot: PriceSnapshot
+) -> list[Candidate]:
+    """Each of ``names`` as a candidate priced on ``request``, unless the hooks in force or ``budget`` leave it out."""
+    found: list[Candidate] = []
+    for name in dict.fromkeys(names):
+        attempt = Attempt(tool=tool, provider=name, request=request)
+        if not screened(attempt):
+            continue
+        cost, p90 = attempt_cost(attempt, snapshot), attempt_p90(attempt)
+        if over_budget(cost, p90, budget) is None:
+            found.append(Candidate(tool=tool, provider=name, est_cost_usd=cost, est_latency_s=p90))
+    return found

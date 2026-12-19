@@ -49,3 +49,10 @@ MSG_PRICING_STALE = "PRICING.md's tables are stale: run `make prices`."
 LATENCY_METHODS: frozenset[str] = frozenset({"search", "answer"})
 """The methods `make latency` measures; every other method's latency stays null, unknown."""
 MSG_LATENCY_STALE = "prices.json's latency fields are stale: run `make latency`."
+
+# A price snapshot (web_router.routing.price_snapshot): the prices one call is estimated and charged by.
+LIST_VERSION_PREFIX = "list-"
+"""The shipped price list's version starts with this, followed by its file's hash."""
+MSG_SNAPSHOT_VERSION = "A price snapshot's version must be a non-empty string; got {value!r}."
+MSG_OVERRIDE_KEY = "A price override's key must be a (method, backend, mode) tuple of strings; got {key!r}."
+MSG_OVERRIDE_PRICE = "The price override for {key!r} must be a finite number of US dollars, 0 or more; got {value!r}."

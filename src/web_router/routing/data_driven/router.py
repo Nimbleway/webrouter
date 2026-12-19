@@ -72,6 +72,7 @@ class DataDrivenRouter:
     route_tools: tuple[ToolName, ...] = ()
     route_modes = False
     router_name = DATA_DRIVEN_ROUTER_NAME
+    decision_cost_usd = 0.0  # a local table: deciding costs nothing
 
     def __init__(self, *, browse: bool = False, prefer: Prefer | None = None) -> None:
         """
