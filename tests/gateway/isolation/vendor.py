@@ -11,6 +11,7 @@ from __future__ import annotations
 import asyncio
 import threading
 import time
+from collections import Counter
 from collections.abc import Callable, Mapping
 
 from tests.fixtures.fake_provider import Call, FakeVendor, Step
@@ -42,9 +43,9 @@ class RotatingVendor(FakeVendor):
         super().__init__(credentials)
         self._holds: dict[str, Hold] = {}
         self._revoked: set[str] = set()
-        self._in_flight = 0
-        self.peak = 0
-        """The most calls that were at the vendor at once: above 1 shows calls really overlapped."""
+        self._in_flight: Counter[str] = Counter()
+        self.overlapped = False
+        """Whether calls from two callers were at the vendor at once; a caller is its subject's first ``-`` part."""
 
     def hold(self, subject: str) -> Hold:
         """Hold the next call about ``subject`` once it reaches the vendor, until the test releases it."""
@@ -66,7 +67,7 @@ class RotatingVendor(FakeVendor):
             if step.delay_s:
                 time.sleep(step.delay_s)
         finally:
-            self._leave()
+            self._leave(subject)
         return self._settle(provider, method, api_key, subject, step, accept)
 
     async def aserve(
@@ -79,7 +80,7 @@ class RotatingVendor(FakeVendor):
             if step.delay_s:
                 await asyncio.sleep(step.delay_s)
         finally:
-            self._leave()
+            self._leave(subject)
         return self._settle(provider, method, api_key, subject, step, accept)
 
     def _arrive(self, provider: str, method: str, api_key: str | None, subject: str) -> tuple[Step, Hold | None]:
@@ -90,12 +91,16 @@ class RotatingVendor(FakeVendor):
         with self._lock:
             hold = self._holds.pop(subject, None)
             revoked = api_key in self._revoked
-            self._in_flight += 1
-            self.peak = max(self.peak, self._in_flight)
+            self._in_flight[_caller(subject)] += 1
+            self.overlapped = self.overlapped or len(+self._in_flight) > 1
         if hold is not None:
             hold.entered.set()
         return (Step.fail(401) if revoked else self._next(provider, method)), hold
 
-    def _leave(self) -> None:
+    def _leave(self, subject: str) -> None:
         with self._lock:
-            self._in_flight -= 1
+            self._in_flight[_caller(subject)] -= 1
+
+
+def _caller(subject: str) -> str:
+    return subject.split("-", 1)[0]

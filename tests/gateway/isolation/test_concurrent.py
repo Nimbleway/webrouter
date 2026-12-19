@@ -45,7 +45,7 @@ def _expected(grant: Grant) -> list[tuple[str, str, str]]:
 def _check(vendor: RotatingVendor, outcomes: list[Outcome], grants: tuple[Grant, Grant]) -> None:
     booked = by_subject(vendor.ledger)
     assert len(booked) == len(outcomes) == 2 * CALLS and vendor.pending() == {}
-    assert vendor.peak > 1, "the calls overlapped at the vendor"
+    assert vendor.overlapped, "both keys' calls were at the vendor at once"
     for outcome in outcomes:
         grant = next(g for g in grants if outcome.subject.startswith(f"{g.key}-"))
         assert booked[outcome.subject] == _expected(grant), outcome.subject
