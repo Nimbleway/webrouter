@@ -16,7 +16,7 @@ from decimal import Decimal
 
 from web_router import DecisionRecord
 from web_router_gateway.budgets import estimate_micros
-from web_router_gateway.storage.events.clean import code, identifier, kept
+from web_router_gateway.storage.events.clean import BIGINT_MAX, code, identifier, kept
 from web_router_gateway.storage.events.records import AttemptRecord, CallRecord
 
 UNCLASSIFIED = "unclassified"
@@ -57,11 +57,12 @@ def _backend(candidate: str, mode: str | None = None) -> tuple[str, str | None]:
 
 def _attempts(decision: DecisionRecord, selected: str | None) -> tuple[AttemptRecord, ...]:
     """Each attempt in order: the one that answered, and the rest failed or came back empty."""
-    passed: defaultdict[str, deque[str | None]] = defaultdict(deque)
-    for hop_id, error in _hops(decision):
-        passed[hop_id].append(error)
     tried = decision.attempts or []
-    answering = _answering([attempt.id for attempt in tried], selected)
+    ids = [attempt.id for attempt in tried]
+    passed: defaultdict[str, deque[str | None]] = defaultdict(deque)
+    for hop_id, error in _hops(decision, ids):
+        passed[hop_id].append(error)
+    answering = _answering(ids, selected, passed)
     records = []
     for n, attempt in enumerate(tried):
         provider, mode = _backend(attempt.id, attempt.mode)
@@ -77,26 +78,44 @@ def _attempts(decision: DecisionRecord, selected: str | None) -> tuple[AttemptRe
     return tuple(records)
 
 
-def _answering(ids: list[str], selected: str | None) -> int | None:
-    """The last attempt of the answering candidate; an earlier attempt's held answer can be the one returned."""
+def _answering(ids: list[str], selected: str | None, passed: defaultdict[str, deque[str | None]]) -> int | None:
+    """The attempt whose answer was returned, as the library picks it.
+
+    The last attempt when it is the answering candidate; else the held empty answer the call moved past,
+    which is the candidate's first attempt that did not fail. The answering attempt has no hop of its own.
+    """
     if selected is None or not ids:
         return None
-    return next((n for n in reversed(range(len(ids))) if ids[n] == selected), len(ids) - 1)
+    if ids[-1] == selected:
+        return len(ids) - 1
+    errors = iter(passed.get(selected, ()))
+    return next((n for n, each in enumerate(ids) if each == selected and next(errors, None) is None), len(ids) - 1)
 
 
-def _hops(decision: DecisionRecord) -> list[tuple[str, str | None]]:
+def _hops(decision: DecisionRecord, ids: list[str]) -> list[tuple[str, str | None]]:
     """Each hop's candidate and error, in order.
 
-    A failure names its backend without the mode, and the mode's attempt then passes as an empty hop
-    right after it: the two are one failed attempt. A skip, whose reason is free text, never started.
+    A hop that started takes the next attempt's place. A failure names its backend without the mode,
+    and the mode's attempt then passes as an empty hop right after it: when the failure's place is not
+    an attempt of the bare backend, the two are one failed attempt. A skip, whose reason is free text,
+    never started and takes no place.
     """
     hops: list[tuple[str, str | None]] = []
+    place, prev_place = 0, None
     for hop in decision.hops or []:
-        if hop.error is None and hops and _failed(hops[-1][1]) and hop.id.startswith(hops[-1][0] + ":"):
+        if hops and hop.error is None and _shadows(hops[-1], hop.id, ids, prev_place):
             hops[-1] = (hop.id, hops[-1][1])
-        else:
-            hops.append((hop.id, hop.error))
+            continue
+        hops.append((hop.id, hop.error))
+        prev_place = place if hop.error is None or _failed(hop.error) else None
+        place += prev_place is not None
     return hops
+
+
+def _shadows(prev: tuple[str, str | None], mode_id: str, ids: list[str], place: int | None) -> bool:
+    """Whether ``prev`` is a mode attempt's failure under its bare backend, not a bare attempt's own."""
+    owned = place is not None and place < len(ids) and ids[place] == prev[0]
+    return _failed(prev[1]) and mode_id.startswith(prev[0] + ":") and not owned
 
 
 def _failed(error: str | None) -> bool:
@@ -107,10 +126,11 @@ def _failed(error: str | None) -> bool:
 def _micros(dollars: float | None) -> int | None:
     if dollars is None or not math.isfinite(dollars) or dollars < 0:
         return None
-    return estimate_micros(Decimal(str(dollars)))
+    micros = estimate_micros(Decimal(str(dollars)))
+    return micros if micros <= BIGINT_MAX else None
 
 
 def _ms(value: float | None) -> int | None:
-    if value is None or not math.isfinite(value) or value < 0:
+    if value is None or not math.isfinite(value) or value < 0 or value > BIGINT_MAX:
         return None
     return round(value)
