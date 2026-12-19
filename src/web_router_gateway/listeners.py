@@ -24,9 +24,8 @@ MSG_ADMIN_ON_DATA = "{path} serves admin routes; the data listener never serves 
 
 
 def admin_listener(engine: Engine, cache: KeyCache, *, timezone: str = "UTC") -> KeyAuthMiddleware:
-    """The admin port's application: admin routes behind ``wra_`` keys."""
-    app = build_admin_app(engine, timezone=timezone)
-    return KeyAuthMiddleware(app, Authenticator(Plane.ADMIN, cache))
+    """The admin port's application: admin routes behind ``wra_`` keys (the app checks them itself)."""
+    return build_admin_app(engine, cache, timezone=timezone)
 
 
 def data_listener(cache: KeyCache, routes: Sequence[BaseRoute] = ()) -> KeyAuthMiddleware:

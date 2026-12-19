@@ -1,7 +1,8 @@
 """The admin REST API, ``/admin/v1/keys``: served by the admin listener only, behind ``wra_`` keys.
 
-Every route here lives under :data:`ADMIN_PREFIX`; :func:`web_router_gateway.listeners.data_listener`
-refuses to mount anything there, so a data key, or any request on the data port, never reaches one.
+The app checks the ``wra_`` key itself, so wherever it ends up mounted only a usable admin key gets
+through. Every route lives under :data:`ADMIN_PREFIX` as well, and
+:func:`web_router_gateway.listeners.data_listener` refuses to mount anything there.
 Database work runs in a thread so the event loop keeps serving.
 """
 
@@ -21,6 +22,7 @@ from starlette.routing import Route
 
 from web_router_gateway.admin import operations
 from web_router_gateway.admin.errors import AdminCode, AdminError
+from web_router_gateway.auth import Authenticator, KeyAuthMiddleware, KeyCache, Plane
 
 ADMIN_PREFIX = "/admin"
 KEYS = f"{ADMIN_PREFIX}/v1/keys"
@@ -28,8 +30,12 @@ MSG_BAD_BODY = "send a JSON object with the fields this route documents"
 Handler = Callable[[Request], Awaitable[JSONResponse]]
 
 
-def build_admin_app(engine: Engine, *, timezone: str = "UTC") -> Starlette:
-    """The admin routes over ``engine``. Wrap it in the admin plane's key middleware before serving it."""
+def build_admin_app(engine: Engine, cache: KeyCache, *, timezone: str = "UTC") -> KeyAuthMiddleware:
+    """The admin routes over ``engine``, behind the admin plane's key check at their own boundary.
+
+    Data keys, revoked or expired admin keys, and missing or malformed credentials are refused
+    before any route runs, even when the app is mounted inside another application.
+    """
 
     async def create(request: Request) -> JSONResponse:
         body = await _body(request)
@@ -69,7 +75,8 @@ def build_admin_app(engine: Engine, *, timezone: str = "UTC") -> Starlette:
         Route(KEYS + "/{name}/enable", switch(True), methods=["POST"]),
         Route(KEYS + "/{name}/budgets/{period}", budget, methods=["PUT", "DELETE"]),
     ]
-    return Starlette(routes=routes, exception_handlers={AdminError: _refusal})
+    app = Starlette(routes=routes, exception_handlers={AdminError: _refusal})
+    return KeyAuthMiddleware(app, Authenticator(Plane.ADMIN, cache), open_paths=frozenset())
 
 
 def error_body(code: str, message: str) -> dict[str, Any]:

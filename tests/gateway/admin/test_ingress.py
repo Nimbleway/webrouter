@@ -72,7 +72,7 @@ def test_the_data_listener_refuses_a_route_under_the_admin_prefix(cache: KeyCach
 @pytest.mark.parametrize("path", ["", "/v1", "/internal"])
 def test_the_data_listener_refuses_the_admin_app_under_any_path(engine: Engine, cache: KeyCache, path: str) -> None:
     with pytest.raises(ValueError, match="serves admin routes"):
-        data_listener(cache, [Mount(path, app=build_admin_app(engine))])
+        data_listener(cache, [Mount(path, app=build_admin_app(engine, cache))])
 
 
 @pytest.mark.parametrize("path", ["/", "/administrator", "/v1/admin", "/admins"])
@@ -80,8 +80,8 @@ def test_ordinary_data_routes_are_allowed(cache: KeyCache, path: str) -> None:
     data_listener(cache, [Route(path, _search), Mount("/sub", app=Starlette())])
 
 
-def _nested(engine: Engine) -> list[list[BaseRoute]]:
-    admin = build_admin_app(engine)
+def _nested(engine: Engine, cache: KeyCache) -> list[list[BaseRoute]]:
+    admin = build_admin_app(engine, cache)
     return [
         [Mount("", routes=[Route("/admin/v1/keys", _search)])],
         [Mount("/api", routes=[Mount("/x", app=admin)])],
@@ -94,7 +94,7 @@ def _nested(engine: Engine) -> list[list[BaseRoute]]:
 @pytest.mark.parametrize("index", range(5))
 def test_the_admin_app_or_prefix_is_refused_at_any_depth(engine: Engine, cache: KeyCache, index: int) -> None:
     with pytest.raises(ValueError, match="never serves the admin prefix"):
-        data_listener(cache, _nested(engine)[index])
+        data_listener(cache, _nested(engine, cache)[index])
 
 
 def test_an_admin_path_added_after_build_is_still_404(engine: Engine, cache: KeyCache) -> None:
@@ -106,7 +106,7 @@ def test_an_admin_path_added_after_build_is_still_404(engine: Engine, cache: Key
 
 
 def test_a_route_tree_too_deep_to_inspect_is_refused(engine: Engine, cache: KeyCache) -> None:
-    mounts: list[BaseRoute] = [Mount("/api", app=build_admin_app(engine))]
+    mounts: list[BaseRoute] = [Mount("/api", app=build_admin_app(engine, cache))]
     for level in range(20):
         mounts = [Mount(f"/l{level}", routes=mounts)]
     with pytest.raises(ValueError, match="too deep to inspect"):
@@ -115,7 +115,7 @@ def test_a_route_tree_too_deep_to_inspect_is_refused(engine: Engine, cache: KeyC
 
 
 def test_a_middleware_stack_too_deep_to_inspect_is_refused(engine: Engine, cache: KeyCache) -> None:
-    app = build_admin_app(engine)
+    app = build_admin_app(engine, cache)
     for _ in range(20):
         app = KeyAuthMiddleware(app, Authenticator(Plane.ADMIN, cache))
     with pytest.raises(ValueError, match="too deep to inspect"):
