@@ -16,6 +16,7 @@ from web_router import (
     InvalidParameterError,
     Plan,
     PreferredRouter,
+    ResearchRequest,
     RouteDecision,
     SearchRequest,
     SharedBudget,
@@ -122,6 +123,29 @@ def test_a_routed_call_prices_the_routers_decision_apart(declared: float | None,
     estimate = WebRouter(provider_config=CHAIN, router=router).estimate(SearchRequest(query="q"))
     assert estimate.planning_usd == planning and router.reqs == []
     assert estimate.expected_usd == EXA, "the decision is never part of the attempts' cost"
+    assert estimate.router_may_set == ("max_results", "search_depth") and estimate.upper_bound_usd is None
+
+
+def test_a_routed_call_with_nothing_to_run_asks_no_router() -> None:
+    router = Shown(route_tools=("search",), decision_cost_usd=0.02)
+    wr = WebRouter(provider_config=CHAIN, router=router)
+    estimate = wr.estimate(SearchRequest(query="q"), budget=Budget(max_cost_usd=0.0))
+    assert estimate.candidates == () and estimate.planning_usd == 0.0 and estimate.router_may_set == ()
+
+
+def test_a_named_research_call_is_priced_at_the_effort_its_budget_maps(monkeypatch: pytest.MonkeyPatch) -> None:
+    from web_router.routing import params
+    from web_router.routing.params import EffortChoice
+
+    monkeypatch.setenv("PARALLEL_API_KEY", "test-key")
+    monkeypatch.setattr(params, "map_effort", lambda *_, **__: EffortChoice(effort="low", source="budget", reason="r"))
+    budget, request = Budget(time_limit_s=600.0), ResearchRequest(query="q")
+    estimate = WebRouter().estimate(request, provider="parallel", budget=budget)
+    assert (
+        estimate.expected_usd
+        == prices.estimate("parallel", "research", "low")
+        != prices.estimate("parallel", "research")
+    )
 
 
 def test_a_call_the_router_is_not_asked_about_plans_for_free() -> None:

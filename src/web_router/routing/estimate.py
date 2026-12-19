@@ -30,7 +30,8 @@ class CostEstimate:
     """The first attempt's estimate: the cost when it answers. ``None`` when its price is unknown or none can run."""
 
     upper_bound_usd: float | None
-    """The cost when every attempt runs and is charged: their sum. ``None`` when any price is unknown."""
+    """The cost when every attempt runs and is charged: their sum. ``None`` when any price is unknown, or when
+    the router asked may set options that change it (``router_may_set``): estimate its plan for a bound."""
 
     unpriced: tuple[str, ...]
     """The ids of the attempts whose price is unknown before the call."""
@@ -39,12 +40,20 @@ class CostEstimate:
     """What asking the router about the call costs, apart from the attempts: ``0.0`` with no router to ask, or one
     that declares a local rule; ``None`` when the router does not declare its ``decision_cost_usd``."""
 
+    router_may_set: tuple[str, ...]
+    """The options the router asked about the call may set, which the estimate cannot price; empty when no
+    router is asked, as for a plan, whose options are already set."""
+
     price_version: str
     """The version of the price snapshot every figure here comes from; a call run under it charges by the same."""
 
 
 def estimated(
-    tool: ToolName, candidates: Iterable[Candidate], planning_usd: float | None, price_version: str
+    tool: ToolName,
+    candidates: Iterable[Candidate],
+    planning_usd: float | None,
+    price_version: str,
+    router_may_set: tuple[str, ...] = (),
 ) -> CostEstimate:
     """The estimate of a call of ``tool`` that tries ``candidates`` in order."""
     ordered = tuple(candidates)
@@ -54,8 +63,9 @@ def estimated(
         tool=tool,
         candidates=ordered,
         expected_usd=costs[0] if costs else None,
-        upper_bound_usd=None if unpriced else sum(cost or 0.0 for cost in costs),
+        upper_bound_usd=None if unpriced or router_may_set else sum(cost or 0.0 for cost in costs),
         unpriced=unpriced,
         planning_usd=planning_usd,
+        router_may_set=router_may_set,
         price_version=price_version,
     )

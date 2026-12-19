@@ -13,6 +13,7 @@ from collections.abc import Sequence
 
 from web_router.constants import PROVIDER_AUTO
 from web_router.constants_candidates import AUTO_GETTERS
+from web_router.constants_merge import ROUTER_PARAMS
 from web_router.constants_routing import MSG_ESTIMATE_TARGET
 from web_router.exceptions_typed import InvalidParameterError
 from web_router.routing.attempt_hooks import screened
@@ -20,12 +21,13 @@ from web_router.routing.attempts import Attempt
 from web_router.routing.candidates import REQUEST_OF, build_candidates
 from web_router.routing.candidates_priced import over_budget
 from web_router.routing.contract import Budget, Candidate, ToolName, candidate_id
-from web_router.routing.effort_call import Only
+from web_router.routing.effort_call import Only, named
 from web_router.routing.estimate import CostEstimate, estimated
 from web_router.routing.plan_type import Plan
 from web_router.routing.pool import limited
 from web_router.routing.price_snapshot import PriceSnapshot, price_snapshot, snapshot_in_force
 from web_router.routing.pricing import attempt_cost, attempt_p90
+from web_router.routing.request_modes import runnable
 from web_router.routing.router_setup import TOOL_OF, RouterSetup
 from web_router.types import NormalizedRequest, Provider, provider_name
 
@@ -64,8 +66,10 @@ class Estimating(RouterSetup):
             if tool is None:
                 raise InvalidParameterError("target", MSG_ESTIMATE_TARGET.format(kind=type(target).__name__))
             if provider_name(provider) != PROVIDER_AUTO:
-                with self._priced(tool, None):  # a named backend is never routed: priced from the list alone
-                    found = _priced(tool, [provider_name(provider)], target, budget, snapshot)
+                chain = getattr(self, AUTO_GETTERS[tool])(provider)
+                with self._priced(tool, chain):  # a named backend is never routed: its pinned mode and effort
+                    request, _ = named(chain, target, budget)
+                    found = _priced(tool, [provider_name(provider)], request, budget, snapshot)
                 return estimated(tool, found, 0.0, snapshot.version)
             return self._estimate_auto(tool, target, budget, snapshot, routed=True)
 
@@ -99,8 +103,10 @@ class Estimating(RouterSetup):
             if order is None
             else [backends[i] for i in (candidate_id(tool, n) for n in order) if i in backends]
         )
-        planning = self._router.decision_cost_usd if asked and self._router is not None else 0.0
-        return estimated(tool, ordered, planning, snapshot.version)
+        if not (asked and runnable(found.candidates) and self._router is not None):
+            return estimated(tool, ordered, 0.0, snapshot.version)  # a call with nothing to run asks no router
+        may_set = tuple(sorted(ROUTER_PARAMS[tool]))
+        return estimated(tool, ordered, self._router.decision_cost_usd, snapshot.version, may_set)
 
 
 def _priced(

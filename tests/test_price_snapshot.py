@@ -128,3 +128,12 @@ def test_a_bad_snapshot_is_refused(kwargs: dict[str, Any], field: str) -> None:
     with pytest.raises(InvalidParameterError) as caught:
         PriceSnapshot(**kwargs)
     assert caught.value.field == field
+
+
+def test_a_budgets_effort_pick_ranks_by_the_overrides_in_force() -> None:
+    from web_router.routing.params import _cheapest_key
+
+    dearer = PriceSnapshot(version="v9", overrides={("research", "parallel", "low"): 0.9})
+    with price_snapshot(dearer):
+        assert _cheapest_key("parallel", "low")[1] == 0.9
+    assert _cheapest_key("parallel", "low")[1] == prices.estimate("parallel", "research", "low")
