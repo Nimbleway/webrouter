@@ -24,7 +24,7 @@
     ]
   },
   "notes": [
-    "Billed in credits: each endpoint costs 1 or 5 credits per successful call (see its notes); failed calls and calls where the source has nothing are free, and /account/credits is free. A new account gets 100 free credits.",
+    "Billed in credits: each endpoint costs 10 or 20 credits per successful call (see its notes); failed calls and calls where the source has nothing are free, and /account/credits is free. A new account gets 1,000 free credits.",
     "The key can also go as an Authorization: Bearer token; this file uses the x-api-key header.",
     "Each call has a 30-second limit, or 70 seconds where an endpoint's notes say so; past it the answer is HTTP 504 UPSTREAM_TIMEOUT and nothing is charged.",
     "Rate limits per key, per minute: free 10, Starter 60, Pro 120, Scale 300."
@@ -34,7 +34,7 @@
     "https://scrapingrabbit.com/docs",
     "https://scrapingrabbit.com/pricing"
   ],
-  "curated": "2026-12-06",
+  "curated": "2026-12-20",
   "endpoints": [
     {
       "id": "scrapingrabbit.youtube.transcript",
@@ -53,7 +53,7 @@
         }
       },
       "notes": [
-        "1 credit per successful call; failed calls are free.",
+        "10 credits per successful call; failed calls are free.",
         "Only videos with captions (creator-written or YouTube's automatic ones) have a transcript; private videos and videos with captions turned off return none."
       ],
       "job": "video.transcript",
@@ -79,7 +79,7 @@
         }
       },
       "notes": [
-        "1 credit per successful call; failed calls are free.",
+        "10 credits per successful call; failed calls are free.",
         "Hidden subscriber counts show as unavailable, and YouTube rounds large counts."
       ],
       "job": "social.profile",
@@ -105,7 +105,7 @@
         }
       },
       "notes": [
-        "1 credit per successful call; failed calls are free.",
+        "10 credits per successful call; failed calls are free.",
         "Tags appear only when the creator added them; many videos have none."
       ],
       "job": "social.posts",
@@ -136,7 +136,7 @@
         }
       },
       "notes": [
-        "1 credit per successful call; failed calls are free.",
+        "10 credits per successful call; failed calls are free.",
         "Paged: pass pagination.next_page_token from the previous response, unchanged, as next_page_token; each page is a separate call. Videos with comments turned off return nothing."
       ],
       "job": "social.comments",
@@ -162,7 +162,7 @@
         }
       },
       "notes": [
-        "5 credits per successful call; failed calls are free.",
+        "10 credits per successful call; failed calls are free.",
         "Short vm.tiktok.com links are not accepted: pass the full video link. Photo posts, private videos and videos without captions return no transcript."
       ],
       "job": "video.transcript",
@@ -188,7 +188,7 @@
         }
       },
       "notes": [
-        "5 credits per successful call; failed calls are free.",
+        "10 credits per successful call; failed calls are free.",
         "From public TikTok data at the time of the call; a name shown as free can still be refused by TikTok at sign-up."
       ],
       "job": "social.profile",
@@ -214,7 +214,7 @@
         }
       },
       "notes": [
-        "5 credits per successful call; failed calls are free."
+        "10 credits per successful call; failed calls are free."
       ],
       "job": "social.profile",
       "docs_url": "https://scrapingrabbit.com/docs",
@@ -239,7 +239,7 @@
         }
       },
       "notes": [
-        "5 credits per successful call; failed calls are free.",
+        "10 credits per successful call; failed calls are free.",
         "Uses only the latest 10 videos, so one viral or weak video moves the rate a lot."
       ],
       "job": "social.analytics",
@@ -265,7 +265,7 @@
         }
       },
       "notes": [
-        "5 credits per successful call; failed calls are free.",
+        "10 credits per successful call; failed calls are free.",
         "From public Instagram data at the time of the call; a name shown as free can still be refused by Instagram at sign-up."
       ],
       "job": "social.profile",
@@ -291,7 +291,7 @@
         }
       },
       "notes": [
-        "5 credits per successful call; failed calls are free.",
+        "10 credits per successful call; failed calls are free.",
         "A private account returns its public header only."
       ],
       "job": "social.profile",
@@ -317,7 +317,7 @@
         }
       },
       "notes": [
-        "5 credits per successful call; failed calls are free.",
+        "10 credits per successful call; failed calls are free.",
         "Photo and video links point at Instagram's own servers and can expire; a private account may return no highlights."
       ],
       "job": "social.posts",
@@ -343,7 +343,7 @@
         }
       },
       "notes": [
-        "1 credit per successful call; failed calls are free.",
+        "10 credits per successful call; failed calls are free.",
         "Some registries do not publish creation dates, so some domains return no result."
       ],
       "job": "domain.whois",
@@ -369,7 +369,7 @@
         }
       },
       "notes": [
-        "1 credit per successful call; failed calls are free.",
+        "10 credits per successful call; failed calls are free.",
         "These are Moz scores, not Google ranking factors, and they move as Moz updates its index."
       ],
       "job": "domain.overview",
@@ -395,7 +395,7 @@
         }
       },
       "notes": [
-        "1 credit per successful call; failed calls are free.",
+        "10 credits per successful call; failed calls are free.",
         "Suggestions are not search volumes."
       ],
       "job": "serp.google.autocomplete",
@@ -421,7 +421,7 @@
         }
       },
       "notes": [
-        "1 credit per successful call; failed calls are free.",
+        "10 credits per successful call; failed calls are free.",
         "Estimates from the keywords a site ranks for, not the site's own analytics; very small or new sites often return no data."
       ],
       "job": "domain.overview",
@@ -447,7 +447,7 @@
         }
       },
       "notes": [
-        "1 credit per successful call; failed calls are free.",
+        "10 credits per successful call; failed calls are free.",
         "Checks the format and the domain's mail setup only; it does not connect to the mailbox, so it cannot prove an inbox exists."
       ],
       "job": "email.verify",
@@ -473,7 +473,7 @@
         }
       },
       "notes": [
-        "1 credit per successful call; failed calls are free.",
+        "10 credits per successful call; failed calls are free.",
         "Suggestions show what is popular, not search volumes."
       ],
       "job": "products.autocomplete",
@@ -499,7 +499,7 @@
         }
       },
       "notes": [
-        "5 credits per successful call; failed calls are free.",
+        "10 credits per successful call; failed calls are free.",
         "Private accounts return no data."
       ],
       "job": "social.profile",
@@ -525,7 +525,7 @@
         }
       },
       "notes": [
-        "5 credits per successful call; failed calls are free.",
+        "10 credits per successful call; failed calls are free.",
         "Values are relative, 0 to 100 where 100 is the term's own peak, not search counts."
       ],
       "job": "trends.query",
@@ -551,7 +551,7 @@
         }
       },
       "notes": [
-        "5 credits per successful call; failed calls are free.",
+        "10 credits per successful call; failed calls are free.",
         "One page of about 20 businesses per call; phone and website appear only where the business published them."
       ],
       "job": "places.search",
@@ -577,7 +577,7 @@
         }
       },
       "notes": [
-        "5 credits per successful call; failed calls are free."
+        "10 credits per successful call; failed calls are free."
       ],
       "job": "news.search",
       "docs_url": "https://scrapingrabbit.com/docs",
@@ -602,7 +602,7 @@
         }
       },
       "notes": [
-        "1 credit per successful call; failed calls are free.",
+        "10 credits per successful call; failed calls are free.",
         "US App Store only."
       ],
       "job": "apps.search",
@@ -628,7 +628,7 @@
         }
       },
       "notes": [
-        "1 credit per successful call; failed calls are free.",
+        "10 credits per successful call; failed calls are free.",
         "US App Store only."
       ],
       "job": "apps.reviews",
@@ -654,7 +654,7 @@
         }
       },
       "notes": [
-        "1 credit per successful call; failed calls are free.",
+        "10 credits per successful call; failed calls are free.",
         "Amazon.com only; a wrong category id returns no results."
       ],
       "job": "products.bestsellers",
@@ -680,7 +680,7 @@
         }
       },
       "notes": [
-        "1 credit per successful call; failed calls are free.",
+        "10 credits per successful call; failed calls are free.",
         "Needs a handle (starting with @) or a link that contains one; a channel without a handle cannot be looked up this way."
       ],
       "job": "social.profile",
@@ -706,7 +706,7 @@
         }
       },
       "notes": [
-        "1 credit per successful call; failed calls are free.",
+        "10 credits per successful call; failed calls are free.",
         "A channel without a banner returns only the profile picture."
       ],
       "job": "social.profile",
@@ -732,7 +732,7 @@
         }
       },
       "notes": [
-        "1 credit per successful call; failed calls are free.",
+        "20 credits per successful call; failed calls are free.",
         "Amazon.com only; some listings have no price."
       ],
       "job": "products.search",
@@ -758,7 +758,7 @@
         }
       },
       "notes": [
-        "1 credit per successful call; failed calls are free.",
+        "10 credits per successful call; failed calls are free.",
         "Suggestions show what is popular, not search volumes."
       ],
       "job": "products.autocomplete",
@@ -784,7 +784,7 @@
         }
       },
       "notes": [
-        "1 credit per successful call; failed calls are free.",
+        "10 credits per successful call; failed calls are free.",
         "Some listings show a price range or no price. The docs say Walmart sometimes blocks a lookup and to retry on an error."
       ],
       "job": "products.search",
@@ -810,7 +810,7 @@
         }
       },
       "notes": [
-        "5 credits per successful call; failed calls are free.",
+        "10 credits per successful call; failed calls are free.",
         "Takes x.com or twitter.com post links. Posts without a video, videos without captions and private accounts return no transcript."
       ],
       "job": "video.transcript",
@@ -855,7 +855,7 @@
         }
       },
       "notes": [
-        "5 credits per successful call; failed calls are free.",
+        "10 credits per successful call; failed calls are free.",
         "70-second limit, not 30: past it the answer is HTTP 504 UPSTREAM_TIMEOUT and nothing is charged.",
         "Give exactly one of query, data_id or url. None of them is required on its own, but a call must send one. query is the place's name; the first Maps match is used."
       ],
@@ -912,7 +912,7 @@
         }
       },
       "notes": [
-        "5 credits per successful call; failed calls are free.",
+        "10 credits per successful call; failed calls are free.",
         "70-second limit, not 30: past it the answer is HTTP 504 UPSTREAM_TIMEOUT and nothing is charged.",
         "Give exactly one of data_id or url. Neither is required on its own, but a call must send one.",
         "Paged: pass the previous response's next_page_token, unchanged, as next_page_token; each page is a separate call, charged separately."
@@ -954,7 +954,7 @@
         }
       },
       "notes": [
-        "5 credits per successful call; failed calls are free.",
+        "10 credits per successful call; failed calls are free.",
         "70-second limit, not 30: past it the answer is HTTP 504 UPSTREAM_TIMEOUT and nothing is charged.",
         "Give exactly one of data_id or url. Neither is required on its own, but a call must send one.",
         "Paged: pass the previous response's next_page_token, unchanged, as next_page_token; each page is a separate call, charged separately."
@@ -1058,7 +1058,7 @@
         }
       },
       "notes": [
-        "5 credits per successful call; failed calls are free.",
+        "20 credits per successful call; failed calls are free.",
         "70-second limit, not 30: past it the answer is HTTP 504 UPSTREAM_TIMEOUT and nothing is charged.",
         "At most 9 travellers in total."
       ],
@@ -1155,7 +1155,7 @@
         }
       },
       "notes": [
-        "5 credits per successful call; failed calls are free.",
+        "20 credits per successful call; failed calls are free.",
         "70-second limit, not 30: past it the answer is HTTP 504 UPSTREAM_TIMEOUT and nothing is charged.",
         "Paged: pass the previous response's next_page_token, unchanged, as next_page_token; each page is a separate call, charged separately."
       ],
@@ -1187,7 +1187,7 @@
         }
       },
       "notes": [
-        "5 credits per successful call; failed calls are free.",
+        "10 credits per successful call; failed calls are free.",
         "70-second limit, not 30: past it the answer is HTTP 504 UPSTREAM_TIMEOUT and nothing is charged."
       ],
       "job": "trends.autocomplete",
@@ -1307,7 +1307,7 @@
         }
       },
       "notes": [
-        "5 credits per successful call; failed calls are free.",
+        "10 credits per successful call; failed calls are free.",
         "70-second limit, not 30: past it the answer is HTTP 504 UPSTREAM_TIMEOUT and nothing is charged.",
         "Paged by page number; each page is a separate call, charged separately."
       ],
@@ -1339,7 +1339,7 @@
         }
       },
       "notes": [
-        "5 credits per successful call; failed calls are free.",
+        "10 credits per successful call; failed calls are free.",
         "70-second limit, not 30: past it the answer is HTTP 504 UPSTREAM_TIMEOUT and nothing is charged."
       ],
       "job": "patents.get",
@@ -1389,7 +1389,7 @@
         }
       },
       "notes": [
-        "5 credits per successful call; failed calls are free.",
+        "10 credits per successful call; failed calls are free.",
         "70-second limit, not 30: past it the answer is HTTP 504 UPSTREAM_TIMEOUT and nothing is charged.",
         "Paged by page number; each page is a separate call, charged separately."
       ],
@@ -1421,7 +1421,7 @@
         }
       },
       "notes": [
-        "5 credits per successful call; failed calls are free.",
+        "20 credits per successful call; failed calls are free.",
         "70-second limit, not 30: past it the answer is HTTP 504 UPSTREAM_TIMEOUT and nothing is charged."
       ],
       "job": "market.quote",
@@ -1447,7 +1447,7 @@
         }
       },
       "notes": [
-        "5 credits per successful call; failed calls are free.",
+        "10 credits per successful call; failed calls are free.",
         "70-second limit, not 30: past it the answer is HTTP 504 UPSTREAM_TIMEOUT and nothing is charged."
       ],
       "job": "ads.advertisers.search",
@@ -1553,7 +1553,7 @@
         }
       },
       "notes": [
-        "5 credits per successful call; failed calls are free.",
+        "10 credits per successful call; failed calls are free.",
         "70-second limit, not 30: past it the answer is HTTP 504 UPSTREAM_TIMEOUT and nothing is charged.",
         "Give advertiser_id or domain, or both. Neither is required on its own, but a call must send at least one.",
         "Paged: pass the previous response's next_page_token, unchanged, as page_token; each page is a separate call, charged separately."
@@ -1591,7 +1591,7 @@
         }
       },
       "notes": [
-        "5 credits per successful call; failed calls are free.",
+        "20 credits per successful call; failed calls are free.",
         "70-second limit, not 30: past it the answer is HTTP 504 UPSTREAM_TIMEOUT and nothing is charged."
       ],
       "job": "apps.product",
@@ -1642,7 +1642,7 @@
         }
       },
       "notes": [
-        "5 credits per successful call; failed calls are free.",
+        "20 credits per successful call; failed calls are free.",
         "70-second limit, not 30: past it the answer is HTTP 504 UPSTREAM_TIMEOUT and nothing is charged."
       ],
       "job": "apps.search",
@@ -1703,7 +1703,7 @@
         }
       },
       "notes": [
-        "5 credits per successful call; failed calls are free.",
+        "10 credits per successful call; failed calls are free.",
         "70-second limit, not 30: past it the answer is HTTP 504 UPSTREAM_TIMEOUT and nothing is charged.",
         "Paged: pass the previous response's next_page_token, unchanged, as page_token; each page is a separate call, charged separately."
       ],
@@ -1763,7 +1763,7 @@
         }
       },
       "notes": [
-        "1 credit per successful call; failed calls are free.",
+        "10 credits per successful call; failed calls are free.",
         "Send query for the first page or continuation for the next; a call must send one. With continuation, limit still applies; the token carries the rest.",
         "Paged: pass the previous response's continuation_token, unchanged, as continuation; each page is a separate call, charged separately."
       ],
@@ -1800,7 +1800,7 @@
         }
       },
       "notes": [
-        "1 credit per successful call; failed calls are free."
+        "10 credits per successful call; failed calls are free."
       ],
       "job": "video.autocomplete",
       "docs_url": "https://scrapingrabbit.com/docs",
@@ -1825,7 +1825,7 @@
         }
       },
       "notes": [
-        "1 credit per successful call; failed calls are free."
+        "10 credits per successful call; failed calls are free."
       ],
       "job": "video.transcript.languages",
       "docs_url": "https://scrapingrabbit.com/docs",
@@ -1850,7 +1850,7 @@
         }
       },
       "notes": [
-        "1 credit per successful call; failed calls are free.",
+        "10 credits per successful call; failed calls are free.",
         "Frames are small (about 160x90), one every few seconds."
       ],
       "job": "video.frames",
@@ -1876,7 +1876,7 @@
         }
       },
       "notes": [
-        "1 credit per successful call; failed calls are free.",
+        "10 credits per successful call; failed calls are free.",
         "YouTube no longer publishes dislikes: the numbers are estimates."
       ],
       "job": "social.analytics",
@@ -1902,7 +1902,7 @@
         }
       },
       "notes": [
-        "1 credit per successful call; failed calls are free."
+        "10 credits per successful call; failed calls are free."
       ],
       "job": "video.sponsors",
       "docs_url": "https://scrapingrabbit.com/docs",
@@ -1951,7 +1951,7 @@
         }
       },
       "notes": [
-        "1 credit per successful call; failed calls are free.",
+        "10 credits per successful call; failed calls are free.",
         "Send channel_id for the first page or continuation for the next; a call must send one. With continuation, the other params are ignored: the token carries them.",
         "Paged: pass the previous response's continuation_token, unchanged, as continuation; each page is a separate call, charged separately."
       ],
@@ -1982,7 +1982,7 @@
         }
       },
       "notes": [
-        "1 credit per successful call; failed calls are free.",
+        "10 credits per successful call; failed calls are free.",
         "Send channel_id for the first page or continuation for the next; a call must send one.",
         "Paged: pass the previous response's continuation_token, unchanged, as continuation; each page is a separate call, charged separately."
       ],
@@ -2013,7 +2013,7 @@
         }
       },
       "notes": [
-        "1 credit per successful call; failed calls are free.",
+        "10 credits per successful call; failed calls are free.",
         "Send channel_id for the first page or continuation for the next; a call must send one.",
         "Paged: pass the previous response's continuation_token, unchanged, as continuation; each page is a separate call, charged separately."
       ],
@@ -2050,7 +2050,7 @@
         }
       },
       "notes": [
-        "1 credit per successful call; failed calls are free.",
+        "10 credits per successful call; failed calls are free.",
         "Send channel_id and query for the first page, or continuation for the next; a call must send one of channel_id or continuation. With continuation, the other params are ignored: the token carries them.",
         "Paged: pass the previous response's continuation_token, unchanged, as continuation; each page is a separate call, charged separately."
       ],
@@ -2081,7 +2081,7 @@
         }
       },
       "notes": [
-        "1 credit per successful call; failed calls are free.",
+        "10 credits per successful call; failed calls are free.",
         "Give exactly one of url or id. Neither is required on its own, but a call must send one."
       ],
       "job": "social.posts",
@@ -2107,7 +2107,7 @@
         }
       },
       "notes": [
-        "1 credit per successful call; failed calls are free.",
+        "10 credits per successful call; failed calls are free.",
         "The first page takes a comment's replies_next_page_token from /youtube/comments as token. Paged: pass the previous response's next_page_token, unchanged, as token; each page is a separate call, charged separately."
       ],
       "job": "social.comments",
@@ -2146,7 +2146,7 @@
         }
       },
       "notes": [
-        "1 credit per successful call; failed calls are free.",
+        "10 credits per successful call; failed calls are free.",
         "Send tag for the first page or continuation for the next; a call must send one. With continuation, the other params are ignored: the token carries them.",
         "Paged: pass the previous response's continuation, unchanged, as continuation; each page is a separate call, charged separately."
       ],
@@ -2176,7 +2176,7 @@
         }
       },
       "notes": [
-        "1 credit per successful call; failed calls are free.",
+        "10 credits per successful call; failed calls are free.",
         "Paged: pass the previous response's continuation, unchanged, as continuation; each page is a separate call, charged separately."
       ],
       "job": "social.posts",
@@ -2219,7 +2219,7 @@
         }
       },
       "notes": [
-        "1 credit per successful call; failed calls are free.",
+        "10 credits per successful call; failed calls are free.",
         "Give exactly one of asin or url. Neither is required on its own, but a call must send one.",
         "amazon.com only for now.",
         "Paged by number: page 1 to 10, 10 offers each; each page is a separate call, charged separately."
@@ -2247,7 +2247,7 @@
         }
       },
       "notes": [
-        "1 credit per successful call; failed calls are free."
+        "10 credits per successful call; failed calls are free."
       ],
       "job": "products.get",
       "docs_url": "https://scrapingrabbit.com/docs",
@@ -2272,7 +2272,7 @@
         }
       },
       "notes": [
-        "1 credit per successful call; failed calls are free."
+        "10 credits per successful call; failed calls are free."
       ],
       "job": "products.reviews",
       "docs_url": "https://scrapingrabbit.com/docs",
@@ -2302,7 +2302,7 @@
         }
       },
       "notes": [
-        "1 credit per successful call; failed calls are free."
+        "10 credits per successful call; failed calls are free."
       ],
       "job": "apps.product",
       "docs_url": "https://scrapingrabbit.com/docs",
