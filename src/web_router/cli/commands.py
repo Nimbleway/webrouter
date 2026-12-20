@@ -47,6 +47,7 @@ def _search_call(router: WebRouter, args: argparse.Namespace) -> Any:
         locale=args.locale,
         recency=args.recency,
         effort=args.effort,
+        index=args.index,
         provider_options=pairs(args.option),
         timeout=args.timeout,
         budget=_budget(args),
