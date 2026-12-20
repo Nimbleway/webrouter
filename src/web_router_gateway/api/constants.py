@@ -11,12 +11,17 @@ HEADER_COST_USD = "X-WebRouter-Cost-Usd"
 HEADER_COST_SOURCE = "X-WebRouter-Cost-Source"
 HEADER_IDEMPOTENCY_KEY = "Idempotency-Key"
 HEADER_RETRY_AFTER = "Retry-After"
+HEADER_CACHE_CONTROL = "Cache-Control"
+NO_STORE = "no-store"
 
 DEFAULT_RETRY_AFTER_SECONDS = 1
 """Sent with a retryable refusal that names no delay of its own."""
 
 MAX_BODY_BYTES = 1 << 20
 """A request body larger than this is refused before it is parsed."""
+
+MAX_URLS = 50
+"""The most URLs one extract may name: each is resolved before the call is priced."""
 
 PROVIDER_FIELD = "provider"
 INCLUDE_RAW_FIELD = "include_raw"
@@ -37,6 +42,8 @@ MSG_BAD_FIELDS = "the request body does not match this route's schema; see detai
 MSG_UNSUPPORTED = "the request sets a field the Gateway does not support; see details.fields"
 MSG_BACKEND_UNSUPPORTED = "the backend chosen for this call does not support a field the request sets"
 MSG_IDEMPOTENCY_TWICE = "send at most one Idempotency-Key header"
+MSG_TOO_MANY_URLS = "an extract may name at most 50 URLs"
+MSG_URL_AMBIGUOUS = "a URL in this request has a host that browsers and servers may read differently"
 MSG_URL_NOT_WEB = "every URL must be an http or https URL with a host"
 MSG_PRIVATE_ADDRESS = "a URL in this request points at a private, loopback or reserved address"
 MSG_DOMAIN_DENIED = "a URL in this request is outside the domains this key may fetch"

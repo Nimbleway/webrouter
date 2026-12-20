@@ -14,7 +14,6 @@ from typing import Any
 
 from sqlalchemy import Engine
 from starlette.applications import Starlette
-from starlette.exceptions import HTTPException
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import BaseRoute, Route
@@ -50,20 +49,21 @@ def build_data_app(
 ) -> App:
     """The data listener's app: every request authenticated, then status reads, the REST routes and ``extra_routes``."""
     base = grants or (lambda principal: grant_for(config, principal))
-    executor = Executor(config, pool, engine, claims, prices=prices, grants=serving(base, config, held))
+    served = serving(base, config, held)
+    executor = Executor(config, pool, engine, claims, prices=prices, grants=served)
     document = openapi_document()
 
     async def openapi(_: Request) -> Response:
         return JSONResponse(document)
 
-    routes = [*operation_routes(executor, config.policy.default), Route(c.OPENAPI_PATH, openapi), *extra_routes]
-    handlers: dict[Any, Any] = {HTTPException: _http_error}
+    routes = [*operation_routes(executor, served, config.policy.default), Route(c.OPENAPI_PATH, openapi), *extra_routes]
+    handlers: dict[Any, Any] = {HTTP_NOT_FOUND: _http_error, HTTP_METHOD_NOT_ALLOWED: _http_error}
     app = Starlette(routes=routes, exception_handlers=handlers)
     return KeyAuthMiddleware(RequestStatusApp(claims, app), Authenticator(Plane.DATA, cache))
 
 
 async def _http_error(_: Request, error: Exception) -> Response:
-    """Starlette's own 404 and 405, in the Gateway's error body."""
+    """Starlette's own 404 and 405, in the Gateway's error body; a route's other HTTP errors keep their own."""
     status = getattr(error, "status_code", HTTP_NOT_FOUND)
     if status == HTTP_METHOD_NOT_ALLOWED:
         refusal = ApiError(ApiCode.HTTP_METHOD_NOT_SUPPORTED, c.MSG_HTTP_METHOD)

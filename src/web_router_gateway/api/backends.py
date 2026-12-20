@@ -13,12 +13,21 @@ import dataclasses
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from web_router.registry import available_extract_providers, available_providers
+from web_router.registry_answer import available_answer_providers
 from web_router_gateway.api import constants as c
 from web_router_gateway.api.registry import ApiCode, ApiError
 from web_router_gateway.auth import Principal
 from web_router_gateway.config.schema import GatewayConfig
 from web_router_gateway.constants_providers import PROFILE_AUTO
 from web_router_gateway.execution import Grant, Grants
+
+KNOWN: dict[str, Callable[[], list[str]]] = {
+    "search": available_providers,
+    "extract": available_extract_providers,
+    "answer": available_answer_providers,
+}
+"""Each served method's backends by name, built-in and custom alike: a name outside them is no backend at all."""
 
 Held = Callable[[str], frozenset[str]]
 """The backends a credential set holds a credential for, by set ID."""
@@ -40,7 +49,7 @@ class ServedGrant(Grant):
     def check(self, method: str, provider: str) -> None:
         """The grant's own check first (403), then 422 for a named backend this Gateway does not serve."""
         Grant.check(dataclasses.replace(self, served=None, refused=frozenset()), method, provider)
-        if provider != PROFILE_AUTO and not self.reachable(provider):
+        if provider != PROFILE_AUTO and not (self.reachable(provider) and provider in KNOWN[method]()):
             raise ApiError(ApiCode.NO_BACKEND_CONFIGURED, c.MSG_NO_BACKEND)
 
 

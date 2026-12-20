@@ -99,6 +99,14 @@ def _ambiguous(url: str) -> bool:
     return any(ch in authority for ch in AUTHORITY_REFUSED)
 
 
+def ambiguous_host(url: str) -> bool:
+    """Whether a browser could read ``url``'s host differently from :func:`urllib.parse.urlsplit`; see ``_ambiguous``.
+
+    For a caller that applies its own host rules, such as a domain allow list, without :func:`public_only`.
+    """
+    return _ambiguous(url)
+
+
 def _as_browser_host(host: str) -> str | None:
     """``host`` as a browser connects to it, or ``None`` when it does not map.
 

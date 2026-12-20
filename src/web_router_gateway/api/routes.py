@@ -24,38 +24,42 @@ from web_router_gateway.api.registry import ApiCode, ApiError, failure_of
 from web_router_gateway.api.targets import check_urls
 from web_router_gateway.auth import AuthCode, AuthError, Principal
 from web_router_gateway.config.schema_policy import PolicyRule
-from web_router_gateway.execution import Executed, Executor
+from web_router_gateway.execution import Executed, Executor, Grants
 
 METHODS = ("search", "extract", "answer")
 """The calls this transport serves, in the order the OpenAPI document lists them."""
 
-NO_STORE = {"Cache-Control": "no-store"}
+NO_STORE = {c.HEADER_CACHE_CONTROL: c.NO_STORE}
 
 Handler = Callable[[Request], Awaitable[Response]]
 
 
-def operation_routes(executor: Executor, rule: PolicyRule) -> list[Route]:
-    """One ``POST`` route per method in :data:`METHODS`, served by ``executor`` under URL policy ``rule``."""
+def operation_routes(executor: Executor, grants: Grants, rule: PolicyRule) -> list[Route]:
+    """One ``POST`` route per method in :data:`METHODS`, served by ``executor`` under URL policy ``rule``.
+
+    ``grants`` must be the executor's own: each route checks the key's grant before it resolves any URL, so a key
+    that may not make the call learns nothing about the URLs it sent.
+    """
     return [
-        Route(c.OPERATION_PATH.format(method=method), _handler(executor, rule, method), methods=["POST"])
+        Route(c.OPERATION_PATH.format(method=method), _handler(executor, grants, rule, method), methods=["POST"])
         for method in METHODS
     ]
 
 
-def _handler(executor: Executor, rule: PolicyRule, method: str) -> Handler:
+def _handler(executor: Executor, grants: Grants, rule: PolicyRule, method: str) -> Handler:
     async def handle(request: Request) -> Response:
         request_id = uuid.uuid4().hex
         try:
             parsed = parse(method, decode(await _read(request)))
+            principal, retry_key = _principal(request), _retry_key(request)
+            grants(principal).check(method, parsed.call.provider)
             urls = parsed.call.params.get(c.URLS_FIELD) or ()
             if urls:
                 await asyncio.to_thread(check_urls, [str(url) for url in urls], rule)
-            executed = await executor.run(
-                _principal(request), parsed.call, request_id=request_id, retry_key=_retry_key(request)
-            )
+            executed = await executor.run(principal, parsed.call, request_id=request_id, retry_key=retry_key)
+            return _success(executed, parsed, request_id)
         except Exception as error:  # every refusal is rendered by the registry, never as a stack trace
             return error_response(error, request_id)
-        return _success(executed, parsed, request_id)
 
     handle.__name__ = f"post_{method}"
     return handle

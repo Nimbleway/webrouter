@@ -137,7 +137,8 @@ def failure_of(error: BaseException) -> Failure:
         return Failure(ApiCode.UNSUPPORTED_PARAMETER.value, c.MSG_BACKEND_UNSUPPORTED)
     if isinstance(error, _NOT_CONFIGURED):
         return Failure(ApiCode.NO_BACKEND_CONFIGURED.value, c.MSG_NO_BACKEND)
-    log.error("unexpected failure serving a request", exc_info=error)
+    # Only the type: a message can quote a fetched URL, whose signed query is a credential.
+    log.error("unexpected %s serving a request", type(error).__name__)
     return Failure(ApiCode.INTERNAL_ERROR.value, c.MSG_INTERNAL)
 
 

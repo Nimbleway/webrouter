@@ -21,6 +21,7 @@ from web_router_gateway.api.bodies import body_model
 from web_router_gateway.api.registry import ERRORS
 from web_router_gateway.api.routes import METHODS
 from web_router_gateway.requests.errors import STATUS_PATH
+from web_router_gateway.requests.states import ClaimState
 
 API_VERSION = "1"
 REF = "#/components/schemas/{model}"
@@ -52,6 +53,22 @@ ERROR_SCHEMA = {
                 },
             },
         }
+    },
+}
+
+
+_NULLABLE_STRING = {"type": ["string", "null"]}
+STATUS_SCHEMA = {
+    "type": "object",
+    "required": ["request_id", "operation", "state", "created_at", "completed_at", "status_code", "error_code"],
+    "properties": {
+        "request_id": {"type": "string"},
+        "operation": {"type": "string"},
+        "state": {"type": "string", "enum": [state.value for state in ClaimState]},
+        "created_at": {"type": "string", "format": "date-time"},
+        "completed_at": {**_NULLABLE_STRING, "format": "date-time"},
+        "status_code": {"type": ["integer", "null"]},
+        "error_code": _NULLABLE_STRING,
     },
 }
 
@@ -88,7 +105,9 @@ def openapi_document() -> dict[str, Any]:
     for method in METHODS:
         _drop_unsupported(components[body_model(method).__name__])
     components["Error"] = ERROR_SCHEMA
+    components["RequestStatus"] = STATUS_SCHEMA
     paths: dict[str, Any] = {c.OPERATION_PATH.format(method=m): {"post": _operation(m)} for m in METHODS}
+    paths[STATUS_PATH] = {"get": _status_operation()}
     return {
         "openapi": "3.1.0",
         "info": {"title": "WebRouter Gateway", "version": API_VERSION},
@@ -98,6 +117,19 @@ def openapi_document() -> dict[str, Any]:
         },
         "security": [{"virtualKey": []}],
         "paths": paths,
+    }
+
+
+def _status_operation() -> dict[str, Any]:
+    ok = {
+        "description": "Where a call made with an Idempotency-Key stands; only the key that made it can read it.",
+        "content": {"application/json": {"schema": {"$ref": REF.format(model="RequestStatus")}}},
+    }
+    return {
+        "operationId": "request_status",
+        "summary": "A call's status",
+        "parameters": [{"name": "request_id", "in": "path", "required": True, "schema": {"type": "string"}}],
+        "responses": {"200": ok, **_error_responses()},
     }
 
 
