@@ -19,7 +19,7 @@ import subprocess
 from typing import Any, ClassVar
 from urllib.parse import urlsplit
 
-from web_router.constants import ENV_OBSCURA_PATH, PROVIDER_OBSCURA
+from web_router.constants import ENV_OBSCURA_PATH, LOCAL_BROWSER_PATH_OPTION, PROVIDER_OBSCURA
 from web_router.constants_obscura import (
     ENV_OBSCURA_ALLOW_PRIVATE_NETWORK,
     MSG_OBSCURA_BAD_PATH,
@@ -165,7 +165,7 @@ def find_obscura(explicit: str | None = None) -> str:
     Raises:
         ConfigurationError: If a named path is not an executable file, or none is named and none is on ``PATH``.
     """
-    named = ((explicit, ENV_OBSCURA_PATH), (os.environ.get(ENV_OBSCURA_PATH), ENV_OBSCURA_PATH))
+    named = ((explicit, LOCAL_BROWSER_PATH_OPTION), (os.environ.get(ENV_OBSCURA_PATH), ENV_OBSCURA_PATH))
     found = named_executable(named, lambda path, _: MSG_OBSCURA_BAD_PATH.format(path=path, env_var=ENV_OBSCURA_PATH))
     if found is not None:
         return found
