@@ -10,6 +10,7 @@ import pytest
 
 from tests.gateway.package.conftest import EXAMPLE, WriteConfig, config_error
 from web_router_gateway.config import load_config
+from web_router_gateway.config.loader import read_document
 from web_router_gateway.errors import GatewayConfigError
 
 
@@ -108,6 +109,12 @@ def test_merge_keys_reuse_a_block_and_may_override_it(write_config: WriteConfig)
     text = _SETS + "lanes:\n" + base + "  - {<<: *base, id: bulk, max_concurrency: 2}\n"
     lanes = load_config(write_config(text), environ={}).config.lanes
     assert [(lane.id, lane.max_concurrency) for lane in lanes] == [("live", 4), ("bulk", 2)]
+
+
+def test_a_merged_block_may_itself_merge_and_override(write_config: WriteConfig) -> None:
+    # The shallower mapping merges the deeper anchor first, and PyYAML flattens that anchor in place.
+    text = "a: {b: {c: &d {<<: {port: 1}, port: 2}}}\nserver: {data: {<<: *d}}\n"
+    assert read_document(write_config(text))["server"] == {"data": {"port": 2}}
 
 
 def test_a_missing_file_is_an_error_not_defaults(tmp_path: Path) -> None:

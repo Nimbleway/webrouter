@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import os
 import re
-from collections.abc import Hashable, Mapping
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -106,17 +106,18 @@ _MERGE_TAG = "tag:yaml.org,2002:merge"
 
 
 class _StrictLoader(yaml.SafeLoader):  # type: ignore[misc,unused-ignore]  # typed only where types-PyYAML is installed
-    def construct_mapping(self, node: yaml.MappingNode, deep: bool = False) -> dict[Any, Any]:
+    def compose_mapping_node(self, anchor: Any) -> yaml.MappingNode:
+        # Checked as written, before any `<<: *anchor` merge flattens an anchored block in place.
+        node: yaml.MappingNode = super().compose_mapping_node(anchor)
         seen: set[Any] = set()
         for key_node, _ in node.value:
-            # `<<: *anchor` merges a block whose keys this mapping may override, so only explicit keys count.
-            key = "<<" if key_node.tag == _MERGE_TAG else self.construct_object(key_node, deep=deep)
-            if isinstance(key, Hashable):  # an unhashable key is the constructor's own error
-                if key in seen:
-                    raise _DuplicateKeyError(key, key_node.start_mark.line + 1)
-                seen.add(key)
-        mapping: dict[Any, Any] = super().construct_mapping(node, deep=deep)
-        return mapping
+            if not isinstance(key_node, yaml.ScalarNode):  # a collection as key is the constructor's own error
+                continue
+            key = "<<" if key_node.tag == _MERGE_TAG else self.construct_object(key_node)
+            if key in seen:
+                raise _DuplicateKeyError(key, key_node.start_mark.line + 1)
+            seen.add(key)
+        return node
 
 
 def _locks(document: Mapping[str, Any]) -> frozenset[str]:
