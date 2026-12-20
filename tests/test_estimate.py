@@ -89,7 +89,8 @@ def test_a_plan_is_priced_on_its_own_params() -> None:
 
 
 def test_a_plans_order_is_held_to_the_hooks_and_the_budget() -> None:
-    plan = Plan(prompt="q", tool="search", params={"query": "q"}, providers={"search": ["exa", "tavily"]})
+    order = ["parallel", "exa", "tavily", "tavily"]  # parallel is not configured: run() skips it
+    plan = Plan(prompt="q", tool="search", params={"query": "q"}, providers={"search": order})
     wr = WebRouter(provider_config=CHAIN)
     with attempt_hooks(admit=lambda attempt: attempt.provider != "tavily"):
         assert [one.provider for one in wr.estimate(plan).candidates] == ["exa"]
@@ -135,6 +136,15 @@ def test_a_routed_call_with_nothing_to_run_asks_no_router() -> None:
     assert estimate.candidates == () and estimate.planning_usd == 0.0 and estimate.router_may_set == ()
 
 
+def test_a_routed_call_left_only_vendor_modes_still_asks_the_router() -> None:
+    router = Shown(route_tools=("search",), route_modes=True, decision_cost_usd=0.02)
+    wr = WebRouter(provider_config=CHAIN, router=router)
+    with attempt_hooks(admit=lambda attempt: attempt.provider != "tavily"):
+        estimate = wr.estimate(SearchRequest(query="q"), budget=Budget(max_cost_usd=0.015))
+    assert estimate.candidates and all(one.mode for one in estimate.candidates), "exa's default is over the cap"
+    assert estimate.routed and estimate.planning_usd == 0.02 and router.reqs == []
+
+
 def test_a_named_research_call_is_priced_at_the_effort_its_budget_maps(monkeypatch: pytest.MonkeyPatch) -> None:
     from web_router.routing import params
     from web_router.routing.params import EffortChoice
@@ -159,7 +169,7 @@ def test_a_call_the_router_is_not_asked_about_plans_for_free() -> None:
 def test_a_method_outside_the_routers_tools_plans_for_free() -> None:
     router = Shown(route_tools=("extract",), decision_cost_usd=0.02)
     estimate = WebRouter(provider_config=CHAIN, router=router).estimate(SearchRequest(query="q"))
-    assert estimate.planning_usd == 0.0
+    assert estimate.planning_usd == 0.0 and not estimate.routed and estimate.router_may_set == ()
 
 
 def test_the_built_in_local_routers_decide_for_free() -> None:

@@ -143,8 +143,3 @@ def test_a_budgets_effort_pick_ranks_by_the_overrides_in_force() -> None:
     with price_snapshot(dearer):
         assert _cheapest_key("parallel", "low")[1] == 0.9
     assert _cheapest_key("parallel", "low")[1] == prices.estimate("parallel", "research", "low")
-
-
-def test_equal_snapshots_hash_alike() -> None:
-    one, two = PriceSnapshot(version="v", overrides={EXA: 0.1}), PriceSnapshot(version="v", overrides={EXA: 0.1})
-    assert one == two and hash(one) == hash(two) and len({one, two}) == 1

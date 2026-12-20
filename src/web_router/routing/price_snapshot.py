@@ -1,27 +1,9 @@
 """One frozen set of prices a call is estimated, admitted and charged by: :class:`PriceSnapshot`.
 
-Experimental. For code that prices calls on behalf of others -- a server that
-applies its own approved prices over the shipped list -- and needs the
-estimate it reserved against and the charge it settles to come from the same
-figures, even when its prices change while a call runs::
-
-    snapshot = PriceSnapshot(version="2026-12-19.1", overrides={("search", "tavily", None): 0.004})
-    with price_snapshot(snapshot):
-        estimate = wr.estimate(SearchRequest(query="..."))
-        wr.search("...")
-
-An override replaces the list price of one ``(method, backend, mode)`` -- the
-mode ``None`` for the backend's default -- in the list's own unit: per call,
-per page, per run or per browser minute. Cheaper or dearer, it is used where
-the list has a price and where it has none; every other rule of
-:mod:`.pricing` still holds, so a request with ``provider_options`` stays
-unpriced. The overrides are copied when the snapshot is made: changing the
-mapping it was made from changes nothing.
-
-A call's ledger keeps the snapshot in force when the call starts and charges
-every attempt by it, and each :class:`~.attempt_hooks.AttemptResult` names its
-``price_version``. With no snapshot in force, the shipped list prices every
-call, at :func:`list_version`.
+Experimental. Each override replaces the list price of one ``(method, backend, mode)`` in the list's own
+unit; every other rule of :mod:`.pricing` still holds. A call's ledger keeps the snapshot in force when the
+call starts and charges every attempt by it; with none in force, the shipped list prices the call, at
+:func:`list_version`. ``docs/production.mdx`` shows it in use.
 """
 
 from __future__ import annotations
@@ -93,9 +75,6 @@ class PriceSnapshot:
             if not _price(value):
                 raise InvalidParameterError("overrides", MSG_OVERRIDE_PRICE.format(key=key, value=value))
         object.__setattr__(self, "overrides", MappingProxyType({key: float(v) for key, v in frozen.items()}))
-
-    def __hash__(self) -> int:
-        return hash((self.version, frozenset(self.overrides.items())))
 
     def listed(self, method: str, backend: str, mode: str | None) -> float | None:
         """The price of one ``method`` call on ``backend`` at ``mode``: its override, else the list's, else ``None``."""
