@@ -25,6 +25,7 @@ from collections.abc import Collection
 from contextlib import ExitStack
 from time import monotonic
 
+from web_router.client_estimate import Estimating
 from web_router.client_plan_jobs import AsyncPlanJobs, PlanRun
 from web_router.constants import PROVIDER_AUTO
 from web_router.constants_candidates import ONE_PAGE_URL
@@ -54,7 +55,7 @@ RunResponse = SearchResponse | ExtractResponse | AnswerResponse | ResearchRespon
 """What :meth:`~web_router.WebRouter.run` returns: the planned method's own response."""
 
 
-class _Planner(PlanRun):
+class _Planner(PlanRun, Estimating):
     """What both routers share for plan and run: the request a router is shown, the plan, the call it makes."""
 
     def _plan_request(

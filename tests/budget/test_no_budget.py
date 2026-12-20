@@ -75,7 +75,7 @@ async def test_with_no_budget_an_async_call_runs_with_no_route_no_budget_deadlin
 def test_only_the_routable_methods_take_a_budget(router: type) -> None:
     takes = {name for name in dir(router) if "budget" in _parameters(router, name)}
     jobs = {"submit_planned"} if router is AsyncWebRouter else set()  # web_run's job start, on the async router
-    assert takes == {"search", "extract", "answer", "research", "browse", "plan", "run", *jobs}
+    assert takes == {"search", "extract", "answer", "research", "browse", "plan", "estimate", "run", *jobs}
 
 
 def _parameters(router: type, name: str) -> set[str]:

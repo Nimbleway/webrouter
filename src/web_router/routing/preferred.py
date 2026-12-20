@@ -43,6 +43,8 @@ class PreferredRouter:
     unless the caller names a method (for example, ``tool="extract"``).
     """
 
+    decision_cost_usd = 0.0  # a local rule: deciding costs nothing
+
     def __init__(self, prefer: Prefer, accuracy: AccuracyLike | None = None, route_modes: bool | None = None) -> None:
         """
         Args:

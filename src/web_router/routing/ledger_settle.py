@@ -15,6 +15,7 @@ from web_router.routing.attempt_hooks import AttemptResult
 from web_router.routing.attempts import Attempt
 from web_router.routing.contract import candidate_id
 from web_router.routing.pool import PoolChain
+from web_router.routing.price_snapshot import PriceSnapshot
 from web_router.routing.trail import HopTrail
 
 
@@ -40,8 +41,9 @@ class _Raced:
     cost: float | None = None  # what its response stated, if it answered with one
     error: str | None = None
 
-    def result(self, now: float) -> AttemptResult:
-        """As ``on_result`` hears it: charged what it stated, else its estimate; one still running, up to ``now``."""
+    def result(self, now: float, version: str) -> AttemptResult:
+        """As ``on_result`` hears it: charged what it stated, else its estimate at the prices ``version``; one still
+        running, up to ``now``."""
         charged = self.cost if self.cost is not None else self.est_cost_usd or 0.0
         end = now if self.ended is None else self.ended
         one = self.attempt
@@ -54,6 +56,7 @@ class _Raced:
             est_cost_usd=self.est_cost_usd,
             seconds=end - self.started,
             error=self.error,
+            price_version=version,
         )
 
 
@@ -68,6 +71,7 @@ class Settling:
     parts: list[_Tried]
     raced: dict[int, list[_Raced]]
     trail: HopTrail
+    snapshot: PriceSnapshot
     _lock: threading.Lock
 
     def contributed(self, tool: str, provider: str) -> None:
@@ -107,11 +111,12 @@ class Settling:
         with self._lock:
             now, own = time.monotonic(), [(at, one) for at, one in enumerate(self.tried) if one.own]
             errors = {hop.attempt: hop.why for hop in self.trail.passed if hop.attempt is not None and hop.why}
-            raced = {at: [one.result(now) for one in ones] for at, ones in self.raced.items()}
+            version = self.snapshot.version
+            raced = {at: [one.result(now, version) for one in ones] for at, ones in self.raced.items()}
         ends = [later.started for _, later in own[1:]] + [now] * bool(own)  # nested ones run inside
         results: list[AttemptResult] = []
         for (at, one), end in zip(own, ends, strict=True):
-            results.extend(raced.get(at) or [_result(one, end - one.started, errors.get(at))])
+            results.extend(raced.get(at) or [_result(one, end - one.started, errors.get(at), version)])
         return results
 
     def settle_answer(self, provider: str | None, empty: bool, cost: float) -> list[tuple[Attempt, float]]:
@@ -163,8 +168,8 @@ class Settling:
         return named[-1] if named else (len(self.tried) - 1 if self.tried else None)
 
 
-def _result(one: _Tried, seconds: float, error: str | None) -> AttemptResult:
-    """``one`` as ``on_result`` hears it."""
+def _result(one: _Tried, seconds: float, error: str | None, version: str) -> AttemptResult:
+    """``one`` as ``on_result`` hears it, charged at the prices ``version``."""
     attempt = one.attempt
     return AttemptResult(
         id=one.id,
@@ -175,4 +180,5 @@ def _result(one: _Tried, seconds: float, error: str | None) -> AttemptResult:
         est_cost_usd=one.est_cost_usd,
         seconds=seconds,
         error=error,
+        price_version=version,
     )

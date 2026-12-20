@@ -193,6 +193,38 @@ A thread started inside the block does not inherit them. Hooks set in an enclosi
 every `admit` in force must admit an attempt. With a hook in force, a `live_data` run also spends from
 the shared budgets in force, at its list price.
 
+### Pricing a call before it runs
+
+`estimate()` on either router prices a typed request or a plan before anything is sent, and never asks
+the router, not even about a plan. Its `CostEstimate` names the attempts the call could make in order,
+the first attempt's cost (`expected_usd`), the cost if every attempt runs (`upper_bound_usd`), the
+attempts with no known price (`unpriced`) and, apart from those, what asking the router costs
+(`planning_usd`). A router declares that cost as a `decision_cost_usd` attribute. The built-in local
+routers declare `0.0`, and one that declares nothing is unknown, `None`.
+
+When the router is asked about a call, `routed` is true: the candidates are the ones it would be shown,
+and `expected_usd` is `None`, since the router picks the first. It may also set options that change the
+price, such as a search's depth or a research effort. The estimate names those in `router_may_set` and
+leaves `upper_bound_usd` as `None`. To get both figures for a routed call, `plan()` it and estimate the
+plan. Estimating asks the `admit` hooks in force about each candidate, as the call does.
+
+`price_snapshot(PriceSnapshot(version=..., overrides=...))` from `web_router.routing` prices the
+calls in its block with your own prices over the shipped list, keyed by `(method, backend, mode)`.
+Each call keeps the snapshot that was in force when it started, so the estimate and the charge come
+from the same prices, and each `AttemptResult` names its `price_version`. A snapshot copies its
+overrides, so editing your price table while a call runs only changes later calls.
+
+```python
+from web_router import SearchRequest
+from web_router.routing import PriceSnapshot, price_snapshot
+
+prices = PriceSnapshot(version="2026-12-19.1", overrides={("search", "tavily", None): 0.004})
+with price_snapshot(prices):
+    estimate = router.estimate(SearchRequest(query="..."))
+    reserve(estimate.upper_bound_usd, estimate.price_version)
+    router.search("...")
+```
+
 ## Closing a router
 
 Close a router when you are done with it, so its connections, and any browser
