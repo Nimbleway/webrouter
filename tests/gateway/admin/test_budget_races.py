@@ -15,11 +15,12 @@ from web_router_gateway.budgets.periods import period_start
 NOW = datetime(2026, 12, 17, 12, tzinfo=UTC)
 
 
-def test_a_switch_to_hard_while_a_call_opens_its_window_reaches_that_window(
-    engine: Engine, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize("hard", [True, False])
+def test_a_switch_while_a_call_opens_the_first_window_reaches_that_window(
+    engine: Engine, monkeypatch: pytest.MonkeyPatch, hard: bool
 ) -> None:
     kid = keys.create_key(engine, "ci-bot").kid
-    budgets.set_budget(engine, kid, "day", 1_000_000, hard=False, now=NOW)
+    budgets.set_budget(engine, kid, "day", 1_000_000, hard=not hard, now=NOW)
     read = threading.Event()
 
     def slow_after_the_read(*args: object, **kwargs: object) -> str:
@@ -41,8 +42,8 @@ def test_a_switch_to_hard_while_a_call_opens_its_window_reaches_that_window(
     caller = threading.Thread(target=call)
     caller.start()
     assert read.wait(10)
-    budgets.set_budget(engine, kid, "day", 1_000_000, hard=True, now=NOW)
+    budgets.set_budget(engine, kid, "day", 1_000_000, hard=hard, now=NOW)
     caller.join(30)
     assert not failures and not caller.is_alive()
     (day,) = budgets.read_usage(engine, kid, now=NOW)
-    assert (day.hard, day.window_hard) == (True, True)
+    assert (day.hard, day.window_hard) == (hard, hard)
