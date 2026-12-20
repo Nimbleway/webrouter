@@ -1,10 +1,7 @@
 """One paid call, start to finish: check the key, price and hold, claim the retry key, send, settle, answer.
 
-The order is fixed. The grant refuses a method or a named backend first. A router is leased for the key's
-credential set and the call is priced, under one frozen price snapshot and the key's ``admit`` hook, so only
-backends the key may reach are priced. The worst case is held in every window the call draws on; a refusal or a
-store that cannot be reached sends nothing. The retry key is then claimed, and the call is sent and settled under
-its claim. A call that never reached its router gives its hold back; one that did is billed before it answers.
+The hold comes before the claim, so a refusal sends nothing. A call that never reached its router gives its hold
+back; one that did is billed before it answers.
 """
 
 from __future__ import annotations
@@ -59,12 +56,10 @@ class Executor:
         *,
         prices: Prices = PriceSnapshot,
         grants: Grants | None = None,
-        now: Callable[[], datetime] | None = None,
     ) -> None:
         self._config, self._pool, self._engine, self._claims = config, pool, engine, claims
         self._prices = prices
         self._grants = grants or functools.partial(grant_for, config)
-        self._now = now or (lambda: datetime.now(UTC))
 
     async def run(self, principal: Principal, call: Call, *, request_id: str, retry_key: str | None = None) -> Executed:
         """Serve ``call`` for ``principal``, or raise :class:`ExecutionError` (or a claim's ``ClaimError``)."""
@@ -92,7 +87,7 @@ class Executor:
 
     async def _reserve(self, principal: Principal, request_id: str, micros: int) -> None:
         """Hold ``micros``; a call cancelled mid-reserve waits for the hold to land, then gives it back."""
-        args = (self._engine, self._config, principal, request_id, micros, self._now())
+        args = (self._engine, self._config, principal, request_id, micros, datetime.now(UTC))
         reserving = asyncio.ensure_future(asyncio.to_thread(reserve_hold, *args))
         try:
             await asyncio.shield(reserving)

@@ -1,12 +1,7 @@
 """What one virtual key may do: its methods, its backends, its per-call cap and the credential set it runs on.
 
-A :class:`Grant` is checked twice. :meth:`Grant.check` turns a call away before anything is priced or held: a
-method or a named backend outside the grant is refused with 403. :meth:`Grant.admit` is the library's ``admit``
-hook, asked about every candidate before ranking and again before every attempt, fallbacks a router appended
-included, so a key that shares a pooled router with a wider key still never reaches a backend it was not granted.
-
-:func:`grant_for` builds a key's grant from gateway.yaml: the default policy's methods and cap, and the first
-credential set of its team's lane, else the first set gateway.yaml defines. Grants stored per key come later.
+:meth:`Grant.admit` is the library's ``admit`` hook, asked again before every attempt, so a key that shares a
+pooled router with a wider key never reaches a backend it was not granted.
 """
 
 from __future__ import annotations

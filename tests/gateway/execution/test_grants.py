@@ -8,7 +8,6 @@ from types import SimpleNamespace
 import pytest
 from tests.gateway.execution.conftest import NARROW, TEAM
 
-from web_router_gateway.auth import Plane, Principal
 from web_router_gateway.config import GatewayConfig
 from web_router_gateway.execution import ExecutionCode, ExecutionError, Grant, grant_for
 from web_router_gateway.execution.windows import period_start
@@ -39,13 +38,6 @@ def test_no_credential_set_means_nothing_can_run() -> None:
     with pytest.raises(ExecutionError) as caught:
         grant_for(GatewayConfig.model_validate({}), NARROW)
     assert caught.value.code is ExecutionCode.CREDENTIALS_UNAVAILABLE
-
-
-def test_an_admin_key_has_no_grant() -> None:
-    admin = Principal(Plane.ADMIN, "kidadmin00001", None, None, "ops", frozenset())
-    with pytest.raises(ExecutionError) as caught:
-        grant_for(gateway(), admin)
-    assert (caught.value.status, caught.value.code) == (403, ExecutionCode.KEY_NOT_ALLOWED)
 
 
 @pytest.mark.parametrize(

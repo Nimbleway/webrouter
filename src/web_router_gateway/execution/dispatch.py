@@ -1,10 +1,4 @@
-"""Send one held call through its leased router, then settle it before the caller hears of success.
-
-The key's ``admit`` hook is already in force around this call, so every attempt the library makes, a fallback a
-router appended included, is checked against the grant immediately before it is sent. The call runs under the
-hold's cost cap, and ``on_result`` collects what each attempt sent was charged. Settlement commits before this
-returns, so an answer reaches the caller only once its bill is durable.
-"""
+"""Send one held call through its leased router, then settle it before the caller hears of success."""
 
 from __future__ import annotations
 

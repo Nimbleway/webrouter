@@ -29,6 +29,25 @@ def ledger(rig: Rig) -> tuple[list[str], list[int], int]:
     return sorted(states), reserved, events
 
 
+async def cancel_while_reserving(rig: Rig, monkeypatch: pytest.MonkeyPatch, request_id: str) -> None:
+    """Run a call and cancel it while its hold is still being placed, then let the hold land."""
+    started, gate = threading.Event(), threading.Event()
+
+    def slow_reserve(*args: Any) -> None:
+        started.set()
+        gate.wait(5)
+        reserve_hold(*args)
+
+    monkeypatch.setattr(pipeline_module, "reserve_hold", slow_reserve)
+    task = asyncio.create_task(rig.executor().run(WIDE, search("call"), request_id=request_id))
+    await asyncio.to_thread(started.wait, 5)
+    task.cancel()
+    await asyncio.sleep(0)
+    gate.set()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+
+
 async def test_a_retried_key_is_paid_once_and_its_second_hold_given_back(rig: Rig, vendor: FakeVendor) -> None:
     executor = rig.executor()
     await executor.run(WIDE, search("call"), request_id=new_id(), retry_key="retry-1")
@@ -63,21 +82,7 @@ async def test_success_is_answered_only_after_the_bill_commits(
 async def test_a_call_cancelled_while_its_hold_lands_gives_the_hold_back(
     rig: Rig, vendor: FakeVendor, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    started, gate = threading.Event(), threading.Event()
-
-    def slow_reserve(*args: Any) -> None:
-        started.set()
-        gate.wait(5)
-        reserve_hold(*args)
-
-    monkeypatch.setattr(pipeline_module, "reserve_hold", slow_reserve)
-    task = asyncio.create_task(rig.executor().run(WIDE, search("call"), request_id=new_id()))
-    await asyncio.to_thread(started.wait, 5)
-    task.cancel()
-    await asyncio.sleep(0)
-    gate.set()
-    with pytest.raises(asyncio.CancelledError):
-        await task
+    await cancel_while_reserving(rig, monkeypatch, new_id())
 
     assert not vendor.ledger.calls
     assert ledger(rig)[:2] == (["released"], [0])
@@ -86,22 +91,8 @@ async def test_a_call_cancelled_while_its_hold_lands_gives_the_hold_back(
 async def test_a_cancelled_duplicate_leaves_the_first_calls_hold(
     rig: Rig, vendor: FakeVendor, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    started, gate = threading.Event(), threading.Event()
     reserve_hold(rig.engine, config(), WIDE, "taken-id", 1000, datetime.now(UTC))
-
-    def slow_reserve(*args: Any) -> None:
-        started.set()
-        gate.wait(5)
-        reserve_hold(*args)
-
-    monkeypatch.setattr(pipeline_module, "reserve_hold", slow_reserve)
-    task = asyncio.create_task(rig.executor().run(WIDE, search("call"), request_id="taken-id"))
-    await asyncio.to_thread(started.wait, 5)
-    task.cancel()
-    await asyncio.sleep(0)
-    gate.set()
-    with pytest.raises(asyncio.CancelledError):
-        await task
+    await cancel_while_reserving(rig, monkeypatch, "taken-id")
 
     assert ledger(rig)[:2] == (["held"], [1000])
 

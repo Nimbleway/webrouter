@@ -1,10 +1,7 @@
 """Settle a call's hold in one transaction with its spend event, ordered attempts and outbox row.
 
-The charge is what the library reported for each attempt it sent: a backend's reported cost where it gave one,
-else the attempt's estimate at the call's price snapshot. A call that sent nothing gives its hold back. Either
-way the event store's sink writes the events in the transaction that moves the money, so success is answered
-only after the bill is committed. A store that fails here raises 503 ``settlement_unavailable``: the hold stays,
-and orphan recovery later charges it at its estimate.
+A store that fails here raises 503 ``settlement_unavailable``: the hold stays, and orphan recovery later charges
+it at its estimate.
 """
 
 from __future__ import annotations
