@@ -5,9 +5,7 @@ from __future__ import annotations
 import pytest
 
 from tests.conftest import FakeProvider
-from tests.test_context_http import KEY, _assert_safe
-from tests.test_context_http import context_http as context_http
-from tests.test_context_keyless_http import keyless_http as keyless_http
+from tests.context._helpers import KEY, _assert_safe
 from web_router import WebRouter
 from web_router.constants import AUTO_KEYLESS
 from web_router.exceptions import ConfigurationError, ProviderError
