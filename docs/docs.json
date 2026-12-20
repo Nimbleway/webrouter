@@ -138,6 +138,7 @@
             "pages": [
               "integrations/hermes-agent",
               "integrations/opencode",
+              "integrations/gsd-core",
               "integrations/links/gpt-researcher",
               "integrations/links/goose"
             ]
@@ -165,10 +166,10 @@
         ]
       },
       {
-        "tab": "Web Catalog",
+        "tab": "Data Catalog",
         "groups": [
           {
-            "group": "Web Catalog",
+            "group": "Data Catalog",
             "pages": [
               "data-apis"
             ]
