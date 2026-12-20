@@ -1000,6 +1000,13 @@ and its own `next_offset` until the end. A cut read of several pages pages their
 text joined under each URL. Without `text`, `fetch_raw` returns the payload as
 above.
 
+A `web_run` that reads one long page shows its opening and the parts that
+match the prompt first, rather than only its first characters: what a question
+asks about is often far down the page. Each skipped part is marked with its size
+and the `offset` that `fetch_raw` with `text=true` reads it from. Set
+`WEB_ROUTER_MCP_PAGE_VIEW=start` to show the page from its start instead, as
+`extract` does.
+
 Everything else — parameter names, provider selection, error messages — is a
 thin projection of the library. A failure comes back as a tool error carrying
 the library's own message, which names the environment variable to set; where
@@ -1141,6 +1148,7 @@ the cloud browsers are.
 | --- | --- | --- |
 | `WEB_ROUTER_ENV_FILE` | unset | The `.env` file to load provider keys from, looked at before any other; see [Then add whichever keys you have](#then-add-whichever-keys-you-have). Read from the real environment only — no file can set it. |
 | `WEB_ROUTER_MCP_PROFILE` | `slim` | Which tools are served when `WEB_ROUTER_MCP_TOOLS` is unset: `slim` or `full`. See [Serving fewer tools](#serving-fewer-tools-web_router_mcp_tools). A value it does not take stops the server. Read from the real environment only. |
+| `WEB_ROUTER_MCP_PAGE_VIEW` | `relevant` | What a `web_run` read of one long page shows first: `relevant` (its opening and the parts that match the prompt, each skipped part with the `offset` that `fetch_raw` with `text=true` reads it from) or `start` (its first characters). A value it does not take stops the server. Read from the real environment only. |
 | `WEB_ROUTER_MCP_TOOLS` | unset | The tools to serve, comma-separated, a trailing `*` matching a prefix; wins over the profile. |
 | `WEB_ROUTER_MCP_LOAD_ENV`, `WEB_ROUTER_MCP_REMEMBERED_ENV`, `WEB_ROUTER_MCP_CWD_ENV` | `off`, `anywhere`, `on` | Where keys may come from: what `load_env` may do, where a remembered `.env` is read, and whether the working directory's is. See [Using this safely with untrusted pages](#using-this-safely-with-untrusted-pages). |
 | `WEB_ROUTER_MCP_PRIVATE_URLS` | `off` | `on` lets the browser tools open loopback and private-network addresses. See [Where the browser may go](#where-the-browser-may-go). Read from the real environment only. |

@@ -19,6 +19,7 @@ from web_router.constants import (
     MCP_TOOL_RESEARCH,
     MCP_TOOL_SEARCH,
 )
+from web_router.constants_fetch_raw import MCP_MSG_RELEVANT_VIEW, MCP_VIEW_OVERHEAD_CHARS
 from web_router.constants_mcp import (
     MCP_ROUTER_OPERATOR,
     MCP_TOOL_BUDGET_START,
@@ -27,6 +28,7 @@ from web_router.constants_mcp import (
 )
 from web_router.constants_mcp_context import ENV_MCP_TOOLS, MCP_MSG_PLAN_NOT_SERVED
 from web_router.mcp.budget import budget_start, budget_status, positive_limit
+from web_router.mcp.passages import relevant_view
 from web_router.mcp.shaping import (
     redact,
     result_budget,
@@ -113,7 +115,7 @@ async def _ran(tools: WebRouterTools, plan: Plan, budget: Budget | None) -> dict
     """``plan`` run, shaped as its method's own tool shapes it; a job still going after its wait, as a handle."""
     if plan.tool in _JOBS:
         return await _job_ran(tools, plan, budget)
-    return _shaped(tools, await tools.router.run(plan, budget=budget))
+    return _shaped(tools, await tools.router.run(plan, budget=budget), plan.prompt)
 
 
 async def _job_ran(tools: WebRouterTools, plan: Plan, budget: Budget | None) -> dict[str, Any]:
@@ -128,22 +130,31 @@ async def _job_ran(tools: WebRouterTools, plan: Plan, budget: Budget | None) -> 
         handle = tools.store.add(plan.tool, job=job).handle
         pending = shape_pending(job, handle, wait=waited, note=note)
         return {"tool": plan.tool, **pending, "decision": _shown(tools, job.decision or plan.decision)}
-    return _shaped(tools, response)
+    return _shaped(tools, response, plan.prompt)
 
 
-def _shaped(tools: WebRouterTools, response: RunResponse) -> dict[str, Any]:
-    """A finished response, shaped as its method's own tool shapes it, its raw payload kept for ``fetch_raw``."""
+def _shaped(tools: WebRouterTools, response: RunResponse, prompt: str) -> dict[str, Any]:
+    """A finished response, shaped as its method's own tool shapes it, its raw payload kept for ``fetch_raw``.
+
+    One long page read shows its opening and the parts that match ``prompt`` rather than only its start, unless the
+    operator set ``WEB_ROUTER_MCP_PAGE_VIEW=start``; its full text stays in the handle.
+    """
     tool, shape = _SHAPERS[type(response)]
     # A browse payload can carry the session the agent ran in, so fetch_raw hands back its redacted copy.
     raw = redact(response.raw)[0] if tool == MCP_TOOL_BROWSE else response.raw
     store = tools.store
     record = store.add_read(MCP_TOOL_WEB_RUN, response) if isinstance(response, ExtractResponse) else None
     handle = (record or store.add(MCP_TOOL_WEB_RUN, raw=raw)).handle
-    return {
-        "tool": tool,
-        **shape(response, handle, budget=result_budget(tool)),
-        "decision": _shown(tools, response.decision),
-    }
+    view = None
+    if tools.routing.relevant_view and isinstance(response, ExtractResponse) and len(response.documents) == 1:
+        view = relevant_view(response.documents[0].content, prompt, result_budget(tool) - MCP_VIEW_OVERHEAD_CHARS)
+        if view is not None:
+            document = response.documents[0].model_copy(update={"content": view})
+            response = response.model_copy(update={"documents": [document]})
+    shaped = shape(response, handle, budget=result_budget(tool))
+    if view is not None:
+        shaped["note"] = MCP_MSG_RELEVANT_VIEW
+    return {"tool": tool, **shaped, "decision": _shown(tools, response.decision)}
 
 
 ROUTING_TOOLS: dict[str, Callable[[WebRouterTools, Mapping[str, Any]], Awaitable[dict[str, Any]]]] = {

@@ -38,3 +38,93 @@ MCP_MSG_TEXT_PAGE = "Characters {start}-{end} of {total} of the page text."
 MCP_MSG_TEXT_NEXT_PAGE = " Call fetch_raw with handle {handle!r}, text=true and offset {next_offset} for the next page."
 
 MCP_MSG_NO_TEXT = "Handle {handle!r} is not a page read with extract, so it has no page text; call without text."
+
+MCP_VIEW_OVERHEAD_CHARS = 1_200
+"""Room a read's result keeps for everything but the page's text when it carries the parts that answer the prompt."""
+
+MCP_VIEW_CHUNK_CHARS = 800
+"""The size of the parts a long page is scored in."""
+
+MCP_VIEW_LEAD_CHARS = 1_500
+"""How much of a long page's opening a relevant view always keeps, for context."""
+
+MCP_VIEW_GAP = (
+    "\n\n[... {skipped} characters skipped; fetch_raw with this handle, text=true and offset={offset} reads from here "
+    "...]\n\n"
+)
+"""What stands in for a skipped part of a long page: its size and where ``fetch_raw(text=true)`` reads it from."""
+
+MCP_VIEW_STOP_WORDS = frozenset(
+    [
+        "the",
+        "and",
+        "for",
+        "with",
+        "from",
+        "that",
+        "this",
+        "what",
+        "which",
+        "who",
+        "whom",
+        "when",
+        "where",
+        "how",
+        "are",
+        "was",
+        "were",
+        "has",
+        "have",
+        "had",
+        "not",
+        "but",
+        "all",
+        "any",
+        "each",
+        "its",
+        "into",
+        "than",
+        "then",
+        "them",
+        "they",
+        "their",
+        "there",
+        "these",
+        "those",
+        "per",
+        "via",
+        "about",
+        "over",
+        "under",
+        "between",
+        "page",
+        "site",
+        "web",
+        "find",
+        "list",
+        "give",
+        "show",
+        "tell",
+        "extract",
+        "return",
+        "search",
+        "look",
+        "out",
+        "use",
+        "using",
+        "get",
+        "read",
+        "open",
+        "please",
+        "also",
+        "only",
+        "such",
+    ]
+)
+"""Words a request uses that say nothing about which part of a page answers it."""
+
+MCP_MSG_RELEVANT_VIEW = (
+    "The page was long: this is its opening and the parts that match the request. Each skipped part gives the offset "
+    "fetch_raw with this handle and text=true reads it from."
+)
+"""The note on a ``web_run`` read that carries a long page's relevant parts in place of only its start."""

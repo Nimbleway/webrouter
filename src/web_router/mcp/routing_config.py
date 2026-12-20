@@ -52,6 +52,7 @@ from web_router.constants_mcp import (
     MCP_URL_POLICY,
     MCP_URL_POLICY_NOTE,
 )
+from web_router.constants_mcp_env import ENV_MCP_PAGE_VIEW, MCP_PAGE_VIEW_RELEVANT
 from web_router.constants_mcp_router import (
     ENV_MCP_ROUTER_CONFIG,
     MCP_MSG_CONFIG_UNNAMED,
@@ -67,6 +68,7 @@ from web_router.constants_remote import (
 )
 from web_router.constants_routing import RULES_ROUTER_NAME
 from web_router.exceptions import ConfigurationError
+from web_router.mcp.env_policy import switch
 from web_router.mcp.routing_named import display_name, hosts_in, read_config
 from web_router.routing.contract import Budget
 from web_router.routing.invoke import RouterLike
@@ -87,6 +89,9 @@ class McpRouting:
     ceiling: Budget = field(default_factory=Budget)
     router_config: Mapping[str, Any] | None = field(default=None, repr=False)
     """A built-in router's config, keys captured at startup; left out of the ``repr``, so no key is printed."""
+    relevant_view: bool = field(default_factory=lambda: switch(ENV_MCP_PAGE_VIEW) == MCP_PAGE_VIEW_RELEVANT)
+    """Whether a ``web_run`` read of one long page shows the parts matching the prompt (``WEB_ROUTER_MCP_PAGE_VIEW``),
+    read at startup so a value the switch does not take stops the server."""
 
     @classmethod
     def from_environ(cls, environ: Mapping[str, str] | None = None) -> McpRouting:

@@ -1,0 +1,1 @@
+A `web_run` in the MCP server that reads one long page now shows the page's opening and the parts that match the prompt, rather than only its first characters. Each skipped part gives the offset that `fetch_raw` with `text=true` reads it from. `WEB_ROUTER_MCP_PAGE_VIEW=start` keeps the page's start, as before.
