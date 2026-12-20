@@ -20,7 +20,7 @@ def _classes() -> list[Any]:
 
 @pytest.mark.parametrize("cls", _classes(), ids=lambda cls: f"{cls.__module__}.{cls.__name__}")
 def test_every_registered_job_backend_declares_a_known_way_back(cls: Any) -> None:
-    assert cls.reattachment() <= {"lookup", "idempotent_submit"}
+    assert cls.reattachment() <= {"lookup"}
     if cls in (AutoResearchProvider, AutoBrowseProvider):
         assert cls.reattachment() == frozenset()  # its handles live in the router that started them
     else:

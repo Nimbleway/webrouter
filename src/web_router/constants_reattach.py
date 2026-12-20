@@ -4,12 +4,11 @@ from __future__ import annotations
 
 from typing import Literal
 
-JobReattach = Literal["lookup", "idempotent_submit"]
-"""One way a backend lets a caller come back to a run started earlier.
+JobReattach = Literal["lookup"]
+"""How a backend lets a caller come back to a run started earlier.
 
 ``lookup``: the run is polled and cancelled by its job id alone, which is what ``reattach_research`` and
-``reattach_browse`` need. ``idempotent_submit``: starting the same request again hands back the same run instead of
-billing a second one.
+``reattach_browse`` need.
 """
 
 REATTACH_LOOKUP: JobReattach = "lookup"
