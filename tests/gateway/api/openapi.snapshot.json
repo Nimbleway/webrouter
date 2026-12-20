@@ -955,6 +955,7 @@
               "minLength": 1,
               "type": "string"
             },
+            "maxItems": 50,
             "minItems": 1,
             "title": "Urls",
             "type": "array"
@@ -2140,16 +2141,6 @@
             },
             "description": "Where a call made with an Idempotency-Key stands; only the key that made it can read it."
           },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Codes: invalid_request, unsupported_parameter."
-          },
           "401": {
             "content": {
               "application/json": {
@@ -2160,26 +2151,6 @@
             },
             "description": "Codes: invalid_key, key_disabled, key_expired."
           },
-          "402": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Codes: budget_exceeded, cost_cap_exceeded."
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Codes: domain_denied, key_not_allowed, method_not_allowed, private_address_denied, vendor_not_allowed."
-          },
           "404": {
             "content": {
               "application/json": {
@@ -2188,83 +2159,7 @@
                 }
               }
             },
-            "description": "Codes: request_not_found, route_not_found."
-          },
-          "405": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Codes: http_method_not_supported."
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Codes: already_completed, duplicate_request_id, outcome_uncertain, request_in_progress.",
-            "headers": {
-              "Retry-After": {
-                "description": "Seconds to wait before retrying a refusal whose details say retryable.",
-                "schema": {
-                  "type": "integer"
-                }
-              }
-            }
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Codes: idempotency_conflict, no_backend_configured, unpriced_denied."
-          },
-          "429": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Codes: budget_temporarily_reserved.",
-            "headers": {
-              "Retry-After": {
-                "description": "Seconds to wait before retrying a refusal whose details say retryable.",
-                "schema": {
-                  "type": "integer"
-                }
-              }
-            }
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Codes: internal_error."
-          },
-          "502": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Codes: provider_error."
+            "description": "Codes: request_not_found."
           },
           "503": {
             "content": {
@@ -2274,7 +2169,7 @@
                 }
               }
             },
-            "description": "Codes: budget_store_unavailable, credentials_unavailable, gateway_busy, idempotency_store_unavailable, not_ready, settlement_unavailable.",
+            "description": "Codes: idempotency_store_unavailable, not_ready.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before retrying a refusal whose details say retryable.",

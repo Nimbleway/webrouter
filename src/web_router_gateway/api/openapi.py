@@ -73,6 +73,12 @@ STATUS_SCHEMA = {
 }
 
 
+STATUS_CODES = frozenset(
+    {"invalid_key", "key_expired", "key_disabled", "not_ready", "request_not_found", "idempotency_store_unavailable"}
+)
+"""The refusals a status read can meet: a key the middleware turns away, an unknown ID and an unreachable store."""
+
+
 def _header(description: str) -> dict[str, Any]:
     return {"description": description, "schema": {"type": "string"}}
 
@@ -104,6 +110,7 @@ def openapi_document() -> dict[str, Any]:
     components: dict[str, Any] = dict(schemas.get("$defs", {}))
     for method in METHODS:
         _drop_unsupported(components[body_model(method).__name__])
+    components["ExtractBody"]["properties"][c.URLS_FIELD]["maxItems"] = c.MAX_URLS
     components["Error"] = ERROR_SCHEMA
     components["RequestStatus"] = STATUS_SCHEMA
     paths: dict[str, Any] = {c.OPERATION_PATH.format(method=m): {"post": _operation(m)} for m in METHODS}
@@ -129,7 +136,7 @@ def _status_operation() -> dict[str, Any]:
         "operationId": "request_status",
         "summary": "A call's status",
         "parameters": [{"name": "request_id", "in": "path", "required": True, "schema": {"type": "string"}}],
-        "responses": {"200": ok, **_error_responses()},
+        "responses": {"200": ok, **_error_responses(STATUS_CODES)},
     }
 
 
@@ -157,10 +164,12 @@ def _operation(method: str) -> dict[str, Any]:
     }
 
 
-def _error_responses() -> dict[str, Any]:
+def _error_responses(only: frozenset[str] | None = None) -> dict[str, Any]:
     """One entry per error status, naming every code the registry answers with at that status."""
     by_status: dict[int, list[str]] = defaultdict(list)
     for code, spec in ERRORS.items():
+        if only is not None and code not in only:
+            continue
         by_status[spec.status].append(code)
     error = {"application/json": {"schema": {"$ref": ERROR_REF}}}
     responses: dict[str, Any] = {}

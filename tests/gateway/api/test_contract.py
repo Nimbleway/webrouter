@@ -14,6 +14,8 @@ import pytest
 
 from web_router.exceptions import ConfigurationError, UnsupportedParameterError
 from web_router_gateway.api import ERRORS, ApiCode, failure_of, openapi_document, registry
+from web_router_gateway.api.constants import MAX_URLS
+from web_router_gateway.api.openapi import STATUS_CODES
 from web_router_gateway.auth import AuthCode, AuthError
 from web_router_gateway.execution import ExecutionCode, ExecutionError
 from web_router_gateway.requests import ClaimCode, ClaimError
@@ -90,3 +92,14 @@ def test_a_code_registered_twice_with_another_status_stops_the_gateway(monkeypat
     monkeypatch.setitem(registry.API_STATUS, ApiCode.INVALID_REQUEST, 422)
     with pytest.raises(RuntimeError, match="invalid_request"):
         registry._registry()
+
+
+def test_the_status_route_lists_only_the_refusals_it_can_meet() -> None:
+    responses = openapi_document()["paths"]["/v1/requests/{request_id}"]["get"]["responses"]
+    assert set(responses) == {"200", "401", "404", "503"}
+    assert set(ERRORS) >= STATUS_CODES
+
+
+def test_the_extract_schema_carries_the_url_cap() -> None:
+    urls = openapi_document()["components"]["schemas"]["ExtractBody"]["properties"]["urls"]
+    assert urls["maxItems"] == MAX_URLS
