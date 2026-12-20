@@ -99,7 +99,7 @@ class PluginRouter:
         except (TypeError, ValueError, RecursionError):
             raise RouterPluginInvalid(self.name, PLUGIN_WHY_UNSERIALIZABLE) from None
         try:
-            return decision_from_wire(plain)
+            return decision_from_wire(plain, limit=None)  # in process, as the request it answers
         except WireError as exc:
             raise RouterPluginInvalid(self.name, str(exc)) from None
         except WireVersionError as exc:  # well formed, of another version: a mismatch, so a router error

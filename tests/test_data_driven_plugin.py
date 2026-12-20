@@ -71,3 +71,12 @@ def test_only_the_package_serves_data_driven() -> None:
     with WebRouter(router=DATA_DRIVEN_ROUTER_NAME) as router:
         assert isinstance(router._owned_router, PluginRouter)
         assert type(router._owned_router.plugin).__module__.split(".")[0] == "webrouter_data_driven"
+
+
+@pytest.mark.parametrize("config", [{}, {"browse": True}])
+def test_every_method_it_picks_is_one_web_run_lists(config: dict[str, Any]) -> None:
+    """``router_methods`` keeps its own table of the package's methods: a release that picks another one fails here."""
+    listed = router_methods(DATA_DRIVEN_ROUTER_NAME, config)
+    decisions = check_router_plugin(DataDrivenRouter, config).values()
+    picked = {tool for decision in decisions for tool in decision.tools or ()}
+    assert picked and picked <= listed

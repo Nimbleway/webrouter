@@ -1,0 +1,1 @@
+A router plugin installed by entry point now sees every candidate a call offers and may rank all of them in its answer. The 64-entry limit applies only to the `remote` router, whose requests and answers cross a network.
