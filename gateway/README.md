@@ -70,6 +70,38 @@ A variable fills only what the file leaves out. One that disagrees with the file
 than a silent override. The four secret variables are the exception: when the file already gives a
 reference for that setting, the file's reference is used and the variable is ignored.
 
+## Health, readiness and metrics
+
+`web_router_gateway.observability` provides three routes as ASGI wrappers for the Gateway's listeners
+to mount; they are served once the server wires them in:
+
+- `/healthz` is liveness: `200 {"status":"ok"}` while the process answers.
+- `/readyz` checks the database at most once a second and gives up after half a second, inside a 1 s
+  probe timeout. It answers `503`
+  while starting, after drain begins (final), and when a local SQLite file cannot be used. When a
+  shared PostgreSQL database fails, it answers `200 {"status":"degraded"}`: an initialized replica
+  stays in rotation and answers calls with typed errors such as `budget_store_unavailable`.
+- `/metrics` is Prometheus text, readable only with a scrape token: a separate read-only bearer,
+  never an admin credential. It answers `404` until a token is set or when `telemetry.prometheus`
+  is `false`, and `401` for any other bearer.
+
+```yaml
+telemetry:
+  scrape_tokens: [env:WEB_ROUTER_GATEWAY_SCRAPE_TOKEN]   # up to two, so a token can rotate
+```
+
+The token is read on every scrape: rewriting a `file:` secret takes effect without a restart, and two
+references let Prometheus move to a new token before the old one is removed. Labels never carry keys, credentials, prompts, domains or URLs: such label names are
+refused, and values that look like a key, a token or a URL are replaced with `redacted`.
+
+Every metric's help text names how to combine it across replicas:
+
+- **Counters and histograms**: sum the per-replica rates, `sum by (...) (rate(x[5m]))`.
+- **Replicated gauges** (a value every replica reads from the shared database): take the max for
+  each logical series, `max by (...) (x)`, never the sum.
+- **Per-replica gauges** (phase, dependency state, holds in flight): read per replica; sum them for
+  a fleet count.
+
 ## Reuse boundary
 
 The Gateway is a consumer of WebRouter, never a part of it:

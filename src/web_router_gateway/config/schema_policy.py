@@ -9,6 +9,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from pydantic import Field, field_validator
 
 from web_router_gateway.config.base import Count, Id, Section, Usd
+from web_router_gateway.config.refs import SecretRef
 from web_router_gateway.config.schema_server import check_url
 from web_router_gateway.constants import MSG_BAD_TIMEZONE, MSG_BAD_UNPRICED
 
@@ -80,6 +81,8 @@ class Privacy(Section):
 
 class Telemetry(Section):
     prometheus: bool = True
+    # GET /metrics serves only these read-only tokens; two let one rotate without a gap. None: no metrics.
+    scrape_tokens: tuple[SecretRef, ...] = Field(default=(), max_length=2)
     otlp_endpoint: str | None = None
 
     @field_validator("otlp_endpoint")

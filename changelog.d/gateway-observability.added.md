@@ -1,0 +1,1 @@
+Gateway: `/healthz`, a dependency-aware `/readyz` and a private Prometheus `/metrics` readable only with a rotating scrape token. A shared database outage keeps replicas reachable for typed errors; drain or a broken local store fails readiness. Labels redact keys, tokens and URLs, and each metric names how to combine it across replicas.
