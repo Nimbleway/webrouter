@@ -1,0 +1,1 @@
+Gateway: a budget set on a named key through the admin API now caps that key's data calls, and its usage shows what they spent. An offline acceptance suite runs the whole path on SQLite with the fake vendor: owner bootstrap, a capped key, search, extract and answer, spend, revocation, a restart, probes, and direct library use.
