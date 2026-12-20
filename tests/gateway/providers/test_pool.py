@@ -56,12 +56,10 @@ def test_a_route_reuses_its_router(harness: Harness) -> None:
 
     assert harness.take(Route("s1")) is first
     assert len(harness.built) == 1
-    assert first.key == PoolKey("s1", None, "auto", None, 0)
+    assert first.key == PoolKey("s1", None, "auto", 0)
 
 
-@pytest.mark.parametrize(
-    "other", [Route("s2"), Route("s1", lane="live"), Route("s1", profile="p"), Route("s1", preference="x")]
-)
+@pytest.mark.parametrize("other", [Route("s2"), Route("s1", lane="live"), Route("s1", profile="p")])
 def test_each_dimension_gets_its_own_router(harness: Harness, other: Route) -> None:
     assert harness.take(other) is not harness.take(Route("s1"))
 

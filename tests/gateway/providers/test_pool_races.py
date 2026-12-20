@@ -2,13 +2,12 @@
 
 from __future__ import annotations
 
-import contextlib
 import threading
 
 import pytest
 
 from tests.gateway.providers.test_pool import Harness, Router, Secret
-from web_router_gateway.providers import PoolKey, Route
+from web_router_gateway.providers import PoolFullError, PoolKey, Route
 
 
 @pytest.fixture
@@ -96,22 +95,39 @@ def test_a_lease_never_reuses_a_router_retired_after_its_read(harness: Harness) 
     assert harness.take(Route("s1")).key.version == 1
 
 
-def test_two_builds_racing_for_the_last_slot_keep_the_cap() -> None:
+def test_a_router_being_built_holds_its_slot() -> None:
     harness = Harness(cap=1)
-    both = threading.Barrier(2)
+    building, done = threading.Event(), threading.Event()
     build = harness.build
 
     def slow_build(key: PoolKey, secret: Secret) -> Router:
-        if key.set_id in {"s1", "s2"} and not both.broken:
-            with contextlib.suppress(threading.BrokenBarrierError):
-                both.wait(1)
+        building.set()
+        done.wait(5)
         return build(key, secret)
 
     harness.pool._build = slow_build
-    threads = [threading.Thread(target=harness.take, args=(Route(set_id),)) for set_id in ("s1", "s2")]
-    for thread in threads:
-        thread.start()
-    for thread in threads:
-        thread.join(5)
+    thread = threading.Thread(target=harness.take, args=(Route("s1"),))
+    thread.start()
+    building.wait(5)
+    harness.pool._build = build
+    with pytest.raises(PoolFullError):
+        harness.take(Route("s2"))
+    done.set()
+    thread.join(5)
 
-    assert len(harness.pool) == 1
+    assert [router.key.set_id for router in harness.built] == ["s1"]
+    assert harness.take(Route("s2")).key.set_id == "s2"
+
+
+def test_a_failed_build_gives_its_slot_back() -> None:
+    harness = Harness(cap=1)
+
+    def failing_build(key: PoolKey, secret: Secret) -> Router:
+        raise RuntimeError("vendor SDK refused")
+
+    harness.pool._build = failing_build
+    with pytest.raises(RuntimeError):
+        harness.take(Route("s1"))
+    harness.pool._build = harness.build
+
+    assert harness.take(Route("s2")).key.set_id == "s2"

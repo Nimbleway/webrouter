@@ -1,7 +1,7 @@
 """Vendor credentials and the pool of isolated routers the Gateway's calls run on.
 
 :class:`CredentialResolver` reads a credential set from the references gateway.yaml registers, and
-:func:`gateway_pool` leases one router per set version, lane, routing profile and preference, each reading
+:func:`gateway_pool` leases one router per set version, lane and routing profile, each reading
 nothing from the process environment.
 """
 

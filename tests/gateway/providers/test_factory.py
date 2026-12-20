@@ -72,7 +72,7 @@ async def test_a_missing_secret_fails_the_lease_closed(config: GatewayConfig, en
     del environ["GW_EXA"]
     pool = gateway_pool(config, environ, SpyCloser())
 
-    with pytest.raises(CredentialError, match="GW_EXA"), pool.lease(Route("main")):
+    with pytest.raises(CredentialError, match="cannot be read"), pool.lease(Route("main")):
         pass
     assert len(pool) == 0
 

@@ -118,10 +118,9 @@ def test_an_allowed_keyless_tier_is_tried(
 @pytest.mark.parametrize(
     ("route", "refused"),
     [
-        (Route("main", lane="nope"), "lane 'nope'"),
-        (Route("main", preference="cheap"), "preference"),
-        (Route("main", profile="nope"), "profile 'nope'"),
-        (Route("main", profile="ranked"), "data-driven"),
+        (Route("main", lane="nope"), "lane is not defined"),
+        (Route("main", profile="nope"), "profile is not defined"),
+        (Route("main", profile="ranked"), "other than auto"),
     ],
 )
 def test_a_route_this_release_cannot_serve_is_refused(config: GatewayConfig, route: Route, refused: str) -> None:

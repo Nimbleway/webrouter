@@ -14,7 +14,6 @@ from web_router_gateway.config.schema import GatewayConfig
 from web_router_gateway.constants_providers import (
     BROWSER_METHOD,
     KEYLESS_METHODS,
-    MSG_PREFERENCE_UNSUPPORTED,
     MSG_ROUTER_UNSUPPORTED,
     MSG_UNKNOWN_LANE,
     MSG_UNKNOWN_PROFILE,
@@ -62,22 +61,20 @@ def router_options(resolved: ResolvedSet, *, keyless: bool) -> dict[str, Any]:
 
 
 def check_key(config: GatewayConfig, key: Route) -> None:
-    """Refuse a lane or profile gateway.yaml does not define, a router other than auto, or any preference.
+    """Refuse a lane or profile gateway.yaml does not define, or a router other than auto.
 
     Raises:
-        CredentialError: naming what was refused.
+        CredentialError: saying what kind of value was refused, never the value.
     """
     if key.lane is not None and key.lane not in {lane.id for lane in config.lanes}:
-        raise CredentialError(MSG_UNKNOWN_LANE.format(lane=key.lane))
-    if key.preference is not None:
-        raise CredentialError(MSG_PREFERENCE_UNSUPPORTED.format(preference=key.preference))
+        raise CredentialError(MSG_UNKNOWN_LANE)
     if key.profile == PROFILE_AUTO:
         return
     profile = next((p for p in config.routing.profiles if p.id == key.profile), None)
     if profile is None:
-        raise CredentialError(MSG_UNKNOWN_PROFILE.format(profile=key.profile))
+        raise CredentialError(MSG_UNKNOWN_PROFILE)
     if profile.router != PROFILE_AUTO:
-        raise CredentialError(MSG_ROUTER_UNSUPPORTED.format(profile=profile.id, router=profile.router))
+        raise CredentialError(MSG_ROUTER_UNSUPPORTED)
 
 
 def build_router(cls: type[R], config: GatewayConfig, resolved: ResolvedSet) -> R:

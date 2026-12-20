@@ -19,12 +19,11 @@ class Resolved(Protocol):
 
 @dataclass(frozen=True)
 class Route:
-    """What a call asks the pool for: a credential set, and the lane, profile and preference it runs under."""
+    """What a call asks the pool for: a credential set, and the lane and profile it runs under."""
 
     set_id: str
     lane: str | None = None
     profile: str = PROFILE_AUTO
-    preference: str | None = None
 
 
 @dataclass(frozen=True)

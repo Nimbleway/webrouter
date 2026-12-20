@@ -19,7 +19,11 @@ _log = logging.getLogger(__name__)
 
 
 class LoopCloser:
-    """Closes retired async routers on the event loop that leased them, from whichever thread retires them."""
+    """Closes retired async routers on the event loop that leased them, from whichever thread retires them.
+
+    Close the pool and await :meth:`wait` before that loop ends: once it has, a used router's clients cannot be
+    closed cleanly on any loop, and the attempt made then is logged if it fails.
+    """
 
     def __init__(self) -> None:
         self._loop: asyncio.AbstractEventLoop | None = None
@@ -37,7 +41,7 @@ class LoopCloser:
         elif owner is not None:
             owner.call_soon_threadsafe(self._schedule, router)
         else:
-            asyncio.run(router.aclose())  # never leased on a loop: no client is bound to one yet
+            asyncio.run(router.aclose())
 
     def _schedule(self, router: AsyncWebRouter) -> None:
         task = asyncio.get_running_loop().create_task(router.aclose())

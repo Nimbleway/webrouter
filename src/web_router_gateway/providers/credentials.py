@@ -68,23 +68,19 @@ class CredentialResolver:
 
         Raises:
             CredentialError: for an unknown set, or a member whose secret is missing or names no known vendor or
-                value. The message names the credential and the variable or file, never the secret.
+                value. The message holds no secret and no name from gateway.yaml or the caller.
         """
         members = self._sets.get(set_id)
         if members is None:
-            raise CredentialError(MSG_UNKNOWN_SET.format(set=set_id))
+            raise CredentialError(MSG_UNKNOWN_SET)
         backends: Values = {}
         data_apis: Values = {}
-        owners: dict[str, str] = {}
+        owners: set[str] = set()
         digest = hmac.new(self._salt, digestmod=hashlib.sha256)
         for credential in (self._credentials[member] for member in members):
             if credential.vendor in owners:
-                raise CredentialError(
-                    MSG_VENDOR_TWICE.format(
-                        set=set_id, vendor=credential.vendor, first=owners[credential.vendor], second=credential.id
-                    )
-                )
-            owners[credential.vendor] = credential.id
+                raise CredentialError(MSG_VENDOR_TWICE)
+            owners.add(credential.vendor)
             values = self._read(credential)
             for name in sorted(values):
                 digest.update(f"\0{credential.vendor}\0{name}\0{values[name]}".encode())
@@ -96,10 +92,8 @@ class CredentialResolver:
         for name, reference in credential.values.items():
             try:
                 values[name] = resolve(reference, self._environ).get_secret_value()
-            except GatewayConfigError as exc:
-                raise CredentialError(
-                    MSG_SECRET_MISSING.format(credential=credential.id, vendor=credential.vendor, name=name, reason=exc)
-                ) from None
+            except GatewayConfigError:
+                raise CredentialError(MSG_SECRET_MISSING) from None
         return values
 
     def _place(self, credential: Credential, values: dict[str, str], backends: Values, data_apis: Values) -> None:
@@ -108,18 +102,13 @@ class CredentialResolver:
         is_backend = vendor in self._backends
         is_data_api = vendor in self._catalog.names()
         if not (is_backend or is_data_api):
-            raise CredentialError(MSG_UNKNOWN_VENDOR.format(credential=credential.id, vendor=vendor))
+            raise CredentialError(MSG_UNKNOWN_VENDOR)
         if is_backend:
             backends[vendor] = values
         if is_data_api:
             known = set(self._catalog.vendor(vendor).auth.credentials)
-            unknown = sorted(set(values) - known)
-            if unknown and not is_backend:
-                raise CredentialError(
-                    MSG_UNKNOWN_VALUE.format(
-                        credential=credential.id, vendor=vendor, name=unknown[0], known=", ".join(sorted(known))
-                    )
-                )
+            if set(values) - known and not is_backend:
+                raise CredentialError(MSG_UNKNOWN_VALUE.format(vendor=vendor, known=", ".join(sorted(known))))
             # A backend's own kwargs (Apify's api_key) need not be its data API's names (api_token).
             if shared := {name: value for name, value in values.items() if name in known}:
                 data_apis[vendor] = shared

@@ -1,10 +1,9 @@
-"""A reference-counted pool of routers, one per credential set version, lane, routing profile and preference.
+"""A reference-counted pool of routers, one per credential set version, lane and routing profile.
 
-Each lease resolves its credential set afresh. When a secret has changed, the set's version goes up: that lease
-and every later one get a new router, while calls already running keep the router they started on. A retired
-router is handed to ``retire`` (which closes it) once its last lease ends, and from then on its credentials may
-be revoked. Idle routers of the current version stay pooled, up to ``cap``; past it the least recently used idle
-one is retired, and a pool whose every router is leased refuses a new one rather than grow.
+Each lease resolves its credential set afresh. When a secret has changed, the set's version goes up: new leases
+get a new router while running calls keep theirs. A retired router goes to ``retire`` (which closes it) once its
+last lease ends; its credentials may then be revoked. At most ``cap`` routers are pooled or being built; past
+it the least recently used idle one is retired, and a pool whose every router is leased refuses a new one.
 """
 
 from __future__ import annotations
@@ -20,10 +19,8 @@ from web_router_gateway.providers.errors import PoolClosedError, PoolFullError
 from web_router_gateway.providers.keys import PoolEntry, PoolKey, Resolved, Route
 
 R = TypeVar("R")
-_log = logging.getLogger(__name__)
-
-
 S = TypeVar("S", bound=Resolved)
+_log = logging.getLogger(__name__)
 
 
 class RouterPool(Generic[R, S]):
@@ -49,7 +46,7 @@ class RouterPool(Generic[R, S]):
         self._entries: dict[PoolKey, PoolEntry[R]] = {}
         self._drains: dict[str, threading.Event] = {}
         """Per set: set once no lease holds a router older than the set's current version."""
-        self._clock = 0
+        self._clock = self._building = 0
         self._closed = False
 
     @contextmanager
@@ -70,7 +67,7 @@ class RouterPool(Generic[R, S]):
         """Read ``set_id`` now. The event is set once no lease holds a router of an older version than this one."""
         self._current(set_id)
         with self._lock:
-            return self._drains.setdefault(set_id, _set_event())
+            return self._drains[set_id]  # every read set settles a drain event
 
     def close(self) -> None:
         """Retire every router and refuse new leases; a leased router is closed when its lease ends."""
@@ -91,7 +88,7 @@ class RouterPool(Generic[R, S]):
                 raise PoolClosedError(MSG_POOL_CLOSED)
         while True:
             resolved, version = self._current(route.set_id)
-            key = PoolKey(route.set_id, route.lane, route.profile, route.preference, version)
+            key = PoolKey(route.set_id, route.lane, route.profile, version)
             with self._lock:
                 if self._closed:
                     raise PoolClosedError(MSG_POOL_CLOSED)
@@ -103,12 +100,18 @@ class RouterPool(Generic[R, S]):
                     entry.used = self._tick()
                     return key, entry
                 idle = self._make_room()
+                self._building += 1
             self._close(idle)
-            router = self._build(key, resolved)
+            try:
+                router = self._build(key, resolved)
+            except BaseException:
+                with self._lock:
+                    self._building -= 1
+                raise
             with self._lock:
+                self._building -= 1  # its slot passes to the entry below, or is free again
                 current = self._versions[route.set_id][1] == version
-                fits = not self._closed and key not in self._entries and len(self._entries) < self._cap
-                if current and fits:
+                if current and not self._closed and key not in self._entries:
                     entry = self._entries[key] = PoolEntry(router, leases=1, used=self._tick())
                     return key, entry
             self._close([router])  # a rotation or another lease got there first: start over
@@ -173,7 +176,7 @@ class RouterPool(Generic[R, S]):
 
     def _make_room(self) -> list[R]:
         """Retire the least recently used idle router when the pool is full. Under the lock."""
-        if len(self._entries) < self._cap:
+        if self._room():
             return []
         idle = [key for key, entry in self._entries.items() if not entry.leases]
         if not idle:
@@ -181,6 +184,9 @@ class RouterPool(Generic[R, S]):
         oldest = min(idle, key=lambda key: self._entries[key].used)
         router = self._retire_locked(oldest)
         return [] if router is None else [router]
+
+    def _room(self) -> bool:
+        return len(self._entries) + self._building < self._cap
 
     def _tick(self) -> int:
         self._clock += 1
@@ -192,9 +198,3 @@ class RouterPool(Generic[R, S]):
                 self._retire(router)
             except Exception:  # one router failing to close must not keep the others open
                 _log.exception(MSG_CLOSE_FAILED)
-
-
-def _set_event() -> threading.Event:
-    event = threading.Event()
-    event.set()
-    return event
