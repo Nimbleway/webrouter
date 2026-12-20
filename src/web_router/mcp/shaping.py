@@ -29,7 +29,9 @@ from web_router.constants import (
     MCP_HANDLE_LIMIT,
     MCP_HANDLE_TEMPLATE,
     MCP_MAX_RESPONSE_CHARS,
+    MCP_TRUNCATION_MARKER,
 )
+from web_router.constants_fetch_raw import MCP_MSG_CONTINUE_TEXT, MCP_MSG_TEXT_PAGES
 from web_router.constants_mcp_context import MCP_BUDGET_FACTOR_BY_TOOL, MCP_EMPTY_VALUES, MCP_RESEARCH_ANSWER_SHARE
 from web_router.mcp.redaction import redact as redact  # re-exported: callers import it from here
 from web_router.mcp.redaction import redaction_note as redaction_note
@@ -100,6 +102,8 @@ class Record:
     tool: str
     raw: Any = None
     job: ResearchJob | BrowseJob | None = None
+    text: str | None = None
+    """A read page's full text, which ``fetch_raw`` pages in place of the raw payload; ``None`` for other calls."""
     pages: Any = field(default=None, repr=False, compare=False)
     """``fetch_raw``'s masked JSON of ``raw``, kept while it is read in pages (:mod:`web_router.mcp.raw_tool`)."""
 
@@ -116,14 +120,21 @@ class HandleStore:
         self._records: OrderedDict[str, Record] = OrderedDict()
         self._issued = 0
 
-    def add(self, tool: str, *, raw: Any = None, job: ResearchJob | BrowseJob | None = None) -> Record:
+    def add(
+        self, tool: str, *, raw: Any = None, job: ResearchJob | BrowseJob | None = None, text: str | None = None
+    ) -> Record:
         """Store what a call left behind and return the record, handle included."""
         self._issued += 1
-        record = Record(handle=MCP_HANDLE_TEMPLATE.format(tool=tool, number=self._issued), tool=tool, raw=raw, job=job)
+        handle = MCP_HANDLE_TEMPLATE.format(tool=tool, number=self._issued)
+        record = Record(handle=handle, tool=tool, raw=raw, job=job, text=text)
         self._records[record.handle] = record
         while len(self._records) > self.limit:
             self._records.popitem(last=False)
         return record
+
+    def add_read(self, tool: str, response: ExtractResponse) -> Record:
+        """Store a read: its raw payload, and its documents' text for ``fetch_raw(text=true)``."""
+        return self.add(tool, raw=response.raw, text=document_text(response))
 
     def get(self, handle: str) -> Record | None:
         """The record under ``handle``, or ``None`` once it has been evicted."""
@@ -198,7 +209,25 @@ def shape_extract(response: ExtractResponse, handle: str, *, budget: int) -> dic
             **cost_fields(response),
         }
     )
-    return _fit(payload, documents, ("content",), handle=handle, budget=budget)
+    shaped = _fit(payload, documents, ("content",), handle=handle, budget=budget)
+    if shaped.get("truncated"):
+        shaped["note"] = _continue_note(response, shaped["documents"])
+    return shaped
+
+
+def document_text(response: ExtractResponse) -> str:
+    """The text ``fetch_raw`` pages for a read: one page's content as it is, several joined under their URLs."""
+    if len(response.documents) == 1:
+        return response.documents[0].content
+    return "\n\n".join(f"# {document.url}\n\n{document.content}" for document in response.documents)
+
+
+def _continue_note(response: ExtractResponse, kept: list[dict[str, Any]]) -> str:
+    """Where a cut single page's text stopped; for several pages, that their joined text can be paged."""
+    if len(response.documents) != 1 or len(kept) != 1:
+        return MCP_MSG_TEXT_PAGES
+    shown = kept[0].get("content", "").removesuffix(MCP_TRUNCATION_MARKER)
+    return MCP_MSG_CONTINUE_TEXT.format(offset=len(shown))
 
 
 def _cut_answer(text: str | None, budget: int, share: float = MCP_ANSWER_SHARE) -> str | None:

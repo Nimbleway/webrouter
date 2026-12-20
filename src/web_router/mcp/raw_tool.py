@@ -10,6 +10,13 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from web_router.constants import MCP_ARG_MAX_CHARS, MCP_BROWSER_TOOLS, MCP_TOOL_FETCH_RAW
+from web_router.constants_fetch_raw import (
+    MCP_ARG_TEXT,
+    MCP_MSG_NO_TEXT,
+    MCP_MSG_TEXT_NEXT_PAGE,
+    MCP_MSG_TEXT_PAGE,
+    MCP_TEXT_PAGE_MAX_CHARS,
+)
 from web_router.constants_mcp_context import (
     MCP_ARG_OFFSET,
     MCP_MSG_NO_RAW,
@@ -47,9 +54,14 @@ class _Pages:
 async def fetch_raw_tool(tools: WebRouterTools, arguments: Mapping[str, Any]) -> dict[str, Any]:
     """The backend's payload with every configured credential's value masked; a browse or browser one redacted too.
 
-    With ``offset`` or ``max_chars``, one page of the payload's JSON instead of the whole of it.
+    With ``offset`` or ``max_chars``, one page of the payload's JSON instead of the whole of it. With ``text``, one
+    page of a read page's text instead of its payload.
     """
     record = tools.record(MCP_TOOL_FETCH_RAW, arguments)
+    if arguments.get(MCP_ARG_TEXT) is True:
+        if record.text is None:
+            raise ValueError(MCP_MSG_NO_TEXT.format(handle=record.handle))
+        return _text_page(record, record.text, arguments)
     if record.raw is None:
         raise ValueError(MCP_MSG_NO_RAW.format(handle=record.handle))
     offset = _page_argument(arguments, MCP_ARG_OFFSET, minimum=0)
@@ -60,6 +72,26 @@ async def fetch_raw_tool(tools: WebRouterTools, arguments: Mapping[str, Any]) ->
         raw, note = _masked(record)
         return {"handle": record.handle, "tool": record.tool, "raw": raw, **({"note": note} if note else {})}
     return _page(record, offset or 0, max_chars or max_response_chars())
+
+
+def _text_page(record: Record, text: str, arguments: Mapping[str, Any]) -> dict[str, Any]:
+    """One page of a read page's text, from ``offset``: what a cut result left out, with nothing repeated.
+
+    Capped at :data:`MCP_TEXT_PAGE_MAX_CHARS` whatever ``max_chars`` asks, so one call cannot flood the context.
+    """
+    text = mask_configured(text)
+    offset = _page_argument(arguments, MCP_ARG_OFFSET, minimum=0) or 0
+    asked = _page_argument(arguments, MCP_ARG_MAX_CHARS, minimum=MIN_PAGE_CHARS) or max_response_chars()
+    if offset >= len(text):
+        raise ValueError(MCP_MSG_RAW_PAST_END.format(offset=offset, handle=record.handle, total=len(text)))
+    end = _page_end(text, offset, min(asked, MCP_TEXT_PAGE_MAX_CHARS))
+    note = MCP_MSG_TEXT_PAGE.format(start=offset, end=end, total=len(text))
+    if end < len(text):
+        note += MCP_MSG_TEXT_NEXT_PAGE.format(handle=record.handle, next_offset=end)
+    paged: dict[str, Any] = {"handle": record.handle, "tool": record.tool, "page": text[offset:end], "offset": offset}
+    if end < len(text):
+        paged["next_offset"] = end
+    return {**paged, "total_chars": len(text), "note": note}
 
 
 def _masked(record: Record) -> tuple[Any, str | None]:

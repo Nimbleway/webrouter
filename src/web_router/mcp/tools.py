@@ -294,7 +294,7 @@ class WebRouterTools:
         kwargs = self.arguments(MCP_TOOL_EXTRACT, arguments)
         kwargs["urls"] = await ascreen(MCP_TOOL_EXTRACT, kwargs["urls"])
         response = await self.router.extract(**kwargs)
-        record = self.store.add(MCP_TOOL_EXTRACT, raw=response.raw)
+        record = self.store.add_read(MCP_TOOL_EXTRACT, response)
         return shape_extract(response, record.handle, budget=result_budget(MCP_TOOL_EXTRACT))
 
     async def _research(self, arguments: Mapping[str, Any]) -> dict[str, Any]:
