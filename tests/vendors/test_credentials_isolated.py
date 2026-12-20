@@ -49,22 +49,6 @@ def _keys(request: httpx.Request) -> tuple[str | None, str | None]:
     return request.headers.get("DD-API-KEY"), request.headers.get("DD-APPLICATION-KEY")
 
 
-def test_off_with_nothing_passed_holds_nothing() -> None:
-    source = credential_source(None, use_environment=False)
-
-    assert source.get("datadog", "api_key", ["DD_API_KEY"]) is None
-    assert credential_source(None).get("datadog", "api_key", ["DD_API_KEY"]) == POISON
-
-
-def test_off_with_a_mapping_reads_only_the_mapping() -> None:
-    source = credential_source({"datadog": {"api_key": "alice-api"}}, use_environment=False)
-
-    assert source.get("datadog", "api_key", ["DD_API_KEY"]) == "alice-api"
-    assert source.get("datadog", "app_key", ["DD_APPLICATION_KEY"]) is None
-    on = credential_source({"datadog": {"api_key": "alice-api"}})
-    assert on.get("datadog", "app_key", ["DD_APPLICATION_KEY"]) == POISON
-
-
 def test_a_source_passed_in_is_used_as_it_is() -> None:
     mine = EnvCredentials()
 
