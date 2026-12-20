@@ -3,6 +3,7 @@
 Both of Oxylabs' APIs answer with ``results``, one per page, and differ in
 where a result keeps its fields and fetch, and where the job's id is; an
 :class:`Answer` names those places, and :func:`to_response` walks either.
+:func:`google_page` reads search's parsed Google page from the Web Scraper API.
 
 - The Web API (:data:`WEB_API`): a run asks for ``output: ["json"]``, so each
   result carries the scraper's fields under ``json`` -- one object, or a list
@@ -28,6 +29,7 @@ from web_router.constants_live_data_vendors import (
     MSG_OXYLABS_NOT_FETCHED,
     OXYLABS_FAILED_FETCH_FLOOR,
 )
+from web_router.constants_oxylabs import MSG_OXYLABS_SEARCH_NOT_PARSED
 from web_router.constants_oxylabs_classic import (
     MSG_OXYLABS_NOT_PARSED,
     OXYLABS_CLASSIC_CONTENT,
@@ -36,6 +38,7 @@ from web_router.constants_oxylabs_classic import (
     OXYLABS_PARSED,
 )
 from web_router.exceptions import ProviderError
+from web_router.providers._utils import field_names
 from web_router.types_live_data import LiveDataRequest, LiveDataResponse
 
 Records = Callable[[str, LiveDataRequest, dict[str, Any]], list[dict[str, Any]]]
@@ -114,6 +117,25 @@ WEB_SCRAPER_API = Answer(records=_parsed, meta=_parsed_meta, job="job", job_id="
 """The Web Scraper API's answer: a page parsed in part is still records, its parse status and the parser's errors
 in its ``extra`` entry, so a field holding an error string is not taken for the page's own text. The job's
 timestamps stay in ``extra``, none being the fetch time."""
+
+
+def google_page(provider: str, payload: dict[str, Any]) -> dict[str, Any]:
+    """The parsed Google page a search's ``google_search`` scrape answered with.
+
+    Raises:
+        ProviderError: for no result, a fetch that failed, or a page the parser could not read --
+            an error, not a search that found nothing.
+    """
+    pages = payload.get("results")
+    first = pages[0] if isinstance(pages, list) and pages and isinstance(pages[0], dict) else {}
+    found = first.get("content")
+    content: dict[str, Any] = found if isinstance(found, dict) else {}
+    status, code, page = first.get("status_code"), content.get(OXYLABS_PARSE_STATUS), content.get("results")
+    fetched = not (isinstance(status, int) and status >= OXYLABS_FAILED_FETCH_FLOOR)
+    if fetched and (code is None or code in OXYLABS_PARSED) and isinstance(page, dict):
+        return page
+    fields = field_names(payload)
+    raise ProviderError(provider, MSG_OXYLABS_SEARCH_NOT_PARSED.format(status=status, code=code, fields=fields))
 
 
 def to_response(provider: str, request: LiveDataRequest, payload: Any, answer: Answer = WEB_API) -> LiveDataResponse:
