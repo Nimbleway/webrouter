@@ -106,3 +106,20 @@ def test_under_auto_the_refused_document_goes_down_the_chain(fake_extract_provid
 
     assert seen == []
     assert (response.provider, response.documents[0].content) == ("fake", "hello " * 16)
+
+
+@pytest.mark.parametrize(
+    ("url", "redirect_to"),
+    [
+        ("http://127.0.0.1.nip.io:8765/x.pdf?sig=FAKE-SECRET#frag", None),
+        ("https://files.example.com/x.pdf?sig=FAKE-SECRET#frag", "http://intranet.example.com/x.pdf"),
+    ],
+    ids=["refused-name", "refused-redirect"],
+)
+def test_a_refusal_leaves_the_urls_query_and_fragment_out(url: str, redirect_to: str | None) -> None:
+    with pytest.raises(ProviderError, match="may not reach") as caught:
+        _serving([], redirect_to).extract(ExtractRequest(urls=[url]))
+
+    message = str(caught.value)
+    assert "/x.pdf" in message
+    assert [secret for secret in ("FAKE-SECRET", "sig=", "#frag") if secret in message] == []

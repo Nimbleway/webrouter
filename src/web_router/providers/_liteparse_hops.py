@@ -31,7 +31,9 @@ def pinned(url: str, hop: str, headers: dict[str, str]) -> Pinned:
     target = local_target(hop)
     if target.refused is not None:
         if hop == url:
-            raise ProviderError(PROVIDER_LITEPARSE, MSG_LITEPARSE_PRIVATE_NAME.format(url=url, why=target.refused))
+            raise ProviderError(
+                PROVIDER_LITEPARSE, MSG_LITEPARSE_PRIVATE_NAME.format(url=_shown(url), why=target.refused)
+            )
         raise _private_hop(url, target.refused)
     return target.pinned(sent)
 
@@ -59,4 +61,11 @@ def headers_for(headers: dict[str, str], url: str, hop: str) -> dict[str, str]:
 
 
 def _private_hop(url: str, why: str) -> ProviderError:
-    return ProviderError(PROVIDER_LITEPARSE, MSG_LITEPARSE_PRIVATE_HOP.format(url=url, why=why), kind=ERROR_KIND_TARGET)
+    return ProviderError(
+        PROVIDER_LITEPARSE, MSG_LITEPARSE_PRIVATE_HOP.format(url=_shown(url), why=why), kind=ERROR_KIND_TARGET
+    )
+
+
+def _shown(url: str) -> str:
+    """``url`` as a refusal may print it: no userinfo, query or fragment, where a signed link keeps its secret."""
+    return str(httpx.URL(url).copy_with(userinfo=b"", query=None, fragment=None))
