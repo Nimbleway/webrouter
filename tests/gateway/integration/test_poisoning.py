@@ -14,7 +14,7 @@ import contextlib
 from tests.fixtures.fake_provider import FakeVendor, Step
 from tests.fixtures.fake_provider.ledger import UNKNOWN
 from tests.gateway.integration.conftest import GRANTS, NARROW, WIDE, Rig
-from tests.gateway.integration.trace import dump, ledger_problems, traces, violations
+from tests.gateway.integration.trace import ledger_problems, micros, traces, violations
 from tests.gateway.isolation.accounts import CHAIN, alias
 from web_router_gateway.auth import Principal
 from web_router_gateway.execution import Call, ExecutionError, Executor
@@ -38,8 +38,9 @@ def _batch(label: str) -> dict[str, Principal]:
 
 
 async def test_a_set_poisoned_mid_flight_never_leaks_and_every_call_is_billed(rig: Rig, vendor: FakeVendor) -> None:
-    refusals = [Step.fail(503, delay_s=0.05) if n % 2 else Step.ok(0.001, delay_s=0.05) for n in range(2 * PER_KEY)]
-    vendor.script("vendor-a", "search", *refusals)
+    # vendor-a refuses every other call of the 32; vendor-b has a step for every refusal WIDE may fall back from
+    refusals = [Step.fail(503, delay_s=0.05) if n % 2 else Step.ok(0.001, delay_s=0.05) for n in range(4 * PER_KEY)]
+    vendor.script("vendor-a", "search", *refusals).script("vendor-b", "search", *[Step.ok(0.002)] * (2 * PER_KEY))
     executor = rig.executor()
     before, after = _batch("before"), _batch("after")
 
@@ -50,10 +51,13 @@ async def test_a_set_poisoned_mid_flight_never_leaks_and_every_call_is_billed(ri
 
     calls = {subject: (key.kid, [subject]) for subject, key in {**before, **after}.items()}
     found = traces(vendor.ledger.calls, rig.engine, calls)
-    dump(found, rig.target.dialect)
     assert violations(found, ALLOWED) == []
     assert ledger_problems(rig.engine) == []
-    assert all(len(trace.holds) == 1 and trace.vendor for trace in found)
+    assert ("vendor-a", "search") not in vendor.pending()
+    for trace in found:  # billed what the vendor confirmed, plus the estimate of each refusal
+        refused = sum(call.fate == "fail" for call in trace.vendor)
+        assert len(trace.holds) == 1
+        assert trace.charged_micros == trace.confirmed_micros + refused * micros(0.001)
     carried = {(trace.key_id, trace.subject in before, call.alias) for trace in found for call in trace.vendor}
     assert carried == {
         (NARROW.kid, True, alias("s1", 1)),

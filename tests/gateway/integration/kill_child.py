@@ -30,7 +30,8 @@ from web_router_gateway.storage.store import open_store
 SUBJECT = CRASHED = "killed"
 RETRY_KEY = "key-killed"
 SEARCH = Call("search", {"query": SUBJECT}, "auto")
-CHARGE_USD = 0.001
+CHARGE_USD = 0.0015
+"""Above the 0.001 list price, so recovery at the estimate differs from what the vendor billed."""
 POINTS = ("before_claim", "before_send", "after_send", "after_commit")
 """Held, nothing claimed; claimed and marked sent, nothing sent; sent and billed by the vendor, nothing settled;
 settled and committed, the answer and the claim's completion never recorded."""

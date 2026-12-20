@@ -11,7 +11,7 @@ import asyncio
 
 from tests.fixtures.fake_provider import FakeVendor, Step
 from tests.gateway.integration.conftest import WIDE, Rig
-from tests.gateway.integration.trace import dump, ledger_problems, micros, traces, violations
+from tests.gateway.integration.trace import ledger_problems, micros, traces, violations
 from tests.gateway.isolation.accounts import alias
 from web_router_gateway.execution import Call, ExecutionCode, ExecutionError, Executor
 from web_router_gateway.requests import ClaimCode, ClaimError
@@ -32,14 +32,13 @@ async def _attempt(executor: Executor, request_id: str, retry_key: str | None) -
 
 def _checked(rig: Rig, vendor: FakeVendor, request_ids: list[str]) -> int:
     (trace,) = traces(vendor.ledger.calls, rig.engine, {"dup": (WIDE.kid, request_ids)})
-    dump([trace], rig.target.dialect)
     assert violations([trace], ALLOWED) == []
     assert ledger_problems(rig.engine) == []
     return trace.charged_micros
 
 
 async def test_racing_retries_of_one_key_are_sent_once(rig: Rig, vendor: FakeVendor) -> None:
-    vendor.script("vendor-a", "search", Step.ok(0.001, delay_s=0.3))
+    vendor.script("vendor-a", "search", Step.ok(0.001, delay_s=1.0))
     executor = rig.executor()
     request_ids = [f"retry-{n:02d}" for n in range(COPIES)]
 
@@ -54,7 +53,7 @@ async def test_racing_retries_of_one_key_are_sent_once(rig: Rig, vendor: FakeVen
 
 
 async def test_racing_copies_of_one_request_id_are_sent_once(rig: Rig, vendor: FakeVendor) -> None:
-    vendor.script("vendor-a", "search", Step.ok(0.001, delay_s=0.3))
+    vendor.script("vendor-a", "search", Step.ok(0.001, delay_s=1.0))
     executor = rig.executor()
 
     outcomes = await asyncio.gather(*(_attempt(executor, "same-id", None) for _ in range(COPIES)))

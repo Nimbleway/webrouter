@@ -46,15 +46,8 @@ GRANTS = {NARROW.kid: Grant("s1", providers=frozenset({"vendor-a"})), WIDE.kid: 
 LOOPBACK = ("127.0.0.1", "::1", "localhost")
 
 
+PRICED = PriceSnapshot(version="test-prices-integration", overrides=PRICES)
 CONFIG = GatewayConfig.model_validate({"teams": [{"id": TEAM}]})
-
-
-def _prices() -> PriceSnapshot:
-    return PriceSnapshot(version="test-prices-integration", overrides=PRICES)
-
-
-def _grant(principal: Principal) -> Grant:
-    return GRANTS[principal.kid]
 
 
 @dataclass
@@ -73,7 +66,15 @@ class Rig:
         """An executor whose claims and holds read ``clock`` (now when ``None``)."""
         now = None if clock is None else (lambda: clock)
         claims = ClaimStore(self.engine, RequestDigester((MASTER,)), now=now)
-        return Executor(CONFIG, self.gateway.pool, self.engine, claims, grants=_grant, prices=_prices, now=now)
+        return Executor(
+            CONFIG,
+            self.gateway.pool,
+            self.engine,
+            claims,
+            grants=lambda key: GRANTS[key.kid],
+            prices=lambda: PRICED,
+            now=now,
+        )
 
 
 @pytest.fixture(autouse=True)

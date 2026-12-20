@@ -21,8 +21,9 @@ import pytest
 from tests.fixtures.fake_provider import FakeVendor, Step
 from tests.gateway.integration.conftest import WIDE, Rig
 from tests.gateway.integration.kill_child import CHARGE_USD, CRASHED, RETRY_KEY, SEARCH, SUBJECT
-from tests.gateway.integration.trace import dump, ledger_problems, micros, traces, violations
+from tests.gateway.integration.trace import ledger_problems, micros, traces, violations
 from tests.gateway.isolation.accounts import alias
+from tests.gateway.storage.conftest import DATABASE_VARIABLE
 from web_router_gateway.budgets import ORPHAN_GRACE_SECONDS, post_verified, recover_orphans
 from web_router_gateway.execution.constants import HOLD_SECONDS
 from web_router_gateway.requests import ClaimCode, ClaimError
@@ -37,7 +38,7 @@ RETRIED, SENT = "retried", "sent"
 def _kill(rig: Rig, point: str, books: Path) -> None:
     """Hand the store to a child that dies at ``point``, then take it back as a restarted process."""
     target = rig.target
-    where = str(target.config.data_dir) if target.dialect == "sqlite" else next(iter(target.environ.values()))
+    where = str(target.config.data_dir) if target.dialect == "sqlite" else target.environ[DATABASE_VARIABLE]
     rig.store.close()
     child = [sys.executable, "-m", "tests.gateway.integration.kill_child", target.dialect, where, point, str(books)]
     done = subprocess.run(child, cwd=ROOT, capture_output=True, text=True, timeout=120, check=False)
@@ -95,7 +96,6 @@ async def test_a_killed_call_is_billed_what_the_vendor_confirmed_once(
     swept = _reconcile(rig, clock, confirmed)
 
     (trace,) = traces(vendor.ledger.calls, rig.engine, {SUBJECT: (WIDE.kid, [CRASHED, RETRIED])})
-    dump([trace], rig.target.dialect)
     assert (outcome, swept) == (retried, recovered)
     assert violations([trace], ALLOWED) == []
     assert ledger_problems(rig.engine) == []

@@ -6,19 +6,14 @@ charge) with every hold taken for it (state, amount held, amount charged and the
 
 :func:`violations` checks four things over the traces. A vendor call outside the key's grant or credential set is
 *forbidden*. One backend accepting it twice, or more than one hold billed from a dispatch, is a *double debit*.
-A charge below what the vendor confirmed is *dropped spend*. A hold still open is *left open*. With
-``WEBROUTER_GATEWAY_TRACE_DIR`` set, each test writes its traces there as JSON lines.
+A charge below what the vendor confirmed is *dropped spend*. A hold still open is *left open*.
 """
 
 from __future__ import annotations
 
-import json
-import os
-import re
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from decimal import Decimal
-from pathlib import Path
 
 from sqlalchemy import Engine, func, select
 
@@ -29,7 +24,6 @@ from web_router_gateway.budgets import settled_micros
 from web_router_gateway.storage.models import budget_reservations as holds
 from web_router_gateway.storage.models import spend_events
 
-TRACE_DIR = "WEBROUTER_GATEWAY_TRACE_DIR"
 BILLED = ("settle", "verify")
 
 
@@ -62,17 +56,6 @@ class Trace:
     @property
     def charged_micros(self) -> int:
         return sum(held.charged_micros for held in self.holds)
-
-    def row(self, dialect: str) -> dict[str, object]:
-        return {
-            "store": dialect,
-            "subject": self.subject,
-            "key_id": self.key_id,
-            "vendor": [asdict(call) for call in self.vendor],
-            "holds": [asdict(held) for held in self.holds],
-            "confirmed_micros": self.confirmed_micros,
-            "charged_micros": self.charged_micros,
-        }
 
 
 def micros(usd: float) -> int:
@@ -118,6 +101,8 @@ def violations(
         accepted = [call.provider for call in trace.vendor if call.fate in ("ok", "lost")]
         if len(accepted) != len(set(accepted)):
             problems.append(f"{trace.subject}: one backend accepted it more than once")
+        if any(h.events.count("settle") > 1 for h in trace.holds):
+            problems.append(f"{trace.subject}: one hold settled more than once")
         if sum("settle" in h.events and not h.assumed for h in trace.holds) > 1:
             problems.append(f"{trace.subject}: billed from more than one dispatch")
         if trace.charged_micros < trace.confirmed_micros:
@@ -133,15 +118,3 @@ def ledger_problems(engine: Engine) -> list[str]:
         return audit(db)
     finally:
         db.close()
-
-
-def dump(found: Iterable[Trace], dialect: str) -> None:
-    """Write the traces as JSON lines under :data:`TRACE_DIR`, named after the running test, when it is set."""
-    folder = os.environ.get(TRACE_DIR)
-    if not folder:
-        return
-    test = os.environ.get("PYTEST_CURRENT_TEST", "trace").split(" ")[0]
-    name = re.sub(r"[^A-Za-z0-9_.-]+", "_", test.rsplit("::", 1)[-1])
-    with (Path(folder) / f"{name}.jsonl").open("w", encoding="utf-8") as out:
-        for trace in found:
-            out.write(json.dumps(trace.row(dialect), sort_keys=True) + "\n")

@@ -13,7 +13,7 @@ import pytest
 
 from tests.fixtures.fake_provider import FakeVendor, Step
 from tests.gateway.integration.conftest import GRANTS, NARROW, WIDE, Rig
-from tests.gateway.integration.trace import dump, ledger_problems, micros, traces, violations
+from tests.gateway.integration.trace import ledger_problems, micros, traces, violations
 from tests.gateway.isolation.accounts import alias
 from web_router_gateway.auth import Principal
 from web_router_gateway.execution import Call, ExecutionCode, ExecutionError
@@ -36,7 +36,6 @@ async def _run(rig: Rig, principal: Principal, subject: str) -> tuple[int, str |
 
 def _settled(rig: Rig, vendor: FakeVendor, subject: str, principal: Principal) -> int:
     (trace,) = traces(vendor.ledger.calls, rig.engine, {subject: (principal.kid, [subject])})
-    dump([trace], rig.target.dialect)
     assert violations([trace], ALLOWED) == []
     assert ledger_problems(rig.engine) == []
     return trace.charged_micros
