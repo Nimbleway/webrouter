@@ -1,0 +1,53 @@
+"""A retry key runs a paid call once; a refused retry gives its hold back; success waits for the committed bill."""
+
+from __future__ import annotations
+
+import pytest
+from sqlalchemy import select
+from tests.fixtures.fake_provider import FakeVendor
+from tests.gateway.execution.conftest import WIDE, Rig, new_id, search
+
+from web_router_gateway.execution import ExecutionCode, ExecutionError
+from web_router_gateway.execution import dispatch as dispatch_module
+from web_router_gateway.requests import ClaimCode, ClaimError
+from web_router_gateway.storage.models import budget_reservations, budget_windows, spend_events
+
+
+def ledger(rig: Rig) -> tuple[list[str], list[int], int]:
+    """Each hold's state, each window's held amount, and how many spend events exist."""
+    with rig.engine.connect() as connection, connection.begin():
+        states = list(connection.execute(select(budget_reservations.c.state)).scalars())
+        reserved = list(connection.execute(select(budget_windows.c.reserved_micros)).scalars())
+        events = len(connection.execute(select(spend_events.c.id)).all())
+    return sorted(states), reserved, events
+
+
+async def test_a_retried_key_is_paid_once_and_its_second_hold_given_back(rig: Rig, vendor: FakeVendor) -> None:
+    executor = rig.executor()
+    await executor.run(WIDE, search("call"), request_id=new_id(), retry_key="retry-1")
+
+    with pytest.raises(ClaimError) as again:
+        await executor.run(WIDE, search("call"), request_id=new_id(), retry_key="retry-1")
+
+    assert again.value.code is ClaimCode.ALREADY_COMPLETED
+    assert [call.provider for call in vendor.ledger.calls] == ["vendor-a"]
+    assert ledger(rig) == (["released", "settled"], [0], 1)
+
+
+async def test_success_is_answered_only_after_the_bill_commits(
+    rig: Rig, vendor: FakeVendor, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def store_down(*_: object) -> None:
+        raise ExecutionError(ExecutionCode.SETTLEMENT_UNAVAILABLE)
+
+    monkeypatch.setattr(dispatch_module, "settle_call", store_down)
+    executor = rig.executor()
+    with pytest.raises(ExecutionError) as failed:
+        await executor.run(WIDE, search("call"), request_id=new_id(), retry_key="retry-2")
+    with pytest.raises(ClaimError) as again:
+        await executor.run(WIDE, search("call"), request_id=new_id(), retry_key="retry-2")
+
+    assert (failed.value.status, failed.value.code) == (503, ExecutionCode.SETTLEMENT_UNAVAILABLE)
+    assert again.value.code is ClaimCode.OUTCOME_UNCERTAIN
+    assert len(vendor.ledger.calls) == 1
+    assert ledger(rig)[0] == ["held", "released"]  # the sent call's hold is left for orphan recovery

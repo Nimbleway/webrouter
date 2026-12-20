@@ -1,0 +1,83 @@
+"""Why the Gateway did not serve a paid call: an HTTP status, a stable code, a fixed message and headers.
+
+The body has the Gateway's error shape, ``{"error": {"code", "message", "request_id", "details"}}``. A message
+never quotes the request and never names a backend, so a key learns nothing about backends outside its grant.
+"""
+
+from __future__ import annotations
+
+from enum import StrEnum
+
+
+class ExecutionCode(StrEnum):
+    KEY_NOT_ALLOWED = "key_not_allowed"
+    METHOD_NOT_ALLOWED = "method_not_allowed"
+    VENDOR_NOT_ALLOWED = "vendor_not_allowed"
+    UNPRICED_DENIED = "unpriced_denied"
+    BUDGET_EXCEEDED = "budget_exceeded"
+    BUDGET_TEMPORARILY_RESERVED = "budget_temporarily_reserved"
+    DUPLICATE_REQUEST_ID = "duplicate_request_id"
+    BUDGET_STORE_UNAVAILABLE = "budget_store_unavailable"
+    CREDENTIALS_UNAVAILABLE = "credentials_unavailable"
+    GATEWAY_BUSY = "gateway_busy"
+    PROVIDER_ERROR = "provider_error"
+    SETTLEMENT_UNAVAILABLE = "settlement_unavailable"
+
+
+STATUS = {
+    ExecutionCode.KEY_NOT_ALLOWED: 403,
+    ExecutionCode.METHOD_NOT_ALLOWED: 403,
+    ExecutionCode.VENDOR_NOT_ALLOWED: 403,
+    ExecutionCode.UNPRICED_DENIED: 422,
+    ExecutionCode.BUDGET_EXCEEDED: 402,
+    ExecutionCode.BUDGET_TEMPORARILY_RESERVED: 429,
+    ExecutionCode.DUPLICATE_REQUEST_ID: 409,
+    ExecutionCode.BUDGET_STORE_UNAVAILABLE: 503,
+    ExecutionCode.CREDENTIALS_UNAVAILABLE: 503,
+    ExecutionCode.GATEWAY_BUSY: 503,
+    ExecutionCode.PROVIDER_ERROR: 502,
+    ExecutionCode.SETTLEMENT_UNAVAILABLE: 503,
+}
+MESSAGES = {
+    ExecutionCode.KEY_NOT_ALLOWED: "this key cannot make data-plane calls",
+    ExecutionCode.METHOD_NOT_ALLOWED: "this key may not call this method",
+    ExecutionCode.VENDOR_NOT_ALLOWED: "this key may not call the named provider",
+    ExecutionCode.UNPRICED_DENIED: "a provider this call could reach has no known price, and policy denies it",
+    ExecutionCode.BUDGET_EXCEEDED: "the budget this call draws on is spent; nothing was sent",
+    ExecutionCode.BUDGET_TEMPORARILY_RESERVED: "other calls hold this budget's room; nothing was sent, retry shortly",
+    ExecutionCode.DUPLICATE_REQUEST_ID: "a call with this request ID already holds budget; nothing new was sent",
+    ExecutionCode.BUDGET_STORE_UNAVAILABLE: "the budget store cannot be reached; nothing was sent, retry shortly",
+    ExecutionCode.CREDENTIALS_UNAVAILABLE: "provider credentials cannot be read; nothing was sent",
+    ExecutionCode.GATEWAY_BUSY: "the Gateway cannot take this call now; nothing was sent, retry shortly",
+    ExecutionCode.PROVIDER_ERROR: "every provider this key may use failed",
+    ExecutionCode.SETTLEMENT_UNAVAILABLE: "the call ran but its spend could not be recorded; it is not run again",
+}
+# Codes a client may wait out and send again.
+RETRYABLE = frozenset(
+    {
+        ExecutionCode.BUDGET_TEMPORARILY_RESERVED,
+        ExecutionCode.BUDGET_STORE_UNAVAILABLE,
+        ExecutionCode.GATEWAY_BUSY,
+    }
+)
+
+
+class ExecutionError(Exception):
+    """A paid call the Gateway refused or could not finish; ``headers`` carries Retry-After when one applies."""
+
+    def __init__(self, code: ExecutionCode, *, retry_after: int | None = None) -> None:
+        super().__init__(MESSAGES[code])
+        self.code = code
+        self.status = STATUS[code]
+        self.message = MESSAGES[code]
+        self.retryable = code in RETRYABLE
+        self.headers: dict[str, str] = {} if retry_after is None else {"Retry-After": str(retry_after)}
+
+    def body(self, request_id: str) -> dict[str, object]:
+        error: dict[str, object] = {
+            "code": self.code.value,
+            "message": self.message,
+            "request_id": request_id,
+            "details": {},
+        }
+        return {"error": error}

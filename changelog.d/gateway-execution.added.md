@@ -1,0 +1,1 @@
+Gateway: paid search, extract and answer calls now run through one pipeline: the key's grant refuses a method or backend first and is rechecked before every attempt, fallbacks included; the call is priced under one frozen snapshot and its worst case held in every budget window, or refused with 402, 429 or 503 before any provider is called; its bill commits before it answers.

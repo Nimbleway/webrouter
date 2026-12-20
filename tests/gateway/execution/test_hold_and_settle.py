@@ -1,0 +1,84 @@
+"""How much a call holds, a request id held twice, and settling a call that sent nothing or met a broken store."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime
+
+import pytest
+from sqlalchemy import create_engine, select
+from tests.fixtures.fake_provider import FakeVendor
+from tests.gateway.execution.conftest import WIDE, Rig, config, new_id, search
+
+from web_router import AsyncWebRouter
+from web_router.routing import CostEstimate
+from web_router.routing.contract import Candidate
+from web_router_gateway.execution import ExecutionCode, ExecutionError, Grant
+from web_router_gateway.execution.hold import plan_hold, reserve_hold
+from web_router_gateway.execution.settlement import Settled, settle_call
+from web_router_gateway.storage.models import budget_reservations, spend_events
+
+NOW = datetime(2026, 3, 4, 12, tzinfo=UTC)
+
+
+def estimate(*prices: float | None) -> CostEstimate:
+    candidates = tuple(Candidate(tool="search", provider=f"vendor-{n}", est_cost_usd=p) for n, p in enumerate(prices))
+    unpriced = tuple(c.provider for c in candidates if c.est_cost_usd is None)
+    return CostEstimate(
+        tool="search", candidates=candidates, expected_usd=None, upper_bound_usd=None,
+        unpriced=unpriced, planning_usd=0.0, routed=False, router_may_set=(), price_version=None,
+    )  # fmt: skip
+
+
+def test_a_flat_price_stands_in_for_an_unpriced_backend() -> None:
+    hold = plan_hold(estimate(0.001, None), Grant("set"), "flat:0.005")
+    assert (hold.micros, hold.cap) == (6000, None)
+
+
+def test_a_call_that_holds_nothing_still_holds_one_micro_dollar() -> None:
+    assert plan_hold(estimate(None), Grant("set"), "unmetered").micros == 1
+
+
+def test_a_call_with_no_candidate_is_refused() -> None:
+    with pytest.raises(ExecutionError) as caught:
+        plan_hold(estimate(), Grant("set"), "deny")
+    assert caught.value.code is ExecutionCode.PROVIDER_ERROR
+
+
+def test_a_request_id_held_twice_is_refused(rig: Rig) -> None:
+    reserve_hold(rig.engine, config(), WIDE, "same-id", 1000, NOW)
+    with pytest.raises(ExecutionError) as caught:
+        reserve_hold(rig.engine, config(), WIDE, "same-id", 1000, NOW)
+    assert (caught.value.status, caught.value.code) == (409, ExecutionCode.DUPLICATE_REQUEST_ID)
+
+
+def test_a_call_that_sent_nothing_is_released_not_billed(rig: Rig) -> None:
+    reserve_hold(rig.engine, config(), WIDE, "sent-nothing", 1000, NOW)
+    settle_call(rig.engine, WIDE, "sent-nothing", Settled("search", None, (), 1000, 0))
+    with rig.engine.connect() as connection, connection.begin():
+        state = connection.execute(select(budget_reservations.c.state)).scalar_one()
+        kind = connection.execute(select(spend_events.c.kind)).scalar_one()
+    assert (state, kind) == ("released", "release")
+
+
+def test_a_broken_store_at_settlement_is_a_503() -> None:
+    gone = create_engine("sqlite:////nonexistent-folder/gateway.sqlite3")
+    with pytest.raises(ExecutionError) as caught:
+        settle_call(gone, WIDE, "any-id", Settled("search", None, (), 1000, 0))
+    assert (caught.value.status, caught.value.code) == (503, ExecutionCode.SETTLEMENT_UNAVAILABLE)
+
+
+async def test_a_call_that_breaks_after_sending_is_still_billed(
+    rig: Rig, vendor: FakeVendor, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    original = AsyncWebRouter.search
+
+    async def sent_then_broke(self: AsyncWebRouter, *args: object, **kwargs: object) -> object:
+        await original(self, *args, **kwargs)  # type: ignore[arg-type]
+        raise RuntimeError("broke after the vendor answered")
+
+    monkeypatch.setattr(AsyncWebRouter, "search", sent_then_broke)
+    with pytest.raises(RuntimeError):
+        await rig.executor().run(WIDE, search("call"), request_id=new_id())
+    with rig.engine.connect() as connection, connection.begin():
+        state = connection.execute(select(budget_reservations.c.state)).scalar_one()
+    assert len(vendor.ledger.calls) == 1 and state == "settled"
