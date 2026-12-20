@@ -177,7 +177,8 @@ class FirecrawlExtractProvider(_FirecrawlAccount, HttpExtractProvider):
 
         # Firecrawl answers 200 and says in `success` whether it got the page,
         # so a refused fetch arrives as a successful call carrying no content.
-        if payload.get("success") is not True:
+        # A `data` that is not an object holds no page either.
+        if payload.get("success") is not True or not isinstance(data, dict):
             error = payload.get("error") or payload.get("warning") or metadata.get("error")
             failure = ExtractFailure(url=urls[0], error=str(error or MSG_EXTRACT_UNSUCCESSFUL))
             return ExtractResponse(provider=self.name, failures=[failure], raw=[payload], **keyless_cost(self))

@@ -120,11 +120,11 @@ def test_optional_metadata_cannot_discard_a_scrape(
     assert response.raw == [payload]
 
 
-@pytest.mark.parametrize("success", ["true", 1])
-def test_a_truthy_non_boolean_success_does_not_return_markdown(
-    provider: FirecrawlExtractProvider, success: object
+@pytest.mark.parametrize(("success", "data"), [("true", {"markdown": "# Error page"}), (True, ["# Error page"])])
+def test_an_unusable_success_or_data_is_a_failure(
+    provider: FirecrawlExtractProvider, success: object, data: object
 ) -> None:
-    payload = {"success": success, "warning": "Incomplete scrape", "data": {"markdown": "# Error page"}}
+    payload = {"success": success, "warning": "Incomplete scrape", "data": data}
 
     response = provider._to_response(ExtractRequest(urls=[URL]), [URL], payload)
 
