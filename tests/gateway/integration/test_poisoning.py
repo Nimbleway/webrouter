@@ -57,6 +57,7 @@ async def test_a_set_poisoned_mid_flight_never_leaks_and_every_call_is_billed(ri
     for trace in found:  # billed what the vendor confirmed, plus the estimate of each refusal
         refused = sum(call.fate == "fail" for call in trace.vendor)
         assert len(trace.holds) == 1
+        assert trace.key_id == NARROW.kid or trace.vendor[-1].fate == "ok"  # WIDE always falls back to an answer
         assert trace.charged_micros == trace.confirmed_micros + refused * micros(0.001)
     carried = {(trace.key_id, trace.subject in before, call.alias) for trace in found for call in trace.vendor}
     assert carried == {
