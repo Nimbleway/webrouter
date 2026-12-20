@@ -80,7 +80,7 @@ def request_schema() -> dict[str, Any]:
     :func:`~.wire.request_from_wire` reads.
     """
     schema = _schema(_request_adapter(), WIRE_REQUEST_TITLE, "serialization")
-    for name in ("max_cost_usd", "time_limit_s"):
+    for name in ("max_cost_usd", "time_limit_s", "unpriced"):
         for option in schema["$defs"]["Budget"]["properties"][name]["anyOf"]:
             if option.get("type") == "number":
                 option["minimum"] = 0

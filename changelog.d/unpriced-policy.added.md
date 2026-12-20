@@ -1,0 +1,1 @@
+`Budget(unpriced=...)` decides what an attempt with no known price counts as: `"deny"` never runs one, a number runs it at that flat estimate held to the cost cap, and `"unmetered"` runs it uncounted, refused beside a cost cap. Left unset, a budget behaves as before.

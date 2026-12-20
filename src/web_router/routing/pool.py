@@ -110,6 +110,9 @@ class PoolChain:
             max_cost_usd=_least([own.max_cost_usd, self.left()]),
             time_limit_s=_least([own.time_limit_s, self.time_left()]),
             strict=own.strict or any(pool.budget.strict for pool in self.pools),
+            unpriced=next(
+                (one.unpriced for one in (own, *(p.budget for p in self.pools)) if one.unpriced is not None), None
+            ),
         )
 
     def left(self) -> float | None:

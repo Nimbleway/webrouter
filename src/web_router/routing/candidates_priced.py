@@ -14,8 +14,9 @@ from dataclasses import dataclass, field
 from functools import cache
 
 from web_router._chains import chains
-from web_router.constants_budget import OVER_COST, OVER_TIME, UNKNOWN_P90, UNKNOWN_PRICE
+from web_router.constants_budget import OVER_COST, OVER_TIME, UNKNOWN_P90, UNKNOWN_PRICE, UNPRICED_DENIED
 from web_router.constants_candidates import (
+    MSG_DROPPED_DENIED,
     MSG_DROPPED_OVER_COST,
     MSG_DROPPED_OVER_TIME,
     MSG_DROPPED_UNKNOWN_COST,
@@ -26,7 +27,7 @@ from web_router.routing.attempt_hooks import screened
 from web_router.routing.attempts import Attempt
 from web_router.routing.candidate_modes import ModeEntry
 from web_router.routing.contract import Budget, Candidate, ToolName, candidate_id
-from web_router.routing.pricing import attempt_cost, attempt_p90, misfit
+from web_router.routing.pricing import attempt_cost, attempt_p90, charged, misfit
 from web_router.types import NormalizedRequest
 
 
@@ -115,6 +116,7 @@ def _place(
 
 _DROPPED = {
     UNKNOWN_PRICE: MSG_DROPPED_UNKNOWN_COST,
+    UNPRICED_DENIED: MSG_DROPPED_DENIED,
     OVER_COST: MSG_DROPPED_OVER_COST,
     UNKNOWN_P90: MSG_DROPPED_UNKNOWN_LATENCY,
     OVER_TIME: MSG_DROPPED_OVER_TIME,
@@ -125,8 +127,8 @@ def over_budget(cost: float | None, p90: float | None, budget: Budget | None) ->
     """Why ``budget`` leaves the candidate out, or ``None`` when it fits."""
     if budget is None:
         return None
-    cap, limit = budget.max_cost_usd, budget.time_limit_s
-    code = misfit(cost, p90, cap, limit, budget.strict)
+    cap, limit, cost = budget.max_cost_usd, budget.time_limit_s, charged(cost, budget)
+    code = misfit(cost, p90, cap, limit, budget.strict, budget.unpriced == "deny")
     return None if code is None else _DROPPED[code].format(cost=cost, cap=cap, p90=p90, limit=limit)
 
 

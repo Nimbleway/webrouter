@@ -31,9 +31,11 @@ from web_router.constants_budget import (
     SKIP_OVER_COST,
     SKIP_OVER_SHARED,
     SKIP_OVER_TIME,
+    SKIP_PRICE_DENIED,
     SKIP_PRICE_UNKNOWN,
     UNKNOWN_P90,
     UNKNOWN_PRICE,
+    UNPRICED_DENIED,
 )
 from web_router.exceptions_budget import BudgetExceededError
 from web_router.providers._deadline import current_deadline
@@ -44,12 +46,12 @@ from web_router.routing.ledger_record import written
 from web_router.routing.ledger_settle import Settling, _Raced, _Tried
 from web_router.routing.pool import PoolChain
 from web_router.routing.price_snapshot import PriceSnapshot, snapshot_in_force
-from web_router.routing.pricing import attempt_cost, attempt_p90, misfit, usd
+from web_router.routing.pricing import attempt_cost, attempt_p90, charged, misfit, usd
 from web_router.routing.record import error_code
 from web_router.routing.trail import HopTrail
 from web_router.types_decision import DecisionRecord
 
-_SKIPS = {UNKNOWN_PRICE: SKIP_PRICE_UNKNOWN, UNKNOWN_P90: SKIP_LATENCY_UNKNOWN}
+_SKIPS = {UNKNOWN_PRICE: SKIP_PRICE_UNKNOWN, UNKNOWN_P90: SKIP_LATENCY_UNKNOWN, UNPRICED_DENIED: SKIP_PRICE_DENIED}
 
 
 @dataclass
@@ -101,6 +103,7 @@ class Ledger(Settling):
                 return True
             if (cost is None or p90 is None) and name not in self.unmeasured:
                 self.unmeasured.append(name)
+            cost = charged(cost, self.budget)  # what the budget's ``unpriced`` counts an unknown price as
             reason = self._misfit(cost, p90) or (self._unreserved(cost) if reserve else None)
             if reason is not None:
                 self.skipped[name] = reason
@@ -152,7 +155,7 @@ class Ledger(Settling):
         cost_left = None if cap is None else cap - self.spent
         if time_left is not None and (deadline := current_deadline()) is not None:
             time_left = deadline.left()
-        code = misfit(cost, p90, cost_left, None, False)  # cost first, as it is the one that is spent
+        code = misfit(cost, p90, cost_left, None, False, self.budget.unpriced == "deny")  # cost first: it is spent
         if code is None and time_left is not None and time_left <= 0:
             return SKIP_NO_TIME
         code = code or misfit(None, p90, None, time_left, self.budget.strict)

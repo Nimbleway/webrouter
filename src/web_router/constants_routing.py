@@ -53,6 +53,10 @@ PROMPT_PARAMS = frozenset({"query", "task"})
 """The options that carry a plan's prompt, left out of its ``repr`` with the prompt itself."""
 
 MSG_BUDGET_VALUE = "Budget({name}=...) takes a finite number of 0 or more, or None for no cap; got {value!r}."
+MSG_BUDGET_UNPRICED = (
+    "Budget(unpriced=...) takes None, 'deny', a flat estimate of 0 or more, or 'unmetered' with no max_cost_usd; "
+    "got {value!r}."
+)
 
 CHEAPEST_ROUTER_NAME = "cheapest_first"
 MSG_CHEAPEST_DEPRECATED = (

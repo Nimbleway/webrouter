@@ -26,7 +26,7 @@ def test_the_contract_is_exported_from_the_package_root() -> None:
 
 
 def test_budget_has_its_final_shape_and_caps_nothing_by_default() -> None:
-    assert [f.name for f in dataclasses.fields(Budget)] == ["max_cost_usd", "time_limit_s", "strict"]
+    assert [f.name for f in dataclasses.fields(Budget)] == ["max_cost_usd", "time_limit_s", "strict", "unpriced"]
     assert Budget() == Budget(max_cost_usd=None, time_limit_s=None, strict=False)
 
 

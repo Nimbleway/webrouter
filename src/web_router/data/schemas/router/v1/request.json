@@ -15,7 +15,7 @@
             }
           ],
           "default": null,
-          "description": "The most the call may spend, in US dollars, at estimated list prices.\n\nUnder a cost cap, a candidate whose price is unknown is never run.",
+          "description": "The most the call may spend, in US dollars, at estimated list prices.\n\nUnder a cost cap, a candidate whose price is unknown is never run, unless :attr:`unpriced` sets a flat estimate.",
           "title": "Max Cost Usd"
         },
         "time_limit_s": {
@@ -37,6 +37,27 @@
           "description": "Under a time cap, drop the candidates with no measured p90 latency instead of trying them.",
           "title": "Strict",
           "type": "boolean"
+        },
+        "unpriced": {
+          "anyOf": [
+            {
+              "enum": [
+                "deny",
+                "unmetered"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What an attempt with no known price counts as. ``None``: it never runs under a cost cap, and runs with none.\n``\"deny\"``: it never runs. A number: a flat estimate in US dollars, held to the cost cap. ``\"unmetered\"``: it\nruns, counted as nothing, so it is refused beside a cost cap, a shared budget's included.",
+          "title": "Unpriced"
         }
       },
       "title": "Budget",
@@ -242,7 +263,8 @@
       "budget": {
         "max_cost_usd": 0.05,
         "time_limit_s": 30.0,
-        "strict": false
+        "strict": false,
+        "unpriced": null
       },
       "pinned_tool": null
     }

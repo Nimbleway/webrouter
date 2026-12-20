@@ -108,6 +108,11 @@ its estimate and when a refused attempt counts nothing.
   runs. A backend billed by tokens is priced at the mean cost its own
   responses stated over the published benchmark where one was measured
   (Perplexity's answer), and is unknown otherwise (Perplexity's research).
+- **An unpriced policy.** `Budget(unpriced=)` changes what an unknown price counts
+  as. `"deny"` never runs it, cost cap or not, so a chain of unpriced backends sends
+  nothing. A number runs it at that flat estimate in dollars, held to the cost cap
+  and charged like a list price. `"unmetered"` runs it and counts nothing, so it
+  raises `InvalidParameterError` beside a cost cap, a `SharedBudget`'s included.
 - **Free tiers.** The keyless MCP search endpoints (`you-mcp`, `exa-mcp`,
   `parallel-mcp`) are priced $0, so a cost cap does not skip them. Keyless
   Nimble, Tavily, Firecrawl and Keenable answer with `cost_usd` 0 and
