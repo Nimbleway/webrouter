@@ -1,1 +1,0 @@
-Vendor catalog: GetYouTubeTranscript, with 14 read-only endpoints (YouTube transcripts, search, channels, playlists and videos), written from the vendor's own documentation and not yet called live. The catalog lists 475 vendors and 3,508 endpoints.

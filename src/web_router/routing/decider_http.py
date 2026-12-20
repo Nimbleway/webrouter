@@ -43,6 +43,7 @@ from web_router.constants_remote import (
     REMOTE_WHY_TRANSPORT,
 )
 from web_router.exceptions import ConfigurationError
+from web_router.providers._user_agent import with_user_agent
 from web_router.routing.remote_config import checked_timeout, load_httpx, visible_ascii
 from web_router.routing.remote_errors import RemoteRouterError, RemoteRouterInvalid, RemoteRouterTimeout
 from web_router.routing.remote_reply import check_head, read_capped
@@ -133,7 +134,9 @@ async def post_json(target: Endpoint, body: dict[str, Any], deadline_s: float) -
     httpx, raw, failed = target.httpx, b"", None
     try:
         async with (
-            httpx.AsyncClient(headers=target.headers, follow_redirects=False, trust_env=False) as client,
+            httpx.AsyncClient(
+                headers=with_user_agent(target.headers), follow_redirects=False, trust_env=False
+            ) as client,
             client.stream("POST", target.url, json=body, timeout=deadline_s) as response,
         ):
             check_head(response, target.host)

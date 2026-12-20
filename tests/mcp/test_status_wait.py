@@ -10,22 +10,20 @@ from __future__ import annotations
 import json
 from typing import Any
 
-import pytest
-
 from tests.conftest import FakeBrowseProvider, FakeResearchProvider
 from tests.mcp.conftest import FAKE
+from tests.mcp.status_helpers import quick_polls as quick_polls
+from tests.mcp.status_helpers import start_research, status_payload
 from web_router import AsyncWebRouter
 from web_router.constants import (
     MCP_REDACTED,
     MCP_TOOL_BROWSE,
     MCP_TOOL_BROWSE_STATUS,
-    MCP_TOOL_RESEARCH,
     MCP_TOOL_RESEARCH_STATUS,
 )
 from web_router.exceptions import ProviderError
 from web_router.mcp.server import call_tool, list_tools
 from web_router.mcp.tools import WebRouterTools
-from web_router.providers.base import Job
 from web_router.registry import (
     register_browse_provider,
     register_research_provider,
@@ -34,34 +32,15 @@ from web_router.registry import (
 )
 
 
-@pytest.fixture(autouse=True)
-def quick_polls(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(Job, "poll_interval", 0.01)
-    monkeypatch.setattr(Job, "poll_max_interval", 0.01)
-
-
-def _payload(result: Any) -> dict[str, Any]:
-    assert not result.is_error, result.content[0].text
-    return dict(json.loads(result.content[0].text))
-
-
-async def _started(tools: WebRouterTools, wait: float) -> str:
-    """A research run left going by ``research`` (the fixture's zero wait), then the status tool's wait set."""
-    pending = _payload(await call_tool(tools, MCP_TOOL_RESEARCH, {"query": "why"}))
-    assert pending["state"] == "running"
-    tools.research_wait = wait
-    return str(pending["handle"])
-
-
 async def test_a_run_that_finishes_inside_the_wait_is_answered_by_one_status_call(tools: WebRouterTools) -> None:
     class SlowResearchProvider(FakeResearchProvider):
         polls_before_done = 5
 
     register_research_provider(FAKE, SlowResearchProvider)
     try:
-        handle = await _started(tools, 5.0)
+        handle = await start_research(tools, 5.0)
 
-        answered = _payload(await call_tool(tools, MCP_TOOL_RESEARCH_STATUS, {"handle": handle}))
+        answered = status_payload(await call_tool(tools, MCP_TOOL_RESEARCH_STATUS, {"handle": handle}))
 
         assert answered["state"] == "completed"
         assert answered["answer"] == "the answer"
@@ -76,9 +55,9 @@ async def test_a_run_still_going_after_the_wait_says_to_call_again(tools: WebRou
 
     register_research_provider(FAKE, SlowResearchProvider)
     try:
-        handle = await _started(tools, 0.05)
+        handle = await start_research(tools, 0.05)
 
-        payload = _payload(await call_tool(tools, MCP_TOOL_RESEARCH_STATUS, {"handle": handle}))
+        payload = status_payload(await call_tool(tools, MCP_TOOL_RESEARCH_STATUS, {"handle": handle}))
 
         assert payload["state"] == "running"
         assert "answer" not in payload
@@ -99,9 +78,9 @@ async def test_a_run_that_fails_during_the_wait_is_reported_as_its_state(tools: 
 
     register_research_provider(FAKE, FailingResearchProvider)
     try:
-        handle = await _started(tools, 5.0)
+        handle = await start_research(tools, 5.0)
 
-        payload = _payload(await call_tool(tools, MCP_TOOL_RESEARCH_STATUS, {"handle": handle}))
+        payload = status_payload(await call_tool(tools, MCP_TOOL_RESEARCH_STATUS, {"handle": handle}))
 
         assert payload["state"] == "failed"
         assert payload["detail"] == "the backend gave up"
@@ -122,7 +101,7 @@ async def test_a_poll_that_fails_while_the_run_is_going_is_a_tool_error(tools: W
 
     register_research_provider(FAKE, RefusingResearchProvider)
     try:
-        handle = await _started(tools, 5.0)
+        handle = await start_research(tools, 5.0)
         RefusingResearchProvider.refusing = True
 
         result = await call_tool(tools, MCP_TOOL_RESEARCH_STATUS, {"handle": handle})
@@ -139,10 +118,10 @@ async def test_browse_status_waits_for_a_task_that_finishes_inside_the_wait(tool
 
     register_browse_provider(FAKE, SlowBrowseProvider)
     try:
-        pending = _payload(await call_tool(tools, MCP_TOOL_BROWSE, {"task": "find the price"}))
+        pending = status_payload(await call_tool(tools, MCP_TOOL_BROWSE, {"task": "find the price"}))
         tools.browse_wait = 5.0
 
-        answered = _payload(await call_tool(tools, MCP_TOOL_BROWSE_STATUS, {"handle": pending["handle"]}))
+        answered = status_payload(await call_tool(tools, MCP_TOOL_BROWSE_STATUS, {"handle": pending["handle"]}))
 
         assert answered["state"] == "completed"
         assert answered["answer"] == "the answer"
@@ -160,10 +139,10 @@ async def test_a_task_still_going_keeps_its_note_when_its_detail_is_redacted(too
 
     register_browse_provider(FAKE, LeakyRunningBrowseProvider)
     try:
-        pending = _payload(await call_tool(tools, MCP_TOOL_BROWSE, {"task": "find the price"}))
+        pending = status_payload(await call_tool(tools, MCP_TOOL_BROWSE, {"task": "find the price"}))
         tools.browse_wait = 0.05
 
-        payload = _payload(await call_tool(tools, MCP_TOOL_BROWSE_STATUS, {"handle": pending["handle"]}))
+        payload = status_payload(await call_tool(tools, MCP_TOOL_BROWSE_STATUS, {"handle": pending["handle"]}))
 
         assert payload["state"] == "running"
         assert "SEKRIT" not in json.dumps(payload)

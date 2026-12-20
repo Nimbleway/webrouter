@@ -6,6 +6,72 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html); while on
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-16
+
+### Added
+
+- Two helpers are now importable for code outside web-router: `words_and_pairs` (from `web_router.routing.data_driven.stage2`) splits text into the words and word pairs the router's model weighs, and `measured_mode` (from `web_router.routing.data_driven.modes`) names the mode that sends what a measurement sent. Benchmark tooling can reuse the router's tokenization and mode matching.
+- `plan(prompt, allowed_tools=...)` offers the router only the methods named, on `WebRouter` and `AsyncWebRouter`. When none of them fits, the plan can still fall back to search, so check `plan.tool` before running it.
+- Firecrawl search maps `include_domains` and `exclude_domains` to its `includeDomains` and `excludeDomains` fields. It takes one list at a time, of host names only, and refuses a query past 2,048 characters with its `site:` operators before sending it, since Firecrawl returns no results for one.
+- Jina and Oxylabs now search as well as extract: `search(provider="jina")` (`search_depth` `lite` or `deep`; needs `JINA_API_KEY`, which Reader does not) and `"oxylabs"` (its `google_search` source). `auto` appends each after the keyless tier when its credentials are set.
+- `search(index=...)` asks for a vertical index (`company`, `people`, `news`, `academic`, `finance`, `code`, `places`, `shopping`, `social`) by one name on Nimble, Exa, Tavily and Perplexity. A named provider without it raises `UnsupportedIndexError`; `auto` tries the backends that have it, then the general web. `SearchResponse.index` names the index that served. Also `--index` and MCP `search`.
+- The repository is now an Agent Plugins plugin: its root `plugin.json` and `mcp.json` let GitHub Copilot and other Agent Plugins clients install WebRouter with its MCP server (run from PyPI through uvx) and the `web-router` skill. Both files and the skill ship in the source distribution.
+- A Cursor rule, `rules/web-router.mdc`, tells a Cursor agent which WebRouter MCP tool to pick, from `search` and `extract` up to `research` and a browser session, and what each one bills. Cursor plugin directories that read this repository pick it up next to the MCP server and the skill.
+- A router's `extra_modes` can now name browse modes too, such as a browse agent's model (`browser-use-claude-sonnet-5`): each is offered to the router as a candidate after its backend, and an attempt in one runs and is priced in that mode.
+- A router can price what the price list cannot, such as a browse agent billed per step, with a `measured_costs` attribute: a cost per `(method, backend, mode)`, used only where the list has no price and only for that router's calls: `plan()`, `run()`, and a method's own call on `auto` when the router routes that method.
+
+### Changed
+
+- WebRouter now calls Nimble over HTTP without installing `nimble-python`. Redirects raise an error even with a caller-supplied client. For `async_client`, prefer an `httpx.AsyncClient` carrying your `Authorization` header. `AsyncNimble` still works and is deprecated. A response's `raw` now contains the JSON Nimble sent.
+- The MCP server's `web_run` plans against the served methods the router can pick. Its description names eligible methods and pollers, asks for one fact, page or compiled list per call, and directs agents to read research citations with `extract` when available. Research and browse are billed; a browse bill can pass `max_cost_usd`.
+- `JINA_API_KEY` now counts as a billed key: it configures Jina search, so the MCP server masks it in errors as before and treats a remembered `.env` from another project that holds it as foreign.
+- The Jina and Oxylabs constants (`JINA_*`, `OXYLABS_*`) now live in `web_router.constants_jina` and `web_router.constants_oxylabs`; import them from there. `web_router.constants` still re-exports them, and `web_router.mcp.env_credentials.OPTIONAL_KEYS` stays importable.
+- Tavily search and extract call Tavily's REST API over httpx, so `webrouter` no longer installs `tavily-python` (nor the `requests` and `tiktoken` it brought). Requests, answers, error kinds, keyless mode and timeouts stay the same. `TAVILY_HTTP_PROXY` and `TAVILY_HTTPS_PROXY` are no longer read; the standard `HTTPS_PROXY` is.
+- Python 3.14 and 3.15 are now listed in the package classifiers and tested in CI: every pull request into `main` runs 3.11, 3.13 and 3.15, and a weekly run covers all five supported versions. `uvx --python ">=3.11"` installs the newest Python on a machine without 3.11 or later.
+- Provider, vendor, remote-router and decider calls now send `User-Agent: webrouter/<version>`. A `User-Agent` you set (headers, your own client or session) or one a vendor requires (NWS, Discogs) is kept. Nimble clients WebRouter builds also send `X-Client-Source: webrouter_oss`. `youtube_captions` (yt-dlp) and `obscura` keep their own, since they fetch the target page itself.
+- The `data-driven` router is now release 0.2.0. A trained model picks between search and research, and with `browse=True` a request to find something on a site runs browse. Every method gets a measured backend and tier: with no budget the best quality for its cost, under a budget the best quality that fits it. Browse stays opt-in; a budget holds each browse tier to its 90th-percentile cost.
+- A router's options (such as research `effort`) are now checked on the backends it ranked that are still in the order, or on every backend when none is. A fallback it did not rank stays only if it takes those options and they fit the budget there; otherwise it is left out, with a note in the decision record. The order is never emptied.
+
+### Removed
+
+- A Tavily provider no longer takes the SDK-only options `session=`, `client=`, `proxies=`, `client_source=`, `project_id=`, `org_id=`, `session_id=`, `human_id=` and `client_name=`: each raises `ConfigurationError` naming the httpx option to use instead (`transport=`, `proxy=` or `headers=`).
+
+### Fixed
+
+- When an `auto` call's members failed and its `Budget` skipped the rest, the `AllProvidersFailedError` now lists each skipped member in `failures` as a `BudgetExceededError` and carries a note naming every skip, so a spending cap no longer reads as an outage. The spend log does not count those skips as failed requests.
+- The data-driven router now runs Perplexity search in the mode WeBench measured it in: `perplexity-fast+fast` for the low tier and `fast` for the high tier, both sending `max_tokens_per_page=1024`. Under a budget, a search row whose mode the price list cannot price now uses its measured cost, so a cost cap that used to skip Perplexity now keeps `perplexity-fast+fast` at its measured $0.001.
+- `find_data_api_endpoints()` and the MCP `data_apis` tool refuse a `limit` that is not a whole number of 1 or more. The matches were cut as a slice, so `limit=-1` returned every match but the last and `limit=0` returned none, which read as nothing matching. The library raises `InvalidParameterError`; the tool answers with an error that names `limit`.
+- When a backend returns raw PDF data with a stream dictionary reduced to `<>` in Markdown, `extract` now retries that URL on the next backend under `auto`. A named backend returns the document with a warning.
+- A shared budget now counts the final cost a research or browse job reports after its handle was returned. Polling the handle adjusts the budget that started the job, even when a different budget is active.
+- The MCP server's `web_run` now starts the research or browse run its router picks when the run fits the call's own `time_limit_s`, instead of refusing every measured backend with "Nothing fits the budget: ... p90 180.7s > 25.0s left" because it counted the tool's 25-second wait as the time left.
+- When a job is still running and the time limit runs out, the MCP tools `research_status` and `browse_status` tell the caller to answer with what it has. While the next poll can wait, they continue to recommend retrying immediately.
+
+## [0.18.0] - 2026-12-06
+
+### Added
+
+- `web-router-mcp --transport http` accepts browser extensions as clients: list their origins, such as `chrome-extension://<id>` or `moz-extension://*`, in `WEB_ROUTER_MCP_ALLOWED_ORIGINS`. They get past the 403 "Invalid Origin header" and receive CORS headers. Off by default; wildcards other than an extension scheme's are refused, and the token rule off loopback is unchanged.
+- Vendor catalog: GetYouTubeTranscript, with 14 read-only endpoints (YouTube transcripts, search, channels, playlists and videos), written from the vendor's own documentation and not yet called live. The catalog lists 475 vendors and 3,508 endpoints.
+- Add opt-in persistent local Chromium profiles to the Python SDK and allow stdio MCP servers to expose selected profiles through operator-configured aliases.
+- Extract `auto` parses document URLs (`.pdf`, `.docx`, `.pptx`, `.xlsx` and older Office formats) with LiteParse, a local parser that needs no key, before the web chain; what it cannot read goes down the chain as before. LlamaParse is opt-in: `document_parser: "llamaparse"` with `LLAMA_CLOUD_API_KEY`. `document_parser: None` turns the step off.
+- Add `search(provider="context")` using Context.dev query-relevant Highlights. A configured key also adds it last in `auto`; its account-dependent USD price remains unknown.
+
+### Changed
+
+- The MCP `web-router://capabilities` resource now lists, under `keyless`, the backends `auto` runs with no key, as `webrouter providers` does. A backend that already runs keyless, such as `nimble` for search and extract, moves from `unlock` to a new `raise_limits` map, beside Jina's optional key: its key lifts the keyless limits.
+- Starting the MCP server (`web-router-mcp` or `webrouter mcp`) without its `mcp` extra now also prints the `uvx --python ">=3.11" --from "webrouter[mcp]" web-router-mcp` command that runs it with no install, with the flags you gave (`--transport http` and the rest), beside the `pip install "webrouter[mcp]"` line.
+- Vendor catalog: all 14 GetYouTubeTranscript endpoints are now checked live (a real call matched each entry), so the vendor's Checked column reads live instead of docs.
+- The built-in provider enum lives in its own module; the public imports and serialized enum values stay the same.
+
+### Fixed
+
+- Detect image-only 1x1 tracking pixels in HTML extract responses so they carry the tracking-pixel warning and fail over under `auto`.
+- The CLI reports a usage error with the supplied path when a JSON `@path` refers to an unknown home directory.
+- The MCP server also runs as `webrouter mcp`, with the same flags as `web-router-mcp`, and the MCP Registry entry now starts it that way: installing WebRouter from the registry in VS Code works, including on machines whose default Python is older than 3.11.
+- A page whose body is a PDF file's raw bytes now carries a warning. Under `auto`, that URL is tried on the next backend, and it fails with the reason when every backend returns raw bytes or nothing. A call to one named `provider` still returns the page, with the warning.
+- Nimble extract now keeps the warnings Nimble reports on a page it fetched, such as an option it ignored, on `ExtractedDocument.warnings` instead of only in `raw`.
+- A budget no longer charges an `auto` member that refuses an option it does not map, or a value it cannot take, before sending anything, so under a tight cap the next member still fits and the call answers instead of failing with that refusal.
+
 ## [0.17.0] - 2026-11-29
 
 ### Added

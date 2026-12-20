@@ -86,6 +86,7 @@ from pathlib import Path
 from typing import Any
 
 import httpx
+import jsonl  # benchmarks/agent/jsonl.py
 from direct import DIRECT_PREFIX, WITHHELD_SIGNATURE, DirectResult, DirectTools  # benchmarks/agent/direct.py
 from dotenv import load_dotenv
 from report import write as write_report  # benchmarks/agent/report.py, beside this script
@@ -584,7 +585,7 @@ def _jsonrpc_body(response: httpx.Response) -> dict[str, Any]:
     """A JSON-RPC reply sent as JSON or as one server-sent event."""
     if not response.headers.get("content-type", "").startswith("text/event-stream"):
         return response.json() if response.content else {}
-    for line in response.text.splitlines():
+    for line in re.split(r"\r\n|\n|\r", response.text):
         if line.startswith("data:"):
             return json.loads(line[len("data:") :])
     return {}
@@ -1338,12 +1339,7 @@ def load_questions(args: argparse.Namespace) -> Dataset:
     """
     if not args.exclude:
         return _load(args, args.limit)
-    asked = {
-        json.loads(line)["question"]
-        for folder in args.exclude
-        for line in (folder / ROWS_FILE).read_text(encoding="utf-8").splitlines()
-        if line.strip()
-    }
+    asked = {row["question"] for folder in args.exclude for row in jsonl.read(folder / ROWS_FILE)}
     full = _load(args, None)
     fresh = full.model_copy(update={"questions": [q for q in full.questions if q.question not in asked]})
     if args.limit > len(fresh):
