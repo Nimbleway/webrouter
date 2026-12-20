@@ -2125,6 +2125,7 @@
             "name": "request_id",
             "required": true,
             "schema": {
+              "pattern": "^[0-9a-f]{32}$",
               "type": "string"
             }
           }
@@ -2158,7 +2159,7 @@
                 }
               }
             },
-            "description": "Codes: request_not_found."
+            "description": "Codes: request_not_found, route_not_found."
           },
           "503": {
             "content": {

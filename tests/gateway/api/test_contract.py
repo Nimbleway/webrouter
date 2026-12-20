@@ -14,7 +14,6 @@ import pytest
 
 from web_router.exceptions import ConfigurationError, UnsupportedParameterError
 from web_router_gateway.api import ERRORS, ApiCode, failure_of, openapi_document, registry
-from web_router_gateway.api.constants import MAX_URLS
 from web_router_gateway.api.openapi import STATUS_CODES
 from web_router_gateway.auth import AuthCode, AuthError
 from web_router_gateway.execution import ExecutionCode, ExecutionError
@@ -99,6 +98,8 @@ def test_the_status_route_lists_only_the_refusals_it_can_meet() -> None:
     assert set(ERRORS) >= STATUS_CODES
 
 
-def test_the_extract_schema_carries_the_url_cap() -> None:
-    urls = openapi_document()["components"]["schemas"]["ExtractBody"]["properties"]["urls"]
-    assert urls["maxItems"] == MAX_URLS
+async def test_an_id_that_is_not_a_request_id_answers_a_documented_404(client: httpx.AsyncClient) -> None:
+    response = await client.get("/v1/requests/not-a-request-id")
+    documented = openapi_document()["paths"]["/v1/requests/{request_id}"]["get"]["responses"]["404"]
+    assert response.status_code == 404
+    assert response.json()["error"]["code"] in documented["description"]

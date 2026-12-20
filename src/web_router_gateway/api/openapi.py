@@ -74,9 +74,18 @@ STATUS_SCHEMA = {
 
 
 STATUS_CODES = frozenset(
-    {"invalid_key", "key_expired", "key_disabled", "not_ready", "request_not_found", "idempotency_store_unavailable"}
+    {
+        "invalid_key",
+        "key_expired",
+        "key_disabled",
+        "not_ready",
+        "request_not_found",
+        "route_not_found",
+        "idempotency_store_unavailable",
+    }
 )
-"""The refusals a status read can meet: a key the middleware turns away, an unknown ID and an unreachable store."""
+"""The refusals a status read can meet: a key the middleware turns away, an unknown ID, an ID that is not a request
+ID at all (no route serves it) and an unreachable store."""
 
 
 def _header(description: str) -> dict[str, Any]:
@@ -135,7 +144,14 @@ def _status_operation() -> dict[str, Any]:
     return {
         "operationId": "request_status",
         "summary": "A call's status",
-        "parameters": [{"name": "request_id", "in": "path", "required": True, "schema": {"type": "string"}}],
+        "parameters": [
+            {
+                "name": "request_id",
+                "in": "path",
+                "required": True,
+                "schema": {"type": "string", "pattern": "^[0-9a-f]{32}$"},
+            }
+        ],
         "responses": {"200": ok, **_error_responses(STATUS_CODES)},
     }
 
