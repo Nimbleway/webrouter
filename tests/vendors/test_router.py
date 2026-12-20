@@ -78,6 +78,31 @@ def test_vendor_request_reaches_paths_the_catalog_does_not_name() -> None:
     assert recorder.last.url.params["page[size]"] == "2"
 
 
+@pytest.mark.parametrize(
+    ("endpoint", "params"),
+    [
+        ("boe.laws.get", {"id": "BOE-A-1889-4763"}),
+        ("boe.laws.metadata_eli", {"id": "BOE-A-1889-4763"}),
+        ("boe.laws.text", {"id": "BOE-A-1889-4763"}),
+        ("boe.laws.text_block", {"id": "BOE-A-1889-4763", "id_bloque": "a1"}),
+    ],
+)
+def test_boe_xml_only_law_endpoints_send_xml_accept(endpoint: str, params: dict[str, str]) -> None:
+    recorder = Recorder()
+    with WebRouter() as router:
+        _wire(router, recorder)
+        router.call_data_api(endpoint, params)
+    assert recorder.last.headers.get_list("Accept") == ["application/xml"]
+
+
+def test_boe_law_metadata_accepts_json() -> None:
+    recorder = Recorder()
+    with WebRouter() as router:
+        _wire(router, recorder)
+        router.call_data_api("boe.laws.metadata", {"id": "BOE-A-1889-4763", "accept": "application/json"})
+    assert recorder.last.headers.get_list("Accept") == ["application/json"]
+
+
 def test_google_ads_writes_are_gated_and_reads_pass(ads_with_a_write: None) -> None:
     credentials = {
         "google-ads": {
