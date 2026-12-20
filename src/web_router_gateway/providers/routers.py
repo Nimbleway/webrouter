@@ -23,7 +23,7 @@ from web_router_gateway.constants_providers import (
 )
 from web_router_gateway.providers.credentials import ResolvedSet
 from web_router_gateway.providers.errors import CredentialError
-from web_router_gateway.providers.keys import PoolKey, Route
+from web_router_gateway.providers.keys import Route
 
 R = TypeVar("R", WebRouter, AsyncWebRouter)
 
@@ -80,6 +80,6 @@ def check_key(config: GatewayConfig, key: Route) -> None:
         raise CredentialError(MSG_ROUTER_UNSUPPORTED.format(profile=profile.id, router=profile.router))
 
 
-def build_router(cls: type[R], config: GatewayConfig, key: PoolKey, resolved: ResolvedSet) -> R:
-    """A new ``cls`` for ``key``, holding ``resolved``'s credentials only; ``key`` has passed :func:`check_key`."""
+def build_router(cls: type[R], config: GatewayConfig, resolved: ResolvedSet) -> R:
+    """A new ``cls`` holding ``resolved``'s credentials only."""
     return cls(**router_options(resolved, keyless=config.keyless))

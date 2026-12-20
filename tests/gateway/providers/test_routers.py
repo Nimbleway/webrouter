@@ -12,7 +12,7 @@ from tests.fixtures.fake_provider.ledger import KEYLESS
 from tests.gateway.providers.conftest import gateway_config
 from web_router import AllProvidersFailedError, WebRouter
 from web_router_gateway.config import GatewayConfig
-from web_router_gateway.providers import CredentialError, CredentialResolver, PoolKey, ResolvedSet, Route
+from web_router_gateway.providers import CredentialError, CredentialResolver, ResolvedSet, Route
 from web_router_gateway.providers.routers import build_router, check_key, keyed_chains, router_options
 
 KEYED = {"test-tavily-1": "tavily@main", "test-exa-1": "exa@main", "test-exa-bulk": "exa@bulk"}
@@ -28,7 +28,7 @@ def fake() -> Iterator[FakeVendor]:
 
 def _router(config: GatewayConfig, environ: dict[str, str], set_id: str) -> WebRouter:
     resolved = CredentialResolver(config, environ).resolve(set_id)
-    return build_router(WebRouter, config, PoolKey(set_id), resolved)
+    return build_router(WebRouter, config, resolved)
 
 
 def test_options_hold_the_set_and_read_no_environment(config: GatewayConfig, environ: dict[str, str]) -> None:

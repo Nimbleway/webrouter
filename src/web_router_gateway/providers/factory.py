@@ -65,7 +65,7 @@ def _running_loop() -> asyncio.AbstractEventLoop | None:
 
 def _build(closer: LoopCloser, config: GatewayConfig, key: PoolKey, resolved: ResolvedSet) -> AsyncWebRouter:
     closer.watch()
-    return build_router(AsyncWebRouter, config, key, resolved)
+    return build_router(AsyncWebRouter, config, resolved)
 
 
 def gateway_pool(

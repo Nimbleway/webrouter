@@ -98,17 +98,6 @@ def test_the_fingerprint_changes_exactly_when_a_secret_does(config: GatewayConfi
     assert "test-dd-api" not in first
 
 
-def test_two_sets_with_the_same_secrets_differ(tmp_path: Path, environ: dict[str, str]) -> None:
-    config = gateway_config(
-        tmp_path,
-        credential_sets=[{"id": "one", "members": ["exa-main"]}, {"id": "two", "members": ["exa-main"]}],
-        lanes=[],
-    )
-    resolver = CredentialResolver(config, environ)
-
-    assert resolver.resolve("one").fingerprint != resolver.resolve("two").fingerprint
-
-
 def test_a_backend_key_need_not_be_a_data_api_value(tmp_path: Path, environ: dict[str, str]) -> None:
     apify = {"id": "apify", "vendor": "apify", "values": {"api_key": "env:GW_EXA"}}
     config = gateway_config(

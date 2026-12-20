@@ -76,7 +76,7 @@ class CredentialResolver:
         backends: Values = {}
         data_apis: Values = {}
         owners: dict[str, str] = {}
-        digest = hmac.new(self._salt, set_id.encode(), hashlib.sha256)
+        digest = hmac.new(self._salt, digestmod=hashlib.sha256)
         for credential in (self._credentials[member] for member in members):
             if credential.vendor in owners:
                 raise CredentialError(
