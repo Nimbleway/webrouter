@@ -4,17 +4,21 @@ from __future__ import annotations
 
 import asyncio
 import threading
+import time
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
 from sqlalchemy import select
+from sqlalchemy.exc import OperationalError
 from tests.fixtures.fake_provider import FakeVendor
 from tests.gateway.execution.conftest import GRANTS, MASTER, WIDE, Rig, config, new_id, prices, search
 
+from web_router_gateway.budgets.recovery import recover_orphans
 from web_router_gateway.execution import ExecutionCode, ExecutionError, Executor
 from web_router_gateway.execution import dispatch as dispatch_module
 from web_router_gateway.execution import pipeline as pipeline_module
+from web_router_gateway.execution import settlement as settlement_module
 from web_router_gateway.execution.hold import reserve_hold
 from web_router_gateway.requests import ClaimCode, ClaimError, ClaimStore, RequestDigester
 from web_router_gateway.storage.models import budget_reservations, budget_windows, spend_events
@@ -27,6 +31,25 @@ def ledger(rig: Rig) -> tuple[list[str], list[int], int]:
         reserved = list(connection.execute(select(budget_windows.c.reserved_micros)).scalars())
         events = len(connection.execute(select(spend_events.c.id)).all())
     return sorted(states), reserved, events
+
+
+async def cancel_while_reserving(rig: Rig, monkeypatch: pytest.MonkeyPatch, request_id: str) -> None:
+    """Run a call and cancel it while its hold is still being placed, then let the hold land."""
+    started, gate = threading.Event(), threading.Event()
+
+    def slow_reserve(*args: Any) -> None:
+        started.set()
+        gate.wait(5)
+        reserve_hold(*args)
+
+    monkeypatch.setattr(pipeline_module, "reserve_hold", slow_reserve)
+    task = asyncio.create_task(rig.executor().run(WIDE, search("call"), request_id=request_id))
+    await asyncio.to_thread(started.wait, 5)
+    task.cancel()
+    await asyncio.sleep(0)
+    gate.set()
+    with pytest.raises(asyncio.CancelledError):
+        await task
 
 
 async def test_a_retried_key_is_paid_once_and_its_second_hold_given_back(rig: Rig, vendor: FakeVendor) -> None:
@@ -63,21 +86,7 @@ async def test_success_is_answered_only_after_the_bill_commits(
 async def test_a_call_cancelled_while_its_hold_lands_gives_the_hold_back(
     rig: Rig, vendor: FakeVendor, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    started, gate = threading.Event(), threading.Event()
-
-    def slow_reserve(*args: Any) -> None:
-        started.set()
-        gate.wait(5)
-        reserve_hold(*args)
-
-    monkeypatch.setattr(pipeline_module, "reserve_hold", slow_reserve)
-    task = asyncio.create_task(rig.executor().run(WIDE, search("call"), request_id=new_id()))
-    await asyncio.to_thread(started.wait, 5)
-    task.cancel()
-    await asyncio.sleep(0)
-    gate.set()
-    with pytest.raises(asyncio.CancelledError):
-        await task
+    await cancel_while_reserving(rig, monkeypatch, new_id())
 
     assert not vendor.ledger.calls
     assert ledger(rig)[:2] == (["released"], [0])
@@ -86,22 +95,8 @@ async def test_a_call_cancelled_while_its_hold_lands_gives_the_hold_back(
 async def test_a_cancelled_duplicate_leaves_the_first_calls_hold(
     rig: Rig, vendor: FakeVendor, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    started, gate = threading.Event(), threading.Event()
     reserve_hold(rig.engine, config(), WIDE, "taken-id", 1000, datetime.now(UTC))
-
-    def slow_reserve(*args: Any) -> None:
-        started.set()
-        gate.wait(5)
-        reserve_hold(*args)
-
-    monkeypatch.setattr(pipeline_module, "reserve_hold", slow_reserve)
-    task = asyncio.create_task(rig.executor().run(WIDE, search("call"), request_id="taken-id"))
-    await asyncio.to_thread(started.wait, 5)
-    task.cancel()
-    await asyncio.sleep(0)
-    gate.set()
-    with pytest.raises(asyncio.CancelledError):
-        await task
+    await cancel_while_reserving(rig, monkeypatch, "taken-id")
 
     assert ledger(rig)[:2] == (["held"], [1000])
 
@@ -121,3 +116,45 @@ async def test_a_resumed_claim_bills_its_own_hold_and_gives_the_crashed_one_back
         states = dict(connection.execute(select(budget_reservations.c.id, budget_reservations.c.state)).all())
     assert states == {crashed: "released", retried: "settled"}
     assert len(vendor.ledger.calls) == 1
+
+
+async def test_a_resumed_claim_whose_crashed_hold_was_charged_is_not_sent_again(rig: Rig, vendor: FakeVendor) -> None:
+    """Orphan recovery charged the crashed call's expired hold; sending the retry would bill the call twice."""
+    call, crashed, retried = search("call"), new_id(), new_id()
+    reserve_hold(rig.engine, config(), WIDE, crashed, 1000, datetime.now(UTC))
+    body = {"method": call.method, "provider": call.provider, "params": call.params}
+    rig.claims().claim(WIDE, "search", "retry-4", body, crashed)
+    with rig.engine.connect() as connection:
+        assert recover_orphans(connection, int(time.time()) + 7200) == [crashed]
+
+    later = ClaimStore(rig.engine, RequestDigester((MASTER,)), now=lambda: datetime.now(UTC) + timedelta(hours=2))
+    executor = Executor(config(), rig.pool, rig.engine, later, grants=lambda p: GRANTS[p.kid], prices=prices)
+    with pytest.raises(ClaimError) as refused:
+        await executor.run(WIDE, call, request_id=retried, retry_key="retry-4")
+
+    assert (refused.value.code, refused.value.status) == (ClaimCode.ALREADY_COMPLETED, 409)
+    assert not vendor.ledger.calls
+    with rig.engine.connect() as connection, connection.begin():
+        states = dict(connection.execute(select(budget_reservations.c.id, budget_reservations.c.state)).all())
+    assert states == {crashed: "settled", retried: "released"}
+
+
+async def test_a_resumed_claim_whose_crashed_hold_cannot_be_read_is_not_sent(
+    rig: Rig, vendor: FakeVendor, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    call, crashed = search("call"), new_id()
+    reserve_hold(rig.engine, config(), WIDE, crashed, 1000, datetime.now(UTC))
+    body = {"method": call.method, "provider": call.provider, "params": call.params}
+    rig.claims().claim(WIDE, "search", "retry-5", body, crashed)
+
+    def broken(*args: Any, **kwargs: Any) -> bool:
+        raise OperationalError("release", None, Exception("store down"))
+
+    monkeypatch.setattr(settlement_module, "release", broken)
+    later = ClaimStore(rig.engine, RequestDigester((MASTER,)), now=lambda: datetime.now(UTC) + timedelta(hours=1))
+    executor = Executor(config(), rig.pool, rig.engine, later, grants=lambda p: GRANTS[p.kid], prices=prices)
+    with pytest.raises(ExecutionError) as refused:
+        await executor.run(WIDE, call, request_id=new_id(), retry_key="retry-5")
+
+    assert (refused.value.status, refused.value.code) == (503, ExecutionCode.BUDGET_STORE_UNAVAILABLE)
+    assert not vendor.ledger.calls

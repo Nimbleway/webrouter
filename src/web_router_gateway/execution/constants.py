@@ -19,7 +19,6 @@ TEAM_BUDGET = "team:{team}:{period}"
 """A team's hard budget window, one per configured period."""
 
 UNPRICED_DENY = "deny"
-UNPRICED_UNMETERED = "unmetered"
 UNPRICED_FLAT = "flat:"
 
 ANSWERED = "answered"
