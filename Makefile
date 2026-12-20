@@ -86,8 +86,12 @@ check: lint typecheck test ## The lint, typecheck and unit-test portion of CI (C
 build: ## Build the sdist and wheel
 	uv build
 
-standalone: ## Install the built wheel alone in clean venvs and check it; ARGS=--update-baseline after a deliberate API change
+GRIFFE := griffe==2.4.1
+API_BASE ?= $(shell git merge-base origin/main HEAD 2>/dev/null || echo origin/main)
+
+standalone: ## Use the built wheel alone in clean venvs, then diff the public API against API_BASE (empty skips it); ARGS=--update-baseline after a deliberate change
 	uv run --no-project python -m tests.standalone.check $(ARGS)
+	$(if $(API_BASE),uvx $(GRIFFE) check web_router -s src --against $(API_BASE),@echo "public API diff skipped (API_BASE is empty)")
 
 clean: ## Remove build and cache artifacts
 	rm -rf build dist *.egg-info .pytest_cache .ruff_cache .mypy_cache .coverage htmlcov
