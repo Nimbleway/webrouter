@@ -57,7 +57,7 @@ print(results.provider, [doc.url for doc in pages.documents])
   450+ vendors (Google Ads, Datadog, contact-data providers…) with your
   account's credentials. Each answers in its own shape; most entries are
   transcribed from vendor docs and not yet verified live. See
-  [VENDORS.md](VENDORS.md) and the [Web Catalog](https://docs.webrouter.net/data-apis).
+  [VENDORS.md](VENDORS.md) and the [Data Catalog](https://docs.webrouter.net/data-apis).
 - **Never silently weaker.** An option a provider cannot honour raises
   `UnsupportedParameterError` instead of being dropped, so a call never runs
   under looser constraints than you asked for.
@@ -139,7 +139,7 @@ Every method has an async twin on `AsyncWebRouter`.
 | Research | Nimble, Parallel, Perplexity, Linkup, You.com |
 | Live data | Nimble, Apify, Bright Data, Oxylabs |
 | Browser sessions | Local Chromium, Browserbase, Steel, Hyperbrowser, Anchor, Kernel |
-| Browser agents | Browserbase, Browser Use, Skyvern |
+| Browser agents | Browserbase, Browser Use, Anchor, Skyvern |
 
 [Providers](https://docs.webrouter.net/providers) has each provider's key, the
 options it maps and how it was verified. Adding one is two methods: see

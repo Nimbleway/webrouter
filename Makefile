@@ -5,15 +5,15 @@ help: ## Show this help
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'
 
 setup: ## Use web-router: every extra (library, MCP server, browser tools) and a local Chromium
-	uv sync --all-extras
+	uv sync --all-extras --all-packages
 	uv run playwright install chromium
 
 install: ## Contribute to web-router: setup, plus the dev tools and pre-commit hooks
-	uv sync --all-extras --dev
+	uv sync --all-extras --all-packages --dev
 	uv run pre-commit install
 
 sync: ## Install dependencies from the lockfile
-	uv sync --all-extras --dev
+	uv sync --all-extras --all-packages --dev
 
 lock: ## Refresh uv.lock
 	uv lock

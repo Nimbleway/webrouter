@@ -428,7 +428,9 @@ the next one.
 
 A release is a `vX.Y.Z` tag on `main` whose `_version.py` says `X.Y.Z`, and
 whose `server.json` names `X.Y.Z` in its three places and whose `plugin.json`
-names it as `version` (tests check both). The
+names it as `version` (tests check both). A release that moves the library
+minor also moves the `webrouter[mcp]` pin in `packages/webrouter-gateway/pyproject.toml` to that
+minor, which a test checks too. The
 release pull request runs `make changelog`, which moves every `changelog.d/`
 fragment under `## [Unreleased]` in `CHANGELOG.md`, and then renames that heading
 to the version; the Release workflow refuses a tag that still has fragments. A

@@ -191,10 +191,18 @@ path = "src/web_router/_version.py"
 packages = ["src/web_router"]
 
 [tool.hatch.build.targets.sdist]
+# Member packages ship in their own sdists; tests/gateway needs one installed, so it stays out too.
+exclude = ["tests/gateway", "/packages"]
 include = ["src/web_router", "tests", "scripts", "contracts", "README.md", "CHANGELOG.md", "VENDORS.md", "server.json", "/plugin.json", "/mcp.json", "/skills"]
 
 [tool.uv]
 managed = true
+
+# Member packages, each in packages/<distribution-name>/ (the Gateway: packages/webrouter-gateway). One lock
+# covers them and the library; `uv sync --all-packages` installs the members beside the library, and `uv build` here still builds
+# the library alone.
+[tool.uv.workspace]
+members = ["packages/*"]
 
 [tool.ruff]
 line-length = 120
@@ -219,11 +227,11 @@ max-complexity = 10
 max-statements = 50
 
 [tool.ruff.lint.isort]
-known-first-party = ["web_router", "scripts"]
+known-first-party = ["web_router", "web_router_gateway", "scripts"]
 
 [tool.mypy]
 python_version = "3.11"
-files = ["src/web_router"]
+files = ["src/web_router", "packages/webrouter-gateway/src/web_router_gateway"]
 strict = true
 warn_unused_ignores = true
 ignore_missing_imports = true
@@ -241,7 +249,7 @@ markers = [
 ]
 
 [tool.coverage.run]
-source = ["src/web_router"]
+source = ["src/web_router", "packages/webrouter-gateway/src/web_router_gateway"]
 omit = ["*/tests/*", "*/__pycache__/*"]
 
 [tool.coverage.report]

@@ -75,7 +75,7 @@ vendors you hold keys for and then `local`.
 **`browse`** — a hosted browser-agent task: a task goes in, the vendor's agent
 drives one of its own browsers through it, and an answer comes out minutes
 later. It is research's shape on the same job core, with `submit_browse` for
-the job handle. Browser Use, Skyvern, Browserbase, and `auto`. Like research, it
+the job handle. Browser Use, Anchor, Skyvern, Browserbase, and `auto`. Like research, it
 has no keyless tier, because every task bills.
 
 **Data APIs** (`call_data_api`, `data_api_request`, and `data_apis`,
@@ -188,6 +188,8 @@ src/web_router/
 │                       kept apart for the same reason
 ├── constants_browserbase.py Browserbase's host, header, session, browse and Fetch
 │                       settings, kept apart for the same reason
+├── constants_anchor.py Anchor's host, header, session and browse settings,
+│                       kept apart for the same reason
 ├── prices.py           estimated list prices per (provider, method, mode), read
 │                       from data/prices.json; PRICING.md's tables are made from it
 ├── prices_latency.py   the check a row's measured latency passes, apart from
@@ -214,6 +216,7 @@ src/web_router/
 ├── constants_invoke.py a router's default timeout, its name attribute, and messages
 ├── constants_fallback.py the fallback router's name, member naming and messages
 ├── constants_mcp_router.py the MCP server's built-in router config variable, notes, messages
+├── constants_router_plugins.py router plugins' entry-point group, describe() keys and messages
 ├── constants_remote.py the remote router's and the wire format's names, env vars,
 │                       limits and messages
 ├── constants_decider.py the built-in deciders' presets, key homes, limits and messages
@@ -252,8 +255,17 @@ src/web_router/
 │   ├── _forms.py       a router's sync and async sides, its declared timeout_s and its name
 │   ├── registry.py     register_router()/unregister_router(): routers by name, built
 │   │                   from router_config, and closed by the router that built them
+│   ├── router_methods.py which methods each built-in router can pick for its config,
+│   │                   so MCP's web_run describes only those
 │   ├── wire.py         the JSON wire format, schema 1: a RouteRequest out, a
 │   │                   RouteDecision back
+│   ├── plugins.py      router plugins: the `webrouter.routers` entry points, read after
+│   │                   the registered and built-in names, imported only when built
+│   ├── plugin_router.py PluginRouter: a plugin's route() spoken to in the wire format,
+│   │                   in process; its failures recorded as a router service's
+│   ├── plugin_describe.py a plugin's describe(): its schema, version and the router
+│   │                   attributes it declares, checked as an in-process router's
+│   ├── plugin_testing.py the conformance kit a plugin runs in its own tests
 │   ├── wire_schema.py  the JSON Schema files and docs examples made from those types
 │   ├── remote.py       RemoteRouter, router="remote": a router service over httpx,
 │   │                   async only, one try, 64 KiB answers, scheme and host shown
@@ -536,6 +548,8 @@ src/web_router/
     ├── kernel.py       browser, via httpx — an idle limit and no lifetime
     ├── local.py        browser, keyless — a Chromium subprocess on this machine
     ├── browser_use.py  browse, via httpx — Browser Use Cloud's v2 tasks
+    ├── anchor_browse.py browse, via httpx: Perform Web Task, polled; the task's
+    │                   session is ended when it finishes or is cancelled
     └── skyvern.py      browse, via httpx — tasks on Skyvern Cloud
 tests/                  mirrors src/; tests/providers/ holds per-provider tests,
                         tests/mcp/ the server, tests/max_extract/ the race
@@ -547,6 +561,8 @@ tests/                  mirrors src/; tests/providers/ holds per-provider tests,
                         service on a free loopback port for the remote tests, with
                         their sample request and loop and close builders;
                         routing_registry_helpers.py the routers the registry tests build;
+                        routing_plugin_helpers.py the router plugins and entry points
+                        the plugin tests install;
                         decider_helpers.py the decider tests' fixed deciders and
                         httpx on a mock transport; _live_data_paged.py the paged
                         catalogue the live data search tests read, and
@@ -1228,9 +1244,10 @@ one-URL-per-call backend behave like a batching one.
 at most 10 (`C901`). The few functions over either today carry a
 `# noqa: C901` or `# noqa: PLR0915`; such a `noqa` may be removed once its
 function is split, but never added to new code. Files are limited by the shape
-test, `tests/test_shape.py`: a Python file under `src/web_router/`, `scripts/`,
-`benchmarks/` or `tests/` is at most 400 lines. Files already longer are
-grandfathered in `tests/shape_baseline.json` and may only shrink: after
+test, `tests/test_shape.py`: a Python file under `src/web_router/`,
+`packages/webrouter-gateway/src/`, `scripts/`, `benchmarks/` or `tests/` is at most
+400 lines. Files already longer are grandfathered in
+`tests/shape_baseline.json` and may only shrink: after
 shrinking one, run `make shape-baseline`, which refuses to add or grow an
 entry. Never regenerate it to admit new code; split the code instead. The
 large hubs — `client.py`, `providers/auto.py`, `types.py`, `constants.py`,

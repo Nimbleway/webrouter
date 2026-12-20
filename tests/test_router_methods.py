@@ -4,13 +4,14 @@ from __future__ import annotations
 
 from web_router import RouteDecision, RouteRequest, register_router, unregister_router
 from web_router.routing import registry
-from web_router.routing.registry import router_methods
+from web_router.routing import router_methods as methods
+from web_router.routing.router_methods import router_methods
 
 EVERY = {"search", "extract", "answer", "research", "browse"}
 
 
 def test_every_built_in_router_says_which_methods_it_can_pick() -> None:
-    assert set(registry._BUILTIN_METHODS) == set(registry._BUILTIN_ROUTERS)
+    assert set(methods._BUILTIN_METHODS) == set(registry._BUILTIN_ROUTERS)
 
 
 def test_the_methods_follow_the_router_and_its_config() -> None:
