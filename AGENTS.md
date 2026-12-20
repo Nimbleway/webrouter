@@ -534,11 +534,12 @@ src/web_router/
     │                   and Fetch APIs; one Context serves `profile` on sessions
     │                   and Fetch (browse tasks do not map it)
     ├── hyperbrowser.py browser, via httpx — stops with a PUT
-    ├── anchor.py       browser and browse, via httpx — timeouts in whole minutes;
-    │                   a task's session is ended when the task is
+    ├── anchor.py       browser, via httpx — timeouts in whole minutes
     ├── kernel.py       browser, via httpx — an idle limit and no lifetime
     ├── local.py        browser, keyless — a Chromium subprocess on this machine
     ├── browser_use.py  browse, via httpx — Browser Use Cloud's v2 tasks
+    ├── anchor_browse.py browse, via httpx: Perform Web Task, polled; the task's
+    │                   session is ended when it finishes or is cancelled
     └── skyvern.py      browse, via httpx — tasks on Skyvern Cloud
 tests/                  mirrors src/; tests/providers/ holds per-provider tests,
                         tests/mcp/ the server, tests/max_extract/ the race
