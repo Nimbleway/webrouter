@@ -56,9 +56,8 @@ def _replay(ledger: Ledger, cell: Cell) -> _Run:
 
         def work(db: Db, index: int) -> None:
             timed = TimedDb(db, clock)
-            config = {"auto": {"chain": list(cell.trace.chain)}}
-            with WebRouter(provider_config=config, use_environment=False) as router:
-                agent = Agent(timed, router, vendor, cell.trace, window_id, tally)
+            with router(cell.trace) as web:
+                agent = Agent(timed, web, vendor, cell.trace, window_id, tally)
                 for call in calls[index :: cell.workers]:
                     tally.count(strategy(agent, call))
 
@@ -78,6 +77,20 @@ def false_refusals(refused: list[tuple[int, int]], spent: int, limit: int) -> in
     return sum(1 for _, unrun in refused if spent + unrun <= limit)
 
 
+def router(trace: Trace) -> WebRouter:
+    """A worker's router: ``auto`` down the trace's chain, with no keys from the environment."""
+    return WebRouter(provider_config={"auto": {"chain": list(trace.chain)}}, use_environment=False)
+
+
+def refusals(tally: Tally, spent: int, limit: int) -> dict[str, int]:
+    statuses = [status for status, _ in tally.refused]
+    return {
+        "refused_429": statuses.count(429),
+        "refused_402": statuses.count(402),
+        "false_refusals": false_refusals(tally.refused, spent, limit),
+    }
+
+
 def _usd(micros: int) -> float:
     return round(micros / MICROS, 6)
 
@@ -85,7 +98,6 @@ def _usd(micros: int) -> float:
 def measure(ledger: Ledger, cell: Cell) -> dict[str, Any]:
     run = _replay(ledger, cell)
     spent, outcomes = run.window["spent"], run.tally.outcomes
-    statuses = [status for status, _ in run.tally.refused]
     return {
         "store": cell.store,
         "strategy": cell.strategy,
@@ -94,16 +106,14 @@ def measure(ledger: Ledger, cell: Cell) -> dict[str, Any]:
         "calls": len(cell.trace.calls),
         "answered": outcomes.get("answered", 0),
         "failed": outcomes.get("failed", 0),
-        "refused_429": statuses.count(429),
-        "refused_402": statuses.count(402),
-        "false_refusals": false_refusals(run.tally.refused, spent, cell.limit_micros),
+        **refusals(run.tally, spent, cell.limit_micros),
         "holds": run.tally.holds,
         "holds_released": run.released,
         "attempts": len(run.vendor.ledger.calls),
         "limit_usd": _usd(cell.limit_micros),
         "spent_usd": _usd(spent),
         "vendor_billed_usd": round(run.vendor.ledger.charged(), 6),
-        "utilization": round(spent / cell.limit_micros, 4),
+        "utilization": round(spent / cell.limit_micros, 4) if cell.limit_micros else 0.0,
         "calls_per_s": round(len(cell.trace.calls) / run.seconds, 1),
         "lock_wait_ms": percentiles(run.clock.lock_waits),
         "lock_wait_total_ms": round(sum(run.clock.lock_waits), 1),

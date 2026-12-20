@@ -15,7 +15,7 @@ import uuid
 from typing import Any
 
 from benchmarks.gateway.holds import Agent, Tally, whole_chain
-from benchmarks.gateway.measure import MICROS, false_refusals
+from benchmarks.gateway.measure import MICROS, refusals, router
 from benchmarks.gateway.stores import Ledger
 from benchmarks.gateway.trace import Call, Trace, single
 from benchmarks.gateway.vendor import TraceVendor
@@ -23,8 +23,6 @@ from tests.gateway.accounting.audit import audit, window
 from tests.gateway.accounting.concurrency import contend
 from tests.gateway.accounting.db import Db, Store
 from tests.gateway.accounting.schema import ensure_window
-
-from web_router import WebRouter
 
 LIMIT_MICROS = 10 * MICROS
 AGENTS = 40
@@ -36,8 +34,8 @@ def _wave(store: Store, vendor: TraceVendor, trace: Trace, calls: list[Call], wi
     tally, everyone = Tally(), threading.Barrier(len(calls), timeout=60)
 
     def agent(db: Db, index: int) -> None:
-        with WebRouter(provider_config={"auto": {"chain": list(trace.chain)}}, use_environment=False) as router:
-            agent = Agent(db, router, vendor, trace, window_id, tally)
+        with router(trace) as web:
+            agent = Agent(db, web, vendor, trace, window_id, tally)
             outcome = whole_chain(agent, calls[index], everyone.wait)
         tally.count(outcome)
 
@@ -46,12 +44,9 @@ def _wave(store: Store, vendor: TraceVendor, trace: Trace, calls: list[Call], wi
 
 
 def _summary(tally: Tally, spent: int) -> dict[str, Any]:
-    statuses = [status for status, _ in tally.refused]
     return {
         "answered": tally.outcomes.get("answered", 0),
-        "refused_429": statuses.count(429),
-        "refused_402": statuses.count(402),
-        "false_refusals": false_refusals(tally.refused, spent, LIMIT_MICROS),
+        **refusals(tally, spent, LIMIT_MICROS),
         "spent_usd": spent / MICROS,
     }
 

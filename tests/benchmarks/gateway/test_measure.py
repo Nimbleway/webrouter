@@ -35,6 +35,12 @@ def test_a_refusal_is_false_only_when_what_the_call_owed_still_fits() -> None:
     assert false_refusals(refused, spent=900, limit=1000) == 2
 
 
+def test_an_empty_window_reports_no_use_instead_of_dividing_by_zero(ledger: Ledger) -> None:
+    row = measure(ledger, Cell("store", "whole_chain", 1, generate(PROFILES["accurate"], 0, 0.0), 0))
+
+    assert (row["calls"], row["limit_usd"], row["utilization"]) == (0, 0.0, 0.0)
+
+
 def test_every_hold_and_settle_waits_for_the_write_lock_on_sqlite() -> None:
     clock = Clock()
     with sqlite_ledger() as store:
