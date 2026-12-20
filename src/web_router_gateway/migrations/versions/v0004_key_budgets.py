@@ -10,6 +10,7 @@ import sqlalchemy as sa
 from alembic import op
 
 from web_router_gateway.storage.compat import stamp
+from web_router_gateway.storage.errors import GatewayStoreError
 
 revision = "0004"
 down_revision: str | None = "0003"
@@ -20,7 +21,29 @@ SCHEMA_VERSION = 4
 MIN_APP_VERSION = "0.1.0.dev0"
 
 
+def _refuse_repeated_names() -> None:
+    """Stop the upgrade, naming each team and its repeated names, before the unique index would fail on them."""
+    keys = sa.table("virtual_key", sa.column("team"), sa.column("alias"))
+    repeated = (
+        sa.select(keys.c.team, keys.c.alias)
+        .where(keys.c.alias.is_not(None))
+        .group_by(keys.c.team, keys.c.alias)
+        .having(sa.func.count() > 1)
+        .order_by(keys.c.team, keys.c.alias)
+    )
+    by_team: dict[str, list[str]] = {}
+    for team, alias in op.get_bind().execute(repeated):
+        by_team.setdefault(team, []).append(alias)
+    if by_team:
+        listed = "; ".join(f"team {team!r}: " + ", ".join(map(repr, names)) for team, names in by_team.items())
+        raise GatewayStoreError(
+            f"cannot upgrade: a key's name must be unique in its team, and these names repeat ({listed}). "
+            "Give each key, deleted keys included, a distinct name, then run `migrate` again; nothing was changed."
+        )
+
+
 def upgrade() -> None:
+    _refuse_repeated_names()
     op.create_index("uq_virtual_key_team_alias", "virtual_key", ["team", "alias"], unique=True)
     op.create_table(
         "key_budgets",
