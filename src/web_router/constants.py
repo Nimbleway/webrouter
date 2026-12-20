@@ -12,6 +12,14 @@ from typing import Any, Literal, get_args
 from web_router._chains import chain as _chain
 from web_router.constants_answer import MCP_ANSWER_PROPERTIES, MCP_DESC_ANSWER
 from web_router.constants_extract import MCP_DESC_EXTRACT, MCP_EXTRACT_PROPERTIES
+from web_router.constants_jina import JINA_ACCEPT as JINA_ACCEPT
+from web_router.constants_jina import JINA_API_KEY_PREFIX as JINA_API_KEY_PREFIX
+from web_router.constants_jina import JINA_BASE_URL as JINA_BASE_URL
+from web_router.constants_jina import JINA_BODY_FIELDS as JINA_BODY_FIELDS
+from web_router.constants_jina import JINA_EXTRACT_DEFAULT_FORMAT as JINA_EXTRACT_DEFAULT_FORMAT
+from web_router.constants_jina import JINA_EXTRACT_FORMATS as JINA_EXTRACT_FORMATS
+from web_router.constants_jina import JINA_EXTRACT_PATH as JINA_EXTRACT_PATH
+from web_router.constants_jina import JINA_RETURN_FORMAT_HEADER as JINA_RETURN_FORMAT_HEADER
 from web_router.constants_litellm import LITELLM_AUTO_SETTINGS, LITELLM_ENV_BY_PROVIDER
 from web_router.constants_live_data import (
     ENV_APIFY_TOKEN,
@@ -36,6 +44,12 @@ from web_router.constants_mcp import (
     MCP_WEB_RUN_PROPERTIES,
 )
 from web_router.constants_mcp_env import MCP_DESC_LOAD_ENV, MCP_LOAD_ENV_PROPERTIES
+from web_router.constants_oxylabs import OXYLABS_BASE_URL as OXYLABS_BASE_URL
+from web_router.constants_oxylabs import OXYLABS_EXTRACT_DEFAULT_FORMAT as OXYLABS_EXTRACT_DEFAULT_FORMAT
+from web_router.constants_oxylabs import OXYLABS_EXTRACT_FORMATS as OXYLABS_EXTRACT_FORMATS
+from web_router.constants_oxylabs import OXYLABS_EXTRACT_PATH as OXYLABS_EXTRACT_PATH
+from web_router.constants_oxylabs import OXYLABS_MARKDOWN_PARAM as OXYLABS_MARKDOWN_PARAM
+from web_router.constants_oxylabs import OXYLABS_UNIVERSAL_SOURCE as OXYLABS_UNIVERSAL_SOURCE
 from web_router.constants_search import MCP_DESC_SEARCH, MCP_SEARCH_PROPERTIES
 from web_router.constants_search import described as _described
 from web_router.constants_vendors_mcp import VENDOR_MCP_DESCRIPTIONS, VENDOR_MCP_PROPERTIES, VENDOR_MCP_REQUIRED
@@ -56,7 +70,6 @@ from web_router.types import (
     BrowserRequest,
     BrowserState,
     ExtractFormat,
-    FieldPath,
     JobState,
     Provider,
     ResearchEffort,
@@ -221,6 +234,8 @@ ENV_BY_PROVIDER: dict[str, str | None] = {
     PROVIDER_SPECSTREAM: ENV_SPECSTREAM_API_KEY,
     PROVIDER_FIRECRAWL: ENV_FIRECRAWL_API_KEY,
     PROVIDER_APIFY: ENV_APIFY_TOKEN,
+    PROVIDER_JINA: ENV_JINA_API_KEY,
+    PROVIDER_OXYLABS: ENV_OXYLABS_PASSWORD,
     PROVIDER_DIFFBOT: ENV_DIFFBOT_API_TOKEN,
     # Not a credential: the AWS one comes from botocore's chain. The gateway is
     # what has to exist before a call can be worth trying.
@@ -317,6 +332,7 @@ chain does.
 """
 
 BROWSE_ENV_BY_PROVIDER: dict[str, tuple[str, ...]] = {
+    PROVIDER_ANCHOR: (ENV_ANCHOR_API_KEY,),
     PROVIDER_BROWSER_USE: (ENV_BROWSER_USE_API_KEY,),
     PROVIDER_BROWSERBASE: (ENV_BROWSERBASE_API_KEY,),
     PROVIDER_SKYVERN: (ENV_SKYVERN_API_KEY,),
@@ -356,7 +372,7 @@ HTTP_ERROR_BODY_LIMIT = 500
 
 # --- Nimble -----------------------------------------------------------------
 
-NIMBLE_PARAM_NAMES = {name: name for name in NORMALIZED_PARAMETERS - {"search_depth", "recency", "effort"}} | {
+NIMBLE_PARAM_NAMES = {name: name for name in NORMALIZED_PARAMETERS - {"search_depth", "recency", "effort", "index"}} | {
     "recency": "time_range"
 }
 """Normalized parameter -> Nimble field; ``search_depth`` maps to two fields, below. Names match but ``recency``'s,
@@ -460,15 +476,6 @@ TAVILY_EXTRACT_DEFAULT_FORMAT: ExtractFormat = "markdown"
 TAVILY_EXTRACT_RESULT_FIELD = "raw_content"
 """Where Tavily puts the page body, whichever format it was asked for."""
 
-TAVILY_SDK_SEARCH_TIMEOUT = 60.0
-TAVILY_SDK_EXTRACT_TIMEOUT = 30.0
-"""The ``timeout`` tavily-python's ``search`` and ``extract`` default to, in seconds.
-
-Sent only under a per-call deadline, clamped to the time left, when the
-provider was given no ``timeout`` of its own; otherwise nothing is sent and
-the SDK keeps its default.
-"""
-
 TAVILY_EXTRACT_MIN_TIMEOUT = 1.0
 """The shortest ``timeout`` Tavily's extract accepts; with less time left, the call fails before sending."""
 MSG_TAVILY_TOO_LITTLE_TIME = (
@@ -557,9 +564,10 @@ AUTO_APPENDED: tuple[str, ...] = _chain("search", "appended")
 """Keyed members the frozen results do not rank, tried after the keyless tier, with a credential, in joining order.
 
 From ``data/chains.json``, unmeasured: ``keenable``, ``deepseek``, ``agentcore``, ``valyu``, ``seltz``, ``octen``,
-``keirolabs``, ``specstream``, ``firecrawl``, ``apify`` and ``diffbot`` joined after the scan that set the order,
-unranked by it. A backend that joins later goes at the end of the file's ``appended``, so joining changes no
-environment's routing; ``make chains`` moves it ahead of the keyless tier only once frozen results rank it.
+``keirolabs``, ``specstream``, ``firecrawl``, ``apify``, ``context``, ``jina``, ``oxylabs`` and ``diffbot`` joined after
+the scan that set the order, unranked by it. A backend that joins later goes at the end of the file's ``appended``, so
+joining changes no environment's routing; ``make chains`` moves it ahead of the keyless tier only once frozen results
+rank it.
 """
 
 AUTO_KEYLESS: tuple[tuple[str, dict[str, Any]], ...] = (
@@ -1571,239 +1579,6 @@ beside it, so neither reads as ``expired``. ``close-error`` is a session whose
 stop went wrong, and nothing says it has stopped.
 """
 
-# --- Anchor browser ---------------------------------------------------------
-# From Anchor's published OpenAPI spec and guides, not a live call: no account
-# was available. See tests/providers/test_anchor_browser.py.
-#
-# ``stealth``, ``solve_captchas`` and ``proxy_country`` below are doc-derived
-# too, from https://docs.anchorbrowser.io/essentials/stealth and
-# https://docs.anchorbrowser.io/advanced/proxy, read 2026-09-24 -- unverified
-# against a live call. See the provider module and test docstrings.
-
-ANCHOR_BASE_URL = "https://api.anchorbrowser.io"
-ANCHOR_OPEN_PATH = "/v1/sessions"
-ANCHOR_SESSION_PATH = "/v1/sessions/{session_id}"
-"""Read with ``GET``, ended with ``DELETE``. ``DELETE /v1/sessions/all`` ends every session on the account."""
-
-ANCHOR_API_KEY_HEADER = "anchor-api-key"
-
-ANCHOR_SECONDS_PER_MINUTE = 60
-"""Anchor takes both of its timeouts in whole minutes; ours are seconds."""
-
-ANCHOR_STEALTH: dict[StealthLevel, dict[FieldPath, Any]] = {
-    "off": {("browser", "extra_stealth", "active"): False},
-    "low": {("browser", "extra_stealth", "active"): True},
-    "high": {("browser", "extra_stealth", "active"): True},
-}
-"""Stealth level -> the fields it sets.
-
-Anchor has one stealth tier, ``extra_stealth``, not two: the docs describe no
-separate "advanced" setting a ``high`` request could reach beyond what ``low``
-already turns on, so both send the same field. The docs describe no baseline
-stealth Anchor applies on its own, so ``off`` is read as "no stealth beyond
-whatever Anchor's plain Chrome does by default" -- that reading is unconfirmed.
-"""
-
-ANCHOR_PROXY_COUNTRIES: frozenset[str] = frozenset(
-    {
-        "AD",
-        "AE",
-        "AF",
-        "AG",
-        "AL",
-        "AM",
-        "AO",
-        "AR",
-        "AS",
-        "AT",
-        "AU",
-        "AW",
-        "AZ",
-        "BA",
-        "BB",
-        "BE",
-        "BF",
-        "BG",
-        "BH",
-        "BJ",
-        "BM",
-        "BO",
-        "BR",
-        "BS",
-        "BY",
-        "BZ",
-        "CA",
-        "CG",
-        "CH",
-        "CI",
-        "CL",
-        "CM",
-        "CO",
-        "CR",
-        "CU",
-        "CV",
-        "CY",
-        "CZ",
-        "DE",
-        "DK",
-        "DM",
-        "DO",
-        "DZ",
-        "EC",
-        "EE",
-        "EG",
-        "ES",
-        "ET",
-        "FI",
-        "FO",
-        "FR",
-        "GA",
-        "GB",
-        "GD",
-        "GE",
-        "GF",
-        "GG",
-        "GH",
-        "GI",
-        "GM",
-        "GN",
-        "GP",
-        "GR",
-        "GT",
-        "GW",
-        "GY",
-        "HN",
-        "HR",
-        "HT",
-        "HU",
-        "IE",
-        "IL",
-        "IN",
-        "IQ",
-        "IR",
-        "IS",
-        "IT",
-        "JM",
-        "JO",
-        "JP",
-        "KG",
-        "KR",
-        "KW",
-        "KZ",
-        "LB",
-        "LC",
-        "LI",
-        "LT",
-        "LU",
-        "LV",
-        "LY",
-        "MA",
-        "MC",
-        "MD",
-        "ME",
-        "MK",
-        "ML",
-        "MQ",
-        "MR",
-        "MT",
-        "MX",
-        "NG",
-        "NI",
-        "NL",
-        "NO",
-        "NZ",
-        "PA",
-        "PE",
-        "PF",
-        "PH",
-        "PK",
-        "PL",
-        "PR",
-        "PT",
-        "PY",
-        "QA",
-        "RO",
-        "RS",
-        "SA",
-        "SC",
-        "SE",
-        "SI",
-        "SK",
-        "SL",
-        "SM",
-        "SN",
-        "SO",
-        "SR",
-        "ST",
-        "SV",
-        "SY",
-        "TC",
-        "TD",
-        "TG",
-        "TJ",
-        "TN",
-        "TR",
-        "TT",
-        "TW",
-        "UA",
-        "US",
-        "UY",
-        "UZ",
-        "VE",
-        "YE",
-        "ZA",
-    }
-)
-"""Every one of the 146 countries in Anchor's proxy guide's table, upper-cased -- the guide's own codes are
-lower-case. Read from the table's rendered HTML on 2026-09-24 (`<td>Name</td><td>code</td>` pairs), not the
-prose summary above it, which undercounted."""
-
-ANCHOR_FIELDS: dict[str, BrowserFieldRow] = {
-    "timeout": ("session", "timeout", "max_duration"),
-    "idle_timeout": ("session", "timeout", "idle_timeout"),
-    "solve_captchas": ("browser", "captcha_solver", "active"),
-    "stealth": ANCHOR_STEALTH,
-    "proxy_country": BrowserField(
-        {("session", "proxy", "active"): True, ("session", "proxy", "country_code"): REQUEST_VALUE},
-        case="lower",
-    ),
-    "profile": ("browser", "profile", "name"),
-    "persist_profile": ("browser", "profile", "persist"),
-}
-"""Normalized option -> where it goes in Anchor's body.
-
-``profile`` is a name, not an id: Anchor keys profiles by the name chosen for
-them. With ``persist``, a name Anchor does not have yet is created when the
-session ends -- checked live on 2026-10-20, where a cookie and a localStorage
-entry set in such a session were there in the next one opened on the name.
-
-``timeout`` and ``idle_timeout`` nest under ``session.timeout``. Anchor's proxy
-guide shows an optional ``type`` field (example: ``"anchor_residential"``) but
-does not require one, so it is left unset -- ``provider_options`` reaches it.
-"""
-
-ANCHOR_CONTROL_URL_FIELD = "live_view_url"
-"""Anchor's live view, interactive unless the session was opened with ``session.live_view.read_only``."""
-
-ANCHOR_SESSION_STATES: dict[str, BrowserState] = {
-    "running": "running",
-    "completed": "released",
-    "failed": "failed",
-}
-"""Anchor's session ``status`` -> the normalized state.
-
-The spec types ``status`` as a bare string and lists no values, so each entry
-rests on thinner evidence than an enum: ``completed`` is from the spec's
-session-history example, ``running`` from the async-session example in the
-guides (llms-full.txt), and ``failed`` is inferred from the ``session.failed``
-webhook event rather than seen as a status. No other value is guessed at; an
-unlisted one raises. ``completed`` covers a session somebody ended and one
-that ran out of time alike, and Anchor reports no reason beside it, so it reads
-as ``released`` rather than as an ``expired`` nobody reported.
-"""
-
-# Kernel's endpoints, field table and session states are in constants_kernel.py.
-
 # --- Browser Use browse -----------------------------------------------------
 # Browser Use Cloud's v2 Tasks API, from its published OpenAPI reference
 # (docs.browser-use.com/cloud/api-v2) and checked against live tasks on
@@ -1917,6 +1692,7 @@ SKYVERN_REPORTED_STATUSES: frozenset[str] = frozenset({"paused"})
 
 AUTO_BROWSE_PREFERRED: tuple[str, ...] = (
     PROVIDER_BROWSER_USE,
+    PROVIDER_ANCHOR,
     PROVIDER_SKYVERN,
     PROVIDER_BROWSERBASE,
 )
@@ -1924,10 +1700,11 @@ AUTO_BROWSE_PREFERRED: tuple[str, ...] = (
 
 Unmeasured, hand-ordered: no graded browse data ranks it.
 
-Browser Use first because it answers in prose and reports the steps it took. Skyvern next: until its schema field is
-mapped, most of its answers are only in ``raw``. Browserbase last, because its Agents API has no start URL -- a request
-that sets one routes around it anyway -- and a run with no ``agentId`` may create a new Agent in the account each time.
-As for research, nothing follows the list: every task backend bills per run.
+Browser Use first because it answers in prose and reports the steps it took. Anchor next: it maps a start URL, a schema
+and a step limit as Browser Use does, but reports only a step count, not the steps, and has no domain list. Skyvern
+next: until its schema field is mapped, most of its answers are only in ``raw``. Browserbase last, because its Agents
+API has no start URL -- a request that sets one routes around it anyway -- and a run with no ``agentId`` may create a
+new Agent in the account each time. As for research, nothing follows the list: every task backend bills per run.
 """
 
 AUTO_BROWSE_SUPPORTED_PARAMETERS: frozenset[str] = BROWSE_PARAMETERS
@@ -2120,9 +1897,9 @@ from outside a handle can outlive the memory, and it raises as an unknown id.
 """
 
 # --- Nimble research --------------------------------------------------------
-# The Web Search Agent, through the same nimble-python SDK the search and
-# extract providers use. Mapped against the SDK's generated types rather than
-# prose documentation, so the field names here are the ones the API declares.
+# The Web Search Agent, through the same Nimble client the search and extract
+# providers use. Mapped against the generated types of Nimble's Python SDK
+# rather than prose documentation, so the field names are the ones the API declares.
 
 NIMBLE_RESEARCH_EFFORT: dict[ResearchEffort, str] = {
     # Nimble's API takes low/medium/high/x-high; its own `max` is listed as
@@ -3017,34 +2794,7 @@ KEENABLE_TITLE = "web-router"
 
 # DeepSeek's endpoints, limits and query operators are in constants_deepseek.py.
 
-# --- Oxylabs ----------------------------------------------------------------
-# Extract only: Oxylabs' Web Scraper API fetches a URL, it does not rank the web.
-# Verified live on 2026-11-03. See tests/providers/test_oxylabs.py.
-
-OXYLABS_BASE_URL = "https://realtime.oxylabs.io"
-OXYLABS_EXTRACT_PATH = "/v1/queries"
-"""The realtime endpoint, the only one that returns content in the response.
-
-The push-pull endpoint at ``data.oxylabs.io`` submits a job and hands back an id
-to poll, which is a different shape of integration than ``extract()`` promises.
-"""
-
-OXYLABS_UNIVERSAL_SOURCE = "universal"
-"""The ``source`` that means "any website", as opposed to a per-site parser."""
-
-OXYLABS_MARKDOWN_PARAM = "markdown"
-
-OXYLABS_EXTRACT_FORMATS: dict[ExtractFormat, str] = {
-    # Normalized format -> the `type` Oxylabs tags the matching result with. A
-    # request can ask for several representations at once and each comes back as
-    # its own entry in `results`, in no guaranteed order, so the reply is picked
-    # by `type` rather than by position.
-    "html": "raw",
-    "markdown": "markdown",
-}
-
-OXYLABS_EXTRACT_DEFAULT_FORMAT: ExtractFormat = "html"
-"""Without the ``markdown`` flag Oxylabs returns the raw HTML it fetched."""
+# Oxylabs' realtime endpoint, extract formats and search source are in constants_oxylabs.py.
 
 # --- Bright Data ------------------------------------------------------------
 # Extract only: the Web Unlocker fetches a URL through Bright Data's network.
@@ -3090,43 +2840,7 @@ Read on its own too, so a failure that names only a code is still a failure.
 
 # Firecrawl's endpoints, extract formats and search options are in constants_firecrawl.py.
 
-# --- Jina Reader, the keyless route -----------------------------------------
-# A key only raises the rate limit: 20 requests a minute without one, 500 with.
-# Verified live, keyless.
-
-JINA_BASE_URL = "https://r.jina.ai"
-JINA_EXTRACT_PATH = "/"
-JINA_API_KEY_PREFIX = "Bearer "
-JINA_ACCEPT = "application/json"
-"""Without it the reply is the page itself rather than a JSON envelope.
-
-``Accept`` chooses the envelope and ``X-Return-Format`` chooses what is inside
-it; they are independent, and asking only for a format returns bare text.
-"""
-
-JINA_RETURN_FORMAT_HEADER = "X-Return-Format"
-
-JINA_EXTRACT_FORMATS: dict[ExtractFormat, str] = {
-    # Normalized format -> the X-Return-Format value, which is also the key the
-    # body lands under inside `data` -- except for markdown, which arrives as
-    # `content`. Verified live: asking for html returns `data.html` and omits
-    # `data.content` entirely, so the key has to follow the format.
-    "markdown": "markdown",
-    "html": "html",
-    "text": "text",
-}
-
-JINA_BODY_FIELDS: dict[ExtractFormat, str] = {"markdown": "content", "html": "html", "text": "text"}
-
-JINA_EXTRACT_DEFAULT_FORMAT: ExtractFormat = "markdown"
-"""Verified live: with no ``X-Return-Format`` the body arrives as ``data.content``."""
-
-# Reader may answer from its own cache rather than fetching, and says so in an
-# unmapped `data.warning` -- verified live: "This is a cached snapshot of the
-# original page, consider retry with caching opt-out." That reaches the caller
-# through ExtractedDocument.extra, which is where SECURITY.md points for it.
-# Not mapped onto a normalized field: no other backend reports anything
-# comparable, so there is nothing to normalize it against yet.
+# Jina's Reader and Search endpoints and formats are in constants_jina.py.
 
 
 # --- MCP server -------------------------------------------------------------
@@ -3846,10 +3560,9 @@ MCP_DESC_RESEARCH_STATUS = (
 )
 
 MCP_DESC_BROWSE = (
-    "Hand a task to a hosted browser agent that clicks and types until done: MINUTES, billed per task. "
-    "For forms, a site's own search, pages behind interaction; a URL you have is `extract`'s. After "
-    "{wait:g}s it returns a handle: poll `browse_status`, since calling this again pays for a second "
-    "task."
+    "Hand a task to a hosted browser agent that clicks and types until done: MINUTES, billed per task. For forms, "
+    "a site's own search, pages behind interaction; a URL you have is `extract`'s. After {wait:g}s it returns a "
+    "handle: poll `browse_status`, since calling this again pays for a second task."
 )
 
 MCP_DESC_BROWSE_STATUS = (

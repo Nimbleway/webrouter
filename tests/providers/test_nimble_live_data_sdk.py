@@ -25,13 +25,9 @@ from tests.providers._nimble_live_data_payloads import (
 )
 from web_router.exceptions import ProviderError
 from web_router.exceptions_live_data import LiveDataSourceNotFoundError
-from web_router.types_live_data import LiveDataRequest
-
-pytest.importorskip("nimble_python", reason="nimble extra not installed")
-
-from nimble_python import AsyncNimble, Nimble
-
+from web_router.providers._nimble_http import AsyncNimbleClient, NimbleClient
 from web_router.providers.nimble_live_data import NimbleLiveDataProvider
+from web_router.types_live_data import LiveDataRequest
 
 # -- Through the SDK client ---------------------------------------------------
 
@@ -64,13 +60,13 @@ class _Api:
         monkeypatch.setenv("NIMBLE_API_KEY", "test-key")
         provider = NimbleLiveDataProvider()
         transport = httpx.MockTransport(self.handle)
-        provider._client = Nimble(api_key="test-key", http_client=httpx.Client(transport=transport))
+        provider._client = NimbleClient(api_key="test-key", http_client=httpx.Client(transport=transport))
         return provider
 
     def async_provider(self) -> NimbleLiveDataProvider:
         """A provider on a caller's async client, as an app holding one per end user builds it."""
         transport = httpx.MockTransport(self.handle)
-        client = AsyncNimble(api_key="end-user-key", http_client=httpx.AsyncClient(transport=transport))
+        client = AsyncNimbleClient(api_key="end-user-key", http_client=httpx.AsyncClient(transport=transport))
         return NimbleLiveDataProvider(async_client=client)
 
 

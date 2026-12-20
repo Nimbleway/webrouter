@@ -40,6 +40,8 @@
       "firecrawl",
       "apify",
       "context",
+      "jina",
+      "oxylabs",
       "diffbot"
     ],
     "unmeasured": [
@@ -57,6 +59,8 @@
       "firecrawl",
       "apify",
       "context",
+      "jina",
+      "oxylabs",
       "diffbot"
     ],
     "too_few_questions": [],

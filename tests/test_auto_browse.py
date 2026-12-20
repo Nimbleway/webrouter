@@ -12,6 +12,7 @@ from web_router import AsyncWebRouter, BrowseProgress, WebRouter
 from web_router.constants import (
     AUTO_BROWSE_PREFERRED,
     BROWSE_ENV_BY_PROVIDER,
+    PROVIDER_ANCHOR,
     PROVIDER_BROWSER_USE,
     PROVIDER_BROWSERBASE,
     PROVIDER_SKYVERN,
@@ -116,18 +117,17 @@ def test_the_chain_is_tried_in_order_and_the_first_member_that_starts_wins(chain
 
 
 def test_the_default_order_is_the_documented_one_over_the_backends_you_hold(monkeypatch: pytest.MonkeyPatch) -> None:
-    for env_vars in BROWSE_ENV_BY_PROVIDER.values():
-        for env_var in env_vars:
-            monkeypatch.delenv(env_var, raising=False)
+    for env_var in (env_var for env_vars in BROWSE_ENV_BY_PROVIDER.values() for env_var in env_vars):
+        monkeypatch.delenv(env_var, raising=False)
     for name in AUTO_BROWSE_PREFERRED:
         for env_var in BROWSE_ENV_BY_PROVIDER[name]:
             monkeypatch.setenv(env_var, "test-key")
 
-    assert AUTO_BROWSE_PREFERRED == (PROVIDER_BROWSER_USE, PROVIDER_SKYVERN, PROVIDER_BROWSERBASE)
+    assert AUTO_BROWSE_PREFERRED == (PROVIDER_BROWSER_USE, PROVIDER_ANCHOR, PROVIDER_SKYVERN, PROVIDER_BROWSERBASE)
     assert AutoBrowseProvider.default_chain() == tuple((name, {}) for name in AUTO_BROWSE_PREFERRED)
 
     monkeypatch.delenv(BROWSE_ENV_BY_PROVIDER[PROVIDER_BROWSER_USE][0])
-    assert AutoBrowseProvider.default_chain() == ((PROVIDER_SKYVERN, {}), (PROVIDER_BROWSERBASE, {}))
+    assert AutoBrowseProvider.default_chain() == tuple((name, {}) for name in AUTO_BROWSE_PREFERRED[1:])
 
 
 def test_with_no_credentials_at_all_there_is_no_chain_and_the_error_names_the_fix(

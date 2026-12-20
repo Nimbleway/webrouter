@@ -322,6 +322,30 @@ search through `provider_options` costs the same. Billed to the account that own
 | `apify` | default (Google) | Titles, URLs, a snippet and a date per result; the engine's own search block in `raw` | $1.50 per 1k; per search of one results page, on the Starter plan's Bronze Store tier; $5 per 1k on the Free plan, $1.25 on Silver, $1 on Gold and above; DuckDuckGo through provider_options is charged the same | [apify.com](https://apify.com/apify/web-search) | 2026-11-25 |
 <!-- /prices -->
 
+### Jina
+
+Billed by tokens from one balance shared with Reader ([pricing](https://jina.ai/reader)): each search costs a
+fixed number, from 10,000; reading each result's page adds the tokens it returns. Unlike Reader, search
+needs a key.
+
+<!-- prices: method=search provider=jina -->
+| Mode | Setup | What web-router sends | What it returns | Estimated price | Source | Checked |
+|---|---|---|---|---|---|---|
+| `lite` (default) | `jina`, `jina:lite` | `X-Respond-With: no-content` (the default) | Titles, URLs and descriptions; no page read | billed by tokens; a fixed number of tokens per search, from 10,000, at about $50 per 1B tokens (Standard); 10M free tokens with a new key | [jina.ai](https://jina.ai/reader) | 2026-11-24 |
+| `deep` | `jina:deep` | No `X-Respond-With` | The whole page | billed by tokens; each result's page is read, and billed by the tokens it returns on top of the search's own | [jina.ai](https://jina.ai/reader) | 2026-11-24 |
+<!-- /prices -->
+
+### Oxylabs (Web Scraper API)
+
+Per successful result ([pricing](https://oxylabs.io/products/scraper-api/serps)): one parsed Google page of the
+`google_search` source is $1.00 per 1k without JavaScript rendering on the entry plan, less on larger plans.
+
+<!-- prices: method=search provider=oxylabs -->
+| Setup | What web-router sends | What it returns | Estimated price | Source | Checked |
+|---|---|---|---|---|---|
+| `oxylabs` | `google_search`, parsed | Titles, URLs and Google's snippets | $1 per 1k; Google without JavaScript rendering, $1.00 per 1k on the entry plan and less on larger plans; the estimate takes the top | [oxylabs.io](https://oxylabs.io/products/scraper-api/serps) | 2026-11-24 |
+<!-- /prices -->
+
 ### Diffbot
 
 Per query ([Web Search API](https://www.diffbot.com/docs/web-search/)): 1 credit, at the base rate of $1 per 1k credits.
@@ -522,6 +546,7 @@ Billed by the browser-hour while a session is open, plus proxy traffic. The
 <!-- prices: method=browse -->
 | Backend | Mode | Setup | What web-router sends | What it returns | Estimated price | Source | Checked |
 |---|---|---|---|---|---|---|---|
+| anchor | default | — | Perform Web Task `/v1/tools/perform-web-task` | — | $0.06 per run; $0.01 per browser, plus per AI step by model tier: Light $0.01, Standard $0.05, High Performance $0.10, your own model key $0.01; browser time $0.05 per hour and proxy traffic billed on top. The floor is one browser and one Standard step; a 3-step task on the default agent cost $0.16 on 2026-12-10 | [docs.anchorbrowser.io](https://docs.anchorbrowser.io/pricing) | 2026-12-10 |
 | browser-use | default | — | legacy v2 `/api/v2/tasks` | — | $0.01 per run; per task, plus per agent step by model: `browser-use-2.0` (the default) $0.006, `gemini-flash-lite-latest` $0.005, `gemini-flash-latest` $0.0075, `o3` $0.03, Claude Sonnet $0.05; browser time $0.02 per hour and residential proxy $5 per GB are billed on top for Cloud | [docs.browser-use.com](https://docs.browser-use.com/cloud/legacy/agent) | 2026-10-07 |
 | browser-use | `browser-use-gpt-5.6-luna` | `browser-use:browser-use-gpt-5.6-luna` (unverified) | `llm=gpt-5.6-luna` | The agent on `gpt-5.6-luna` | $0.004 per agent step on the v2 API; the steps a task takes are not known before it runs, and browser time and proxies are billed on top | [docs.browser-use.com](https://docs.browser-use.com/cloud/legacy/agent) | 2026-11-18 |
 | browser-use | `browser-use-gemini-flash-lite-latest` | `browser-use:browser-use-gemini-flash-lite-latest` (unverified) | `llm=gemini-flash-lite-latest` | The agent on `gemini-flash-lite-latest` | $0.005 per agent step on the v2 API; the steps a task takes are not known before it runs, and browser time and proxies are billed on top | [docs.browser-use.com](https://docs.browser-use.com/cloud/legacy/agent) | 2026-11-18 |

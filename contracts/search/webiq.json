@@ -64,6 +64,7 @@
   },
   "not_mapped": [
     "effort",
+    "index",
     "recency"
   ],
   "source": [

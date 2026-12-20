@@ -33,6 +33,8 @@ README_NAMES = {
     "SpecStream": "specstream",
     "Firecrawl": "firecrawl",
     "Apify": "apify",
+    "Jina": "jina",
+    "Oxylabs": "oxylabs",
     "Diffbot": "diffbot",
     "AgentCore": "agentcore",
     "Exa LiteLLM": "exa-litellm",

@@ -170,7 +170,8 @@ METHODS: dict[str, _Method] = {
 }
 
 WIRE_PARTS = {"json": "body", "params": "query", "headers": "headers"}
-"""``_call_kwargs`` keys -> where on the request they land."""
+"""``_call_kwargs`` keys -> where on the request they land. Any other key, such as a per-call ``timeout``, sets how
+the request is sent, not what it carries, so it is left out."""
 
 
 def _credentials(spec: _Method, name: str) -> list[str]:
@@ -229,7 +230,7 @@ def _payload(provider: Any, method: str, request: BaseModel) -> dict[str, Any]:
     provider.validate(request)
     args = (request, request.urls) if method == "extract" else (request,)  # type: ignore[attr-defined]
     if hasattr(provider, "_call_kwargs"):
-        sent = {WIRE_PARTS[key]: value for key, value in provider._call_kwargs(*args).items()}
+        sent = {WIRE_PARTS[key]: value for key, value in provider._call_kwargs(*args).items() if key in WIRE_PARTS}
     else:
         sent = {"body": provider._build_payload(*args)}
     return _flatten(json.loads(json.dumps(sent, sort_keys=True, default=_default)))
