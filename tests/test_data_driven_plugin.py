@@ -6,6 +6,7 @@ and be the version ``pyproject.toml`` pins, so a bump pull request that moves th
 
 from __future__ import annotations
 
+import importlib.util
 import re
 import tomllib
 from importlib import metadata
@@ -17,6 +18,7 @@ from webrouter_data_driven import DataDrivenRouter
 
 from web_router import WebRouter
 from web_router.constants_data_driven import DATA_DRIVEN_DIST, DATA_DRIVEN_ROUTER_NAME
+from web_router.routing import registry
 from web_router.routing.plugin_router import PluginRouter
 from web_router.routing.plugin_testing import check_router_plugin
 from web_router.routing.registry import available_routers, is_builtin, is_plugin
@@ -57,3 +59,15 @@ def test_it_counts_as_web_routers_own_router() -> None:
     assert is_shipped(DATA_DRIVEN_ROUTER_NAME)
     assert router_methods(DATA_DRIVEN_ROUTER_NAME, {}) == {"search", "extract", "research"}
     assert "browse" in router_methods(DATA_DRIVEN_ROUTER_NAME, {"browse": True})
+
+
+def test_only_the_package_serves_data_driven() -> None:
+    """No copy of the router is left in web-router: the name, the factory and the object all come from the package."""
+    assert DATA_DRIVEN_ROUTER_NAME not in registry._BUILTIN_ROUTERS
+    assert importlib.util.find_spec("web_router.routing.data_driven") is None
+    [entry] = [e for e in metadata.entry_points(group="webrouter.routers") if e.name == DATA_DRIVEN_ROUTER_NAME]
+    assert entry.dist is not None and entry.dist.metadata["Name"] == DATA_DRIVEN_DIST
+    assert entry.load().__module__.split(".")[0] == "webrouter_data_driven"
+    with WebRouter(router=DATA_DRIVEN_ROUTER_NAME) as router:
+        assert isinstance(router._owned_router, PluginRouter)
+        assert type(router._owned_router.plugin).__module__.split(".")[0] == "webrouter_data_driven"
