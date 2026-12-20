@@ -18,7 +18,7 @@ from sqlalchemy.dialects import postgresql, sqlite
 from web_router_gateway.admin.errors import AdminCode, AdminError
 from web_router_gateway.budgets.money import settled_micros
 from web_router_gateway.budgets.periods import PERIODS, Period, period_start
-from web_router_gateway.budgets.windows import ensure_window
+from web_router_gateway.budgets.windows import open_window
 from web_router_gateway.storage.models import budget_windows, key_budgets
 from web_router_gateway.storage.models.key_budgets import budget_id
 
@@ -79,51 +79,73 @@ def set_budget(
 
     The current window, if open, takes the new hard/soft setting in the same transaction.
     """
-    where = (key_budgets.c.kid == kid, key_budgets.c.period == period)
     with engine.begin() as connection:
-        if micros is None:
-            connection.execute(delete(key_budgets).where(*where))
-            return
-        values = {"limit_micros": micros, "hard": hard, "updated_at": datetime.now(UTC)}
-        dialect = postgresql if connection.dialect.name == "postgresql" else sqlite
-        upsert = dialect.insert(key_budgets).values(kid=kid, period=period, **values)
-        connection.execute(upsert.on_conflict_do_update(index_elements=["kid", "period"], set_=values))
-        start = period_start(period, now or datetime.now(UTC), timezone)
-        current = (budget_windows.c.budget_id == budget_id(kid, period), budget_windows.c.period_start == start)
-        connection.execute(update(budget_windows).where(*current).values(hard=hard))
+        write_budget(connection, kid, period, micros, hard=hard, timezone=timezone, now=now)
+
+
+def write_budget(
+    connection: Connection,
+    kid: str,
+    period: Period,
+    micros: int | None,
+    *,
+    hard: bool = True,
+    timezone: str = "UTC",
+    now: datetime | None = None,
+) -> None:
+    """:func:`set_budget` inside the caller's open transaction."""
+    where = (key_budgets.c.kid == kid, key_budgets.c.period == period)
+    if micros is None:
+        connection.execute(delete(key_budgets).where(*where))
+        return
+    values = {"limit_micros": micros, "hard": hard, "updated_at": datetime.now(UTC)}
+    dialect = postgresql if connection.dialect.name == "postgresql" else sqlite
+    upsert = dialect.insert(key_budgets).values(kid=kid, period=period, **values)
+    connection.execute(upsert.on_conflict_do_update(index_elements=["kid", "period"], set_=values))
+    start = period_start(period, now or datetime.now(UTC), timezone)
+    current = (budget_windows.c.budget_id == budget_id(kid, period), budget_windows.c.period_start == start)
+    connection.execute(update(budget_windows).where(*current).values(hard=hard))
 
 
 def read_usage(engine: Engine, kid: str, *, timezone: str = "UTC", now: datetime | None = None) -> list[BudgetUsage]:
     """Every budget on the key, in period order, with what its current window holds."""
-    moment = now or datetime.now(UTC)
     with engine.connect() as connection:
-        rows = connection.execute(select(key_budgets).where(key_budgets.c.kid == kid)).mappings().all()
-        found = []
-        for row in sorted(rows, key=lambda r: PERIODS.index(r["period"])):
-            start = period_start(row["period"], moment, timezone)
-            window = _window(connection, budget_id(kid, row["period"]), start)
-            found.append(_usage(row, start, window))
+        return usage_in(connection, kid, timezone=timezone, now=now)
+
+
+def usage_in(
+    connection: Connection, kid: str, *, timezone: str = "UTC", now: datetime | None = None
+) -> list[BudgetUsage]:
+    """:func:`read_usage` on the caller's connection, inside its transaction if one is open."""
+    moment = now or datetime.now(UTC)
+    rows = connection.execute(select(key_budgets).where(key_budgets.c.kid == kid)).mappings().all()
+    found = []
+    for row in sorted(rows, key=lambda r: PERIODS.index(r["period"])):
+        start = period_start(row["period"], moment, timezone)
+        found.append(_usage(row, start, _window(connection, budget_id(kid, row["period"]), start)))
     return found
 
 
 def open_windows(connection: Connection, kid: str, *, timezone: str = "UTC", now: datetime | None = None) -> list[int]:
     """The ids of the key's current windows, opened at each budget's limit if new: what a reservation draws on.
 
-    ``connection`` must have no transaction open; each window opens in its own.
+    ``connection`` must have no transaction open. The budget rows stay locked until the windows are open, so
+    a concurrent change to them waits and then applies to those windows instead of being missed.
     """
     moment = now or datetime.now(UTC)
-    rows = connection.execute(select(key_budgets).where(key_budgets.c.kid == kid)).mappings().all()
-    connection.rollback()  # the read began a transaction; ensure_window begins its own
-    return [
-        ensure_window(
-            connection,
-            budget_id(kid, row["period"]),
-            period_start(row["period"], moment, timezone),
-            int(row["limit_micros"]),
-            hard=bool(row["hard"]),
-        )
-        for row in rows
-    ]
+    query = select(key_budgets).where(key_budgets.c.kid == kid).with_for_update(read=True)
+    with connection.begin():
+        rows = connection.execute(query).mappings().all()
+        return [
+            open_window(
+                connection,
+                budget_id(kid, row["period"]),
+                period_start(row["period"], moment, timezone),
+                int(row["limit_micros"]),
+                hard=bool(row["hard"]),
+            )
+            for row in rows
+        ]
 
 
 def _usage(row: RowMapping, start: str, window: RowMapping | None) -> BudgetUsage:

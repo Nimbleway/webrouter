@@ -10,6 +10,7 @@ class AdminCode(StrEnum):
     NAME_TAKEN = "name_taken"
     INVALID_REQUEST = "invalid_request"
     ADMIN_KEY_EXISTS = "admin_key_exists"
+    BODY_TOO_LARGE = "body_too_large"
 
 
 STATUS = {
@@ -17,6 +18,7 @@ STATUS = {
     AdminCode.NAME_TAKEN: 409,
     AdminCode.INVALID_REQUEST: 422,
     AdminCode.ADMIN_KEY_EXISTS: 409,
+    AdminCode.BODY_TOO_LARGE: 413,
 }
 
 

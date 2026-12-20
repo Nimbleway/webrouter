@@ -34,13 +34,17 @@ def ensure_window(connection: Connection, budget_id: str, period_start: str, lim
 
     A window that already exists keeps the limit it opened with.
     """
+    with connection.begin():
+        return open_window(connection, budget_id, period_start, limit_micros, hard=hard)
+
+
+def open_window(connection: Connection, budget_id: str, period_start: str, limit_micros: int, *, hard: bool) -> int:
+    """:func:`ensure_window` inside the caller's open transaction."""
     values = {"budget_id": budget_id, "period_start": period_start, "limit_micros": limit_micros, "hard": hard}
     dialect = postgresql if connection.dialect.name == "postgresql" else sqlite
-    opened = dialect.insert(windows).values(**values).on_conflict_do_nothing(index_elements=_KEY)
-    with connection.begin():
-        connection.execute(opened)
-        found = select(windows.c.id).where(windows.c.budget_id == budget_id, windows.c.period_start == period_start)
-        return int(connection.execute(found).scalar_one())
+    connection.execute(dialect.insert(windows).values(**values).on_conflict_do_nothing(index_elements=_KEY))
+    found = select(windows.c.id).where(windows.c.budget_id == budget_id, windows.c.period_start == period_start)
+    return int(connection.execute(found).scalar_one())
 
 
 def lock_windows(connection: Connection, window_ids: Sequence[int]) -> list[Window]:

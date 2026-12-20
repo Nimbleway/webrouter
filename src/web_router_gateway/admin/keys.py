@@ -9,12 +9,12 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from sqlalchemy import Engine, RowMapping, delete, select, update
+from sqlalchemy import Connection, Engine, RowMapping, select
 from sqlalchemy.exc import IntegrityError
 
 from web_router_gateway.admin.errors import AdminCode, AdminError
 from web_router_gateway.auth import NewKey, Plane, create_virtual_key, set_off
-from web_router_gateway.storage.models import META_ROW, key_budgets, meta, virtual_key
+from web_router_gateway.storage.models import virtual_key
 
 DEFAULT_TEAM = "default"
 NAME_PATTERN = re.compile(r"[a-z0-9][a-z0-9_-]{0,62}")
@@ -42,8 +42,11 @@ def check_name(name: str) -> str:
     return name
 
 
-def create_key(engine: Engine, name: str, *, owner: str | None = None, team: str = DEFAULT_TEAM) -> NewKey:
-    """Mint a named ``wrk_`` key; the returned token is the only copy of its secret."""
+def create_key(engine: Engine | Connection, name: str, *, owner: str | None = None, team: str = DEFAULT_TEAM) -> NewKey:
+    """Mint a named ``wrk_`` key; the returned token is the only copy of its secret.
+
+    Given a ``Connection``, the key is written in the caller's open transaction.
+    """
     check_name(name)
     if owner is not None and len(owner) > MAX_OWNER:
         raise AdminError(AdminCode.INVALID_REQUEST, MSG_BAD_OWNER)
@@ -72,12 +75,3 @@ def _row(engine: Engine, name: str, team: str) -> RowMapping | None:
     query = select(virtual_key).where(virtual_key.c.team == team, virtual_key.c.alias == name)
     with engine.connect() as connection:
         return connection.execute(query).mappings().one_or_none()
-
-
-def remove_new_key(engine: Engine, kid: str) -> None:
-    """Delete a key whose creation failed part-way; its secret was never shown, so nobody holds it."""
-    with engine.begin() as connection:
-        connection.execute(delete(key_budgets).where(key_budgets.c.kid == kid))
-        connection.execute(delete(virtual_key).where(virtual_key.c.kid == kid))
-        bump = meta.c.config_version + 1  # caches drop the row they may hold for it
-        connection.execute(update(meta).where(meta.c.id == META_ROW).values(config_version=bump))

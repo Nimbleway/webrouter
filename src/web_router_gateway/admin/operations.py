@@ -29,15 +29,17 @@ def budget_spec(period: str, limit_usd: str | float, *, hard: bool = True) -> Bu
 def create(
     engine: Engine, name: str, *, owner: str | None = None, limits: Sequence[BudgetSpec] = (), timezone: str = "UTC"
 ) -> tuple[str, dict[str, Any]]:
-    """Mint a named key with its budgets: the token, shown once, and the key's usage view."""
-    new = keys.create_key(engine, name, owner=owner)
-    try:
+    """Mint a named key with its budgets: the token, shown once, and the key's usage view.
+
+    One transaction: if any step fails, no key, budget or name is left behind, so a retry can reuse the name.
+    """
+    with engine.begin() as connection:
+        new = keys.create_key(connection, name, owner=owner)
         for spec in limits:
-            budgets.set_budget(engine, new.kid, spec.period, spec.limit_micros, hard=spec.hard)
-    except Exception:
-        keys.remove_new_key(engine, new.kid)  # never leave a key running without the budgets it was given
-        raise
-    return new.token, usage(engine, name, timezone=timezone)
+            budgets.write_budget(connection, new.kid, spec.period, spec.limit_micros, hard=spec.hard)
+        key = keys.KeyInfo(new.kid, name, keys.DEFAULT_TEAM, owner, enabled=True)
+        view = views.usage_view(key, budgets.usage_in(connection, new.kid, timezone=timezone))
+    return new.token, view
 
 
 def set_enabled(engine: Engine, name: str, enabled: bool) -> dict[str, Any]:

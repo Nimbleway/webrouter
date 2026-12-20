@@ -27,6 +27,8 @@ from web_router_gateway.auth import Authenticator, KeyAuthMiddleware, KeyCache, 
 ADMIN_PREFIX = "/admin"
 KEYS = f"{ADMIN_PREFIX}/v1/keys"
 MSG_BAD_BODY = "send a JSON object with the fields this route documents"
+MAX_BODY_BYTES = 64 * 1024  # an admin body holds a name, an owner and a few budgets
+MSG_BODY_TOO_LARGE = f"an admin request body is at most {MAX_BODY_BYTES} bytes"
 Handler = Callable[[Request], Awaitable[JSONResponse]]
 
 
@@ -94,8 +96,14 @@ def _invalid() -> AdminError:
 
 
 async def _body(request: Request) -> dict[str, Any]:
+    """The request's JSON object, read in chunks and refused once it passes :data:`MAX_BODY_BYTES`."""
+    raw = bytearray()
+    async for chunk in request.stream():
+        raw += chunk
+        if len(raw) > MAX_BODY_BYTES:
+            raise AdminError(AdminCode.BODY_TOO_LARGE, MSG_BODY_TOO_LARGE)
     try:
-        body = json.loads(await request.body())
+        body = json.loads(raw)
     except (ValueError, UnicodeDecodeError):
         raise _invalid() from None
     if not isinstance(body, dict):

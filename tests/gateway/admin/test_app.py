@@ -10,7 +10,7 @@ from starlette.testclient import TestClient
 from tests.gateway.auth.conftest import bearer
 
 from web_router_gateway.admin import budgets
-from web_router_gateway.admin.app import KEYS
+from web_router_gateway.admin.app import KEYS, MAX_BODY_BYTES
 from web_router_gateway.auth import KeyCache, Plane, create_admin_key, create_virtual_key, parse
 from web_router_gateway.listeners import admin_listener
 
@@ -96,12 +96,25 @@ def test_only_admin_keys_open_the_admin_listener(engine: Engine, cache: KeyCache
     assert client.get(f"{KEYS}/ci-bot/usage", headers={"Authorization": bearer(data_token)}).status_code == 401
 
 
-def test_a_create_whose_budget_write_fails_leaves_no_key(admin: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize("step", ["write_budget", "usage_in"])
+def test_a_create_that_fails_at_any_step_leaves_no_key_and_frees_the_name(
+    admin: TestClient, monkeypatch: pytest.MonkeyPatch, step: str
+) -> None:
     def broken(*_args: object, **_kwargs: object) -> None:
         raise RuntimeError("database went away")
 
-    monkeypatch.setattr(budgets, "set_budget", broken)
+    monkeypatch.setattr(budgets, step, broken)
     with pytest.raises(RuntimeError):
         admin.post(KEYS, json={"name": "ci-bot", "budgets": [{"period": "day", "limit_usd": 5}]})
+    monkeypatch.undo()
     assert admin.get(f"{KEYS}/ci-bot/usage").status_code == 404
     assert admin.post(KEYS, json={"name": "ci-bot"}).status_code == 201
+
+
+def test_a_body_over_the_limit_is_413_and_creates_nothing(admin: TestClient) -> None:
+    padding = "x" * MAX_BODY_BYTES
+    refused = admin.post(KEYS, content=f'{{"name": "ci-bot", "owner": "{padding}"}}'.encode())
+    assert refused.status_code == 413 and refused.json()["error"]["code"] == "body_too_large"
+    assert admin.get(f"{KEYS}/ci-bot/usage").status_code == 404
+    at_limit = b'{"name": "ci-bot"}'.ljust(MAX_BODY_BYTES)  # JSON allows trailing whitespace
+    assert admin.post(KEYS, content=at_limit).status_code == 201

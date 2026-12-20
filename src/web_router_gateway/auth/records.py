@@ -63,9 +63,17 @@ def config_version(connection: Connection) -> int:
 
 
 def create_virtual_key(
-    engine: Engine, *, team: str, owner: str | None = None, alias: str | None = None, expires_at: datetime | None = None
+    engine: Engine | Connection,
+    *,
+    team: str,
+    owner: str | None = None,
+    alias: str | None = None,
+    expires_at: datetime | None = None,
 ) -> NewKey:
-    """Mint a ``wrk_`` key for ``team``; the returned token is the only copy of its secret."""
+    """Mint a ``wrk_`` key for ``team``; the returned token is the only copy of its secret.
+
+    Given a ``Connection``, the key is written in the caller's open transaction.
+    """
     return _create(engine, Plane.DATA, {"team": team, "owner": owner, "alias": alias}, expires_at)
 
 
