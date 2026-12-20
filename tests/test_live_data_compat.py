@@ -28,7 +28,6 @@ def test_each_old_name_imports_from_its_old_module(module: str, name: str) -> No
 
 
 def test_the_old_nimble_module_still_names_the_provider() -> None:
-    pytest.importorskip("nimble_python")
     from web_router.providers.nimble_live_data import NimbleLiveDataProvider
 
     with pytest.warns(DeprecationWarning, match="NimbleTemplateProvider"):
