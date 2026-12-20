@@ -6,17 +6,15 @@ record and the provider contract all read that one table. A backend with no row 
 counts as set (:data:`~web_router.types_options.SERVED_ANYWHERE`), and a higher level passes the backend over as an
 option it does not map.
 
-The backend's echo of the setting, where it sends one, is checked: an echo weaker than what was sent means it did
-not filter as asked, and the answer is refused with :func:`governance_leak` after the call was billed.
+What was sent is recorded on the response, and a backend's echo checked, by :mod:`._safe_search_served`.
 """
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any, Final, TypeVar, get_args
-
-from pydantic import BaseModel
+from dataclasses import field as default
+from typing import Any, Final, get_args
 
 from web_router.constants import (
     PROVIDER_BRAVE,
@@ -33,10 +31,8 @@ from web_router.constants import (
 from web_router.constants_litellm import PROVIDER_EXA_LITELLM, PROVIDER_TAVILY_LITELLM
 from web_router.constants_mode_parts import TAVILY_TIERS
 from web_router.constants_modes import PART_SEP
-from web_router.exceptions import ProviderError
-from web_router.types import SearchResponse
-from web_router.types_errors import ERROR_KIND_UPSTREAM
-from web_router.types_options import SafeSearch, SafeSearchRecord
+from web_router.modes import Tier
+from web_router.types_options import SafeSearch
 
 LEVELS: Final[tuple[SafeSearch, ...]] = get_args(SafeSearch)
 """The levels, weakest first."""
@@ -47,28 +43,23 @@ MSG_SAFE_SEARCH_CLASH: Final = (
     "safe_search is set beside provider_options naming the same vendor field, or on a vendor mode that takes no "
     "safe search: set it one way."
 )
-MSG_SAFE_SEARCH_LEAK: Final = (
-    "safe_search {requested!r} was sent as {sent!r}, and the backend says it applied {confirmed!r}, a weaker "
-    "setting: the answer is withheld."
-)
 REFUSALS: Final[Mapping[str, str]] = {"safe_search": MSG_SAFE_SEARCH_CLASH}
 """Why a ``safe_search`` value is refused, by option."""
-
-_ResponseT = TypeVar("_ResponseT", bound=BaseModel)
 
 
 @dataclass(frozen=True)
 class SafeSearchMap:
     """How one backend takes ``safe_search``.
 
-    ``levels`` maps each level to the backend's own name for its setting (``None`` for a true/false switch, which
-    names none) and the value sent. ``not_with_modes`` lists vendor modes the backend serves no safe search on;
-    ``echo`` is the top-level response key the backend reports its applied setting under.
+        ``levels`` maps each level to the backend's own name for its setting (``None`` for a true/false switch, which
+        names none) and the value sent. ``not_with_modes`` maps each vendor mode the backend serves no safe search on to
+    the fields that mode sends;
+        ``echo`` is the top-level response key the backend reports its applied setting under.
     """
 
     field: str
     levels: Mapping[SafeSearch, tuple[str | None, Any]]
-    not_with_modes: frozenset[str] = frozenset()
+    not_with_modes: Mapping[str, Mapping[str, Any]] = default(default_factory=dict)
     echo: str | None = None
 
 
@@ -82,10 +73,12 @@ def two_levels(field: str) -> SafeSearchMap:
     return SafeSearchMap(field, {OFF: (OFF, OFF), "moderate": ("strict", "strict"), "strict": ("strict", "strict")})
 
 
-def switch(field: str, *, on: Any = True, off: Any = False, not_with_modes: Iterable[str] = ()) -> SafeSearchMap:
+def switch(
+    field: str, *, on: Any = True, off: Any = False, not_with_modes: Mapping[str, Tier] | None = None
+) -> SafeSearchMap:
     """A backend with a true/false switch: ``on`` serves both filtering levels."""
     levels: dict[SafeSearch, tuple[str | None, Any]] = {OFF: (None, off), "moderate": (None, on), "strict": (None, on)}
-    return SafeSearchMap(field, levels, frozenset(not_with_modes))
+    return SafeSearchMap(field, levels, {name: tier.wire for name, tier in (not_with_modes or {}).items()})
 
 
 SAFE_SEARCH: Final[Mapping[str, SafeSearchMap]] = {
@@ -109,7 +102,7 @@ SAFE_SEARCH: Final[Mapping[str, SafeSearchMap]] = {
 whose field and words are the same)."""
 
 
-def _map(owner: object) -> SafeSearchMap | None:
+def table_of(owner: object) -> SafeSearchMap | None:
     """The row of a backend name, or of a provider that maps ``safe_search``: another method of the same vendor
     (Exa's answer, say) has none."""
     if isinstance(owner, str):
@@ -119,14 +112,18 @@ def _map(owner: object) -> SafeSearchMap | None:
 
 
 def _on_mode_without(table: SafeSearchMap, request: Any) -> bool:
-    mode: str = getattr(request, "mode", None) or ""
-    return not table.not_with_modes.isdisjoint(mode.split(PART_SEP))
+    """Whether the request goes out as a mode with no safe search: its mode's fields with ``provider_options``
+    over them, as the payload applies them."""
+    parts = set((getattr(request, "mode", None) or "").split(PART_SEP))
+    chosen = {key: value for name, wire in table.not_with_modes.items() if name in parts for key, value in wire.items()}
+    sent = chosen | dict(getattr(request, "provider_options", None) or {})
+    return any(all(sent.get(key) == value for key, value in wire.items()) for wire in table.not_with_modes.values())
 
 
 def safe_search_fields(provider: str, request: Any) -> dict[str, Any]:
     """``provider``'s payload field for the request's level: nothing when unset, or ``off`` on a mode that takes
     none."""
-    table, level = _map(provider), request.safe_search
+    table, level = table_of(provider), request.safe_search
     if table is None or level is None or _on_mode_without(table, request):
         return {}
     return {table.field: table.levels[level][1]}
@@ -134,55 +131,16 @@ def safe_search_fields(provider: str, request: Any) -> dict[str, Any]:
 
 def refused_safe_search(owner: object, request: Any) -> dict[str, Any]:
     """The level, when ``owner`` maps it but this request sets it a second way or on a mode that takes none."""
-    table, level = _map(owner), getattr(request, "safe_search", None)
+    table, level = table_of(owner), getattr(request, "safe_search", None)
     if table is None or level is None:
         return {}
     twice = table.field in request.provider_options
     return {"safe_search": level} if twice or (level != OFF and _on_mode_without(table, request)) else {}
 
 
-def served(provider: Any, request: Any, response: _ResponseT) -> _ResponseT:
-    """``response`` with what was sent for ``safe_search`` when ``provider`` itself answered: a chain's keeps its
-    member's. A search's also names the index served (:meth:`~web_router.SearchResponse._served`).
-
-    Raises:
-        ProviderError: the backend echoed a setting weaker than the one sent (:func:`governance_leak`).
-    """
-    if isinstance(response, SearchResponse):
-        response = response._served(provider.name, request)  # type: ignore[assignment]
-    level: SafeSearch | None = request.safe_search
-    if level is None or getattr(response, "provider", None) != provider.name:
-        return response
-    table = _map(provider)
-    word, sent = table.levels[level] if table and safe_search_fields(provider.name, request) else (None, None)
-    raw = getattr(response, "raw", None)
-    echo = raw.get(table.echo) if table and table.echo and isinstance(raw, dict) else None
-    confirmed = None if echo is None else str(echo)
-    record = SafeSearchRecord(requested=level, vendor_level=word, sent=sent, confirmed=confirmed)
-    if table and echo is not None and _weaker(table, record):
-        raise governance_leak(provider.name, MSG_SAFE_SEARCH_LEAK.format(**record.model_dump()))
-    return response.model_copy(update={"safe_search": record})
-
-
-def _weaker(table: SafeSearchMap, record: SafeSearchRecord) -> bool:
-    """Whether the echo filters less than the filtering setting sent; an echo in none of the table's words never
-    counts as holding a filter."""
-    ranks = {word: LEVELS.index(level) for level, (word, _) in table.levels.items() if word is not None}
-    sent = ranks.get(record.vendor_level or "", 0)
-    return ranks.get(record.confirmed or "", 0) < sent
-
-
-def governance_leak(provider: str, message: str) -> ProviderError:
-    """The error for an answer that broke a governance setting the call carried; the call stays billed.
-
-    The one place this is raised from, so a typed governance error can take its place here alone.
-    """
-    return ProviderError(provider, message, kind=ERROR_KIND_UPSTREAM)
-
-
 def contract_entry(owner: object) -> dict[str, Any] | None:
     """The ``safe_search`` block of a provider class's contract; ``None`` when it maps no setting."""
-    table = _map(owner)
+    table = table_of(owner)
     if table is None:
         return None
     return {

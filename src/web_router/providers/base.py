@@ -93,7 +93,8 @@ from web_router.providers._error_pages import named_failures, split_error_pages
 from web_router.providers._exhausted import nothing_returned
 from web_router.providers._left_out import left_out
 from web_router.providers._page import AsyncPage, SyncPage
-from web_router.providers._safe_search import REFUSALS, refused_safe_search, served
+from web_router.providers._safe_search import REFUSALS, refused_safe_search
+from web_router.providers._safe_search_served import served
 from web_router.routing.metered import collected_cost
 from web_router.types import (
     BrowseRequest,
@@ -236,9 +237,8 @@ class SearchProvider(_BaseProvider):
     @classmethod
     def refused_values(cls, request: SearchRequest) -> dict[str, Any]:
         """A depth outside :attr:`depth_levels` and :meth:`refused_options`, mapped ones only; read keyless."""
-        depth = request.search_depth
-        mapped = depth is not None and "search_depth" in cls.supported_parameters
-        refused = {"search_depth": depth} if mapped and depth not in cls.depth_levels else {}
+        depth, mapped = request.search_depth, "search_depth" in cls.supported_parameters
+        refused = {"search_depth": depth} if mapped and depth is not None and depth not in cls.depth_levels else {}
         options = {**cls.refused_options(request), **refused_safe_search(cls, request)}.items()
         return refused | {name: value for name, value in options if name in cls.supported_parameters}
 

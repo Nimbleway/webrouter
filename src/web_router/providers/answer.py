@@ -6,11 +6,11 @@ Kept apart so ``base.py`` stops growing.
 from __future__ import annotations
 
 import abc
-from typing import Any
 
 from web_router.constants_answer import ANSWER_MARKER, MSG_ANSWER_FAILED
 from web_router.exceptions import UnsupportedParameterError
-from web_router.providers._safe_search import REFUSALS, refused_safe_search, served
+from web_router.providers._safe_search import REFUSALS, refused_safe_search
+from web_router.providers._safe_search_served import served
 from web_router.providers.base import _BaseProvider
 from web_router.types import SearchRequest
 from web_router.types_answer import AnswerRequest, AnswerResponse
@@ -53,13 +53,8 @@ class AnswerProvider(_BaseProvider):
     def validate(self, request: AnswerRequest) -> None:
         """Raise :class:`UnsupportedParameterError` for any option this backend does not map, or a value it refuses."""
         self._reject_unmapped(request)
-        if refused := self.refused_values(request):
+        if refused := refused_safe_search(self, request):
             raise UnsupportedParameterError(self.name, refused, values=refused, detail=REFUSALS["safe_search"])
-
-    @classmethod
-    def refused_values(cls, request: AnswerRequest) -> dict[str, Any]:
-        """A ``safe_search`` this backend maps but the request also sets another way; read keyless."""
-        return refused_safe_search(cls, request)
 
 
 def refuse_domain_pair(provider: str, request: AnswerRequest | SearchRequest, detail: str) -> None:

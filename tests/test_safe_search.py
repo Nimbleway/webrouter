@@ -2,28 +2,20 @@
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
+import httpx
 import pytest
 
 from tests.conftest import FakeProvider
 from web_router import registry, registry_answer
-from web_router.exceptions import ProviderError, UnsupportedParameterError
+from web_router.exceptions import UnsupportedParameterError
 from web_router.providers._safe_search import SAFE_SEARCH, refused_safe_search, safe_search_fields
+from web_router.providers.auto import AutoProvider
 from web_router.providers.tavily import TavilyProvider
 from web_router.types import SearchRequest, SearchResponse
 from web_router.types_answer import AnswerRequest
-
-
-class Nimble(FakeProvider):
-    """A backend named like one that echoes the level it applied, answering with ``echo``."""
-
-    name = "nimble"
-    echo: Any = None
-
-    def _respond(self, request: SearchRequest) -> SearchResponse:
-        response = super()._respond(request)
-        return response.model_copy(update={"raw": {"safe_search": self.echo} if self.echo is not None else {}})
 
 
 class Unmapped(FakeProvider):
@@ -78,54 +70,61 @@ def test_unset_sends_nothing() -> None:
     assert all(safe_search_fields(name, SearchRequest(query="q")) == {} for name in SAFE_SEARCH)
 
 
-def test_a_mode_without_safe_search_refuses_a_filter_and_sends_no_off() -> None:
-    on_tier = SearchRequest(query="q", mode="tavily-fast", safe_search="strict")
-    assert refused_safe_search(TavilyProvider, on_tier) == {"safe_search": "strict"}
-    off_on_tier = SearchRequest(query="q", mode="tavily-fast", safe_search="off")
-    assert refused_safe_search(TavilyProvider, off_on_tier) == {}
-    assert safe_search_fields("tavily", off_on_tier) == {}
+FAST: dict[str, Any] = {"mode": "tavily-fast"}
+FAST_BY_OPTION: dict[str, Any] = {"provider_options": {"search_depth": "ultra-fast"}}
+OVERRIDDEN: dict[str, Any] = {"mode": "tavily-fast", "provider_options": {"search_depth": "advanced"}}
+
+
+@pytest.mark.parametrize("depth", [FAST, FAST_BY_OPTION], ids=["mode", "provider-options"])
+def test_a_tavily_depth_without_safe_search_refuses_a_filter_and_sends_no_off(depth: dict[str, Any]) -> None:
+    """The depth sent decides, whether a mode or ``provider_options`` (applied last) sets it."""
+    assert refused_safe_search(TavilyProvider, SearchRequest(query="q", safe_search="strict", **depth)) == {
+        "safe_search": "strict"
+    }
+    off = SearchRequest(query="q", safe_search="off", **depth)
+    assert (refused_safe_search(TavilyProvider, off), safe_search_fields("tavily", off)) == ({}, {})
+
+
+def test_provider_options_overriding_a_fast_mode_send_the_filter() -> None:
+    request = SearchRequest(query="q", safe_search="strict", **OVERRIDDEN)
+    assert (refused_safe_search(TavilyProvider, request), safe_search_fields("tavily", request)) == (
+        {},
+        {"safe_search": True},
+    )
+
+
+def _tavily(seen: list[dict[str, Any]]) -> TavilyProvider:
+    def handle(request: httpx.Request) -> httpx.Response:
+        seen.append(json.loads(request.content))
+        return httpx.Response(200, json={"query": "q", "results": [{"url": "https://a.com", "content": "c"}]})
+
+    return TavilyProvider(api_key="test-key", transport=httpx.MockTransport(handle))
+
+
+def test_a_pinned_tavily_call_on_a_fast_depth_refuses_a_filter_before_sending_and_leaves_off_out() -> None:
+    seen: list[dict[str, Any]] = []
+    provider = _tavily(seen)
+    with pytest.raises(UnsupportedParameterError, match="safe_search"):
+        provider.search(SearchRequest(query="q", safe_search="strict", **FAST_BY_OPTION))
+    assert seen == []
+    response = provider.search(SearchRequest(query="q", safe_search="off", **FAST_BY_OPTION))
+    assert (seen[0]["search_depth"], "safe_search" in seen[0]) == ("ultra-fast", False)
+    assert response.safe_search is not None and response.safe_search.sent is None
+
+
+def test_auto_passes_tavily_over_on_a_fast_depth_for_a_filter_but_not_for_off() -> None:
+    auto = AutoProvider(chain=[("tavily", {}), ("brave", {})])
+    assert auto._eligible(SearchRequest(query="q", safe_search="strict", **FAST_BY_OPTION)) == [(1, "brave")]
+    assert auto._eligible(SearchRequest(query="q", safe_search="off", **FAST_BY_OPTION)) == [
+        (0, "tavily"),
+        (1, "brave"),
+    ]
 
 
 def test_setting_the_vendor_field_beside_the_option_is_refused() -> None:
     request = SearchRequest(query="q", safe_search="off", provider_options={"safe_search": True})
     assert refused_safe_search(TavilyProvider, request) == {"safe_search": "off"}
     assert refused_safe_search(TavilyProvider, SearchRequest(query="q", provider_options={"safe_search": True})) == {}
-
-
-def test_the_record_names_what_was_asked_sent_and_confirmed() -> None:
-    provider = Nimble()
-    provider.echo = "strict"
-    record = _search(provider, safe_search="strict").safe_search
-    assert record is not None
-    assert record.model_dump() == {
-        "requested": "strict",
-        "vendor_level": "strict",
-        "sent": "strict",
-        "confirmed": "strict",
-    }
-    assert _search(Nimble()).safe_search is None
-
-
-@pytest.mark.parametrize(
-    ("level", "echo"), [("strict", "moderate"), ("strict", "off"), ("moderate", "off"), ("strict", "x")]
-)
-def test_an_echo_weaker_than_what_was_sent_withholds_the_answer(level: str, echo: str) -> None:
-    provider = Nimble()
-    provider.echo = echo
-    with pytest.raises(ProviderError, match="weaker") as raised:
-        _search(provider, safe_search=level)
-    assert raised.value.kind == "upstream"  # the backend answered: the call stays billed
-
-
-@pytest.mark.parametrize(("level", "echo"), [("moderate", "strict"), ("off", "off"), ("off", "x")])
-def test_an_echo_as_strong_or_stronger_passes(level: str, echo: str) -> None:
-    provider = Nimble()
-    provider.echo = echo
-    assert _search(provider, safe_search=level).safe_search.confirmed == echo
-
-
-def test_a_backend_that_echoes_nothing_confirms_nothing() -> None:
-    assert _search(Nimble(), safe_search="strict").safe_search.confirmed is None
 
 
 def test_an_answer_backend_without_the_setting_refuses_a_filter() -> None:
@@ -135,15 +134,6 @@ def test_an_answer_backend_without_the_setting_refuses_a_filter() -> None:
     with pytest.raises(UnsupportedParameterError, match="safe_search"):
         provider.answer(AnswerRequest(query="q", safe_search="strict"))
     assert provider.answer(AnswerRequest(query="q", safe_search="off")).safe_search.requested == "off"
-
-
-def test_a_chain_keeps_its_members_record() -> None:
-    """The response a member answered already carries the member's record: the chain adds none of its own."""
-    provider = Nimble()
-    provider.echo = "off"  # weaker, but this response is not the chain's own
-    member = provider._respond(SearchRequest(query="q")).model_copy(update={"provider": "member"})
-    provider._respond = lambda request: member  # type: ignore[method-assign]
-    assert _search(provider, safe_search="strict").safe_search is None
 
 
 def test_setting_it_twice_is_refused_before_anything_is_sent() -> None:
