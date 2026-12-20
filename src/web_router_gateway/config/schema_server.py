@@ -63,5 +63,3 @@ class Database(Section):
 
 class Logging(Section):
     level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
-    # None lets the server choose: JSON in a container, text in a terminal.
-    format: Literal["json", "text"] | None = None

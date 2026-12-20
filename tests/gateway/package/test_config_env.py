@@ -17,13 +17,13 @@ def test_variables_set_listeners_logs_and_proxies() -> None:
             "WEB_ROUTER_GATEWAY_ADMIN_PORT": "8081",
             "WEB_ROUTER_GATEWAY_CLIENT_IP_MODE": "forwarded",
             "WEB_ROUTER_GATEWAY_TRUSTED_PROXIES": "172.18.0.2, 10.0.0.0/8",
-            "WEB_ROUTER_GATEWAY_LOG_FORMAT": "json",
+            "WEB_ROUTER_GATEWAY_LOG_LEVEL": "DEBUG",
             "WEB_ROUTER_GATEWAY_DATA_DIR": "/var/lib/webrouter-gateway",
         }
     ).config
     assert (config.server.data.host, config.server.data.port, config.server.admin.port) == ("0.0.0.0", 8080, 8081)
     assert config.server.client_ip.trusted_proxies == ("172.18.0.2", "10.0.0.0/8")
-    assert config.logging.format == "json"
+    assert config.logging.level == "DEBUG"
     assert config.data_dir == "/var/lib/webrouter-gateway"
 
 
@@ -69,6 +69,6 @@ def test_an_agreeing_list_variable_is_fine(write_config: WriteConfig) -> None:
 
 
 def test_a_null_in_the_file_counts_as_unset(write_config: WriteConfig) -> None:
-    loaded = load_config(write_config("logging: {format: null}\n"), environ={"WEB_ROUTER_GATEWAY_LOG_FORMAT": "json"})
-    assert loaded.config.logging.format == "json"
+    loaded = load_config(write_config("logging: {level: null}\n"), environ={"WEB_ROUTER_GATEWAY_LOG_LEVEL": "DEBUG"})
+    assert loaded.config.logging.level == "DEBUG"
     assert load_config(write_config("data_dir: null\n"), environ={}).locked == frozenset()

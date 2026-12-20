@@ -18,7 +18,6 @@ ENV_FIELDS: dict[str, tuple[str, ...]] = {
     f"{ENV_PREFIX}TRUSTED_PROXIES": ("server", "client_ip", "trusted_proxies"),
     f"{ENV_PREFIX}DATA_DIR": ("data_dir",),
     f"{ENV_PREFIX}LOG_LEVEL": ("logging", "level"),
-    f"{ENV_PREFIX}LOG_FORMAT": ("logging", "format"),
 }
 ENV_LISTS = frozenset({f"{ENV_PREFIX}TRUSTED_PROXIES"})
 # A secret's variable never puts its value into the configuration, only a reference to itself.
