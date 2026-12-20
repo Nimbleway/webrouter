@@ -139,12 +139,19 @@ def test_ids_must_be_unique_and_resolve(write_config: WriteConfig, text: str, ex
 
 def test_a_null_counts_as_left_out_at_any_depth(write_config: WriteConfig) -> None:
     loaded = load_config(
-        write_config("server: null\ncredentials:\nteams: [{id: t, budgets: null}]\nprivacy: {store_queries: null}\n"),
+        write_config(
+            "server: {data: {port: null}}\nlogging: {}\ndatabase: {url: null}\n"
+            "credentials:\nteams: [{id: t, budgets: null}]\n"
+        ),
         environ={},
     )
     assert loaded.config.server.data.port == 4000 and loaded.config.credentials == ()
     assert loaded.config.teams[0].budgets == ()
-    assert loaded.locked == frozenset({"privacy", "teams.t"})
+    assert loaded.locked == frozenset({"teams.t"})
+
+
+def test_one_key_locks_its_whole_section(write_config: WriteConfig) -> None:
+    assert load_config(write_config("server: {data: {port: 4100}}\n"), environ={}).locked == frozenset({"server"})
 
 
 def test_a_locked_credential_reference_cannot_be_replaced(write_config: WriteConfig) -> None:

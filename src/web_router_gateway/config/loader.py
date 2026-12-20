@@ -121,9 +121,13 @@ def _locks(document: Mapping[str, Any]) -> frozenset[str]:
     for section, value in document.items():
         if section in ID_SECTIONS:  # validated: a list of entries, each with an id
             locks.update(f"{section}.{entry['id']}" for entry in value)
-        else:
+        elif _sets_anything(value):  # a section left empty, or holding only nulls, sets nothing
             locks.add(str(section))
     return frozenset(locks)
+
+
+def _sets_anything(value: Any) -> bool:
+    return any(_sets_anything(item) for item in value.values()) if isinstance(value, dict) else True
 
 
 def _describe(exc: ValidationError, source: str) -> str:

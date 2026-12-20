@@ -43,10 +43,11 @@ credential_sets:
   contents are the secret; one final line ending is dropped). A literal value there is refused, and an
   error never repeats it. A secret is used exactly as stored: one that starts or ends with whitespace is
   refused rather than trimmed.
-- **The file is locked.** What it sets cannot be changed from the admin API, the admin MCP server or
-  the CLI, so a team can keep it in git. In `credentials`, `credential_sets`, `lanes` and `teams` each
-  entry the file defines is locked by its id, so entries added at runtime can sit beside them. A key
-  set to `null`, at any depth and a whole section included, counts as left out.
+- **The file is locked.** A section the file sets cannot be changed from the admin API, the admin MCP
+  server or the CLI, so a team can keep it in git. Setting any key of a section locks the whole
+  section. In `credentials`, `credential_sets`, `lanes` and `teams` each entry the file defines is
+  locked by its id instead, so entries added at runtime can sit beside them. A key set to `null`, at
+  any depth, counts as left out, and a section left empty or holding only nulls locks nothing.
 - **Unknown keys are errors**, as are duplicate keys, duplicate ids and references to ids the file
   does not define.
 
