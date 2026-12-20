@@ -34,7 +34,8 @@ def keyed_chains(resolved: ResolvedSet, methods: tuple[str, ...]) -> dict[str, l
     hold never adds a member. A keyless member that is also held is kept: given its key, it sends it.
     """
     held = resolved.held
-    with WebRouter(provider_config=_backends(resolved), use_environment=False) as probe:
+    backends = {name: dict(values) for name, values in resolved.backends.items()}
+    with WebRouter(provider_config=backends, use_environment=False) as probe:
         autos = {
             KEYLESS_METHODS[0]: probe.get_provider(PROFILE_AUTO),
             KEYLESS_METHODS[1]: probe.get_extract_provider(PROFILE_AUTO),
@@ -43,14 +44,10 @@ def keyed_chains(resolved: ResolvedSet, methods: tuple[str, ...]) -> dict[str, l
         return {method: [name for name in getattr(autos[method], "members", ()) if name in held] for method in methods}
 
 
-def _backends(resolved: ResolvedSet) -> dict[str, dict[str, Any]]:
-    return {name: dict(values) for name, values in resolved.backends.items()}
-
-
 def router_options(resolved: ResolvedSet, *, keyless: bool) -> dict[str, Any]:
     """The constructor arguments of a router that holds ``resolved`` and nothing else."""
     methods = (BROWSER_METHOD,) if keyless else (*KEYLESS_METHODS, BROWSER_METHOD)
-    provider_config = _backends(resolved)
+    provider_config: dict[str, Any] = {name: dict(values) for name, values in resolved.backends.items()}
     provider_config[PROFILE_AUTO] = {"chain": keyed_chains(resolved, methods)}
     return {
         "provider_config": provider_config,
