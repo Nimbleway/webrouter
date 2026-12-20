@@ -8,59 +8,34 @@ from __future__ import annotations
 import asyncio
 import re
 from collections.abc import Iterator
+from time import monotonic
+from types import SimpleNamespace
 from typing import Any, ClassVar
 
 import pytest
 
 from tests.conftest import FakeResearchProvider
 from tests.mcp.conftest import CONFIG, ok_on
-from tests.routing_helpers import MEMBERS
-from web_router import AsyncWebRouter, RouteDecision, RouteRequest, WebRouter
-from web_router.constants_mcp import ENV_MCP_ROUTER, MCP_TOOL_WEB_RUN
+from tests.mcp.routing_job_helpers import as_research_members, researching
+from tests.mcp.routing_job_helpers import slow_research as slow_research
+from web_router import AsyncWebRouter, WebRouter
+from web_router.constants_mcp import MCP_TOOL_WEB_RUN
 from web_router.exceptions import DeadlineExceededError
 from web_router.mcp.routing_config import McpRouting
 from web_router.mcp.tools import WebRouterTools
-from web_router.registry import register_research_provider, unregister_research_provider
+from web_router.registry import (
+    register_research_provider,
+    unregister_research_provider,
+)
 from web_router.routing import Budget
 from web_router.types import ResearchProgress, ResearchRequest
-
-
-def route_to_research(req: RouteRequest) -> RouteDecision:
-    """An operator's router that always researches."""
-    return RouteDecision(tools=["research"], reason="operator")
-
-
-def _researching(**options: Any) -> WebRouterTools:
-    """A session whose ``web_run`` always researches, over the fake members."""
-    routing = McpRouting.from_environ({ENV_MCP_ROUTER: f"{__name__}:route_to_research"})
-    return WebRouterTools(routing.build(provider_config=CONFIG), routing=routing, **options)
-
-
-def _as_members(cls: type[FakeResearchProvider]) -> Iterator[None]:
-    """``cls`` registered for research as ``first``, ``second`` and ``third``, for the test."""
-    for name in MEMBERS:
-        register_research_provider(name, type(f"{cls.__name__}_{name}", (cls,), {"name": name}))
-    yield
-    for name in MEMBERS:
-        unregister_research_provider(name)
-
-
-class _Slow(FakeResearchProvider):
-    polls_before_done = 10**6
-
-
-@pytest.fixture
-def slow_research() -> Iterator[None]:
-    """Each member a run that is still going after the wait."""
-    yield from _as_members(_Slow)
-
 
 # -- a job still going hands back a handle ---------------------------------------------
 
 
 @pytest.mark.usefixtures("slow_research")
 async def test_web_run_hands_back_a_handle_for_a_job_still_running() -> None:
-    tools = _researching(research_wait=0.2)
+    tools = researching(research_wait=0.2)
     # Bounded, so a web_run that waits out the whole run fails here rather than hanging.
     pending = await asyncio.wait_for(ok_on(tools, MCP_TOOL_WEB_RUN, prompt="what changed in solar policy?"), 5)
     assert pending["tool"] == "research" and pending["decision"]["reason"] == "operator"
@@ -89,12 +64,12 @@ class _BothLostInPoll(FakeResearchProvider):
 @pytest.fixture
 def both_lost_in_poll() -> Iterator[None]:
     _BothLostInPoll.started, _BothLostInPoll.both = [], asyncio.Event()
-    yield from _as_members(_BothLostInPoll)
+    yield from as_research_members(_BothLostInPoll)
 
 
 @pytest.mark.usefixtures("both_lost_in_poll")
 async def test_two_runs_whose_polls_run_out_at_once_each_keep_their_own_handle() -> None:
-    tools = _researching(research_wait=5)
+    tools = researching(research_wait=5)
     runs = (ok_on(tools, MCP_TOOL_WEB_RUN, prompt=prompt) for prompt in ("alpha", "beta"))
     alpha, beta = await asyncio.wait_for(asyncio.gather(*runs), 5)
     assert alpha["job_id"].endswith("run-alpha") and beta["job_id"].endswith("run-beta")
@@ -110,10 +85,32 @@ async def test_a_pending_note_says_how_long_the_tool_actually_waited() -> None:
 
 
 @pytest.mark.usefixtures("slow_research")
-async def test_a_pending_note_from_web_run_counts_its_own_time_limit() -> None:
-    tools = _researching(research_wait=25.0)
-    pending = await asyncio.wait_for(ok_on(tools, MCP_TOOL_WEB_RUN, prompt="q", time_limit_s=0.3), 5)
-    assert _waited(pending) <= 0.3, "cut to web_run's own time limit, not the tool's 25 s"
+async def test_a_pending_note_from_web_run_counts_the_time_left_after_submission(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    now = monotonic()
+    clock = SimpleNamespace(monotonic=lambda: now)
+    monkeypatch.setattr("web_router.providers._deadline.time", clock)
+    monkeypatch.setattr("web_router.providers.base.time", clock)
+
+    async def start(provider: FakeResearchProvider, request: ResearchRequest) -> ResearchProgress:
+        nonlocal now
+        now += 2.0
+        return provider._start(request)
+
+    async def poll(provider: FakeResearchProvider, request: ResearchRequest, job_id: str) -> ResearchProgress:
+        nonlocal now
+        now += 1.0
+        return provider._fetch(request, job_id)
+
+    monkeypatch.setattr(FakeResearchProvider, "_astart", start)
+    monkeypatch.setattr(FakeResearchProvider, "_afetch", poll)
+    tools = researching(research_wait=25.0)
+
+    pending = await asyncio.wait_for(ok_on(tools, MCP_TOOL_WEB_RUN, prompt="q", time_limit_s=3.0), 5)
+
+    assert pending["state"] == "running"
+    assert _waited(pending) == 1.0
 
 
 def _waited(pending: dict[str, Any]) -> float:
@@ -181,7 +178,7 @@ class _LongReport(FakeResearchProvider):
 
 @pytest.fixture
 def long_report() -> Iterator[None]:
-    yield from _as_members(_LongReport)
+    yield from as_research_members(_LongReport)
 
 
 @pytest.mark.usefixtures("long_report")
@@ -189,7 +186,7 @@ def long_report() -> Iterator[None]:
     ("tool", "arguments"), [(MCP_TOOL_WEB_RUN, {"prompt": "compare solar policy"}), ("research", {"query": "q"})]
 )
 async def test_a_finished_research_report_reaches_the_model_whole(tool: str, arguments: dict[str, Any]) -> None:
-    shaped = await ok_on(_researching(), tool, **arguments)
+    shaped = await ok_on(researching(), tool, **arguments)
 
     assert shaped["answer"] == _REPORT
     assert shaped["truncated"] is False

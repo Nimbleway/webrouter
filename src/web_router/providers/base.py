@@ -216,12 +216,12 @@ class SearchProvider(_BaseProvider):
     def search(self, request: SearchRequest) -> SearchResponse:
         """Validate the request, run it, and wrap any backend failure."""
         self.validate(request)
-        return self._bounded(lambda: self._search(request), MSG_SEARCH_FAILED)
+        return self._bounded(lambda: self._search(request), MSG_SEARCH_FAILED)._served(self.name, request)
 
     async def asearch(self, request: SearchRequest) -> SearchResponse:
         """Async counterpart of :meth:`search`."""
         self.validate(request)
-        return await self._abounded(lambda: self._asearch(request), MSG_SEARCH_FAILED)
+        return (await self._abounded(lambda: self._asearch(request), MSG_SEARCH_FAILED))._served(self.name, request)
 
     def validate(self, request: SearchRequest) -> None:
         """Raise :class:`UnsupportedParameterError` for an option this backend does not map, or a value it refuses."""
