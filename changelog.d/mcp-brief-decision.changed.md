@@ -1,0 +1,1 @@
+`web_run` results in the MCP server now carry a brief routing decision (`decision_id`, `router`, `reason`), which cuts the tokens an agent re-reads on later turns. A `dry_run` plan still carries the whole record, and `WEB_ROUTER_MCP_DECISION=full` returns it on every run.

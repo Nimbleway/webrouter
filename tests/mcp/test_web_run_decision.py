@@ -1,0 +1,39 @@
+"""How much of its routing decision a ``web_run`` result carries: ``WEB_ROUTER_MCP_DECISION``."""
+
+from __future__ import annotations
+
+import pytest
+
+from tests.mcp.conftest import URL, Table, data_driven, ok_on
+from web_router.constants_mcp import MCP_TOOL_WEB_RUN
+from web_router.constants_mcp_env import ENV_MCP_DECISION, MCP_DECISION_BRIEF_FIELDS
+from web_router.exceptions import ConfigurationError
+
+
+@pytest.mark.usefixtures("members")
+async def test_a_run_carries_only_the_brief_decision_by_default(priced: Table) -> None:
+    priced.update(first=0.01)
+    shaped = await ok_on(data_driven(), MCP_TOOL_WEB_RUN, prompt=f"read {URL}")
+    assert shaped["tool"] == "extract" and shaped["handle"]
+    assert set(shaped["decision"]) <= MCP_DECISION_BRIEF_FIELDS
+    assert {"decision_id", "router"} <= set(shaped["decision"])
+
+
+@pytest.mark.usefixtures("members", "full_decision")
+async def test_full_restores_the_whole_decision_on_a_run(priced: Table) -> None:
+    priced.update(first=0.01)
+    shaped = await ok_on(data_driven(), MCP_TOOL_WEB_RUN, prompt=f"read {URL}")
+    assert shaped["decision"]["ran"] == 0 and shaped["decision"]["estimated_cost_usd"] == 0.01
+    assert set(shaped["decision"]) > MCP_DECISION_BRIEF_FIELDS
+
+
+@pytest.mark.usefixtures("members")
+async def test_a_dry_run_plan_carries_the_whole_decision_even_when_runs_are_brief() -> None:
+    plan = await ok_on(data_driven(), MCP_TOOL_WEB_RUN, prompt=f"read {URL}", dry_run=True)
+    assert plan["decision"]["offered"] and plan["decision"]["merged"]
+
+
+def test_a_value_the_switch_does_not_take_stops_the_server_at_startup(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv(ENV_MCP_DECISION, "short")
+    with pytest.raises(ConfigurationError, match=ENV_MCP_DECISION):
+        data_driven()

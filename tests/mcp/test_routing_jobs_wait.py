@@ -16,6 +16,7 @@ from tests.spend_helpers import Kept
 from web_router import RouteDecision, RouteRequest, prices
 from web_router.constants_cost import COST_REPORTED
 from web_router.constants_mcp import ENV_MCP_ROUTER, MCP_TOOL_BUDGET_START, MCP_TOOL_BUDGET_STATUS, MCP_TOOL_WEB_RUN
+from web_router.constants_mcp_env import MCP_DECISION_BRIEF_FIELDS
 from web_router.constants_spend import OUTCOME_FAILED
 from web_router.exceptions import ProviderError
 from web_router.mcp.routing_config import McpRouting
@@ -69,7 +70,7 @@ async def test_web_run_starts_a_job_whose_p90_fits_its_time_limit_but_not_the_wa
     assert tools.store.get(pending["handle"]).job is not None, "the started run is polled by its handle"
 
 
-@pytest.mark.usefixtures("members", "slow_research", "three_minute_p90")
+@pytest.mark.usefixtures("members", "slow_research", "three_minute_p90", "full_decision")
 async def test_web_run_still_drops_a_job_whose_p90_is_over_its_time_limit() -> None:
     shaped = await ok_on(researching(research_wait=0.2), MCP_TOOL_WEB_RUN, prompt="q", time_limit_s=100)
     assert shaped["tool"] == "search", "the call's own time limit still holds: research dropped, so it searches"
@@ -106,6 +107,15 @@ async def test_web_run_charges_a_run_that_finishes_inside_the_wait_what_it_repor
 
 
 @pytest.mark.usefixtures("reported_research")
+async def test_a_pending_job_handle_carries_the_brief_decision(priced: Table, monkeypatch: pytest.MonkeyPatch) -> None:
+    priced.update(first=0.04)
+    monkeypatch.setattr(_Reported, "polls_before_done", 2)
+    pending = await ok_on(researching(research_wait=0.0), MCP_TOOL_WEB_RUN, prompt="q")
+    assert pending["state"] == "running"
+    assert set(pending["decision"]) <= MCP_DECISION_BRIEF_FIELDS and "decision_id" in pending["decision"]
+
+
+@pytest.mark.usefixtures("reported_research", "full_decision")
 async def test_web_run_pending_handle_carries_the_charge_and_logs_one_answer(
     priced: Table, monkeypatch: pytest.MonkeyPatch
 ) -> None:
