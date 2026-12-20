@@ -109,7 +109,8 @@ class _VendorLookup(VendorLookupMethods):
     ) -> list[VendorEndpoint]:
         """Endpoints matching ``query``'s words, best first -- "google ads spend by campaign", say.
 
-        ``kind='read'`` leaves out every endpoint that changes data.
+        ``kind='read'`` leaves out every endpoint that changes data. ``limit`` is the most to return, a whole
+        number of 1 or more: 20 when unset, and anything else raises :class:`~web_router.InvalidParameterError`.
         """
         return get_catalog().find(
             query, vendor=vendor, category=category, kind=kind, limit=VENDOR_FIND_LIMIT if limit is None else limit

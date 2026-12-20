@@ -81,7 +81,7 @@ def test_bad_source_counts_leave_existing_release_untouched(
 ) -> None:
     source, _ = _delivery(tmp_path, counts)
     files = _installed(tmp_path, monkeypatch)
-    monkeypatch.setattr(importer, "golden_rows", lambda source: [])
+    monkeypatch.setattr(importer, "golden_rows", lambda source, model: [])
     monkeypatch.setattr(importer.sys, "argv", ["data-driven-router", "--source", str(source), "--version", "0.1.0"])
     with pytest.raises(ValueError, match="source examples"):
         importer.main()
