@@ -344,7 +344,6 @@ class ExtractProvider(_BaseProvider):
                 return await self._aextract_within(deadline, request, urls)
 
         outcomes = await asyncio.gather(*(_one(urls) for urls in batches), return_exceptions=True)
-
         collected = _Collected(self.name, request.urls)
         for urls, outcome in zip(batches, outcomes, strict=True):
             if isinstance(outcome, ExtractResponse):
@@ -402,7 +401,6 @@ class _Collected:
         response = named_failures(response, urls)
         documents, error_pages = split_error_pages(response.documents, urls, [f.url for f in response.failures])
         failures = [*response.failures, *error_pages, *left_out(response, urls)]
-
         self.documents.extend(documents)
         self.failures.extend(failures)
         self.reported += len(failures)
@@ -452,7 +450,6 @@ class _Collected:
             urls, error = self.errors[0]
             if len(self.failures) == len(urls):
                 return error
-
         failures = self.failures or [ExtractFailure(url=url, error=MSG_EXTRACT_NO_DOCUMENT) for url in self.requested]
         late = [error for _, error in self.errors if isinstance(error, DeadlineExceededError)]
         if late and len(late) == len(self.errors) and not self.reported:
@@ -788,6 +785,7 @@ class Job(Generic[_RequestT, _ProgressT, _ResponseT]):
     """The answer's ``decision``: under a budget, the effort it mapped and what it charged the start."""
 
     stamp: Callable[[Any], Any] | None = None  # applied once to the finished answer: what the run took and cost
+    gate: Any = None  # a hooks.JobGate: the router's after_call hooks, and a poll keeps only an answer they pass
 
     def __init__(
         self,
@@ -826,14 +824,16 @@ class Job(Generic[_RequestT, _ProgressT, _ResponseT]):
 
     def status(self) -> _ProgressT:
         """Ask the backend where the run is now; a finished run is not asked again, and its last progress stands."""
-        if not self._progress.is_terminal:
-            self._progress = self._stamped(self._provider.poll(self._request, self.job_id))
+        done = self._progress.is_terminal
+        progress = self._stamped(self._progress if done else self._provider.poll(self._request, self.job_id))
+        self._progress = progress if self.gate is None else self.gate.passed(progress)
         return self._progress
 
     async def astatus(self) -> _ProgressT:
-        """Async counterpart of :meth:`status`."""
-        if not self._progress.is_terminal:
-            self._progress = self._stamped(await self._provider.apoll(self._request, self.job_id))
+        """Async counterpart of :meth:`status`, awaiting a coroutine ``after_call`` in the ``gate``."""
+        done = self._progress.is_terminal
+        progress = self._stamped(self._progress if done else await self._provider.apoll(self._request, self.job_id))
+        self._progress = progress if self.gate is None else await self.gate.apassed(progress)
         return self._progress
 
     def result(self, *, timeout: float | _Default | None = _Default.TIMEOUT) -> _ResponseT:

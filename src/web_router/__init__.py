@@ -82,6 +82,7 @@ from web_router.exceptions_typed import (
 )
 from web_router.exceptions_vendors import VendorNotFoundError, VendorWriteRefusedError
 from web_router.github_read import GitHubReadResponse
+from web_router.hooks import CallHook, HookedCall, HookRefusedError
 from web_router.live_data_search import NativeSourceSearch
 from web_router.providers.answer import AnswerProvider
 from web_router.providers.base import (
@@ -202,6 +203,7 @@ __all__ = [
     "BudgetExceededError",
     "BudgetScope",
     "BudgetStatus",
+    "CallHook",
     "Candidate",
     "Citation",
     "CompositeDecision",
@@ -228,6 +230,8 @@ __all__ = [
     "ExtractResponse",
     "ExtractedDocument",
     "GitHubReadResponse",
+    "HookRefusedError",
+    "HookedCall",
     "InvalidParameterError",
     "LiveDataBackendChoiceError",
     "LiveDataJobError",
