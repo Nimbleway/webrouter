@@ -5,6 +5,7 @@ from __future__ import annotations
 from importlib.metadata import distribution, entry_points
 
 from packaging.requirements import Requirement
+from packaging.specifiers import SpecifierSet
 from packaging.version import Version
 
 import web_router
@@ -21,8 +22,7 @@ def test_the_gateway_requires_the_running_library_minor() -> None:
     running = Version(web_router.__version__)
     pin = f">={running.major}.{running.minor},<{running.major}.{running.minor + 1}"
     hint = f"the library is {running}: set webrouter[mcp]{pin} in gateway/pyproject.toml, then run uv lock"
-    assert library.specifier.contains(f"{running.major}.{running.minor}.0", prereleases=True), hint
-    assert not library.specifier.contains(f"{running.major}.{running.minor + 1}.0", prereleases=True), hint
+    assert library.specifier == SpecifierSet(pin), hint  # exactly one minor: no older, no newer
 
 
 def test_the_gateway_names_no_url_or_path_dependency() -> None:
