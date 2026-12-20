@@ -19,8 +19,10 @@ def test_the_gateway_requires_the_running_library_minor() -> None:
     library = next(req for req in _requirements(DISTRIBUTION) if req.name == "webrouter")
     assert "mcp" in library.extras
     running = Version(web_router.__version__)
-    assert library.specifier.contains(f"{running.major}.{running.minor}.0", prereleases=True)
-    assert not library.specifier.contains(f"{running.major}.{running.minor + 1}.0", prereleases=True)
+    pin = f">={running.major}.{running.minor},<{running.major}.{running.minor + 1}"
+    hint = f"the library is {running}: set webrouter[mcp]{pin} in gateway/pyproject.toml, then run uv lock"
+    assert library.specifier.contains(f"{running.major}.{running.minor}.0", prereleases=True), hint
+    assert not library.specifier.contains(f"{running.major}.{running.minor + 1}.0", prereleases=True), hint
 
 
 def test_the_gateway_names_no_url_or_path_dependency() -> None:
