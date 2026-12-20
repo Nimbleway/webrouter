@@ -253,6 +253,8 @@ src/web_router/
 │   ├── _forms.py       a router's sync and async sides, its declared timeout_s and its name
 │   ├── registry.py     register_router()/unregister_router(): routers by name, built
 │   │                   from router_config, and closed by the router that built them
+│   ├── router_methods.py which methods each built-in router can pick for its config,
+│   │                   so MCP's web_run describes only those
 │   ├── wire.py         the JSON wire format, schema 1: a RouteRequest out, a
 │   │                   RouteDecision back
 │   ├── plugins.py      router plugins: the `webrouter.routers` entry points, read after
