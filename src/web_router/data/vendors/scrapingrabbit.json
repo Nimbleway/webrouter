@@ -26,7 +26,7 @@
   "notes": [
     "Billed in credits: each endpoint costs 10 or 20 credits per successful call (see its notes); failed calls and calls where the source has nothing are free, and /account/credits is free. A new account gets 1,000 free credits.",
     "The key can also go as an Authorization: Bearer token; this file uses the x-api-key header.",
-    "Each call has a 30-second limit, or 70 seconds where an endpoint's notes say so; past it the answer is HTTP 504 UPSTREAM_TIMEOUT and nothing is charged.",
+    "Each call has a 30-second limit on ScrapingRabbit's side, or 70 seconds where an endpoint's notes say so; past it the answer is HTTP 504 UPSTREAM_TIMEOUT and nothing is charged. WebRouter's vendor client waits at most 60 seconds, so on the 70-second endpoints a slower call ends in a local timeout instead.",
     "Rate limits per key, per minute: free 10, Starter 60, Pro 120, Scale 300."
   ],
   "sources": [
@@ -856,7 +856,7 @@
       },
       "notes": [
         "10 credits per successful call; failed calls are free.",
-        "70-second limit, not 30: past it the answer is HTTP 504 UPSTREAM_TIMEOUT and nothing is charged.",
+        "ScrapingRabbit allows this endpoint 70 seconds, not 30, but WebRouter's vendor client stops waiting at 60, so a call slower than that ends in a local timeout error.",
         "Give exactly one of query, data_id or url. None of them is required on its own, but a call must send one. query is the place's name; the first Maps match is used."
       ],
       "job": "places.details",
@@ -913,7 +913,7 @@
       },
       "notes": [
         "10 credits per successful call; failed calls are free.",
-        "70-second limit, not 30: past it the answer is HTTP 504 UPSTREAM_TIMEOUT and nothing is charged.",
+        "ScrapingRabbit allows this endpoint 70 seconds, not 30, but WebRouter's vendor client stops waiting at 60, so a call slower than that ends in a local timeout error.",
         "Give exactly one of data_id or url. Neither is required on its own, but a call must send one.",
         "Paged: pass the previous response's next_page_token, unchanged, as next_page_token; each page is a separate call, charged separately."
       ],
@@ -955,7 +955,7 @@
       },
       "notes": [
         "10 credits per successful call; failed calls are free.",
-        "70-second limit, not 30: past it the answer is HTTP 504 UPSTREAM_TIMEOUT and nothing is charged.",
+        "ScrapingRabbit allows this endpoint 70 seconds, not 30, but WebRouter's vendor client stops waiting at 60, so a call slower than that ends in a local timeout error.",
         "Give exactly one of data_id or url. Neither is required on its own, but a call must send one.",
         "Paged: pass the previous response's next_page_token, unchanged, as next_page_token; each page is a separate call, charged separately."
       ],
@@ -1059,7 +1059,7 @@
       },
       "notes": [
         "20 credits per successful call; failed calls are free.",
-        "70-second limit, not 30: past it the answer is HTTP 504 UPSTREAM_TIMEOUT and nothing is charged.",
+        "ScrapingRabbit allows this endpoint 70 seconds, not 30, but WebRouter's vendor client stops waiting at 60, so a call slower than that ends in a local timeout error.",
         "At most 9 travellers in total."
       ],
       "job": "travel.flights.search",
@@ -1156,7 +1156,7 @@
       },
       "notes": [
         "20 credits per successful call; failed calls are free.",
-        "70-second limit, not 30: past it the answer is HTTP 504 UPSTREAM_TIMEOUT and nothing is charged.",
+        "ScrapingRabbit allows this endpoint 70 seconds, not 30, but WebRouter's vendor client stops waiting at 60, so a call slower than that ends in a local timeout error.",
         "Paged: pass the previous response's next_page_token, unchanged, as next_page_token; each page is a separate call, charged separately."
       ],
       "job": "travel.hotels.search",
@@ -1188,7 +1188,7 @@
       },
       "notes": [
         "10 credits per successful call; failed calls are free.",
-        "70-second limit, not 30: past it the answer is HTTP 504 UPSTREAM_TIMEOUT and nothing is charged."
+        "ScrapingRabbit allows this endpoint 70 seconds, not 30, but WebRouter's vendor client stops waiting at 60, so a call slower than that ends in a local timeout error."
       ],
       "job": "trends.autocomplete",
       "docs_url": "https://scrapingrabbit.com/docs",
@@ -1308,7 +1308,7 @@
       },
       "notes": [
         "10 credits per successful call; failed calls are free.",
-        "70-second limit, not 30: past it the answer is HTTP 504 UPSTREAM_TIMEOUT and nothing is charged.",
+        "ScrapingRabbit allows this endpoint 70 seconds, not 30, but WebRouter's vendor client stops waiting at 60, so a call slower than that ends in a local timeout error.",
         "Paged by page number; each page is a separate call, charged separately."
       ],
       "job": "patents.search",
@@ -1340,7 +1340,7 @@
       },
       "notes": [
         "10 credits per successful call; failed calls are free.",
-        "70-second limit, not 30: past it the answer is HTTP 504 UPSTREAM_TIMEOUT and nothing is charged."
+        "ScrapingRabbit allows this endpoint 70 seconds, not 30, but WebRouter's vendor client stops waiting at 60, so a call slower than that ends in a local timeout error."
       ],
       "job": "patents.get",
       "docs_url": "https://scrapingrabbit.com/docs",
@@ -1390,7 +1390,7 @@
       },
       "notes": [
         "10 credits per successful call; failed calls are free.",
-        "70-second limit, not 30: past it the answer is HTTP 504 UPSTREAM_TIMEOUT and nothing is charged.",
+        "ScrapingRabbit allows this endpoint 70 seconds, not 30, but WebRouter's vendor client stops waiting at 60, so a call slower than that ends in a local timeout error.",
         "Paged by page number; each page is a separate call, charged separately."
       ],
       "job": "scholar.author",
@@ -1422,7 +1422,7 @@
       },
       "notes": [
         "20 credits per successful call; failed calls are free.",
-        "70-second limit, not 30: past it the answer is HTTP 504 UPSTREAM_TIMEOUT and nothing is charged."
+        "ScrapingRabbit allows this endpoint 70 seconds, not 30, but WebRouter's vendor client stops waiting at 60, so a call slower than that ends in a local timeout error."
       ],
       "job": "market.quote",
       "docs_url": "https://scrapingrabbit.com/docs",
@@ -1448,7 +1448,7 @@
       },
       "notes": [
         "10 credits per successful call; failed calls are free.",
-        "70-second limit, not 30: past it the answer is HTTP 504 UPSTREAM_TIMEOUT and nothing is charged."
+        "ScrapingRabbit allows this endpoint 70 seconds, not 30, but WebRouter's vendor client stops waiting at 60, so a call slower than that ends in a local timeout error."
       ],
       "job": "ads.advertisers.search",
       "docs_url": "https://scrapingrabbit.com/docs",
@@ -1554,7 +1554,7 @@
       },
       "notes": [
         "10 credits per successful call; failed calls are free.",
-        "70-second limit, not 30: past it the answer is HTTP 504 UPSTREAM_TIMEOUT and nothing is charged.",
+        "ScrapingRabbit allows this endpoint 70 seconds, not 30, but WebRouter's vendor client stops waiting at 60, so a call slower than that ends in a local timeout error.",
         "Give advertiser_id or domain, or both. Neither is required on its own, but a call must send at least one.",
         "Paged: pass the previous response's next_page_token, unchanged, as page_token; each page is a separate call, charged separately."
       ],
@@ -1592,7 +1592,7 @@
       },
       "notes": [
         "20 credits per successful call; failed calls are free.",
-        "70-second limit, not 30: past it the answer is HTTP 504 UPSTREAM_TIMEOUT and nothing is charged."
+        "ScrapingRabbit allows this endpoint 70 seconds, not 30, but WebRouter's vendor client stops waiting at 60, so a call slower than that ends in a local timeout error."
       ],
       "job": "apps.product",
       "docs_url": "https://scrapingrabbit.com/docs",
@@ -1643,7 +1643,7 @@
       },
       "notes": [
         "20 credits per successful call; failed calls are free.",
-        "70-second limit, not 30: past it the answer is HTTP 504 UPSTREAM_TIMEOUT and nothing is charged."
+        "ScrapingRabbit allows this endpoint 70 seconds, not 30, but WebRouter's vendor client stops waiting at 60, so a call slower than that ends in a local timeout error."
       ],
       "job": "apps.search",
       "docs_url": "https://scrapingrabbit.com/docs",
@@ -1704,7 +1704,7 @@
       },
       "notes": [
         "10 credits per successful call; failed calls are free.",
-        "70-second limit, not 30: past it the answer is HTTP 504 UPSTREAM_TIMEOUT and nothing is charged.",
+        "ScrapingRabbit allows this endpoint 70 seconds, not 30, but WebRouter's vendor client stops waiting at 60, so a call slower than that ends in a local timeout error.",
         "Paged: pass the previous response's next_page_token, unchanged, as page_token; each page is a separate call, charged separately."
       ],
       "job": "apps.reviews",
