@@ -703,7 +703,7 @@
           "type": "string",
           "required": true,
           "description": "Site ID: the country marketplace, e.g. MLA (Argentina), MLB (Brazil), MLM (Mexico).",
-          "example": "MLA"
+          "example": "MLB"
         },
         "item_id": {
           "in": "path",
