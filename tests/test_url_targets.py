@@ -5,6 +5,7 @@ from __future__ import annotations
 import socket
 from typing import Any
 
+import httpx
 import pytest
 
 from web_router.constants_urls import (
@@ -15,7 +16,7 @@ from web_router.constants_urls import (
     MSG_URL_UNRESOLVED,
 )
 from web_router.routing.url_policy import public_only
-from web_router.routing.url_targets import Target, local_target, redirect_target, target_refusal
+from web_router.routing.url_targets import Target, local_target, target_refusal
 
 PUBLIC_IP = "93.184.215.14"
 PUBLIC_V6 = "2606:4700::1111"
@@ -143,16 +144,13 @@ def test_a_unicode_name_is_looked_up_as_httpx_connects_to_it(monkeypatch: pytest
     assert asked == ["xn--fa-hia.example"]
 
 
-def test_a_redirect_is_joined_to_the_hop_as_asked_and_checked_again(monkeypatch: pytest.MonkeyPatch) -> None:
-    asked = fake_dns(monkeypatch, {"intranet.example": [["10.0.0.5"]]})
+def test_a_literal_address_is_sent_as_it_is() -> None:
+    assert local_target("http://8.8.8.8/x").pinned() == (httpx.URL("http://8.8.8.8/x"), {}, {})
 
-    relative = redirect_target("https://files.example.com/a/x.pdf", "../b/y.pdf?sig=1")
-    private = redirect_target("https://files.example.com/x.pdf", "http://intranet.example/x.pdf")
-    loopback = redirect_target("https://files.example.com/x.pdf", "http://127.0.0.1:9000/")
 
-    assert (relative.url, relative.address) == ("https://files.example.com/b/y.pdf?sig=1", PUBLIC_IP)
-    assert (private.refused, loopback.refused) == (MSG_URL_PRIVATE, MSG_URL_LOOPBACK)
-    assert asked == ["files.example.com", "intranet.example"]
+def test_a_refused_target_cannot_be_turned_into_a_request() -> None:
+    with pytest.raises(ValueError, match="loopback"):
+        Target(url="http://127.0.0.1/", host="127.0.0.1", refused=MSG_URL_LOOPBACK).pinned()
 
 
 def test_a_target_repr_leaves_out_the_url_a_signed_link_could_carry(monkeypatch: pytest.MonkeyPatch) -> None:

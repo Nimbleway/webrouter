@@ -1,24 +1,9 @@
 """Safe targets for direct requests: a check a caller's URL can pass before anything fetches it.
 
-Experimental. A URL handed straight to ``extract``, ``live_data`` or a browser
-is fetched in one of two ways, and this module checks each its own way; the
-LiteParse backend's local fetch uses it today:
-
-- ``"hosted"``: a vendor fetches it from its own network. The URL is checked as
-  it is sent, by :func:`~web_router.routing.url_policy.public_only`. The
-  vendor's redirects happen on its network, out of this library's sight, and
-  this library never follows them itself.
-- ``"local"``: this machine fetches it. :func:`local_target` looks the name up
-  once and refuses it unless every answer is public; the request then goes to
-  that answer (:meth:`Target.pinned`), the name kept as ``Host`` and as the TLS
-  server name, so nothing looks it up again and a second, private answer is
-  never connected to. A redirect is a new target: :func:`redirect_target`
-  joins it to the hop it came from and checks it the same way -- a fresh
-  lookup and a fresh pin -- before it is requested.
-
-A name that does not resolve is admitted for hosted use, where the vendor
-resolves it, but refused for a local fetch: there is no answer to pin, and
-handing the name on would only look it up again.
+Experimental. ``"hosted"`` (a vendor fetches it) is checked as sent by
+:func:`~web_router.routing.url_policy.public_only`. ``"local"`` (this machine
+fetches it) is looked up once, refused unless every answer is public, and
+pinned to that answer by :meth:`Target.pinned`. LiteParse uses it today.
 """
 
 from __future__ import annotations
@@ -100,18 +85,6 @@ def local_target(url: str) -> Target:
     if why := answers_refusal(found):
         return Target(url=url, host=host, refused=why)
     return Target(url=url, host=host, address=next((a for a in found if ":" not in a), found[0]))
-
-
-def redirect_target(hop: str, location: str) -> Target:
-    """Where a redirect from ``hop`` points, checked as a new :func:`local_target`.
-
-    ``hop`` is the URL as asked, not the pinned request's, whose host is the address.
-    """
-    try:
-        joined = str(httpx.URL(hop).join(location))
-    except httpx.InvalidURL:
-        return Target(url=location, host="", refused=MSG_URL_UNPARSEABLE)
-    return local_target(joined)
 
 
 def target_refusal(url: str, kind: TargetKind) -> str | None:
