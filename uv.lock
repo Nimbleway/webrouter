@@ -3650,7 +3650,7 @@ dev = [
 [[package]]
 name = "webrouter-gateway"
 version = "0.1.0.dev0"
-source = { editable = "gateway" }
+source = { editable = "packages/webrouter-gateway" }
 dependencies = [
     { name = "pyyaml" },
     { name = "webrouter", extra = ["mcp"] },

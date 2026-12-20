@@ -1,4 +1,4 @@
-"""gateway.yaml: the schema, the loader and secret references. See ``gateway/README.md``."""
+"""gateway.yaml: the schema, the loader and secret references. See the package's ``README.md``."""
 
 from __future__ import annotations
 

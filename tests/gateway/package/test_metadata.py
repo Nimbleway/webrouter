@@ -21,7 +21,8 @@ def test_the_gateway_requires_the_running_library_minor() -> None:
     assert "mcp" in library.extras
     running = Version(web_router.__version__)
     pin = f">={running.major}.{running.minor},<{running.major}.{running.minor + 1}"
-    hint = f"the library is {running}: set webrouter[mcp]{pin} in gateway/pyproject.toml, then run uv lock"
+    where = "packages/webrouter-gateway/pyproject.toml"
+    hint = f"the library is {running}: set webrouter[mcp]{pin} in {where}, then run uv lock"
     assert library.specifier == SpecifierSet(pin), hint  # exactly one minor: no older, no newer
 
 

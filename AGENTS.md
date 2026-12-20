@@ -1229,7 +1229,7 @@ at most 10 (`C901`). The few functions over either today carry a
 `# noqa: C901` or `# noqa: PLR0915`; such a `noqa` may be removed once its
 function is split, but never added to new code. Files are limited by the shape
 test, `tests/test_shape.py`: a Python file under `src/web_router/`,
-`src/web_router_gateway/`, `scripts/`, `benchmarks/` or `tests/` is at most
+`packages/webrouter-gateway/src/`, `scripts/`, `benchmarks/` or `tests/` is at most
 400 lines. Files already longer are grandfathered in
 `tests/shape_baseline.json` and may only shrink: after
 shrinking one, run `make shape-baseline`, which refuses to add or grow an

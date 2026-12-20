@@ -1,5 +1,4 @@
-# The webrouter-gateway distribution. Its code lives in src/web_router_gateway, beside the library,
-# so one checkout holds both; this folder only describes the second wheel. The library's own
+# The webrouter-gateway distribution, a member of the repository's uv workspace. The library's own
 # pyproject.toml at the repository root builds from src/web_router alone and never ships this package.
 [project]
 name = "webrouter-gateway"
@@ -7,8 +6,7 @@ version = "0.1.0.dev0"
 description = "A self-hosted REST and MCP gateway in front of WebRouter, with its own keys, budgets and configuration. In development."
 readme = "README.md"
 license = "Apache-2.0"
-# LICENSE and NOTICE sit at the repository root, outside this folder; hatch_build.py ships them.
-license-files = []
+license-files = ["LICENSE", "NOTICE"]
 requires-python = ">=3.11"
 authors = [
     { name = "Nimble" },
@@ -46,13 +44,8 @@ Issues = "https://github.com/Nimbleway/webrouter/issues"
 requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
-# Files come from hatch_build.py, not from this folder.
 [tool.hatch.build.targets.wheel]
-bypass-selection = true
-dev-mode-dirs = ["../src"]
-
-[tool.hatch.build.targets.wheel.hooks.custom]
-[tool.hatch.build.targets.sdist.hooks.custom]
+packages = ["src/web_router_gateway"]
 
 [tool.uv.sources]
 webrouter = { workspace = true }

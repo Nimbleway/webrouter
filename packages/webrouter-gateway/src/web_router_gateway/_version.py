@@ -1,4 +1,4 @@
-"""The installed version, read from the distribution so ``gateway/pyproject.toml`` holds the only copy."""
+"""The installed version, read from the distribution so the package's ``pyproject.toml`` holds the only copy."""
 
 from __future__ import annotations
 

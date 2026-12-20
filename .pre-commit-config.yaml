@@ -52,7 +52,7 @@ repos:
     rev: v1.18.2
     hooks:
       - id: mypy
-        files: ^src/
+        files: ^(src|packages/[^/]+/src)/
         args: ["--ignore-missing-imports"]
         additional_dependencies: [pydantic>=2, "langchain-core>=1.0,<2", types-PyYAML]
 

@@ -8,12 +8,13 @@ from pathlib import Path
 
 import pytest
 
-SRC = Path(__file__).resolve().parents[3] / "src"
+ROOT = Path(__file__).resolve().parents[3]
+SRC = {"web_router": ROOT / "src", "web_router_gateway": ROOT / "packages" / "webrouter-gateway" / "src"}
 
 
 def _imports(package: str) -> Iterator[tuple[Path, str, tuple[str, ...]]]:
     """Yield (file, module, imported names) for every import statement in a package."""
-    for path in sorted((SRC / package).rglob("*.py")):
+    for path in sorted((SRC[package] / package).rglob("*.py")):
         for module, names in _file_imports(path):
             yield path, module, names
 
