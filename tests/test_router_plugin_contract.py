@@ -8,8 +8,9 @@ from typing import Any
 import pytest
 
 from tests.routing_plugin_helpers import Tiny
-from web_router import WebRouter, register_router, unregister_router
+from web_router import RouteRequest, WebRouter, register_router, unregister_router
 from web_router.exceptions import ConfigurationError, RouterError
+from web_router.routing.contract import Candidate
 from web_router.routing.plugin_router import PluginRouter, RouterPluginError, plugin_router
 
 NAME = "contract-plugin"
@@ -122,3 +123,13 @@ def test_a_failing_route_leaves_the_call_on_the_static_order_or_raises(reply: An
         strict.plan("who won the 2022 world cup")
     assert raised.value.code == code and isinstance(raised.value.__cause__, RouterPluginError)
     assert "secret" not in str(raised.value.__cause__)
+
+
+@pytest.mark.parametrize("prefer", ["cheap", None])
+def test_the_plugin_is_shown_prefer_when_the_request_sets_one(prefer: Any) -> None:
+    plugin = Tiny()
+    request = RouteRequest(
+        prompt="weather in paris", candidates=(Candidate(tool="search", provider="exa"),), deadline_s=1.0, prefer=prefer
+    )
+    PluginRouter(NAME, plugin).route(request)
+    assert plugin.seen[-1].get("prefer", "left out") == (prefer or "left out")
