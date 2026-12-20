@@ -89,11 +89,11 @@
         "depth": {
           "in": "body",
           "type": "string",
-          "description": "fast only: a deep search can run up to 170 seconds, past this client's 60-second wait, and still bill.",
+          "description": "Search depth. Fast usually answers in seconds and is the default. Deep may return more results on supported platforms.",
           "enum": [
-            "fast"
+            "fast",
+            "deep"
           ],
-          "required": true,
           "example": "fast"
         },
         "period": {
@@ -126,7 +126,8 @@
       "docs_url": "https://www.buska.io/docs/api/mentions-search",
       "verified": {
         "docs": "https://www.buska.io/docs/api/mentions-search"
-      }
+      },
+      "timeout": 180
     },
     {
       "id": "buska.leads.score",

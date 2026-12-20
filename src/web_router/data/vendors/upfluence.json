@@ -104,7 +104,8 @@
         "campaign_id": {
           "in": "query",
           "type": "number",
-          "description": "Filter contributions by campaign ID. Required if `influencer_id` is not provided."
+          "description": "Filter contributions by campaign ID. Required if `influencer_id` is not provided.",
+          "example": 123
         },
         "influencer_id": {
           "in": "query",

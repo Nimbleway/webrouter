@@ -43,6 +43,7 @@ from web_router.vendors.schema_auth import (
     VendorInjection,
     VendorOAuth2,
     VendorSetting,
+    condition_setting,
 )
 from web_router.vendors.schema_base import (
     ACCESS_TOKEN,
@@ -143,7 +144,9 @@ class Vendor(_Strict):
         for injection in self.auth.inject:
             for name, value in (injection.when or {}).items():
                 choices = self.settings[name].choices if name in self.settings else None
-                if not choices or value not in choices:
+                other = condition_setting(value)
+                valid_value = other in self.settings if other is not None else value in (choices or ())
+                if not choices or not valid_value:
                     raise ValueError(MSG_VENDOR_CATALOG_WHEN.format(injection=injection.name, name=name, value=value))
         known = set(self.auth.credentials) | set(self.settings)
         if self.auth.oauth2 is not None:

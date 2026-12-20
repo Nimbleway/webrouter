@@ -14,6 +14,7 @@ from web_router.exceptions import ConfigurationError
 from web_router.vendors.credentials import CredentialSource
 from web_router.vendors.plan import _Plan
 from web_router.vendors.schema import ACCESS_TOKEN, Vendor, VendorInjection, placeholders
+from web_router.vendors.schema_auth import condition_setting
 
 
 def needed(plan: _Plan) -> set[str]:
@@ -107,6 +108,15 @@ def basic_auth(plan: _Plan, values: Mapping[str, str]) -> tuple[str, str] | None
     return render(plan.vendor, basic.username, values), render(plan.vendor, basic.password, values)
 
 
+def _matches_settings(injection: VendorInjection, values: Mapping[str, str]) -> bool:
+    for name, value in (injection.when or {}).items():
+        other = condition_setting(value)
+        expected = values.get(other) if other is not None else value
+        if expected is None or values.get(name) != expected:
+            return False
+    return True
+
+
 def applied(plan: _Plan, values: Mapping[str, str]) -> list[VendorInjection]:
     """The injections this call carries.
 
@@ -121,7 +131,7 @@ def applied(plan: _Plan, values: Mapping[str, str]) -> list[VendorInjection]:
     carried = []
     for injection in vendor.auth.inject:
         names = placeholders(injection.value)
-        if names & excluded or any(values.get(name) != value for name, value in (injection.when or {}).items()):
+        if names & excluded or not _matches_settings(injection, values):
             continue
         absent = {name for name in names if name not in values}
         if absent and (injection.optional or not (absent & required or absent - skippable)):

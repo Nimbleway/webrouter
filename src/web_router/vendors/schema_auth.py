@@ -26,6 +26,11 @@ def _env_names(value: list[str]) -> list[str]:
     return value
 
 
+def condition_setting(value: str) -> str | None:
+    """The setting named by a brace-wrapped injection condition, or None for a literal."""
+    return value[1:-1] if value.startswith("{") and value.endswith("}") else None
+
+
 class VendorSetting(_Strict):
     """A non-secret value a vendor's calls need: a region, an account id, an API version."""
 
@@ -96,7 +101,7 @@ class VendorInjection(_Strict):
     )
     when: dict[str, str] | None = Field(
         default=None,
-        description="Carried only when each named setting has this value, e.g. a key header that belongs to one host.",
+        description="Carried only when each named setting matches the literal value or {other_setting}.",
     )
 
 

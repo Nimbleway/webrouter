@@ -19,7 +19,7 @@ The tables below are generated from `src/web_router/data/vendors/` by
 `make vendors`; edit the JSON files, never the tables.
 
 <!-- vendors -->
-653 vendors, 8836 endpoints.
+652 vendors, 8776 endpoints.
 
 ### advertising
 
@@ -771,7 +771,6 @@ Fantasy sports, leagues and sports statistics.
 | [football-data.org](https://docs.football-data.org/general/v4/index.html) `football-data` | Football (soccer) data: competitions, standings, top scorers, fixtures and results, teams and squads, players' match records, head-to-heads and form trends. | 17 read | key in header | `FOOTBALL_DATA_API_KEY` | docs 2026-12-09 |
 | [Sleeper](https://docs.sleeper.com/) `sleeper` | Fantasy football leagues, rosters, matchups, transactions, drafts, players and trending adds/drops from Sleeper's free read-only API. | 10 read | none | none | docs 2026-11-09 |
 | [SportsDataIO (FantasyData)](https://sportsdata.io/developers/api-documentation/nfl) `sportsdataio` | NFL schedules, live scores, standings, players, season stats and fantasy projections with ADP from SportsDataIO, the API behind FantasyData. | 8 read | key in header | `SPORTSDATAIO_API_KEY` | docs 2026-11-09 |
-| [Yahoo Fantasy Sports](https://sports.yahoo.com/developer/docs/) `yahoo-fantasy` | Yahoo Fantasy football, baseball, basketball and hockey: games and their stat categories, leagues with settings, standings, scoreboards, draft results and transactions, teams with rosters, stats and matchups, players with stats and ownership, and the signed-in user's leagues and teams. | 60 read | OAuth refresh token | `YAHOO_CLIENT_ID`, `YAHOO_CLIENT_SECRET`, `YAHOO_REFRESH_TOKEN` | docs 2026-12-09 |
 
 ### security
 

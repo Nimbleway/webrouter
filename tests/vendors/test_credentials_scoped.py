@@ -77,3 +77,21 @@ def test_a_when_must_name_a_setting_choice() -> None:
     vendor["auth"]["inject"][0]["when"] = {"region": "mars"}
     with pytest.raises(ValidationError, match="names no choice"):
         Vendor.model_validate(vendor)
+
+
+@pytest.mark.parametrize(
+    "condition",
+    [{"region": "{unknown}"}, {"unknown": "{region}"}, {"region": "{api_key}"}],
+)
+def test_a_when_setting_reference_must_name_a_declared_setting(condition: dict[str, str]) -> None:
+    vendor = _acme()
+    vendor["auth"]["inject"][0]["when"] = condition
+    with pytest.raises(ValidationError, match="names no choice"):
+        Vendor.model_validate(vendor)
+
+
+def test_a_brace_wrapped_when_value_is_a_reference_even_if_it_is_a_choice() -> None:
+    vendor = _acme(settings={"region": {"env": ["ACME_REGION"], "choices": ["{unknown}"]}})
+    vendor["auth"]["inject"][0]["when"] = {"region": "{unknown}"}
+    with pytest.raises(ValidationError, match="names no choice"):
+        Vendor.model_validate(vendor)
