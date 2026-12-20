@@ -7,31 +7,31 @@ import os
 import re
 import subprocess
 import sys
-from collections.abc import Mapping
+from urllib.parse import quote
+
+from scripts.pr_changelog_policy import check_changes
 
 REPO = "Nimbleway/webrouter"
 REPO_URL = f"https://github.com/{REPO}.git"
 BRANCH_PREFIX = "refs/heads/"
-FRAGMENT = re.compile(r"changelog\.d/[a-z0-9][a-z0-9_-]*\.[a-z]+\.md")
 GITHUB_REMOTE = re.compile(
     r"(?:https://(?:[^/@\s]+@)?github\.com(?::443)?/"
     r"|ssh://git@(?:github\.com(?::22)?|ssh\.github\.com:443)/|git@github\.com:)"
     r"([a-z0-9_.-]+/[a-z0-9_.-]+?)(?:\.git)?/?",
     re.IGNORECASE,
 )
-GUIDANCE = "Add a fragment in changelog.d/ or use skip-changelog when the PR qualifies."
 
 
 def _run(*args: str) -> str:
-    return subprocess.check_output(args, text=True, encoding="utf-8", errors="surrogateescape")
+    return subprocess.check_output(args, text=True, encoding="utf-8", errors="surrogateescape", stderr=subprocess.PIPE)
 
 
 def _github(endpoint: str, *args: str) -> object:
     return json.loads(_run("gh", "api", "--hostname", "github.com", "--method", "GET", endpoint, *args))
 
 
-def _base_for_push(repository: str, branch: str, env: Mapping[str, str]) -> str | None:
-    """Return the PR base, or None when the PR qualifies for the label exception."""
+def _base_for_push(repository: str, branch: str) -> str | None:
+    """Return the current base tip for a single open, unlabelled PR."""
     owner = repository.split("/", 1)[0]
     pages = _github(
         f"repos/{REPO}/pulls",
@@ -51,22 +51,19 @@ def _base_for_push(repository: str, branch: str, env: Mapping[str, str]) -> str 
         and pr["head"]["repo"]["full_name"].casefold() == repository.casefold()
         and pr["head"]["ref"] == branch
     ]
-    if len(matches) > 1:
-        raise ValueError("Multiple open PRs use this branch. Push from a branch with one PR base.")
-    if matches:
-        pr = matches[0]
-        if any(label["name"].casefold() == "skip-changelog" for label in pr["labels"]):
-            return None
-        base: str = pr["base"]["sha"]
-        return base
-    if env.get("WEBROUTER_SKIP_CHANGELOG") == "1":
+    if not matches:
         return None
-    if base_ref := env.get("WEBROUTER_PR_BASE"):
-        return _run("git", "rev-parse", "--verify", "--end-of-options", f"{base_ref}^{{commit}}").strip()
-    main = _github(f"repos/{REPO}/git/ref/heads/main")
-    assert isinstance(main, dict)
-    main_sha: str = main["object"]["sha"]
-    return main_sha
+    if len(matches) > 1:
+        raise ValueError("More than one open PR uses this branch.")
+    pr = matches[0]
+    if any(label["name"].casefold() == "skip-changelog" for label in pr["labels"]):
+        return None
+    ref = quote(pr["base"]["ref"], safe="/")
+    base = _github(f"repos/{REPO}/git/ref/heads/{ref}")
+    if not isinstance(base, dict):
+        raise ValueError("Could not read the base branch tip.")
+    sha: str = base["object"]["sha"]
+    return sha
 
 
 def _changed_paths(base: str, head: str) -> list[tuple[str, list[str]]]:
@@ -97,14 +94,6 @@ def _changed_paths(base: str, head: str) -> list[tuple[str, list[str]]]:
     return changes
 
 
-def _check_diff(base: str, head: str) -> None:
-    changes = _changed_paths(base, head)
-    if any("CHANGELOG.md" in paths for _, paths in changes):
-        raise ValueError(f"CHANGELOG.md is written at release. Undo your edit. {GUIDANCE}")
-    if not any(status in {"A", "R", "C"} and FRAGMENT.fullmatch(paths[-1]) for status, paths in changes):
-        raise ValueError(f"No new changelog fragment in the PR diff. {GUIDANCE}")
-
-
 def main() -> int:
     env = os.environ
     remote = GITHUB_REMOTE.fullmatch(env.get("PRE_COMMIT_REMOTE_URL", ""))
@@ -112,14 +101,19 @@ def main() -> int:
     if remote is None or not ref.startswith(BRANCH_PREFIX):
         return 0
     try:
-        if base := _base_for_push(remote[1], ref.removeprefix(BRANCH_PREFIX), env):
-            head = env.get("PRE_COMMIT_TO_REF")
-            if not head:
-                head = _run("git", "rev-parse", "--verify", "--end-of-options", env["PRE_COMMIT_LOCAL_BRANCH"]).strip()
-            _check_diff(base, head)
-    except (OSError, subprocess.CalledProcessError):
-        print("Could not check the PR diff. Verify GitHub CLI access and fetch the intended base.", file=sys.stderr)
-        return 1
+        base = _base_for_push(remote[1], ref.removeprefix(BRANCH_PREFIX))
+        if base is None:
+            return 0
+        head = (
+            env.get("PRE_COMMIT_TO_REF")
+            or _run("git", "rev-parse", "--verify", "--end-of-options", env["PRE_COMMIT_LOCAL_BRANCH"]).strip()
+        )
+        changes = _changed_paths(base, head)
+    except (OSError, subprocess.CalledProcessError, ValueError, KeyError, TypeError, AssertionError):
+        print("Warning: could not check the PR diff. GitHub CI will check the changelog.", file=sys.stderr)
+        return 0
+    try:
+        check_changes(changes)
     except ValueError as error:
         print(error, file=sys.stderr)
         return 1
