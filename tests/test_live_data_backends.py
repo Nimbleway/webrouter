@@ -1,7 +1,7 @@
 """Which live data backends a router can use when no provider is named, and why one is left out.
 
 ``fake`` (``tests/_live_data_fake.py``) stands in for a working vendor. Nimble's
-SDK is made missing by blocking ``nimble_python`` and dropping the provider
+client is made missing by blocking ``httpx``, the one package it needs, and dropping the provider
 modules already imported, so the registry imports them afresh and fails as it
 would without the extra. Every built-in backend's variable is cleared first.
 """
@@ -27,7 +27,7 @@ def no_vendor_keys(monkeypatch: pytest.MonkeyPatch) -> None:
 def no_nimble_sdk(monkeypatch: pytest.MonkeyPatch) -> None:
     for module in [name for name in sys.modules if name.startswith("web_router.providers.nimble")]:
         monkeypatch.delitem(sys.modules, module)
-    monkeypatch.setitem(sys.modules, "nimble_python", None)
+    monkeypatch.setitem(sys.modules, "httpx", None)
 
 
 def test_a_backend_whose_sdk_is_missing_is_skipped_when_it_has_no_key(

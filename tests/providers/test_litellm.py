@@ -83,7 +83,7 @@ def test_the_vendor_mapping_is_sent_whole() -> None:
     assert (parallel["mode"], parallel["objective"], parallel["query"]) == ("advanced", "q", "q")
 
 
-def test_tavily_sends_its_mapping_without_the_sdk_timeout() -> None:
+def test_tavily_sends_its_mapping_without_a_timeout() -> None:
     body = TavilyLiteLLMProvider(api_key="k", base_url=PROXY)._build_payload(
         SearchRequest(query="q", search_depth="fast", recency="month")
     )

@@ -1,9 +1,9 @@
 ---
 title: "Haystack"
-description: "Search the web and fetch the result pages in a Haystack pipeline with the webrouter-haystack package."
+description: "Search and fetch pages without a key, or use a provider key to get a cited answer in Haystack."
 ---
 
-[`webrouter-haystack`](https://pypi.org/project/webrouter-haystack/) adds two
+[`webrouter-haystack`](https://pypi.org/project/webrouter-haystack/) adds three
 WebRouter components to [Haystack](https://haystack.deepset.ai/). deepset
 maintains the package.
 
@@ -11,14 +11,16 @@ maintains the package.
   documents, plus their URLs.
 - `WebRouterFetcher` reads web pages and returns their main content as Haystack
   documents.
+- `WebRouterAnswer` returns a generated answer and the sources it cites.
 
-Both work without an API key. They use WebRouter's keyless backends unless you
-pass a provider key yourself.
+Search and Fetch work without an API key. Answer requires a provider key
+and has no keyless fallback. WebRouter runs in your process. Each answer
+provider you call bills you directly.
 
 ## Install
 
 ```bash
-pip install webrouter-haystack
+pip install "webrouter-haystack>=1.1.0"
 ```
 
 The package needs Python 3.11 or later. It installs `haystack-ai` and
@@ -48,7 +50,7 @@ for document in result["fetch"]["documents"]:
 This needs no key and no LLM. Add a prompt builder and a generator after the
 fetcher to answer questions from the pages.
 
-## Use each component alone
+## Run Search and Fetch separately
 
 Each component also runs on its own:
 
@@ -65,7 +67,7 @@ fetched = fetcher.run(urls=["https://docs.python.org/3/whatsnew/3.14.html"])
 print(fetched["documents"][0].content[:300])
 ```
 
-## Read the results
+## Read Search and Fetch results
 
 `WebRouterWebSearch` returns two outputs:
 
@@ -99,7 +101,7 @@ If no URL could be read, the fetcher raises `web_router.WebRouterError`. In a
 pipeline, Haystack raises it as a `PipelineRuntimeError` that names the
 component.
 
-## Run it async
+## Run Search and Fetch asynchronously
 
 Both components have `run_async`, so the same pipeline runs in an event loop:
 
@@ -109,11 +111,38 @@ import asyncio
 result = asyncio.run(pipeline.run_async({"search": {"query": "What is new in Python 3.14?"}}))
 ```
 
+## Get a cited answer
+
+`WebRouterAnswer` requires `webrouter-haystack` 1.1.0 or later. The answer
+provider searches the web and writes the answer in one call. You can skip
+the search and fetch pipeline.
+
+Set `PERPLEXITY_API_KEY` in your shell before running this example.
+Pass it explicitly through `provider_keys` so Haystack can resolve the key.
+
+```python
+from haystack.utils import Secret
+from haystack_integrations.components.websearch.webrouter import WebRouterAnswer
+
+answerer = WebRouterAnswer(
+    provider="perplexity",
+    provider_keys={"perplexity": Secret.from_env_var("PERPLEXITY_API_KEY")},
+)
+answer = answerer.run(query="What is Haystack by deepset?")["answers"][0]
+print(answer.data)
+for source in answer.documents:
+    print(source.meta["url"])
+```
+
+The `answers` list contains one Haystack `GeneratedAnswer`. Its `data` holds
+the answer text. Its `documents` contains one Haystack document per cited
+source, in citation order. If the provider returns no citations, the list
+of documents is empty.
+
 ## Use a provider key
 
-The components never read provider keys from the environment. A key in your
-shell or `.env` is ignored until you pass it in `provider_keys`, as a Haystack
-`Secret`:
+The components only resolve keys you pass in `provider_keys` as Haystack
+`Secret` values. For example, you can give Search a Tavily key.
 
 ```python
 from haystack.utils import Secret
@@ -127,7 +156,7 @@ search = WebRouterWebSearch(
 
 - Each entry is sent to that backend as its `api_key`. Only the named Secrets
   are resolved.
-- With keys set, WebRouter tries those backends first, then the keyless ones.
+- By default, Search and Fetch try configured backends before keyless ones.
   Add `provider="tavily"` to send every call to one backend.
 - Only backends that need just an API key fit here. Backends that need other
   credentials, such as Oxylabs or Bright Data, are not supported by these
@@ -144,7 +173,8 @@ search = WebRouterWebSearch(
 
 `search_params` passes options such as `include_domains` or `recency` to
 [WebRouter search](/search). `extract_params` passes options such as `timeout`
-to [WebRouter extract](/extract).
+to [WebRouter extract](/extract). `answer_params` passes options such as
+`recency` to [WebRouter answer](/answer).
 
 ## Runnable example
 
