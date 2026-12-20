@@ -54,8 +54,7 @@ PROMPT_PARAMS = frozenset({"query", "task"})
 
 MSG_BUDGET_VALUE = "Budget({name}=...) takes a finite number of 0 or more, or None for no cap; got {value!r}."
 MSG_BUDGET_UNPRICED = (
-    "Budget(unpriced=...) takes None, 'deny', a flat estimate of 0 or more, or 'unmetered' with no max_cost_usd; "
-    "got {value!r}."
+    "Budget(unpriced=...) takes None, 'deny', a flat estimate of 0 or more, or 'unmetered' with no max_cost_usd."
 )
 
 CHEAPEST_ROUTER_NAME = "cheapest_first"

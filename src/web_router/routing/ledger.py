@@ -36,6 +36,7 @@ from web_router.constants_budget import (
     UNKNOWN_P90,
     UNKNOWN_PRICE,
     UNPRICED_DENIED,
+    UNPRICED_DENY,
 )
 from web_router.exceptions_budget import BudgetExceededError
 from web_router.providers._deadline import current_deadline
@@ -155,7 +156,9 @@ class Ledger(Settling):
         cost_left = None if cap is None else cap - self.spent
         if time_left is not None and (deadline := current_deadline()) is not None:
             time_left = deadline.left()
-        code = misfit(cost, p90, cost_left, None, False, self.budget.unpriced == "deny")  # cost first: it is spent
+        code = misfit(
+            cost, p90, cost_left, None, False, self.budget.unpriced == UNPRICED_DENY
+        )  # cost first: it is spent
         if code is None and time_left is not None and time_left <= 0:
             return SKIP_NO_TIME
         code = code or misfit(None, p90, None, time_left, self.budget.strict)

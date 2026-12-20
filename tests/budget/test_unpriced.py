@@ -8,7 +8,7 @@ import pytest
 
 from tests.budget.conftest import Chain, Table, call
 from web_router import Budget, BudgetExceededError, DecisionHop, SharedBudget
-from web_router.constants_budget import SKIP_OVER_COST, SKIP_PRICE_DENIED
+from web_router.constants_budget import SKIP_OVER_COST, SKIP_PRICE_DENIED, SKIP_PRICE_UNKNOWN
 from web_router.constants_candidates import MSG_DROPPED_DENIED
 from web_router.exceptions_typed import InvalidParameterError
 from web_router.routing.attempts import Attempt
@@ -108,3 +108,31 @@ def test_a_shared_budgets_flat_estimate_holds_the_calls_inside_it(chain: Chain, 
     with SharedBudget(Budget(max_cost_usd=0.01, unpriced=0.004)) as shared:
         call(chain, None)
     assert chain.called == ["first"] and shared.status().spent_usd == pytest.approx(0.004)
+
+
+@pytest.mark.parametrize("tool", ["search"], indirect=True)
+@pytest.mark.parametrize(
+    ("shared", "skip"),
+    [(Budget(unpriced="deny"), SKIP_PRICE_DENIED), (Budget(max_cost_usd=1.0), SKIP_PRICE_UNKNOWN)],
+    ids=["shared-deny", "shared-cap"],
+)
+def test_a_calls_flat_estimate_never_loosens_the_shared_budget_around_it(
+    chain: Chain, priced: Table, shared: Budget, skip: str
+) -> None:
+    with SharedBudget(shared), pytest.raises(BudgetExceededError) as raised:
+        call(chain, Budget(unpriced=0.0))
+    assert chain.called == [] and set(raised.value.skipped.values()) == {skip}
+
+
+@pytest.mark.parametrize("tool", ["search"], indirect=True)
+def test_the_highest_flat_estimate_in_the_chain_is_the_one_charged(chain: Chain, priced: Table) -> None:
+    with SharedBudget(Budget(max_cost_usd=0.01, unpriced=0.004)) as shared:
+        call(chain, Budget(unpriced=0.002))
+    assert chain.called == ["first"] and shared.status().spent_usd == pytest.approx(0.004)
+
+
+@pytest.mark.parametrize("tool", ["search"], indirect=True)
+def test_an_uncapped_shared_budget_keeps_the_calls_flat_estimate(chain: Chain, priced: Table) -> None:
+    with SharedBudget(Budget()):
+        call(chain, Budget(max_cost_usd=0.01, unpriced=0.004))
+    assert chain.called == ["first"]

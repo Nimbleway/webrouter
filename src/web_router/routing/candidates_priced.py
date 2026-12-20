@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from functools import cache
 
 from web_router._chains import chains
-from web_router.constants_budget import OVER_COST, OVER_TIME, UNKNOWN_P90, UNKNOWN_PRICE, UNPRICED_DENIED
+from web_router.constants_budget import OVER_COST, OVER_TIME, UNKNOWN_P90, UNKNOWN_PRICE, UNPRICED_DENIED, UNPRICED_DENY
 from web_router.constants_candidates import (
     MSG_DROPPED_DENIED,
     MSG_DROPPED_OVER_COST,
@@ -128,7 +128,7 @@ def over_budget(cost: float | None, p90: float | None, budget: Budget | None) ->
     if budget is None:
         return None
     cap, limit, cost = budget.max_cost_usd, budget.time_limit_s, charged(cost, budget)
-    code = misfit(cost, p90, cap, limit, budget.strict, budget.unpriced == "deny")
+    code = misfit(cost, p90, cap, limit, budget.strict, budget.unpriced == UNPRICED_DENY)
     return None if code is None else _DROPPED[code].format(cost=cost, cap=cap, p90=p90, limit=limit)
 
 

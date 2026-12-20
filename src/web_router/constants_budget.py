@@ -5,6 +5,8 @@ Kept apart from :mod:`web_router.constants`, so that file stops growing.
 
 from __future__ import annotations
 
+from typing import Final
+
 SKIP_PRICE_UNKNOWN = "price unknown under a cost cap"
 SKIP_PRICE_DENIED = "price unknown, and the budget denies unpriced attempts"
 SKIP_OVER_COST = "est. {cost} > {left} left"
@@ -21,6 +23,8 @@ MSG_BUDGET_SKIPPED_REST = "The budget skipped the rest: {skipped}."
 
 UNKNOWN_PRICE = "unknown_price"
 UNPRICED_DENIED = "unpriced_denied"
+UNPRICED_DENY: Final = "deny"
+UNPRICED_UNMETERED: Final = "unmetered"
 OVER_COST = "over_cost"
 UNKNOWN_P90 = "unknown_p90"
 OVER_TIME = "over_time"

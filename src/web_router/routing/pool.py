@@ -4,7 +4,7 @@ A pool keeps one :class:`~web_router.Budget` for every call made through its sco
 
 - each call's budget is the tighter of its own ``budget=`` and what the
   pools in force have left (:meth:`PoolChain.limit`): the dollars and the
-  seconds, and strict if any is;
+  seconds, strict if any is, and an ``unpriced`` none of them loosens;
 - the pool's clock runs from when the pool is made, not from each call;
 - before each attempt, the call's :class:`~.ledger.Ledger` reserves the
   attempt's estimate here (:meth:`PoolChain.reserve`). A reservation is
@@ -33,8 +33,9 @@ import time
 from collections.abc import Iterator
 from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
+from typing import Literal
 
-from web_router.constants_budget import STATUS_DIGITS
+from web_router.constants_budget import STATUS_DIGITS, UNPRICED_DENY
 from web_router.routing.contract import Budget
 from web_router.routing.pool_bind import bound
 from web_router.routing.pool_status import BudgetStatus
@@ -110,9 +111,7 @@ class PoolChain:
             max_cost_usd=_least([own.max_cost_usd, self.left()]),
             time_limit_s=_least([own.time_limit_s, self.time_left()]),
             strict=own.strict or any(pool.budget.strict for pool in self.pools),
-            unpriced=next(
-                (one.unpriced for one in (own, *(p.budget for p in self.pools)) if one.unpriced is not None), None
-            ),
+            unpriced=_tightest_unpriced(own, [pool.budget for pool in self.pools]),
         )
 
     def left(self) -> float | None:
@@ -174,6 +173,19 @@ class PoolChain:
 def _least(values: list[float | None]) -> float | None:
     known = [value for value in values if value is not None]
     return min(known) if known else None
+
+
+def _tightest_unpriced(own: Budget, pools: list[Budget]) -> Literal["deny", "unmetered"] | float | None:
+    """The ``unpriced`` no budget in the chain loosens: a deny in any; a flat estimate, the highest, only when every
+    capped pool sets one, else unknown prices never fit their caps; with no flat estimate, the call's own."""
+    policies = [own.unpriced, *(pool.unpriced for pool in pools)]
+    if UNPRICED_DENY in policies:
+        return UNPRICED_DENY
+    flats = [one for one in policies if isinstance(one, int | float)]
+    if not flats:
+        return own.unpriced
+    capped = [pool.unpriced for pool in pools if pool.max_cost_usd is not None]
+    return max(flats) if all(isinstance(one, int | float) for one in capped) else None
 
 
 def chain_in_force(owner: object) -> PoolChain | None:

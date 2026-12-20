@@ -13,6 +13,7 @@ from typing import Any, ClassVar, Literal
 
 from pydantic import ConfigDict
 
+from web_router.constants_budget import UNPRICED_DENY, UNPRICED_UNMETERED
 from web_router.constants_routing import MSG_BUDGET_UNPRICED, MSG_BUDGET_VALUE, MSG_CANDIDATE_ID
 from web_router.exceptions_typed import InvalidParameterError
 from web_router.routing.entry_names import candidate_id as candidate_id  # re-exported: its callers import it here
@@ -74,11 +75,11 @@ class Budget:
             value = getattr(self, name)
             if value is not None and not _finite_cap(value):
                 raise InvalidParameterError(name, MSG_BUDGET_VALUE.format(name=name, value=value))
-        unmetered = self.unpriced == "unmetered"
-        if not (self.unpriced in (None, "deny") or _finite_cap(self.unpriced) or unmetered) or (
+        unmetered = self.unpriced == UNPRICED_UNMETERED
+        if not (self.unpriced in (None, UNPRICED_DENY) or _finite_cap(self.unpriced) or unmetered) or (
             unmetered and self.max_cost_usd is not None
         ):
-            raise InvalidParameterError("unpriced", MSG_BUDGET_UNPRICED.format(value=self.unpriced))
+            raise InvalidParameterError("unpriced", MSG_BUDGET_UNPRICED)
 
 
 @dataclass(frozen=True, kw_only=True)

@@ -46,6 +46,7 @@ from web_router.constants_budget import (
     UNKNOWN_P90,
     UNKNOWN_PRICE,
     UNPRICED_DENIED,
+    UNPRICED_DENY,
 )
 from web_router.constants_modes import PART_SEP
 from web_router.exceptions_typed import InvalidParameterError
@@ -110,7 +111,7 @@ def fit_reason(attempt: Attempt, budget: Budget, what: str) -> str | None:
     Priced by the attempt rule -- the whole request, its effort, depth, result count and URLs -- and judged
     by :func:`misfit`: the one check a router's option and a mapped effort are held to.
     """
-    deny = budget.unpriced == "deny"
+    deny = budget.unpriced == UNPRICED_DENY
     cost = None if budget.max_cost_usd is None and not deny else charged(attempt_cost(attempt), budget)  # under a cap
     p90 = None if budget.time_limit_s is None else attempt_p90(attempt)
     code = misfit(cost, p90, budget.max_cost_usd, budget.time_limit_s, budget.strict, deny)
