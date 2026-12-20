@@ -1,0 +1,1 @@
+Gateway integration tests that run concurrent calls through a scripted vendor on SQLite (WAL) and PostgreSQL: credential sets rotated mid-flight, failed fallbacks, racing retries and a process killed before and after dispatch. Each test matches the vendor's attempt ids to the ledger and checks for forbidden calls, double debits and dropped spend.
