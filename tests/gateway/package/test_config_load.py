@@ -65,7 +65,7 @@ def test_an_empty_file_is_all_defaults(write_config: WriteConfig) -> None:
         ("- just\n- a list\n", "the top level must be a mapping"),
         ("server: [unclosed\n", "invalid YAML at line 2"),
         ("server: &x [*x]\n", "an alias refers to the block that defines it"),
-        ("server: &x {data: *x}\n", "an alias refers to the block that defines it"),
+        ("server:\n  ? [1]\n  : x\n", "found unhashable key"),
         ("server: {data: {host: h, port: 70000}}\n", "server.data.port"),
         ("logging: {level: LOUD}\n", "logging.level"),
     ],
@@ -81,6 +81,8 @@ _PASTED = "Pasted0Key9Value"
     ("text", "expected"),
     [
         (f"server:\n  {_PASTED}: 1\n  {_PASTED}: 2\n", "duplicate key (hidden) at line 3"),
+        ("server:\n  73519: 1\n  73519: 2\n", "duplicate key (hidden) at line 3"),
+        (f"server: {{data: {{port: !!int {_PASTED}}}}}\n", "cannot read the configuration file"),
         (f"server: *{_PASTED}\n", "found undefined alias (hidden)"),
         (f"server: {{{_PASTED}: 1}}\n", "server.(hidden): Extra inputs are not permitted"),
         (f"credentials: [{{id: c, vendor: v, values: {{{_PASTED}: 1}}}}]\n", "credentials.0.values.(hidden)"),
@@ -90,7 +92,7 @@ def test_a_secret_pasted_as_a_key_or_alias_is_never_printed(
     write_config: WriteConfig, text: str, expected: str
 ) -> None:
     message = config_error(write_config, text)
-    assert expected in message and _PASTED not in message
+    assert expected in message and _PASTED not in message and "73519" not in message
 
 
 def test_a_directory_is_not_a_config_file(tmp_path: Path) -> None:

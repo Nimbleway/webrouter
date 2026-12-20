@@ -71,14 +71,14 @@ def read_document(path: Path) -> dict[str, Any]:
     try:
         document = yaml.load(text, Loader=_StrictLoader)  # a SafeLoader subclass
     except _DuplicateKeyError as exc:
-        key = repr(exc.key) if _plain(exc.key) else HIDDEN
+        key = repr(exc.key) if isinstance(exc.key, str) and _plain(exc.key) else HIDDEN  # a number may be a secret
         raise GatewayConfigError(MSG_DUPLICATE_KEY.format(path=path, key=key, line=exc.line)) from None
     except yaml.MarkedYAMLError as exc:
         mark = exc.problem_mark
         line, column = (mark.line + 1, mark.column + 1) if mark else (0, 0)
         problem = _QUOTED.sub(HIDDEN, exc.problem or "")
         raise GatewayConfigError(MSG_BAD_YAML.format(path=path, line=line, column=column, problem=problem)) from None
-    except yaml.YAMLError as exc:  # a reader error: a character YAML does not allow
+    except (yaml.YAMLError, ValueError) as exc:  # a character YAML does not allow, or a value its tag refuses
         raise GatewayConfigError(MSG_CONFIG_UNREADABLE.format(path=path, reason=type(exc).__name__)) from None
     if document is None:
         return {}
