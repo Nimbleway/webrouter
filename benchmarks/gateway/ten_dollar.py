@@ -58,8 +58,8 @@ def _summary(tally: Tally, spent: int) -> dict[str, Any]:
 
 def run(ledger: Ledger, actual_usd: float, store_name: str) -> dict[str, Any]:
     """Both waves on a fresh ledger; each wave's false refusals are judged by what it left spent."""
-    first = single("ten", AGENTS, HOLD_USD, actual_usd, 0.0)
-    retries = single("ten-retry", AGENTS, HOLD_USD, actual_usd, 0.0)
+    first = single("ten", AGENTS, HOLD_USD, actual_usd)
+    retries = single("ten-retry", AGENTS, HOLD_USD, actual_usd)
     trace = Trace("ten-dollar", first.chain, first.prices, first.calls + retries.calls)
     vendor = TraceVendor(trace)
     with ledger() as store, vendor.installed(*trace.chain, methods=["search"]):

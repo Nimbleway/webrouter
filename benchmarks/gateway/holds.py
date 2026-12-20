@@ -1,17 +1,4 @@
-"""The two ways to hold money for a call with a fallback chain, on the accounting ledger.
-
-- **Whole chain**: before the call starts, hold the price of every backend in its
-  chain, since any of them could bill. Settle once, when the call ends, with what
-  its attempts cost.
-- **Per attempt**: before each backend is tried, hold that backend's price.
-  Settle the attempt as soon as it ends, before the next one starts.
-
-Both charge an attempt the same way. An answer costs what the vendor reported.
-An HTTP error status costs nothing, so a per-attempt hold is released. A dropped
-connection costs the estimate, because the vendor may have billed; the ledger's
-orphan rule charges an expired hold the same way. A refused hold ends the call:
-``429`` while holds take the room, ``402`` when spending does.
-"""
+"""The two ways to hold money for a call with a fallback chain: whole chain or per attempt (see the README)."""
 
 from __future__ import annotations
 

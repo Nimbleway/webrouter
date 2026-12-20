@@ -1,10 +1,4 @@
-"""Cost and fallback traces: what each call's attempts will do, fixed before a run so both strategies replay the same.
-
-A trace lists calls. Each call walks one chain of fake backends and stops at the
-first that answers. Every attempt carries its list price (what a hold is sized
-from), what the vendor actually bills, how long it takes and how it ends. The
-same seed always gives the same trace.
-"""
+"""Cost and fallback traces: each call's attempts, fixed before a run so both strategies replay the same."""
 
 from __future__ import annotations
 
@@ -112,8 +106,8 @@ def generate(profile: Profile, calls: int, latency_s: float, seed: int = 0) -> T
     return Trace(f"{profile.name}-{int(latency_s * 1000)}ms", CHAIN, prices, planned)
 
 
-def single(name: str, calls: int, price_usd: str, actual_usd: float, delay_s: float) -> Trace:
+def single(name: str, calls: int, price_usd: str, actual_usd: float) -> Trace:
     """``calls`` calls to one backend that always answers: the $10-window shape."""
-    attempt = Attempt("vendor-a", "ok", estimate_micros(Decimal(price_usd)), actual_usd, delay_s)
+    attempt = Attempt("vendor-a", "ok", estimate_micros(Decimal(price_usd)), actual_usd, 0.0)
     planned = tuple(Call(f"{name}-{i:03d}", (attempt,)) for i in range(calls))
     return Trace(name, ("vendor-a",), {"vendor-a": attempt.estimate_micros}, planned)
