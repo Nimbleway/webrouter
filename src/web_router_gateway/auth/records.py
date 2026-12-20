@@ -70,9 +70,12 @@ def create_virtual_key(
 
 
 def create_admin_key(
-    engine: Engine, *, actor: str, scopes: tuple[str, ...] = (), expires_at: datetime | None = None
+    engine: Engine | Connection, *, actor: str, scopes: tuple[str, ...] = (), expires_at: datetime | None = None
 ) -> NewKey:
-    """Mint a ``wra_`` key for ``actor``; it opens the admin listener only."""
+    """Mint a ``wra_`` key for ``actor``; it opens the admin listener only.
+
+    Given a ``Connection``, the key is written in the caller's open transaction.
+    """
     return _create(engine, Plane.ADMIN, {"actor": actor, "scopes": " ".join(scopes)}, expires_at)
 
 
@@ -108,17 +111,26 @@ def utc(moment: datetime | None) -> datetime | None:
     return moment.replace(tzinfo=UTC)
 
 
-def _create(engine: Engine, plane: Plane, owner: dict[str, str | None], expires_at: datetime | None) -> NewKey:
+def _create(
+    engine: Engine | Connection, plane: Plane, owner: dict[str, str | None], expires_at: datetime | None
+) -> NewKey:
     if expires_at is not None:
         if expires_at.tzinfo is None:
             raise ValueError("expires_at needs a timezone")
         expires_at = expires_at.astimezone(UTC)  # SQLite drops the zone without converting the time
     new = generate(plane)
     row = {"kid": new.kid, "secret_hash": new.secret_hash, "expires_at": expires_at, "created_at": datetime.now(UTC)}
-    with engine.begin() as connection:
-        connection.execute(insert(TABLES[plane]).values(**row, **owner))
-        _bump(connection)  # caches remember unknown kids too; this tells them to look again
+    if isinstance(engine, Connection):
+        _insert(engine, plane, {**row, **owner})
+    else:
+        with engine.begin() as connection:
+            _insert(connection, plane, {**row, **owner})
     return new
+
+
+def _insert(connection: Connection, plane: Plane, row: dict[str, object]) -> None:
+    connection.execute(insert(TABLES[plane]).values(**row))
+    _bump(connection)  # caches remember unknown kids too; this tells them to look again
 
 
 def _bump(connection: Connection) -> None:

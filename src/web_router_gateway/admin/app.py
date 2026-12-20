@@ -1,0 +1,140 @@
+"""The admin REST API, ``/admin/v1/keys``: served by the admin listener only, behind ``wra_`` keys.
+
+The app checks the ``wra_`` key itself, so wherever it ends up mounted only a usable admin key gets
+through. Every route lives under :data:`ADMIN_PREFIX` as well, and
+:func:`web_router_gateway.listeners.data_listener` refuses to mount anything there.
+Database work runs in a thread so the event loop keeps serving.
+"""
+
+from __future__ import annotations
+
+import json
+import uuid
+from collections.abc import Awaitable, Callable
+from typing import Any
+
+from sqlalchemy import Engine
+from starlette.applications import Starlette
+from starlette.concurrency import run_in_threadpool
+from starlette.requests import Request
+from starlette.responses import JSONResponse
+from starlette.routing import Route
+
+from web_router_gateway.admin import operations
+from web_router_gateway.admin.errors import AdminCode, AdminError
+from web_router_gateway.auth import Authenticator, KeyAuthMiddleware, KeyCache, Plane
+
+ADMIN_PREFIX = "/admin"
+KEYS = f"{ADMIN_PREFIX}/v1/keys"
+MSG_BAD_BODY = "send a JSON object with the fields this route documents"
+Handler = Callable[[Request], Awaitable[JSONResponse]]
+
+
+def build_admin_app(engine: Engine, cache: KeyCache, *, timezone: str = "UTC") -> KeyAuthMiddleware:
+    """The admin routes over ``engine``, behind the admin plane's key check at their own boundary.
+
+    Data keys, revoked or expired admin keys, and missing or malformed credentials are refused
+    before any route runs, even when the app is mounted inside another application.
+    """
+
+    async def create(request: Request) -> JSONResponse:
+        body = await _body(request)
+        limits = [_spec(item) for item in _list(body.get("budgets", []))]
+        name, owner = _text(body.get("name")), _optional_text(body.get("owner"))
+        token, view = await run_in_threadpool(
+            operations.create, engine, name, owner=owner, limits=limits, timezone=timezone
+        )
+        # The only response that ever carries the secret; it is not stored and cannot be read again.
+        return JSONResponse({"key": token, **view}, status_code=201)
+
+    async def usage(request: Request) -> JSONResponse:
+        name = request.path_params["name"]
+        return JSONResponse(await run_in_threadpool(operations.usage, engine, name, timezone=timezone))
+
+    def switch(enabled: bool) -> Handler:
+        async def endpoint(request: Request) -> JSONResponse:
+            name = request.path_params["name"]
+            return JSONResponse(await run_in_threadpool(operations.set_enabled, engine, name, enabled))
+
+        return endpoint
+
+    async def budget(request: Request) -> JSONResponse:
+        name, period = request.path_params["name"], request.path_params["period"]
+        limit: str | None = None
+        hard = True
+        if request.method == "PUT":
+            body = await _body(request)
+            limit, hard = _amount(body.get("limit_usd")), _flag(body.get("hard", True))
+        view = await run_in_threadpool(operations.set_budget, engine, name, period, limit, hard=hard, timezone=timezone)
+        return JSONResponse(view)
+
+    routes = [
+        Route(KEYS, create, methods=["POST"]),
+        Route(KEYS + "/{name}/usage", usage, methods=["GET"]),
+        Route(KEYS + "/{name}/disable", switch(False), methods=["POST"]),
+        Route(KEYS + "/{name}/enable", switch(True), methods=["POST"]),
+        Route(KEYS + "/{name}/budgets/{period}", budget, methods=["PUT", "DELETE"]),
+    ]
+    app = Starlette(routes=routes, exception_handlers={AdminError: _refusal})
+    return KeyAuthMiddleware(app, Authenticator(Plane.ADMIN, cache), open_paths=frozenset())
+
+
+def error_body(code: str, message: str) -> dict[str, Any]:
+    return {"error": {"code": code, "message": message, "request_id": uuid.uuid4().hex, "details": {}}}
+
+
+async def _refusal(_request: Request, exc: Exception) -> JSONResponse:
+    if not isinstance(exc, AdminError):  # registered for AdminError only
+        raise exc
+    return JSONResponse(error_body(exc.code.value, exc.message), status_code=exc.status)
+
+
+def _invalid() -> AdminError:
+    return AdminError(AdminCode.INVALID_REQUEST, MSG_BAD_BODY)
+
+
+async def _body(request: Request) -> dict[str, Any]:
+    try:
+        body = json.loads(await request.body())
+    except (ValueError, UnicodeDecodeError):
+        raise _invalid() from None
+    if not isinstance(body, dict):
+        raise _invalid()
+    return body
+
+
+def _list(value: object) -> list[Any]:
+    if not isinstance(value, list):
+        raise _invalid()
+    return value
+
+
+def _text(value: object) -> str:
+    if not isinstance(value, str):
+        raise _invalid()
+    return value
+
+
+def _optional_text(value: object) -> str | None:
+    return None if value is None else _text(value)
+
+
+def _flag(value: object) -> bool:
+    if not isinstance(value, bool):
+        raise _invalid()
+    return value
+
+
+def _amount(value: object) -> str:
+    """A dollar amount as text or a JSON number; :func:`budgets.limit_micros` checks its value."""
+    if not isinstance(value, (str, int, float)):
+        raise _invalid()
+    return str(value)
+
+
+def _spec(item: object) -> operations.BudgetSpec:
+    if not isinstance(item, dict):
+        raise _invalid()
+    return operations.budget_spec(
+        _text(item.get("period")), _amount(item.get("limit_usd")), hard=_flag(item.get("hard", True))
+    )
