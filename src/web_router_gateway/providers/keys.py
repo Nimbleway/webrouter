@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Generic, Protocol, TypeVar
 
 from web_router_gateway.constants_providers import PROFILE_AUTO
+
+R = TypeVar("R")
 
 
 class Resolved(Protocol):
@@ -30,3 +32,13 @@ class PoolKey(Route):
     """A :class:`Route` at one version of its credential set: one pooled router."""
 
     version: int = 0
+
+
+@dataclass
+class PoolEntry(Generic[R]):
+    """A pooled router, the leases holding it, whether it is retired, and when it was last leased."""
+
+    router: R
+    leases: int = 0
+    retired: bool = False
+    used: int = 0

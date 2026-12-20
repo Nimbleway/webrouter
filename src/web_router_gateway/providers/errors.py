@@ -14,3 +14,7 @@ class CredentialError(GatewayConfigError):
 
 class PoolFullError(Exception):
     """Every pooled router is leased, so no new one may be built until a call ends."""
+
+
+class PoolClosedError(Exception):
+    """The pool was closed, as the Gateway shuts down: no router is leased from it again."""

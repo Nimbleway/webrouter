@@ -10,7 +10,7 @@ import pytest
 from tests.fixtures.fake_provider import FakeVendor
 from web_router import AsyncWebRouter
 from web_router_gateway.config import GatewayConfig
-from web_router_gateway.providers import CredentialError, LoopCloser, Route, gateway_pool
+from web_router_gateway.providers import CredentialError, LoopCloser, ResolvedSet, Route, RouterPool, gateway_pool
 
 KEYED = {"test-tavily-1": "tavily@1", "test-tavily-2": "tavily@2", "test-exa-1": "exa@main"}
 
@@ -84,7 +84,6 @@ async def test_a_router_retired_off_its_loop_is_closed_on_it(config: GatewayConf
         loops = _closed_on(router)
 
     await asyncio.to_thread(pool.close)
-    await asyncio.sleep(0)
     await closer.wait()
 
     assert loops == [asyncio.get_running_loop()]
@@ -98,3 +97,53 @@ def test_a_router_never_leased_on_a_loop_is_closed_without_one(config: GatewayCo
     pool.close()
 
     assert len(loops) == 1
+
+
+async def test_a_router_retired_on_another_loop_is_closed_on_its_own(
+    config: GatewayConfig, environ: dict[str, str]
+) -> None:
+    closer = SpyCloser()
+    pool = gateway_pool(config, environ, closer)
+    with pool.lease(Route("main")) as router:
+        loops = _closed_on(router)
+
+    await asyncio.to_thread(asyncio.run, _close_async(pool))
+    await closer.wait()
+
+    assert loops == [asyncio.get_running_loop()]
+
+
+async def _close_async(pool: RouterPool[AsyncWebRouter, ResolvedSet]) -> None:
+    pool.close()
+
+
+async def test_a_failed_close_is_logged(
+    config: GatewayConfig, environ: dict[str, str], caplog: pytest.LogCaptureFixture
+) -> None:
+    closer = SpyCloser()
+    pool = gateway_pool(config, environ, closer)
+    with pool.lease(Route("main")) as router:
+
+        async def aclose() -> None:
+            raise RuntimeError("close failed")
+
+        router.aclose = aclose  # type: ignore[method-assign]
+
+    pool.close()
+    await closer.wait()
+
+    assert "failed to close" in caplog.text
+
+
+async def test_a_closer_that_saw_no_build_closes_on_the_running_loop(
+    config: GatewayConfig, environ: dict[str, str]
+) -> None:
+    pool = gateway_pool(config, environ, SpyCloser())
+    with pool.lease(Route("main")) as router:
+        loops = _closed_on(router)
+    closer = LoopCloser()
+
+    closer(router)
+    await closer.wait()
+
+    assert loops == [asyncio.get_running_loop()]

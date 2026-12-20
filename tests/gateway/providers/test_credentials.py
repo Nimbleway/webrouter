@@ -125,3 +125,11 @@ def test_a_fingerprint_cannot_be_matched_outside_the_process(config: GatewayConf
     one, two = CredentialResolver(config, environ), CredentialResolver(config, environ)
 
     assert one.resolve("main").fingerprint != two.resolve("main").fingerprint
+
+
+def test_a_router_is_not_a_vendor(tmp_path: Path, environ: dict[str, str]) -> None:
+    auto = {"id": "auto", "vendor": "auto", "values": {"api_key": "env:GW_EXA"}}
+    config = gateway_config(tmp_path, credentials=[auto], credential_sets=[{"id": "a", "members": ["auto"]}], lanes=[])
+
+    with pytest.raises(CredentialError, match="auto"):
+        CredentialResolver(config, environ).resolve("a")

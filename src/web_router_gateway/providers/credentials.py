@@ -25,6 +25,7 @@ from web_router_gateway.constants_providers import (
     MSG_UNKNOWN_VALUE,
     MSG_UNKNOWN_VENDOR,
     MSG_VENDOR_TWICE,
+    PROFILE_AUTO,
 )
 from web_router_gateway.errors import GatewayConfigError
 from web_router_gateway.providers.errors import CredentialError
@@ -59,7 +60,7 @@ class CredentialResolver:
         self._sets = {credential_set.id: credential_set.members for credential_set in config.credential_sets}
         self._environ = environ
         self._salt = os.urandom(32)
-        self._backends = frozenset(every_provider_name())
+        self._backends = frozenset(every_provider_name()) - {PROFILE_AUTO}  # a router, not a vendor
         self._catalog = builtin_catalog()
 
     def resolve(self, set_id: str) -> ResolvedSet:

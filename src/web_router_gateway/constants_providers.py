@@ -27,3 +27,5 @@ MSG_VENDOR_TWICE = "credential set {set!r} holds two credentials for {vendor} ({
 MSG_ROUTER_UNSUPPORTED = "routing profile {profile!r} uses router {router!r}; this release routes with auto only"
 MSG_PREFERENCE_UNSUPPORTED = "a routing preference ({preference!r}) is not supported in this release"
 MSG_POOL_FULL = "all {cap} pooled routers are in use; retry once a call ends"
+MSG_POOL_CLOSED = "the router pool is closed; the Gateway is shutting down"
+MSG_CLOSE_FAILED = "a retired router failed to close"

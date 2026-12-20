@@ -4,14 +4,18 @@ from __future__ import annotations
 
 import asyncio
 import functools
+import logging
 from collections.abc import Mapping
 
 from web_router import AsyncWebRouter
 from web_router_gateway.config.schema import GatewayConfig
+from web_router_gateway.constants_providers import MSG_CLOSE_FAILED
 from web_router_gateway.providers.credentials import CredentialResolver, ResolvedSet
 from web_router_gateway.providers.keys import PoolKey
 from web_router_gateway.providers.pool import RouterPool
 from web_router_gateway.providers.routers import build_router, check_key
+
+_log = logging.getLogger(__name__)
 
 
 class LoopCloser:
@@ -26,7 +30,8 @@ class LoopCloser:
         self._loop = _running_loop() or self._loop
 
     def __call__(self, router: AsyncWebRouter) -> None:
-        if _running_loop() is not None:
+        running = _running_loop()
+        if running is not None and (self._loop is None or running is self._loop):
             self._schedule(router)
         elif self._loop is not None and not self._loop.is_closed():
             self._loop.call_soon_threadsafe(self._schedule, router)
@@ -36,12 +41,18 @@ class LoopCloser:
     def _schedule(self, router: AsyncWebRouter) -> None:
         task = asyncio.get_running_loop().create_task(router.aclose())
         self._pending.add(task)
-        task.add_done_callback(self._pending.discard)
+        task.add_done_callback(self._done)
+
+    def _done(self, task: asyncio.Task[None]) -> None:
+        self._pending.discard(task)
+        if not task.cancelled() and task.exception() is not None:
+            _log.error(MSG_CLOSE_FAILED, exc_info=task.exception())
 
     async def wait(self) -> None:
         """Wait for every close already scheduled, as the Gateway shuts down."""
         while self._pending:
             await asyncio.gather(*self._pending, return_exceptions=True)
+            await asyncio.sleep(0)  # a finished close reports and leaves the set in a callback: let it run
 
 
 def _running_loop() -> asyncio.AbstractEventLoop | None:
