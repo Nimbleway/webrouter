@@ -24,8 +24,8 @@
     ]
   },
   "notes": [
-    "Credits are held when a search or enrich starts, charged per result delivered, and the rest released when it ends; a hold larger than the available balance answers 402. Rates are in orbitsearch.pricing (free, no key). Profile reads and status polls are free.",
-    "Search and enrich are jobs: start, then poll the status path until a terminal status. Builds continue and are charged even if you stop polling.",
+    "Orbit holds credits when a search starts, charges for results delivered and releases the rest when it ends. A hold above the available balance returns 402. See orbitsearch.pricing for rates.",
+    "Poll orbitsearch.search.status for a running search. A search can continue and accrue charges after polling stops. Profile reads, including quick enrich, and status reads are free. Quick enrich returns immediately.",
     "Face and photo search, identity signals (email, phone, address, username, URL inputs), watchers, webhooks, key management and agent sign-up are left out of this entry."
   ],
   "sources": [
@@ -183,7 +183,7 @@
         }
       },
       "notes": [
-        "Free. A stale profile can schedule a background refresh; use orbitsearch.profile.enrich for a given depth."
+        "Free. A stale profile can schedule a background refresh."
       ],
       "job": "people.enrich",
       "docs_url": "https://docs.orbitsearch.com/api/enrich/read-profile",
@@ -254,11 +254,11 @@
           "in": "path",
           "type": "string",
           "required": true,
-          "description": "The request id an enrich call returned."
+          "description": "An existing enrich request ID from Orbit."
         }
       },
       "notes": [
-        "Free. Poll while status is running; read billing.consumedCredits once billing.status is settled."
+        "Free. Use this to check an existing Orbit enrich request. A quick enrich call returns its result immediately and needs no polling."
       ],
       "job": "jobs.status",
       "docs_url": "https://docs.orbitsearch.com/api/enrich/enrich-status",
