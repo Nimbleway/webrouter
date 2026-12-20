@@ -75,7 +75,12 @@ posts to a router service: the [request schema](/smart-routing#a-router-service)
 URLs, the budget, the pinned tool and the preference. The answer is a decision in the same wire format, read by
 the code that reads a service's: `"schema": 1`, fields it does not know
 ignored, its text cut and its lists capped as a service's are. Ignore request
-fields you do not know: later versions add some.
+fields you do not know: later versions add some. Some fields are left out at
+their default, so read them with one: a candidate's `mode` is there only for a
+vendor mode (`candidate.get("mode")` is `None` for a backend's default),
+`measured` only when it is `false`, and `prefer` only when the request sets one.
+A `route()` that reads `candidate["mode"]` raises on a plain search: a
+`router_error` on every such call.
 
 A `route()` that raises, or answers a decision of another schema, is
 `router_error`; one that answers something that is not plain JSON data or not
