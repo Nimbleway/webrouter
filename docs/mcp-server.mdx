@@ -376,7 +376,7 @@ in `WEB_ROUTER_MCP_TOOLS` to keep those tools visible in that setup.
 | `fetch_raw` | The backend's full, unshaped payload for a handle from any of the above. | instant — nothing is called again |
 | `load_env` | Load provider keys from a `.env` file the user names, by path; see [above](#loading-keys-mid-conversation-load_env). | instant |
 | `web_run` | Hand a request in words to web-router, which runs it: a search, or the method the operator's router picks; `dry_run` returns the plan only. See [Routing and budgets](#routing-and-budgets-web_run-budget_start-budget_status). | as the method it picks |
-| `budget_start` | Open a task budget, in dollars and seconds, that every billed tool then spends from. | instant |
+| `budget_start` | Open a task budget in dollars and seconds. `call_data_api` charges go directly to the vendor account and are outside this budget. | instant |
 | `budget_status` | What the budget has spent, reserved and left. | instant, and free |
 | `data_apis` | Find a data API to call with the user's own account: with `query` ("google ads spend by campaign"), matching endpoints best first; without, the vendors in the catalog. Each row says whether its credentials are set here, and which variables to set when not. | instant, and free |
 | `data_api_endpoint` | Describe one data API endpoint: every input and where it goes, the notes a caller gets wrong without (units, paging), and the credentials it needs. | instant, and free |
@@ -592,7 +592,8 @@ wait no longer than it has left.
   the call is refused -- and a clock from now. Each
   reservation must fit the task and the ceiling, so the limits are cut to what
   the ceiling has left. A call still running when a new task starts stays
-  charged to the connection.
+  charged to the connection. Vendor charges for `call_data_api` are outside
+  the task budget.
 - **`budget_status()`** returns the task in force, the connection's totals
   and the ceiling:
 

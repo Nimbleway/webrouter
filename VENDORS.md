@@ -19,7 +19,7 @@ The tables below are generated from `src/web_router/data/vendors/` by
 `make vendors`; edit the JSON files, never the tables.
 
 <!-- vendors -->
-617 vendors, 7665 endpoints.
+617 vendors, 7664 endpoints.
 
 ### advertising
 
@@ -269,7 +269,7 @@ Companies, funding, jobs, technographics and business registries.
 | [handelsregister.ai](https://handelsregister.ai/en/documentation) `handelsregister-ai` | German company data from the Handelsregister, Bundesanzeiger and insolvency notices as JSON: company search, full profiles with directors, shareholders, UBOs and financials, person profiles, and a feed of register changes. | 8 read | key in header | `HANDELSREGISTER_AI_API_KEY` | docs 2026-11-16 |
 | [Harmonic](https://console.harmonic.ai/docs/api-reference/introduction) `harmonic` | Startup and private-company data: company profiles with headcount, funding stage, traction and team, people profiles, similar companies and natural-language company search. | 8 read | key in header | `HARMONIC_API_KEY` | docs 2026-11-16 |
 | [HG Insights](https://data-docs.hginsights.com/v2/guides/overview) `hg-insights` | Technographics and IT spend intelligence: which products and vendors a company has installed, its IT spend by category, firmographics, corporate hierarchy, intent signals and contracts. | 10 read | key in header | `HG_API_KEY` | docs 2026-11-16 |
-| [HitHorizons](https://www.hithorizons.com/download/HitHorizons_API_Documentation.pdf) `hithorizons` | European company data: profiles, search by name, ID or contact data, a company screener with bulk exports, industry analyses, and official report lookups. | 24 read | key in header | `HITHORIZONS_API_KEY` | docs 2026-12-09 |
+| [HitHorizons](https://www.hithorizons.com/download/HitHorizons_API_Documentation.pdf) `hithorizons` | European company data: profiles, search by name, ID or contact data, a company screener and retrieval of existing exports, industry analyses, and official report lookups. | 23 read | key in header | `HITHORIZONS_API_KEY` | docs 2026-12-09 |
 | [ICIJ Offshore Leaks Database](https://offshoreleaks.icij.org/docs/reconciliation) `icij-offshore-leaks` | Keyless matching of names against ICIJ's Offshore Leaks database (Panama, Paradise, Pandora Papers and more): offshore entities, officers, intermediaries and addresses, with node details. | 8 read | none | none | docs 2026-12-09 |
 | [Intellizence](https://docs.intellizence.com/intellizence-api-documentation) `intellizence` | Company event signals: M&A, startup funding, layoffs, expansion and hiring, C-suite changes, data breaches and settlements, and curated company news by trigger code. | 18 read | key in header | `INTELLIZENCE_API_KEY` | docs 2026-12-09 |
 | [KRS (Polish National Court Register)](https://prs.ms.gov.pl/krs/openApi) `krs` | Poland's National Court Register (KRS) open API: current and full register extracts for companies and associations by KRS number, and daily or hourly lists of changed entries, keyless. | 4 read | none | none | docs 2026-12-09 |
