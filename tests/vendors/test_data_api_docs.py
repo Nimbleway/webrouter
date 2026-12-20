@@ -157,3 +157,15 @@ def test_with_catalog_tab_replaces_rather_than_duplicates() -> None:
 def test_with_catalog_tab_needs_the_tab() -> None:
     with pytest.raises(SystemExit):
         with_catalog_tab({"navigation": {"tabs": []}}, builtin_catalog())
+
+
+@pytest.mark.parametrize(
+    ("endpoint", "unrelated_vendor"),
+    [("nl-woz-value", "rentcast"), ("customs-duty-lookup", "un-comtrade")],
+)
+def test_strale_lookup_does_not_link_to_unrelated_statistics(site: Path, endpoint: str, unrelated_vendor: str) -> None:
+    page = (site / PAGES_DIR / "strale.mdx").read_text(encoding="utf-8")
+    _, heading, after_heading = page.partition(f"{{#strale-{endpoint}}}\n")
+    assert heading
+    section = after_heading.partition("\n### ")[0]
+    assert f'href="/{PAGES_DIR}/{unrelated_vendor}#' not in section

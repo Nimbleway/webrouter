@@ -4657,7 +4657,7 @@
         "A read over POST /v1/do.",
         "Municipality averages, not individual property values."
       ],
-      "job": "property.market",
+      "job": "property.assessment.aggregate",
       "docs_url": "https://strale.io/tools/nl-woz-value",
       "verified": {
         "docs": "https://api.strale.io/openapi.json"
