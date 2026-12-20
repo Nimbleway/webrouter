@@ -7554,8 +7554,8 @@
     },
     {
       "id": "strale.uptime_check",
-      "name": "Check whether a URL is up",
-      "summary": "Status code, latency, redirects, TLS and server headers for one request to a URL.",
+      "name": "Check whether a web server responds",
+      "summary": "Server responsiveness, HTTP status code, latency, redirects, TLS and server headers for one request to a URL.",
       "kind": "read",
       "method": "POST",
       "path": "/v1/do",
@@ -7596,9 +7596,11 @@
       "notes": [
         "Starts a billed call: the docs' example caps it at 2 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
         "A read over POST /v1/do.",
-        "One check from one location, not an uptime history."
+        "One check from one location, not an uptime history.",
+        "A status of up means the server responded. Read status_code for the HTTP result. An HTTP 404 can still report up.",
+        "Use strale.page_exists to check whether the URL serves actual page content."
       ],
-      "job": "web.status",
+      "job": "web.uptime.check",
       "docs_url": "https://strale.io/tools/uptime-check",
       "verified": {
         "docs": "https://api.strale.io/openapi.json"
@@ -7652,7 +7654,7 @@
         "Starts a billed call: the docs' example caps it at 3 EUR cents with max_price_cents; a capability's current price is price_cents from capabilities.get.",
         "A read over POST /v1/do."
       ],
-      "job": "web.status",
+      "job": "web.url.health",
       "docs_url": "https://strale.io/tools/url-health-check",
       "verified": {
         "docs": "https://api.strale.io/openapi.json"
@@ -7707,7 +7709,7 @@
         "A read over POST /v1/do.",
         "Single-page apps that answer 200 for every URL can read as existing."
       ],
-      "job": "web.status",
+      "job": "web.page.exists",
       "docs_url": "https://strale.io/tools/page-exists",
       "verified": {
         "docs": "https://api.strale.io/openapi.json"
