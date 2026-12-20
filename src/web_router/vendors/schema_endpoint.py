@@ -68,6 +68,9 @@ class VendorEndpoint(_Strict):
     method: HttpMethod
     path: str = Field(description="Relative to base_url, with {placeholders} for path parameters.")
     params: dict[str, VendorParam] = Field(default_factory=dict)
+    default_accept: str | None = Field(
+        default=None, description="Accept header for this endpoint when the caller does not supply one."
+    )
     body_type: Literal["json", "form"] = "json"
     body_array: bool = Field(
         default=False, description="Send the body fields as a one-item JSON array, for APIs that take a list of tasks."

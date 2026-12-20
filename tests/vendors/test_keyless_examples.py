@@ -93,6 +93,21 @@ def test_ccmixter_sends_a_limit(caller: VendorCaller, recorder: Recorder) -> Non
     assert recorder.last.url.params["limit"] == "10"
 
 
+@pytest.mark.parametrize(
+    ("overrides", "expected"),
+    [
+        ({}, "application/vnd.sdmx.genericdata+xml;version=2.1"),
+        ({"accept": "text/csv"}, "text/csv"),
+        ({"accept": "text/json"}, "text/json"),
+    ],
+)
+def test_undata_observations_send_the_requested_format(
+    caller: VendorCaller, recorder: Recorder, overrides: dict[str, str], expected: str
+) -> None:
+    _send(caller, "undata.data.get", **overrides)
+    assert recorder.last.headers.get_list("Accept") == [expected]
+
+
 def test_unesco_uis_data_names_an_indicator_and_a_country(caller: VendorCaller, recorder: Recorder) -> None:
     """The API answers 400 without both."""
     _send(caller, "unesco-uis.indicators.data")
