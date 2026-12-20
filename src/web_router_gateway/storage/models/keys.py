@@ -36,7 +36,6 @@ virtual_key = Table(
     Column("alias", String(NAME), nullable=True),
     Column("disabled_at", DateTime(timezone=True), nullable=True),
     Column("deleted_at", DateTime(timezone=True), nullable=True),  # soft delete: the kid stays taken
-    Column("last_used_at", DateTime(timezone=True), nullable=True),
 )
 
 admin_key = Table(

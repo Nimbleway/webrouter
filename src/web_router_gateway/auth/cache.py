@@ -78,13 +78,6 @@ class KeyCache:
         self._store((plane, kid), _Entry(record, now + self._ttl), generation)
         return record
 
-    def invalidate(self, plane: Plane, kid: str) -> None:
-        """Forget one key now, for a change made in this process."""
-        with self._lock:
-            self._entries.pop((plane, kid), None)
-            self._misses.pop((plane, kid), None)
-            self._generation += 1
-
     def clear(self) -> None:
         with self._lock:
             self._clear()
