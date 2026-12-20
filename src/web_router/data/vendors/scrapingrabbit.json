@@ -2848,7 +2848,7 @@
         "What Instagram shows depends on where the visitor is; these come from ScrapingRabbit's server location. Without section, each section's first 12 come back.",
         "Paged within one section: pass the previous response's next_cursor for that section, unchanged, as cursor, with the same section; each page is a separate call, charged separately."
       ],
-      "job": "social.posts",
+      "job": "social.search",
       "docs_url": "https://scrapingrabbit.com/docs",
       "verified": {
         "docs": "https://scrapingrabbit.com/openapi.json"
@@ -3157,7 +3157,7 @@
       "notes": [
         "10 credits per successful call; failed calls are free."
       ],
-      "job": "social.posts",
+      "job": "social.search",
       "docs_url": "https://scrapingrabbit.com/docs",
       "verified": {
         "docs": "https://scrapingrabbit.com/openapi.json"
@@ -3325,7 +3325,7 @@
         "has_schedule is false when the channel has no schedule.",
         "An empty answer is still charged 10 credits."
       ],
-      "job": "social.posts",
+      "job": "events.list",
       "docs_url": "https://scrapingrabbit.com/docs",
       "verified": {
         "docs": "https://scrapingrabbit.com/openapi.json"
