@@ -15,6 +15,7 @@ from typing import Any, Protocol, TypeVar
 
 from pydantic import BaseModel
 
+from web_router.hooks import arun_before, gate_job, hooked_call, run_before
 from web_router.providers._cooldown import noting
 from web_router.providers._runtime import lent
 from web_router.providers.base import Job
@@ -57,14 +58,17 @@ def submitted(tool: ToolName, backend: _Submits[_JobT], request: NormalizedReque
     router's, wherever the job is polled. The job's ``decision``
     carries the effort and, under a budget, what it charged the start, as
     ``research()``'s does. Its answer is metered and written to the router's
-    spend log once, when it is first seen, as a call's is.
+    spend log once, when it is first seen, as a call's is. The router's hooks
+    see the request before the job starts, and its answer once, after it is
+    logged and before the job hands it to anyone (:class:`~web_router.hooks.JobGate`).
     """
     started = monotonic()
-    runtime = getattr(router, "_runtime", None)
+    runtime, hooks = getattr(router, "_runtime", None), getattr(router, "_hooks", ())
     with measured_costs(_UNROUTED):  # the effort, the start's admission and its answer, priced from the list alone
         # Before the scope, which admits a named backend.
         request, record = unrouted(backend, request, limited(None, router))
         with lent(runtime), budget_scope(None, tool, backend, request, router) as scope, noting(runtime, backend):
+            run_before(hooks, hooked_call(tool, request))  # the request that starts the job: nothing billed yet
             job = backend.submit(request)
             job.decision = charged(scope, record, job.provider)
     meter = partial(
@@ -78,17 +82,21 @@ def submitted(tool: ToolName, backend: _Submits[_JobT], request: NormalizedReque
         ledger=scope.ledger,
     )
     job.meter(meter)
+    gate_job(job, hooks, tool, request)
+    if job.progress.is_terminal:  # answered as it started: the hooks see it now, and a refusal raises here
+        job.status()
     return job
 
 
 async def asubmitted(tool: ToolName, backend: _ASubmits[_JobT], request: NormalizedRequest, router: object) -> _JobT:
     """As :func:`submitted`, awaited."""
     started = monotonic()
-    runtime = getattr(router, "_runtime", None)
+    runtime, hooks = getattr(router, "_runtime", None), getattr(router, "_hooks", ())
     with measured_costs(_UNROUTED):  # the effort, the start's admission and its answer, priced from the list alone
         # Before the scope, which admits a named backend.
         request, record = unrouted(backend, request, limited(None, router))
         with lent(runtime), budget_scope(None, tool, backend, request, router) as scope, noting(runtime, backend):
+            await arun_before(hooks, hooked_call(tool, request))
             job = await backend.asubmit(request)
             job.decision = charged(scope, record, job.provider)
     meter = partial(
@@ -102,6 +110,9 @@ async def asubmitted(tool: ToolName, backend: _ASubmits[_JobT], request: Normali
         ledger=scope.ledger,
     )
     job.meter(meter)
+    gate_job(job, hooks, tool, request)
+    if job.progress.is_terminal:
+        await job.astatus()
     return job
 
 

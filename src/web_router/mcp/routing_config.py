@@ -27,13 +27,16 @@ import importlib
 import math
 import os
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from web_router._urls import host_of
 from web_router.client import AsyncWebRouter
 from web_router.constants_data_driven import DATA_DRIVEN_ROUTER_NAME
 from web_router.constants_mcp import (
+    ENV_MCP_HOOK_FAIL_OPEN,
+    ENV_MCP_HOOK_TOKEN,
+    ENV_MCP_HOOK_URL,
     ENV_MCP_MAX_COST_USD,
     ENV_MCP_ROUTER,
     ENV_MCP_TIME_LIMIT_S,
@@ -67,6 +70,7 @@ from web_router.constants_remote import (
 )
 from web_router.constants_routing import RULES_ROUTER_NAME
 from web_router.exceptions import ConfigurationError
+from web_router.hooks_http import HttpHook
 from web_router.mcp.routing_named import display_name, hosts_in, read_config
 from web_router.routing.contract import Budget
 from web_router.routing.invoke import RouterLike
@@ -86,6 +90,8 @@ class McpRouting:
     ceiling: Budget = field(default_factory=Budget)
     router_config: Mapping[str, Any] | None = field(default=None, repr=False)
     """A built-in router's config, keys captured at startup; left out of the ``repr``, so no key is printed."""
+    hooks: tuple[object, ...] = field(default=(), repr=False)
+    """The call hooks every tool's router runs: the policy service ``WEB_ROUTER_MCP_HOOK_URL`` names, if any."""
 
     @classmethod
     def from_environ(cls, environ: Mapping[str, str] | None = None) -> McpRouting:
@@ -96,6 +102,11 @@ class McpRouting:
                 number.
         """
         env = os.environ if environ is None else environ
+        return replace(cls._routing(env), hooks=policy_hooks(env))
+
+    @classmethod
+    def _routing(cls, env: Mapping[str, str]) -> McpRouting:
+        """:meth:`from_environ` without the hooks."""
         ceiling = Budget(
             max_cost_usd=_positive(env, ENV_MCP_MAX_COST_USD), time_limit_s=_positive(env, ENV_MCP_TIME_LIMIT_S)
         )
@@ -134,6 +145,7 @@ class McpRouting:
             router_config=self.router_config,
             route_tools=(),
             url_policy=MCP_URL_POLICY,
+            hooks=self.hooks,
             **kwargs,
         )
 
@@ -195,3 +207,15 @@ def _imported(spec: str) -> RouterLike:
     except (ImportError, AttributeError) as exc:
         raise ConfigurationError(MCP_MSG_ROUTER_IMPORT.format(env_var=ENV_MCP_ROUTER, value=spec, error=exc)) from exc
     return found
+
+
+def policy_hooks(env: Mapping[str, str]) -> tuple[object, ...]:
+    """The policy service ``WEB_ROUTER_MCP_HOOK_URL`` names, with ``WEB_ROUTER_MCP_HOOK_TOKEN``; none when unset.
+
+    Read once, at startup, like the router's key: a later ``load_env`` cannot point the server at another service.
+    """
+    url = (env.get(ENV_MCP_HOOK_URL) or "").strip()
+    if not url:
+        return ()
+    fail_open = (env.get(ENV_MCP_HOOK_FAIL_OPEN) or "").strip().lower() in ("1", "true", "on")
+    return (HttpHook(url, token=env.get(ENV_MCP_HOOK_TOKEN) or None, fail_open=fail_open),)
