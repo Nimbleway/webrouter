@@ -655,7 +655,8 @@
       },
       "notes": [
         "10 credits per successful call; failed calls are free.",
-        "Amazon.com only; a wrong category id returns no results."
+        "Amazon.com only; a wrong category id returns no results.",
+        "ScrapingRabbit allows this endpoint 70 seconds, not 30, but WebRouter's vendor client stops waiting at 60, so a call slower than that ends in a local timeout error."
       ],
       "job": "products.bestsellers",
       "docs_url": "https://scrapingrabbit.com/docs",
@@ -729,11 +730,19 @@
           "required": true,
           "description": "Product search. Type what you would search for on Amazon.",
           "example": "wireless mouse"
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "required": false,
+          "description": "Page of results, 1 to 20. Defaults to 1. Each page is one call, charged separately.",
+          "example": 2
         }
       },
       "notes": [
         "20 credits per successful call; failed calls are free.",
-        "Amazon.com only; some listings have no price."
+        "Amazon.com only; some listings have no price.",
+        "Paged by number: page 1 to 20; each page is a separate 20-credit call."
       ],
       "job": "products.search",
       "docs_url": "https://scrapingrabbit.com/docs",
