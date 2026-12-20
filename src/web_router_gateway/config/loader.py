@@ -24,6 +24,7 @@ from web_router_gateway.constants import (
     MSG_INVALID,
     MSG_NO_FILE,
     MSG_NOT_A_MAPPING,
+    MSG_SELF_ALIAS,
 )
 from web_router_gateway.errors import GatewayConfigError, read_error_reason
 
@@ -83,7 +84,10 @@ def read_document(path: Path) -> dict[str, Any]:
         return {}
     if not isinstance(document, dict):
         raise GatewayConfigError(MSG_NOT_A_MAPPING.format(path=path))
-    cleaned: dict[str, Any] = _without_nulls(document)
+    try:
+        cleaned: dict[str, Any] = _without_nulls(document)
+    except RecursionError:  # an anchor whose own block refers back to it, as `a: &x [*x]`
+        raise GatewayConfigError(MSG_SELF_ALIAS.format(path=path)) from None
     return cleaned
 
 

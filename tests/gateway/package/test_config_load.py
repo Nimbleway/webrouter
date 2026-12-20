@@ -64,6 +64,8 @@ def test_an_empty_file_is_all_defaults(write_config: WriteConfig) -> None:
         ),
         ("- just\n- a list\n", "the top level must be a mapping"),
         ("server: [unclosed\n", "invalid YAML at line 2"),
+        ("server: &x [*x]\n", "an alias refers to the block that defines it"),
+        ("server: &x {data: *x}\n", "an alias refers to the block that defines it"),
         ("server: {data: {host: h, port: 70000}}\n", "server.data.port"),
         ("logging: {level: LOUD}\n", "logging.level"),
     ],
