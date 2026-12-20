@@ -22,13 +22,10 @@ _TOKEN: Final = re.compile(
 def page_title(content: str) -> str:
     """The first H1 outside code fences and comment blocks, with inline formatting removed."""
     fence = ""
-    item_indents: list[int] = []
-    comment_indent: int | None = None
+    comments = _Comments()
     previous = ""
     for line in content.splitlines():
-        comment_indent = None if fence else _comment_indent(line, comment_indent, item_indents)
-        if comment_indent is not None:
-            comment_indent = None if "-->" in line else comment_indent
+        if not fence and comments.skips(line):
             previous = ""
             continue
         marker = (_CLOSING_FENCE if fence else _FENCE).fullmatch(line)
@@ -57,26 +54,42 @@ def page_title(content: str) -> str:
     return ""
 
 
-def _comment_indent(line: str, current: int | None, items: list[int]) -> int | None:
-    """Track the enclosing list even when the comment starts on a continuation line."""
-    if current == 0 or not line.strip(" \t"):
-        return current
-    line = line.expandtabs(4)
-    pos = len(line) - len(line.lstrip(" "))
-    if current is not None and pos >= current:
-        return current
+class _Comments:
+    """HTML comments, including those on list markers and continuation lines."""
 
-    while items and pos < items[-1]:
-        items.pop()
-    if pos - (items[-1] if items else 0) > 3:
-        return None  # Indented code.
-    while marker := _ITEM.match(line, pos):
-        # Empty items and markers followed by indented code take one space of padding.
-        pos = marker.end() if 1 <= len(marker[1]) <= 4 else marker.start(1) + 1
-        items.append(pos)
-    if not line.startswith("<!--", pos):
-        return None
-    return items[-1] if items else 0
+    def __init__(self) -> None:
+        self._items: list[int] = []
+        self._indent: int | None = None
+
+    def skips(self, line: str) -> bool:
+        """Whether the line belongs to a comment block."""
+        self._indent = self._opened(line)
+        if self._indent is None:
+            return False
+        if "-->" in line:
+            self._indent = None
+        return True
+
+    def _opened(self, line: str) -> int | None:
+        if self._indent == 0 or not line.strip(" \t"):
+            return self._indent
+        line = line.expandtabs(4)
+        pos = len(line) - len(line.lstrip(" "))
+        if self._indent is not None and pos >= self._indent:
+            return self._indent
+
+        while self._items and pos < self._items[-1]:
+            self._items.pop()
+        if pos - (self._items[-1] if self._items else 0) > 3:
+            return None  # Indented code.
+        while marker := _ITEM.match(line, pos):
+            # Empty items and markers followed by indented code take one space of padding.
+            one_space = marker.end() == len(line) or len(marker[1]) > 4
+            pos = marker.start(1) + 1 if one_space else marker.end()
+            self._items.append(pos)
+        if not line.startswith("<!--", pos):
+            return None
+        return self._items[-1] if self._items else 0
 
 
 def _atx_text(text: str) -> str:
