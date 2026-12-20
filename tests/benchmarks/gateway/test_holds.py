@@ -49,6 +49,7 @@ def test_a_refused_attempt_hold_stops_the_chain_with_a_false_402(ledger: Ledger)
 
     # The drop is charged $0.50; the next $0.50 hold no longer fits, though the answer would bill $0.01.
     assert (row["attempts"], row["refused_402"], row["false_refusals"]) == (1, 1, 1)
+    assert row["holds"] == 1, "the refused hold wrote no ledger row"
     assert row["spent_usd"] == pytest.approx(0.50)
 
 
@@ -59,6 +60,7 @@ def test_a_whole_chain_hold_adds_up_every_backend_it_could_try(ledger: Ledger) -
 
     # Three $0.50 backends make a $1.50 hold: over a $0.60 window, so 402, for a call that bills $0.01.
     assert (row["attempts"], row["refused_402"], row["false_refusals"], row["spent_usd"]) == (0, 1, 1, 0.0)
+    assert row["holds"] == 0, "the refused whole-chain hold wrote no ledger row"
     assert _run(ledger, "per_attempt", trace, 600_000)["answered"] == 1
 
 

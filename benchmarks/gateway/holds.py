@@ -43,10 +43,11 @@ class Tally:
             self.outcomes[outcome] = self.outcomes.get(outcome, 0) + 1
 
     def admit(self, outcome: Outcome, unrun: int) -> bool:
-        """Record one hold's outcome, and for a refusal what the call still owed; whether it was admitted."""
+        """Count a granted hold, or record a refusal and what the call still owed; whether it was admitted."""
         with self._guard:
-            self.holds += 1
-            if outcome is not Outcome.ADMITTED:
+            if outcome is Outcome.ADMITTED:
+                self.holds += 1
+            else:
                 self.refused.append((outcome.value, unrun))
         return outcome is Outcome.ADMITTED
 
