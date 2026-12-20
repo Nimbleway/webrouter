@@ -49,6 +49,7 @@ from web_router.exceptions import (
     UnsupportedParameterError,
 )
 from web_router.providers._deadline import current_deadline
+from web_router.providers._executable import named_executable
 from web_router.providers.base import ExtractProvider
 from web_router.types import EXTRACT_FORMAT_ONLY, ExtractedDocument, ExtractFormat, ExtractRequest, ExtractResponse
 from web_router.types_errors import ERROR_KIND_BAD_REQUEST, ERROR_KIND_TIMEOUT
@@ -164,12 +165,9 @@ def find_obscura(explicit: str | None = None) -> str:
     Raises:
         ConfigurationError: If a named path is not an executable file, or none is named and none is on ``PATH``.
     """
-    named = explicit or os.environ.get(ENV_OBSCURA_PATH)
-    if named:
-        # As ``local``'s find_browser: ``which`` keeps a relative path's directory, so PATH is never searched for it.
-        found = shutil.which(os.path.expanduser(named))
-        if found is None:
-            raise ConfigurationError(MSG_OBSCURA_BAD_PATH.format(path=named, env_var=ENV_OBSCURA_PATH))
+    named = ((explicit, ENV_OBSCURA_PATH), (os.environ.get(ENV_OBSCURA_PATH), ENV_OBSCURA_PATH))
+    found = named_executable(named, lambda path, _: MSG_OBSCURA_BAD_PATH.format(path=path, env_var=ENV_OBSCURA_PATH))
+    if found is not None:
         return found
     found = shutil.which(OBSCURA_COMMAND)
     if found is None:

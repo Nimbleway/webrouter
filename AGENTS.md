@@ -449,6 +449,7 @@ src/web_router/
     ├── _page.py        the page actions both browser handles delegate to,
     │                   once over CDP through Playwright; snapshot refs
     ├── _own_page.py    which page a handle drives: the browser's first, or a new one
+    ├── _executable.py  the named-path lookup local, obscura and lightpanda share
     ├── _png.py         a screenshot as PNG: converts what a backend returns as
     │                   another format (Anchor: JPEG), and reads the size
     ├── nimble.py       search + extract + research, over direct HTTP (_nimble_http.py);

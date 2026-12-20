@@ -79,6 +79,7 @@ from web_router.constants_local import (
     MSG_LOCAL_PROFILE_VIEWPORT,
 )
 from web_router.exceptions import ConfigurationError, ProviderError
+from web_router.providers._executable import named_executable
 from web_router.providers._local_cdp import CdpConnection, CdpError, close_browser
 from web_router.providers._local_profile import SavedProfile, remove_profile, saved_profile_name, warn_if_left
 from web_router.providers.base import BrowserProvider
@@ -327,16 +328,10 @@ def find_browser(explicit: str | None = None) -> str:
         ConfigurationError: if ``explicit`` or ``CHROME_PATH`` names no
             executable, or if none is installed where one is looked for.
     """
-    configured = (
-        (explicit, LOCAL_BROWSER_PATH_OPTION),
-        (os.environ.get(ENV_LOCAL_BROWSER_PATH), ENV_LOCAL_BROWSER_PATH),
-    )
-    for value, source in configured:
-        if value:
-            found = shutil.which(os.path.expanduser(value))
-            if found is None:
-                raise ConfigurationError(MSG_LOCAL_BAD_PATH.format(path=value, source=source))
-            return found
+    named = ((explicit, LOCAL_BROWSER_PATH_OPTION), (os.environ.get(ENV_LOCAL_BROWSER_PATH), ENV_LOCAL_BROWSER_PATH))
+    found = named_executable(named, lambda path, source: MSG_LOCAL_BAD_PATH.format(path=path, source=source))
+    if found is not None:
+        return found
     for candidate in _candidates():
         found = shutil.which(candidate)
         if found is not None:

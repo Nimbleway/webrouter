@@ -9,7 +9,6 @@ user agent names it, so a site that turns automated browsers away sees one.
 
 from __future__ import annotations
 
-import os
 import shutil
 import subprocess
 import tempfile
@@ -34,6 +33,7 @@ from web_router.constants_lightpanda import (
     PROVIDER_LIGHTPANDA,
 )
 from web_router.exceptions import ConfigurationError, UnsupportedParameterError
+from web_router.providers._executable import named_executable
 from web_router.providers.local import Launched, LocalBrowserProvider, log_text
 from web_router.types import BrowserRequest, BrowserSession
 
@@ -100,16 +100,10 @@ def find_lightpanda(explicit: str | None = None) -> str:
     Raises:
         ConfigurationError: If a named path is not an executable file, or none is named and none is on ``PATH``.
     """
-    for value, source in (
-        (explicit, LOCAL_BROWSER_PATH_OPTION),
-        (env_value(ENV_LIGHTPANDA_PATH), ENV_LIGHTPANDA_PATH),
-    ):
-        if value:
-            # ``which`` keeps the directory of a path that has one, so PATH is not searched for it.
-            found = shutil.which(os.path.expanduser(value))
-            if found is None:
-                raise ConfigurationError(MSG_LIGHTPANDA_BAD_PATH.format(path=value, source=source))
-            return found
+    named = ((explicit, LOCAL_BROWSER_PATH_OPTION), (env_value(ENV_LIGHTPANDA_PATH), ENV_LIGHTPANDA_PATH))
+    found = named_executable(named, lambda path, source: MSG_LIGHTPANDA_BAD_PATH.format(path=path, source=source))
+    if found is not None:
+        return found
     found = shutil.which(LIGHTPANDA_COMMAND)
     if found is None:
         raise ConfigurationError(MSG_LIGHTPANDA_NOT_FOUND.format(env_var=ENV_LIGHTPANDA_PATH))
