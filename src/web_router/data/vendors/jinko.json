@@ -41,7 +41,6 @@
         "in": "header",
         "name": "X-API-Key",
         "value": "{api_key}",
-        "optional": true,
         "when": {
           "host": "api.gojinko.com"
         }
@@ -50,7 +49,6 @@
         "in": "header",
         "name": "X-API-Key",
         "value": "{sandbox_api_key}",
-        "optional": true,
         "when": {
           "host": "api.sandbox.gojinko.com"
         }
@@ -59,6 +57,7 @@
   },
   "notes": [
     "Billed in US dollars against the organization's prepaid credit, priced per call (live supplier calls cost more than cache reads); the Free plan includes $5 a month. A 402 means the balance is empty: do not retry it.",
+    "The selected host requires its matching key: JINKO_API_KEY for production or JINKO_SANDBOX_API_KEY for sandbox.",
     "Production keys need Jinko to approve the organization; a new account starts in sandbox, where calls are not billed.",
     "Demand selectors are <Level>:<Code> strings such as Country:US or City:PAR."
   ],
