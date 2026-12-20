@@ -1,0 +1,74 @@
+"""The Gateway's router pool: async routers over gateway.yaml's credential sets, closed on the loop that runs them."""
+
+from __future__ import annotations
+
+import asyncio
+import functools
+from collections.abc import Mapping
+
+from web_router import AsyncWebRouter
+from web_router_gateway.config.schema import GatewayConfig
+from web_router_gateway.providers.credentials import CredentialResolver, ResolvedSet
+from web_router_gateway.providers.keys import PoolKey
+from web_router_gateway.providers.pool import RouterPool
+from web_router_gateway.providers.routers import build_router, check_key
+
+
+class LoopCloser:
+    """Closes retired async routers on the event loop that leased them, from whichever thread retires them."""
+
+    def __init__(self) -> None:
+        self._loop: asyncio.AbstractEventLoop | None = None
+        self._pending: set[asyncio.Task[None]] = set()
+
+    def watch(self) -> None:
+        """Remember the running loop, if any, as the one to close routers on: call it where routers are built."""
+        self._loop = _running_loop() or self._loop
+
+    def __call__(self, router: AsyncWebRouter) -> None:
+        if _running_loop() is not None:
+            self._schedule(router)
+        elif self._loop is not None and not self._loop.is_closed():
+            self._loop.call_soon_threadsafe(self._schedule, router)
+        else:
+            asyncio.run(router.aclose())  # never leased on a loop: no client is bound to one yet
+
+    def _schedule(self, router: AsyncWebRouter) -> None:
+        task = asyncio.get_running_loop().create_task(router.aclose())
+        self._pending.add(task)
+        task.add_done_callback(self._pending.discard)
+
+    async def wait(self) -> None:
+        """Wait for every close already scheduled, as the Gateway shuts down."""
+        while self._pending:
+            await asyncio.gather(*self._pending, return_exceptions=True)
+
+
+def _running_loop() -> asyncio.AbstractEventLoop | None:
+    try:
+        return asyncio.get_running_loop()
+    except RuntimeError:
+        return None
+
+
+def _build(closer: LoopCloser, config: GatewayConfig, key: PoolKey, resolved: ResolvedSet) -> AsyncWebRouter:
+    closer.watch()
+    return build_router(AsyncWebRouter, config, key, resolved)
+
+
+def gateway_pool(
+    config: GatewayConfig, environ: Mapping[str, str] | None = None, closer: LoopCloser | None = None
+) -> RouterPool[AsyncWebRouter, ResolvedSet]:
+    """A pool of async routers, each holding one credential set of ``config`` and reading no environment.
+
+    ``environ`` is where ``env:`` references are read, the process environment by default; only the variables
+    gateway.yaml's credentials name are ever read from it.
+    """
+    resolver = CredentialResolver(config, environ)
+    closer = closer or LoopCloser()
+    return RouterPool(
+        resolver.resolve,
+        functools.partial(_build, closer, config),
+        closer,
+        check=functools.partial(check_key, config),
+    )

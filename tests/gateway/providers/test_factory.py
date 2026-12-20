@@ -1,0 +1,100 @@
+"""The Gateway's pool end to end: async routers on the set's own keys, rotated with a call in flight."""
+
+from __future__ import annotations
+
+import asyncio
+from collections.abc import Iterator
+
+import pytest
+
+from tests.fixtures.fake_provider import FakeVendor
+from web_router import AsyncWebRouter
+from web_router_gateway.config import GatewayConfig
+from web_router_gateway.providers import CredentialError, LoopCloser, Route, gateway_pool
+
+KEYED = {"test-tavily-1": "tavily@1", "test-tavily-2": "tavily@2", "test-exa-1": "exa@main"}
+
+
+class SpyCloser(LoopCloser):
+    """Closes routers as the Gateway does, and remembers which."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.closed: list[AsyncWebRouter] = []
+
+    def __call__(self, router: AsyncWebRouter) -> None:
+        self.closed.append(router)
+        super().__call__(router)
+
+
+def _closed_on(router: AsyncWebRouter) -> list[asyncio.AbstractEventLoop]:
+    """The loops ``router`` is closed on, from now on."""
+    loops: list[asyncio.AbstractEventLoop] = []
+
+    async def aclose() -> None:
+        loops.append(asyncio.get_running_loop())
+
+    router.aclose = aclose  # type: ignore[method-assign]
+    return loops
+
+
+@pytest.fixture
+def fake() -> Iterator[FakeVendor]:
+    vendor = FakeVendor(KEYED)
+    with vendor.installed("tavily", "exa", methods=["search"]):
+        yield vendor
+
+
+async def test_a_rotation_keeps_the_running_call_on_its_keys(
+    config: GatewayConfig, environ: dict[str, str], fake: FakeVendor, offline: list[object]
+) -> None:
+    closer = SpyCloser()
+    pool = gateway_pool(config, environ, closer)
+
+    with pool.lease(Route("main")) as before:
+        environ["GW_TAVILY"] = "test-tavily-2"
+        with pool.lease(Route("main")) as after:
+            assert after is not before
+            await after.search("q", provider="tavily")
+        await before.search("q", provider="tavily")
+        assert closer.closed == []
+    await closer.wait()
+
+    assert closer.closed == [before]
+    assert [call.alias for call in fake.ledger.calls] == ["tavily@2", "tavily@1"]
+    pool.close()
+    await closer.wait()
+    assert closer.closed == [before, after]
+    assert offline == []
+
+
+async def test_a_missing_secret_fails_the_lease_closed(config: GatewayConfig, environ: dict[str, str]) -> None:
+    del environ["GW_EXA"]
+    pool = gateway_pool(config, environ, SpyCloser())
+
+    with pytest.raises(CredentialError, match="GW_EXA"), pool.lease(Route("main")):
+        pass
+    assert len(pool) == 0
+
+
+async def test_a_router_retired_off_its_loop_is_closed_on_it(config: GatewayConfig, environ: dict[str, str]) -> None:
+    closer = SpyCloser()
+    pool = gateway_pool(config, environ, closer)
+    with pool.lease(Route("main")) as router:
+        loops = _closed_on(router)
+
+    await asyncio.to_thread(pool.close)
+    await asyncio.sleep(0)
+    await closer.wait()
+
+    assert loops == [asyncio.get_running_loop()]
+
+
+def test_a_router_never_leased_on_a_loop_is_closed_without_one(config: GatewayConfig, environ: dict[str, str]) -> None:
+    pool = gateway_pool(config, environ, SpyCloser())
+    with pool.lease(Route("main")) as router:
+        loops = _closed_on(router)
+
+    pool.close()
+
+    assert len(loops) == 1
