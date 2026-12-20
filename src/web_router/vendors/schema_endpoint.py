@@ -15,6 +15,7 @@ from web_router.constants_vendors import (
     MSG_VENDOR_CATALOG_PATH_PARAM,
     MSG_VENDOR_CATALOG_PATH_UNUSED,
     VENDOR_ENDPOINT_ID_PATTERN,
+    VENDOR_ENDPOINT_TIMEOUT_MAX,
 )
 from web_router.vendors.schema_base import EndpointKind, HttpMethod, ParamLocation, ParamType, _Strict, placeholders
 
@@ -35,6 +36,12 @@ class VendorParam(_Strict):
     style: Literal["json"] | None = Field(
         default=None,
         description="'json': a list or object in the query goes as one JSON value, not as repeated keys.",
+    )
+    nest: str | None = Field(
+        default=None,
+        pattern=r"^[A-Za-z_][A-Za-z0-9_]*$",
+        description="A body input sent inside this top-level object of the JSON body, e.g. 'input' for "
+        "{input: {tool: ...}}, so a constant inside a nested object is still enforced.",
     )
 
 
@@ -77,6 +84,13 @@ class VendorEndpoint(_Strict):
         default=None,
         description="The credentials this call needs, when not every one the vendor requires (an API-key check).",
     )
+    timeout: float | None = Field(
+        default=None,
+        gt=0,
+        le=VENDOR_ENDPOINT_TIMEOUT_MAX,
+        description="Seconds this call may take, when its vendor documents a slower answer than the router's "
+        "default timeout allows. A router built with a longer timeout keeps its own.",
+    )
     docs_url: str
     verified: VendorVerification
     example_response: Any = None
@@ -94,6 +108,14 @@ class VendorEndpoint(_Strict):
             raise ValueError(MSG_VENDOR_CATALOG_BODY_ON_GET.format(endpoint=self.id, method=self.method))
         if not self.path.startswith("/"):
             raise ValueError(f"endpoint {self.id!r}: path must start with '/'")
+        nests = {param.nest for param in self.params.values() if param.nest}
+        for name, param in self.params.items():
+            if param.nest and param.location != "body":
+                raise ValueError(f"endpoint {self.id!r}: {name!r} has nest but is not a body input")
+            if param.nest and self.body_type != "json":
+                raise ValueError(f"endpoint {self.id!r}: {name!r} has nest but the body is not JSON")
+            if param.location == "body" and not param.nest and self._wire(name, param) in nests:
+                raise ValueError(f"endpoint {self.id!r}: body input {name!r} clashes with a nest of the same name")
         return self
 
     @staticmethod

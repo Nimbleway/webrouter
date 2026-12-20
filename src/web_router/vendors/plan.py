@@ -34,6 +34,8 @@ class _Plan:
     host: str | None = None
     credentials: list[str] | None = None
     """The credentials this call needs; ``None`` for every one the vendor requires."""
+    timeout: float | None = None
+    """The endpoint's own timeout, when its vendor answers slower than the router's default allows."""
 
 
 def _text(value: Any) -> str:
@@ -107,6 +109,7 @@ def plan_endpoint(vendor: Vendor, endpoint: VendorEndpoint, params: Mapping[str,
     plan.body_type = endpoint.body_type
     plan.host = endpoint.host
     plan.credentials = endpoint.credentials
+    plan.timeout = endpoint.timeout
     path_values: dict[str, str] = {}
     body: dict[str, Any] = {}
     for name, value in params.items():
@@ -122,6 +125,8 @@ def plan_endpoint(vendor: Vendor, endpoint: VendorEndpoint, params: Mapping[str,
             plan.query += _query_pairs(wire, value)
         elif spec.location == "header":
             plan.headers[wire] = _text(value)
+        elif spec.nest:
+            body.setdefault(spec.nest, {})[wire] = value
         else:
             body[wire] = value
     plan.path = endpoint.path.format_map(path_values)
