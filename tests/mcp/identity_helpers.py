@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import json
-from collections.abc import AsyncIterator, Mapping
+from collections.abc import AsyncIterator, Iterator, Mapping
 from contextlib import AsyncExitStack, asynccontextmanager
 from typing import Any
 
 import httpx
+import pytest
 
 from tests.conftest import FakeProvider
 from web_router.client import AsyncWebRouter
@@ -16,6 +17,7 @@ from web_router.constants_mcp_http import MCP_HTTP_PATH
 from web_router.mcp.http_identity import PrincipalTools, build_stateless_app
 from web_router.mcp.identity import Principal
 from web_router.mcp.tools import WebRouterTools
+from web_router.registry import register_provider, unregister_provider
 
 KEYED = "keyed"
 """A fake search backend that logs the key each call was made with."""
@@ -41,6 +43,15 @@ class KeyedProvider(FakeProvider):
     def _respond(self, request: Any) -> Any:
         CALLS.append((self.api_key, request.query))
         return super()._respond(request).model_copy(update={"raw": {"query": request.query}})
+
+
+@pytest.fixture(name="keyed")
+def keyed_fixture(http_switches: None) -> Iterator[None]:
+    """The keyed backend registered for the test, with an empty call log."""
+    register_provider(KEYED, KeyedProvider)
+    CALLS.clear()
+    yield
+    unregister_provider(KEYED)
 
 
 def resolve(headers: Mapping[str, str]) -> Principal | None:

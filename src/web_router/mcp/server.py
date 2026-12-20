@@ -18,9 +18,10 @@ session before the process exits.
 Because the schemas are generated from what is configured, ``load_env``
 changes them, so the server advertises ``tools.listChanged`` and sends
 ``notifications/tools/list_changed`` after a load that configured a backend.
-That reaches a client on the handshake protocol versions every client speaks today; on the 2026-07-28 wire
-such notifications ride a ``subscriptions/listen`` stream this server does not serve, and the SDK drops them,
-so a client there sees the new schemas when it next lists the tools.
+That reaches a client on the handshake protocol versions every client speaks
+today; on the 2026-07-28 wire such notifications ride a
+``subscriptions/listen`` stream this server does not serve, and the SDK drops
+them, so a client there sees the new schemas when it next lists the tools.
 """
 
 from __future__ import annotations
@@ -74,9 +75,10 @@ async def call_tool(
 ) -> CallToolResult:
     """Run one tool, reporting a failure as a tool error rather than a transport one.
 
-    A missing key or an unmappable parameter is something the model can act on -- the library's message names the
-    variable to set, with ``load_env`` for the ``provider_config`` route -- so it comes back as content the model
-    reads, not as a JSON-RPC error it never sees.
+    A missing key or an unmappable parameter is something the model can act on
+    -- the library's message names the environment variable to set, and the
+    ``provider_config`` route it also offers is swapped for ``load_env`` -- so it
+    comes back as content the model reads, not as a JSON-RPC error it never sees.
     """
     name, renamed_note = renamed_tool(name)
     try:
@@ -99,10 +101,8 @@ async def call_tool(
 
 
 def build_server(tools: WebRouterTools, *, remote: bool = False, tools_for: ToolsFor | None = None) -> Server[object]:
-    """Wire the handlers onto a low-level server; ``remote`` when served over HTTP.
-
-    Each request is served with ``tools`` for :data:`LOCAL`, or with what ``tools_for`` resolves for it. The
-    instructions are ``tools``' either way: the SDK sends one set per server, before any caller is known."""
+    """Wire the handlers onto a low-level server; ``remote`` when served over HTTP, ``tools_for`` to pick each
+    request's tools and caller. The instructions are ``tools``': the SDK sends one set, before any caller is known."""
     require_local_stdio(tools.browser_profiles, remote)
     bound: ToolsFor = tools_for or (lambda context: (tools, LOCAL))
 

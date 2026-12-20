@@ -2,14 +2,13 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
 from types import SimpleNamespace
 
 import anyio
 import pytest
 
-from tests.mcp.identity_helpers import ALICE, CALLS, KEYED, TOKEN, KeyedProvider, factory, replica, running, tool_names
-from web_router.constants import MCP_TOOL_EXTRACT, MCP_TOOL_SEARCH
+from tests.mcp.identity_helpers import ALICE, TOKEN, factory, keyed_fixture, replica, running, tool_names  # noqa: F401
+from web_router.constants import MCP_TOOL_EXTRACT, MCP_TOOL_FETCH_RAW, MCP_TOOL_SEARCH
 from web_router.constants_mcp_env import ENV_MCP_LOAD_ENV, MCP_LOAD_ENV_LOAD
 from web_router.constants_mcp_identity import MCP_PRINCIPAL_SCOPE_KEY
 from web_router.exceptions import ConfigurationError
@@ -17,15 +16,6 @@ from web_router.mcp.http_identity import PrincipalTools, build_stateless_app, pr
 from web_router.mcp.identity import LOCAL, Principal
 from web_router.mcp.server import call_tool, list_tools
 from web_router.mcp.tools import WebRouterTools
-from web_router.registry import register_provider, unregister_provider
-
-
-@pytest.fixture
-def keyed(http_switches: None) -> Iterator[None]:
-    register_provider(KEYED, KeyedProvider)
-    CALLS.clear()
-    yield
-    unregister_provider(KEYED)
 
 
 def test_a_principal_with_no_tool_list_allows_every_tool_and_one_with_a_list_only_those() -> None:
@@ -34,9 +24,10 @@ def test_a_principal_with_no_tool_list_allows_every_tool_and_one_with_a_list_onl
     assert not ALICE.allows(MCP_TOOL_EXTRACT)
 
 
-def test_a_refusal_names_only_the_tools_the_caller_may_use() -> None:
-    with pytest.raises(ValueError, match="Unknown tool 'extract'") as refused:
-        ALICE.check(MCP_TOOL_EXTRACT, [MCP_TOOL_SEARCH, MCP_TOOL_EXTRACT])
+@pytest.mark.parametrize("tool", [MCP_TOOL_EXTRACT, MCP_TOOL_FETCH_RAW], ids=["not allowed", "allowed, not served"])
+def test_a_refusal_names_only_the_tools_the_caller_may_use(tool: str) -> None:
+    with pytest.raises(ValueError, match=f"Unknown tool '{tool}'") as refused:
+        ALICE.check(tool, [MCP_TOOL_SEARCH, MCP_TOOL_EXTRACT])
 
     assert str(refused.value).endswith(f"serves: {MCP_TOOL_SEARCH}.")
 
@@ -74,14 +65,6 @@ def test_the_stateless_app_refuses_to_start_with_load_env_on(keyed: None, monkey
 
     with pytest.raises(ConfigurationError, match="load_env"):
         build_stateless_app(PrincipalTools(factory), lambda headers: ALICE, template=factory(ALICE))
-
-
-def test_a_callers_tools_serving_load_env_are_refused(keyed: None, monkeypatch: pytest.MonkeyPatch) -> None:
-    pool = PrincipalTools(factory)
-    monkeypatch.setenv(ENV_MCP_LOAD_ENV, MCP_LOAD_ENV_LOAD)  # after start-up: the next caller's tools would serve it
-
-    with pytest.raises(ConfigurationError, match="load_env"):
-        pool.tools_for(ALICE)
 
 
 async def test_the_caller_is_resolved_afresh_on_every_request(keyed: None) -> None:

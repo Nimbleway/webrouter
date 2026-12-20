@@ -1,26 +1,8 @@
 """One stateless HTTP app serving many callers, each with tools, handles and browsers of their own.
 
-:mod:`web_router.mcp.http_transport` serves one team behind one token, every client sharing one
-:class:`~web_router.mcp.tools.WebRouterTools`. This serves callers who must not share: a proxy in front of
-several replicas, say, where each caller holds their own keys and their own allowed tools.
-
-- The caller is resolved from every HTTP request by a :data:`~web_router.mcp.identity.PrincipalResolver`;
-  a request it names no caller for is answered 401 before the SDK sees it.
-- The app is the SDK's stateless one: no session id, no ``initialize`` needed, so any replica built with the
-  same resolver and factory answers any request -- listing the tools and every call that needs no handle.
-- Each caller gets their own tools from the factory, built on their first request to a replica: their own
-  router (so their own keys), budget, handle store and browser sessions. One caller's handle is unknown to
-  another, and the tools they may not use are neither listed nor run.
-
-SDK and design limits, by choice of a stateless app:
-
-- Handles, research and browse jobs and browser sessions live in the replica that issued them. A follow-up
-  that names one -- ``fetch_raw``, ``research_status``, ``browse_status``, every ``browser_*`` action -- must
-  reach that replica: route a caller's requests to one replica (affinity) for those, or the handle is unknown.
-- A stateless request has no channel back to the client, so the server cannot ask it anything; notifications
-  ride the request's own response. The instructions are the ``template``'s, one set for every caller.
-- ``load_env`` changes the whole process's keys, so the app refuses to start with it on.
-- A caller's tools are kept until shutdown; a deployment with very many callers bounds them in its factory.
+How to run it and its limits (affinity for handles, ``load_env`` off, one set of instructions) are in
+docs/mcp-server.mdx (docs.webrouter.net/mcp-server), "Callers who must not share". The server cannot ask a
+stateless client anything, and a caller's tools are kept until shutdown: bound very many callers in the factory.
 """
 
 from __future__ import annotations

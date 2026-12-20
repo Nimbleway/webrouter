@@ -3,11 +3,10 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Iterator
 
 import pytest
 
-from tests.mcp.identity_helpers import ALICE, CALLS, KEYED, TOKEN, KeyedProvider, factory, replica, rpc, running
+from tests.mcp.identity_helpers import ALICE, KEYED, TOKEN, factory, keyed_fixture, replica, rpc, running  # noqa: F401
 from web_router.constants import MCP_TOOL_EXTRACT, MCP_TOOL_FETCH_RAW, MCP_TOOL_SEARCH, MCP_TOOL_WEB_RUN
 from web_router.constants_mcp_env import ENV_MCP_LOAD_ENV, ENV_MCP_PROFILE, MCP_LOAD_ENV_LOAD, MCP_PROFILE_SLIM
 from web_router.constants_vendors_mcp import MCP_TOOL_VENDORS
@@ -17,18 +16,9 @@ from web_router.mcp.http_identity import PrincipalTools
 from web_router.mcp.identity import Principal, serving
 from web_router.mcp.server import call_tool
 from web_router.mcp.tools import WebRouterTools
-from web_router.registry import register_provider, unregister_provider
 
 PLANNER = Principal("planner", frozenset({MCP_TOOL_WEB_RUN}))
 """A caller allowed web_run and no tool it could run a plan with."""
-
-
-@pytest.fixture
-def keyed(http_switches: None) -> Iterator[None]:
-    register_provider(KEYED, KeyedProvider)
-    CALLS.clear()
-    yield
-    unregister_provider(KEYED)
 
 
 async def test_web_run_runs_nothing_the_caller_may_not_use(tools: WebRouterTools) -> None:
@@ -67,13 +57,6 @@ async def test_an_old_tool_name_reaches_only_a_tool_the_caller_may_use(tools: We
 
     assert result.is_error
     assert f"Unknown tool '{MCP_TOOL_VENDORS}'" in str(result.content)
-
-
-def test_a_tool_allowed_but_not_served_is_refused_naming_only_tools_the_caller_may_use() -> None:
-    with pytest.raises(ValueError, match="Unknown tool 'fetch_raw'") as refused:
-        ALICE.check(MCP_TOOL_FETCH_RAW, [MCP_TOOL_SEARCH, MCP_TOOL_EXTRACT])
-
-    assert str(refused.value).endswith(f"serves: {MCP_TOOL_SEARCH}.")
 
 
 async def test_a_pool_builds_no_caller_once_its_replica_has_shut_down(keyed: None) -> None:
