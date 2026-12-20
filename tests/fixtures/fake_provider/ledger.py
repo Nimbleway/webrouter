@@ -22,22 +22,18 @@ UNKNOWN = "unknown"
 
 @dataclass(frozen=True)
 class Step:
-    """One scripted call: its fate, how long the vendor takes, what it charges and, for a job, how it runs."""
+    """One scripted call: its fate, how long the vendor takes and what it charges."""
 
     fate: Fate = "ok"
     charge_usd: float = 0.0
     delay_s: float = 0.0
     status: int = 503
     """The HTTP status a ``fail`` step answers with."""
-    polls: int = 0
-    """For a job submission: how many polls report it running before it ends."""
-    job_fails: str | None = None
-    """For a job submission: the detail it ends with as ``failed``; ``None`` ends it ``completed``."""
 
     @classmethod
-    def ok(cls, charge_usd: float = 0.0, *, delay_s: float = 0.0, polls: int = 0, job_fails: str | None = None) -> Step:
+    def ok(cls, charge_usd: float = 0.0, *, delay_s: float = 0.0) -> Step:
         """Accept and answer, charging ``charge_usd``."""
-        return cls("ok", charge_usd, delay_s, polls=polls, job_fails=job_fails)
+        return cls("ok", charge_usd, delay_s)
 
     @classmethod
     def fail(cls, status: int = 503, *, delay_s: float = 0.0) -> Step:
@@ -50,13 +46,13 @@ class Step:
         return cls("disconnect", 0.0, delay_s)
 
     @classmethod
-    def lost(cls, charge_usd: float = 0.0, *, delay_s: float = 0.0, polls: int = 0) -> Step:
+    def lost(cls, charge_usd: float = 0.0, *, delay_s: float = 0.0) -> Step:
         """Accept, charge and run, then lose the response on the way back."""
-        return cls("lost", charge_usd, delay_s, polls=polls)
+        return cls("lost", charge_usd, delay_s)
 
     @property
     def accepted(self) -> bool:
-        """Whether the vendor took the work on: it then charges, and a job it starts exists."""
+        """Whether the vendor took the work on, and so charges for it."""
         return self.fate in ("ok", "lost")
 
 
@@ -68,13 +64,13 @@ class Call:
     """Its place in the order every provider of this vendor was called, from 1."""
     provider: str
     method: str
-    """``search``, ``extract``, ``answer``, ``live_data``, or a job's ``research.submit``, ``browse.poll``, ...."""
+    """``search``, ``extract`` or ``answer``."""
     alias: str
     """Which credential it carried, by the alias the vendor was given for it, :data:`KEYLESS` or :data:`UNKNOWN`."""
     attempt_id: str
-    """The id the vendor gave this attempt; an accepted call returns it as ``request_id`` or as its job id."""
+    """The id the vendor gave this attempt; an accepted call returns it as ``request_id``."""
     subject: str
-    """What it asked about: the query, the URLs, the source name or the job id."""
+    """What it asked about: the query or the URLs."""
     fate: Fate
     charge_usd: float
     """What the vendor billed for it: the step's charge when accepted, else 0."""

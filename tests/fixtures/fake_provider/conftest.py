@@ -10,7 +10,6 @@ import pytest
 from tests.fixtures.fake_provider import FakeVendor
 
 from web_router import AsyncWebRouter, WebRouter
-from web_router.providers.base import Job
 
 KEYS = {"test-key-a": "acct-a", "test-key-b": "acct-b"}
 """Made-up keys and the aliases the ledger books them under: an assertion that a key never shows reads these."""
@@ -29,12 +28,6 @@ def offline(monkeypatch: pytest.MonkeyPatch) -> list[Any]:
     monkeypatch.setattr(socket.socket, "connect", refuse)
     monkeypatch.setattr(socket, "getaddrinfo", refuse)
     return attempts
-
-
-@pytest.fixture(autouse=True)
-def quick_polls(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Poll a running job at once: the fake's jobs end after a set number of polls, not after a time."""
-    monkeypatch.setattr(Job, "poll_interval", 0.0)
 
 
 @pytest.fixture

@@ -6,7 +6,7 @@ import asyncio
 import time
 
 import pytest
-from tests.fixtures.fake_provider import KEYLESS, SOURCE, UNKNOWN, FakeVendor, Step
+from tests.fixtures.fake_provider import KEYLESS, UNKNOWN, FakeVendor, Step
 
 from web_router import AsyncWebRouter, WebRouter, registry
 from web_router.exceptions import ProviderError
@@ -62,18 +62,18 @@ def test_aliases_book_keyless_and_unknown_keys_without_the_key(vendor: FakeVendo
     assert "not-a-known-key" not in repr(vendor.ledger.calls)
 
 
-def test_every_short_method_is_booked_in_call_order(vendor: FakeVendor, router: WebRouter) -> None:
+def test_every_method_is_booked_in_call_order(vendor: FakeVendor, router: WebRouter) -> None:
     vendor.script("vendor-b", "extract", Step.ok(0.001))
-    vendor.script("vendor-a", "live_data", Step.ok(0.03))
+    vendor.script("vendor-a", "search", Step.ok(0.03))
 
     router.extract("https://example.com/p", provider="vendor-b")
     router.answer("q", provider="vendor-a")
-    router.live_data(SOURCE, {"url": "https://example.com/p"}, provider="vendor-a")
+    router.search("q", provider="vendor-a")
 
     assert vendor.ledger.rows() == [
         ("vendor-b", "extract", "acct-b", "ok", 0.001),
         ("vendor-a", "answer", "acct-a", "ok", 0.0),
-        ("vendor-a", "live_data", "acct-a", "ok", 0.03),
+        ("vendor-a", "search", "acct-a", "ok", 0.03),
     ]
     assert [call.attempt_id for call in vendor.ledger.calls] == ["att-0001", "att-0002", "att-0003"]
 
@@ -97,12 +97,3 @@ def test_installed_leaves_the_registry_as_it_found_it(vendor: FakeVendor) -> Non
     with pytest.raises(ValueError, match="already registered"), fake.installed("vendor-a"):
         pass
     assert registry.is_custom("search", "vendor-a")
-
-
-def test_live_data_catalogue_pages_and_refuses_unknown_names(vendor: FakeVendor, router: WebRouter) -> None:
-    assert [s.name for s in router.live_data_sources(provider="vendor-a").sources] == [SOURCE]
-    assert router.live_data_sources(provider="vendor-a", offset=1).sources == []
-    with pytest.raises(ProviderError) as caught:
-        router.live_data_source("no_such_source", provider="vendor-a")
-    assert caught.value.status_code == 404
-    assert vendor.ledger.calls == ()
