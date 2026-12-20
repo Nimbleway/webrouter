@@ -35,6 +35,12 @@ async def _call(executor: Executor, principal: Principal, subject: str) -> bool:
     return True
 
 
+async def _reached(vendor: FakeVendor, calls: int) -> None:
+    # a call takes its vendor-a step on arrival and is booked only after the step's delay
+    while vendor.pending()[("vendor-a", "search")] > 4 * PER_KEY - calls:
+        await asyncio.sleep(0.001)
+
+
 def _batch(label: str) -> dict[str, Principal]:
     return {f"{key.kid}-{label}-{n}": key for key in (NARROW, WIDE) for n in range(PER_KEY)}
 
@@ -47,7 +53,7 @@ async def test_a_set_poisoned_mid_flight_never_leaks_and_every_call_is_billed(ri
     before, after = _batch("before"), _batch("after")
 
     started = [asyncio.create_task(_call(executor, key, subject)) for subject, key in before.items()]
-    await asyncio.sleep(0.02)  # every call of the first batch has leased its router
+    await asyncio.wait_for(_reached(vendor, len(before)), 5)  # so every call of the first batch has leased
     drained = rig.gateway.rotate("s1", POISONED)
     finished = await asyncio.gather(*started, *(_call(executor, key, subject) for subject, key in after.items()))
     answered = dict(zip([*before, *after], finished, strict=True))
