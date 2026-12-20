@@ -11,6 +11,9 @@ MCP_PRINCIPAL_LOCAL = "local"
 MCP_PRINCIPAL_CONTEXT = "web_router_mcp_principal"
 """The context variable that holds the caller a tool runs for, read by the tools that run or report others."""
 
+MCP_CALLER_KEYS_CONTEXT = "web_router_mcp_caller_keys"
+"""The context variable that holds the keys a caller's router was given in code, masked like the server's."""
+
 MCP_PRINCIPAL_SCOPE_KEY = "web_router.principal"
 """The ASGI scope key the caller resolved for one HTTP request is kept under, for that request's handlers."""
 

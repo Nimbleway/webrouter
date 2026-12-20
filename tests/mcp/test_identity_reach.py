@@ -5,8 +5,20 @@ from __future__ import annotations
 import json
 
 import pytest
+from mcp_types import TextContent
 
-from tests.mcp.identity_helpers import ALICE, KEYED, TOKEN, factory, keyed_fixture, replica, rpc, running  # noqa: F401
+from tests.mcp.identity_helpers import (
+    ALICE,
+    KEY,
+    KEYED,
+    TOKEN,
+    KeyedProvider,
+    factory,
+    keyed_fixture,  # noqa: F401
+    replica,
+    rpc,
+    running,
+)
 from web_router.client import AsyncWebRouter
 from web_router.constants import (
     MCP_TOOL_EXTRACT,
@@ -18,7 +30,7 @@ from web_router.constants import (
 from web_router.constants_mcp_context import ENV_MCP_TOOLS
 from web_router.constants_mcp_env import ENV_MCP_LOAD_ENV, ENV_MCP_PROFILE, MCP_LOAD_ENV_LOAD, MCP_PROFILE_SLIM
 from web_router.constants_vendors_mcp import MCP_TOOL_VENDORS
-from web_router.exceptions import ConfigurationError
+from web_router.exceptions import ConfigurationError, ProviderError
 from web_router.mcp import profile_report
 from web_router.mcp.http_identity import PrincipalTools, build_stateless_app
 from web_router.mcp.identity import Principal, serving
@@ -123,3 +135,18 @@ def test_load_env_on_behind_a_tool_list_that_hides_it_is_refused_at_startup(
 
     with pytest.raises(ConfigurationError, match="load_env"):
         build_stateless_app(PrincipalTools(factory), lambda headers: ALICE, template=template)
+
+
+async def test_a_backend_error_quoting_a_callers_own_key_reaches_the_model_masked(
+    keyed: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def echoing(provider: KeyedProvider, request: object) -> None:
+        raise ProviderError(KEYED, f"invalid key {provider.api_key}")  # as a vendor that quotes the key it was sent
+
+    monkeypatch.setattr(KeyedProvider, "_respond", echoing)
+
+    result = await call_tool(factory(ALICE), MCP_TOOL_SEARCH, {"query": "q"}, ALICE)
+
+    message = result.content[0]
+    assert result.is_error and isinstance(message, TextContent)
+    assert KEYED in message.text and KEY[ALICE.id] not in message.text

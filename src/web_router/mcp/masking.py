@@ -12,12 +12,17 @@ from __future__ import annotations
 
 import json
 import os
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager
+from contextvars import ContextVar
 from typing import Any
 
 from web_router.constants import ENV_AGENTCORE_GATEWAY_URL
+from web_router.constants_mcp_identity import MCP_CALLER_KEYS_CONTEXT
 from web_router.constants_vendors import VENDOR_MASK, VENDOR_MASK_INSIDE_MIN
 from web_router.mcp.env_credentials import credential_variables, free_variables
 from web_router.mcp.masking_forms import encoded_pattern, mask_encoded
+from web_router.mcp.redaction import secret_field
 from web_router.mcp.shaping import render
 from web_router.vendors.masking import answer_masker, map_strings, mask
 
@@ -25,14 +30,28 @@ _NOT_SECRET = frozenset({ENV_AGENTCORE_GATEWAY_URL})
 """Variables a file may set that are no secret: AgentCore's gateway URL is an address, signed for with the AWS
 credential, and an error about a malformed one must show it."""
 
+_CALLER_SECRETS: ContextVar[tuple[str, ...]] = ContextVar(MCP_CALLER_KEYS_CONTEXT, default=())
+
 
 def configured_secrets() -> list[str]:
     """The value of every credential variable set here, less a vendor's settings -- a region like ``us5`` is no secret.
 
-    A setting in :data:`_NOT_SECRET` is not masked, so an error can still show it.
+    A setting in :data:`_NOT_SECRET` is not masked, so an error can still show it. Inside :func:`masking_too`,
+    the keys a router was given in code are added.
     """
     names = credential_variables() - free_variables() - _NOT_SECRET
-    return [value for name in sorted(names) if (value := os.environ.get(name))]
+    return [*(value for name in sorted(names) if (value := os.environ.get(name))), *_CALLER_SECRETS.get()]
+
+
+@contextmanager
+def masking_too(config: Mapping[str, Mapping[str, Any]]) -> Iterator[None]:
+    """Run the block masking, besides the environment's, every credential field's value in a router's ``config``."""
+    secrets = [value for each in config.values() for field, value in each.items() if secret_field(field)]
+    token = _CALLER_SECRETS.set(tuple(value for value in secrets if isinstance(value, str) and value))
+    try:
+        yield
+    finally:
+        _CALLER_SECRETS.reset(token)
 
 
 def mask_configured_text(text: str) -> str:
