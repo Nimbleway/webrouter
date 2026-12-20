@@ -9,10 +9,10 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from sqlalchemy import Connection, Engine, insert, or_, select, update
+from sqlalchemy import Connection, Engine, or_, select, update
 
 from web_router_gateway.admin.errors import AdminCode, AdminError
-from web_router_gateway.auth import NewKey, Plane, generate
+from web_router_gateway.auth import NewKey, create_admin_key
 from web_router_gateway.storage.models import META_ROW, admin_key, meta
 
 DEFAULT_ACTOR = "operator"
@@ -26,19 +26,15 @@ def bootstrap(
     engine: Engine, *, actor: str = DEFAULT_ACTOR, recover: bool = False, now: datetime | None = None
 ) -> NewKey:
     """Mint an admin key; refused while a usable one exists, unless ``recover``."""
-    new = generate(Plane.ADMIN)
     with engine.begin() as connection:
         # Bumping the meta row first locks it (PostgreSQL) or takes the write lock (SQLite), so two
-        # bootstraps run one after the other and the second sees the first one's key. The bump also
-        # tells key caches to look again.
+        # bootstraps run one after the other and the second sees the first one's key.
         bump = meta.c.config_version + 1
         connection.execute(update(meta).where(meta.c.id == META_ROW).values(config_version=bump))
         existing = _usable(connection, now)
         if existing is not None and not recover:
             raise AdminError(AdminCode.ADMIN_KEY_EXISTS, MSG_EXISTS.format(kid=existing))
-        row = {"kid": new.kid, "secret_hash": new.secret_hash, "actor": actor, "scopes": ""}
-        connection.execute(insert(admin_key).values(**row, created_at=datetime.now(UTC)))
-    return new
+        return create_admin_key(connection, actor=actor)
 
 
 def usable_admin_kid(engine: Engine, now: datetime | None = None) -> str | None:
