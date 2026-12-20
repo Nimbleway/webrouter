@@ -28,7 +28,7 @@ def _rebinding(monkeypatch: pytest.MonkeyPatch, *answers: str) -> list[str]:
         address = answers[min(len(looked_up), len(answers)) - 1]
         return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", (address, 0))]
 
-    monkeypatch.setattr("web_router.providers._liteparse_hops.socket.getaddrinfo", getaddrinfo)
+    monkeypatch.setattr("web_router.routing.url_lookup.socket.getaddrinfo", getaddrinfo)
     return looked_up
 
 
@@ -84,7 +84,7 @@ def test_a_name_that_does_not_resolve_is_not_handed_to_httpx_to_try_again(monkey
     def fails(*args: Any, **kwargs: Any) -> list[Any]:
         raise socket.gaierror("no such name")
 
-    monkeypatch.setattr("web_router.providers._liteparse_hops.socket.getaddrinfo", fails)
+    monkeypatch.setattr("web_router.routing.url_lookup.socket.getaddrinfo", fails)
     sent: list[httpx.Request] = []
 
     with pytest.raises(ProviderError, match="does not resolve") as caught:
@@ -101,7 +101,7 @@ def test_an_ipv4_answer_is_pinned_before_an_ipv6_one(monkeypatch: pytest.MonkeyP
             (socket.AF_INET, socket.SOCK_STREAM, 6, "", (PUBLIC_IP, 0)),
         ]
 
-    monkeypatch.setattr("web_router.providers._liteparse_hops.socket.getaddrinfo", both)
+    monkeypatch.setattr("web_router.routing.url_lookup.socket.getaddrinfo", both)
     sent: list[httpx.Request] = []
 
     _recording(sent).extract(ExtractRequest(urls=[URL]))

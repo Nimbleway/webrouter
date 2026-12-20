@@ -333,6 +333,9 @@ src/web_router/
 │   ├── merge_urls.py   a router's words with every URL cut to its scheme and host
 │   ├── url_policy.py   url_policy: the URLs a plan or a router may send, a hostname
 │   │                   check before dispatch (no DNS, no redirects)
+│   ├── url_targets.py  safe targets for direct requests: hosted (checked as sent) or
+│   │                   local (one lookup, pinned to its answer, each redirect rechecked)
+│   ├── url_lookup.py   the DNS lookup url_policy and url_targets share, judged per address
 │   ├── rules.py        deprecated rules router, retained for one release with its original behavior
 │   ├── preferred.py    PreferredRouter: the built-in router ordering every call by cost, p90 or scores
 │   ├── data_driven/    DataDrivenRouter, the built-in router ranking methods and providers from bundled data:
