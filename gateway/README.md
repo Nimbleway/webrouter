@@ -2,7 +2,7 @@
 
 A self-hosted gateway in front of [WebRouter](https://github.com/Nimbleway/webrouter): one REST and MCP
 endpoint for a team, with its own keys, budgets and configuration, calling the vendors with the
-operator's keys. It is in development: this release holds the package, the `webrouter-gateway` command
+operator's keys. It is in development: so far it holds the package, the `webrouter-gateway` command
 and the `gateway.yaml` loader, and serves no traffic yet.
 
 WebRouter itself does not need it. `pip install webrouter` stays the whole install for calling vendors
@@ -10,13 +10,14 @@ directly from your own code or agent, with no database, server or migration.
 
 ## Install
 
-```bash
-uvx webrouter-gateway --help
-pip install webrouter-gateway
-```
+The Gateway is not on PyPI yet. Until it is published, run it from a checkout of
+the WebRouter repository:
 
-From a checkout of the WebRouter repository, `uv sync --all-packages` installs both packages, and
-`uv build --package webrouter-gateway` builds this wheel.
+```bash
+uv sync --all-packages
+uv run webrouter-gateway --help
+uv build --package webrouter-gateway   # builds its wheel and sdist into dist/
+```
 
 ## Configuration
 
