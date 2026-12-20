@@ -1272,7 +1272,7 @@
         }
       },
       "notes": [
-        "Starts a billed call: USD 0.000778 a call for the base profile. full_profile: true is priced differently: check the price in everyinfra.social.catalog (platform linkedin) first. Empty results and failures are not charged.",
+        "Starts a billed call: USD 0.000778 a call for the base profile. EveryInfra's public catalog lists only the base rate. Confirm the separate rate with EveryInfra Support in the account console before setting full_profile to true. Empty results and failures are not charged.",
         "A read over POST: the same /api/v1/social call as everyinfra.social.run, with platform and action fixed."
       ],
       "job": "social.profile",
