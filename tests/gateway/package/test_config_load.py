@@ -19,7 +19,7 @@ def test_the_design_example_loads_with_every_section(write_config: WriteConfig) 
     config = loaded.config
     assert config.server.data.host == "0.0.0.0"
     assert [lane.id for lane in config.lanes] == ["live", "bulk"]
-    assert config.credentials[1].budget is not None and config.credentials[1].budget.limit_usd == 500
+    assert config.teams[0].budgets[0].limit_usd == 200
     assert config.credentials[2].values["api_key"] == "file:/run/secrets/nimble_bulk"
     assert config.routing.profiles[0].router == "data-driven"
 

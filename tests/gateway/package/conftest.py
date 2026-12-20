@@ -21,8 +21,7 @@ database:
   url: env:WEB_ROUTER_GATEWAY_DATABASE_URL
 credentials:
   - { id: tavily-main, vendor: tavily, values: { api_key: env:TAVILY_API_KEY } }
-  - { id: exa-main, vendor: exa, values: { api_key: env:EXA_API_KEY },
-      budget: { limit_usd: 500, period: month } }
+  - { id: exa-main, vendor: exa, values: { api_key: env:EXA_API_KEY } }
   - { id: nimble-bulk, vendor: nimble, values: { api_key: file:/run/secrets/nimble_bulk } }
 credential_sets:
   - { id: default, members: [tavily-main, exa-main] }
@@ -44,7 +43,7 @@ budgets:
 teams:
   - id: research
     lane: live
-    budgets: [{ limit_usd: 200, period: month, alerts: [0.5, 0.8, 1.0] }]
+    budgets: [{ limit_usd: 200, period: month }]
 telemetry:
   prometheus: true
 """

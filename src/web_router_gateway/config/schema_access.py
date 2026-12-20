@@ -6,22 +6,13 @@ from typing import Literal
 
 from pydantic import Field, field_validator
 
-from web_router_gateway.config.base import Fraction, Id, ReadOnlyDict, Section, Usd
+from web_router_gateway.config.base import Id, ReadOnlyDict, Section, Usd
 from web_router_gateway.config.refs import SecretRef
-from web_router_gateway.constants import MSG_BAD_ALERT
 
 
 class Budget(Section):
     limit_usd: Usd
     period: Literal["day", "week", "month"]
-    alerts: tuple[Fraction, ...] = ()
-
-    @field_validator("alerts")
-    @classmethod
-    def _alerts_are_fractions(cls, alerts: tuple[float, ...]) -> tuple[float, ...]:
-        if any(not 0 < share <= 1 for share in alerts):
-            raise ValueError(MSG_BAD_ALERT)
-        return alerts
 
 
 class Credential(Section):
@@ -30,7 +21,6 @@ class Credential(Section):
     id: Id
     vendor: str = Field(min_length=1)
     values: dict[str, SecretRef] = Field(min_length=1)
-    budget: Budget | None = None
 
     @field_validator("values")
     @classmethod
