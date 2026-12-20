@@ -8,6 +8,12 @@ resolution-markers = [
     "python_full_version < '3.12' or (python_full_version >= '3.12' and python_full_version < '3.14' and sys_platform != 'emscripten')",
 ]
 
+[manifest]
+members = [
+    "webrouter",
+    "webrouter-gateway",
+]
+
 [[package]]
 name = "aiohappyeyeballs"
 version = "2.7.1"
@@ -3639,6 +3645,21 @@ dev = [
     { name = "pytest-cov", specifier = ">=5.0" },
     { name = "python-dotenv", specifier = ">=1.0" },
     { name = "ruff", specifier = ">=0.6" },
+]
+
+[[package]]
+name = "webrouter-gateway"
+version = "0.1.0.dev0"
+source = { editable = "gateway" }
+dependencies = [
+    { name = "pyyaml" },
+    { name = "webrouter", extra = ["mcp"] },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "pyyaml", specifier = ">=6.0" },
+    { name = "webrouter", extras = ["mcp"], editable = "." },
 ]
 
 [[package]]

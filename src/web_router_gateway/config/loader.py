@@ -1,0 +1,136 @@
+"""Load gateway.yaml and the environment into one validated, locked :class:`GatewayConfig`."""
+
+from __future__ import annotations
+
+import os
+from collections.abc import Hashable, Mapping
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+import yaml
+from pydantic import ValidationError
+
+from web_router_gateway.config.env import apply_environment
+from web_router_gateway.config.schema import GatewayConfig
+from web_router_gateway.constants import (
+    ENV_CONFIG,
+    ID_SECTIONS,
+    MSG_BAD_YAML,
+    MSG_CONFIG_UNREADABLE,
+    MSG_DUPLICATE_KEY,
+    MSG_INVALID,
+    MSG_NO_FILE,
+    MSG_NOT_A_MAPPING,
+)
+from web_router_gateway.errors import GatewayConfigError, read_error_reason
+
+
+@dataclass(frozen=True)
+class LoadedConfig:
+    """The configuration, the file it came from, and what that file set.
+
+    What the file sets is locked: no admin surface may change it. A section of entries with ids
+    locks each entry the file defines, so the database may still hold more of them.
+    """
+
+    config: GatewayConfig
+    path: Path | None
+    locked: frozenset[str]
+
+    def is_locked(self, section: str, item_id: str | None = None) -> bool:
+        return (f"{section}.{item_id}" if item_id is not None else section) in self.locked
+
+
+def load_config(path: str | Path | None = None, environ: Mapping[str, str] | None = None) -> LoadedConfig:
+    """Read ``path``, else ``WEB_ROUTER_GATEWAY_CONFIG``, else no file; then the variables; then validate.
+
+    Raises :class:`GatewayConfigError` with every problem found. Secrets stay references here.
+    """
+    env = os.environ if environ is None else environ
+    chosen = Path(path) if path is not None else (Path(env[ENV_CONFIG]) if env.get(ENV_CONFIG) else None)
+    document = read_document(chosen) if chosen else {}
+    try:
+        config = GatewayConfig.model_validate(apply_environment(document, env))
+    except ValidationError as exc:
+        raise GatewayConfigError(_describe(exc, str(chosen or "environment"))) from None
+    return LoadedConfig(config=config, path=chosen, locked=_locks(document))
+
+
+def read_document(path: Path) -> dict[str, Any]:
+    """The parsed file: a mapping, with duplicate keys refused rather than silently last-one-wins."""
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (FileNotFoundError, IsADirectoryError):
+        raise GatewayConfigError(MSG_NO_FILE.format(path=path)) from None
+    except (OSError, UnicodeDecodeError) as exc:
+        raise GatewayConfigError(MSG_CONFIG_UNREADABLE.format(path=path, reason=read_error_reason(exc))) from None
+    try:
+        document = yaml.load(text, Loader=_StrictLoader)  # a SafeLoader subclass
+    except _DuplicateKeyError as exc:
+        raise GatewayConfigError(MSG_DUPLICATE_KEY.format(path=path, key=exc.key, line=exc.line)) from None
+    except yaml.MarkedYAMLError as exc:
+        mark = exc.problem_mark
+        line, column = (mark.line + 1, mark.column + 1) if mark else (0, 0)
+        problem = MSG_BAD_YAML.format(path=path, line=line, column=column, problem=exc.problem)
+        raise GatewayConfigError(problem) from None
+    except yaml.YAMLError as exc:  # a reader error: a character YAML does not allow
+        raise GatewayConfigError(MSG_CONFIG_UNREADABLE.format(path=path, reason=type(exc).__name__)) from None
+    if document is None:
+        return {}
+    if not isinstance(document, dict):
+        raise GatewayConfigError(MSG_NOT_A_MAPPING.format(path=path))
+    cleaned: dict[str, Any] = _without_nulls(document)
+    return cleaned
+
+
+def _without_nulls(value: Any) -> Any:
+    """Drop every `key: null`, at any depth: a null sets nothing, exactly like leaving the key out."""
+    if isinstance(value, dict):
+        return {key: _without_nulls(item) for key, item in value.items() if item is not None}
+    if isinstance(value, list):
+        return [_without_nulls(item) for item in value]
+    return value
+
+
+class _DuplicateKeyError(Exception):
+    def __init__(self, key: object, line: int) -> None:
+        super().__init__(key)
+        self.key, self.line = key, line
+
+
+_MERGE_TAG = "tag:yaml.org,2002:merge"
+
+
+class _StrictLoader(yaml.SafeLoader):  # type: ignore[misc,unused-ignore]  # typed only where types-PyYAML is installed
+    def construct_mapping(self, node: yaml.MappingNode, deep: bool = False) -> dict[Any, Any]:
+        seen: set[Any] = set()
+        for key_node, _ in node.value:
+            # `<<: *anchor` merges a block whose keys this mapping may override, so only explicit keys count.
+            key = "<<" if key_node.tag == _MERGE_TAG else self.construct_object(key_node, deep=deep)
+            if isinstance(key, Hashable):  # an unhashable key is the constructor's own error
+                if key in seen:
+                    raise _DuplicateKeyError(key, key_node.start_mark.line + 1)
+                seen.add(key)
+        mapping: dict[Any, Any] = super().construct_mapping(node, deep=deep)
+        return mapping
+
+
+def _locks(document: Mapping[str, Any]) -> frozenset[str]:
+    locks: set[str] = set()
+    for section, value in document.items():
+        if section in ID_SECTIONS:  # validated: a list of entries, each with an id
+            locks.update(f"{section}.{entry['id']}" for entry in value)
+        else:
+            locks.add(str(section))
+    return frozenset(locks)
+
+
+def _describe(exc: ValidationError, source: str) -> str:
+    """Where and why, never the offending value: it may be a secret pasted where a reference belongs."""
+    problems = [
+        f"- {'.'.join(str(part) for part in error['loc']) or '(top level)'}: "
+        + error["msg"].removeprefix("Value error, ")
+        for error in exc.errors(include_input=False, include_url=False)
+    ]
+    return MSG_INVALID.format(source=source, count=len(problems), problems="\n".join(problems))

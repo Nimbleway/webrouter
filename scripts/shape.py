@@ -1,6 +1,6 @@
 """Measure the file-length rule: a Python file is at most 400 lines.
 
-Covers ``src/web_router/``, ``scripts/``, ``benchmarks/`` and ``tests/``.
+Covers ``src/web_router/``, ``src/web_router_gateway/``, ``scripts/``, ``benchmarks/`` and ``tests/``.
 ``tests/test_shape.py`` holds every file to the limit, except those recorded in
 ``tests/shape_baseline.json``, which may keep their size or shrink but never
 grow. Ruff has no file-length rule, so this one lives here; functions are
@@ -19,7 +19,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SOURCE_DIRS = ("src/web_router", "scripts", "benchmarks", "tests")
+SOURCE_DIRS = ("src/web_router", "src/web_router_gateway", "scripts", "benchmarks", "tests")
 BASELINE = ROOT / "tests" / "shape_baseline.json"
 MAX_FILE_LINES = 400
 
