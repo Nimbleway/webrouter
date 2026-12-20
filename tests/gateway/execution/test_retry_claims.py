@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import asyncio
+import threading
+from typing import Any
+
 import pytest
 from sqlalchemy import select
 from tests.fixtures.fake_provider import FakeVendor
@@ -9,6 +13,8 @@ from tests.gateway.execution.conftest import WIDE, Rig, new_id, search
 
 from web_router_gateway.execution import ExecutionCode, ExecutionError
 from web_router_gateway.execution import dispatch as dispatch_module
+from web_router_gateway.execution import pipeline as pipeline_module
+from web_router_gateway.execution.hold import reserve_hold
 from web_router_gateway.requests import ClaimCode, ClaimError
 from web_router_gateway.storage.models import budget_reservations, budget_windows, spend_events
 
@@ -51,3 +57,26 @@ async def test_success_is_answered_only_after_the_bill_commits(
     assert again.value.code is ClaimCode.OUTCOME_UNCERTAIN
     assert len(vendor.ledger.calls) == 1
     assert ledger(rig)[0] == ["held", "released"]  # the sent call's hold is left for orphan recovery
+
+
+async def test_a_call_cancelled_while_its_hold_lands_gives_the_hold_back(
+    rig: Rig, vendor: FakeVendor, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    started, gate = threading.Event(), threading.Event()
+
+    def slow_reserve(*args: Any) -> None:
+        started.set()
+        gate.wait(5)
+        reserve_hold(*args)
+
+    monkeypatch.setattr(pipeline_module, "reserve_hold", slow_reserve)
+    task = asyncio.create_task(rig.executor().run(WIDE, search("call"), request_id=new_id()))
+    await asyncio.to_thread(started.wait, 5)
+    task.cancel()
+    await asyncio.sleep(0)
+    gate.set()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+
+    assert not vendor.ledger.calls
+    assert ledger(rig)[:2] == (["released"], [0])

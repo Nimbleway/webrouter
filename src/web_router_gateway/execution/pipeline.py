@@ -10,6 +10,7 @@ its claim. A call that never reached its router gives its hold back; one that di
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import functools
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
@@ -73,9 +74,7 @@ class Executor:
         with self._lease(grant) as router, price_snapshot(self._prices()), attempt_hooks(admit=grant.admit):
             estimate = router.estimate(request, provider=call.provider)
             hold = plan_hold(estimate, grant, self._config.policy.default.unpriced)
-            await asyncio.to_thread(
-                reserve_hold, self._engine, self._config, principal, request_id, hold.micros, self._now()
-            )
+            await self._reserve(principal, request_id, hold.micros)
             sent = Sent()
             send = functools.partial(dispatch, self._engine, principal, router, call, hold, sent)
             body = {"method": call.method, "provider": call.provider, "params": call.params}
@@ -90,6 +89,21 @@ class Executor:
         if done.response is None:
             raise ExecutionError(ExecutionCode.PROVIDER_ERROR)
         return Executed(done.response, charged_micros(done.settled.results))
+
+    async def _reserve(self, principal: Principal, request_id: str, micros: int) -> None:
+        """Hold ``micros``; a call cancelled mid-reserve waits for the hold to land, then gives it back."""
+        args = (self._engine, self._config, principal, request_id, micros, self._now())
+        reserving = asyncio.ensure_future(asyncio.to_thread(reserve_hold, *args))
+        try:
+            await asyncio.shield(reserving)
+        except asyncio.CancelledError:
+            await asyncio.shield(self._release_after(reserving, request_id))
+            raise
+
+    async def _release_after(self, reserving: asyncio.Future[None], request_id: str) -> None:
+        with contextlib.suppress(Exception):
+            await reserving
+        await asyncio.to_thread(release_quietly, self._engine, request_id)
 
     @contextmanager
     def _lease(self, grant: Grant) -> Iterator[AsyncWebRouter]:
