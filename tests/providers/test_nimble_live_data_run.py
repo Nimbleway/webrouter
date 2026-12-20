@@ -21,12 +21,9 @@ from tests.providers._nimble_live_data_payloads import (
     _run_payload,
 )
 from web_router.exceptions import ProviderError, UnsupportedFormatError
-from web_router.types_live_data import LiveDataRequest
-
-pytest.importorskip("nimble_python", reason="nimble extra not installed")
-
 from web_router.providers.nimble_live_data import NimbleLiveDataProvider
 from web_router.providers.nimble_live_data_map import to_response
+from web_router.types_live_data import LiveDataRequest
 
 
 @pytest.fixture

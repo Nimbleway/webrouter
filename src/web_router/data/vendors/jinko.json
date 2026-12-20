@@ -41,7 +41,6 @@
         "in": "header",
         "name": "X-API-Key",
         "value": "{api_key}",
-        "optional": true,
         "when": {
           "host": "api.gojinko.com"
         }
@@ -50,7 +49,6 @@
         "in": "header",
         "name": "X-API-Key",
         "value": "{sandbox_api_key}",
-        "optional": true,
         "when": {
           "host": "api.sandbox.gojinko.com"
         }
@@ -59,6 +57,7 @@
   },
   "notes": [
     "Billed in US dollars against the organization's prepaid credit, priced per call (live supplier calls cost more than cache reads); the Free plan includes $5 a month. A 402 means the balance is empty: do not retry it.",
+    "The selected host requires its matching key: JINKO_API_KEY for production or JINKO_SANDBOX_API_KEY for sandbox.",
     "Production keys need Jinko to approve the organization; a new account starts in sandbox, where calls are not billed.",
     "Demand selectors are <Level>:<Code> strings such as Country:US or City:PAR."
   ],
@@ -437,7 +436,7 @@
       },
       "notes": [
         "A read over POST. Cache-backed: fares are priced for one adult and can be 5-30 minutes stale; confirm the chosen one with jinko.flights.search.",
-        "limit caps the globally sorted list, so a missing date pair is not proof it has no fare; use find_dates for per-date coverage."
+        "Results are sorted by fare across all date pairs. Use page_token to continue when next_page_token is present. A missing date pair does not establish that no fare exists."
       ],
       "job": "travel.flights.search",
       "docs_url": "https://docs.gojinko.com/api/flight-calendar.md",

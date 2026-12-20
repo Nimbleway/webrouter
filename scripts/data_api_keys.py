@@ -7,13 +7,13 @@ some calls" and those endpoints name the variable they need.
 from __future__ import annotations
 
 from scripts.data_api_mdx import code, literal
-from scripts.vendors import endpoint_keys, needs_key, some_calls_need_key
-from web_router.vendors.schema import Vendor, VendorEndpoint
+from scripts.vendors import default_credential_names, endpoint_keys, needs_key, some_calls_need_key
+from web_router.vendors.schema import Vendor, VendorEndpoint, placeholders
 
 
 def _required(vendor: Vendor) -> list[str]:
     """The variables the vendor's badge names, once each: several credentials can read one variable."""
-    return list(dict.fromkeys(spec.env[0] for spec in vendor.auth.credentials.values() if spec.required))
+    return list(dict.fromkeys(default_credential_names(vendor)))
 
 
 def key_badge(vendor: Vendor) -> str:
@@ -25,7 +25,20 @@ def key_badge(vendor: Vendor) -> str:
     if not needs_key(vendor):
         return f'<span className="wc-badge">{literal("Key optional")}</span>'
     names = literal(", ").join(code(name) for name in _required(vendor))
-    return f'<span className="wc-badge wc-badge-key">{literal("Needs ")}{names}</span>'
+    label = "Default key " if any(item.when and not item.optional for item in vendor.auth.inject) else "Needs "
+    return f'<span className="wc-badge wc-badge-key">{literal(label)}{names}</span>'
+
+
+def credential_requirement(vendor: Vendor, credential: str) -> str:
+    """The setup table labels a key by the settings that require it."""
+    if vendor.auth.credentials[credential].required:
+        return "required"
+    conditions = [
+        " and ".join(f"`{vendor.settings[name].env[0]}={value}`" for name, value in item.when.items())
+        for item in vendor.auth.inject
+        if item.when and not item.optional and credential in placeholders(item.value)
+    ]
+    return "required when " + " or ".join(conditions) if conditions else "some calls"
 
 
 def endpoint_key_badge(vendor: Vendor, endpoint: VendorEndpoint) -> str:

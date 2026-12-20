@@ -85,6 +85,35 @@
         "body.type": "deep"
       }
     },
+    "index": {
+      "company": {
+        "body.category": "company"
+      },
+      "people": {
+        "body.category": "people"
+      },
+      "news": {
+        "body.category": "news"
+      },
+      "academic": {
+        "body.category": "publication"
+      },
+      "finance": {
+        "refused": "UnsupportedIndexError"
+      },
+      "code": {
+        "refused": "UnsupportedIndexError"
+      },
+      "places": {
+        "refused": "UnsupportedIndexError"
+      },
+      "shopping": {
+        "refused": "UnsupportedIndexError"
+      },
+      "social": {
+        "refused": "UnsupportedIndexError"
+      }
+    },
     "mode": {
       "exa-instant": {
         "body.type": "instant"
@@ -142,16 +171,17 @@
     "mode.exa-deep-lite": "docs: https://exa.ai/docs/reference/search",
     "mode.exa-deep": "docs: https://exa.ai/docs/reference/search",
     "mode.exa-deep-reasoning": "docs: https://exa.ai/docs/reference/search",
-    "mode.exa-highlights": "docs: https://exa.ai/docs/reference/search"
+    "mode.exa-highlights": "docs: https://exa.ai/docs/reference/search",
+    "index": "docs: https://exa.ai/docs/reference/search (category; company and people take no startPublishedDate or endPublishedDate, people no excludeDomains, each a 400). Not called live: no key on 2026-12-08"
   },
   "vendor_options": {
+    "category=<other>": {
+      "status": "passthrough",
+      "note": "personal site | financial report, which index does not name."
+    },
     "additionalQueries": {
       "status": "passthrough",
       "note": "1-10 extra queries; deep types only."
-    },
-    "category": {
-      "status": "passthrough",
-      "note": "company | publication | news | personal site | financial report | people."
     },
     "endPublishedDate": {
       "status": "passthrough",
