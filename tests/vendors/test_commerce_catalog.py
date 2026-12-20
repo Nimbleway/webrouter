@@ -15,19 +15,62 @@ def catalog() -> VendorCatalog:
     return builtin_catalog()
 
 
+@pytest.mark.parametrize(
+    ("endpoint", "target", "body"),
+    [
+        ("orbitsearch.profile.enrich", {"profile_id": "example-person"}, {}),
+        ("orbitsearch.profile.enrich_batch", {"profile_ids": ["example-person"]}, {"profile_ids": ["example-person"]}),
+    ],
+)
 @pytest.mark.parametrize("operation", ["partial", "full", "regenerate"])
 def test_orbit_profile_enrichment_only_accepts_quick(
-    operation: str, catalog: VendorCatalog, recorder: Recorder, make_caller: MakeCaller
+    endpoint: str,
+    target: dict[str, object],
+    body: dict[str, object],
+    operation: str,
+    catalog: VendorCatalog,
+    recorder: Recorder,
+    make_caller: MakeCaller,
 ) -> None:
     caller = make_caller(recorder, {"orbitsearch": {"api_key": "test-key"}})
-    endpoint = "orbitsearch.profile.enrich"
-    params = {"profile_id": "example-person", "operation": operation}
     with pytest.raises(UnsupportedParameterError, match="operation"):
-        _call(caller, catalog, endpoint, params)
+        _call(caller, catalog, endpoint, {**target, "operation": operation})
     assert not recorder.requests
 
-    _call(caller, catalog, endpoint, {**params, "operation": "quick"})
-    assert recorder.body() == {"operation": "quick"}
+    _call(caller, catalog, endpoint, {**target, "operation": "quick"})
+    assert recorder.body() == {**body, "operation": "quick"}
+
+
+def test_orbit_batch_poll_uses_the_raw_child_request_id(
+    catalog: VendorCatalog, recorder: Recorder, make_caller: MakeCaller
+) -> None:
+    status_endpoint = "orbitsearch.enrich.status"
+    batch = catalog.endpoint("orbitsearch.profile.enrich_batch")
+    guidance = " ".join(note for note in batch.notes if status_endpoint in note)
+    assert "child request_id" in guidance
+    assert "passed as it is" in guidance
+
+    caller = make_caller(recorder, {"orbitsearch": {"api_key": "test-key"}})
+    _call(caller, catalog, status_endpoint, {"request_id": "batch-id:example-person"})
+    assert recorder.last.url.raw_path == b"/v3/enrich/requests/batch-id%3Aexample-person"
+
+
+@pytest.mark.parametrize("endpoint", ["channel3.products.image_search", "channel3.products.in_image"])
+def test_channel3_image_search_sends_shopper_id_in_header(
+    endpoint: str, catalog: VendorCatalog, recorder: Recorder, make_caller: MakeCaller
+) -> None:
+    caller = make_caller(recorder, {"channel3": {"api_key": "test-key"}})
+    image = {"image_url": "https://example.com/images/chair.jpg"}
+    _call(caller, catalog, endpoint, {**image, "user_id": "example-shopper"})
+
+    assert recorder.last.headers["x-user-id"] == "example-shopper"
+    assert recorder.body() == image
+
+
+def test_accuweather_summary_omits_products_outside_the_catalog(catalog: VendorCatalog) -> None:
+    unsupported = ("past-24-hour conditions", "forecast alarms", "tropical storms", "radar imagery")
+    summary = catalog.vendor("accuweather").summary.lower()
+    assert not [product for product in unsupported if product in summary]
 
 
 @pytest.mark.parametrize("credentials", [{}, {"gloria": {"api_key": "test-key"}}])
@@ -64,6 +107,27 @@ def test_jinko_cached_flights_send_airport_and_return_filters(
         assert set(catalog.endpoint(endpoint).params[name].enum or []) == {"airport", "city"}
 
     _call(make_caller(recorder, {"jinko": {"api_key": "test-key"}}), catalog, endpoint, params)
+    assert recorder.body() == params
+
+
+@pytest.mark.parametrize(
+    ("endpoint", "route"),
+    [
+        ("jinko.flights.dates", {"origins": ["LAX"], "destinations": ["NYC"], "trip_type": "oneway"}),
+        ("jinko.flights.lowest_fare", {"origins": ["LAX"], "destinations": ["NYC"], "trip_type": "oneway"}),
+        ("jinko.flights.price_snapshot", {"origin": "LAX", "destination": "NYC", "departure_date": "2027-06-10"}),
+        (
+            "jinko.flights.schedule",
+            {"origin": "LAX", "destination": "NYC", "departure_date": "2027-06-10", "trip_type": "oneway"},
+        ),
+    ],
+)
+def test_jinko_flight_reads_send_city_and_airport_types(
+    endpoint: str, route: dict[str, object], catalog: VendorCatalog, recorder: Recorder, make_caller: MakeCaller
+) -> None:
+    params = {**route, "origin_type": "airport", "destination_type": "city"}
+    _call(make_caller(recorder, {"jinko": {"api_key": "test-key"}}), catalog, endpoint, params)
+
     assert recorder.body() == params
 
 
