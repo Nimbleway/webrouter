@@ -371,7 +371,7 @@
         },
         "sort_field": {
           "in": "query",
-          "type": "array",
+          "type": "string",
           "description": "The company attributes to sort by, up to 3, separated by commas and applied in order, all in sort[direction], such as employee_count,name. One or more of: relevance, name, employee_count, revenue, founded_year, id.",
           "wire_name": "sort[field]"
         },
@@ -458,7 +458,7 @@
         },
         "sort_field": {
           "in": "query",
-          "type": "array",
+          "type": "string",
           "description": "The company attributes to sort by, up to 3, separated by commas and applied in order, all in sort[direction], such as employee_count,name. One or more of: relevance, name, employee_count, revenue, founded_year, id.",
           "wire_name": "sort[field]"
         },

@@ -66,6 +66,26 @@ def test_call_vendor_sends_to_the_vendor() -> None:
     assert recorder.last.headers["DD-APPLICATION-KEY"] == "dd-app"
 
 
+@pytest.mark.parametrize("job", ["advanced_search_ids", "advanced_search"])
+@pytest.mark.parametrize("sort", ["id", "employee_count,name", "relevance,revenue,founded_year"])
+def test_leadfeeder_advanced_search_sends_one_sort_value(job: str, sort: str) -> None:
+    recorder = Recorder()
+    endpoint = f"leadfeeder.companies.{job}_jobs.create"
+    with WebRouter(data_api_credentials={"leadfeeder": {"api_key": "leadfeeder-test"}}) as router:
+        assert router.data_api_endpoint(endpoint).params["sort_field"].type == "string"
+        _wire(router, recorder)
+        router.call_data_api(
+            endpoint,
+            {
+                "account_id": "123456",
+                "data": {"type": f"companies_{job}_job"},
+                "sort_field": sort,
+            },
+        )
+
+    assert recorder.last.url.params.get_list("sort[field]") == [sort]
+
+
 def test_vendor_request_reaches_paths_the_catalog_does_not_name() -> None:
     recorder = Recorder()
     with WebRouter(data_api_credentials=DATADOG) as router:
