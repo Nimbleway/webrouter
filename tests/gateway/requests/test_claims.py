@@ -10,7 +10,7 @@ import pytest
 from sqlalchemy import Engine
 from sqlalchemy.exc import OperationalError
 
-from tests.gateway.requests.conftest import BODY, Provider, WallClock, new_id, principal
+from tests.gateway.requests.conftest import BODY, KEY, OP, Provider, WallClock, new_id, principal, refused
 from web_router_gateway.auth import Authenticator, KeyCache, Plane, Principal, create_virtual_key, rotate
 from web_router_gateway.requests import (
     MIN_RETENTION,
@@ -25,17 +25,9 @@ from web_router_gateway.requests import (
 from web_router_gateway.requests.digest import retry_key_hash
 from web_router_gateway.requests.states import Scope
 
-OP = "search"
 
-
-def _run(store: ClaimStore, provider: Provider, who: Principal | None = None, key: str = "k", op: str = OP) -> None:
+def _run(store: ClaimStore, provider: Provider, who: Principal | None = None, key: str = KEY, op: str = OP) -> None:
     asyncio.run(paid_call(store, who or principal(), op, key, BODY, new_id(), provider))
-
-
-def _code(store: ClaimStore, who: Principal | None = None, key: str = "k", op: str = OP) -> ClaimCode:
-    with pytest.raises(ClaimError) as caught:
-        _run(store, Provider(), who, key, op)
-    return caught.value.code
 
 
 def test_a_retry_key_is_scoped_to_its_key_and_operation(store: ClaimStore, provider: Provider) -> None:
@@ -47,14 +39,14 @@ def test_a_retry_key_is_scoped_to_its_key_and_operation(store: ClaimStore, provi
 
 @pytest.mark.parametrize("key", ["", "x" * 256, "has space", "naïve"])
 def test_a_malformed_retry_key_is_refused(store: ClaimStore, key: str) -> None:
-    assert _code(store, key=key) is ClaimCode.INVALID_REQUEST
+    assert refused(store, key=key).code is ClaimCode.INVALID_REQUEST
 
 
 def test_completed_claims_are_kept_for_24_hours(store: ClaimStore, provider: Provider, clock: WallClock) -> None:
     _run(store, provider)
     clock.advance(MIN_RETENTION - timedelta(seconds=1))
     assert store.purge() == 0
-    assert _code(store) is ClaimCode.ALREADY_COMPLETED
+    assert refused(store).code is ClaimCode.ALREADY_COMPLETED
     clock.advance(timedelta(seconds=2))
     _run(store, provider)  # past retention a reused key is a new request
     assert len(provider.calls) == 2
@@ -75,7 +67,7 @@ def test_a_rotated_virtual_key_still_owns_its_claims(engine: Engine, store: Clai
     new = rotate(engine, Plane.DATA, old.kid, timedelta(0))
     assert new is not None
     rotated = Authenticator(Plane.DATA, KeyCache(engine)).authenticate(f"Bearer {new.token}")
-    assert _code(store, rotated) is ClaimCode.ALREADY_COMPLETED
+    assert refused(store, rotated).code is ClaimCode.ALREADY_COMPLETED
     assert read_status(store, rotated, provider.calls[0]) is not None
 
 
@@ -83,9 +75,9 @@ def test_a_master_key_rotation_keeps_old_claims_verifiable(
     store: ClaimStore, make_store: Callable[..., ClaimStore], provider: Provider
 ) -> None:
     _run(store, provider)
-    assert _code(make_store(b"new-master", b"test-master-key-one")) is ClaimCode.ALREADY_COMPLETED
+    assert refused(make_store(b"new-master", b"test-master-key-one")).code is ClaimCode.ALREADY_COMPLETED
     # Without the old key the inputs cannot be compared, so nothing is sent.
-    assert _code(make_store(b"new-master")) is ClaimCode.STORE_UNAVAILABLE
+    assert refused(make_store(b"new-master")).code is ClaimCode.STORE_UNAVAILABLE
     assert len(provider.calls) == 1
 
 
@@ -122,7 +114,7 @@ def test_a_stale_holder_cannot_finish_a_claim_it_lost(store: ClaimStore, clock: 
     stale = store.claim(principal(), OP, "k", BODY, new_id())
     clock.advance(timedelta(minutes=5))
     fresh = store.claim(principal(), OP, "k", BODY, new_id())
-    assert (fresh.request_id, fresh.resumed) == (stale.request_id, True)
+    assert fresh.request_id == stale.request_id
     assert not store.renew(stale) and not store.release(stale)
     store.dispatch(fresh)
     assert not store.complete(stale, 200) and not store.mark_uncertain(stale)
@@ -136,12 +128,12 @@ def test_a_stale_holder_cannot_finish_a_claim_it_lost(store: ClaimStore, clock: 
 def test_two_retries_cannot_both_take_over_one_claim(
     store: ClaimStore, clock: WallClock, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    store.claim(principal(), OP, "k", BODY, new_id())
+    first = store.claim(principal(), OP, "k", BODY, new_id())
     clock.advance(timedelta(minutes=5))
     scope = Scope(principal().kid, "research", OP, retry_key_hash("k"))
     with store.engine.connect() as connection:
         seen = retry._read(connection, scope)  # what a second retry read before the first took over
-    assert store.claim(principal(), OP, "k", BODY, new_id()).resumed
+    assert store.claim(principal(), OP, "k", BODY, new_id()).request_id == first.request_id
     monkeypatch.setattr(retry, "_read", lambda *_args: seen)
     assert retry.resolve(store, scope, BODY) is None
 
@@ -154,6 +146,6 @@ def test_a_failed_dispatch_mark_frees_the_key(
 
     with monkeypatch.context() as patch:
         patch.setattr(store, "dispatch", lost)
-        assert _code(store) is ClaimCode.STORE_UNAVAILABLE
+        assert refused(store).code is ClaimCode.STORE_UNAVAILABLE
     _run(store, provider)
     assert len(provider.calls) == 1

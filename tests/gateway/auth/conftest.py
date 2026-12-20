@@ -10,7 +10,7 @@ from sqlalchemy import Engine
 from sqlalchemy.exc import OperationalError
 
 from tests.gateway.storage.conftest import Target, postgres_database, postgres_url, target
-from web_router_gateway.auth import Authenticator, KeyCache, Plane, records
+from web_router_gateway.auth import Authenticator, KeyCache, Plane, Principal, records
 from web_router_gateway.auth.keys import checksum
 from web_router_gateway.storage import open_store
 
@@ -62,6 +62,11 @@ def forge(plane: Plane, kid: str, secret: str) -> str:
     """A key with a correct checksum around any kid and secret, as an attacker could build one."""
     body = f"{plane.value}_{kid}_{secret}"
     return f"{body}_{checksum(body)}"
+
+
+def principal(kid: str = "kidaaaaaaaaa", team: str = "research") -> Principal:
+    """A data-plane caller as the key middleware hands it on."""
+    return Principal(Plane.DATA, kid, team, None, None, frozenset())
 
 
 def later(seconds: float) -> datetime:

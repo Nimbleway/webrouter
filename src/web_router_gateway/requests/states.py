@@ -35,4 +35,3 @@ class Claim:
 
     request_id: str
     token: int
-    resumed: bool

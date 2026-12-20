@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import uuid
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
@@ -9,16 +10,18 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from sqlalchemy import Engine
 
-from tests.gateway.auth.conftest import engine
+from tests.gateway.auth.conftest import engine, principal
 from tests.gateway.storage.conftest import postgres_database, postgres_url, target
-from web_router_gateway.auth import Plane, Principal
-from web_router_gateway.requests import ClaimStore, RequestDigester, Timing
+from web_router_gateway.auth import Principal
+from web_router_gateway.requests import ClaimError, ClaimStore, RequestDigester, Timing, paid_call
 
-__all__ = ["engine", "postgres_database", "postgres_url", "target"]
+__all__ = ["engine", "postgres_database", "postgres_url", "principal", "target"]
 
 MASTER = b"test-master-key-one"
 LEASE = timedelta(minutes=5)
 BODY = {"query": "ACME-ONLY-INPUT", "max_results": 5}
+OP = "search"
+KEY = "retry-1"
 
 
 class WallClock:
@@ -71,9 +74,16 @@ def provider() -> Provider:
     return Provider()
 
 
-def principal(kid: str = "kidaaaaaaaaa", team: str = "research") -> Principal:
-    return Principal(Plane.DATA, kid, team, None, None, frozenset())
-
-
 def new_id() -> str:
     return uuid.uuid4().hex
+
+
+def refused(
+    store: ClaimStore, who: Principal | None = None, *, key: str = KEY, body: object = BODY, op: str = OP
+) -> ClaimError:
+    """The refusal a paid call gets; the provider it would have called counts no call."""
+    provider = Provider()
+    with pytest.raises(ClaimError) as caught:
+        asyncio.run(paid_call(store, who or principal(), op, key, body, new_id(), provider))
+    assert provider.calls == []
+    return caught.value

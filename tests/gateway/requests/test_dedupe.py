@@ -8,21 +8,13 @@ from collections.abc import Callable
 import pytest
 from sqlalchemy import Engine, select
 
-from tests.gateway.requests.conftest import BODY, LEASE, Provider, WallClock, new_id, principal
+from tests.gateway.requests.conftest import BODY, LEASE, OP, Provider, WallClock, new_id, principal, refused
 from web_router_gateway.requests import ClaimCode, ClaimError, ClaimState, ClaimStore, paid_call, read_status
 from web_router_gateway.storage.models import request_claim
-
-OP = "search"
 
 
 async def _run(store: ClaimStore, provider: Provider, *, key: str | None = "retry-1", body: object = BODY) -> object:
     return await paid_call(store, principal(), OP, key, body, new_id(), provider)
-
-
-def _refusal(store: ClaimStore, provider: Provider, **kwargs: object) -> ClaimError:
-    with pytest.raises(ClaimError) as caught:
-        asyncio.run(_run(store, provider, **kwargs))  # type: ignore[arg-type]
-    return caught.value
 
 
 async def test_racing_duplicates_reach_the_provider_once(store: ClaimStore) -> None:
@@ -49,14 +41,14 @@ async def test_racing_duplicates_reach_the_provider_once(store: ClaimStore) -> N
 
 def test_changed_inputs_are_refused_with_422(store: ClaimStore, provider: Provider) -> None:
     asyncio.run(_run(store, provider))
-    refusal = _refusal(store, provider, body={**BODY, "max_results": 6})
+    refusal = refused(store, body={**BODY, "max_results": 6})
     assert (refusal.code, refusal.status) == (ClaimCode.CONFLICT, 422)
     assert len(provider.calls) == 1
 
 
 def test_changed_inputs_win_over_in_flight(store: ClaimStore, provider: Provider) -> None:
     store.claim(principal(), OP, "retry-1", BODY, new_id())
-    assert _refusal(store, provider, body={"query": "other"}).code is ClaimCode.CONFLICT
+    assert refused(store, body={"query": "other"}).code is ClaimCode.CONFLICT
 
 
 def test_a_lost_response_is_not_paid_for_again_even_after_a_restart(
@@ -64,7 +56,7 @@ def test_a_lost_response_is_not_paid_for_again_even_after_a_restart(
 ) -> None:
     asyncio.run(_run(store, provider))  # the provider answered; the client never saw it
     restarted = make_store()
-    refusal = _refusal(restarted, provider)
+    refusal = refused(restarted)
     assert (refusal.code, refusal.status) == (ClaimCode.ALREADY_COMPLETED, 409)
     assert refusal.body("r")["error"]["details"] == {  # type: ignore[index]
         "original_request_id": provider.calls[0],
@@ -81,15 +73,18 @@ def test_a_crash_after_dispatch_blocks_every_retry(
     claim = store.claim(principal(), OP, "retry-1", BODY, new_id())
     store.dispatch(claim)  # then the process dies
     restarted = make_store()
-    assert _refusal(restarted, provider).code is ClaimCode.IN_PROGRESS  # its lease still runs
+    assert refused(restarted).code is ClaimCode.IN_PROGRESS  # its lease still runs
     clock.advance(LEASE)
     status = read_status(restarted, principal(), claim.request_id)
     assert status is not None and status.state is ClaimState.UNCERTAIN
-    refusal = _refusal(restarted, provider)
+    refusal = refused(restarted)
     assert (refusal.code, refusal.original_id) == (ClaimCode.OUTCOME_UNCERTAIN, claim.request_id)
+    with restarted.engine.connect() as connection:
+        query = select(request_claim.c.state).where(request_claim.c.request_id == claim.request_id)
+        assert connection.execute(query).scalar_one() == "uncertain"  # stored, not only read as such
     clock.advance(LEASE * 1000)
     assert restarted.purge() == 0
-    assert _refusal(restarted, provider).code is ClaimCode.OUTCOME_UNCERTAIN
+    assert refused(restarted).code is ClaimCode.OUTCOME_UNCERTAIN
     assert provider.calls == []
 
 
@@ -110,7 +105,7 @@ def test_a_failed_call_is_uncertain_not_retried(store: ClaimStore) -> None:
 
     with pytest.raises(ConnectionResetError):
         asyncio.run(paid_call(store, principal(), OP, "retry-1", BODY, new_id(), broken))
-    assert _refusal(store, Provider()).code is ClaimCode.OUTCOME_UNCERTAIN
+    assert refused(store).code is ClaimCode.OUTCOME_UNCERTAIN
 
 
 def test_a_proven_pre_dispatch_failure_releases_the_claim(store: ClaimStore, provider: Provider) -> None:

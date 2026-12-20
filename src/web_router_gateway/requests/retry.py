@@ -59,7 +59,7 @@ def _decide(store: ClaimStore, connection: Connection, scope: Scope, body: objec
     token = int(row["lease_token"]) + 1
     if not _fence(connection, row, lease_token=token, lease_until=now + store.timing.lease):
         return None
-    return Claim(original, token, resumed=True)
+    return Claim(original, token)
 
 
 def _read(connection: Connection, scope: Scope) -> RowMapping | None:

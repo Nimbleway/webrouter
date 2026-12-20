@@ -89,18 +89,9 @@ class ClaimStore:
 
     def complete(self, claim: Claim, status_code: int) -> bool:
         """Record how the call ended; an ``uncertain`` claim resolves too, since the call did end."""
-        values = self._finished(status_code, None)
-        return self._move(claim, (ClaimState.DISPATCHED, ClaimState.UNCERTAIN), **values)
-
-    def reconcile(self, request_id: str, status_code: int, error_code: str | None = None) -> bool:
-        """Resolve an ``uncertain`` claim once an operator has checked the provider's records.
-
-        Its retry key then answers ``already_completed`` and, after retention, may be used again.
-        """
-        where = (rc.c.request_id == request_id, rc.c.state == ClaimState.UNCERTAIN)
-        with self.engine.begin() as connection:
-            statement = update(rc).where(*where).values(**self._finished(status_code, error_code))
-            return bool(connection.execute(statement).rowcount)
+        now = self.now()
+        values = {"completed_at": now, "status_code": status_code, "retain_until": now + self.timing.retention}
+        return self._move(claim, (ClaimState.DISPATCHED, ClaimState.UNCERTAIN), state=ClaimState.COMPLETED, **values)
 
     def mark_uncertain(self, claim: Claim) -> bool:
         """The call was sent and its outcome is unknown (an error, a disconnect): block every retry."""
@@ -138,23 +129,13 @@ class ClaimStore:
                 connection.execute(insert(rc).values(**row))
         except IntegrityError:
             return None  # someone holds this retry key (or, vanishingly, this request ID)
-        return Claim(request_id, 1, resumed=False)
+        return Claim(request_id, 1)
 
     def _move(self, claim: Claim, sources: tuple[ClaimState, ...], **values: object) -> bool:
         """One conditional update, so a holder whose claim was taken over changes nothing."""
         where = (rc.c.request_id == claim.request_id, rc.c.lease_token == claim.token, rc.c.state.in_(sources))
         with self.engine.begin() as connection:
             return bool(connection.execute(update(rc).where(*where).values(**values)).rowcount)
-
-    def _finished(self, status_code: int, error_code: str | None) -> dict[str, object]:
-        now = self.now()
-        return {
-            "state": ClaimState.COMPLETED,
-            "completed_at": now,
-            "status_code": status_code,
-            "error_code": error_code,
-            "retain_until": now + self.timing.retention,
-        }
 
     def _lease_end(self) -> datetime:
         return self.now() + self.timing.lease

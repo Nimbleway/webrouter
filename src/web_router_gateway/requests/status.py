@@ -7,7 +7,6 @@ ID is never proof of anything. The answer is metadata only: no inputs, no retry 
 from __future__ import annotations
 
 import asyncio
-import json
 import re
 import uuid
 from dataclasses import dataclass
@@ -17,13 +16,14 @@ from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 
 from web_router_gateway.auth import Plane, Principal
-from web_router_gateway.auth.middleware import REQUEST_ID_HEADER, App, Receive, Scope, Send
+from web_router_gateway.auth.middleware import App, Receive, Scope, Send, send_json
 from web_router_gateway.auth.records import utc
 from web_router_gateway.requests.errors import STATUS_PATH, ClaimCode, ClaimError
 from web_router_gateway.requests.states import ClaimState
 from web_router_gateway.requests.store import ClaimStore
 from web_router_gateway.storage.models import request_claim as rc
 
+NO_STORE = (b"cache-control", b"no-store")
 PATH = re.compile(re.escape(STATUS_PATH).replace(r"\{request_id\}", "(?P<request_id>[0-9a-f]{32})"))
 
 
@@ -87,30 +87,14 @@ class RequestStatusApp:
             if isinstance(principal, Principal):
                 status = await asyncio.to_thread(read_status, self.store, principal, match["request_id"])
         except SQLAlchemyError:
-            await send_error(send, ClaimError(ClaimCode.STORE_UNAVAILABLE))
+            await _send_error(send, ClaimError(ClaimCode.STORE_UNAVAILABLE))
             return
         if status is None:
-            await send_error(send, ClaimError(ClaimCode.NOT_FOUND))
+            await _send_error(send, ClaimError(ClaimCode.NOT_FOUND))
             return
-        await send_json(send, 200, status.body(), uuid.uuid4().hex)
+        await send_json(send, 200, status.body(), uuid.uuid4().hex, [NO_STORE])
 
 
-async def send_error(send: Send, error: ClaimError, request_id: str | None = None) -> None:
-    """Send a refusal in the Gateway's error shape; the proxy uses this for a refused claim too."""
-    request_id = request_id or uuid.uuid4().hex
-    await send_json(send, error.status, error.body(request_id), request_id, error.headers())
-
-
-async def send_json(
-    send: Send, status: int, body: dict[str, object], request_id: str, extra: list[tuple[bytes, bytes]] | None = None
-) -> None:
-    payload = json.dumps(body).encode()
-    headers = [
-        (b"content-type", b"application/json"),
-        (b"content-length", str(len(payload)).encode()),
-        (b"cache-control", b"no-store"),
-        (REQUEST_ID_HEADER, request_id.encode()),
-        *(extra or []),
-    ]
-    await send({"type": "http.response.start", "status": status, "headers": headers})
-    await send({"type": "http.response.body", "body": payload})
+async def _send_error(send: Send, error: ClaimError) -> None:
+    request_id = uuid.uuid4().hex
+    await send_json(send, error.status, error.body(request_id), request_id, [NO_STORE, *error.headers()])
