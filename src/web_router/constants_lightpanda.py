@@ -24,9 +24,6 @@ LIGHTPANDA_SERVE_ARGV: Final = ("serve", "--host", "127.0.0.1", "--port", "0")
 LIGHTPANDA_LISTENING: Final = re.compile(r'"server running" address=127\.0\.0\.1:(\d+)')
 """The line ``serve`` logs once it accepts connections, with the port it picked."""
 
-LIGHTPANDA_CDP_URL: Final = "ws://127.0.0.1:{port}/"
-"""``serve`` answers CDP on its root path; there is no per-browser id in the URL."""
-
 LIGHTPANDA_TEMP_PREFIX: Final = "web-router-lightpanda-"
 
 MSG_LIGHTPANDA_NOT_FOUND: Final = (

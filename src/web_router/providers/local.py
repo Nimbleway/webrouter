@@ -290,15 +290,12 @@ class LocalBrowserProvider(BrowserProvider):
         return True
 
     def _wait_for_devtools(self, launched: Launched, executable: str) -> tuple[int, str]:
-        process, root = launched.process, launched.root
         deadline = time.monotonic() + LOCAL_BROWSER_STARTUP_TIMEOUT
         while True:
-            found = _read_port_file(root / LOCAL_BROWSER_PROFILE_DIR)
-            if found is None and launched.saved is None:
-                found = _read_log(root)
+            found = self._endpoint(launched)
             if found is not None:
                 return found
-            code = process.poll()
+            code = launched.process.poll()
             if code is not None:
                 raise self._did_not_start(executable, launched, MSG_LOCAL_EXITED.format(code=code))
             if time.monotonic() >= deadline:
@@ -306,6 +303,15 @@ class LocalBrowserProvider(BrowserProvider):
                     executable, launched, MSG_LOCAL_STARTUP_TIMEOUT.format(timeout=LOCAL_BROWSER_STARTUP_TIMEOUT)
                 )
             time.sleep(LOCAL_BROWSER_STARTUP_POLL)
+
+    def _endpoint(self, launched: Launched) -> tuple[int, str] | None:
+        """The DevTools port and path the browser reports once it listens, or ``None`` until it does."""
+        found = _read_port_file(launched.root / LOCAL_BROWSER_PROFILE_DIR)
+        if found is not None or launched.saved is not None:
+            return found
+        match = _LISTENING.search(log_text(launched.root))
+        url = urlsplit(match.group(1)) if match else None
+        return (url.port, url.path) if url and url.port is not None and url.path else None
 
     def _did_not_start(self, executable: str, launched: Launched, detail: str) -> ProviderError:
         tail = "" if launched.saved else log_text(launched.root)[-LOCAL_BROWSER_LOG_TAIL:].strip()
@@ -455,14 +461,6 @@ def _read_port_file(profile: Path) -> tuple[int, str] | None:
     if len(lines) < 2 or not lines[0].isdigit() or not lines[1].startswith("/"):
         return None
     return int(lines[0]), lines[1]
-
-
-def _read_log(root: Path) -> tuple[int, str] | None:
-    match = _LISTENING.search(log_text(root))
-    if match is None:
-        return None
-    url = urlsplit(match.group(1))
-    return (url.port, url.path) if url.port is not None and url.path else None
 
 
 def log_text(root: Path) -> str:

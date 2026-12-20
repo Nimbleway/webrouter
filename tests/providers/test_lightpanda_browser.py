@@ -16,9 +16,10 @@ from pathlib import Path
 import pytest
 
 from web_router import WebRouter
+from web_router._environment import environment
 from web_router.constants_lightpanda import ENV_LIGHTPANDA_PATH
 from web_router.exceptions import ConfigurationError, ProviderError, UnsupportedParameterError
-from web_router.providers import lightpanda
+from web_router.providers import local
 from web_router.providers.lightpanda import LightpandaBrowserProvider, find_lightpanda, lightpanda_installed
 from web_router.registry import configured_browser_providers
 from web_router.types import BrowserRequest, Viewport
@@ -123,7 +124,7 @@ def test_a_server_that_exits_before_listening_is_reported_with_its_output(
 
 def test_a_server_that_never_listens_is_stopped(fake: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("FAKE_LIGHTPANDA", "silent")
-    monkeypatch.setattr(lightpanda, "LOCAL_BROWSER_STARTUP_TIMEOUT", 0.3)
+    monkeypatch.setattr(local, "LOCAL_BROWSER_STARTUP_TIMEOUT", 0.3)
     with pytest.raises(ProviderError, match="still silent"):
         LightpandaBrowserProvider().open(BrowserRequest())
     [call] = _calls(fake)
@@ -138,6 +139,15 @@ def test_a_named_path_that_is_not_an_executable_raises_rather_than_searching_pat
         find_lightpanda()
     with pytest.raises(ConfigurationError, match="executable_path"):
         find_lightpanda(str(tmp_path / "also-missing"))
+
+
+def test_a_router_that_reads_no_environment_ignores_the_path_variable(
+    fake: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("PATH", "")
+    with environment(False), pytest.raises(ConfigurationError, match="no `lightpanda` binary found"):
+        find_lightpanda()
+    assert find_lightpanda(str(fake)) == str(fake)
 
 
 def test_with_no_binary_it_is_not_installed_and_not_listed(monkeypatch: pytest.MonkeyPatch) -> None:

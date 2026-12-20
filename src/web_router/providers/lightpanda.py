@@ -13,27 +13,16 @@ import os
 import shutil
 import subprocess
 import tempfile
-import time
 import uuid
 from pathlib import Path
 from typing import ClassVar
 
 from pydantic import SecretStr
 
-from web_router.constants import (
-    LOCAL_BROWSER_LOG_FILE,
-    LOCAL_BROWSER_LOG_TAIL,
-    LOCAL_BROWSER_PATH_OPTION,
-    LOCAL_BROWSER_STARTUP_POLL,
-    LOCAL_BROWSER_STARTUP_TIMEOUT,
-    MSG_LOCAL_DID_NOT_START,
-    MSG_LOCAL_EXITED,
-    MSG_LOCAL_LOG_TAIL,
-    MSG_LOCAL_STARTUP_TIMEOUT,
-)
+from web_router._environment import env_value
+from web_router.constants import LOCAL_BROWSER_LOG_FILE, LOCAL_BROWSER_PATH_OPTION, LOCAL_CDP_URL
 from web_router.constants_lightpanda import (
     ENV_LIGHTPANDA_PATH,
-    LIGHTPANDA_CDP_URL,
     LIGHTPANDA_COMMAND,
     LIGHTPANDA_LISTENING,
     LIGHTPANDA_SERVE_ARGV,
@@ -44,7 +33,7 @@ from web_router.constants_lightpanda import (
     MSG_LIGHTPANDA_NOT_FOUND,
     PROVIDER_LIGHTPANDA,
 )
-from web_router.exceptions import ConfigurationError, ProviderError, UnsupportedParameterError
+from web_router.exceptions import ConfigurationError, UnsupportedParameterError
 from web_router.providers.local import Launched, LocalBrowserProvider, log_text
 from web_router.types import BrowserRequest, BrowserSession
 
@@ -86,7 +75,7 @@ class LightpandaBrowserProvider(LocalBrowserProvider):
             raise
         launched = Launched(process, root)
         try:
-            port = self._wait_for_port(launched, executable)
+            port, path = self._wait_for_devtools(launched, executable)
         except BaseException:
             self._failed_start(launched)
             raise
@@ -95,29 +84,14 @@ class LightpandaBrowserProvider(LocalBrowserProvider):
         return BrowserSession(
             provider=self.name,
             session_id=session_id,
-            cdp_url=SecretStr(LIGHTPANDA_CDP_URL.format(port=port)),
+            cdp_url=SecretStr(LOCAL_CDP_URL.format(port=port, path=path)),
             raw={"pid": process.pid, "executable": executable, "port": port},
         )
 
-    def _wait_for_port(self, launched: Launched, executable: str) -> int:
-        deadline = time.monotonic() + LOCAL_BROWSER_STARTUP_TIMEOUT
-        while True:
-            log = log_text(launched.root)
-            match = LIGHTPANDA_LISTENING.search(log)
-            if match is not None:
-                return int(match.group(1))
-            code = launched.process.poll()
-            if code is not None:
-                detail = MSG_LOCAL_EXITED.format(code=code)
-            elif time.monotonic() >= deadline:
-                detail = MSG_LOCAL_STARTUP_TIMEOUT.format(timeout=LOCAL_BROWSER_STARTUP_TIMEOUT)
-            else:
-                time.sleep(LOCAL_BROWSER_STARTUP_POLL)
-                continue
-            tail = log[-LOCAL_BROWSER_LOG_TAIL:].strip()
-            if tail:
-                detail = MSG_LOCAL_LOG_TAIL.format(detail=detail, tail=tail)
-            raise ProviderError(self.name, MSG_LOCAL_DID_NOT_START.format(path=executable, detail=detail))
+    def _endpoint(self, launched: Launched) -> tuple[int, str] | None:
+        """The port ``serve`` logs once it listens; it answers CDP on its root path."""
+        match = LIGHTPANDA_LISTENING.search(log_text(launched.root))
+        return (int(match.group(1)), "/") if match else None
 
 
 def find_lightpanda(explicit: str | None = None) -> str:
@@ -128,7 +102,7 @@ def find_lightpanda(explicit: str | None = None) -> str:
     """
     for value, source in (
         (explicit, LOCAL_BROWSER_PATH_OPTION),
-        (os.environ.get(ENV_LIGHTPANDA_PATH), ENV_LIGHTPANDA_PATH),
+        (env_value(ENV_LIGHTPANDA_PATH), ENV_LIGHTPANDA_PATH),
     ):
         if value:
             # ``which`` keeps a relative path's directory, so PATH is never searched for a named one.
