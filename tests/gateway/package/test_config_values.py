@@ -30,8 +30,6 @@ def test_forwarded_mode_accepts_named_proxies(write_config: WriteConfig) -> None
     ("text", "expected"),
     [
         ("server: {data: {port: true}}\n", "server.data.port: must be a number, not true or false"),
-        ("lanes: [{id: l, sets: [{set: s, weight: true}]}]\n", "lanes.0.sets.0.weight: must be a number"),
-        ("lanes: [{id: l, sets: [{set: s}], rpm: true}]\n", "lanes.0.rpm: must be a number"),
         (
             "policy: {default: {max_cost_per_call_usd: true}}\n",
             "policy.default.max_cost_per_call_usd: must be a number",

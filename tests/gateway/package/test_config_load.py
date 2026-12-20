@@ -107,10 +107,10 @@ def test_an_unreadable_file_is_an_error_not_a_traceback(tmp_path: Path, content:
 
 
 def test_merge_keys_reuse_a_block_and_may_override_it(write_config: WriteConfig) -> None:
-    base = "  - &base {id: live, sets: [{set: s}], max_concurrency: 4}\n"
-    text = _SETS + "lanes:\n" + base + "  - {<<: *base, id: bulk, max_concurrency: 2}\n"
+    base = "  - &base {id: live, sets: [{set: s}]}\n"
+    text = _SETS + "lanes:\n" + base + "  - {<<: *base, id: bulk}\n"
     lanes = load_config(write_config(text), environ={}).config.lanes
-    assert [(lane.id, lane.max_concurrency) for lane in lanes] == [("live", 4), ("bulk", 2)]
+    assert [(lane.id, lane.sets[0].set) for lane in lanes] == [("live", "s"), ("bulk", "s")]
 
 
 def test_a_merged_block_may_itself_merge_and_override(write_config: WriteConfig) -> None:

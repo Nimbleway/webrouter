@@ -28,8 +28,8 @@ credential_sets:
   - { id: default, members: [tavily-main, exa-main] }
   - { id: bulk, members: [nimble-bulk, tavily-main] }
 lanes:
-  - { id: live, sets: [{ set: default, weight: 1 }], max_concurrency: 32 }
-  - { id: bulk, sets: [{ set: bulk, weight: 1 }], max_concurrency: 4, rpm: 120 }
+  - { id: live, sets: [{ set: default }] }
+  - { id: bulk, sets: [{ set: bulk }] }
 routing:
   profiles: [{ id: local, router: data-driven }]
 policy:

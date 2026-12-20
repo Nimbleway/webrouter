@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import Field, field_validator
 
-from web_router_gateway.config.base import Count, Fraction, Id, ReadOnlyDict, Section, Usd
+from web_router_gateway.config.base import Fraction, Id, ReadOnlyDict, Section, Usd
 from web_router_gateway.config.refs import SecretRef
 from web_router_gateway.constants import MSG_BAD_ALERT
 
@@ -46,14 +46,11 @@ class CredentialSet(Section):
 
 class LaneSet(Section):
     set: Id
-    weight: Count = 1
 
 
 class Lane(Section):
     id: Id
     sets: tuple[LaneSet, ...] = Field(min_length=1)
-    max_concurrency: Count | None = None
-    rpm: Count | None = None
 
 
 class Team(Section):

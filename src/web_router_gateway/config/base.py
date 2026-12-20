@@ -19,7 +19,6 @@ def _not_bool(value: object) -> object:
 
 
 NotBool = BeforeValidator(_not_bool)
-Count = Annotated[int, NotBool, Field(ge=1)]
 Usd = Annotated[float, NotBool, Field(gt=0, allow_inf_nan=False)]
 Fraction = Annotated[float, NotBool]
 
