@@ -1,0 +1,51 @@
+"""A store migrated by an earlier release upgrades to this one with its keys intact and usable."""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+
+import pytest
+from alembic import command
+from alembic.autogenerate import compare_metadata
+from alembic.migration import MigrationContext
+from sqlalchemy import Engine
+from tests.gateway.storage.conftest import Target
+
+from web_router_gateway.admin.keys import find_key
+from web_router_gateway.auth import Plane, records
+from web_router_gateway.storage import SCHEMA_VERSION, migrate
+from web_router_gateway.storage.compat import read_state
+from web_router_gateway.storage.engine import create_store_engine
+from web_router_gateway.storage.models import metadata
+from web_router_gateway.storage.url import database_url, is_sqlite, sqlite_path
+
+
+@pytest.fixture
+def bare(target: Target) -> Iterator[Engine]:
+    """An engine on the target's empty database, with no revision run yet."""
+    url = database_url(target.config, target.environ)
+    if is_sqlite(url):
+        sqlite_path(url).parent.mkdir(parents=True, exist_ok=True)
+    engine = create_store_engine(url)
+    yield engine
+    engine.dispose()
+
+
+def _migrate_to(engine: Engine, revision: str) -> None:
+    with engine.begin() as connection:
+        command.upgrade(migrate.alembic_config(connection), revision)
+
+
+@pytest.mark.parametrize("previous", ["0002", "0003"])
+def test_an_earlier_schema_upgrades_with_its_keys(bare: Engine, previous: str) -> None:
+    _migrate_to(bare, previous)
+    data = records.create_virtual_key(bare, team="default", alias="ci")
+    admin = records.create_admin_key(bare, actor="ops")
+    migrate.upgrade(bare)
+    with bare.connect() as connection:
+        state = read_state(connection)
+        assert state is not None and state.schema_version == SCHEMA_VERSION
+        assert compare_metadata(MigrationContext.configure(connection), metadata) == []
+        assert records.load(connection, Plane.DATA, data.kid) is not None
+        assert records.load(connection, Plane.ADMIN, admin.kid) is not None
+    assert find_key(bare, "ci").kid == data.kid
