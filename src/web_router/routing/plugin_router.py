@@ -88,7 +88,7 @@ class PluginRouter:
         """
         assert callable(self._route)  # checked when built
         try:
-            answer = self._route(request_to_wire(req))
+            answer = self._route(request_to_wire(req, limit=None))  # in process: no transport to cap
         except Exception as exc:  # the plugin's own failure, named by its type: its message may quote the prompt
             raise RouterPluginError(self.name, PLUGIN_WHY_ROUTE_RAISED.format(kind=type(exc).__name__)) from exc
         return self._decision(answer)

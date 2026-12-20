@@ -88,15 +88,16 @@ def _payload(data: object) -> dict[str, Any]:
     return out
 
 
-def request_to_wire(req: RouteRequest) -> dict[str, Any]:
+def request_to_wire(req: RouteRequest, *, limit: int | None = WIRE_MAX_NAMES) -> dict[str, Any]:
     """``req`` as the JSON object a router service receives, ``"schema": 1`` first.
 
-    It carries at most :data:`WIRE_MAX_NAMES` candidates in all, as a decision may name at most that many: past
-    it, the vendor mode candidates lowest in their method's static order are left out (:func:`.request_modes.within`).
+    It carries at most ``limit`` candidates in all, :data:`WIRE_MAX_NAMES` by default, as a decision may name at most
+    that many: past it, the vendor mode candidates lowest in their method's static order are left out
+    (:func:`.request_modes.within`). ``limit=None`` carries every candidate, for a router plugin in this process.
     A candidate's ``mode`` is sent only when it has one, so a router shown backends only reads what it always has;
     its ``measured`` only when ``False``, and ``prefer`` only when set.
     """
-    body = _request_adapter().dump_python(within(req, WIRE_MAX_NAMES), mode="json")
+    body = _request_adapter().dump_python(req if limit is None else within(req, limit), mode="json")
     for candidate in body["candidates"]:
         if candidate.get(CANDIDATE_MODE_KEY, "") is None:
             del candidate[CANDIDATE_MODE_KEY]
