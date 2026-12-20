@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
 import pytest
@@ -51,3 +52,11 @@ async def test_a_server_with_fetch_raw_still_points_the_agent_to_it(
     payload = await _cut_search(monkeypatch, allowlist)
     assert payload["truncated"] is True
     assert payload["note"].endswith(MCP_MSG_RAW_HINT)
+
+
+async def test_the_note_without_fetch_raw_keeps_a_cut_result_within_its_fitted_size(
+    no_keys: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    with_raw = await _cut_search(monkeypatch, "search,fetch_raw")
+    without_raw = await _cut_search(monkeypatch, "search")
+    assert len(json.dumps(without_raw)) <= len(json.dumps(with_raw))

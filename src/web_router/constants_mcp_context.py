@@ -27,8 +27,9 @@ from web_router.constants_mcp import MCP_TOOL_BUDGET_START, MCP_TOOL_BUDGET_STAT
 MCP_MSG_RAW_HINT = " fetch_raw with this handle returns it all."
 """Where a cut result says the rest is; on a server whose tool list leaves fetch_raw out, the next one instead."""
 
-MCP_MSG_RAW_NOT_SERVED = " The rest cannot be read through this server."
-"""Said in place of :data:`MCP_MSG_RAW_HINT` so an agent is not sent to a tool it cannot call."""
+MCP_MSG_RAW_NOT_SERVED = " This server cannot return the rest."
+"""Said in place of :data:`MCP_MSG_RAW_HINT` so an agent is not sent to a tool it cannot call. Swapped in after the
+result was fitted to its size cap, so it is never longer than the hint."""
 
 ENV_MCP_TOOLS = "WEB_ROUTER_MCP_TOOLS"
 """A comma-separated allowlist of the tools the server lists and serves, e.g. ``search,extract,answer``.
