@@ -67,10 +67,8 @@ class Ledger(Settling):
     reserved: float = 0.0
     """What the call reserved in :attr:`pool` for its own attempts, settled when it ends."""
     tried: list[_Tried] = field(default_factory=list)
-    parts: list[_Tried] = field(default_factory=list)
-    raced: dict[int, list[_Raced]] = field(
-        default_factory=dict
-    )  # by attempt: the requests a race started  # read part of an answer another attempt's response carries
+    parts: list[_Tried] = field(default_factory=list)  # read part of an answer another attempt's response carries
+    raced: dict[int, list[_Raced]] = field(default_factory=dict)  # by attempt: the requests a race started
     skipped: dict[str, str] = field(default_factory=dict)
     sent: bool = False
     """Set once a backend was sent a request, kept when a refused mode is taken back from :attr:`tried`."""
