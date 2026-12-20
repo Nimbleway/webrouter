@@ -12,8 +12,9 @@ from sqlalchemy import Engine
 from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
 from tests.gateway.auth.conftest import bearer
+from tests.gateway.auth.test_middleware import App as Spend
+from tests.gateway.auth.test_middleware import _call as call
 from web_router_gateway.auth import Authenticator, KeyAuthMiddleware, create_virtual_key
-from web_router_gateway.auth.middleware import Scope
 from web_router_gateway.config.schema_server import ClientIp
 from web_router_gateway.middleware.asgi import UVICORN_OPTIONS, guard
 
@@ -26,34 +27,9 @@ FORWARDED = ClientIp(mode="forwarded", trusted_proxies=(PROXY,))
 TRANSPORTS = [("rest", "http", "/v1/search"), ("mcp", "http", "/mcp"), ("mcp", "websocket", "/mcp")]
 
 
-class Spend:
-    """Stands in for a transport app: every call it sees would plan and pay for provider work."""
-
-    def __init__(self) -> None:
-        self.calls: list[Scope] = []
-
-    async def __call__(self, scope: Scope, receive: Any, send: Any) -> None:
-        self.calls.append(scope)
-        if scope["type"] == "websocket":
-            await send({"type": "websocket.accept"})
-            return
-        await send({"type": "http.response.start", "status": 200, "headers": []})
-        await send({"type": "http.response.body", "body": b"ok"})
-
-
 async def _call(app: Any, token: str, peer: str, xff: Sequence[str] = (), transport: tuple[str, ...] = TRANSPORTS[0]):
     _, kind, path = transport
-    headers = [(b"authorization", bearer(token).encode())] + [(b"x-forwarded-for", v.encode()) for v in xff]
-    scope = {"type": kind, "path": path, "headers": headers, "client": (peer, 40000)}
-    sent: list[dict[str, Any]] = []
-
-    async def receive() -> dict[str, Any]:
-        return {"type": "websocket.connect" if kind == "websocket" else "http.request", "body": b""}
-
-    async def send(message: dict[str, Any]) -> None:
-        sent.append(message)
-
-    await app(scope, receive, send)
+    sent = await call(app, path=path, headers=[bearer(token)], kind=kind, client=(peer, 40000), forwarded_for=xff)
     if kind == "websocket":
         return 403 if sent[0]["type"] == "websocket.close" else 200
     return sent[0]["status"]

@@ -13,13 +13,12 @@ from collections.abc import Iterable
 from typing import TYPE_CHECKING
 
 from web_router_gateway.auth.errors import AuthCode, AuthError
-from web_router_gateway.config.networks import IpNetwork, parse_network
+from web_router_gateway.config.networks import IpNetwork, checked_network, parse_network
 from web_router_gateway.middleware.client_ip import ClientAddress, contains
 
 if TYPE_CHECKING:  # records imports this module, and authenticate imports records
     from web_router_gateway.auth.authenticate import Principal
 
-MSG_BAD_RANGE = "{entry} is not an IP address or CIDR range"
 MSG_ALL_ADDRESSES = "{entry} allows every address; leave the key without ranges instead"
 
 log = logging.getLogger(__name__)
@@ -29,13 +28,7 @@ def key_ranges(entries: Iterable[str]) -> tuple[str, ...]:
     """The ranges in their normal form, each once; raises ``ValueError`` naming a bad one."""
     ranges: dict[str, None] = {}
     for entry in entries:
-        try:
-            network = parse_network(entry)
-        except ValueError:
-            raise ValueError(MSG_BAD_RANGE.format(entry=entry)) from None
-        if network.prefixlen == 0:
-            raise ValueError(MSG_ALL_ADDRESSES.format(entry=entry))
-        ranges[str(network)] = None
+        ranges[str(checked_network(entry, MSG_ALL_ADDRESSES))] = None
     return tuple(ranges)
 
 

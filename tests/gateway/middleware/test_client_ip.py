@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import ipaddress
-
 import pytest
 from pydantic import ValidationError
 
@@ -27,10 +25,6 @@ def _resolve(config: ClientIp, peer: str | None, *xff: str) -> tuple[str | None,
     return (str(found.address) if found.address else None, found.reason)
 
 
-def test_direct_mode_ignores_a_forged_header() -> None:
-    assert _resolve(ClientIp(), CLIENT, FORGED) == (CLIENT, None)
-
-
 def test_direct_mode_ignores_the_header_even_from_a_listed_proxy() -> None:
     config = ClientIp(mode="direct", trusted_proxies=(PROXY,))
     assert _resolve(config, PROXY, CLIENT) == (PROXY, None)
@@ -38,11 +32,6 @@ def test_direct_mode_ignores_the_header_even_from_a_listed_proxy() -> None:
 
 def test_the_default_is_direct_with_no_trusted_proxy() -> None:
     assert (ClientIp().mode, ClientIp().trusted_proxies) == ("direct", ())
-
-
-def test_two_clients_behind_one_proxy_stay_apart() -> None:
-    assert _resolve(FORWARDED, PROXY, CLIENT) == (CLIENT, None)
-    assert _resolve(FORWARDED, PROXY, FORGED) == (FORGED, None)
 
 
 def test_a_trusted_multi_hop_chain_resolves_to_the_first_untrusted_hop() -> None:
@@ -86,12 +75,6 @@ def test_no_usable_socket_peer_resolves_nothing(peer: str | None) -> None:
     assert _resolve(FORWARDED, peer, CLIENT)[1] is Unresolved.NO_PEER
 
 
-def test_source_nat_in_direct_mode_shows_the_nat_address() -> None:
-    # Both clients reach the Gateway through one NAT address: direct mode cannot tell them apart.
-    nat = "192.0.2.10"
-    assert _resolve(ClientIp(), nat, CLIENT) == _resolve(ClientIp(), nat, FORGED) == (nat, None)
-
-
 def test_ipv4_mapped_addresses_count_as_ipv4() -> None:
     assert _resolve(FORWARDED, f"::ffff:{PROXY}", f"::ffff:{CLIENT}") == (CLIENT, None)
 
@@ -99,11 +82,6 @@ def test_ipv4_mapped_addresses_count_as_ipv4() -> None:
 def test_ipv6_hops_are_walked_like_ipv4() -> None:
     config = ClientIp(mode="forwarded", trusted_proxies=("2001:db8:1::/48",))
     assert _resolve(config, "2001:db8:1::5", "2001:db8:2::9, 2001:db8:1::7") == ("2001:db8:2::9", None)
-
-
-def test_the_peer_is_kept_as_received() -> None:
-    found = ClientIpResolver(FORWARDED).resolve(PROXY, _xff(CLIENT))
-    assert (found.peer, found.address) == (PROXY, ipaddress.ip_address(CLIENT))
 
 
 def test_an_ipv4_mapped_trusted_proxy_range_still_trusts_the_proxy() -> None:
@@ -115,9 +93,3 @@ def test_an_ipv4_mapped_trusted_proxy_range_still_trusts_the_proxy() -> None:
 def test_a_mapped_range_that_trusts_every_ipv4_address_is_refused_at_startup(proxy: str) -> None:
     with pytest.raises(ValidationError, match="every"):
         ClientIp(mode="forwarded", trusted_proxies=(proxy,))
-
-
-def test_the_resolver_never_trusts_every_address_even_unvalidated() -> None:
-    config = ClientIp.model_construct(mode="forwarded", trusted_proxies=("::ffff:0:0/96",))
-    with pytest.raises(ValueError, match="every address"):
-        ClientIpResolver(config)

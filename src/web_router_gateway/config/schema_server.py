@@ -8,9 +8,9 @@ from urllib.parse import urlsplit
 from pydantic import BeforeValidator, Field, field_validator, model_validator
 
 from web_router_gateway.config.base import Section
-from web_router_gateway.config.networks import parse_network
+from web_router_gateway.config.networks import checked_network
 from web_router_gateway.config.refs import SecretRef
-from web_router_gateway.constants import MSG_BAD_PROXY, MSG_BAD_URL, MSG_FORWARDED_NEEDS_PROXIES, MSG_TRUST_ALL
+from web_router_gateway.constants import MSG_BAD_URL, MSG_FORWARDED_NEEDS_PROXIES, MSG_TRUST_ALL
 
 
 def check_url(url: str) -> str:
@@ -54,12 +54,7 @@ class ClientIp(Section):
     @classmethod
     def _proxies_are_networks(cls, proxies: tuple[str, ...]) -> tuple[str, ...]:
         for proxy in proxies:
-            try:
-                network = parse_network(proxy)  # converted first: ::ffff:0:0/96 is every IPv4 address
-            except ValueError:
-                raise ValueError(MSG_BAD_PROXY.format(proxy=proxy)) from None
-            if network.prefixlen == 0:
-                raise ValueError(MSG_TRUST_ALL.format(proxy=proxy))
+            checked_network(proxy, MSG_TRUST_ALL)  # converted first: ::ffff:0:0/96 is every IPv4 address
         return proxies
 
     @model_validator(mode="after")

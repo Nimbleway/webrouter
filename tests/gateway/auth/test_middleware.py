@@ -23,12 +23,21 @@ class App:
 
     async def __call__(self, scope: Scope, receive: Any, send: Any) -> None:
         self.calls.append(scope)
+        if scope["type"] == "websocket":
+            await send({"type": "websocket.accept"})
+            return
         await send({"type": "http.response.start", "status": 200, "headers": []})
         await send({"type": "http.response.body", "body": b"ok"})
 
 
 async def _call(
-    middleware: KeyAuthMiddleware, *, path: str = "/v1/search", headers: Sequence[str] = (), kind: str = "http"
+    middleware: Any,
+    *,
+    path: str = "/v1/search",
+    headers: Sequence[str] = (),
+    kind: str = "http",
+    client: tuple[str, int] | None = None,
+    forwarded_for: Sequence[str] = (),
 ) -> list[dict[str, Any]]:
     sent: list[dict[str, Any]] = []
 
@@ -38,7 +47,10 @@ async def _call(
     async def send(message: dict[str, Any]) -> None:
         sent.append(message)
 
-    scope = {"type": kind, "path": path, "headers": [(b"authorization", h.encode()) for h in headers]}
+    raw = [(b"authorization", h.encode()) for h in headers] + [(b"x-forwarded-for", v.encode()) for v in forwarded_for]
+    scope: dict[str, Any] = {"type": kind, "path": path, "headers": raw}
+    if client is not None:
+        scope["client"] = client
     await middleware(scope, receive, send)
     return sent
 

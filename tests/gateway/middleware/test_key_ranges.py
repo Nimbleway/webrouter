@@ -19,7 +19,7 @@ def _principal(*ranges: str) -> Principal:
 
 
 def _at(address: str) -> ClientAddress:
-    return ClientAddress(ipaddress.ip_address(address), address)
+    return ClientAddress(ipaddress.ip_address(address))
 
 
 def test_ranges_are_stored_in_normal_form_once(engine: Engine) -> None:
@@ -64,7 +64,7 @@ def test_an_ipv4_client_never_matches_an_ipv6_range() -> None:
         admit(_principal("::/1"), _at("1.2.3.4"))
 
 
-@pytest.mark.parametrize("client", [None, ClientAddress(None, "10.0.0.5", Unresolved.NO_CLIENT)])
+@pytest.mark.parametrize("client", [None, ClientAddress(None, Unresolved.NO_CLIENT)])
 def test_an_unresolved_client_is_refused_for_a_restricted_key(client: ClientAddress | None) -> None:
     with pytest.raises(AuthError) as refusal:
         admit(_principal("203.0.113.0/24"), client)

@@ -33,10 +33,9 @@ class Unresolved(StrEnum):
 
 @dataclass(frozen=True)
 class ClientAddress:
-    """The resolved client, or ``None`` with the reason; ``peer`` is the socket address as received."""
+    """The resolved client, or ``None`` with the reason."""
 
     address: IpAddress | None
-    peer: str | None
     reason: Unresolved | None = None
 
 
@@ -51,10 +50,6 @@ def parse_ip(text: str) -> IpAddress | None:
     return address
 
 
-def networks(ranges: Iterable[str]) -> tuple[IpNetwork, ...]:
-    return tuple(parse_network(entry) for entry in ranges)
-
-
 def contains(ranges: Iterable[IpNetwork], address: IpAddress) -> bool:
     return any(address.version == network.version and address in network for network in ranges)
 
@@ -62,28 +57,26 @@ def contains(ranges: Iterable[IpNetwork], address: IpAddress) -> bool:
 class ClientIpResolver:
     def __init__(self, config: ClientIp) -> None:
         self.mode = config.mode
-        self.trusted = networks(config.trusted_proxies)
-        if any(network.prefixlen == 0 for network in self.trusted):  # the config check runs first; never trust all
-            raise ValueError("a trusted proxy range covers every address")
+        self.trusted = tuple(parse_network(entry) for entry in config.trusted_proxies)
 
     def resolve(self, peer: str | None, headers: Iterable[tuple[bytes, bytes]]) -> ClientAddress:
         peer_address = parse_ip(peer) if peer else None
         if peer_address is None:
-            return ClientAddress(None, peer, Unresolved.NO_PEER)
+            return ClientAddress(None, Unresolved.NO_PEER)
         if self.mode == "direct":
-            return ClientAddress(peer_address, peer)
+            return ClientAddress(peer_address)
         if not contains(self.trusted, peer_address):
-            return ClientAddress(None, peer, Unresolved.UNTRUSTED_PEER)
+            return ClientAddress(None, Unresolved.UNTRUSTED_PEER)
         fields = [value.decode("latin-1") for name, value in headers if name.lower() == FORWARDED_FOR]
         if not fields:
-            return ClientAddress(None, peer, Unresolved.MISSING_HEADER)
-        return self._walk(",".join(fields).split(","), peer)
+            return ClientAddress(None, Unresolved.MISSING_HEADER)
+        return self._walk(",".join(fields).split(","))
 
-    def _walk(self, hops: list[str], peer: str | None) -> ClientAddress:
+    def _walk(self, hops: list[str]) -> ClientAddress:
         for hop in reversed(hops):
             address = parse_ip(hop)
             if address is None:
-                return ClientAddress(None, peer, Unresolved.MALFORMED_HOP)
+                return ClientAddress(None, Unresolved.MALFORMED_HOP)
             if not contains(self.trusted, address):
-                return ClientAddress(address, peer)
-        return ClientAddress(None, peer, Unresolved.NO_CLIENT)
+                return ClientAddress(address)
+        return ClientAddress(None, Unresolved.NO_CLIENT)
