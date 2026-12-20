@@ -7,7 +7,7 @@ from typing import Final
 
 _FENCE: Final = re.compile(r"^ {0,3}(?:(?:[-+*]|\d{1,9}[.)])[ \t]+)*(`{3,}|~{3,})(.*)$")
 _CLOSING_FENCE: Final = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
-_COMMENT: Final = re.compile(r"^( {0,3}(?:(?:[-+*]|[0-9]{1,9}[.)])[ \t]{1,4})*)<!--")
+_ITEM: Final = re.compile(r"(?:[-+*]|[0-9]{1,9}[.)])( +|$)")
 _MAX_TITLE: Final = 1_000
 _H1: Final = re.compile(r"^ {0,3}#[ \t]+(.*)$")
 _ATX: Final = re.compile(r"^ {0,3}#{1,6}(?:[ \t]|$)")
@@ -22,10 +22,11 @@ _TOKEN: Final = re.compile(
 def page_title(content: str) -> str:
     """The first H1 outside code fences and comment blocks, with inline formatting removed."""
     fence = ""
+    item_indents: list[int] = []
     comment_indent: int | None = None
     previous = ""
     for line in content.splitlines():
-        comment_indent = None if fence else _comment_indent(line, comment_indent)
+        comment_indent = None if fence else _comment_indent(line, comment_indent, item_indents)
         if comment_indent is not None:
             comment_indent = None if "-->" in line else comment_indent
             previous = ""
@@ -56,21 +57,26 @@ def page_title(content: str) -> str:
     return ""
 
 
-def _comment_indent(line: str, current: int | None) -> int | None:
-    """A list comment ends on leaving its item. A top-level comment needs no indent."""
-    if current == 0:
-        return 0
-    if current is not None:
-        leading = line[: len(line) - len(line.lstrip(" \t"))]
-        if len(leading) == len(line) or len(leading.expandtabs(4)) >= current:
-            return current
-    if "<!--" not in line:
+def _comment_indent(line: str, current: int | None, items: list[int]) -> int | None:
+    """Track the enclosing list even when the comment starts on a continuation line."""
+    if current == 0 or not line.strip(" \t"):
+        return current
+    line = line.expandtabs(4)
+    pos = len(line) - len(line.lstrip(" "))
+    if current is not None and pos >= current:
+        return current
+
+    while items and pos < items[-1]:
+        items.pop()
+    if pos - (items[-1] if items else 0) > 3:
+        return None  # Indented code.
+    while marker := _ITEM.match(line, pos):
+        # Empty items and markers followed by indented code take one space of padding.
+        pos = marker.end() if 1 <= len(marker[1]) <= 4 else marker.start(1) + 1
+        items.append(pos)
+    if not line.startswith("<!--", pos):
         return None
-    marker = _COMMENT.match(line)
-    if not marker:
-        return None
-    prefix = marker[1]
-    return len(prefix.expandtabs(4)) if prefix.strip() else 0
+    return items[-1] if items else 0
 
 
 def _atx_text(text: str) -> str:
