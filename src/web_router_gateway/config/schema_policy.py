@@ -1,15 +1,13 @@
-"""How calls are routed and governed: routing profiles, policy, budget behaviour, privacy and telemetry."""
+"""How calls are routed and governed: routing profiles, policy, budget behaviour and telemetry."""
 
 from __future__ import annotations
 
 import math
-from typing import Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import Field, field_validator
 
-from web_router_gateway.config.base import Count, Id, Section, Usd
-from web_router_gateway.config.schema_server import check_url
+from web_router_gateway.config.base import Id, Section, Usd
 from web_router_gateway.constants import MSG_BAD_TIMEZONE, MSG_BAD_UNPRICED
 
 
@@ -57,8 +55,6 @@ class Policy(Section):
 
 
 class BudgetSettings(Section):
-    on_store_error: Literal["deny", "allow_unbudgeted"] = "deny"
-    on_orphan: Literal["charge_estimate"] = "charge_estimate"
     timezone: str = "UTC"
 
     @field_validator("timezone")
@@ -71,18 +67,5 @@ class BudgetSettings(Section):
         return zone
 
 
-class Privacy(Section):
-    store_queries: bool = False
-    store_urls: bool = False
-    event_retention_days: Count = 90
-    job_request_retention_hours: Count = 24
-
-
 class Telemetry(Section):
     prometheus: bool = True
-    otlp_endpoint: str | None = None
-
-    @field_validator("otlp_endpoint")
-    @classmethod
-    def _endpoint_is_http(cls, url: str | None) -> str | None:
-        return url if url is None else check_url(url)

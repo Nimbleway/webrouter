@@ -31,16 +31,14 @@ server:
   client_ip: { mode: direct, trusted_proxies: [] }
 database:
   url: env:WEB_ROUTER_GATEWAY_DATABASE_URL
-secrets:
-  master_key: file:/run/secrets/master
 credentials:
   - { id: tavily-main, vendor: tavily, values: { api_key: env:TAVILY_API_KEY } }
 credential_sets:
   - { id: default, members: [tavily-main] }
 ```
 
-- **Secrets are references, never values.** A database or Redis URL, the master key and every
-  credential value is `env:NAME` (an environment variable) or `file:/absolute/path` (a file whose
+- **Secrets are references, never values.** The database URL and every credential value
+  is `env:NAME` (an environment variable) or `file:/absolute/path` (a file whose
   contents are the secret; one final line ending is dropped). A literal value there is refused, and an
   error never repeats it. A secret is used exactly as stored: one that starts or ends with whitespace is
   refused rather than trimmed.
@@ -65,12 +63,10 @@ references, or every problem it found, by where it is and why: never by the offe
 | `WEB_ROUTER_GATEWAY_DATA_DIR` | `data_dir` |
 | `WEB_ROUTER_GATEWAY_LOG_LEVEL`, `_LOG_FORMAT` | `logging` |
 | `WEB_ROUTER_GATEWAY_DATABASE_URL` | `database.url`, as a reference to the variable |
-| `WEB_ROUTER_GATEWAY_REDIS_URL` | `redis.url`, as a reference to the variable |
-| `WEB_ROUTER_GATEWAY_MASTER_KEY`, `_MASTER_KEY_FILE` | `secrets.master_key` (set one, not both) |
 
 A variable fills only what the file leaves out. One that disagrees with the file is an error rather
-than a silent override. The four secret variables are the exception: when the file already gives a
-reference for that setting, the file's reference is used and the variable is ignored.
+than a silent override. `WEB_ROUTER_GATEWAY_DATABASE_URL` is the exception: when the file already
+gives a reference for `database.url`, the file's reference is used and the variable is ignored.
 
 ## Reuse boundary
 

@@ -36,13 +36,13 @@ def test_export_config_prints_references_not_secrets(
     write_config: WriteConfig, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     monkeypatch.setenv("TAVILY_API_KEY", "tvly-MUST-NOT-APPEAR")
-    monkeypatch.setenv("WEB_ROUTER_GATEWAY_MASTER_KEY", "master-MUST-NOT-APPEAR")
+    monkeypatch.setenv("WEB_ROUTER_GATEWAY_DATABASE_URL", "postgresql://gw:MUST-NOT-APPEAR@db/gw")
     assert main(["--config", str(write_config(EXAMPLE)), "export-config"]) == 0
     out = capsys.readouterr().out
     assert "MUST-NOT-APPEAR" not in out
     exported = yaml.safe_load(out)
     assert exported["credentials"][0]["values"] == {"api_key": "env:TAVILY_API_KEY"}
-    assert exported["secrets"]["master_key"] == "env:WEB_ROUTER_GATEWAY_MASTER_KEY"
+    assert exported["database"]["url"] == "env:WEB_ROUTER_GATEWAY_DATABASE_URL"
 
 
 def test_export_config_output_loads_back(

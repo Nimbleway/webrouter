@@ -1,4 +1,4 @@
-"""Infrastructure sections of gateway.yaml: listeners, client addresses, stores, secrets and logs."""
+"""Infrastructure sections of gateway.yaml: listeners, client addresses, the database and logs."""
 
 from __future__ import annotations
 
@@ -81,16 +81,6 @@ class Database(Section):
     """``None`` keeps the default, SQLite in the data folder."""
 
     url: SecretRef | None = None
-
-
-class Redis(Section):
-    """Optional; nothing that holds money depends on it."""
-
-    url: SecretRef | None = None
-
-
-class Secrets(Section):
-    master_key: SecretRef | None = None
 
 
 class Logging(Section):

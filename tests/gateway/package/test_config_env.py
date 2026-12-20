@@ -42,25 +42,10 @@ def test_an_empty_variable_counts_as_unset() -> None:
     assert load_config(environ={"WEB_ROUTER_GATEWAY_PORT": ""}).config.server.data.port == 4000
 
 
-def test_secret_variables_become_references_to_themselves() -> None:
-    environ = {
-        "WEB_ROUTER_GATEWAY_DATABASE_URL": "postgresql://gateway:s3cret@db/gateway",
-        "WEB_ROUTER_GATEWAY_MASTER_KEY": "bWFzdGVy",
-    }
-    config = load_config(environ=environ).config
+def test_the_database_variable_becomes_a_reference_to_itself() -> None:
+    config = load_config(environ={"WEB_ROUTER_GATEWAY_DATABASE_URL": "postgresql://gateway:s3cret@db/gateway"}).config
     assert config.database.url == "env:WEB_ROUTER_GATEWAY_DATABASE_URL"
-    assert config.secrets.master_key == "env:WEB_ROUTER_GATEWAY_MASTER_KEY"
     assert "s3cret" not in config.model_dump_json()
-
-
-def test_a_master_key_file_variable_becomes_a_file_reference() -> None:
-    config = load_config(environ={"WEB_ROUTER_GATEWAY_MASTER_KEY_FILE": "/run/secrets/master"}).config
-    assert config.secrets.master_key == "file:/run/secrets/master"
-
-
-def test_both_master_key_variables_are_refused() -> None:
-    with pytest.raises(GatewayConfigError, match="not both"):
-        load_config(environ={"WEB_ROUTER_GATEWAY_MASTER_KEY": "a", "WEB_ROUTER_GATEWAY_MASTER_KEY_FILE": "/k"})
 
 
 def test_the_file_reference_wins_over_a_secret_variable(write_config: WriteConfig) -> None:

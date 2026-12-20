@@ -41,12 +41,9 @@ _BAD_HOST_URL = "https://admin:hunter2@host\uff03.example.com/"
         ("server: {public_url: 'https://ops:hunter2@webrouter.example.com'}\n", _URL_ERROR),
         ("server: {public_url: 'https://webrouter.example.com:99999'}\n", _URL_ERROR),
         (f"server: {{public_url: '{_BAD_HOST_URL}'}}\n", f"server.public_url: {_URL_ERROR}"),
-        (f"telemetry: {{otlp_endpoint: '{_BAD_HOST_URL}'}}\n", f"telemetry.otlp_endpoint: {_URL_ERROR}"),
-        ("telemetry: {otlp_endpoint: 'http://user:token@collector:4318'}\n", f"telemetry.otlp_endpoint: {_URL_ERROR}"),
         ("server: {data: {port: true}}\n", "server.data.port: must be a number, not true or false"),
         ("lanes: [{id: l, sets: [{set: s, weight: true}]}]\n", "lanes.0.sets.0.weight: must be a number"),
         ("lanes: [{id: l, sets: [{set: s}], rpm: true}]\n", "lanes.0.rpm: must be a number"),
-        ("privacy: {event_retention_days: true}\n", "privacy.event_retention_days: must be a number"),
         (
             "policy: {default: {max_cost_per_call_usd: true}}\n",
             "policy.default.max_cost_per_call_usd: must be a number",

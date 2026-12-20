@@ -20,10 +20,6 @@ server:
   public_url: https://webrouter.example.com
 database:
   url: env:WEB_ROUTER_GATEWAY_DATABASE_URL
-redis:
-  url: env:WEB_ROUTER_GATEWAY_REDIS_URL
-secrets:
-  master_key: env:WEB_ROUTER_GATEWAY_MASTER_KEY
 credentials:
   - { id: tavily-main, vendor: tavily, values: { api_key: env:TAVILY_API_KEY } }
   - { id: exa-main, vendor: exa, values: { api_key: env:EXA_API_KEY },
@@ -47,21 +43,13 @@ policy:
     domains: { deny: ["*.internal.example.com"], allow: [] }
     allow_private_networks: false
 budgets:
-  on_store_error: deny
-  on_orphan: charge_estimate
   timezone: UTC
 teams:
   - id: research
     lane: live
     budgets: [{ limit_usd: 200, period: month, alerts: [0.5, 0.8, 1.0] }]
-privacy:
-  store_queries: false
-  store_urls: false
-  event_retention_days: 90
-  job_request_retention_hours: 24
 telemetry:
   prometheus: true
-  otlp_endpoint: null
 """
 
 

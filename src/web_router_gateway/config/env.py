@@ -9,13 +9,9 @@ from typing import Any
 from web_router_gateway.constants import (
     ENV_FIELDS,
     ENV_LISTS,
-    ENV_MASTER_KEY_FILE,
-    ENV_PREFIX,
     ENV_SECRETS,
-    MSG_BOTH_MASTER_KEYS,
     MSG_ENV_CONFLICT,
     REF_ENV,
-    REF_FILE,
 )
 from web_router_gateway.errors import GatewayConfigError
 
@@ -39,15 +35,9 @@ def apply_environment(document: Mapping[str, Any], environ: Mapping[str, str]) -
             _set(merged, path, setting)
         elif _as_text(current) != _as_text(setting):
             raise GatewayConfigError(MSG_ENV_CONFLICT.format(name=name, field=".".join(path)))
-    key_file = environ.get(ENV_MASTER_KEY_FILE, "")
-    if key_file and environ.get(f"{ENV_PREFIX}MASTER_KEY"):
-        raise GatewayConfigError(MSG_BOTH_MASTER_KEYS)
-    references = {path: REF_ENV + name for name, path in ENV_SECRETS.items() if environ.get(name)}
-    if key_file:
-        references[("secrets", "master_key")] = REF_FILE + key_file
-    for path, reference in references.items():
-        if _get(merged, path) is _ABSENT:
-            _set(merged, path, reference)
+    for name, path in ENV_SECRETS.items():
+        if environ.get(name) and _get(merged, path) is _ABSENT:
+            _set(merged, path, REF_ENV + name)
     return merged
 
 

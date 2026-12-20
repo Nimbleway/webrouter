@@ -25,10 +25,7 @@ ENV_LISTS = frozenset({f"{ENV_PREFIX}TRUSTED_PROXIES"})
 # A secret's variable never puts its value into the configuration, only a reference to itself.
 ENV_SECRETS: dict[str, tuple[str, ...]] = {
     f"{ENV_PREFIX}DATABASE_URL": ("database", "url"),
-    f"{ENV_PREFIX}REDIS_URL": ("redis", "url"),
-    f"{ENV_PREFIX}MASTER_KEY": ("secrets", "master_key"),
 }
-ENV_MASTER_KEY_FILE = f"{ENV_PREFIX}MASTER_KEY_FILE"
 
 REF_ENV = "env:"
 REF_FILE = "file:"
@@ -50,7 +47,6 @@ MSG_NOT_A_MAPPING = "{path}: the top level must be a mapping of sections"
 MSG_DUPLICATE_KEY = "{path}: duplicate key {key!r} at line {line}"
 MSG_INVALID = "{source}: {count} problem(s)\n{problems}"
 MSG_ENV_CONFLICT = "{name} disagrees with {field} in gateway.yaml; remove one of them"
-MSG_BOTH_MASTER_KEYS = f"set {ENV_PREFIX}MASTER_KEY or {ENV_MASTER_KEY_FILE}, not both"
 MSG_DUPLICATE_ID = "duplicate id {id!r}"
 MSG_UNKNOWN_ID = "{field} names {id!r}, which {section} does not define"
 MSG_TRUST_ALL = "{proxy} trusts every address; list the proxies themselves"
