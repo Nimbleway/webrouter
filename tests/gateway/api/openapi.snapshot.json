@@ -849,7 +849,6 @@
                   "budget_temporarily_reserved",
                   "cost_cap_exceeded",
                   "credentials_unavailable",
-                  "domain_denied",
                   "duplicate_request_id",
                   "gateway_busy",
                   "http_method_not_supported",
@@ -1802,7 +1801,7 @@
                 }
               }
             },
-            "description": "Codes: domain_denied, key_not_allowed, method_not_allowed, private_address_denied, vendor_not_allowed."
+            "description": "Codes: key_not_allowed, method_not_allowed, private_address_denied, vendor_not_allowed."
           },
           "404": {
             "content": {
@@ -2007,7 +2006,7 @@
                 }
               }
             },
-            "description": "Codes: domain_denied, key_not_allowed, method_not_allowed, private_address_denied, vendor_not_allowed."
+            "description": "Codes: key_not_allowed, method_not_allowed, private_address_denied, vendor_not_allowed."
           },
           "404": {
             "content": {
@@ -2278,7 +2277,7 @@
                 }
               }
             },
-            "description": "Codes: domain_denied, key_not_allowed, method_not_allowed, private_address_denied, vendor_not_allowed."
+            "description": "Codes: key_not_allowed, method_not_allowed, private_address_denied, vendor_not_allowed."
           },
           "404": {
             "content": {

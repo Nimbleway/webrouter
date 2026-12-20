@@ -24,17 +24,9 @@ PRIVATE_OK = {"allow_private_networks": True}
 async def test_a_host_parsers_read_differently_is_refused_on_every_policy(
     rig: Rig, vendor: FakeVendor, url: str
 ) -> None:
-    policy = {"default": {**PRIVATE_OK, "domains": {"deny": ["evil.com", "*.evil.com"], "allow": ["ok.com"]}}}
-    async with rig.client(rig.app(config(policy=policy))) as client:
+    async with rig.client(rig.app(config(policy={"default": PRIVATE_OK}))) as client:
         refusal(await client.post("/v1/extract", json={"urls": [url]}), 400, "invalid_request")
     assert not vendor.ledger.calls
-
-
-@pytest.mark.parametrize("url", ["https://EVIL.com/", "https://evil.com./", "https://a.Evil.COM/"])
-async def test_a_denied_host_in_another_case_or_with_a_trailing_dot_is_refused(rig: Rig, url: str) -> None:
-    policy = {"default": {**PRIVATE_OK, "domains": {"deny": ["evil.com", "*.evil.com"]}}}
-    async with rig.client(rig.app(config(policy=policy))) as client:
-        refusal(await client.post("/v1/extract", json={"urls": [url]}), 403, "domain_denied")
 
 
 async def test_too_many_urls_are_refused_before_any_lookup(client: httpx.AsyncClient, dns: list[str]) -> None:

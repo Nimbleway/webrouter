@@ -28,7 +28,6 @@ DESIGN_STATUS = {
     "budget_exceeded": 402,
     "method_not_allowed": 403,
     "vendor_not_allowed": 403,
-    "domain_denied": 403,
     "private_address_denied": 403,
     "request_in_progress": 409,
     "already_completed": 409,

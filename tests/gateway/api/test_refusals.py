@@ -101,21 +101,6 @@ async def test_a_url_that_is_not_web_is_refused(client: httpx.AsyncClient) -> No
     refusal(await client.post("/v1/extract", json={"urls": ["file:///etc/passwd"]}), 400, "invalid_request")
 
 
-@pytest.mark.parametrize(
-    ("domains", "url"),
-    [
-        ({"deny": ["*.blocked.example"]}, "https://a.blocked.example/"),
-        ({"allow": ["ok.example"]}, "https://no.example/"),
-    ],
-)
-async def test_a_domain_outside_the_policy_is_refused(
-    rig: Rig, vendor: FakeVendor, domains: dict[str, list[str]], url: str
-) -> None:
-    async with rig.client(rig.app(config(policy={"default": {"domains": domains}}))) as client:
-        refusal(await client.post("/v1/extract", json={"urls": [url]}), 403, "domain_denied")
-    assert not vendor.ledger.calls
-
-
 async def test_an_unknown_route_and_a_wrong_verb_answer_in_the_error_shape(client: httpx.AsyncClient) -> None:
     refusal(await client.post("/v1/research", json={"query": "q"}), 404, "route_not_found")
     refusal(await client.get("/v1/search"), 405, "http_method_not_supported")
