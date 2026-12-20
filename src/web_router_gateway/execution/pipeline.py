@@ -28,7 +28,7 @@ from web_router_gateway.config.schema import GatewayConfig
 from web_router_gateway.execution.dispatch import Call, Dispatched, Sent, dispatch
 from web_router_gateway.execution.errors import ExecutionCode, ExecutionError
 from web_router_gateway.execution.grants import Grant, grant_for
-from web_router_gateway.execution.hold import plan_hold, reserve_hold
+from web_router_gateway.execution.hold import Hold, plan_hold, reserve_hold
 from web_router_gateway.execution.settlement import charged_micros, release_quietly
 from web_router_gateway.providers import CredentialError, PoolClosedError, PoolFullError, Route, RouterPool
 from web_router_gateway.requests import ClaimStore, paid_call
@@ -76,7 +76,7 @@ class Executor:
             hold = plan_hold(estimate, grant, self._config.policy.default.unpriced)
             await self._reserve(principal, request_id, hold.micros)
             sent = Sent()
-            send = functools.partial(dispatch, self._engine, principal, router, call, hold, sent)
+            send = functools.partial(self._send, principal, router, call, hold, sent, request_id)
             body = {"method": call.method, "provider": call.provider, "params": call.params}
             try:
                 done: Dispatched = await paid_call(
@@ -101,17 +101,35 @@ class Executor:
             raise
 
     async def _release_after(self, reserving: asyncio.Future[None], request_id: str) -> None:
-        with contextlib.suppress(Exception):
+        try:
             await reserving
+        except Exception:  # refused or a duplicate id: this call holds nothing, and another call's hold stays
+            return
         await asyncio.to_thread(release_quietly, self._engine, request_id)
+
+    async def _send(
+        self,
+        principal: Principal,
+        router: AsyncWebRouter,
+        call: Call,
+        hold: Hold,
+        sent: Sent,
+        request_id: str,
+        claimed: str,
+    ) -> tuple[Dispatched, int]:
+        """Settle this call's own hold; a resumed claim's earlier request never sent, so its hold is given back."""
+        if claimed != request_id:
+            await asyncio.shield(asyncio.to_thread(release_quietly, self._engine, claimed))
+        return await dispatch(self._engine, principal, router, call, hold, sent, request_id)
 
     @contextmanager
     def _lease(self, grant: Grant) -> Iterator[AsyncWebRouter]:
         """A router for the grant's credential set; a pool that cannot give one refuses with 503."""
-        try:
-            with self._pool.lease(Route(grant.credential_set)) as router:
-                yield router
-        except CredentialError as error:
-            raise ExecutionError(ExecutionCode.CREDENTIALS_UNAVAILABLE) from error
-        except (PoolFullError, PoolClosedError) as error:
-            raise ExecutionError(ExecutionCode.GATEWAY_BUSY) from error
+        with contextlib.ExitStack() as stack:
+            try:
+                router = stack.enter_context(self._pool.lease(Route(grant.credential_set)))
+            except CredentialError as error:
+                raise ExecutionError(ExecutionCode.CREDENTIALS_UNAVAILABLE) from error
+            except (PoolFullError, PoolClosedError) as error:
+                raise ExecutionError(ExecutionCode.GATEWAY_BUSY) from error
+            yield router

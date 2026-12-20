@@ -61,6 +61,8 @@ def plan_hold(estimate: CostEstimate, grant: Grant, unpriced: str, strategy: Hol
     if not estimate.candidates:
         raise ExecutionError(ExecutionCode.PROVIDER_ERROR)
     chain = chain_micros(estimate, unpriced)
+    if grant.max_cost_micros is not None and min(chain) > grant.max_cost_micros:
+        raise ExecutionError(ExecutionCode.COST_CAP_EXCEEDED)
     held = (strategy or WholeChainHold()).hold_for(chain, [grant.max_cost_micros])
     micros = max(MIN_HOLD_MICROS, held)
     cap = None if estimate.unpriced else Budget(max_cost_usd=float(Decimal(micros) / MICROS_PER_DOLLAR))

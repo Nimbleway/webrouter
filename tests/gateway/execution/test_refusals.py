@@ -9,12 +9,15 @@ from sqlalchemy import create_engine, select
 from tests.fixtures.fake_provider import FakeVendor, Step
 from tests.gateway.execution.conftest import GRANTS, NARROW, SET, TEAM, WIDE, Rig, config, new_id, prices, search
 
+from web_router import AsyncWebRouter
+from web_router.exceptions import DeadlineExceededError
 from web_router.routing import PriceSnapshot
 from web_router.routing.price_snapshot import PriceKey
 from web_router_gateway.auth import Plane, Principal
 from web_router_gateway.budgets import reserve
 from web_router_gateway.execution import ExecutionCode, ExecutionError, Executor, Grant
 from web_router_gateway.execution.windows import windows_for
+from web_router_gateway.requests import ClaimCode, ClaimError
 from web_router_gateway.storage.models import budget_reservations, budget_windows
 
 ONLY_A: dict[PriceKey, float] = {("search", "vendor-a", None): 0.001}
@@ -125,3 +128,24 @@ def test_budget_windows_are_opened_once_per_period(rig: Rig) -> None:
             rows = connection.execute(select(budget_windows.c.budget_id, budget_windows.c.hard)).all()
     assert first == again
     assert sorted(rows) == [(f"key:{WIDE.kid}", False), (f"team:{TEAM}:day", True)]
+
+
+async def test_a_cap_below_every_backend_is_refused_before_anything_is_held(rig: Rig, vendor: FakeVendor) -> None:
+    error = await refused(rig.executor(grants=lambda _: Grant(SET, max_cost_micros=500)), WIDE, search("call"))
+    assert (error.status, error.code) == (402, ExecutionCode.COST_CAP_EXCEEDED)
+    assert not vendor.ledger.calls and held(rig) == []
+
+
+async def test_a_library_timeout_is_a_502_and_completes_the_retry_key(
+    rig: Rig, vendor: FakeVendor, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def timed_out(*_: object, **__: object) -> None:
+        raise DeadlineExceededError("vendor-a", 1.0)
+
+    monkeypatch.setattr(AsyncWebRouter, "search", timed_out)
+    executor = rig.executor()
+    error = await refused(executor, WIDE, search("call"), retry_key="retry-t")
+    with pytest.raises(ClaimError) as again:
+        await executor.run(WIDE, search("call"), request_id=new_id(), retry_key="retry-t")
+    assert (error.status, error.code) == (502, ExecutionCode.PROVIDER_ERROR)
+    assert "vendor-a" not in error.message and again.value.code is ClaimCode.ALREADY_COMPLETED

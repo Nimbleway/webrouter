@@ -16,7 +16,7 @@ from typing import Any
 
 from sqlalchemy import Engine
 
-from web_router import AsyncWebRouter, ProviderError
+from web_router import AsyncWebRouter, WebRouterError
 from web_router.routing import AttemptResult, attempt_hooks
 from web_router_gateway.auth import Principal
 from web_router_gateway.execution.constants import MS_PER_SECOND
@@ -63,8 +63,8 @@ async def dispatch(
     with attempt_hooks(on_result=results.append):
         try:
             response = await getattr(router, call.method)(**call.params, provider=call.provider, budget=hold.cap)
-        except ProviderError:
-            response = None  # every backend the key may use failed: settled below, answered with 502
+        except WebRouterError:
+            response = None  # failed, timed out or stopped by its cap: settled below, answered with 502
         except BaseException:
             await _settle_anyway(engine, principal, request_id, _settled(call, None, results, hold, started))
             raise

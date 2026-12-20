@@ -15,6 +15,7 @@ class ExecutionCode(StrEnum):
     VENDOR_NOT_ALLOWED = "vendor_not_allowed"
     UNPRICED_DENIED = "unpriced_denied"
     BUDGET_EXCEEDED = "budget_exceeded"
+    COST_CAP_EXCEEDED = "cost_cap_exceeded"
     BUDGET_TEMPORARILY_RESERVED = "budget_temporarily_reserved"
     DUPLICATE_REQUEST_ID = "duplicate_request_id"
     BUDGET_STORE_UNAVAILABLE = "budget_store_unavailable"
@@ -30,6 +31,7 @@ STATUS = {
     ExecutionCode.VENDOR_NOT_ALLOWED: 403,
     ExecutionCode.UNPRICED_DENIED: 422,
     ExecutionCode.BUDGET_EXCEEDED: 402,
+    ExecutionCode.COST_CAP_EXCEEDED: 402,
     ExecutionCode.BUDGET_TEMPORARILY_RESERVED: 429,
     ExecutionCode.DUPLICATE_REQUEST_ID: 409,
     ExecutionCode.BUDGET_STORE_UNAVAILABLE: 503,
@@ -44,6 +46,7 @@ MESSAGES = {
     ExecutionCode.VENDOR_NOT_ALLOWED: "this key may not call the named provider",
     ExecutionCode.UNPRICED_DENIED: "a provider this call could reach has no known price, and policy denies it",
     ExecutionCode.BUDGET_EXCEEDED: "the budget this call draws on is spent; nothing was sent",
+    ExecutionCode.COST_CAP_EXCEEDED: "the call costs more than this key's per-call cap; nothing was sent",
     ExecutionCode.BUDGET_TEMPORARILY_RESERVED: "other calls hold this budget's room; nothing was sent, retry shortly",
     ExecutionCode.DUPLICATE_REQUEST_ID: "a call with this request ID already holds budget; nothing new was sent",
     ExecutionCode.BUDGET_STORE_UNAVAILABLE: "the budget store cannot be reached; nothing was sent, retry shortly",

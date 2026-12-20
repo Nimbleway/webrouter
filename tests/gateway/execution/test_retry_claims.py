@@ -4,18 +4,19 @@ from __future__ import annotations
 
 import asyncio
 import threading
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
 from sqlalchemy import select
 from tests.fixtures.fake_provider import FakeVendor
-from tests.gateway.execution.conftest import WIDE, Rig, new_id, search
+from tests.gateway.execution.conftest import GRANTS, MASTER, WIDE, Rig, config, new_id, prices, search
 
-from web_router_gateway.execution import ExecutionCode, ExecutionError
+from web_router_gateway.execution import ExecutionCode, ExecutionError, Executor
 from web_router_gateway.execution import dispatch as dispatch_module
 from web_router_gateway.execution import pipeline as pipeline_module
 from web_router_gateway.execution.hold import reserve_hold
-from web_router_gateway.requests import ClaimCode, ClaimError
+from web_router_gateway.requests import ClaimCode, ClaimError, ClaimStore, RequestDigester
 from web_router_gateway.storage.models import budget_reservations, budget_windows, spend_events
 
 
@@ -80,3 +81,43 @@ async def test_a_call_cancelled_while_its_hold_lands_gives_the_hold_back(
 
     assert not vendor.ledger.calls
     assert ledger(rig)[:2] == (["released"], [0])
+
+
+async def test_a_cancelled_duplicate_leaves_the_first_calls_hold(
+    rig: Rig, vendor: FakeVendor, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    started, gate = threading.Event(), threading.Event()
+    reserve_hold(rig.engine, config(), WIDE, "taken-id", 1000, datetime.now(UTC))
+
+    def slow_reserve(*args: Any) -> None:
+        started.set()
+        gate.wait(5)
+        reserve_hold(*args)
+
+    monkeypatch.setattr(pipeline_module, "reserve_hold", slow_reserve)
+    task = asyncio.create_task(rig.executor().run(WIDE, search("call"), request_id="taken-id"))
+    await asyncio.to_thread(started.wait, 5)
+    task.cancel()
+    await asyncio.sleep(0)
+    gate.set()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+
+    assert ledger(rig)[:2] == (["held"], [1000])
+
+
+async def test_a_resumed_claim_bills_its_own_hold_and_gives_the_crashed_one_back(rig: Rig, vendor: FakeVendor) -> None:
+    """A call claimed the key and died before sending; a retry after the lease resumes that claim."""
+    call, crashed, retried = search("call"), new_id(), new_id()
+    reserve_hold(rig.engine, config(), WIDE, crashed, 1000, datetime.now(UTC))
+    body = {"method": call.method, "provider": call.provider, "params": call.params}
+    rig.claims().claim(WIDE, "search", "retry-3", body, crashed)
+
+    later = ClaimStore(rig.engine, RequestDigester((MASTER,)), now=lambda: datetime.now(UTC) + timedelta(hours=1))
+    executor = Executor(config(), rig.pool, rig.engine, later, grants=lambda p: GRANTS[p.kid], prices=prices)
+    await executor.run(WIDE, call, request_id=retried, retry_key="retry-3")
+
+    with rig.engine.connect() as connection, connection.begin():
+        states = dict(connection.execute(select(budget_reservations.c.id, budget_reservations.c.state)).all())
+    assert states == {crashed: "released", retried: "settled"}
+    assert len(vendor.ledger.calls) == 1
