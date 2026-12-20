@@ -23,6 +23,17 @@
       "sample": {
         "query.num": 3
       }
+    },
+    "safe_search": {
+      "off": {
+        "query.safe": "off"
+      },
+      "moderate": {
+        "query.safe": "moderate"
+      },
+      "strict": {
+        "query.safe": "strict"
+      }
     }
   },
   "not_mapped": [
@@ -35,6 +46,25 @@
     "recency",
     "search_depth"
   ],
+  "safe_search": {
+    "field": "safe",
+    "levels": {
+      "off": {
+        "vendor": "off",
+        "sent": "off"
+      },
+      "moderate": {
+        "vendor": "moderate",
+        "sent": "moderate"
+      },
+      "strict": {
+        "vendor": "strict",
+        "sent": "strict"
+      }
+    },
+    "not_with_modes": [],
+    "echoes_level": null
+  },
   "source": [
     "https://specstream.ai/agents.md"
   ],
@@ -73,10 +103,6 @@
     "country": {
       "status": "passthrough",
       "note": "Two letters, sent to every engine that takes it."
-    },
-    "safe": {
-      "status": "passthrough",
-      "note": "off, moderate or strict."
     },
     "like": {
       "status": "passthrough",

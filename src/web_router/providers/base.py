@@ -93,6 +93,7 @@ from web_router.providers._error_pages import named_failures, split_error_pages
 from web_router.providers._exhausted import nothing_returned
 from web_router.providers._left_out import left_out
 from web_router.providers._page import AsyncPage, SyncPage
+from web_router.providers._safe_search import REFUSALS, refused_safe_search, served
 from web_router.routing.metered import collected_cost
 from web_router.types import (
     BrowseRequest,
@@ -216,19 +217,19 @@ class SearchProvider(_BaseProvider):
     def search(self, request: SearchRequest) -> SearchResponse:
         """Validate the request, run it, and wrap any backend failure."""
         self.validate(request)
-        return self._bounded(lambda: self._search(request), MSG_SEARCH_FAILED)._served(self.name, request)
+        return served(self, request, self._bounded(lambda: self._search(request), MSG_SEARCH_FAILED))
 
     async def asearch(self, request: SearchRequest) -> SearchResponse:
         """Async counterpart of :meth:`search`."""
         self.validate(request)
-        return (await self._abounded(lambda: self._asearch(request), MSG_SEARCH_FAILED))._served(self.name, request)
+        return served(self, request, await self._abounded(lambda: self._asearch(request), MSG_SEARCH_FAILED))
 
     def validate(self, request: SearchRequest) -> None:
         """Raise :class:`UnsupportedParameterError` for an option this backend does not map, or a value it refuses."""
         self._reject_unmapped(request)
         if refused := self.refused_values(request):
             levels = ", ".join(repr(level) for level in get_args(SearchDepth) if level in self.depth_levels)
-            reasons = {**self.refusal_reasons, "search_depth": MSG_UNSUPPORTED_DEPTH.format(levels=levels)}
+            reasons = {**REFUSALS, **self.refusal_reasons, "search_depth": MSG_UNSUPPORTED_DEPTH.format(levels=levels)}
             detail = " ".join(dict.fromkeys(reasons[name] for name in sorted(refused) if name in reasons))
             raise UnsupportedParameterError(self.name, refused, values=refused, detail=detail)
 
@@ -238,9 +239,8 @@ class SearchProvider(_BaseProvider):
         depth = request.search_depth
         mapped = depth is not None and "search_depth" in cls.supported_parameters
         refused = {"search_depth": depth} if mapped and depth not in cls.depth_levels else {}
-        options = cls.refused_options(request).items()
-        refused |= {name: value for name, value in options if name in cls.supported_parameters}
-        return refused
+        options = {**cls.refused_options(request), **refused_safe_search(cls, request)}.items()
+        return refused | {name: value for name, value in options if name in cls.supported_parameters}
 
     @classmethod
     def refused_options(cls, request: SearchRequest) -> dict[str, Any]:

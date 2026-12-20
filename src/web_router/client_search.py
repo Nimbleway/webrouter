@@ -22,6 +22,7 @@ if TYPE_CHECKING:
     from web_router.providers.base import SearchProvider
     from web_router.routing import Budget
     from web_router.types import Provider, Recency, ResearchEffort, SearchDepth, SearchIndex, SearchRequest
+    from web_router.types_options import SafeSearch
     from web_router.vendors.catalog import VendorCatalog
 
 
@@ -83,6 +84,7 @@ class SyncSearch(_SearchPlan):
         recency: Recency | None = None,
         effort: ResearchEffort | None = None,
         index: SearchIndex | None = None,
+        safe_search: SafeSearch | None = None,
         provider_options: dict[str, Any] | None = None,
         timeout: float | None = None,
         budget: Budget | None = None,
@@ -113,7 +115,7 @@ class SyncSearch(_SearchPlan):
             provider,
             max_results,
             budget,
-            {**options, "provider_options": provider_options},
+            {**options, "safe_search": safe_search, "provider_options": provider_options},
             data_apis=data_apis,
             data_apis_only=data_apis_only,
             configured_only=configured_only,
@@ -139,6 +141,7 @@ class AsyncSearch(_SearchPlan):
         recency: Recency | None = None,
         effort: ResearchEffort | None = None,
         index: SearchIndex | None = None,
+        safe_search: SafeSearch | None = None,
         provider_options: dict[str, Any] | None = None,
         timeout: float | None = None,
         budget: Budget | None = None,
@@ -159,7 +162,7 @@ class AsyncSearch(_SearchPlan):
             provider,
             max_results,
             budget,
-            {**options, "provider_options": provider_options},
+            {**options, "safe_search": safe_search, "provider_options": provider_options},
             data_apis=data_apis,
             data_apis_only=data_apis_only,
             configured_only=configured_only,

@@ -37,6 +37,7 @@ from web_router.providers._cost import keyless_cost
 from web_router.providers._http import HttpSearchProvider
 from web_router.providers._index import IndexedSearchProvider, index_fields
 from web_router.providers._language import language_code
+from web_router.providers._safe_search import safe_search_fields
 from web_router.providers._search_text import lite_body
 from web_router.providers._utils import best_text, build_payload, mapped
 from web_router.providers.tavily_extract import TavilyExtractProvider as TavilyExtractProvider
@@ -68,6 +69,7 @@ def search_fields(request: SearchRequest, *, timeout: float | None = None, modes
         **index_fields(PROVIDER_TAVILY, request),
         **(TAVILY_LANGUAGE_FILTER if request.locale else {}),
         **(TAVILY_RECENCY_FILTER if request.recency else {}),
+        **safe_search_fields(PROVIDER_TAVILY, request),
     )
 
 

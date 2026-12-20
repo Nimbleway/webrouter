@@ -3,10 +3,10 @@
 Talks to the REST endpoint directly. Install with the ``search`` extra. Reads
 ``OCTEN_API_KEY`` unless a key is passed explicitly.
 
-Search maps ``max_results``, both domain lists, ``locale``, ``recency`` and
-``search_depth`` (``fast`` and ``deep``, as Octen's ``full_content``).
-``include_text``, ``start_time``, ``safesearch`` and the rest are reachable
-through ``provider_options``.
+Search maps ``max_results``, both domain lists, ``locale``, ``recency``,
+``search_depth`` (``fast`` and ``deep``, as Octen's ``full_content``) and
+``safe_search`` (as ``safesearch``, ``off`` or ``strict``). ``include_text``,
+``start_time`` and the rest are reachable through ``provider_options``.
 """
 
 from __future__ import annotations
@@ -31,6 +31,7 @@ from web_router.constants_octen import (
 from web_router.exceptions import ProviderError
 from web_router.providers._http import HttpSearchProvider
 from web_router.providers._language import language_code
+from web_router.providers._safe_search import safe_search_fields
 from web_router.providers._utils import best_text, build_payload, field_names, mapped
 from web_router.snippet import as_snippet
 from web_router.types import SearchDepth, SearchRequest, SearchResponse, SearchResult
@@ -71,6 +72,7 @@ class OctenProvider(HttpSearchProvider):
             language=[language_code(request.locale)] if request.locale else None,
             time_range=mapped(OCTEN_RECENCY, request.recency),
             **(mapped(OCTEN_DEPTH, request.search_depth) or {}),
+            **safe_search_fields(self.name, request),
         )
 
     def _to_response(self, request: SearchRequest, payload: dict[str, Any]) -> SearchResponse:

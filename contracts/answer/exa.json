@@ -36,7 +36,8 @@
     "exclude_domains",
     "include_domains",
     "locale",
-    "recency"
+    "recency",
+    "safe_search"
   ],
   "offers": [
     "exa-fast",

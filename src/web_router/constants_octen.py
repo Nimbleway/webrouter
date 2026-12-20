@@ -19,9 +19,11 @@ OCTEN_SEARCH_PATH = "/search"
 OCTEN_API_KEY_PREFIX = "Bearer "
 
 OCTEN_SEARCH_PARAMETERS = frozenset(
-    {"max_results", "include_domains", "exclude_domains", "locale", "recency", "search_depth"}
+    {"max_results", "include_domains", "exclude_domains", "locale", "recency", "search_depth", "safe_search"}
 )
 """What Octen search maps.
+
+``safe_search`` goes to ``safesearch``, whose two settings serve ``moderate`` with ``strict``.
 
 ``max_results`` goes to ``count``, the domain lists keep their names,
 ``locale`` goes to ``language`` as a bare ISO 639-1 code, ``recency`` to

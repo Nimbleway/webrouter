@@ -60,6 +60,17 @@
       "sample": {
         "body.language": "en"
       }
+    },
+    "safe_search": {
+      "off": {
+        "body.safeSearch": "off"
+      },
+      "moderate": {
+        "body.safeSearch": "strict"
+      },
+      "strict": {
+        "body.safeSearch": "strict"
+      }
     }
   },
   "not_mapped": [
@@ -67,6 +78,25 @@
     "index",
     "recency"
   ],
+  "safe_search": {
+    "field": "safeSearch",
+    "levels": {
+      "off": {
+        "vendor": "off",
+        "sent": "off"
+      },
+      "moderate": {
+        "vendor": "strict",
+        "sent": "strict"
+      },
+      "strict": {
+        "vendor": "strict",
+        "sent": "strict"
+      }
+    },
+    "not_with_modes": [],
+    "echoes_level": null
+  },
   "source": [
     "https://webiq.microsoft.ai/documentation/",
     "https://webiq.microsoft.ai/documentation/openapi.json"
@@ -83,10 +113,6 @@
     "location": {
       "status": "passthrough",
       "note": "lat:<float>;long:<float>."
-    },
-    "safeSearch": {
-      "status": "passthrough",
-      "note": "off | strict."
     }
   }
 }

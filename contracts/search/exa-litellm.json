@@ -85,12 +85,42 @@
       "max": {
         "body.type": "deep"
       }
+    },
+    "safe_search": {
+      "off": {
+        "body.moderation": false
+      },
+      "moderate": {
+        "body.moderation": true
+      },
+      "strict": {
+        "body.moderation": true
+      }
     }
   },
   "not_mapped": [
     "index",
     "locale"
   ],
+  "safe_search": {
+    "field": "moderation",
+    "levels": {
+      "off": {
+        "vendor": null,
+        "sent": false
+      },
+      "moderate": {
+        "vendor": null,
+        "sent": true
+      },
+      "strict": {
+        "vendor": null,
+        "sent": true
+      }
+    },
+    "not_with_modes": [],
+    "echoes_level": null
+  },
   "source": [
     "https://docs.litellm.ai/docs/search",
     "https://exa.ai/docs/reference/search"
@@ -116,10 +146,6 @@
     "endPublishedDate": {
       "status": "passthrough",
       "note": "ISO 8601; recency sets only the start."
-    },
-    "moderation": {
-      "status": "passthrough",
-      "note": "Boolean."
     },
     "compliance": {
       "status": "passthrough",

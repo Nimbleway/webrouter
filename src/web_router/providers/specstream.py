@@ -3,7 +3,7 @@
 Talk to the REST endpoints directly. Install with the ``search`` or ``extract``
 extra. Read ``SPECSTREAM_API_KEY`` unless a key is passed explicitly.
 
-Search maps ``max_results`` onto ``num``; ``passages``, ``speed`` and the other
+Search maps ``max_results`` onto ``num`` and ``safe_search`` onto ``safe``; ``passages``, ``speed`` and the other
 query fields are reachable through ``provider_options``. Both endpoints answer
 ``{"data": {...}}``: search with ranked hits in ``data.sources``, extract with
 one item per URL in ``data.results``.
@@ -29,6 +29,7 @@ from web_router.constants_specstream import (
 )
 from web_router.exceptions import ProviderError
 from web_router.providers._http import HttpExtractProvider, HttpSearchProvider
+from web_router.providers._safe_search import safe_search_fields
 from web_router.providers._utils import best_text, build_payload
 from web_router.snippet import as_snippet
 from web_router.types import (
@@ -77,7 +78,7 @@ class SpecStreamProvider(HttpSearchProvider):
 
     def _build_payload(self, request: SearchRequest) -> dict[str, Any]:
         num = min(request.max_results, SPECSTREAM_MAX_RESULTS) if request.max_results else None
-        return build_payload(request, q=request.query, num=num)
+        return build_payload(request, q=request.query, num=num, **safe_search_fields(self.name, request))
 
     def _to_response(self, request: SearchRequest, payload: dict[str, Any]) -> SearchResponse:
         hits = _data_list(self.name, payload, "sources")
