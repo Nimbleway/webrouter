@@ -1,0 +1,77 @@
+"""ASGI middleware that authenticates every request before the application, and so any provider, sees it.
+
+A refused request gets the Gateway's error body, ``{"error": {"code", "message", "request_id",
+"details"}}``, and never reaches the wrapped app. An accepted one carries its :class:`Principal` in
+``scope["state"]["principal"]``, where Starlette's ``request.state.principal`` finds it.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import uuid
+from collections.abc import Awaitable, Callable, MutableMapping
+from typing import Any
+
+from web_router_gateway.auth.authenticate import Authenticator
+from web_router_gateway.auth.errors import AuthCode, AuthError
+
+Scope = MutableMapping[str, Any]
+Message = MutableMapping[str, Any]
+Receive = Callable[[], Awaitable[Message]]
+Send = Callable[[Message], Awaitable[None]]
+App = Callable[[Scope, Receive, Send], Awaitable[None]]
+
+# Unauthenticated by design: minimal status only.
+OPEN_PATHS = frozenset({"/healthz", "/readyz"})
+REQUEST_ID_HEADER = b"x-webrouter-request-id"
+POLICY_VIOLATION = 1008  # WebSocket close code for a refused handshake
+
+
+class KeyAuthMiddleware:
+    def __init__(self, app: App, authenticator: Authenticator, *, open_paths: frozenset[str] = OPEN_PATHS) -> None:
+        self.app = app
+        self.authenticator = authenticator
+        self.open_paths = open_paths
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] not in ("http", "websocket") or scope.get("path") in self.open_paths:
+            await self.app(scope, receive, send)
+            return
+        try:
+            # A cache miss reads SQL, which blocks; keep it off the event loop.
+            principal = await asyncio.to_thread(self.authenticator.authenticate, _authorization(scope))
+        except AuthError as refusal:
+            await _refuse(scope, send, refusal)
+            return
+        state = dict(scope.get("state") or {})
+        state["principal"] = principal
+        await self.app({**scope, "state": state}, receive, send)
+
+
+def _authorization(scope: Scope) -> str | None:
+    """The one Authorization header; two of them are ambiguous, so neither is used."""
+    values = [value for name, value in scope.get("headers", ()) if name.lower() == b"authorization"]
+    return values[0].decode("latin-1") if len(values) == 1 else None
+
+
+async def _refuse(scope: Scope, send: Send, refusal: AuthError) -> None:
+    if scope["type"] == "websocket":
+        await send({"type": "websocket.close", "code": POLICY_VIOLATION})
+        return
+    request_id = uuid.uuid4().hex
+    body: dict[str, object] = {
+        "error": {"code": refusal.code.value, "message": refusal.message, "request_id": request_id, "details": {}}
+    }
+    payload = json.dumps(body).encode()
+    headers = [
+        (b"content-type", b"application/json"),
+        (b"content-length", str(len(payload)).encode()),
+        (REQUEST_ID_HEADER, request_id.encode()),
+    ]
+    if refusal.status == 401:
+        headers.append((b"www-authenticate", b'Bearer realm="webrouter-gateway"'))
+    if refusal.code is AuthCode.NOT_READY:
+        headers.append((b"retry-after", b"1"))
+    await send({"type": "http.response.start", "status": refusal.status, "headers": headers})
+    await send({"type": "http.response.body", "body": payload})
