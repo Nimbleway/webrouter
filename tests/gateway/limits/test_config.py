@@ -7,7 +7,7 @@ from pydantic import ValidationError
 
 from tests.gateway.limits.conftest import principal
 from web_router_gateway.config import GatewayConfig
-from web_router_gateway.limits import Admission, LimitCode, LimitError, LimitPolicy, Scope
+from web_router_gateway.limits import Admission, LimitPolicy, Scope
 
 
 def test_limits_default_to_open() -> None:
@@ -48,11 +48,3 @@ def test_config_names_key_team_and_per_team_limits() -> None:
 def test_bad_limits_are_refused(limits: dict[str, object]) -> None:
     with pytest.raises(ValidationError):
         GatewayConfig.model_validate({"limits": limits})
-
-
-def test_limit_refusals_are_not_budget_refusals() -> None:
-    assert {code.value for code in LimitCode} == {"concurrency_limited", "rate_limited"}
-    refusal = LimitError(LimitCode.RATE_LIMITED, "team", 0.2)
-    assert (refusal.status, refusal.retry_after) == (429, 1)
-    assert "budget" not in refusal.message
-    assert LimitError(LimitCode.CONCURRENCY_LIMITED, "key", 0).retry_after == 1

@@ -1,4 +1,4 @@
-"""Shared pieces for the limits tests: a hand-moved clock, principals and a provider that counts calls."""
+"""Shared pieces for the limits tests: stores, admissions and a provider that counts calls."""
 
 from __future__ import annotations
 
@@ -6,19 +6,11 @@ import asyncio
 
 import pytest
 
-from web_router_gateway.auth import Plane, Principal
+from tests.gateway.auth.conftest import Clock, principal
 from web_router_gateway.config.schema_limits import Limit, Limits
-from web_router_gateway.limits import Admission, LimitPolicy, LocalPermitStore
+from web_router_gateway.limits import Admission, LimitPolicy, LocalPermitStore, Scope
 
-
-class Clock:
-    """A monotonic clock the test moves by hand."""
-
-    def __init__(self) -> None:
-        self.now = 1000.0
-
-    def __call__(self) -> float:
-        return self.now
+__all__ = ["Clock", "principal"]
 
 
 class Provider:
@@ -41,8 +33,9 @@ class Provider:
             self.running -= 1
 
 
-def principal(kid: str = "kid000000001", team: str | None = "research") -> Principal:
-    return Principal(Plane.DATA, kid, team, None, None, frozenset())
+def in_flight(store: LocalPermitStore, scope: Scope) -> int:
+    counter = store._counters.get(scope.id)
+    return counter.in_flight if counter else 0
 
 
 def admission(

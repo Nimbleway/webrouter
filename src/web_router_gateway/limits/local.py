@@ -38,10 +38,6 @@ class LocalPermitStore:
         self._counters: dict[str, _Counter] = {}
         self._swept = clock()
 
-    def in_flight(self, scope: Scope) -> int:
-        counter = self._counters.get(scope.id)
-        return counter.in_flight if counter else 0
-
     async def acquire(self, scope: Scope, limit: Limit, wait: float) -> Permit:
         self._sweep()
         counter = self._counters.setdefault(scope.id, _Counter())

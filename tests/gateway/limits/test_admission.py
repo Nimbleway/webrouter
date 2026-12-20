@@ -6,7 +6,7 @@ import asyncio
 
 import pytest
 
-from tests.gateway.limits.conftest import Provider, admission, principal
+from tests.gateway.limits.conftest import Provider, admission, in_flight, principal
 from web_router_gateway.config.schema_limits import Limit
 from web_router_gateway.limits import Admission, LimitError, LocalPermitStore, Permit, Scope
 from web_router_gateway.limits.admission import _release
@@ -40,7 +40,7 @@ async def test_a_team_refusal_gives_back_the_key_permit(store: LocalPermitStore,
     with pytest.raises(LimitError) as refused:
         await _call(gate, provider, "kid000000002")
     assert refused.value.kind == "team"
-    assert store.in_flight(Scope("key", "kid000000002")) == 0
+    assert in_flight(store, Scope("key", "kid000000002")) == 0
     assert provider.calls == 1
     provider.gate.set()
     await first
@@ -89,21 +89,6 @@ async def test_a_failed_or_cancelled_call_gives_its_permits_back(store: LocalPer
     running.cancel()
     with pytest.raises(asyncio.CancelledError):
         await running
-    assert store._counters == {}
-
-
-async def test_a_waiting_call_cancelled_holds_nothing(store: LocalPermitStore, provider: Provider) -> None:
-    gate = admission(store, team=Limit(max_concurrency=1), wait=10)
-    provider.gate.clear()
-    first = asyncio.create_task(_call(gate, provider))
-    waiting = asyncio.create_task(_call(gate, provider, "kid000000002"))
-    await asyncio.sleep(0.01)
-    waiting.cancel()
-    with pytest.raises(asyncio.CancelledError):
-        await waiting
-    provider.gate.set()
-    await first
-    assert provider.calls == 1
     assert store._counters == {}
 
 

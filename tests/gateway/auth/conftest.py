@@ -10,7 +10,7 @@ from sqlalchemy import Engine
 from sqlalchemy.exc import OperationalError
 
 from tests.gateway.storage.conftest import Target, postgres_database, postgres_url, target
-from web_router_gateway.auth import Authenticator, KeyCache, Plane, records
+from web_router_gateway.auth import Authenticator, KeyCache, Plane, Principal, records
 from web_router_gateway.auth.keys import checksum
 from web_router_gateway.storage import open_store
 
@@ -25,6 +25,11 @@ class Clock:
 
     def __call__(self) -> float:
         return self.now
+
+
+def principal(kid: str = "kid000000001", team: str | None = "research") -> Principal:
+    """A data-plane caller, as authentication would hand it on."""
+    return Principal(Plane.DATA, kid, team, None, None, frozenset())
 
 
 @pytest.fixture

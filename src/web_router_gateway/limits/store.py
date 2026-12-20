@@ -35,10 +35,6 @@ class Permit:
         self._give_back = give_back
         self._released = False
 
-    @property
-    def released(self) -> bool:
-        return self._released
-
     async def release(self) -> None:
         """Give the slot back after the call ran; its start still counts toward the rate."""
         await self._return(refund=False)

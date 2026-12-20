@@ -6,7 +6,7 @@ import asyncio
 
 import pytest
 
-from tests.gateway.limits.conftest import Clock
+from tests.gateway.limits.conftest import Clock, in_flight
 from web_router_gateway.config.schema_limits import Limit
 from web_router_gateway.limits import LimitCode, LimitError, LocalPermitStore, Permit, Scope
 
@@ -26,9 +26,10 @@ async def test_concurrency_cap_refuses_the_call_over_it(store: LocalPermitStore)
         1,
     )
     assert refused.value.details == {"scope": "key", "retry_after": 1}
+    assert LimitError(LimitCode.RATE_LIMITED, "key", 0).retry_after == 1  # never "retry now"
     await first.release()
     await store.acquire(KEY, limit, 0)
-    assert store.in_flight(KEY) == 2
+    assert in_flight(store, KEY) == 2
 
 
 async def test_many_callers_at_once_get_exactly_the_cap(store: LocalPermitStore) -> None:
@@ -36,7 +37,7 @@ async def test_many_callers_at_once_get_exactly_the_cap(store: LocalPermitStore)
         *(store.acquire(KEY, Limit(max_concurrency=5), 0) for _ in range(50)), return_exceptions=True
     )
     assert sum(not isinstance(result, LimitError) for result in results) == 5
-    assert store.in_flight(KEY) == 5
+    assert in_flight(store, KEY) == 5
 
 
 async def test_rpm_refuses_until_the_oldest_start_leaves_the_window(store: LocalPermitStore, clock: Clock) -> None:
@@ -68,9 +69,9 @@ async def test_a_waiting_caller_gets_the_slot_given_back(store: LocalPermitStore
     assert not waiting.done()
     await held.release()
     granted = await asyncio.wait_for(waiting, 1)
-    assert store.in_flight(KEY) == 1
+    assert in_flight(store, KEY) == 1
     await granted.release()
-    assert store.in_flight(KEY) == 0
+    assert in_flight(store, KEY) == 0
 
 
 async def test_two_slots_back_at_once_wake_a_waiter_once(store: LocalPermitStore) -> None:
@@ -81,7 +82,7 @@ async def test_two_slots_back_at_once_wake_a_waiter_once(store: LocalPermitStore
     for permit in held:  # back to back, before the waiter runs again
         await permit.release()
     await asyncio.wait_for(waiting, 1)
-    assert store.in_flight(KEY) == 1
+    assert in_flight(store, KEY) == 1
 
 
 async def test_a_wait_that_times_out_is_refused_and_counts_nothing(store: LocalPermitStore) -> None:
@@ -89,7 +90,7 @@ async def test_a_wait_that_times_out_is_refused_and_counts_nothing(store: LocalP
     with pytest.raises(LimitError) as refused:
         await store.acquire(KEY, ONE_AT_A_TIME, 0.05)
     assert refused.value.code is LimitCode.CONCURRENCY_LIMITED
-    assert store.in_flight(KEY) == 1
+    assert in_flight(store, KEY) == 1
 
 
 async def test_a_cancelled_waiter_holds_nothing(store: LocalPermitStore) -> None:
@@ -100,7 +101,7 @@ async def test_a_cancelled_waiter_holds_nothing(store: LocalPermitStore) -> None
     with pytest.raises(asyncio.CancelledError):
         await waiting
     await held.release()
-    assert store.in_flight(KEY) == 0
+    assert in_flight(store, KEY) == 0
     await store.acquire(KEY, ONE_AT_A_TIME, 0)
 
 
@@ -108,7 +109,6 @@ async def test_a_permit_goes_back_once_however_often_it_is_released(store: Local
     permit = await store.acquire(KEY, ONE_AT_A_TIME, 0)
     await permit.release()
     await permit.release()
-    assert permit.released
     await store.acquire(KEY, ONE_AT_A_TIME, 0)
     with pytest.raises(LimitError):
         await store.acquire(KEY, ONE_AT_A_TIME, 0)
@@ -158,6 +158,18 @@ async def test_a_waiter_cancelled_right_after_its_wake_leaves_nothing(store: Loc
     assert store._counters == {}
 
 
+async def test_a_refund_takes_the_start_out_of_the_rate(store: LocalPermitStore, clock: Clock) -> None:
+    limit = Limit(rpm=2)
+    kept = await store.acquire(KEY, limit, 0)
+    clock.now += 1
+    await (await store.acquire(KEY, limit, 0)).refund()
+    await kept.release()
+    await store.acquire(KEY, limit, 0)  # the refunded start left a place in the window
+    with pytest.raises(LimitError) as refused:
+        await store.acquire(KEY, limit, 0)
+    assert refused.value.retry_after == 59  # the kept start, a second older, is still the oldest
+
+
 async def test_permit_goes_back_to_the_store_once() -> None:
     calls: list[bool] = []
 
@@ -173,15 +185,3 @@ async def test_permit_goes_back_to_the_store_once() -> None:
     await refunded.refund()
     await refunded.release()
     assert calls == [False, True]
-
-
-async def test_a_refund_takes_the_start_out_of_the_rate(store: LocalPermitStore, clock: Clock) -> None:
-    limit = Limit(rpm=2)
-    kept = await store.acquire(KEY, limit, 0)
-    clock.now += 1
-    await (await store.acquire(KEY, limit, 0)).refund()
-    await kept.release()
-    await store.acquire(KEY, limit, 0)  # the refunded start left a place in the window
-    with pytest.raises(LimitError) as refused:
-        await store.acquire(KEY, limit, 0)
-    assert refused.value.retry_after == 59  # the kept start, a second older, is still the oldest
