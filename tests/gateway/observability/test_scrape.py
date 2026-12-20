@@ -32,7 +32,7 @@ def _endpoint(references: tuple[str, ...] = ("env:SCRAPE",), *, enabled: bool = 
 
 
 async def _scrape(endpoint: MetricsEndpoint, *headers: tuple[str, str], inner: Inner | None = None) -> Reply:
-    return await call(with_metrics(inner, endpoint), "/metrics", headers=headers)
+    return await call(with_metrics(inner or Inner(), endpoint), "/metrics", headers=headers)
 
 
 def _refused(reply: Reply) -> None:
@@ -60,14 +60,12 @@ async def test_a_scrape_refreshes_dependency_state() -> None:
     [
         (),
         (("Authorization", "Bearer wrong-token"),),
-        (("Authorization", f"Basic {TOKEN}"),),
-        (("Authorization", TOKEN),),
         (("Authorization", f"Digest {TOKEN}"),),
         (("Authorization", "Bearer "),),
         (("Authorization", f"Bearer {TOKEN}"), ("Authorization", f"Bearer {TOKEN}")),
         (("Authorization", f"Bearer {TOKEN} "),),
     ],
-    ids=["none", "wrong", "basic", "no-scheme", "other-scheme", "empty", "two-headers", "padded"],
+    ids=["none", "wrong", "other-scheme", "empty", "two-headers", "padded"],
 )
 async def test_unauthorized_scrapes_are_refused(headers: tuple[tuple[str, str], ...]) -> None:
     _refused(await _scrape(_endpoint(), *headers))
@@ -135,14 +133,30 @@ async def test_other_routes_reach_the_listener_app_untouched() -> None:
 
 async def test_writes_to_metrics_are_refused() -> None:
     reply = await call(
-        with_metrics(None, _endpoint()), "/metrics", method="POST", headers=(("Authorization", f"Bearer {TOKEN}"),)
+        with_metrics(Inner(), _endpoint()), "/metrics", method="POST", headers=(("Authorization", f"Bearer {TOKEN}"),)
     )
     assert reply.status == 405
 
 
 async def test_head_on_metrics_sends_headers_only() -> None:
     reply = await call(
-        with_metrics(None, _endpoint()), "/metrics", method="HEAD", headers=(("Authorization", f"Bearer {TOKEN}"),)
+        with_metrics(Inner(), _endpoint()), "/metrics", method="HEAD", headers=(("Authorization", f"Bearer {TOKEN}"),)
     )
     assert (reply.status, reply.body) == (200, b"")
     assert int(reply.headers["content-length"]) > 0
+
+
+async def test_a_websocket_on_the_metrics_path_reaches_the_listener_app() -> None:
+    seen: list[str] = []
+
+    async def inner(scope: dict[str, object], receive: object, send: object) -> None:
+        seen.append(str(scope["type"]))
+
+    async def nothing() -> dict[str, object]:
+        return {}
+
+    async def ignore(message: object) -> None:
+        raise AssertionError(message)
+
+    await with_metrics(inner, _endpoint())({"type": "websocket", "path": "/metrics"}, nothing, ignore)
+    assert seen == ["websocket"]

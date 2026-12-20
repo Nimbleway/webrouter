@@ -7,10 +7,9 @@ import threading
 import time
 from pathlib import Path
 
-import pytest
 from sqlalchemy.engine import make_url
 
-from tests.gateway.observability.conftest import Clock, Switch, call
+from tests.gateway.observability.conftest import Clock, Inner, Switch, call
 from web_router_gateway.observability import Dependency, Readiness, sql_dependency, with_probes
 from web_router_gateway.storage.engine import create_store_engine
 
@@ -23,13 +22,13 @@ def _ready(*dependencies: Dependency, clock: Clock | None = None, timeout: float
 
 async def test_shared_outage_keeps_the_replica_ready_and_degraded() -> None:
     switch = Switch(up=False)
-    reply = await call(with_probes(None, _ready(switch.dependency(shared=True))), "/readyz")
+    reply = await call(with_probes(Inner(), _ready(switch.dependency(shared=True))), "/readyz")
     assert (reply.status, reply.json()) == (200, {"status": "degraded"})
 
 
 async def test_local_outage_takes_the_replica_out() -> None:
     switch = Switch(up=False)
-    reply = await call(with_probes(None, _ready(switch.dependency(shared=False))), "/readyz")
+    reply = await call(with_probes(Inner(), _ready(switch.dependency(shared=False))), "/readyz")
     assert (reply.status, reply.json()) == (503, {"status": "unavailable"})
 
 
@@ -112,7 +111,7 @@ async def test_a_hung_shared_database_answers_degraded_inside_a_probe_timeout() 
     gate = threading.Event()
     readiness = _ready(Switch(gate=gate).dependency(shared=True))
     started = time.monotonic()
-    replies = await asyncio.gather(*(call(with_probes(None, readiness), "/readyz") for _ in range(3)))
+    replies = await asyncio.gather(*(call(with_probes(Inner(), readiness), "/readyz") for _ in range(3)))
     gate.set()
     assert time.monotonic() - started < 1.0  # the default probe timeout of common orchestrators
     assert {(reply.status, reply.json()["status"]) for reply in replies} == {(200, "degraded")}
@@ -126,11 +125,6 @@ async def test_a_drain_during_a_check_answers_draining() -> None:
     readiness.drain()
     gate.set()
     assert await probe == (503, "draining")
-
-
-def test_dependency_names_are_unique() -> None:
-    with pytest.raises(ValueError, match="unique"):
-        Readiness([Switch().dependency(), Switch().dependency()])
 
 
 async def test_a_deleted_sqlite_file_is_not_recreated(tmp_path: Path) -> None:

@@ -6,7 +6,7 @@ from pathlib import Path
 
 from sqlalchemy.engine import make_url
 
-from tests.gateway.observability.conftest import call
+from tests.gateway.observability.conftest import Inner, call
 from tests.gateway.package.conftest import WriteConfig, config_error, write_config
 from web_router_gateway.config import load_config
 from web_router_gateway.observability import observability, with_metrics, with_probes
@@ -42,7 +42,7 @@ async def test_built_from_configuration(write_config: WriteConfig, tmp_path: Pat
     engine.connect().close()
     try:
         built = observability(config, engine, environ={"SCRAPE": "token-from-config"})
-        app = with_metrics(with_probes(None, built.readiness), built.endpoint)
+        app = with_metrics(with_probes(Inner(), built.readiness), built.endpoint)
         built.readiness.mark_ready()
         assert (await call(app, "/readyz")).json() == {"status": "ready"}
         scraped = await call(app, "/metrics", headers=(("Authorization", "Bearer token-from-config"),))

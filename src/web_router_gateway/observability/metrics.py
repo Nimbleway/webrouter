@@ -1,16 +1,6 @@
 """A small metrics registry: counters, gauges and histograms, exported in Prometheus' text format.
 
-Each metric says how its series combine across replicas, and its HELP line says it too:
-
-- a **counter** counts this replica's own events, so a dashboard sums per-replica rates
-  (``sum by (...) (rate(x[5m]))``);
-- a **replicated gauge** reports state read from the shared database, the same logical series on every
-  replica, so a dashboard takes the max for each series (``max by (...) (x)``) and never sums it;
-- a **local gauge** reports this replica alone (ready, draining, a dependency as this replica sees it),
-  so it is read per replica, or summed for a count of replicas.
-
-Label names are checked when a metric is defined and label values scrubbed when recorded
-(:mod:`~web_router_gateway.observability.redact`), so a key, credential or URL never becomes a series.
+How each kind combines across replicas is in ``gateway/README.md`` and every metric's HELP line.
 """
 
 from __future__ import annotations
@@ -29,7 +19,6 @@ from web_router_gateway.observability.constants import (
     MSG_DUPLICATE_METRIC,
     MSG_LABELS_MISMATCH,
     MSG_NEGATIVE_INCREMENT,
-    MSG_REPEATED_LABEL,
     PREFIX,
 )
 from web_router_gateway.observability.redact import forbidden, scrub
@@ -129,8 +118,6 @@ class Registry:
         for label in metric.labels:
             if forbidden(label) or not _NAME.fullmatch(label):
                 raise ValueError(MSG_BAD_LABEL.format(name=metric.name, label=label))
-        if len(set(metric.labels)) != len(metric.labels):
-            raise ValueError(MSG_REPEATED_LABEL.format(name=metric.name, labels=metric.labels))
         if list(metric.buckets) != sorted(set(metric.buckets)):
             raise ValueError(MSG_BAD_BUCKETS.format(name=metric.name, buckets=metric.buckets))
         if metric.name in self.metrics:

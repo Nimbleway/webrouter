@@ -24,7 +24,6 @@ from enum import StrEnum
 from web_router_gateway.observability.constants import (
     CHECK_CACHE_SECONDS,
     CHECK_TIMEOUT_SECONDS,
-    MSG_DUPLICATE_DEPENDENCY,
     STATUS_DEGRADED,
     STATUS_DRAINING,
     STATUS_READY,
@@ -80,9 +79,6 @@ class Readiness:
         cache_seconds: float = CHECK_CACHE_SECONDS,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
-        names = [dependency.name for dependency in dependencies]
-        if len(set(names)) != len(names):
-            raise ValueError(MSG_DUPLICATE_DEPENDENCY.format(names=names))
         self.phase = Phase.STARTING
         self.dependencies = tuple(dependencies)
         self.timeout = timeout

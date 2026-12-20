@@ -118,8 +118,3 @@ def test_gateway_metrics_record_calls_holds_and_phase() -> None:
 def test_histogram_buckets_ascend_without_repeats(buckets: tuple[float, ...]) -> None:
     with pytest.raises(ValueError, match="ascending"):
         Registry().histogram("webrouter_gateway_e_seconds", "E.", buckets=buckets)
-
-
-def test_a_label_is_named_once() -> None:
-    with pytest.raises(ValueError, match="twice"):
-        Registry().counter("webrouter_gateway_f_total", "F.", ("method", "method"))

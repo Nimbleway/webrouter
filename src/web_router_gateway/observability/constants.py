@@ -28,7 +28,6 @@ SCRAPE_REALM = 'Bearer realm="webrouter-gateway-metrics"'
 UNAUTHORIZED_CODE = "unauthorized"
 MSG_UNAUTHORIZED = "send this Gateway's metrics scrape token as Authorization: Bearer <token>"
 NOT_FOUND_CODE = "not_found"
-MSG_NOT_FOUND = "no such route"
 MSG_METRICS_OFF = "metrics are not served: telemetry.prometheus is off or no scrape token is configured"
 
 # Every metric the Gateway exports starts with this.
@@ -48,8 +47,6 @@ LATENCY_BUCKETS = (0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0, 30.0, 60.0, 120.0)
 MSG_BAD_METRIC_NAME = "metric name {name!r} must start with {prefix!r} and use only [a-z0-9_]"
 MSG_BAD_LABEL = "metric {name}: label {label!r} could carry a secret, a key id or a URL; use a coarser label"
 MSG_DUPLICATE_METRIC = "metric {name} is already defined"
-MSG_REPEATED_LABEL = "metric {name} names a label twice: {labels}"
 MSG_BAD_BUCKETS = "metric {name}: buckets must be distinct and ascending, not {buckets}"
 MSG_LABELS_MISMATCH = "metric {name} takes labels {expected}, not {given}"
 MSG_NEGATIVE_INCREMENT = "a counter only goes up"
-MSG_DUPLICATE_DEPENDENCY = "dependency names must be unique: {names}"

@@ -1,9 +1,9 @@
 """The probe and metrics routes, as ASGI middleware that answers its own paths and passes the rest on.
 
 Wrap a listener's app outside its key middleware: ``with_probes(KeyAuthMiddleware(app, ...), readiness)`` on
-the data listener, and ``with_metrics(with_probes(admin_app, readiness), metrics)`` on the admin listener.
+the data listener, and ``with_metrics(with_probes(admin_app, readiness), endpoint)`` on the admin listener.
 The probes are unauthenticated and answer one status word; ``/metrics`` takes only the scrape token, so no
-Gateway key, admin keys included, ever reads it. With no inner app, any other path answers 404.
+Gateway key, admin keys included, ever reads it.
 """
 
 from __future__ import annotations
@@ -13,14 +13,13 @@ import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from web_router_gateway.auth.middleware import App, Receive, Scope, Send
+from web_router_gateway.auth.middleware import App, Receive, Scope, Send, _authorization
 from web_router_gateway.observability.constants import (
     HEALTH_PATH,
     JSON_CONTENT_TYPE,
     METRICS_CONTENT_TYPE,
     METRICS_PATH,
     MSG_METRICS_OFF,
-    MSG_NOT_FOUND,
     MSG_UNAUTHORIZED,
     NOT_FOUND_CODE,
     READY_PATH,
@@ -49,11 +48,11 @@ class MetricsEndpoint:
     enabled: bool = True
 
 
-def with_probes(app: App | None, readiness: Readiness) -> App:
+def with_probes(app: App, readiness: Readiness) -> App:
     async def probes(scope: Scope, receive: Receive, send: Send) -> None:
         path = scope.get("path") if scope["type"] == "http" else None
         if path not in (HEALTH_PATH, READY_PATH):
-            await _pass(app, scope, receive, send)
+            await app(scope, receive, send)
         elif not _readable(scope):
             await _not_allowed(send)
         elif path == HEALTH_PATH:
@@ -65,10 +64,10 @@ def with_probes(app: App | None, readiness: Readiness) -> App:
     return probes
 
 
-def with_metrics(app: App | None, endpoint: MetricsEndpoint) -> App:
+def with_metrics(app: App, endpoint: MetricsEndpoint) -> App:
     async def metrics(scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http" or scope.get("path") != METRICS_PATH:
-            await _pass(app, scope, receive, send)
+            await app(scope, receive, send)
         elif not endpoint.enabled or not endpoint.scrape.configured:
             await _json(scope, send, 404, _error(NOT_FOUND_CODE, MSG_METRICS_OFF))
         elif not await endpoint.scrape.check(_authorization(scope)):
@@ -83,21 +82,8 @@ def with_metrics(app: App | None, endpoint: MetricsEndpoint) -> App:
     return metrics
 
 
-async def _pass(app: App | None, scope: Scope, receive: Receive, send: Send) -> None:
-    if app is not None:
-        await app(scope, receive, send)
-    elif scope["type"] == "http":
-        await _json(scope, send, 404, _error(NOT_FOUND_CODE, MSG_NOT_FOUND))
-
-
 def _readable(scope: Scope) -> bool:
     return scope.get("method", "GET") in READ_METHODS
-
-
-def _authorization(scope: Scope) -> str | None:
-    """The one Authorization header; two of them are ambiguous, so neither is used."""
-    values = [value for name, value in scope.get("headers", ()) if name.lower() == b"authorization"]
-    return values[0].decode("latin-1") if len(values) == 1 else None
 
 
 def _error(code: str, message: str) -> dict[str, object]:
