@@ -1,0 +1,1 @@
+The `data-driven` router no longer turns every browse with no URL to start from into research. It runs search, and the search-or-research model turns it into research only when it would for any search. Short lookups such as "Search web: …" or "Find the press release …", which the tool table ranks as browse, used to start a research run that takes a minute or more.
