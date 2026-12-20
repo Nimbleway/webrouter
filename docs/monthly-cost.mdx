@@ -86,24 +86,3 @@ runs WebRouter for you, with one Nimble key in place of a key per vendor. As of
 December 2026 it publishes no price, so this example gives none for it. Its
 overview says that each job is billed. Ask Nimble for a quote before you plan a monthly budget
 around it.
-
-## Check the numbers yourself
-
-The library computes the same figures from its price list:
-
-```python monthly.py
-from web_router import prices
-
-for provider, mode in [("nimble", "lite"), ("nimble", None), ("tavily", None)]:
-    per_search = prices.estimate(provider, "search", mode)
-    print(provider, mode, per_search, round(per_search * 10_000, 2))
-```
-
-```text
-nimble lite 0.0011 11.0
-nimble None 0.005 50.0
-tavily None 0.008 80.0
-```
-
-`prices.estimate` returns `None` for a provider that publishes no price or bills
-by tokens. See [Estimated prices](/budgets#estimated-prices) for what it covers.
