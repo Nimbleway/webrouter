@@ -4,26 +4,12 @@ from __future__ import annotations
 
 import ipaddress
 from typing import Annotated, Literal
-from urllib.parse import urlsplit
 
 from pydantic import Field, field_validator, model_validator
 
 from web_router_gateway.config.base import NotBool, Section
 from web_router_gateway.config.refs import SecretRef
-from web_router_gateway.constants import MSG_BAD_PROXY, MSG_BAD_URL, MSG_FORWARDED_NEEDS_PROXIES, MSG_TRUST_ALL
-
-
-def check_url(url: str) -> str:
-    """An http(s) URL with a host; a user or password in it would be printed by export-config."""
-    try:
-        parts = urlsplit(url)
-        parts.port  # noqa: B018 -- raises on a port out of range
-    except ValueError:
-        raise ValueError(MSG_BAD_URL) from None
-    if parts.scheme not in ("http", "https") or not parts.hostname or parts.username or parts.password:
-        raise ValueError(MSG_BAD_URL)
-    return url
-
+from web_router_gateway.constants import MSG_BAD_PROXY, MSG_FORWARDED_NEEDS_PROXIES, MSG_TRUST_ALL
 
 Port = Annotated[int, NotBool, Field(ge=1, le=65535)]
 
@@ -67,14 +53,6 @@ class Server(Section):
     data: DataListener = DataListener()
     admin: AdminListener = AdminListener()
     client_ip: ClientIp = ClientIp()
-    public_url: str | None = None
-
-    @field_validator("public_url")
-    @classmethod
-    def _public_url_is_http(cls, url: str | None) -> str | None:
-        if url is not None:
-            check_url(url)
-        return url
 
 
 class Database(Section):

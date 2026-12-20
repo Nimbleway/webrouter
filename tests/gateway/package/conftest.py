@@ -17,7 +17,6 @@ server:
   data:  { host: 0.0.0.0, port: 4000 }
   admin: { host: 127.0.0.1, port: 4001 }
   client_ip: { mode: direct, trusted_proxies: [] }
-  public_url: https://webrouter.example.com
 database:
   url: env:WEB_ROUTER_GATEWAY_DATABASE_URL
 credentials:

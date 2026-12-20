@@ -59,7 +59,6 @@ or alias that does not read like a gateway.yaml key, such as a pasted secret, sh
 | `WEB_ROUTER_GATEWAY_CONFIG` | Path to `gateway.yaml` |
 | `WEB_ROUTER_GATEWAY_HOST`, `_PORT` | `server.data` |
 | `WEB_ROUTER_GATEWAY_ADMIN_HOST`, `_ADMIN_PORT` | `server.admin` |
-| `WEB_ROUTER_GATEWAY_PUBLIC_URL` | `server.public_url` |
 | `WEB_ROUTER_GATEWAY_CLIENT_IP_MODE`, `_TRUSTED_PROXIES` | `server.client_ip` (proxies comma-separated) |
 | `WEB_ROUTER_GATEWAY_DATA_DIR` | `data_dir` |
 | `WEB_ROUTER_GATEWAY_LOG_LEVEL`, `_LOG_FORMAT` | `logging` |

@@ -14,7 +14,6 @@ ENV_FIELDS: dict[str, tuple[str, ...]] = {
     f"{ENV_PREFIX}PORT": ("server", "data", "port"),
     f"{ENV_PREFIX}ADMIN_HOST": ("server", "admin", "host"),
     f"{ENV_PREFIX}ADMIN_PORT": ("server", "admin", "port"),
-    f"{ENV_PREFIX}PUBLIC_URL": ("server", "public_url"),
     f"{ENV_PREFIX}CLIENT_IP_MODE": ("server", "client_ip", "mode"),
     f"{ENV_PREFIX}TRUSTED_PROXIES": ("server", "client_ip", "trusted_proxies"),
     f"{ENV_PREFIX}DATA_DIR": ("data_dir",),
@@ -55,7 +54,6 @@ MSG_TRUST_ALL = "{proxy} trusts every address; list the proxies themselves"
 MSG_FORWARDED_NEEDS_PROXIES = "forwarded mode needs at least one trusted proxy"
 MSG_BAD_PROXY = "{proxy} is not an IP address or CIDR range"
 MSG_NOT_A_NUMBER = "must be a number, not true or false"
-MSG_BAD_URL = "must be an http or https URL with a host and a valid port, and no user or password"
 MSG_BAD_UNPRICED = "must be deny, unmetered or flat:<price in USD>"
 MSG_BAD_ALERT = "each alert is a fraction of the limit, above 0 and at most 1"
 MSG_BAD_TIMEZONE = "{zone} is not a known time zone"
