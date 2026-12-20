@@ -29,7 +29,7 @@
     "on_miss defaults to UNKNOWN. On circle, edge and paths, UNKNOWN answers from what Orbb already holds; RESEARCH runs new research and reserves up to max_tokens (0.01 to 6,000 tokens, default 20, $2) on top of the call's price. On resolve, UNKNOWN already searches known profiles and public web pages, and RESEARCH adds a further profile source. Send RESEARCH only when the user has agreed to its cost.",
     "A verdict or coverage of UNKNOWN means not examined, not 'no': only NO_EVIDENCE_FOUND (coverage searched_no_result) is a negative.",
     "Ids in circle, edge and paths take a LinkedIn URL or public id; use person.publicId from orbb.person.resolve.",
-    "Rate limits: 600 calls a minute, 10 in flight, 6 resolve or research jobs at once (429 rate_limited, too_many_concurrent, research_busy); wait Retry-After. Job reads count too.",
+    "Rate limits: 600 calls a minute, 10 in flight, 6 resolve or research jobs at once (429 rate_limited, too_many_concurrent, research_busy). Calling Orbb directly, wait the Retry-After seconds; through WebRouter that delay is not passed back, so back off and retry (for example 30 seconds, then longer). Job reads count too.",
     "Live smoke test 2026-12-07: a resolve by name and company answered 202 with a job id, and orbb.job.result (POST with {id}) answered 202 PROCESSING with the same id for about 45 seconds. The finished answer was not observed, so the endpoints are verified from the docs."
   ],
   "sources": [
