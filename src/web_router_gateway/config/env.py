@@ -11,6 +11,7 @@ from web_router_gateway.constants import (
     ENV_LISTS,
     ENV_SECRETS,
     MSG_ENV_CONFLICT,
+    MSG_INVALID,
     REF_ENV,
 )
 from web_router_gateway.errors import GatewayConfigError
@@ -21,10 +22,12 @@ _ABSENT = object()
 def apply_environment(document: Mapping[str, Any], environ: Mapping[str, str]) -> dict[str, Any]:
     """A copy of the parsed file with each set variable placed where the file has nothing.
 
-    A plain setting that disagrees with the file is an error. A secret's variable becomes a reference to
-    itself, and the file wins outright: it may name that very variable, as ``env:...DATABASE_URL``.
+    A plain setting that disagrees with the file is an error, and every such variable is named. A secret's
+    variable becomes a reference to itself, and the file wins outright: it may name that very variable,
+    as ``env:...DATABASE_URL``.
     """
     merged = copy.deepcopy(dict(document))
+    conflicts: list[str] = []
     for name, path in ENV_FIELDS.items():
         value = environ.get(name, "")
         if not value:
@@ -34,7 +37,11 @@ def apply_environment(document: Mapping[str, Any], environ: Mapping[str, str]) -
         if current is _ABSENT:
             _set(merged, path, setting)
         elif _as_text(current) != _as_text(setting):
-            raise GatewayConfigError(MSG_ENV_CONFLICT.format(name=name, field=".".join(path)))
+            conflicts.append("- " + MSG_ENV_CONFLICT.format(name=name, field=".".join(path)))
+    if conflicts:  # every one at once, so a fix does not just reveal the next
+        raise GatewayConfigError(
+            MSG_INVALID.format(source="environment", count=len(conflicts), problems="\n".join(conflicts))
+        )
     for name, path in ENV_SECRETS.items():
         if environ.get(name) and _get(merged, path) is _ABSENT:
             _set(merged, path, REF_ENV + name)

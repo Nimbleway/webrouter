@@ -27,10 +27,13 @@ def test_variables_set_listeners_logs_and_proxies() -> None:
     assert config.data_dir == "/var/lib/webrouter-gateway"
 
 
-def test_a_variable_that_disagrees_with_the_file_is_an_error(write_config: WriteConfig) -> None:
+def test_every_variable_that_disagrees_with_the_file_is_named(write_config: WriteConfig) -> None:
     path = write_config("server: {data: {host: 127.0.0.1, port: 4000}}\n")
-    with pytest.raises(GatewayConfigError, match=r"WEB_ROUTER_GATEWAY_PORT disagrees with server\.data\.port"):
-        load_config(path, environ={"WEB_ROUTER_GATEWAY_PORT": "5000"})
+    with pytest.raises(GatewayConfigError) as caught:
+        load_config(path, environ={"WEB_ROUTER_GATEWAY_PORT": "5000", "WEB_ROUTER_GATEWAY_HOST": "0.0.0.0"})
+    assert "environment: 2 problem(s)" in str(caught.value)
+    assert "WEB_ROUTER_GATEWAY_PORT disagrees with server.data.port" in str(caught.value)
+    assert "WEB_ROUTER_GATEWAY_HOST disagrees with server.data.host" in str(caught.value)
 
 
 def test_a_variable_that_agrees_with_the_file_is_fine(write_config: WriteConfig) -> None:
