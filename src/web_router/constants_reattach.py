@@ -1,8 +1,4 @@
-"""What reattaching to a research run or browse task started earlier can rely on, and what it says when it cannot.
-
-A job's start is what bills. A caller that kept a job id -- a process that restarted, a queue worker that took over
--- reattaches to the run instead of starting it again, through ``reattach_research`` and ``reattach_browse``.
-"""
+"""What reattaching to a research run or browse task started earlier can rely on, and what it says when it cannot."""
 
 from __future__ import annotations
 

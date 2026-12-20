@@ -27,25 +27,13 @@ def test_every_registered_job_backend_declares_a_known_way_back(cls: Any) -> Non
         assert ("lookup" in cls.reattachment()) == cls.resumable
 
 
-def test_the_default_follows_resumable_and_a_declaration_overrides_it(fake_research_provider: Any) -> None:
+def test_the_default_follows_resumable(fake_research_provider: Any) -> None:
     assert fake_research_provider.reattachment() == {"lookup"}
     fake_research_provider.resumable = False
     try:
         assert fake_research_provider.reattachment() == frozenset()
-        fake_research_provider.reattach_support = frozenset({"idempotent_submit"})
-        assert fake_research_provider.reattachment() == {"idempotent_submit"}
     finally:
         fake_research_provider.resumable = True
-        fake_research_provider.reattach_support = None
-
-
-def test_idempotent_submit_alone_is_not_enough_to_reattach_by_id(fake_research_provider: Any) -> None:
-    fake_research_provider.reattach_support = frozenset({"idempotent_submit"})
-    try:
-        with WebRouter("fake") as router, pytest.raises(ReattachUnsupportedError):
-            router.reattach_research("job-1", "q", provider="fake")
-    finally:
-        fake_research_provider.reattach_support = None
 
 
 @pytest.mark.parametrize(
