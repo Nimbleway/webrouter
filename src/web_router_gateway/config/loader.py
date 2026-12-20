@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 from collections.abc import Hashable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -15,6 +16,7 @@ from web_router_gateway.config.env import apply_environment
 from web_router_gateway.config.schema import GatewayConfig
 from web_router_gateway.constants import (
     ENV_CONFIG,
+    HIDDEN,
     ID_SECTIONS,
     MSG_BAD_YAML,
     MSG_CONFIG_UNREADABLE,
@@ -68,12 +70,13 @@ def read_document(path: Path) -> dict[str, Any]:
     try:
         document = yaml.load(text, Loader=_StrictLoader)  # a SafeLoader subclass
     except _DuplicateKeyError as exc:
-        raise GatewayConfigError(MSG_DUPLICATE_KEY.format(path=path, key=exc.key, line=exc.line)) from None
+        key = repr(exc.key) if _plain(exc.key) else HIDDEN
+        raise GatewayConfigError(MSG_DUPLICATE_KEY.format(path=path, key=key, line=exc.line)) from None
     except yaml.MarkedYAMLError as exc:
         mark = exc.problem_mark
         line, column = (mark.line + 1, mark.column + 1) if mark else (0, 0)
-        problem = MSG_BAD_YAML.format(path=path, line=line, column=column, problem=exc.problem)
-        raise GatewayConfigError(problem) from None
+        problem = _QUOTED.sub(HIDDEN, exc.problem or "")
+        raise GatewayConfigError(MSG_BAD_YAML.format(path=path, line=line, column=column, problem=problem)) from None
     except yaml.YAMLError as exc:  # a reader error: a character YAML does not allow
         raise GatewayConfigError(MSG_CONFIG_UNREADABLE.format(path=path, reason=type(exc).__name__)) from None
     if document is None:
@@ -130,10 +133,19 @@ def _sets_anything(value: Any) -> bool:
     return any(_sets_anything(item) for item in value.values()) if isinstance(value, dict) else True
 
 
+# How a gateway.yaml key reads. Anything else, such as a secret pasted as a key, is never printed.
+_PLAIN_KEY = re.compile(r"<<|[a-z][a-z_-]{0,39}")
+_QUOTED = re.compile(r"'[^']*'|\"[^\"]*\"")  # the text PyYAML quotes from the file
+
+
+def _plain(part: object) -> bool:
+    return isinstance(part, int) or (isinstance(part, str) and _PLAIN_KEY.fullmatch(part) is not None)
+
+
 def _describe(exc: ValidationError, source: str) -> str:
     """Where and why, never the offending value: it may be a secret pasted where a reference belongs."""
     problems = [
-        f"- {'.'.join(str(part) for part in error['loc']) or '(top level)'}: "
+        f"- {'.'.join(str(part) if _plain(part) else HIDDEN for part in error['loc']) or '(top level)'}: "
         + error["msg"].removeprefix("Value error, ")
         for error in exc.errors(include_input=False, include_url=False)
     ]

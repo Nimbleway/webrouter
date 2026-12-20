@@ -71,6 +71,25 @@ def test_malformed_files_are_refused_with_where(write_config: WriteConfig, text:
     assert expected in config_error(write_config, text)
 
 
+_PASTED = "Pasted0Key9Value"
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        (f"server:\n  {_PASTED}: 1\n  {_PASTED}: 2\n", "duplicate key (hidden) at line 3"),
+        (f"server: *{_PASTED}\n", "found undefined alias (hidden)"),
+        (f"server: {{{_PASTED}: 1}}\n", "server.(hidden): Extra inputs are not permitted"),
+        (f"credentials: [{{id: c, vendor: v, values: {{{_PASTED}: 1}}}}]\n", "credentials.0.values.(hidden)"),
+    ],
+)
+def test_a_secret_pasted_as_a_key_or_alias_is_never_printed(
+    write_config: WriteConfig, text: str, expected: str
+) -> None:
+    message = config_error(write_config, text)
+    assert expected in message and _PASTED not in message
+
+
 def test_a_directory_is_not_a_config_file(tmp_path: Path) -> None:
     with pytest.raises(GatewayConfigError, match="not found"):
         load_config(tmp_path, environ={})

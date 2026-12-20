@@ -51,7 +51,8 @@ credential_sets:
   does not define.
 
 `webrouter-gateway export-config` prints the effective configuration, with secrets still as
-references, or every problem it found, by where it is and why: never by the offending value.
+references, or every problem it found, by where it is and why: never by the offending value. A key
+or alias that does not read like a gateway.yaml key, such as a pasted secret, shows as `(hidden)`.
 
 | Variable | Sets |
 | --- | --- |
