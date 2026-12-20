@@ -9,7 +9,6 @@ either, and ``NARROW`` never falls back to ``vendor-b``. Every call is billed on
 from __future__ import annotations
 
 import asyncio
-import contextlib
 
 from tests.fixtures.fake_provider import FakeVendor, Step
 from tests.fixtures.fake_provider.ledger import UNKNOWN
@@ -27,10 +26,13 @@ ALLOWED = {
 }
 
 
-async def _call(executor: Executor, principal: Principal, subject: str) -> None:
+async def _call(executor: Executor, principal: Principal, subject: str) -> bool:
     # a 502 when every backend the key may reach failed is still billed, which the trace checks
-    with contextlib.suppress(ExecutionError):
+    try:
         await executor.run(principal, Call("search", {"query": subject}, "auto"), request_id=subject)
+    except ExecutionError:
+        return False
+    return True
 
 
 def _batch(label: str) -> dict[str, Principal]:
@@ -47,7 +49,8 @@ async def test_a_set_poisoned_mid_flight_never_leaks_and_every_call_is_billed(ri
     started = [asyncio.create_task(_call(executor, key, subject)) for subject, key in before.items()]
     await asyncio.sleep(0.02)  # every call of the first batch has leased its router
     drained = rig.gateway.rotate("s1", POISONED)
-    await asyncio.gather(*started, *(_call(executor, key, subject) for subject, key in after.items()))
+    finished = await asyncio.gather(*started, *(_call(executor, key, subject) for subject, key in after.items()))
+    answered = dict(zip([*before, *after], finished, strict=True))
 
     calls = {subject: (key.kid, [subject]) for subject, key in {**before, **after}.items()}
     found = traces(vendor.ledger.calls, rig.engine, calls)
@@ -57,7 +60,11 @@ async def test_a_set_poisoned_mid_flight_never_leaks_and_every_call_is_billed(ri
     for trace in found:  # billed what the vendor confirmed, plus the estimate of each refusal
         refused = sum(call.fate == "fail" for call in trace.vendor)
         assert len(trace.holds) == 1
-        assert trace.key_id == NARROW.kid or trace.vendor[-1].fate == "ok"  # WIDE always falls back to an answer
+        if trace.key_id == NARROW.kid:  # one try on vendor-a: answered exactly when that try succeeded
+            assert [call.provider for call in trace.vendor] == ["vendor-a"]
+            assert answered[trace.subject] == (trace.vendor[0].fate == "ok")
+        else:  # WIDE falls back to vendor-b after a refusal, so it always gets an answer
+            assert answered[trace.subject] and trace.vendor[-1].fate == "ok"
         assert trace.charged_micros == trace.confirmed_micros + refused * micros(0.001)
     carried = {(trace.key_id, trace.subject in before, call.alias) for trace in found for call in trace.vendor}
     assert carried == {
