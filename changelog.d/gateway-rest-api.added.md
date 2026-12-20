@@ -1,0 +1,1 @@
+Gateway: a REST data plane serves POST /v1/search, /v1/extract and /v1/answer with the library's response models, usage headers and a typed error body from one error registry. Extract URLs are checked against the URL policy first, a call runs only on backends its credential set holds unless keyless is on, local fetch never runs, and /v1/openapi.json is pinned by a test.

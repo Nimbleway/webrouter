@@ -1,0 +1,111 @@
+"""The REST data-plane routes: ``POST /v1/search``, ``/v1/extract`` and ``/v1/answer``.
+
+Each route reads one JSON body, checks it against its method's body model, checks every URL an extract would fetch
+against the key's URL policy, and hands the call to the :class:`Executor`. Success answers with the library's
+response model, ``raw`` left out unless the body asked for it, and the usage headers; any refusal answers with the
+registry's error body. Every answer carries ``X-WebRouter-Request-Id`` and is never cached.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import uuid
+from collections.abc import Awaitable, Callable
+from decimal import Decimal
+from typing import Any
+
+from starlette.requests import Request
+from starlette.responses import JSONResponse, Response
+from starlette.routing import Route
+
+from web_router_gateway.api import constants as c
+from web_router_gateway.api.bodies import Parsed, decode, parse
+from web_router_gateway.api.registry import ApiCode, ApiError, failure_of
+from web_router_gateway.api.targets import check_urls
+from web_router_gateway.auth import AuthCode, AuthError, Principal
+from web_router_gateway.config.schema_policy import PolicyRule
+from web_router_gateway.execution import Executed, Executor
+
+METHODS = ("search", "extract", "answer")
+"""The calls this transport serves, in the order the OpenAPI document lists them."""
+
+NO_STORE = {"Cache-Control": "no-store"}
+
+Handler = Callable[[Request], Awaitable[Response]]
+
+
+def operation_routes(executor: Executor, rule: PolicyRule) -> list[Route]:
+    """One ``POST`` route per method in :data:`METHODS`, served by ``executor`` under URL policy ``rule``."""
+    return [
+        Route(c.OPERATION_PATH.format(method=method), _handler(executor, rule, method), methods=["POST"])
+        for method in METHODS
+    ]
+
+
+def _handler(executor: Executor, rule: PolicyRule, method: str) -> Handler:
+    async def handle(request: Request) -> Response:
+        request_id = uuid.uuid4().hex
+        try:
+            parsed = parse(method, decode(await _read(request)))
+            urls = parsed.call.params.get(c.URLS_FIELD) or ()
+            if urls:
+                await asyncio.to_thread(check_urls, [str(url) for url in urls], rule)
+            executed = await executor.run(
+                _principal(request), parsed.call, request_id=request_id, retry_key=_retry_key(request)
+            )
+        except Exception as error:  # every refusal is rendered by the registry, never as a stack trace
+            return error_response(error, request_id)
+        return _success(executed, parsed, request_id)
+
+    handle.__name__ = f"post_{method}"
+    return handle
+
+
+def error_response(error: BaseException, request_id: str) -> JSONResponse:
+    """``error`` rendered as the Gateway's error body, with its status and headers."""
+    failure = failure_of(error)
+    headers = {**NO_STORE, **failure.headers(), c.HEADER_REQUEST_ID: request_id}
+    return JSONResponse(failure.body(request_id), status_code=failure.status, headers=headers)
+
+
+def _success(executed: Executed, parsed: Parsed, request_id: str) -> JSONResponse:
+    response = executed.response
+    exclude = None if parsed.include_raw else {c.RAW_FIELD}
+    body: dict[str, Any] = response.model_dump(mode="json", exclude=exclude)
+    headers = {**NO_STORE, c.HEADER_REQUEST_ID: request_id, c.HEADER_COST_USD: usd(executed.charged_micros)}
+    source = getattr(response, "cost_source", None)
+    if source is not None:
+        headers[c.HEADER_COST_SOURCE] = str(source)
+    return JSONResponse(body, headers=headers)
+
+
+def usd(micros: int) -> str:
+    """``micros`` micro-dollars as a plain decimal string of dollars: 1500 is ``0.0015``."""
+    return format(Decimal(micros).scaleb(c.USD_PER_MICRO_EXPONENT).normalize(), "f")
+
+
+async def _read(request: Request) -> bytes:
+    """The body, refused once it passes :data:`~constants.MAX_BODY_BYTES` rather than read whole into memory."""
+    chunks: list[bytes] = []
+    size = 0
+    async for chunk in request.stream():
+        size += len(chunk)
+        if size > c.MAX_BODY_BYTES:
+            raise ApiError(ApiCode.INVALID_REQUEST, c.MSG_BODY_TOO_LARGE)
+        chunks.append(chunk)
+    return b"".join(chunks)
+
+
+def _principal(request: Request) -> Principal:
+    principal = getattr(request.state, "principal", None)
+    if not isinstance(principal, Principal):
+        raise AuthError(AuthCode.INVALID_KEY)
+    return principal
+
+
+def _retry_key(request: Request) -> str | None:
+    """The one ``Idempotency-Key``; two are ambiguous, so the call is refused rather than one picked."""
+    values = request.headers.getlist(c.HEADER_IDEMPOTENCY_KEY)
+    if len(values) > 1:
+        raise ApiError(ApiCode.INVALID_REQUEST, c.MSG_IDEMPOTENCY_TWICE)
+    return values[0] if values else None
