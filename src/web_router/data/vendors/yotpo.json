@@ -39,24 +39,61 @@
         "in": "header",
         "name": "X-Yotpo-Token",
         "value": "{api_token}",
-        "optional": true
+        "optional": true,
+        "hosts": [
+          null
+        ],
+        "raw_path_prefixes": [
+          "/core/v3",
+          "/reviews/v3",
+          "/v3/stores",
+          "/loyalty/v3",
+          "/privacy/data",
+          "/v1/apps",
+          "/v1/atlas"
+        ]
+      },
+      {
+        "in": "header",
+        "name": "X-Yotpo-Token",
+        "value": "{api_token}",
+        "optional": true,
+        "hosts": [
+          "loyalty"
+        ],
+        "raw_path_prefixes": [
+          "/v3/stores"
+        ]
       },
       {
         "in": "header",
         "name": "X-GUID",
         "value": "{loyalty_guid}",
-        "optional": true
+        "optional": true,
+        "hosts": [
+          "loyalty"
+        ],
+        "raw_path_prefixes": [
+          "/api/v2"
+        ]
       },
       {
         "in": "header",
         "name": "X-API-KEY",
         "value": "{loyalty_api_key}",
-        "optional": true
+        "optional": true,
+        "hosts": [
+          "loyalty"
+        ],
+        "raw_path_prefixes": [
+          "/api/v2"
+        ]
       }
     ]
   },
   "notes": [
     "Most calls take the store ID (app key) as store_id or storeId in the path; storefront calls on the CDN and the public loyalty calls need no token.",
+    "Raw requests add merchant headers only on recognized API routes.",
     "api.yotpo.com allows 5 requests per second per store, shared by every integration on it; 429 carries Retry-After.",
     "V3 lists page with limit (1-100) and page_info: pass pagination.next_page_info back. Older endpoints use page and count.",
     "There is no sandbox: every call reaches the live store.",

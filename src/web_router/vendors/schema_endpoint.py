@@ -84,6 +84,9 @@ class VendorEndpoint(_Strict):
         default=None,
         description="The credentials this call needs, when not every one the vendor requires (an API-key check).",
     )
+    oauth_scope: str | None = Field(
+        default=None, description="Override the vendor's OAuth scope. An empty string omits scope from the request."
+    )
     timeout: float | None = Field(
         default=None,
         gt=0,

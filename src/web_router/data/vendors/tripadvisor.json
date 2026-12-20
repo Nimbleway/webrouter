@@ -24,6 +24,7 @@
     ]
   },
   "notes": [
+    "Terra bills the caller's Tripadvisor account. WebRouter routing budgets apply only to routable methods.",
     "Discover (self-serve) pricing is per billable entity: each Location or Geo id returned, or one per reviews or photos call. The first 1,000 entities per account are free once, then about $0.009-$0.015 each. Errors are not billed.",
     "Discover allows 10 requests per second and 10,000 calls a day per API; an endpoint outside your package returns 403.",
     "Results are limited to your allowlist: a Location you are not licensed for returns 404.",

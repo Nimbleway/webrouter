@@ -4,10 +4,13 @@ from __future__ import annotations
 
 from contextlib import closing
 from typing import Any
+from urllib.parse import parse_qs
 
 import httpx
+import pytest
 
 from tests.vendors.conftest import Recorder
+from web_router import WebRouter
 from web_router.vendors.caller import VendorCaller
 from web_router.vendors.catalog import get_catalog
 from web_router.vendors.plan import plan_endpoint
@@ -25,11 +28,13 @@ def _send(credentials: dict[str, dict[str, str]], endpoint: str, params: dict[st
 
 _YOTPO = {"yotpo": {"api_token": "store-token", "loyalty_guid": "guid", "loyalty_api_key": "loyalty-key"}}
 
+_YOTPO_HEADERS = {"x-yotpo-token", "x-guid", "x-api-key"}
+
 
 def test_a_yotpo_storefront_read_carries_no_merchant_credential() -> None:
     request = _send(_YOTPO, "yotpo.storefront.store_reviews", {"storeId": "abc"})
     sent = {k.lower() for k in request.headers}
-    assert not sent & {"x-yotpo-token", "x-guid", "x-api-key"}
+    assert not sent & _YOTPO_HEADERS
 
 
 def test_a_yotpo_reward_instances_page_can_be_cursor_only() -> None:
@@ -40,3 +45,50 @@ def test_a_yotpo_reward_instances_page_can_be_cursor_only() -> None:
 def test_affiliate_merchant_types_go_out_as_type_brackets() -> None:
     request = _send({"affiliate": {"api_key": "k"}}, "affiliate.merchants.list", {"type": ["products", "service"]})
     assert request.url.params.get_list("type[]") == ["products", "service"]
+
+
+@pytest.mark.parametrize(
+    ("host", "path", "expected"),
+    [
+        ("storefront", "/loyalty/store-settings", {}),
+        ("cdn", "/v1/widget/abc/products/123/reviews.json", {}),
+        ("loyalty", "/api/public/v1/redemption_options", {}),
+        (None, "/apps/abc/top_reviews", {}),
+        (None, "/core/v3/stores/abc/orders", {"x-yotpo-token": "store-token"}),
+        ("loyalty", "/v3/stores/abc/reward_instances", {"x-yotpo-token": "store-token"}),
+        ("loyalty", "/api/v2/vip_tiers", {"x-guid": "guid", "x-api-key": "loyalty-key"}),
+    ],
+)
+def test_yotpo_raw_requests_scope_merchant_credentials(host: str | None, path: str, expected: dict[str, str]) -> None:
+    recorder = Recorder()
+    with WebRouter(data_api_credentials=_YOTPO) as router:
+        router._vendor_caller = VendorCaller(router.vendor_credential_source(), transport=httpx.MockTransport(recorder))
+        router.data_api_request("yotpo", "GET", path, host=host)
+
+    assert {k: v for k, v in recorder.last.headers.items() if k in _YOTPO_HEADERS} == expected
+
+
+def test_kroger_location_and_product_calls_use_separate_tokens() -> None:
+    def respond(request: httpx.Request) -> httpx.Response:
+        if request.method == "GET":
+            return httpx.Response(200, json={})
+        form = parse_qs(request.content.decode())
+        token = "products" if "scope" in form else "locations"
+        return httpx.Response(200, json={"access_token": token, "expires_in": 3600})
+
+    credentials = {"kroger": {"client_id": "test-client", "client_secret": "test-secret"}}
+    recorder = Recorder(respond)
+    with WebRouter(data_api_credentials=credentials) as router:
+        router._vendor_caller = VendorCaller(router.vendor_credential_source(), transport=httpx.MockTransport(recorder))
+        router.call_data_api("kroger.locations.search", {"zip_code": "45044"})
+        router.call_data_api("kroger.products.search", {"term": "milk"})
+        router.call_data_api("kroger.departments.list")
+
+    location_token, location, product_token, product, departments = recorder.requests
+    assert parse_qs(location_token.content.decode()) == {"grant_type": ["client_credentials"]}
+    assert parse_qs(product_token.content.decode()) == {
+        "grant_type": ["client_credentials"],
+        "scope": ["product.compact"],
+    }
+    assert location.headers["Authorization"] == departments.headers["Authorization"] == "Bearer locations"
+    assert product.headers["Authorization"] == "Bearer products"

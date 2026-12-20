@@ -107,7 +107,7 @@ def basic_auth(plan: _Plan, values: Mapping[str, str]) -> tuple[str, str] | None
     return render(plan.vendor, basic.username, values), render(plan.vendor, basic.password, values)
 
 
-def applied(plan: _Plan, values: Mapping[str, str]) -> list[VendorInjection]:
+def applied(plan: _Plan, values: Mapping[str, str], path: str) -> list[VendorInjection]:
     """The injections this call carries.
 
     Left off: one naming a credential the endpoint's own list excludes (even when configured), an optional
@@ -120,6 +120,15 @@ def applied(plan: _Plan, values: Mapping[str, str]) -> list[VendorInjection]:
     skippable = set(vendor.auth.credentials) | (set() if wants_token(plan) else {ACCESS_TOKEN})
     carried = []
     for injection in vendor.auth.inject:
+        if injection.hosts is not None and plan.host not in injection.hosts:
+            continue
+        prefixes = injection.raw_path_prefixes
+        if (
+            plan.endpoint is None
+            and prefixes is not None
+            and not any(path == prefix or path.startswith(prefix + "/") for prefix in prefixes)
+        ):
+            continue
         names = placeholders(injection.value)
         if names & excluded or any(values.get(name) != value for name, value in (injection.when or {}).items()):
             continue

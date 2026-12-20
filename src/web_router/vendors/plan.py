@@ -34,6 +34,7 @@ class _Plan:
     host: str | None = None
     credentials: list[str] | None = None
     """The credentials this call needs; ``None`` for every one the vendor requires."""
+    oauth_scope: str | None = None
     timeout: float | None = None
     """The endpoint's own timeout, when its vendor answers slower than the router's default allows."""
 
@@ -109,6 +110,7 @@ def plan_endpoint(vendor: Vendor, endpoint: VendorEndpoint, params: Mapping[str,
     plan.body_type = endpoint.body_type
     plan.host = endpoint.host
     plan.credentials = endpoint.credentials
+    plan.oauth_scope = endpoint.oauth_scope
     plan.timeout = endpoint.timeout
     path_values: dict[str, str] = {}
     body: dict[str, Any] = {}

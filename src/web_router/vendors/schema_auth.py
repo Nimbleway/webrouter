@@ -94,10 +94,26 @@ class VendorInjection(_Strict):
     optional: bool = Field(
         default=False, description="Skip this one, rather than fail, when a value it names is not set."
     )
+    hosts: list[str | None] | None = Field(
+        default=None, min_length=1, description="Allowed named hosts, with null for the vendor's default API base."
+    )
+    raw_path_prefixes: list[str] | None = Field(
+        default=None,
+        min_length=1,
+        description="Allowed path prefixes for raw requests, ending at a path segment.",
+    )
     when: dict[str, str] | None = Field(
         default=None,
         description="Carried only when each named setting has this value, e.g. a key header that belongs to one host.",
     )
+
+    @field_validator("raw_path_prefixes")
+    @classmethod
+    def _path_prefixes(cls, prefixes: list[str] | None) -> list[str] | None:
+        for prefix in prefixes or ():
+            if not prefix.startswith("/") or prefix.endswith("/"):
+                raise ValueError(f"invalid raw path prefix {prefix!r}")
+        return prefixes
 
 
 class VendorBasicAuth(_Strict):

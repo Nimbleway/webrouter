@@ -98,7 +98,8 @@ class VendorCaller:
         query = list(plan.query)
         body = plan.body
         masked: set[str] = set()
-        for injection in applied(plan, values):
+        path = actual.raw_path.partition(b"?")[0].decode("ascii")
+        for injection in applied(plan, values, path):
             rendered = render(vendor, injection.value, values)
             if injection.location == "header":
                 headers[injection.name] = rendered
@@ -125,6 +126,8 @@ class VendorCaller:
             return None
         for template in oauth.templates():
             render(vendor, template, values)
+        if plan.oauth_scope is not None:
+            oauth = oauth.model_copy(update={"scope": plan.oauth_scope})
         return token_request(vendor.vendor, oauth, values)
 
     # -- sending -----------------------------------------------------------
