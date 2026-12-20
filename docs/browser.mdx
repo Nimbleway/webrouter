@@ -361,6 +361,9 @@ on `close()` and when your Python process exits, as `local`'s browsers are.
   that turns automated browsers away will see one.
 - **Its first page.** The browser starts with a placeholder page that answers no
   navigation, so the handle opens a page of its own on connect.
+- **One client per browser.** `lightpanda serve` gives each CDP connection a
+  browser of its own. Another client on `browser.cdp_url` gets a separate, empty
+  browser, not the handle's page, so drive a session through one client.
 
 On one machine with example.com open, it held about 12 MB where `local`'s
 Chrome held about 225 MB. Its sessions open in well under a second.

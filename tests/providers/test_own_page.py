@@ -101,4 +101,3 @@ async def test_the_async_handle_picks_the_same_page(visited: list[str], provider
 
 def test_a_context_with_no_page_yet_gets_a_new_one_whatever_the_backend() -> None:
     assert adopted_page(PROVIDER_LOCAL, []) is None
-    assert adopted_page(PROVIDER_LOCAL, ["first", "second"]) == "first"

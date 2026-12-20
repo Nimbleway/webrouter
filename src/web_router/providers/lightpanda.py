@@ -105,7 +105,7 @@ def find_lightpanda(explicit: str | None = None) -> str:
         (env_value(ENV_LIGHTPANDA_PATH), ENV_LIGHTPANDA_PATH),
     ):
         if value:
-            # ``which`` keeps a relative path's directory, so PATH is never searched for a named one.
+            # ``which`` keeps the directory of a path that has one, so PATH is not searched for it.
             found = shutil.which(os.path.expanduser(value))
             if found is None:
                 raise ConfigurationError(MSG_LIGHTPANDA_BAD_PATH.format(path=value, source=source))

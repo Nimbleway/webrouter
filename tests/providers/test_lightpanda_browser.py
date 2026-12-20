@@ -135,9 +135,9 @@ def test_a_named_path_that_is_not_an_executable_raises_rather_than_searching_pat
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv(ENV_LIGHTPANDA_PATH, str(tmp_path / "missing"))
-    with pytest.raises(ConfigurationError, match=ENV_LIGHTPANDA_PATH):
+    with pytest.raises(ConfigurationError, match=f"missing' from {ENV_LIGHTPANDA_PATH} is not an executable file"):
         find_lightpanda()
-    with pytest.raises(ConfigurationError, match="executable_path"):
+    with pytest.raises(ConfigurationError, match="also-missing' from executable_path is not an executable file"):
         find_lightpanda(str(tmp_path / "also-missing"))
 
 
