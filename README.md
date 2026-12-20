@@ -138,7 +138,7 @@ Every method has an async twin on `AsyncWebRouter`.
 | Answer | Perplexity, You.com, Linkup, Parallel, Exa, Brave |
 | Research | Nimble, Parallel, Perplexity, Linkup, You.com |
 | Live data | Nimble, Apify, Bright Data, Oxylabs |
-| Browser sessions | Local Chromium, Browserbase, Steel, Hyperbrowser, Anchor, Kernel |
+| Browser sessions | Local Chromium, Browserbase, Steel, Hyperbrowser, Anchor, Kernel, plus Lightpanda run on your machine |
 | Browser agents | Browserbase, Browser Use, Anchor, Skyvern |
 
 [Providers](https://docs.webrouter.net/providers) has each provider's key, the

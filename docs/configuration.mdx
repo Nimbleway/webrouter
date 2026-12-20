@@ -59,6 +59,7 @@ Keys are read from the environment, or passed explicitly through
 | Skyvern | `SKYVERN_API_KEY` | browse |
 | LiteLLM proxy | `LITELLM_PROXY_API_KEY` + `LITELLM_PROXY_API_BASE` *(the URL: the MCP server reads it from its process environment only)* | search (`exa-litellm`, `tavily-litellm`, `parallel-litellm`) |
 | `local` | *none, keyless* (`CHROME_PATH` optional, the browser to launch) | open_browser |
+| `lightpanda` | *none, keyless* (`LIGHTPANDA_PATH` optional: the binary, when it is not on `PATH`) | open_browser |
 | `you-mcp` | *none, keyless* | search |
 | `exa-mcp` | *none, keyless* | search |
 | `parallel-mcp` | *none, keyless* | search |
@@ -196,7 +197,7 @@ The switch belongs to the router: another router in the same process, and
 - AgentCore's AWS credentials (botocore resolves them) or `AWS_REGION`.
 - Standard HTTP proxy and CA settings such as `HTTP_PROXY`, `HTTPS_PROXY`,
   `ALL_PROXY`, `SSL_CERT_FILE` and `SSL_CERT_DIR`, or netrc authentication.
-- `CHROME_PATH`, `OBSCURA_PATH`, or a vendor SDK's own non-key variables.
+- `CHROME_PATH`, `OBSCURA_PATH`, `LIGHTPANDA_PATH`, or a vendor SDK's own non-key variables.
 - `call_data_api`'s vendor credentials, which `data_api_credentials` passes in code.
 - The CLI and MCP server: both build routers with environment reads enabled.
 

@@ -41,7 +41,8 @@ one moment you need it.
 ## Session backends
 
 Opening a session on a vendor goes over its REST API with httpx, which `[all]`
-installs; `local` needs only the standard library and a Chrome or Chromium. The
+installs; `local` needs only the standard library and a Chrome or Chromium.
+`lightpanda` needs only the standard library and the Lightpanda binary. The
 page actions need the `[browser]` extra, which is Playwright.
 
 | Pass | Name | Provider | Credentials | Options mapped | Verified how |
@@ -53,6 +54,7 @@ page actions need the `[browser]` extra, which is Playwright.
 | `Provider.ANCHOR` | `anchor` | [Anchor Browser](https://docs.anchorbrowser.io) | `ANCHOR_API_KEY` | `timeout`, `idle_timeout` (rounded up to whole minutes), `stealth`, `solve_captchas`, `proxy_country`, `profile` (a name), `persist_profile` | `profile`, `persist_profile` and `control_url()` **live**, 2026-10-20; `stealth`, `solve_captchas` and `proxy_country` **live**, 2026-12-10; `timeout` and `idle_timeout` from documentation. Headful and recorded by default, and left that way |
 | `Provider.KERNEL` | `kernel` | [Kernel Browsers](https://kernel.sh/docs) | `KERNEL_API_KEY` | `idle_timeout` (whole seconds, 10 s to 72 h), `stealth` (one tier, which also brings Kernel's CAPTCHA solver and proxy), `headless`, `viewport`, `profile` (an id), `persist_profile`. `timeout`, `solve_captchas` and `proxy_country` raise | **Live**, 2026-10-20: open, drive, status, release, `control_url()`, and every mapped option |
 | `Provider.LOCAL` | `local` | Google Chrome or Chromium on this machine | none (`CHROME_PATH` optional) | `headless`, `timeout`, `viewport`, `profile` and `persist_profile` together | Browser tests cover launch, release, lifetime expiry, exit cleanup, and profile persistence across Python processes |
+| `Provider.LIGHTPANDA` | `lightpanda` | [Lightpanda](https://github.com/lightpanda-io/browser) on this machine; opt-in, in no `auto` chain | none (the `lightpanda` binary on `PATH`, or `LIGHTPANDA_PATH`) | `headless` (true only) and `timeout`. `headless=False`, `viewport`, `profile`, `persist_profile` and `provider_options` raise | **Live**, 2026-12-20, release 1.0.10: open, goto, snapshot, click, read, screenshot and release, with the MCP navigation guard on |
 
 `auto` opens through the first vendor you hold a key for, in the order **Steel,
 Browserbase, Hyperbrowser, Anchor, Kernel**, and then **`local`**. A key in the
@@ -337,6 +339,31 @@ an 800x513 page). A browser too old to have that command fails the open. Its
 `provider_options` are Chrome command-line switches, so
 `{"window-size": "800,600"}` sets the outer size if that is what you want --
 though not beside `viewport`, which refuses every switch that sizes the window.
+</Accordion>
+<Accordion title="lightpanda">
+**`lightpanda`** runs [Lightpanda](https://github.com/lightpanda-io/browser), a
+headless browser that runs a page's JavaScript without drawing it. It is
+opt-in: name it with `provider="lightpanda"`, since no `auto` chain holds it.
+Each session is one `lightpanda serve` process listening on `127.0.0.1` at a
+port the binary picks. It is stopped on release, when its `timeout` runs out,
+on `close()` and when your Python process exits, as `local`'s browsers are.
+
+- **Finding the binary.** It looks for `executable_path` in `provider_config`,
+  then `LIGHTPANDA_PATH`, then `lightpanda` on `PATH`. A named path that is not
+  an executable file raises `ConfigurationError` rather than falling through.
+- **What it refuses.** It has no window, so `headless=False` raises. It keeps
+  no profile and has no viewport to set, so `profile`, `persist_profile` and
+  `viewport` raise. `provider_options` raises too, since its `serve` flags are
+  not mapped.
+- **Screenshots.** A screenshot shows text and links in a plain layout, with no
+  images and no CSS layout. Use `snapshot()` or `read()` for what a page says.
+- **Detection.** Its user agent names Lightpanda, and it has no WebGL. A site
+  that turns automated browsers away will see one.
+- **Its first page.** The browser starts with a placeholder page that answers no
+  navigation, so the handle opens a page of its own on connect.
+
+On one machine with example.com open, it held about 12 MB where `local`'s
+Chrome held about 225 MB. Its sessions open in well under a second.
 </Accordion>
 </AccordionGroup>
 

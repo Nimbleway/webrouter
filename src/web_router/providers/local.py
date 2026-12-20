@@ -89,7 +89,7 @@ _LOG = logging.getLogger(__name__)
 
 
 @dataclass
-class _Launched:
+class Launched:
     process: subprocess.Popen[bytes]
     root: Path
     timer: threading.Timer | None = None
@@ -138,7 +138,7 @@ class LocalBrowserProvider(BrowserProvider):
     def __init__(self, *, executable_path: str | None = None, **kwargs: Any) -> None:
         super().__init__(**kwargs)
         self.executable_path = executable_path
-        self._sessions: dict[str, _Launched] = {}
+        self._sessions: dict[str, Launched] = {}
         self._ended: OrderedDict[str, BrowserState] = OrderedDict()
         self._lock = threading.Lock()
         # A browser outlives the Python process that started it, so one left
@@ -166,7 +166,7 @@ class LocalBrowserProvider(BrowserProvider):
             else:
                 shutil.rmtree(root, ignore_errors=True)
             raise
-        launched = _Launched(process, root, saved=saved)
+        launched = Launched(process, root, saved=saved)
         try:
             if saved is not None:
                 saved.track_browser(process.pid)
@@ -179,13 +179,7 @@ class LocalBrowserProvider(BrowserProvider):
             raise
 
         session_id = uuid.uuid4().hex if saved else path.rsplit("/", 1)[-1]
-        if request.timeout is not None:
-            launched.timer = threading.Timer(request.timeout, self._end_session, args=(session_id, "expired"))
-            launched.timer.daemon = True
-        with self._lock:
-            self._sessions[session_id] = launched
-        if launched.timer is not None:
-            launched.timer.start()
+        self._track(launched, session_id, request.timeout)
         return BrowserSession(
             provider=self.name,
             session_id=session_id,
@@ -195,7 +189,16 @@ class LocalBrowserProvider(BrowserProvider):
             else {"pid": process.pid, "executable": executable, "port": port, "user_data_dir": str(profile)},
         )
 
-    def _failed_start(self, launched: _Launched) -> None:
+    def _track(self, launched: Launched, session_id: str, timeout: float | None) -> None:
+        if timeout is not None:
+            launched.timer = threading.Timer(timeout, self._end_session, args=(session_id, "expired"))
+            launched.timer.daemon = True
+        with self._lock:
+            self._sessions[session_id] = launched
+        if launched.timer is not None:
+            launched.timer.start()
+
+    def _failed_start(self, launched: Launched) -> None:
         try:
             _warn_cleanup(launched, _end(launched))
         except Exception:
@@ -286,7 +289,7 @@ class LocalBrowserProvider(BrowserProvider):
             _warn_cleanup(launched, leftover)
         return True
 
-    def _wait_for_devtools(self, launched: _Launched, executable: str) -> tuple[int, str]:
+    def _wait_for_devtools(self, launched: Launched, executable: str) -> tuple[int, str]:
         process, root = launched.process, launched.root
         deadline = time.monotonic() + LOCAL_BROWSER_STARTUP_TIMEOUT
         while True:
@@ -304,8 +307,8 @@ class LocalBrowserProvider(BrowserProvider):
                 )
             time.sleep(LOCAL_BROWSER_STARTUP_POLL)
 
-    def _did_not_start(self, executable: str, launched: _Launched, detail: str) -> ProviderError:
-        tail = "" if launched.saved else _log_text(launched.root)[-LOCAL_BROWSER_LOG_TAIL:].strip()
+    def _did_not_start(self, executable: str, launched: Launched, detail: str) -> ProviderError:
+        tail = "" if launched.saved else log_text(launched.root)[-LOCAL_BROWSER_LOG_TAIL:].strip()
         if tail:
             detail = MSG_LOCAL_LOG_TAIL.format(detail=detail, tail=tail)
         return ProviderError(self.name, MSG_LOCAL_DID_NOT_START.format(path=executable, detail=detail))
@@ -338,7 +341,7 @@ def find_browser(explicit: str | None = None) -> str:
 
 
 def _candidates() -> Iterator[str]:
-    yield from _INSTALLED.get(sys.platform, _nothing)()
+    yield from _INSTALLED.get(sys.platform, lambda: iter(()))()
     yield from _playwright_chromium()
 
 
@@ -355,10 +358,6 @@ def _windows() -> Iterator[str]:
         base = os.environ.get(root)
         if base:
             yield from (str(Path(base, relative)) for relative in LOCAL_BROWSER_WINDOWS_PATHS)
-
-
-def _nothing() -> Iterator[str]:
-    return iter(())
 
 
 _INSTALLED: dict[str, Callable[[], Iterator[str]]] = {"darwin": _mac, "linux": _linux, "win32": _windows}
@@ -459,21 +458,22 @@ def _read_port_file(profile: Path) -> tuple[int, str] | None:
 
 
 def _read_log(root: Path) -> tuple[int, str] | None:
-    match = _LISTENING.search(_log_text(root))
+    match = _LISTENING.search(log_text(root))
     if match is None:
         return None
     url = urlsplit(match.group(1))
     return (url.port, url.path) if url.port is not None and url.path else None
 
 
-def _log_text(root: Path) -> str:
+def log_text(root: Path) -> str:
+    """The browser's own output so far, or nothing when there is none to read."""
     try:
         return (root / LOCAL_BROWSER_LOG_FILE).read_text(errors="replace")
     except OSError:
         return ""
 
 
-def _end(launched: _Launched) -> OSError | None:
+def _end(launched: Launched) -> OSError | None:
     """Stop Chromium, then release saved storage or remove the temporary profile."""
     if launched.timer is not None:
         launched.timer.cancel()
@@ -493,7 +493,7 @@ def _end(launched: _Launched) -> OSError | None:
     return leftover
 
 
-def _warn_cleanup(launched: _Launched, error: OSError | None) -> None:
+def _warn_cleanup(launched: Launched, error: OSError | None) -> None:
     if error is None:
         return
     if launched.saved:
@@ -502,7 +502,7 @@ def _warn_cleanup(launched: _Launched, error: OSError | None) -> None:
         warn_if_left(launched.root, error)
 
 
-def _stop_saved(launched: _Launched) -> None:
+def _stop_saved(launched: Launched) -> None:
     process = launched.process
     close_browser(process, launched.endpoint)
     try:
@@ -522,7 +522,7 @@ def _stop(process: subprocess.Popen[bytes]) -> None:
         process.wait(timeout=LOCAL_BROWSER_KILL_TIMEOUT)
 
 
-def _stop_all(sessions: dict[str, _Launched], lock: threading.Lock) -> None:
+def _stop_all(sessions: dict[str, Launched], lock: threading.Lock) -> None:
     with lock:
         survivors = list(sessions.values())
         sessions.clear()
