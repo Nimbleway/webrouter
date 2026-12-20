@@ -14,12 +14,16 @@ SRC = Path(__file__).resolve().parents[3] / "src"
 def _imports(package: str) -> Iterator[tuple[Path, str, tuple[str, ...]]]:
     """Yield (file, module, imported names) for every import statement in a package."""
     for path in sorted((SRC / package).rglob("*.py")):
-        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
-            if isinstance(node, ast.Import):
-                for alias in node.names:
-                    yield path, alias.name, ()
-            elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
-                yield path, node.module, tuple(alias.name for alias in node.names)
+        for module, names in _file_imports(path):
+            yield path, module, names
+
+
+def _file_imports(path: Path) -> Iterator[tuple[str, tuple[str, ...]]]:
+    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        if isinstance(node, ast.Import):
+            yield from ((alias.name, ()) for alias in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
+            yield node.module, tuple(alias.name for alias in node.names)
 
 
 def _private_use(module: str, names: tuple[str, ...]) -> bool:
