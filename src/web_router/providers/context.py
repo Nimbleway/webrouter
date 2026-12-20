@@ -15,6 +15,8 @@ from web_router.constants import ENV_CONTEXT_DEV_API_KEY, PROVIDER_CONTEXT
 from web_router.constants_context import (
     CONTEXT_API_KEY_PREFIX,
     CONTEXT_BASE_URL,
+    CONTEXT_HEADER_NAME,
+    CONTEXT_HEADER_VALUE,
     CONTEXT_HIGHLIGHTS_NOT_REQUESTED,
     CONTEXT_HIGHLIGHTS_SUCCESS,
     CONTEXT_MAX_RESULTS,
@@ -59,7 +61,13 @@ class ContextProvider(HttpSearchProvider):
         super().__init__(**kwargs)
         headers_error: ConfigurationError | None = None
         try:
-            self._client_kwargs["headers"] = httpx.Headers(self._client_kwargs["headers"])
+            headers = httpx.Headers(self._client_kwargs["headers"])
+            self._client_kwargs["headers"] = headers
+            if not all(
+                CONTEXT_HEADER_NAME.fullmatch(name) and CONTEXT_HEADER_VALUE.fullmatch(value)
+                for name, value in headers.raw
+            ):
+                headers_error = ConfigurationError(MSG_CONTEXT_HEADERS)
         except Exception:
             headers_error = ConfigurationError(MSG_CONTEXT_HEADERS)
         if headers_error is not None:
