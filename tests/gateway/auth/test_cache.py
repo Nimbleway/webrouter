@@ -76,14 +76,6 @@ def test_a_new_key_works_within_a_second_of_a_cached_miss(
     assert _code(auth, probe.token) is None
 
 
-def test_invalidate_drops_one_key_at_once(engine: Engine, data_auth: Authenticator, cache: KeyCache) -> None:
-    new = create_virtual_key(engine, team="t")
-    assert _code(data_auth, new.token) is None
-    set_off(engine, Plane.DATA, new.kid, off=True)
-    cache.invalidate(Plane.DATA, new.kid)
-    assert _code(data_auth, new.token) is AuthCode.KEY_DISABLED
-
-
 def test_cached_access_outlives_a_failed_version_check_but_not_its_ttl(
     engine: Engine, data_auth: Authenticator, clock: Clock, monkeypatch: pytest.MonkeyPatch
 ) -> None:

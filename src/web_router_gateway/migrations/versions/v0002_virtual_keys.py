@@ -41,7 +41,6 @@ def upgrade() -> None:
         sa.Column("alias", sa.String(length=128), nullable=True),
         sa.Column("disabled_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("deleted_at", sa.DateTime(timezone=True), nullable=True),
-        sa.Column("last_used_at", sa.DateTime(timezone=True), nullable=True),
     )
     op.create_table(
         "admin_key",
