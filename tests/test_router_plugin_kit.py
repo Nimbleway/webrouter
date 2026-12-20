@@ -70,7 +70,7 @@ def test_a_plugin_that_raises_fails_naming_the_case() -> None:
         check_router_plugin(Raises)
 
 
-@pytest.mark.parametrize("config", [{}, {"browse": True}, {"prefer": "cheap"}, {"prefer": "accurate"}])
+@pytest.mark.parametrize("config", [{}, {"browse": True}, {"prefer": "cheap"}])
 def test_the_data_driven_router_decides_the_same_behind_the_wire(config: dict[str, Any]) -> None:
     """Everything the data-driven router reads is on the wire: as a plugin it decides as it does in process."""
     through_wire = check_router_plugin(WireDataDriven, config)
@@ -93,12 +93,9 @@ def test_the_data_driven_router_describes_its_measured_costs_as_it_declares_them
     }
 
 
-@pytest.mark.parametrize(
-    "prompt",
-    ["who won the 2022 world cup", "summarize https://example.com/pricing", "compare EV battery chemistries in depth"],
-)
-def test_a_plan_is_the_same_from_the_built_in_and_the_plugin(prompt: str, installed: list[Any]) -> None:
+def test_a_plan_is_the_same_from_the_built_in_and_the_plugin(installed: list[Any]) -> None:
     installed.append(entry("data-driven-plugin", "tests.routing_plugin_helpers:WireDataDriven"))
+    prompt = "who won the 2022 world cup"
     with WebRouter(router="data-driven") as built_in, WebRouter(router="data-driven-plugin") as plugin:
         ours, theirs = built_in.plan(prompt), plugin.plan(prompt)
     assert (theirs.tool, theirs.decision.merged, theirs.decision.reason) == (

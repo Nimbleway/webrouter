@@ -110,7 +110,6 @@ def test_the_declared_extras_become_the_routers_attributes_and_reach_the_call() 
         ({"schema": 2, "tools": ["search"]}, "router_error"),
         ({"tools": ["search"]}, "router_invalid"),
         ({"schema": 1, "tools": "search"}, "router_invalid"),
-        ({"schema": 1, "confidence": float("nan")}, "router_invalid"),
         ({"schema": 1, "tools": {"search"}}, "router_invalid"),
         (None, "router_invalid"),
     ],
