@@ -25,6 +25,7 @@ from web_router.constants_mcp_http import MCP_HTTP_CHALLENGE, MCP_HTTP_DEFAULT_H
 from web_router.constants_mcp_identity import (
     MCP_MSG_HTTP_NO_PRINCIPAL,
     MCP_MSG_PRINCIPAL_CLOSED,
+    MCP_MSG_PRINCIPAL_ENVIRONMENT,
     MCP_MSG_PRINCIPAL_LOAD_ENV,
     MCP_MSG_PRINCIPAL_MISSING,
     MCP_PRINCIPAL_SCOPE_KEY,
@@ -82,12 +83,16 @@ def refuse_load_env(served: bool) -> None:
 
 
 def refuse_shared_process_tools(tools: WebRouterTools) -> None:
-    """Refuse tools that would act on the whole process for one caller: ``load_env``, or a local browser window.
+    """Refuse tools that would act on the whole process for one caller: ``load_env``, the server's own keys, or
+    a local browser window.
 
     Raises:
-        ConfigurationError: for ``load_env`` served, or a browser profile configured.
+        ConfigurationError: for ``load_env`` on (even with the tool list hiding it), a router reading the
+            environment, or a browser profile configured.
     """
-    refuse_load_env(MCP_TOOL_LOAD_ENV in tools.served)
+    refuse_load_env(load_env_served() or MCP_TOOL_LOAD_ENV in tools.served)
+    if tools.router.use_environment:
+        raise ConfigurationError(MCP_MSG_PRINCIPAL_ENVIRONMENT)
     require_local_stdio(tools.browser_profiles, True)
 
 
@@ -168,7 +173,7 @@ def build_stateless_app(
     Host/Origin check is off: ``resolve`` is the guard, as the bearer token is for the shared server.
 
     Raises:
-        ConfigurationError: for ``load_env`` served, or a local browser profile configured.
+        ConfigurationError: for what :func:`refuse_shared_process_tools` refuses in ``template``.
     """
     refuse_shared_process_tools(template)
     server = build_server(template, remote=True, tools_for=pool.bound)

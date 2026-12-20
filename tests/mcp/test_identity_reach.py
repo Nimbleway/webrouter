@@ -7,12 +7,20 @@ import json
 import pytest
 
 from tests.mcp.identity_helpers import ALICE, KEYED, TOKEN, factory, keyed_fixture, replica, rpc, running  # noqa: F401
-from web_router.constants import MCP_TOOL_EXTRACT, MCP_TOOL_FETCH_RAW, MCP_TOOL_SEARCH, MCP_TOOL_WEB_RUN
+from web_router.client import AsyncWebRouter
+from web_router.constants import (
+    MCP_TOOL_EXTRACT,
+    MCP_TOOL_FETCH_RAW,
+    MCP_TOOL_LOAD_ENV,
+    MCP_TOOL_SEARCH,
+    MCP_TOOL_WEB_RUN,
+)
+from web_router.constants_mcp_context import ENV_MCP_TOOLS
 from web_router.constants_mcp_env import ENV_MCP_LOAD_ENV, ENV_MCP_PROFILE, MCP_LOAD_ENV_LOAD, MCP_PROFILE_SLIM
 from web_router.constants_vendors_mcp import MCP_TOOL_VENDORS
 from web_router.exceptions import ConfigurationError
 from web_router.mcp import profile_report
-from web_router.mcp.http_identity import PrincipalTools
+from web_router.mcp.http_identity import PrincipalTools, build_stateless_app
 from web_router.mcp.identity import Principal, serving
 from web_router.mcp.server import call_tool
 from web_router.mcp.tools import WebRouterTools
@@ -96,3 +104,22 @@ async def test_tools_refused_after_they_were_built_are_released_at_shutdown(keye
     await pool.aclose()
 
     assert provider.closed
+
+
+def test_a_caller_whose_router_reads_the_servers_environment_is_refused(keyed: None) -> None:
+    pool = PrincipalTools(lambda principal: WebRouterTools(AsyncWebRouter(KEYED)))  # use_environment left on
+
+    with pytest.raises(ConfigurationError, match="use_environment=False"):
+        pool.tools_for(ALICE)
+
+
+def test_load_env_on_behind_a_tool_list_that_hides_it_is_refused_at_startup(
+    keyed: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv(ENV_MCP_LOAD_ENV, MCP_LOAD_ENV_LOAD)
+    monkeypatch.setenv(ENV_MCP_TOOLS, MCP_TOOL_SEARCH)
+    template = factory(ALICE)
+    assert MCP_TOOL_LOAD_ENV not in template.served
+
+    with pytest.raises(ConfigurationError, match="load_env"):
+        build_stateless_app(PrincipalTools(factory), lambda headers: ALICE, template=template)

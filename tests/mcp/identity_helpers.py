@@ -62,7 +62,7 @@ def resolve(headers: Mapping[str, str]) -> Principal | None:
 
 def factory(principal: Principal) -> WebRouterTools:
     """A caller's own tools: a router holding their key only, and stores of their own."""
-    router = AsyncWebRouter(KEYED, provider_config={KEYED: {"api_key": KEY[principal.id]}})
+    router = AsyncWebRouter(KEYED, provider_config={KEYED: {"api_key": KEY[principal.id]}}, use_environment=False)
     return WebRouterTools(router, research_wait=0.0, browse_wait=0.0)
 
 

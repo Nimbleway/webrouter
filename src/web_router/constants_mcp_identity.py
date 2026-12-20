@@ -26,4 +26,9 @@ MCP_MSG_PRINCIPAL_LOAD_ENV = (
     "so one caller's call would change every other caller's keys. Set {env} to {off}."
 )
 
+MCP_MSG_PRINCIPAL_ENVIRONMENT = (
+    "Refusing to serve several callers with a router that reads the server's environment: a backend a caller "
+    "has no key for would run on the server's key. Build every router here with use_environment=False."
+)
+
 MCP_MSG_PRINCIPAL_CLOSED = "The server is shutting down and serves no new caller."

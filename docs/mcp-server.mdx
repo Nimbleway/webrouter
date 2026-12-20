@@ -1103,8 +1103,9 @@ app = build_stateless_app(PrincipalTools(tools_for), resolve, template=template)
   one is refused with the same words as a tool the server does not have.
 - **Nothing is shared between callers.** Each gets their own router, budget,
   handles and browser sessions, so one caller's handle is unknown to another.
-  Build each router with `use_environment=False`, or a backend the caller has
-  no key for falls back to the key in the server's own environment.
+  Every router, the template's too, must be built with `use_environment=False`,
+  so a backend a caller has no key for never runs on the server's own key: one
+  that reads the environment is refused.
 - **No session, no `initialize`.** The app is the SDK's stateless one, on both
   the 2025 handshake wire and the 2026-07-28 one: the tool list and every call
   that names no handle work on any replica.
@@ -1113,8 +1114,9 @@ app = build_stateless_app(PrincipalTools(tools_for), resolve, template=template)
   `fetch_raw`, `research_status`, `browse_status` and the `browser_*` actions
   must reach that replica: route each caller to one replica for those.
 - **`load_env` must be off** (`WEB_ROUTER_MCP_LOAD_ENV=off`): it changes the
-  keys of the whole process, so the app refuses to start with it on. Saved
-  local browser profiles are refused too.
+  keys of the whole process, so the app refuses to start with it on, even when
+  `WEB_ROUTER_MCP_TOOLS` leaves it off the list. Saved local browser profiles
+  are refused too.
 - **One set of instructions.** The server sends them before any caller is
   known, so every caller reads the `template`'s. Tool schemas and the
   capabilities resource describe the process's configuration too, cut to the
