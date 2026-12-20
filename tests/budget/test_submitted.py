@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from contextlib import AsyncExitStack
 from typing import Any
 
 import pytest
 
 from tests.budget.conftest import ARGS, Chain, Table
 from tests.conftest import FakeResearchProvider
-from web_router import AsyncWebRouter, Budget, WebRouter
+from web_router import AsyncWebRouter, Budget, BudgetExceededError, WebRouter
+from web_router.constants_cost import COST_REPORTED
 from web_router.registry import register_research_provider, unregister_research_provider
 from web_router.types_decision import DecisionRecord
 
@@ -103,3 +105,47 @@ async def test_a_job_started_through_the_scope_spends_from_it_with_no_block_in_f
     job = await started if asynchronous else started
     assert scope.status().spent_usd == pytest.approx(0.005)
     assert _charged(job.decision)[2] == [(f"{tool}:first", 0.005)]
+
+
+@JOBS
+@MODES
+@pytest.mark.parametrize("reported", [0.0, 0.025])
+async def test_a_late_job_bill_settles_only_its_original_budget(
+    chain: Chain, priced: Table, asynchronous: bool, reported: float, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    tool = chain.tool
+    original_progress = tool.fake._progress
+
+    def priced_progress(backend: Any, request: Any) -> Any:
+        progress = original_progress(backend, request)
+        if progress.response is None:
+            return progress
+        bill = progress.response.model_copy(update={"cost_usd": reported, "cost_source": COST_REPORTED})
+        return progress.model_copy(update={"response": bill})
+
+    monkeypatch.setattr(tool.fake, "_progress", priced_progress)
+    priced["first"] = (0.005, 10.0)
+    chain.stalls.add("first")
+    client: Any = AsyncWebRouter() if asynchronous else WebRouter()
+    original = client.budget(BUDGET)
+    start = getattr(original, f"submit_{tool.name}")(ARGS[tool.name], provider="first")
+    job = await start if asynchronous else start
+    assert original.status().spent_usd == 0.005
+    chain.stalls.clear()
+    other = client.budget(BUDGET)
+    async with AsyncExitStack() as stack:
+        if asynchronous:
+            await stack.enter_async_context(other)
+        else:
+            stack.enter_context(other)
+        for _ in range(2):
+            answer = await job.aresult() if asynchronous else job.result()
+            assert answer.cost_usd == reported
+        assert other.status().spent_usd == 0.0
+    assert original.status().spent_usd == reported
+    assert original.status().reserved_usd == 0.0
+    if original.status().remaining_usd == 0.0:
+        with pytest.raises(BudgetExceededError):
+            start = getattr(original, f"submit_{tool.name}")(ARGS[tool.name], provider="first")
+            if asynchronous:
+                await start
