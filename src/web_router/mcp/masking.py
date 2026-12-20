@@ -46,12 +46,23 @@ def configured_secrets() -> list[str]:
 @contextmanager
 def masking_too(config: Mapping[str, Mapping[str, Any]]) -> Iterator[None]:
     """Run the block masking, besides the environment's, every credential field's value in a router's ``config``."""
-    secrets = [value for each in config.values() for field, value in each.items() if secret_field(field)]
-    token = _CALLER_SECRETS.set(tuple(value for value in secrets if isinstance(value, str) and value))
+    token = _CALLER_SECRETS.set(tuple(_secret_values(config)))
     try:
         yield
     finally:
         _CALLER_SECRETS.reset(token)
+
+
+def _secret_values(value: Any, secret: bool = False) -> Iterator[str]:
+    """Every non-empty string under a credential field, at any depth: ``auto``'s ``members_config`` and ``chain``."""
+    if isinstance(value, Mapping):
+        for field, each in value.items():
+            yield from _secret_values(each, secret or secret_field(str(field)))
+    elif isinstance(value, list | tuple):
+        for each in value:
+            yield from _secret_values(each, secret)
+    elif secret and isinstance(value, str) and value.strip():  # a blank one is no key, and would mask every space
+        yield value
 
 
 def mask_configured_text(text: str) -> str:
