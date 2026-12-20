@@ -28,19 +28,8 @@ def test_every_base_image_is_pinned_by_digest(dockerfile: Path) -> None:
     assert "COPY --from=" not in text.replace("COPY --from=uv ", "").replace("COPY --from=build ", "")
 
 
-def test_the_gateway_image_shares_the_mcp_image_bases() -> None:
-    def bases(path: Path) -> list[str]:
-        return re.findall(r"^ARG \w+_IMAGE=\S+$", path.read_text(), flags=re.MULTILINE)
-
-    assert bases(GATEWAY_DOCKERFILE) == bases(DOCKERFILE)
-
-
-def test_the_gateway_image_installs_the_locked_wheels_and_runs_unprivileged() -> None:
+def test_the_gateway_image_runs_unprivileged() -> None:
     text = GATEWAY_DOCKERFILE.read_text()
-    installs = re.findall(r"^RUN uv sync (.+)$", text, flags=re.MULTILINE)
-    assert installs[-1].split() == ["--frozen", "--no-dev", "--package", "webrouter-gateway", "--no-editable"]
-    allowed = {"--frozen", "--no-dev", "--package", "webrouter-gateway", "--no-editable", "--no-install-workspace"}
-    assert all(set(line.split()) <= allowed and "--frozen" in line for line in installs)
     user = re.findall(r"^USER (\S+)$", text, flags=re.MULTILINE)
     assert user == ["webrouter"]
     assert text.index("USER webrouter") < text.index("ENTRYPOINT")

@@ -1,14 +1,6 @@
-"""Paths, exit codes and messages of the Gateway's listeners."""
+"""Exit codes and messages of the Gateway's listeners."""
 
 from __future__ import annotations
-
-HEALTH_PATH = "/healthz"
-READY_PATH = "/readyz"
-
-STATUS_OK = "ok"
-STATUS_READY = "ready"
-STATUS_STARTING = "starting"
-STATUS_DRAINING = "draining"
 
 EXIT_STORE = 1
 EXIT_LISTENER = 1

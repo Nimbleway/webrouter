@@ -1,4 +1,4 @@
-"""``webrouter-gateway up`` as a process: both listeners, readiness, a clean stop and one owner per database."""
+"""``webrouter-gateway up`` as a process: both listeners, a clean stop and one owner per database."""
 
 from __future__ import annotations
 
@@ -38,17 +38,17 @@ def _start(env: dict[str, str]) -> subprocess.Popen[str]:
 
 
 def _wait_ready(env: dict[str, str], process: subprocess.Popen[str]) -> None:
-    url = f"http://127.0.0.1:{env['WEB_ROUTER_GATEWAY_PORT']}/readyz"
+    url = f"http://127.0.0.1:{env['WEB_ROUTER_GATEWAY_PORT']}/"
     deadline = time.monotonic() + STARTUP_SECONDS
     while time.monotonic() < deadline:
         assert process.poll() is None, process.communicate()
         try:
-            if httpx.get(url).status_code == 200:
-                return
+            httpx.get(url)
+            return
         except httpx.TransportError:
             pass
         time.sleep(0.1)
-    raise AssertionError("up never became ready")
+    raise AssertionError("up never started listening")
 
 
 @pytest.fixture
@@ -68,8 +68,7 @@ def test_both_listeners_answer_on_their_own_ports(running: tuple[dict[str, str],
     env, _ = running
     for variable in ("WEB_ROUTER_GATEWAY_PORT", "WEB_ROUTER_GATEWAY_ADMIN_PORT"):
         base = f"http://127.0.0.1:{env[variable]}"
-        assert httpx.get(f"{base}/healthz").json() == {"status": "ok"}
-        assert httpx.get(f"{base}/readyz").json() == {"status": "ready"}
+        assert httpx.get(f"{base}/").status_code == 404, "no routes are served yet"
 
 
 def test_sigterm_stops_both_listeners_cleanly(running: tuple[dict[str, str], subprocess.Popen[str]]) -> None:
@@ -79,7 +78,7 @@ def test_sigterm_stops_both_listeners_cleanly(running: tuple[dict[str, str], sub
     assert process.returncode == 0, err
     assert "serving data on 127.0.0.1:" in out
     with pytest.raises(httpx.TransportError):
-        httpx.get(f"http://127.0.0.1:{env['WEB_ROUTER_GATEWAY_ADMIN_PORT']}/healthz")
+        httpx.get(f"http://127.0.0.1:{env['WEB_ROUTER_GATEWAY_ADMIN_PORT']}/")
 
 
 def test_a_second_process_cannot_own_the_same_database(

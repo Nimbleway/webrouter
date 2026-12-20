@@ -1,7 +1,7 @@
 # WebRouter Gateway on one VM, with Docker Compose
 
 The self-hosted Gateway behind HTTPS, with PostgreSQL, on a single host. In development: the Gateway
-answers its health probes only, and the REST, MCP and admin routes are still to come.
+serves no routes yet: the health probes, REST, MCP and admin routes come in later releases, and the checks here use the probes.
 
 ```
 internet ──443──▶ caddy ──edge──▶ gateway :4000 (data)        ──db──▶ postgres

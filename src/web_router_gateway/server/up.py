@@ -2,8 +2,8 @@
 
 The store stays open, and a SQLite database owned, for as long as the listeners run. Both sockets are
 bound before anything is served, so a taken port fails the command cleanly instead of leaving one
-listener up. One signal handler, installed here rather than by each uvicorn server, marks the process
-draining and stops both; a second signal stops them without waiting for open requests.
+listener up. One signal handler, installed here rather than by each uvicorn server, stops both; a
+second signal stops them without waiting for open requests. Each listener's app has no routes yet.
 """
 
 from __future__ import annotations
@@ -29,7 +29,6 @@ from web_router_gateway.server.constants import (
     MSG_CANNOT_BIND,
     MSG_SERVING,
 )
-from web_router_gateway.server.probes import Health, admin_app, data_app
 from web_router_gateway.storage.errors import GatewayStoreError
 from web_router_gateway.storage.store import Store, open_store
 from web_router_gateway.storage.url import database_url, is_sqlite
@@ -93,15 +92,12 @@ def _listener(app: Starlette, config: GatewayConfig) -> _Listener:
 
 
 async def _serve(config: GatewayConfig, store: Store, sockets: tuple[socket.socket, ...]) -> int:
-    health = Health(ready=True)
-    listeners = (_listener(data_app(health), config), _listener(admin_app(health), config))
+    listeners = (_listener(Starlette(), config), _listener(Starlette(), config))
 
     def stop() -> None:
-        force = health.draining
-        health.draining = True
         for listener in listeners:
+            listener.force_exit = listener.should_exit
             listener.should_exit = True
-            listener.force_exit = listener.force_exit or force
 
     loop = asyncio.get_running_loop()
     for stop_signal in STOP_SIGNALS:

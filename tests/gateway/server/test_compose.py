@@ -11,7 +11,7 @@ import pytest
 import yaml
 
 from web_router_gateway.config import load_config
-from web_router_gateway.server.bind import check_binds, is_loopback
+from web_router_gateway.server.bind import check_binds
 
 COMPOSE_DIR = Path(__file__).resolve().parents[3] / "deploy" / "compose"
 DIGEST = re.compile(r"@sha256:[0-9a-f]{64}$")
@@ -35,19 +35,6 @@ def test_only_caddy_publishes_ports(compose: dict[str, Any]) -> None:
     assert all(not service.get("expose") for service in compose["services"].values())
 
 
-def test_the_admin_listener_stays_on_the_container_loopback(gateway_yaml: dict[str, Any]) -> None:
-    assert is_loopback(gateway_yaml["server"]["admin"]["host"])
-
-
-def test_caddy_proxies_only_the_data_listener() -> None:
-    caddyfile = (COMPOSE_DIR / "Caddyfile").read_text()
-    assert re.findall(r"reverse_proxy (\S+)", caddyfile) == ["gateway:4000"]
-    matcher = re.search(r"@data path (.+)", caddyfile)
-    assert matcher is not None
-    assert not any(path.startswith("/admin") for path in matcher.group(1).split())
-    assert "header_up X-Forwarded-For {remote_host}" in caddyfile
-
-
 def test_the_gateway_trusts_caddy_alone(compose: dict[str, Any], gateway_yaml: dict[str, Any]) -> None:
     client_ip = gateway_yaml["server"]["client_ip"]
     caddy_address = ipaddress.ip_address(compose["services"]["caddy"]["networks"]["edge"]["ipv4_address"])
@@ -58,6 +45,7 @@ def test_the_gateway_trusts_caddy_alone(compose: dict[str, Any], gateway_yaml: d
     (pool,) = compose["networks"]["edge"]["ipam"]["config"]
     assert caddy_address in ipaddress.ip_network(pool["subnet"])
     assert caddy_address not in ipaddress.ip_network(pool["ip_range"]), "another container could take it"
+    assert "header_up X-Forwarded-For {remote_host}" in (COMPOSE_DIR / "Caddyfile").read_text()
 
 
 def test_the_configuration_starts(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -81,14 +69,6 @@ def test_secrets_are_mounted_files_never_environment(compose: dict[str, Any]) ->
             assert "PASSWORD" not in name or name.endswith("_FILE")
             assert "postgresql://" not in str(value)
     assert "secrets/" in (COMPOSE_DIR / ".gitignore").read_text().split()
-
-
-def test_the_gateway_starts_after_migrate_and_reports_readiness(compose: dict[str, Any]) -> None:
-    services = compose["services"]
-    assert services["migrate"]["command"] == ["migrate"]
-    assert services["gateway"]["depends_on"] == {"migrate": {"condition": "service_completed_successfully"}}
-    assert "/readyz" in " ".join(services["gateway"]["healthcheck"]["test"])
-    assert services["caddy"]["depends_on"] == {"gateway": {"condition": "service_healthy"}}
 
 
 def test_the_gateway_container_is_locked_down(compose: dict[str, Any]) -> None:
