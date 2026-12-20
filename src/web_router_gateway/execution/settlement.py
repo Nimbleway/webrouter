@@ -23,6 +23,7 @@ from web_router_gateway.budgets import estimate_micros, release, settle, settled
 from web_router_gateway.execution.constants import ANSWERED, FAILED, MS_PER_SECOND
 from web_router_gateway.execution.errors import ExecutionCode, ExecutionError
 from web_router_gateway.storage.events import AttemptRecord, CallRecord, sink_for
+from web_router_gateway.storage.events.clean import identifier, kept
 
 log = logging.getLogger(__name__)
 
@@ -36,6 +37,7 @@ class Settled:
     results: tuple[AttemptResult, ...]
     held_micros: int
     total_ms: int
+    decision_id: str | None = None
 
 
 def charged_micros(results: Sequence[AttemptResult]) -> int:
@@ -49,6 +51,7 @@ def call_record(principal: Principal, request_id: str, settled: Settled) -> Call
     answered = next((n for n, one in enumerate(attempts) if one.outcome == ANSWERED), None)
     return CallRecord(
         request_id=request_id,
+        decision_id=kept(identifier, settled.decision_id),
         key_id=principal.kid,
         team_id=principal.team,
         method=settled.method,

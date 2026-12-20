@@ -7,7 +7,7 @@ call, budgeted or not, has a reservation for its spend events to belong to.
 
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta
+from datetime import datetime, timedelta
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 
@@ -21,14 +21,26 @@ from web_router_gateway.execution.constants import KEY_LEDGER, LEDGER_LIMIT_MICR
 DAY, WEEK, MONTH = "day", "week", "month"
 
 
+MSG_NAIVE = "the moment needs a timezone"
+
+
+# The admin API's budgets/periods.py computes the same text; when the two branches meet, keep one of them.
 def period_start(period: str, now: datetime, timezone: str) -> str:
-    """The first day of the ``period`` that holds ``now`` in ``timezone``, as an ISO date."""
-    today = now.astimezone(ZoneInfo(timezone)).date()
+    """The first instant of the ``period`` that holds ``now`` in ``timezone``, as ISO 8601 text with its offset.
+
+    This text is half of a budget window's key, so it must match what the admin API writes, character for character.
+    """
+    if now.tzinfo is None:
+        raise ValueError(MSG_NAIVE)
+    start = now.astimezone(ZoneInfo(timezone)).replace(hour=0, minute=0, second=0, microsecond=0)
     if period == WEEK:
-        return (today - timedelta(days=today.weekday())).isoformat()
-    if period == MONTH:
-        return date(today.year, today.month, 1).isoformat()
-    return today.isoformat()
+        start -= timedelta(days=start.weekday())
+    elif period == MONTH:
+        start = start.replace(day=1)
+    elif period != DAY:
+        raise ValueError(f"unknown period {period!r}")
+    # ZoneInfo takes the offset from the wall-clock time, so a DST change since the start is honoured.
+    return start.isoformat()
 
 
 def windows_for(connection: Connection, config: GatewayConfig, principal: Principal, now: datetime) -> list[int]:

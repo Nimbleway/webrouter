@@ -76,7 +76,8 @@ async def dispatch(
 def _settled(call: Call, response: Any, results: list[AttemptResult], hold: Hold, started: float) -> Settled:
     total_ms = int((time.monotonic() - started) * MS_PER_SECOND)
     selected = None if response is None else response.provider
-    return Settled(call.method, selected, tuple(results), hold.micros, total_ms)
+    decision_id = getattr(getattr(response, "decision", None), "decision_id", None)
+    return Settled(call.method, selected, tuple(results), hold.micros, total_ms, decision_id)
 
 
 async def _settle_anyway(engine: Engine, principal: Principal, request_id: str, settled: Settled) -> None:
