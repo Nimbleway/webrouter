@@ -7,7 +7,7 @@ from typing import Final
 
 _FENCE: Final = re.compile(r"^ {0,3}(?:(?:[-+*]|\d{1,9}[.)])[ \t]+)*(`{3,}|~{3,})(.*)$")
 _CLOSING_FENCE: Final = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
-_COMMENT: Final = re.compile(r"^ {0,3}<!--")
+_COMMENT: Final = re.compile(r"^( {0,3}(?:(?:[-+*]|[0-9]{1,9}[.)])[ \t]{1,4})*)<!--")
 _MAX_TITLE: Final = 1_000
 _H1: Final = re.compile(r"^ {0,3}#[ \t]+(.*)$")
 _ATX: Final = re.compile(r"^ {0,3}#{1,6}(?:[ \t]|$)")
@@ -22,11 +22,12 @@ _TOKEN: Final = re.compile(
 def page_title(content: str) -> str:
     """The first H1 outside code fences and comment blocks, with inline formatting removed."""
     fence = ""
-    in_comment = False
+    comment_indent: int | None = None
     previous = ""
     for line in content.splitlines():
-        if in_comment or (not fence and _COMMENT.match(line)):
-            in_comment = "-->" not in line
+        comment_indent = None if fence else _comment_indent(line, comment_indent)
+        if comment_indent is not None:
+            comment_indent = None if "-->" in line else comment_indent
             previous = ""
             continue
         marker = (_CLOSING_FENCE if fence else _FENCE).fullmatch(line)
@@ -53,6 +54,23 @@ def page_title(content: str) -> str:
             continue
         previous = "" if _ATX.match(line) else line
     return ""
+
+
+def _comment_indent(line: str, current: int | None) -> int | None:
+    """A list comment ends on leaving its item. A top-level comment needs no indent."""
+    if current == 0:
+        return 0
+    if current is not None:
+        leading = line[: len(line) - len(line.lstrip(" \t"))]
+        if len(leading) == len(line) or len(leading.expandtabs(4)) >= current:
+            return current
+    if "<!--" not in line:
+        return None
+    marker = _COMMENT.match(line)
+    if not marker:
+        return None
+    prefix = marker[1]
+    return len(prefix.expandtabs(4)) if prefix.strip() else 0
 
 
 def _atx_text(text: str) -> str:
