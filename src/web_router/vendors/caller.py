@@ -114,7 +114,7 @@ class VendorCaller:
                 query = [pair for pair in query if pair[0] != injection.name] + [(injection.name, rendered)]
                 masked.add(injection.name)
         auth = basic_auth(plan, values)
-        secret_names = set(vendor.auth.credentials) | {ACCESS_TOKEN}
+        secret_names = {name for name, spec in vendor.auth.credentials.items() if spec.secret} | {ACCESS_TOKEN}
         secrets = [value for name, value in values.items() if name in secret_names]
         return Prepared(plan, url, query, headers, auth, secrets, masked, body)
 

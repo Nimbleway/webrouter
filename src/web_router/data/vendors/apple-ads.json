@@ -24,6 +24,7 @@
           "APPLE_ADS_ORG_ID"
         ],
         "required": false,
+        "secret": false,
         "description": "The orgId (campaign group) calls act on, sent as X-AP-Context; acls.list lists yours. Every call but acls.list and me.get needs it."
       }
     },

@@ -57,15 +57,21 @@ def env_names(env: str | tuple[str, ...] | None) -> tuple[str, ...]:
     return (env,) if isinstance(env, str) else env
 
 
-def credential_variables() -> frozenset[str]:
+def credential_variables(*, secrets_only: bool = False) -> frozenset[str]:
     """Every credential variable: what :data:`ALL_ENV_TABLES` names, the optional keys none does, and each vendor's.
 
     A vendor's settings (its region, its API version) are taken too: they are
     read from the same place, and a ``.env`` that sets ``DD_SITE`` beside
-    ``DD_API_KEY`` means both.
+    ``DD_API_KEY`` means both. With ``secrets_only``, include only credential
+    values that need masking.
     """
     named = {name for table in ALL_ENV_TABLES for env in table.values() for name in env_names(env)}
-    vendors = {var for vendor in _vendors() for var in vendor.credential_variables()}
+    if secrets_only:
+        vendors = {
+            var for vendor in _vendors() for spec in vendor.auth.credentials.values() if spec.secret for var in spec.env
+        }
+    else:
+        vendors = {var for vendor in _vendors() for var in vendor.credential_variables()}
     return frozenset(named | set(OPTIONAL_KEYS) | vendors)
 
 

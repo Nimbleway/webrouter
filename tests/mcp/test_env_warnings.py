@@ -111,17 +111,18 @@ def test_an_error_masks_a_short_key_even_inside_a_longer_word(no_keys: None, mon
     assert "abc12" not in error_text(ProviderError("brave", "token abc12suffix rejected"))
 
 
-async def test_fetch_raw_masks_a_configured_key_but_leaves_a_free_setting(
-    no_keys: None, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize(("variable", "value"), [("DD_SITE", "us5.datadoghq.com"), ("APPLE_ADS_ORG_ID", "40669820")])
+async def test_fetch_raw_masks_a_configured_key_and_preserves_non_secret_data(
+    no_keys: None, monkeypatch: pytest.MonkeyPatch, variable: str, value: str
 ) -> None:
     monkeypatch.setenv(ENV_BRAVE_API_KEY, KEY)
-    monkeypatch.setenv("DD_SITE", "us5.datadoghq.com")
+    monkeypatch.setenv(variable, value)
     tools = WebRouterTools(AsyncWebRouter("auto"))
-    record = tools.store.add(MCP_TOOL_SEARCH, raw={"echo": f"token {KEY}", "site": "us5.datadoghq.com"})
+    record = tools.store.add(MCP_TOOL_SEARCH, raw={"echo": f"token {KEY}", "value": f"Configured: {value}"})
 
     raw = (await ok_on(tools, MCP_TOOL_FETCH_RAW, handle=record.handle))["raw"]
 
-    assert raw == {"echo": f"token {VENDOR_MASK}", "site": "us5.datadoghq.com"}
+    assert raw == {"echo": f"token {VENDOR_MASK}", "value": f"Configured: {value}"}
 
 
 def test_an_error_keeps_a_setting_that_is_no_secret(no_keys: None, monkeypatch: pytest.MonkeyPatch) -> None:
