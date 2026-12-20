@@ -3555,6 +3555,7 @@ dependencies = [
     { name = "httpx" },
     { name = "pydantic" },
     { name = "typing-extensions" },
+    { name = "webrouter-data-driven" },
 ]
 
 [package.optional-dependencies]
@@ -3664,6 +3665,7 @@ requires-dist = [
     { name = "pywin32", marker = "sys_platform == 'win32' and extra == 'langchain'", specifier = ">=311" },
     { name = "pywin32", marker = "sys_platform == 'win32' and extra == 'mcp'", specifier = ">=311" },
     { name = "typing-extensions", specifier = ">=4.10" },
+    { name = "webrouter-data-driven", specifier = "==0.2.0" },
 ]
 provides-extras = ["all", "answer", "aws", "browser", "evals", "evals-litellm", "extract", "langchain", "mcp", "remote", "research", "search", "vendors"]
 
@@ -3681,6 +3683,15 @@ dev = [
     { name = "pytest-cov", specifier = ">=5.0" },
     { name = "python-dotenv", specifier = ">=1.0" },
     { name = "ruff", specifier = ">=0.6" },
+]
+
+[[package]]
+name = "webrouter-data-driven"
+version = "0.2.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/68/5d/d3bb522a45ce680ff2105c931d9723e7cf31fac569a4c7c933b79b5777e6/webrouter_data_driven-0.2.0.tar.gz", hash = "sha256:967811c8eda28889d801f7af42cb1a971adaf1cbd064d1ffb8b090742542925a", size = 536656, upload-time = "2026-12-20T20:51:04.122Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/31/78/c58f5c5601aa39333b7330e826ede97f1acdb5582a340b308c0e8ef882df/webrouter_data_driven-0.2.0-py3-none-any.whl", hash = "sha256:e092ce9051ffb27e36a239bd8871ba929457929f431c63e917ed41afc3e10092", size = 422448, upload-time = "2026-12-20T20:51:02.285Z" },
 ]
 
 [[package]]

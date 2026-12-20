@@ -35,8 +35,9 @@ my-router = "my_package.router:MyRouter"
 A name resolves in this order: a name passed to `register_router()`, then
 web-router's built-in routers, then entry points. An entry point never
 shadows a built-in router of the same name; once that built-in is removed, the
-entry point serves the name. `available_routers()` lists installed plugins'
-names beside the rest.
+entry point serves the name. `data-driven` is served this way: web-router depends on the
+[`webrouter-data-driven`](https://pypi.org/project/webrouter-data-driven/) package, whose entry point registers
+it. `available_routers()` lists installed plugins' names beside the rest.
 
 Nothing is loaded early: `import web_router` reads no entry point, and listing
 names reads only package metadata. The plugin is imported when a router of its
@@ -71,7 +72,8 @@ class MyRouter:
 **`route(request) -> dict`.** `request` is the JSON object the `remote` router
 posts to a router service: the [request schema](/smart-routing#a-router-service),
 `"schema": 1` first, with the prompt, the candidates (`tool`, `provider`, `mode`,
-`measured`, `id`, estimated cost and p90; at most 64, as on the wire), the
+`measured`, `id`, estimated cost and p90; every candidate the call offers, since nothing in between caps
+them as the `remote` router's 64 do), the
 URLs, the budget, the pinned tool and the preference. The answer is a decision in the same wire format, read by
 the code that reads a service's: `"schema": 1`, fields it does not know
 ignored, its text cut and its lists capped as a service's are. Ignore request

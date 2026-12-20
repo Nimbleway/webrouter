@@ -81,7 +81,7 @@ def example(name: str) -> ModuleType:
 
 
 def _data_driven() -> Any:
-    from web_router.routing.data_driven import DataDrivenRouter
+    from webrouter_data_driven import DataDrivenRouter
 
     return DataDrivenRouter()
 
@@ -186,9 +186,8 @@ def router_spec(
 ) -> RouterSpec:
     """The router a command-line name stands for. Nothing is built, and nothing called, until ``build()``."""
     if spec == DATA_DRIVEN:
-        return RouterSpec(
-            DATA_DRIVEN, "web_router.routing.data_driven.DataDrivenRouter (built in; the default)", _data_driven
-        )
+        label = "webrouter_data_driven.DataDrivenRouter (the webrouter-data-driven package; the default)"
+        return RouterSpec(DATA_DRIVEN, label, _data_driven)
     if spec == SKLEARN:
         return RouterSpec(SKLEARN, "examples/router_classifier.py ClassifierRouter, toy-trained", _sklearn)
     if spec == LLM:

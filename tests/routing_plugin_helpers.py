@@ -1,7 +1,6 @@
 """What the router-plugin tests share: plugins as another package writes them, and entry points that find them.
 
-``Tiny`` imports nothing of web-router, as a plugin must not. ``WireDataDriven`` is the built-in data-driven router
-behind the wire format, the shape it takes once it ships as a plugin, to show the wire carries what it reads.
+``Tiny`` imports nothing of web-router, as a plugin must not.
 """
 
 from __future__ import annotations
@@ -40,35 +39,6 @@ class Tiny:
 def broken(**config: Any) -> Tiny:
     """A plugin factory that fails, echoing its config in the message as careless code does."""
     raise RuntimeError(f"cannot start with {config}")
-
-
-class WireDataDriven:
-    """The data-driven router as a plugin: wire JSON in, wire JSON out, its attributes as ``describe()``."""
-
-    def __init__(self, **config: Any) -> None:
-        from web_router.routing.data_driven import DataDrivenRouter
-
-        self.router = DataDrivenRouter(**config)
-
-    def describe(self) -> dict[str, Any]:
-        costs = [
-            {"method": m, "provider": p, "mode": mode, "usd": usd}
-            for (m, p, mode), usd in self.router.measured_costs.items()
-        ]
-        modes = {name: list(ids) for name, ids in self.router.extra_modes.items()}
-        return {
-            "schema": 1,
-            "version": self.router.version,
-            "route_tools": list(self.router.route_tools),
-            "route_modes": self.router.route_modes,
-            "extra_modes": modes,
-            "measured_costs": costs,
-        }
-
-    def route(self, request: dict[str, Any]) -> dict[str, Any]:
-        from web_router.routing.wire import decision_to_wire, request_from_wire
-
-        return decision_to_wire(self.router.route(request_from_wire(request)))
 
 
 def entry(name: str, value: str) -> metadata.EntryPoint:

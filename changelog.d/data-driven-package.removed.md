@@ -1,0 +1,1 @@
+`web_router.routing.data_driven` and its data files are removed. Import `DataDrivenRouter` from `webrouter_data_driven`, and `words_and_pairs` from `webrouter_data_driven.stage2`. `measured_mode` and `make data-driven-router` moved to the package's own release tooling.

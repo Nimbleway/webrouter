@@ -475,8 +475,9 @@ unchanged: `search`, `extract` and the rest never ask the router.
 The router is set by the operator -- whoever starts the server and sets its
 environment -- once, when the server starts:
 
-- `WEB_ROUTER_MCP_ROUTER=data-driven`, the built-in
-  [data-driven router](https://docs.webrouter.net/smart-routing#the-data-driven-router): it ranks web methods and search providers from bundled
+- `WEB_ROUTER_MCP_ROUTER=data-driven`, the
+  [data-driven router](https://docs.webrouter.net/smart-routing#the-data-driven-router), which web-router installs
+  as the `webrouter-data-driven` package: it ranks web methods and search providers from measured
   data without a routing model call, picking `search`, `extract` or `research`
   from the prompt's wording. `research` is billed per run and is picked for many how, why,
   compare, list and summarize requests. With no research backend configured,

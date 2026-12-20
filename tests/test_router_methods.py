@@ -1,4 +1,4 @@
-"""``router_methods``: which methods each built-in router can pick, so MCP's ``web_run`` describes only those."""
+"""``router_methods``: which methods each shipped router can pick, so MCP's ``web_run`` describes only those."""
 
 from __future__ import annotations
 
@@ -10,8 +10,8 @@ from web_router.routing.router_methods import router_methods
 EVERY = {"search", "extract", "answer", "research", "browse"}
 
 
-def test_every_built_in_router_says_which_methods_it_can_pick() -> None:
-    assert set(methods._BUILTIN_METHODS) == set(registry._BUILTIN_ROUTERS)
+def test_every_shipped_router_says_which_methods_it_can_pick() -> None:
+    assert set(methods._BUILTIN_METHODS) == set(registry._BUILTIN_ROUTERS) | set(methods._SHIPPED_PLUGINS)
 
 
 def test_the_methods_follow_the_router_and_its_config() -> None:
