@@ -31,10 +31,11 @@ class LoopCloser:
 
     def __call__(self, router: AsyncWebRouter) -> None:
         running = _running_loop()
-        if running is not None and (self._loop is None or running is self._loop):
+        owner = self._loop if self._loop is not None and not self._loop.is_closed() else None
+        if running is not None and owner in (None, running):
             self._schedule(router)
-        elif self._loop is not None and not self._loop.is_closed():
-            self._loop.call_soon_threadsafe(self._schedule, router)
+        elif owner is not None:
+            owner.call_soon_threadsafe(self._schedule, router)
         else:
             asyncio.run(router.aclose())  # never leased on a loop: no client is bound to one yet
 

@@ -33,6 +33,7 @@ def test_a_closed_pool_leases_nothing(harness: Harness) -> None:
     with pytest.raises(PoolClosedError), harness.pool.lease(Route("s1")):
         pass
     assert harness.built == []
+    assert harness.resolved == []
 
 
 def test_a_router_built_while_the_pool_closes_is_closed(harness: Harness) -> None:

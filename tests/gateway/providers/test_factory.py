@@ -147,3 +147,21 @@ async def test_a_closer_that_saw_no_build_closes_on_the_running_loop(
     await closer.wait()
 
     assert loops == [asyncio.get_running_loop()]
+
+
+def test_a_router_whose_loop_ended_closes_on_the_running_one(config: GatewayConfig, environ: dict[str, str]) -> None:
+    pool = gateway_pool(config, environ, SpyCloser())
+
+    async def lease() -> AsyncWebRouter:
+        with pool.lease(Route("main")) as router:
+            return router
+
+    router = asyncio.run(lease())
+    loops = _closed_on(router)
+
+    async def close() -> asyncio.AbstractEventLoop:
+        pool.close()
+        await asyncio.sleep(0)
+        return asyncio.get_running_loop()
+
+    assert loops == [asyncio.run(close())]

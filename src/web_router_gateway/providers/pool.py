@@ -86,6 +86,9 @@ class RouterPool(Generic[R, S]):
     def _acquire(self, route: Route) -> tuple[PoolKey, PoolEntry[R]]:
         if self._check is not None:
             self._check(route)
+        with self._lock:
+            if self._closed:
+                raise PoolClosedError(MSG_POOL_CLOSED)
         while True:
             resolved, version = self._current(route.set_id)
             key = PoolKey(route.set_id, route.lane, route.profile, route.preference, version)
