@@ -18,6 +18,37 @@ def page_title(content: str, *, title_only: bool = False) -> str:
     return next((title for text in candidates if (title := " ".join(text.split()))), "")
 
 
+class _Hidden:
+    def __init__(self) -> None:
+        self._stack: list[str] = []
+
+    def __bool__(self) -> bool:
+        return bool(self._stack)
+
+    @property
+    def in_svg(self) -> bool:
+        return bool(self._stack) and self._stack[0] == "svg"
+
+    def enter(self, tag: str) -> None:
+        if not self._stack:
+            if tag in {"script", "style", "textarea", "svg"}:
+                self._stack.append(tag)
+        elif (self.in_svg and tag == "svg") or (self._stack[-1] == "svg" and tag in {"foreignobject", "title", "desc"}):
+            self._stack.append(tag)
+
+    def exit(self, tag: str) -> None:
+        # Closing the graphic also closes an unfinished title, description or foreignObject.
+        if tag == "svg" and self.in_svg and self._stack[-1] != "svg":
+            self._stack.pop()
+        if self._stack and tag == self._stack[-1]:
+            self._stack.pop()
+
+    def exit_svgs(self) -> None:
+        # HTML headings can end unclosed SVGs, but stay hidden inside a graphic's own HTML content.
+        while self._stack and self._stack[-1] == "svg":
+            self._stack.pop()
+
+
 class _Titles(HTMLParser):
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
@@ -26,32 +57,18 @@ class _Titles(HTMLParser):
         self.h1 = ""
         self._capture = ""
         self._parts: list[str] = []
-        self._hidden: list[str] = []
+        self._hidden = _Hidden()
 
     def set_cdata_mode(self, elem: str, **options: bool) -> None:
         # HTMLParser would otherwise consume </svg> as title text when the icon omits </title>.
-        if elem == "title" and self._hidden and self._hidden[0] == "svg":
+        if elem == "title" and self._hidden.in_svg:
             return
         super().set_cdata_mode(elem, **options)
 
-    def _enter_hidden(self, tag: str) -> None:
-        if not self._hidden:
-            if tag in {"script", "style", "textarea", "svg"}:
-                self._hidden.append(tag)
-        elif (self._hidden[0] == "svg" and tag == "svg") or (
-            self._hidden[-1] == "svg" and tag in {"foreignobject", "title", "desc"}
-        ):
-            self._hidden.append(tag)
-
-    def _exit_svgs(self) -> None:
-        # HTML headings can end unclosed SVGs, but stay hidden inside a graphic's own HTML content.
-        while self._hidden and self._hidden[-1] == "svg":
-            self._hidden.pop()
-
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         if tag in {"h1", "meta"}:
-            self._exit_svgs()
-        self._enter_hidden(tag)
+            self._hidden.exit_svgs()
+        self._hidden.enter(tag)
         if self._hidden:
             return
         if self._capture == "h1" and tag in _H1_ENDS:
@@ -69,15 +86,11 @@ class _Titles(HTMLParser):
 
     def handle_endtag(self, tag: str) -> None:
         if tag in {"h1", "body"}:
-            self._exit_svgs()
-        if tag == "body" and self._capture == "h1" and not self._hidden:
-            self.handle_endtag("h1")
+            self._hidden.exit_svgs()
         if self._hidden:
-            # Closing the graphic also closes an unfinished title, description or foreignObject.
-            if tag == "svg" and self._hidden[0] == "svg" and self._hidden[-1] != "svg":
-                self._hidden.pop()
-            if tag == self._hidden[-1]:
-                self._hidden.pop()
+            self._hidden.exit(tag)
+        elif tag == "body" and self._capture == "h1":
+            self.handle_endtag("h1")
         elif tag == self._capture:
             setattr(self, tag, "".join(self._parts).strip())
             self._capture = ""
