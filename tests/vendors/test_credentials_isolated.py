@@ -1,7 +1,6 @@
 """``use_environment=False`` for data APIs: credentials and settings come from ``data_api_credentials`` only.
 
-Every test here sets each Datadog variable in the environment to a poisoned value first. A router built with
-``use_environment=False`` must never send one of them, whatever it was or was not given in code.
+Every Datadog variable is set to a poisoned value first; a router with the switch off must never send one.
 """
 
 from __future__ import annotations
@@ -13,10 +12,12 @@ import pytest
 
 from tests.vendors.conftest import Recorder
 from web_router import AsyncWebRouter, WebRouter
+from web_router._environment import environment
 from web_router.exceptions import ConfigurationError
 from web_router.vendors.caller import VendorCaller
 from web_router.vendors.catalog import get_catalog
 from web_router.vendors.credentials import EnvCredentials, MappingCredentials, credential_source
+from web_router.vendors.values import missing_error
 
 POISON = "poisoned-from-environment"
 POISONED_SITE = "datadoghq.eu"
@@ -101,6 +102,58 @@ def test_a_missing_secret_fails_closed_before_anything_is_sent(passed: dict[str,
         with pytest.raises(ConfigurationError, match="datadog needs"):
             router.data_api_request("datadog", "GET", "/api/v2/users")
 
+    assert recorder.requests == []
+
+
+async def _missing_messages(use_environment: bool) -> list[str]:
+    """The error each data API path, sync and async, raises for a missing Datadog key; nothing is sent."""
+    recorder = Recorder()
+    messages = []
+    with WebRouter(router=None, use_environment=use_environment) as router:
+        _recorded(router, recorder)
+        for call in (lambda: router.call_data_api(ENDPOINT), lambda: router.data_api_request("datadog", "GET", "/")):
+            with pytest.raises(ConfigurationError) as raised:
+                call()
+            messages.append(str(raised.value))
+    async with AsyncWebRouter(router=None, use_environment=use_environment) as arouter:
+        _recorded(arouter, recorder)
+        for acall in (lambda: arouter.call_data_api(ENDPOINT), lambda: arouter.data_api_request("datadog", "GET", "/")):
+            with pytest.raises(ConfigurationError) as raised:
+                await acall()
+            messages.append(str(raised.value))
+    assert recorder.requests == []
+    return messages
+
+
+async def test_a_missing_secret_off_points_to_data_api_credentials(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Setting a variable would change nothing on this router, so the error must not say to; the default's does."""
+    for message in await _missing_messages(use_environment=False):
+        assert "use_environment=False" in message
+        assert "data_api_credentials={'datadog': {'api_key': ...}}" in message
+        assert "DD_API_KEY" not in message
+        assert "provider_config" not in message
+    for variable in get_catalog().vendor("datadog").auth.credentials["api_key"].env:
+        monkeypatch.delenv(variable)
+    for message in await _missing_messages(use_environment=True):
+        assert "Set DD_API_KEY or DATADOG_API_KEY in your environment or .env file" in message
+        assert "use_environment=False" not in message
+
+
+def test_other_vendors_off_point_to_data_api_credentials(monkeypatch: pytest.MonkeyPatch) -> None:
+    """fec's key description names DEMO_KEY, read as a variable; NWS's header renders a setting after the keys."""
+    monkeypatch.setenv("NWS_USER_AGENT", POISON)
+    with environment(False):
+        fec = str(missing_error(get_catalog().vendor("fec"), "api_key"))
+    recorder = Recorder()
+    with WebRouter(router=None, use_environment=False) as router:
+        _recorded(router, recorder)
+        with pytest.raises(ConfigurationError) as raised:
+            router.call_data_api("nws.points.get", {"latitude": 39.7, "longitude": -97.0})
+
+    assert "data_api_credentials={'fec': {'api_key': ...}}" in fec
+    assert "provider_config" not in fec
+    assert "data_api_credentials={'nws': {'user_agent': ...}}" in str(raised.value)
+    assert "NWS_USER_AGENT" not in str(raised.value)
     assert recorder.requests == []
 
 

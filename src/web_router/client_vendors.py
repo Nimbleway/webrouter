@@ -59,7 +59,7 @@ class _VendorLookup(VendorLookupMethods):
                     from web_router.vendors.caller import VendorCaller
                 except ImportError as exc:  # httpx is the vendors extra
                     raise ProviderNotInstalledError("vendors", EXTRA_VENDORS) from exc
-                self._vendor_caller = VendorCaller(self.vendor_credential_source())
+                self._vendor_caller = VendorCaller(self._vendor_credentials, use_environment=self.use_environment)
             return self._vendor_caller
 
     def keeping_vendor_credentials_of(self, previous: _VendorLookup) -> Self:
