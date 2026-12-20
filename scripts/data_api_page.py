@@ -15,7 +15,7 @@ import json
 from pathlib import Path
 
 from scripts.data_api_io import input_panel, output_panel
-from scripts.data_api_keys import endpoint_key_badge, key_badge
+from scripts.data_api_keys import credential_requirement, endpoint_key_badge, key_badge
 from scripts.data_api_mdx import anchor, code, href, literal, mdx, text
 from scripts.vendors import auth_label, settings
 from web_router.vendors.schema import Vendor, VendorEndpoint
@@ -89,8 +89,8 @@ def _setup(vendor: Vendor) -> list[str]:
     if not vendor.auth.credentials and not vendor.settings:
         return []
     lines = ["## Setup", "", "| Variable | | What it is |", "|---|---|---|"]
-    for spec in vendor.auth.credentials.values():
-        need = "required" if spec.required else "some calls"
+    for name, spec in vendor.auth.credentials.items():
+        need = credential_requirement(vendor, name)
         lines.append(f"| `{spec.env[0]}` | {need} | {mdx(spec.description)} |")
     for variable, name, setting in settings(vendor):
         default = f" Default `{setting.default}`." if setting.default else ""
