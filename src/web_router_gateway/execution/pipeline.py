@@ -26,7 +26,7 @@ from web_router_gateway.execution.dispatch import Call, Dispatched, Sent, dispat
 from web_router_gateway.execution.errors import ExecutionCode, ExecutionError
 from web_router_gateway.execution.grants import Grant, grant_for
 from web_router_gateway.execution.hold import Hold, plan_hold, reserve_hold
-from web_router_gateway.execution.settlement import charged_micros, release_quietly
+from web_router_gateway.execution.settlement import charged_micros, give_back_crashed, release_quietly
 from web_router_gateway.providers import CredentialError, PoolClosedError, PoolFullError, Route, RouterPool
 from web_router_gateway.requests import ClaimStore, paid_call
 
@@ -114,7 +114,7 @@ class Executor:
     ) -> tuple[Dispatched, int]:
         """Settle this call's own hold; a resumed claim's earlier request never sent, so its hold is given back."""
         if claimed != request_id:
-            await asyncio.shield(asyncio.to_thread(release_quietly, self._engine, claimed))
+            await asyncio.shield(asyncio.to_thread(give_back_crashed, self._engine, claimed))
         return await dispatch(self._engine, principal, router, call, hold, sent, request_id)
 
     @contextmanager

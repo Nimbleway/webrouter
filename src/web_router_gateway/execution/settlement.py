@@ -11,7 +11,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from decimal import Decimal
 
-from sqlalchemy import Engine
+from sqlalchemy import Engine, select
 from sqlalchemy.exc import SQLAlchemyError
 
 from web_router.routing import AttemptResult
@@ -19,7 +19,10 @@ from web_router_gateway.auth import Principal
 from web_router_gateway.budgets import estimate_micros, release, settle, settled_micros
 from web_router_gateway.execution.constants import ANSWERED, FAILED, MS_PER_SECOND
 from web_router_gateway.execution.errors import ExecutionCode, ExecutionError
+from web_router_gateway.requests import ClaimCode, ClaimError
 from web_router_gateway.storage.events import AttemptRecord, CallRecord, sink_for
+from web_router_gateway.storage.models import budget_reservations
+from web_router_gateway.storage.models.budgets import SETTLED
 
 log = logging.getLogger(__name__)
 
@@ -90,3 +93,23 @@ def release_quietly(engine: Engine, request_id: str) -> None:
             release(connection, request_id)
     except SQLAlchemyError:
         log.warning("could not release the hold of a call that was not sent", exc_info=True)
+
+
+def give_back_crashed(engine: Engine, request_id: str) -> None:
+    """Give back the hold of a resumed claim's crashed call, which never reached its router.
+
+    Orphan recovery charges an expired hold at its estimate. Once it has, sending the retry would bill the call
+    twice, so the retry is refused as already completed. A store that cannot say refuses it with 503.
+    """
+    try:
+        with engine.connect() as connection:
+            if release(connection, request_id):
+                return
+            with connection.begin():
+                state = connection.execute(
+                    select(budget_reservations.c.state).where(budget_reservations.c.id == request_id)
+                ).scalar_one_or_none()
+    except SQLAlchemyError as error:
+        raise ExecutionError(ExecutionCode.BUDGET_STORE_UNAVAILABLE) from error
+    if state == SETTLED:
+        raise ClaimError(ClaimCode.ALREADY_COMPLETED, request_id)

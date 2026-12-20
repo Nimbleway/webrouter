@@ -4,17 +4,21 @@ from __future__ import annotations
 
 import asyncio
 import threading
+import time
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
 from sqlalchemy import select
+from sqlalchemy.exc import OperationalError
 from tests.fixtures.fake_provider import FakeVendor
 from tests.gateway.execution.conftest import GRANTS, MASTER, WIDE, Rig, config, new_id, prices, search
 
+from web_router_gateway.budgets.recovery import recover_orphans
 from web_router_gateway.execution import ExecutionCode, ExecutionError, Executor
 from web_router_gateway.execution import dispatch as dispatch_module
 from web_router_gateway.execution import pipeline as pipeline_module
+from web_router_gateway.execution import settlement as settlement_module
 from web_router_gateway.execution.hold import reserve_hold
 from web_router_gateway.requests import ClaimCode, ClaimError, ClaimStore, RequestDigester
 from web_router_gateway.storage.models import budget_reservations, budget_windows, spend_events
@@ -112,3 +116,45 @@ async def test_a_resumed_claim_bills_its_own_hold_and_gives_the_crashed_one_back
         states = dict(connection.execute(select(budget_reservations.c.id, budget_reservations.c.state)).all())
     assert states == {crashed: "released", retried: "settled"}
     assert len(vendor.ledger.calls) == 1
+
+
+async def test_a_resumed_claim_whose_crashed_hold_was_charged_is_not_sent_again(rig: Rig, vendor: FakeVendor) -> None:
+    """Orphan recovery charged the crashed call's expired hold; sending the retry would bill the call twice."""
+    call, crashed, retried = search("call"), new_id(), new_id()
+    reserve_hold(rig.engine, config(), WIDE, crashed, 1000, datetime.now(UTC))
+    body = {"method": call.method, "provider": call.provider, "params": call.params}
+    rig.claims().claim(WIDE, "search", "retry-4", body, crashed)
+    with rig.engine.connect() as connection:
+        assert recover_orphans(connection, int(time.time()) + 7200) == [crashed]
+
+    later = ClaimStore(rig.engine, RequestDigester((MASTER,)), now=lambda: datetime.now(UTC) + timedelta(hours=2))
+    executor = Executor(config(), rig.pool, rig.engine, later, grants=lambda p: GRANTS[p.kid], prices=prices)
+    with pytest.raises(ClaimError) as refused:
+        await executor.run(WIDE, call, request_id=retried, retry_key="retry-4")
+
+    assert (refused.value.code, refused.value.status) == (ClaimCode.ALREADY_COMPLETED, 409)
+    assert not vendor.ledger.calls
+    with rig.engine.connect() as connection, connection.begin():
+        states = dict(connection.execute(select(budget_reservations.c.id, budget_reservations.c.state)).all())
+    assert states == {crashed: "settled", retried: "released"}
+
+
+async def test_a_resumed_claim_whose_crashed_hold_cannot_be_read_is_not_sent(
+    rig: Rig, vendor: FakeVendor, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    call, crashed = search("call"), new_id()
+    reserve_hold(rig.engine, config(), WIDE, crashed, 1000, datetime.now(UTC))
+    body = {"method": call.method, "provider": call.provider, "params": call.params}
+    rig.claims().claim(WIDE, "search", "retry-5", body, crashed)
+
+    def broken(*args: Any, **kwargs: Any) -> bool:
+        raise OperationalError("release", None, Exception("store down"))
+
+    monkeypatch.setattr(settlement_module, "release", broken)
+    later = ClaimStore(rig.engine, RequestDigester((MASTER,)), now=lambda: datetime.now(UTC) + timedelta(hours=1))
+    executor = Executor(config(), rig.pool, rig.engine, later, grants=lambda p: GRANTS[p.kid], prices=prices)
+    with pytest.raises(ExecutionError) as refused:
+        await executor.run(WIDE, call, request_id=new_id(), retry_key="retry-5")
+
+    assert (refused.value.status, refused.value.code) == (503, ExecutionCode.BUDGET_STORE_UNAVAILABLE)
+    assert not vendor.ledger.calls
