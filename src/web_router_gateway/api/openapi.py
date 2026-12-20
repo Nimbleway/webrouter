@@ -19,7 +19,7 @@ from web_router.types_answer import AnswerResponse
 from web_router_gateway.api import constants as c
 from web_router_gateway.api.bodies import body_model
 from web_router_gateway.api.registry import ERRORS
-from web_router_gateway.api.routes import METHODS
+from web_router_gateway.api.routes import METHODS, REQUEST_ID
 from web_router_gateway.requests.errors import STATUS_PATH
 from web_router_gateway.requests.states import ClaimState
 
@@ -84,7 +84,7 @@ def _header(description: str) -> dict[str, Any]:
 
 
 USAGE_HEADERS = {
-    c.HEADER_REQUEST_ID: _header("This request's ID; read its status at " + STATUS_PATH + "."),
+    REQUEST_ID: _header("This request's ID; read its status at " + STATUS_PATH + "."),
     c.HEADER_COST_USD: _header("What this call was charged, in US dollars."),
     c.HEADER_COST_SOURCE: _header("Where the charge came from, as the response's cost_source; absent when unknown."),
 }

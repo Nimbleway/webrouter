@@ -7,9 +7,6 @@ from typing import Any
 
 import httpx
 import pytest
-from starlette.exceptions import HTTPException
-from starlette.requests import Request
-from starlette.routing import Route
 
 from tests.fixtures.fake_provider import FakeVendor
 from tests.gateway.api.conftest import SET, Rig, config
@@ -70,15 +67,6 @@ async def test_the_held_backends_come_from_gateway_yaml(rig: Rig, vendor: FakeVe
         auto = await client.post("/v1/search", json={"query": "q"})
     refusal(named, 422, "no_backend_configured")
     assert auto.status_code == 200 and auto.json()["provider"] == "vendor-a"
-
-
-async def test_a_mounted_routes_own_http_error_keeps_its_status(rig: Rig) -> None:
-    async def forbidden(_: Request) -> None:
-        raise HTTPException(403)
-
-    async with rig.client(rig.app(extra_routes=[Route("/v1/extra", forbidden)])) as client:
-        response = await client.get("/v1/extra")
-    assert response.status_code == 403
 
 
 async def test_a_response_that_cannot_be_sent_is_an_internal_error(

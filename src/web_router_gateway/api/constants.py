@@ -6,7 +6,6 @@ API_PREFIX = "/v1"
 OPERATION_PATH = API_PREFIX + "/{method}"
 OPENAPI_PATH = API_PREFIX + "/openapi.json"
 
-HEADER_REQUEST_ID = "X-WebRouter-Request-Id"
 HEADER_COST_USD = "X-WebRouter-Cost-Usd"
 HEADER_COST_SOURCE = "X-WebRouter-Cost-Source"
 HEADER_IDEMPOTENCY_KEY = "Idempotency-Key"

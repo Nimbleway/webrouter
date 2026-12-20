@@ -23,11 +23,15 @@ from web_router_gateway.api.bodies import Parsed, decode, parse
 from web_router_gateway.api.registry import ApiCode, ApiError, failure_of
 from web_router_gateway.api.targets import check_urls
 from web_router_gateway.auth import AuthCode, AuthError, Principal
+from web_router_gateway.auth.middleware import REQUEST_ID_HEADER
 from web_router_gateway.config.schema_policy import PolicyRule
 from web_router_gateway.execution import Executed, Executor, Grants
 
 METHODS = ("search", "extract", "answer")
 """The calls this transport serves, in the order the OpenAPI document lists them."""
+
+REQUEST_ID = REQUEST_ID_HEADER.decode()
+"""The response header naming the request, as the key middleware spells it."""
 
 NO_STORE = {c.HEADER_CACHE_CONTROL: c.NO_STORE}
 
@@ -68,7 +72,7 @@ def _handler(executor: Executor, grants: Grants, rule: PolicyRule, method: str) 
 def error_response(error: BaseException, request_id: str) -> JSONResponse:
     """``error`` rendered as the Gateway's error body, with its status and headers."""
     failure = failure_of(error)
-    headers = {**NO_STORE, **failure.headers(), c.HEADER_REQUEST_ID: request_id}
+    headers = {**NO_STORE, **failure.headers(), REQUEST_ID: request_id}
     return JSONResponse(failure.body(request_id), status_code=failure.status, headers=headers)
 
 
@@ -76,7 +80,7 @@ def _success(executed: Executed, parsed: Parsed, request_id: str) -> JSONRespons
     response = executed.response
     exclude = None if parsed.include_raw else {c.RAW_FIELD}
     body: dict[str, Any] = response.model_dump(mode="json", exclude=exclude)
-    headers = {**NO_STORE, c.HEADER_REQUEST_ID: request_id, c.HEADER_COST_USD: usd(executed.charged_micros)}
+    headers = {**NO_STORE, REQUEST_ID: request_id, c.HEADER_COST_USD: usd(executed.charged_micros)}
     source = getattr(response, "cost_source", None)
     if source is not None:
         headers[c.HEADER_COST_SOURCE] = str(source)
