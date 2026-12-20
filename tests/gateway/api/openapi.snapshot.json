@@ -1756,7 +1756,7 @@
                   "type": "string"
                 }
               },
-              "X-WebRouter-Request-Id": {
+              "x-webrouter-request-id": {
                 "description": "This request's ID; read its status at /v1/requests/{request_id}.",
                 "schema": {
                   "type": "string"
@@ -1961,7 +1961,7 @@
                   "type": "string"
                 }
               },
-              "X-WebRouter-Request-Id": {
+              "x-webrouter-request-id": {
                 "description": "This request's ID; read its status at /v1/requests/{request_id}.",
                 "schema": {
                   "type": "string"
@@ -2232,7 +2232,7 @@
                   "type": "string"
                 }
               },
-              "X-WebRouter-Request-Id": {
+              "x-webrouter-request-id": {
                 "description": "This request's ID; read its status at /v1/requests/{request_id}.",
                 "schema": {
                   "type": "string"

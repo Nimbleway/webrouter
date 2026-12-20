@@ -1,22 +1,19 @@
-"""The data listener's ASGI app: key authentication, request status, the REST routes and a mount point for more.
+"""The data listener's ASGI app: key authentication, request status and the REST routes.
 
 :func:`build_data_app` wires one :class:`Executor` under the transport's backend rules (held backends only unless
-``keyless`` is on, never a local fetch) and returns the app a server runs. ``extra_routes`` is where another module
-adds its own routes, such as probes or metrics, without editing this one; the key middleware still decides which
-paths are open.
+``keyless`` is on, never a local fetch) and returns the app a server runs.
 """
 
 from __future__ import annotations
 
 import uuid
-from collections.abc import Sequence
 from typing import Any
 
 from sqlalchemy import Engine
 from starlette.applications import Starlette
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
-from starlette.routing import BaseRoute, Route
+from starlette.routing import Route
 
 from web_router import AsyncWebRouter
 from web_router.routing import PriceSnapshot
@@ -45,9 +42,8 @@ def build_data_app(
     prices: Prices = PriceSnapshot,
     grants: Grants | None = None,
     held: Held | None = None,
-    extra_routes: Sequence[BaseRoute] = (),
 ) -> App:
-    """The data listener's app: every request authenticated, then status reads, the REST routes and ``extra_routes``."""
+    """The data listener's app: every request authenticated, then status reads and the REST routes."""
     base = grants or (lambda principal: grant_for(config, principal))
     served = serving(base, config, held)
     executor = Executor(config, pool, engine, claims, prices=prices, grants=served)
@@ -56,7 +52,7 @@ def build_data_app(
     async def openapi(_: Request) -> Response:
         return JSONResponse(document)
 
-    routes = [*operation_routes(executor, served, config.policy.default), Route(c.OPENAPI_PATH, openapi), *extra_routes]
+    routes = [*operation_routes(executor, served, config.policy.default), Route(c.OPENAPI_PATH, openapi)]
     handlers: dict[Any, Any] = {HTTP_NOT_FOUND: _http_error, HTTP_METHOD_NOT_ALLOWED: _http_error}
     app = Starlette(routes=routes, exception_handlers=handlers)
     return KeyAuthMiddleware(RequestStatusApp(claims, app), Authenticator(Plane.DATA, cache))

@@ -78,4 +78,17 @@ def test_admit_follows_the_grant() -> None:
 )
 def test_periods_start_in_the_budget_timezone(period: str, expected: str) -> None:
     late_utc = datetime(2026, 3, 4, 23, 30, tzinfo=UTC)  # already Thursday the 5th in Tokyo
-    assert period_start(period, late_utc, "Asia/Tokyo") == expected
+    assert period_start(period, late_utc, "Asia/Tokyo") == f"{expected}T00:00:00+09:00"
+
+
+def test_a_period_starts_with_the_offset_of_its_own_wall_clock() -> None:
+    after_dst = datetime(2026, 3, 31, 12, tzinfo=UTC)  # Berlin is at +02:00 now, but the month began at +01:00
+    assert period_start("month", after_dst, "Europe/Berlin") == "2026-03-01T00:00:00+01:00"
+
+
+@pytest.mark.parametrize(
+    ("period", "now"), [("day", datetime(2026, 3, 4)), ("fortnight", datetime(2026, 3, 4, tzinfo=UTC))]
+)
+def test_a_naive_moment_or_an_unknown_period_is_refused(period: str, now: datetime) -> None:
+    with pytest.raises(ValueError):
+        period_start(period, now, "UTC")
