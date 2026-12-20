@@ -938,7 +938,6 @@
         "user_id": {
           "in": "query",
           "description": "A member's NSID (e.g. 8623220@N02); find it with people.findByUsername or urls.lookupUser.",
-          "required": true,
           "example": "8623220@N02"
         },
         "extras": {
