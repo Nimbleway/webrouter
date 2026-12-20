@@ -60,11 +60,3 @@ def micros(value: int | None, field: str) -> int | None:
     if isinstance(value, bool) or not isinstance(value, int) or not 0 <= value <= BIGINT_MAX:
         raise refused(field, "a whole number from 0 to 2**63 - 1, or None when unknown")
     return value
-
-
-def kept(check: Check, value: str | None) -> str | None:
-    """The value when ``check`` passes it, else ``None``: for a library record, which is cleaned, never refused."""
-    try:
-        return check(value, "value")
-    except ValueError:
-        return None

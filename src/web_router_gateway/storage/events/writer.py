@@ -21,10 +21,6 @@ from web_router_gateway.storage.models import access_events, attempt_events, eve
 Clock = Callable[[], int]
 """Unix milliseconds."""
 
-ASSUMED = "assumed"
-"""The cost source of a hold recovery charged at its estimate."""
-VERIFIED = "verified"
-"""The cost source of a vendor-confirmed difference."""
 OUTBOX_LOCK = 0x5745_4252_4F55_5401
 """The PostgreSQL advisory lock that hands out outbox positions in commit order."""
 
@@ -41,7 +37,7 @@ def sink_for(call: CallRecord | None = None, *, clock: Clock = _now_ms) -> Spend
     """
 
     def sink(connection: Connection, event: SpendEvent) -> None:
-        write(connection, event, call, clock())
+        _write(connection, event, call, clock())
 
     return sink
 
@@ -50,7 +46,7 @@ record: SpendSink = sink_for()
 """The sink for postings with no call context: ``recover_orphans`` and ``post_verified``."""
 
 
-def write(connection: Connection, event: SpendEvent, call: CallRecord | None, at_ms: int) -> str:
+def _write(connection: Connection, event: SpendEvent, call: CallRecord | None, at_ms: int) -> str:
     """Insert the spend event, its attempts and domains, and its outbox row; return the event id."""
     event_id = str(uuid.uuid4())
     connection.execute(insert(spend_events).values(_spend_row(event_id, event, call, at_ms)))
@@ -84,20 +80,11 @@ def _spend_row(event_id: str, event: SpendEvent, call: CallRecord | None, at_ms:
         "amount_micros": event.amount_micros,
         "assumed": event.assumed,
         "occurred_at_ms": at_ms,
-        "cost_source": _cost_source(event, call),
     }
     if call is not None:
-        context = {k: v for k, v in vars(call).items() if k not in ("attempts", "domains", "cost_source")}
+        context = {k: v for k, v in vars(call).items() if k not in ("attempts", "domains")}
         row.update(context)
     return row
-
-
-def _cost_source(event: SpendEvent, call: CallRecord | None) -> str | None:
-    if event.assumed:
-        return ASSUMED
-    if event.kind is SpendKind.VERIFY:
-        return VERIFIED
-    return call.cost_source if call is not None else None
 
 
 def _attempt_row(event_id: str, sequence: int, attempt: AttemptRecord) -> dict[str, object]:

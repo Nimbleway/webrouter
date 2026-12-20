@@ -46,27 +46,20 @@ spend_events = Table(
     Column("occurred_at_ms", BigInteger, nullable=False),
     Column("request_id", String(NAME), nullable=True),
     Column("decision_id", String(NAME), nullable=True),
-    Column("stage", String(NAME), nullable=True),
     Column("key_id", String(NAME), nullable=True),
     Column("team_id", String(NAME), nullable=True),
     Column("method", String(NAME), nullable=True),
-    Column("router", String(NAME), nullable=True),
-    Column("prefer", String(NAME), nullable=True),
     Column("selected_backend", String(NAME), nullable=True),
-    Column("selected_mode", String(NAME), nullable=True),
     # Where in the tried order the answer came from, from 0; NULL when nothing answered.
     Column("answered_position", Integer, nullable=True),
     Column("outcome", String(NAME), nullable=True),
-    Column("cost_source", String(16), nullable=True),
     Column("estimated_micros", BigInteger, nullable=True),
-    Column("router_ms", BigInteger, nullable=True),
-    Column("router_timeout", Boolean, nullable=True),
     Column("total_ms", BigInteger, nullable=True),
     # The ledger posts each kind once per hold; this is the same guard at the database level.
     UniqueConstraint("reservation_id", "kind"),
     CheckConstraint(f"kind IN ({', '.join(repr(k) for k in KINDS)})", name="known_kind"),
     CheckConstraint("estimated_micros >= 0", name="estimate_not_negative"),
-    CheckConstraint("router_ms >= 0 AND total_ms >= 0", name="timing_not_negative"),
+    CheckConstraint("total_ms >= 0", name="timing_not_negative"),
     CheckConstraint("answered_position >= 0", name="position_not_negative"),
     Index("ix_spend_events_occurred_at_ms", "occurred_at_ms"),
 )
@@ -79,18 +72,15 @@ attempt_events = Table(
     Column("sequence", Integer, primary_key=True, autoincrement=False),
     Column("provider", String(NAME), nullable=False),
     Column("mode", String(NAME), nullable=True),
-    Column("credential_id", String(NAME), nullable=True),
     Column("outcome", String(NAME), nullable=False),
     # A coded error class, never an exception's message.
     Column("error_class", String(NAME), nullable=True),
     Column("latency_ms", BigInteger, nullable=True),
     Column("estimated_micros", BigInteger, nullable=True),
     # What the vendor reported for this attempt alone; NULL when it reported nothing.
-    Column("reported_micros", BigInteger, nullable=True),
-    Column("cost_source", String(16), nullable=True),
     CheckConstraint("sequence >= 0", name="sequence_not_negative"),
     CheckConstraint("latency_ms >= 0", name="latency_not_negative"),
-    CheckConstraint("estimated_micros >= 0 AND reported_micros >= 0", name="cost_not_negative"),
+    CheckConstraint("estimated_micros >= 0", name="cost_not_negative"),
 )
 
 access_events = Table(

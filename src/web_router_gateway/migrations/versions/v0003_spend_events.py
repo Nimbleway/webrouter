@@ -54,14 +54,10 @@ def _spend_events() -> None:
     names = (
         "request_id",
         "decision_id",
-        "stage",
         "key_id",
         "team_id",
         "method",
-        "router",
-        "prefer",
         "selected_backend",
-        "selected_mode",
     )
     op.create_table(
         "spend_events",
@@ -74,14 +70,11 @@ def _spend_events() -> None:
         *(sa.Column(name, _name(), nullable=True) for name in names),
         sa.Column("answered_position", sa.Integer(), nullable=True),
         sa.Column("outcome", _name(), nullable=True),
-        sa.Column("cost_source", _name(16), nullable=True),
         sa.Column("estimated_micros", sa.BigInteger(), nullable=True),
-        sa.Column("router_ms", sa.BigInteger(), nullable=True),
-        sa.Column("router_timeout", sa.Boolean(), nullable=True),
         sa.Column("total_ms", sa.BigInteger(), nullable=True),
         sa.CheckConstraint("kind IN ('settle', 'release', 'verify')", name=op.f("ck_spend_events_known_kind")),
         sa.CheckConstraint("estimated_micros >= 0", name=op.f("ck_spend_events_estimate_not_negative")),
-        sa.CheckConstraint("router_ms >= 0 AND total_ms >= 0", name=op.f("ck_spend_events_timing_not_negative")),
+        sa.CheckConstraint("total_ms >= 0", name=op.f("ck_spend_events_timing_not_negative")),
         sa.CheckConstraint("answered_position >= 0", name=op.f("ck_spend_events_position_not_negative")),
         sa.ForeignKeyConstraint(
             ["reservation_id"],
@@ -101,18 +94,13 @@ def _attempt_events() -> None:
         sa.Column("sequence", sa.Integer(), autoincrement=False, nullable=False),
         sa.Column("provider", _name(), nullable=False),
         sa.Column("mode", _name(), nullable=True),
-        sa.Column("credential_id", _name(), nullable=True),
         sa.Column("outcome", _name(), nullable=False),
         sa.Column("error_class", _name(), nullable=True),
         sa.Column("latency_ms", sa.BigInteger(), nullable=True),
         sa.Column("estimated_micros", sa.BigInteger(), nullable=True),
-        sa.Column("reported_micros", sa.BigInteger(), nullable=True),
-        sa.Column("cost_source", _name(16), nullable=True),
         sa.CheckConstraint("sequence >= 0", name=op.f("ck_attempt_events_sequence_not_negative")),
         sa.CheckConstraint("latency_ms >= 0", name=op.f("ck_attempt_events_latency_not_negative")),
-        sa.CheckConstraint(
-            "estimated_micros >= 0 AND reported_micros >= 0", name=op.f("ck_attempt_events_cost_not_negative")
-        ),
+        sa.CheckConstraint("estimated_micros >= 0", name=op.f("ck_attempt_events_cost_not_negative")),
         sa.ForeignKeyConstraint(
             ["spend_event_id"], ["spend_events.id"], name=op.f("fk_attempt_events_spend_event_id_spend_events")
         ),

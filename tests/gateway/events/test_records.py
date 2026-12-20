@@ -28,9 +28,8 @@ def test_a_hash_or_token_is_not_an_identifier(digest: str) -> None:
     [
         ({"estimated_micros": -1}, "estimated_micros"),
         ({"total_ms": True}, "total_ms"),
-        ({"router_ms": 1.5}, "router_ms"),
+        ({"total_ms": 1.5}, "total_ms"),
         ({"answered_position": -1}, "answered_position"),
-        ({"router_timeout": "yes"}, "router_timeout"),
         ({"method": 7}, "method"),
         ({"method": "Search"}, "method"),
         ({"domains": ("example.com", "example.com")}, "domains"),
@@ -54,8 +53,8 @@ def test_a_call_record_refuses_what_its_columns_cannot_hold(changes: dict[str, A
     [
         ({"provider": "tavily search"}, "provider"),
         ({"error_class": "timed out"}, "error_class"),
-        ({"reported_micros": -5}, "reported_micros"),
-        ({"credential_id": "c" * 65}, "credential_id"),
+        ({"estimated_micros": -5}, "estimated_micros"),
+        ({"error_class": "c" * 65}, "error_class"),
     ],
 )
 def test_an_attempt_record_refuses_free_text_and_negative_money(changes: dict[str, Any], field: str) -> None:
