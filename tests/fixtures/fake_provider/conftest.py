@@ -38,12 +38,6 @@ def quick_polls(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.fixture
-def keys() -> dict[str, str]:
-    """:data:`KEYS`, for a test asserting that none of them shows anywhere."""
-    return KEYS
-
-
-@pytest.fixture
 def vendor() -> Iterator[FakeVendor]:
     """A fake vendor behind ``vendor-a`` and ``vendor-b``, registered for every method for the test."""
     fake = FakeVendor(KEYS)

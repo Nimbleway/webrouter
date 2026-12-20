@@ -118,6 +118,6 @@ class Ledger:
         """Each call's :meth:`Call.row`, oldest first."""
         return [call.row() for call in self.calls]
 
-    def charged(self, provider: str | None = None) -> float:
-        """The total billed, for one provider or all of them."""
-        return round(sum(c.charge_usd for c in self.calls if provider in (None, c.provider)), 10)
+    def charged(self) -> float:
+        """The total billed."""
+        return round(sum(c.charge_usd for c in self.calls), 10)

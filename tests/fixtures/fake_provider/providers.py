@@ -1,9 +1,4 @@
-"""The fake vendor's search, extract and answer providers, and the registry entries that plug every method in.
-
-Each class is made per vendor and name by :func:`provider_class`; its calls go through
-:meth:`~tests.fixtures.fake_provider.vendor.FakeVendor.serve`, so the ledger sees every one and a scripted step
-decides how it ends. Nothing here opens a socket.
-"""
+"""The fake vendor's search, extract and answer providers, and the registry entries that plug every method in."""
 
 from __future__ import annotations
 

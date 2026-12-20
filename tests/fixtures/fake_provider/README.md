@@ -10,15 +10,10 @@ polling all run unchanged. It opens no sockets and stores no keys.
 
 - **Six methods.** `search`, `extract`, `answer`, `live_data`, and the jobs
   `research` and `browse`.
-- **A ledger.** `vendor.ledger.calls` lists every call in order as a `Call`:
-  `seq`, `provider`, `method`, credential `alias`, `attempt_id`, `subject`
-  (query, URLs, source or job id), `fate` and `charge_usd`.
-  `vendor.ledger.rows()` gives `(provider, method, alias, fate, charge_usd)`
-  tuples for short assertions, and `vendor.ledger.charged(provider=None)` gives
-  the total billed.
-- **Scripted steps.** Each `(provider, method)` has a queue of steps, played
-  in order. A call with nothing queued is `Step.ok()`. Check
-  `vendor.pending()` to confirm every scripted step was played.
+- **A ledger.** `vendor.ledger.calls` lists every call in order as a `Call`;
+  `rows()` gives short tuples and `charged()` the total billed.
+- **Scripted steps,** queued per `(provider, method)` and played in order. An
+  empty queue plays `Step.ok()`; `vendor.pending()` shows what was not played.
 
 | Step | Vendor accepts? | Charges? | The caller sees |
 |---|---|---|---|

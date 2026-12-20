@@ -1,10 +1,4 @@
-"""The fake vendor's job providers: research and browse, each a submission the vendor accepts, polls and cancels.
-
-A submission's step decides the job's lifecycle (``Step.ok(polls=2)`` reports running twice, then completes;
-``job_fails`` ends it failed). Every submit, poll and cancel is its own booked call (``research.submit``,
-``research.poll``, ``research.cancel``), so each can be scripted to fail, stall or lose its answer too. A job
-the vendor accepted exists in :attr:`FakeVendor.jobs` even when the submission's answer was lost.
-"""
+"""The fake vendor's research and browse providers: each submit, poll and cancel is a booked call (see README)."""
 
 from __future__ import annotations
 

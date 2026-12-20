@@ -36,12 +36,7 @@ class FakeJob:
 
 
 class FakeVendor:
-    """A deterministic stand-in for any number of web vendors, sharing one :class:`Ledger`.
-
-    ``credentials`` maps each key a test hands a provider to the alias the ledger books it under, so a test asserts
-    which account a call carried without the key ever being stored. Steps are scripted per provider and method with
-    :meth:`script`; a call with nothing scripted is ``Step.ok()``.
-    """
+    """A deterministic stand-in for any number of web vendors, sharing one :class:`Ledger` (see README)."""
 
     def __init__(self, credentials: Mapping[str, str] | None = None) -> None:
         self.ledger = Ledger()
@@ -71,7 +66,7 @@ class FakeVendor:
 
     # -- Serving -------------------------------------------------------------
 
-    def serve(self, provider: str, method: str, api_key: str | None, subject: str, accept: _Accept = None) -> Call:
+    def serve(self, provider: str, method: str, api_key: str | None, subject: str, accept: Accept = None) -> Call:
         """Play the next step for a sync call: wait, book it, run ``accept`` if taken on, then answer or raise."""
         step = self._next(provider, method)
         if step.delay_s:
@@ -79,7 +74,7 @@ class FakeVendor:
         return self._settle(provider, method, api_key, subject, step, accept)
 
     async def aserve(
-        self, provider: str, method: str, api_key: str | None, subject: str, accept: _Accept = None
+        self, provider: str, method: str, api_key: str | None, subject: str, accept: Accept = None
     ) -> Call:
         """Async counterpart of :meth:`serve`: the delay yields to the event loop."""
         step = self._next(provider, method)
@@ -99,7 +94,7 @@ class FakeVendor:
             return steps.popleft() if steps else Step.ok()
 
     def _settle(
-        self, provider: str, method: str, api_key: str | None, subject: str, step: Step, accept: _Accept
+        self, provider: str, method: str, api_key: str | None, subject: str, step: Step, accept: Accept
     ) -> Call:
         call = self.ledger.book(provider, method, self.alias(api_key), subject, step)
         if step.accepted and accept is not None:
@@ -135,7 +130,7 @@ class FakeVendor:
                 REGISTRIES[method][1](name)
 
 
-_Accept = Callable[[Call, Step], None] | None
+Accept = Callable[[Call, Step], None] | None
 """What to do once the vendor takes a call on, before it answers or loses the answer: open a job, say."""
 
 
