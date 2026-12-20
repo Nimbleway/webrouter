@@ -723,11 +723,11 @@
       "params": {
         "address": {"in": "query", "type": "string", "required": true, "description": "Wallet address: a 0x EVM address or an ENS name. Solana addresses are not supported."},
         "from": {"in": "query", "type": "string", "description": "Window start (Unix seconds or a date). With the default order=desc, results cover the window forward from this point and are capped at ~2000 of the earliest fills in range (narrow the range to see the most-recent fills)."},
-        "to": {"in": "query", "type": "string", "description": "Window end (Unix seconds or a date), inclusive. Defaults to now. With order=desc, page back within the most-recent results by setting this to the oldest time you received (prefer to_ms for millisecond precision);."},
-        "to_ms": {"in": "query", "type": "integer", "description": "Window end in Unix milliseconds, for millisecond-precise desc paging: pass the time_ms of the oldest fill you received to fetch the next page."},
+        "to": {"in": "query", "type": "string", "description": "Inclusive window end as Unix seconds or a date. Defaults to now."},
+        "to_ms": {"in": "query", "type": "integer", "description": "Window end in Unix milliseconds for order=desc. Overrides to and excludes fills at this timestamp when used alone. To page through the window without skipping fills, pair the last fill's time_ms with its fill_id as to_fill_id, or use meta.next_cursor as cursor."},
         "to_fill_id": {"in": "query", "type": "string", "description": "Cursor tiebreak for to_ms: pass the fill_id of the oldest fill you received alongside its time_ms as to_ms."},
         "order": {"in": "query", "type": "string", "description": "desc (default): newest first — the recent feed, or the earliest-anchored ~2000-fill slice when from is set.", "enum": ["desc", "asc"]},
-        "cursor": {"in": "query", "type": "string", "description": "Opaque continuation token from a previous response's meta.next_cursor."},
+        "cursor": {"in": "query", "type": "string", "description": "Opaque continuation token from a previous response's meta.next_cursor. Omit from, to, to_ms and to_fill_id when passing a cursor."},
         "symbol": {"in": "query", "type": "string", "description": "Filter to one market (exact match, e.g. xyz:GOLD). Applied client-side: with order=desc it filters after the recent cap (pair it with from/to so older fills are not missed);."},
         "limit": {"in": "query", "type": "integer", "description": "Page size (1-100). Default 20. Max 100."}
       },
