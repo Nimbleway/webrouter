@@ -6,6 +6,7 @@ import pytest
 
 from tests.gateway.package.conftest import WriteConfig, config_error
 from web_router_gateway.config import load_config, schema_policy
+from web_router_gateway.errors import GatewayConfigError
 
 
 @pytest.mark.parametrize(
@@ -27,6 +28,8 @@ def test_forwarded_mode_accepts_named_proxies(write_config: WriteConfig) -> None
 
 
 _URL_ERROR = "must be an http or https URL"
+# The fullwidth number sign normalizes to "#", and urlsplit's own error would quote the password.
+_BAD_HOST_URL = "https://admin:hunter2@host\uff03.example.com/"
 
 
 @pytest.mark.parametrize(
@@ -37,6 +40,8 @@ _URL_ERROR = "must be an http or https URL"
         ("server: {public_url: 'https://'}\n", _URL_ERROR),
         ("server: {public_url: 'https://ops:hunter2@webrouter.example.com'}\n", _URL_ERROR),
         ("server: {public_url: 'https://webrouter.example.com:99999'}\n", _URL_ERROR),
+        (f"server: {{public_url: '{_BAD_HOST_URL}'}}\n", f"server.public_url: {_URL_ERROR}"),
+        (f"telemetry: {{otlp_endpoint: '{_BAD_HOST_URL}'}}\n", f"telemetry.otlp_endpoint: {_URL_ERROR}"),
         ("telemetry: {otlp_endpoint: 'http://user:token@collector:4318'}\n", f"telemetry.otlp_endpoint: {_URL_ERROR}"),
         ("server: {data: {port: true}}\n", "server.data.port: must be a number, not true or false"),
         ("lanes: [{id: l, sets: [{set: s, weight: true}]}]\n", "lanes.0.sets.0.weight: must be a number"),
@@ -70,6 +75,13 @@ def test_values_are_checked(write_config: WriteConfig, text: str, expected: str)
     message = config_error(write_config, text)
     assert expected in message
     assert "hunter2" not in message
+
+
+def test_a_url_variable_with_a_bad_host_hides_its_password() -> None:
+    with pytest.raises(GatewayConfigError) as caught:
+        load_config(environ={"WEB_ROUTER_GATEWAY_PUBLIC_URL": _BAD_HOST_URL})
+    assert _URL_ERROR in str(caught.value)
+    assert "hunter2" not in str(caught.value)
 
 
 def test_ports_and_urls_operators_write_are_accepted(write_config: WriteConfig) -> None:

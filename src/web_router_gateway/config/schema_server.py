@@ -15,8 +15,8 @@ from web_router_gateway.constants import MSG_BAD_PROXY, MSG_BAD_URL, MSG_FORWARD
 
 def check_url(url: str) -> str:
     """An http(s) URL with a host; a user or password in it would be printed by export-config."""
-    parts = urlsplit(url)
     try:
+        parts = urlsplit(url)
         parts.port  # noqa: B018 -- raises on a port out of range
     except ValueError:
         raise ValueError(MSG_BAD_URL) from None
