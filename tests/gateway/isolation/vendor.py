@@ -12,12 +12,10 @@ import asyncio
 import threading
 import time
 from collections import Counter
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 
 from tests.fixtures.fake_provider import Call, FakeVendor, Step
-
-Accept = Callable[[Call, Step], None] | None
-"""What the vendor runs once it takes a call on, as :meth:`FakeVendor.serve` takes it."""
+from tests.fixtures.fake_provider.vendor import _Accept as Accept
 
 HOLD_TIMEOUT_S = 10.0
 """The longest a held call waits for its release: a test that never releases one fails instead of hanging."""
