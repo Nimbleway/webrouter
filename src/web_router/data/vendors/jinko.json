@@ -436,7 +436,7 @@
       },
       "notes": [
         "A read over POST. Cache-backed: fares are priced for one adult and can be 5-30 minutes stale; confirm the chosen one with jinko.flights.search.",
-        "limit caps the globally sorted list, so a missing date pair is not proof it has no fare; use find_dates for per-date coverage."
+        "Results are sorted by fare across all date pairs. Use page_token to continue when next_page_token is present. A missing date pair does not establish that no fare exists."
       ],
       "job": "travel.flights.search",
       "docs_url": "https://docs.gojinko.com/api/flight-calendar.md",

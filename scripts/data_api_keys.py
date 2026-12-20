@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from scripts.data_api_mdx import code, literal
 from scripts.vendors import default_credential_names, endpoint_keys, needs_key, some_calls_need_key
-from web_router.vendors.schema import Vendor, VendorEndpoint
+from web_router.vendors.schema import Vendor, VendorEndpoint, placeholders
 
 
 def _required(vendor: Vendor) -> list[str]:
@@ -27,6 +27,18 @@ def key_badge(vendor: Vendor) -> str:
     names = literal(", ").join(code(name) for name in _required(vendor))
     label = "Default key " if any(item.when and not item.optional for item in vendor.auth.inject) else "Needs "
     return f'<span className="wc-badge wc-badge-key">{literal(label)}{names}</span>'
+
+
+def credential_requirement(vendor: Vendor, credential: str) -> str:
+    """The setup table labels a key by the settings that require it."""
+    if vendor.auth.credentials[credential].required:
+        return "required"
+    conditions = [
+        " and ".join(f"`{vendor.settings[name].env[0]}={value}`" for name, value in item.when.items())
+        for item in vendor.auth.inject
+        if item.when and not item.optional and credential in placeholders(item.value)
+    ]
+    return "required when " + " or ".join(conditions) if conditions else "some calls"
 
 
 def endpoint_key_badge(vendor: Vendor, endpoint: VendorEndpoint) -> str:
