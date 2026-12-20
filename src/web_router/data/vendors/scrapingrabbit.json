@@ -3871,7 +3871,8 @@
       },
       "notes": [
         "10 credits per successful call; failed calls are free.",
-        "Unknown tickers are listed in not_found."
+        "Unknown tickers are listed in not_found.",
+        "A call where every ticker is unknown still returns an empty quotes list and is charged 10 credits."
       ],
       "job": "market.quote",
       "docs_url": "https://scrapingrabbit.com/docs",
