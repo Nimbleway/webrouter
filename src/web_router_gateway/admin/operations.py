@@ -51,7 +51,7 @@ def set_budget(
     checked = budgets.check_period(period)
     micros = None if limit_usd is None else budgets.limit_micros(limit_usd)
     key = keys.find_key(engine, name)
-    budgets.set_budget(engine, key.kid, checked, micros, hard=hard)
+    budgets.set_budget(engine, key.kid, checked, micros, hard=hard, timezone=timezone)
     return usage(engine, name, timezone=timezone)
 
 

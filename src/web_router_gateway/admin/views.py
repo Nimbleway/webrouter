@@ -65,6 +65,4 @@ def usage_text(view: dict[str, Any]) -> str:
         )
         if budget["window_limit_micros"] != budget["limit_micros"]:
             lines.append(f"  the limit becomes {budget['limit_usd']} from the next {budget['period']}")
-        if budget["window_hard"] != budget["hard"]:
-            lines.append(f"  it becomes {'hard' if budget['hard'] else 'soft'} from the next {budget['period']}")
     return "\n".join(lines)

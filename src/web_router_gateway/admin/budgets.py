@@ -2,7 +2,8 @@
 
 A budget is one limit per period on one key. Its windows (``budget_windows``) open on the key's first
 reservation in each period, under :func:`budget_id`; until then the period shows nothing spent. Changing
-a limit leaves a window already open alone, so the new limit applies from the next period.
+a limit leaves a window already open alone, so the new limit applies from the next period; a switch
+between hard and soft applies to the open window at once.
 """
 
 from __future__ import annotations
@@ -11,7 +12,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
 
-from sqlalchemy import Connection, Engine, RowMapping, delete, select
+from sqlalchemy import Connection, Engine, RowMapping, delete, select, update
 from sqlalchemy.dialects import postgresql, sqlite
 
 from web_router_gateway.admin.errors import AdminCode, AdminError
@@ -30,7 +31,7 @@ MSG_BAD_PERIOD = "a budget period is one of: " + ", ".join(PERIODS)
 class BudgetUsage:
     """One budget and its current window; the ``window_`` fields are ``None`` until the window opens.
 
-    An open window keeps the limit and hard/soft setting it opened with, until the period ends.
+    An open window keeps the limit it opened with until the period ends; it follows the key's hard/soft setting.
     """
 
     period: Period
@@ -64,8 +65,20 @@ def check_period(period: str) -> Period:
     raise AdminError(AdminCode.INVALID_REQUEST, MSG_BAD_PERIOD)
 
 
-def set_budget(engine: Engine, kid: str, period: Period, micros: int | None, *, hard: bool = True) -> None:
-    """Set the key's budget for ``period``, or remove it when ``micros`` is ``None``."""
+def set_budget(
+    engine: Engine,
+    kid: str,
+    period: Period,
+    micros: int | None,
+    *,
+    hard: bool = True,
+    timezone: str = "UTC",
+    now: datetime | None = None,
+) -> None:
+    """Set the key's budget for ``period``, or remove it when ``micros`` is ``None``.
+
+    The current window, if open, takes the new hard/soft setting in the same transaction.
+    """
     where = (key_budgets.c.kid == kid, key_budgets.c.period == period)
     with engine.begin() as connection:
         if micros is None:
@@ -75,6 +88,9 @@ def set_budget(engine: Engine, kid: str, period: Period, micros: int | None, *, 
         dialect = postgresql if connection.dialect.name == "postgresql" else sqlite
         upsert = dialect.insert(key_budgets).values(kid=kid, period=period, **values)
         connection.execute(upsert.on_conflict_do_update(index_elements=["kid", "period"], set_=values))
+        start = period_start(period, now or datetime.now(UTC), timezone)
+        current = (budget_windows.c.budget_id == budget_id(kid, period), budget_windows.c.period_start == start)
+        connection.execute(update(budget_windows).where(*current).values(hard=hard))
 
 
 def read_usage(engine: Engine, kid: str, *, timezone: str = "UTC", now: datetime | None = None) -> list[BudgetUsage]:

@@ -74,13 +74,29 @@ def test_a_new_limit_leaves_the_open_window_alone(engine: Engine) -> None:
     budgets.set_budget(engine, kid, "week", 5_000_000)
     with engine.connect() as connection:
         budgets.open_windows(connection, kid, now=NOW)
-    budgets.set_budget(engine, kid, "week", 9_000_000)
-    budgets.set_budget(engine, kid, "week", 9_000_000, hard=False)
+    budgets.set_budget(engine, kid, "week", 9_000_000, now=NOW)
     (week,) = budgets.read_usage(engine, kid, now=NOW)
     assert (week.limit_micros, week.window_limit_micros) == (9_000_000, 5_000_000)
-    assert (week.hard, week.window_hard) == (False, True)
     text = usage_text(usage_view(keys.find_key(engine, "ci-bot"), [week]))
-    assert "week budget $5.00 (hard)" in text and "becomes soft from the next week" in text
+    assert "week budget $5.00 (hard)" in text and "the limit becomes $9.00 from the next week" in text
+
+
+def test_a_switch_between_hard_and_soft_applies_to_the_open_window(engine: Engine) -> None:
+    kid = keys.create_key(engine, "ci-bot").kid
+    budgets.set_budget(engine, kid, "day", 1_000_000)
+    with engine.connect() as connection:
+        windows = budgets.open_windows(connection, kid, now=NOW)
+        assert reserve(connection, "over", windows, 2_000_000, expires_at=2**40).outcome is Outcome.BUDGET_EXCEEDED
+        budgets.set_budget(engine, kid, "day", 1_000_000, hard=False, now=NOW)
+        assert reserve(connection, "soft", windows, 2_000_000, expires_at=2**40).outcome is Outcome.ADMITTED
+        assert settle(connection, "soft", 2_000_000)
+        assert budgets.read_usage(engine, kid, now=NOW)[0].window_hard is False
+        budgets.set_budget(engine, kid, "day", 1_000_000, hard=True, now=NOW)
+        assert reserve(connection, "hard", windows, 1, expires_at=2**40).outcome is Outcome.BUDGET_EXCEEDED
+    (day,) = budgets.read_usage(engine, kid, now=NOW)
+    assert (day.hard, day.window_hard) == (True, True)
+    (tomorrow,) = budgets.read_usage(engine, kid, now=NOW.replace(day=18))
+    assert tomorrow.window_hard is None
 
 
 def test_open_windows_reuses_the_same_window(engine: Engine) -> None:
