@@ -1,0 +1,133 @@
+"""``webrouter-gateway up`` as a process: both listeners, a clean stop and one owner per database."""
+
+from __future__ import annotations
+
+import os
+import signal
+import socket
+import subprocess
+import sys
+import time
+from collections.abc import Iterator
+from pathlib import Path
+
+import httpx
+import pytest
+
+STARTUP_SECONDS = 20
+
+
+def _free_port() -> int:
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port: int = probe.getsockname()[1]
+        return port
+
+
+def _env(data_dir: Path, **extra: str) -> dict[str, str]:
+    env = {k: v for k, v in os.environ.items() if not k.startswith("WEB_ROUTER_GATEWAY_")}
+    env["WEB_ROUTER_GATEWAY_DATA_DIR"] = str(data_dir)
+    env["WEB_ROUTER_GATEWAY_PORT"] = str(_free_port())
+    env["WEB_ROUTER_GATEWAY_ADMIN_PORT"] = str(_free_port())
+    return {**env, **extra}
+
+
+def _start(env: dict[str, str]) -> subprocess.Popen[str]:
+    command = [sys.executable, "-m", "web_router_gateway", "up"]
+    return subprocess.Popen(command, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+
+
+def _wait_ready(env: dict[str, str], process: subprocess.Popen[str]) -> None:
+    url = f"http://127.0.0.1:{env['WEB_ROUTER_GATEWAY_PORT']}/"
+    deadline = time.monotonic() + STARTUP_SECONDS
+    while time.monotonic() < deadline:
+        assert process.poll() is None, process.communicate()
+        try:
+            httpx.get(url)
+            return
+        except httpx.TransportError:
+            pass
+        time.sleep(0.1)
+    raise AssertionError("up never started listening")
+
+
+@pytest.fixture
+def running(tmp_path: Path) -> Iterator[tuple[dict[str, str], subprocess.Popen[str]]]:
+    env = _env(tmp_path / "data")
+    process = _start(env)
+    try:
+        _wait_ready(env, process)
+        yield env, process
+    finally:
+        if process.poll() is None:
+            process.kill()
+            process.communicate()
+
+
+def test_both_listeners_answer_on_their_own_ports(running: tuple[dict[str, str], subprocess.Popen[str]]) -> None:
+    env, _ = running
+    for variable in ("WEB_ROUTER_GATEWAY_PORT", "WEB_ROUTER_GATEWAY_ADMIN_PORT"):
+        base = f"http://127.0.0.1:{env[variable]}"
+        assert httpx.get(f"{base}/").status_code == 404, "no routes are served yet"
+
+
+def test_sigterm_stops_both_listeners_cleanly(running: tuple[dict[str, str], subprocess.Popen[str]]) -> None:
+    env, process = running
+    process.send_signal(signal.SIGTERM)
+    out, err = process.communicate(timeout=STARTUP_SECONDS)
+    assert process.returncode == 0, err
+    assert "serving data on 127.0.0.1:" in out
+    with pytest.raises(httpx.TransportError):
+        httpx.get(f"http://127.0.0.1:{env['WEB_ROUTER_GATEWAY_ADMIN_PORT']}/")
+
+
+def test_a_second_process_cannot_own_the_same_database(
+    running: tuple[dict[str, str], subprocess.Popen[str]],
+) -> None:
+    env, _ = running
+    second = _start(_env(Path(env["WEB_ROUTER_GATEWAY_DATA_DIR"])))
+    _, err = second.communicate(timeout=STARTUP_SECONDS)
+    assert second.returncode == 1
+    assert "SQLite" in err
+
+
+def test_the_store_survives_a_restart(tmp_path: Path) -> None:
+    env = _env(tmp_path / "data")
+    for _ in range(2):
+        process = _start(env)
+        _wait_ready(env, process)
+        process.send_signal(signal.SIGTERM)
+        assert process.wait(timeout=STARTUP_SECONDS) == 0
+    assert (tmp_path / "data" / "gateway.sqlite3").is_file()
+
+
+def test_a_public_bind_is_refused_before_the_store_is_touched(tmp_path: Path) -> None:
+    env = _env(tmp_path / "data", WEB_ROUTER_GATEWAY_HOST="0.0.0.0")
+    process = _start(env)
+    _, err = process.communicate(timeout=STARTUP_SECONDS)
+    assert process.returncode == 2
+    assert "server.data binds 0.0.0.0" in err
+    assert not (tmp_path / "data").exists()
+
+
+def test_an_unmigrated_postgres_is_refused(tmp_path: Path) -> None:
+    """``up`` migrates SQLite only; a PostgreSQL URL it cannot reach fails as a store error, not a crash."""
+    env = _env(tmp_path / "data", WEB_ROUTER_GATEWAY_DATABASE_URL="postgresql://gw@127.0.0.1:1/none")
+    process = _start(env)
+    _, err = process.communicate(timeout=STARTUP_SECONDS)
+    assert process.returncode == 1
+    assert err.startswith("webrouter-gateway: cannot use the postgresql database"), err
+    assert "Traceback" not in err
+
+
+def test_a_taken_port_stops_up_before_anything_serves(tmp_path: Path) -> None:
+    env = _env(tmp_path / "data")
+    with socket.socket() as squatter:
+        squatter.bind(("127.0.0.1", int(env["WEB_ROUTER_GATEWAY_ADMIN_PORT"])))
+        squatter.listen()
+        process = _start(env)
+        out, err = process.communicate(timeout=STARTUP_SECONDS)
+    assert process.returncode == 1, err
+    assert err.startswith("webrouter-gateway: cannot listen for server.admin on 127.0.0.1:"), err
+    assert "serving" not in out
+    assert "Traceback" not in err
