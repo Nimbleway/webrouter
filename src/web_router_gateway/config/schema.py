@@ -36,7 +36,7 @@ class GatewayConfig(Section):
         credentials = _unique("credentials", (c.id for c in self.credentials))
         sets = _unique("credential_sets", (s.id for s in self.credential_sets))
         lanes = _unique("lanes", (lane.id for lane in self.lanes))
-        profiles = _unique("routing.profiles", (p.id for p in self.routing.profiles))
+        _unique("routing.profiles", (p.id for p in self.routing.profiles))
         _unique("teams", (team.id for team in self.teams))
         for credential_set in self.credential_sets:
             _known(f"credential_sets.{credential_set.id}.members", credential_set.members, "credentials", credentials)
@@ -44,8 +44,6 @@ class GatewayConfig(Section):
             _known(f"lanes.{lane.id}.sets", (entry.set for entry in lane.sets), "credential_sets", sets)
         for team in self.teams:
             _known(f"teams.{team.id}.lane", [team.lane] if team.lane else [], "lanes", lanes)
-        if self.routing.default_profile:
-            _known("routing.default_profile", [self.routing.default_profile], "routing.profiles", profiles)
         return self
 
 

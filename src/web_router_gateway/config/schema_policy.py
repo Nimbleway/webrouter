@@ -17,9 +17,6 @@ class RoutingProfile(Section):
 
 
 class Routing(Section):
-    # Routing stays on this host unless the operator opts in to network deciders.
-    external_deciders: bool = False
-    default_profile: Id | None = None
     profiles: tuple[RoutingProfile, ...] = ()
 
 
