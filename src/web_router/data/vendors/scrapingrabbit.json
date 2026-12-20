@@ -2,7 +2,7 @@
   "vendor": "scrapingrabbit",
   "name": "ScrapingRabbit",
   "category": "social",
-  "summary": "Web data API: YouTube search, channels, playlists and transcripts, TikTok and X transcripts, social profiles, Amazon and Walmart products and reviews, Google Maps, News, Trends, Flights, Hotels, Patents, Scholar, Finance, Play and Ads Transparency, App Store apps, SEO data and email checks.",
+  "summary": "Web data API: YouTube search, channels, playlists and transcripts, TikTok profiles, videos, comments, hashtags and Ad Library, X, Threads, Instagram, Pinterest, Bluesky, Twitch and Snapchat data, Spotify music and podcasts, Amazon and Walmart products and reviews, Yelp and Airbnb, Google Maps, News, Trends, Flights, Hotels, Patents, Scholar, Finance, Play and Ads Transparency, Yahoo Finance, App Store apps, SEO data and email checks.",
   "docs_url": "https://scrapingrabbit.com/docs",
   "pricing_url": "https://scrapingrabbit.com/pricing",
   "base_url": "https://api.scrapingrabbit.com/v1",
@@ -24,7 +24,7 @@
     ]
   },
   "notes": [
-    "Billed in credits: each endpoint costs 10 or 20 credits per successful call (see its notes); failed calls and calls where the source has nothing are free, and /account/credits is free. A new account gets 1,000 free credits.",
+    "Billed in credits: each endpoint costs 10 or 20 credits per successful call (see its notes); failed calls are free, and so are calls where the source has nothing unless an endpoint's notes say an empty answer is charged. /account/credits is free. A new account gets 1,000 free credits.",
     "The key can also go as an Authorization: Bearer token; this file uses the x-api-key header.",
     "Each call has a 30-second limit on ScrapingRabbit's side, or 70 seconds where an endpoint's notes say so; past it the answer is HTTP 504 UPSTREAM_TIMEOUT and nothing is charged. WebRouter's vendor client waits at most 60 seconds, so on the 70-second endpoints a slower call ends in a local timeout instead.",
     "Rate limits per key, per minute: free 10, Starter 60, Pro 120, Scale 300."
@@ -2331,6 +2331,1705 @@
         "Free: costs no credit, but counts toward the rate limit."
       ],
       "job": "account.usage",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.x.profile",
+      "name": "An X account's profile",
+      "summary": "A public X account: name, bio, location, website, avatar, banner, follower, following, post, like and media counts, verified and private flags, join date and pinned post ids. No X account needed.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/twitter/profile",
+      "params": {
+        "username": {
+          "in": "query",
+          "type": "string",
+          "description": "An X handle, up to 15 letters, digits or underscores (a leading @ is fine).",
+          "example": "NASA"
+        },
+        "url": {
+          "in": "query",
+          "type": "string",
+          "description": "Instead of username: an x.com or twitter.com profile link."
+        }
+      },
+      "notes": [
+        "10 credits per successful call; failed calls are free.",
+        "No X account needed. An unknown or suspended account is a 404.",
+        "Give exactly one of username or url. Neither is required on its own, but a call must send one."
+      ],
+      "job": "social.profile",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.x.posts",
+      "name": "An X account's latest posts",
+      "summary": "An X account's latest posts: text, date, likes, replies, reposts, views, reply/repost/quote flags, hashtags and links.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/twitter/tweets",
+      "params": {
+        "username": {
+          "in": "query",
+          "type": "string",
+          "description": "An X handle, up to 15 letters, digits or underscores (a leading @ is fine).",
+          "example": "NASA"
+        },
+        "url": {
+          "in": "query",
+          "type": "string",
+          "description": "Instead of username: an x.com or twitter.com profile link."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "How many posts, 1 to 100. Defaults to 20."
+        }
+      },
+      "notes": [
+        "10 credits per successful call; failed calls are free.",
+        "Reposts are included (isRetweet is true).",
+        "Give exactly one of username or url. Neither is required on its own, but a call must send one."
+      ],
+      "job": "social.posts",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.x.post",
+      "name": "One X post",
+      "summary": "One X post: text, time, language, author, likes, reply count, hashtags, mentions, links, photos and videos (with the MP4 link), and the quoted post.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/twitter/tweet",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "description": "An x.com or twitter.com post link (…/<user>/status/<id>).",
+          "example": "https://x.com/SpaceX/status/2131794819584491979"
+        },
+        "tweet_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Instead of url: the numeric post id."
+        }
+      },
+      "notes": [
+        "10 credits per successful call; failed calls are free.",
+        "A deleted or private post is a 404. View and repost counts are not in this answer; /twitter/tweets has them.",
+        "Give exactly one of url or tweet_id. Neither is required on its own, but a call must send one."
+      ],
+      "job": "social.posts",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.tiktok.profile_videos",
+      "name": "A TikTok account's videos",
+      "summary": "A public TikTok account's videos, newest first, 15 a page, with stats, hashtags, music and video details.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/tiktok/profile/videos",
+      "params": {
+        "username": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A TikTok username like khaby.lame (a leading @ is fine), or a tiktok.com/@username link.",
+          "example": "nasa"
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "The next_cursor from the previous page."
+        }
+      },
+      "notes": [
+        "10 credits per successful call; failed calls are free.",
+        "15 videos a page, newest first. A private account is a 502 UPSTREAM_ERROR and an unknown one a 404; neither is charged.",
+        "Paged: pass the previous response's next_cursor, unchanged, as cursor; each page is a separate call, charged separately."
+      ],
+      "job": "social.posts",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.tiktok.profile_region",
+      "name": "The country a TikTok account posts from",
+      "summary": "The country a TikTok account posts from, read from its newest posts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/tiktok/profile/region",
+      "params": {
+        "username": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A TikTok username like khaby.lame (a leading @ is fine), or a tiktok.com/@username link.",
+          "example": "khaby.lame"
+        }
+      },
+      "notes": [
+        "10 credits per successful call; failed calls are free.",
+        "TikTok publishes no account region: this is the country the newest post was created in (up to 3 posts are tried), and region can be null."
+      ],
+      "job": "social.profile",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.tiktok.live",
+      "name": "Whether a TikTok account is live",
+      "summary": "Whether a TikTok account is live now, with its room id, title, start time and viewer counts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/tiktok/live",
+      "params": {
+        "username": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A TikTok username like khaby.lame (a leading @ is fine), or a tiktok.com/@username link.",
+          "example": "khaby.lame"
+        }
+      },
+      "notes": [
+        "10 credits per successful call; failed calls are free.",
+        "Stream links are not included. An unknown account is a 404."
+      ],
+      "job": "social.profile",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.tiktok.playlists",
+      "name": "A TikTok account's playlists",
+      "summary": "A public TikTok account's playlists with name, video count, cover and link, 20 a page.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/tiktok/playlists",
+      "params": {
+        "username": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A TikTok username like khaby.lame (a leading @ is fine), or a tiktok.com/@username link.",
+          "example": "tiktok"
+        },
+        "cursor": {
+          "in": "query",
+          "type": "integer",
+          "description": "The next_cursor from the previous page. Defaults to 0 (the first page)."
+        }
+      },
+      "notes": [
+        "10 credits per successful call; failed calls are free.",
+        "20 playlists a page. A private account is a 502 UPSTREAM_ERROR and an unknown one a 404; neither is charged.",
+        "Paged: pass the previous response's next_cursor, unchanged, as cursor; each page is a separate call, charged separately."
+      ],
+      "job": "social.posts",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.tiktok.collections",
+      "name": "A TikTok account's public collections",
+      "summary": "A public TikTok account's public collections (saved-video folders) with name, video count, cover and link, 20 a page.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/tiktok/collections",
+      "params": {
+        "username": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A TikTok username like khaby.lame (a leading @ is fine), or a tiktok.com/@username link.",
+          "example": "tiktok"
+        },
+        "cursor": {
+          "in": "query",
+          "type": "integer",
+          "description": "The next_cursor from the previous page. Defaults to 0 (the first page)."
+        }
+      },
+      "notes": [
+        "10 credits per successful call; failed calls are free.",
+        "20 collections a page. A private account is a 502 UPSTREAM_ERROR and an unknown one a 404; neither is charged.",
+        "Paged: pass the previous response's next_cursor, unchanged, as cursor; each page is a separate call, charged separately."
+      ],
+      "job": "social.posts",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.tiktok.comments",
+      "name": "Comments on a TikTok video",
+      "summary": "Comments on a TikTok video with text, time, likes, reply count, language and author, up to 50 a page.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/tiktok/comments",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "description": "A TikTok video link (tiktok.com/@user/video/<id>) or a short link (vm.tiktok.com/<code>)."
+        },
+        "video_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Instead of url: the numeric video id.",
+          "example": "7716662698146073886"
+        },
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "Comments per page, 1 to 50. Defaults to 20."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "integer",
+          "description": "The next_cursor from the previous page, 0 to 5000. Defaults to 0."
+        }
+      },
+      "notes": [
+        "10 credits per successful call; failed calls are free.",
+        "For a photo post send video_id: its /photo/ link is refused. An unknown video, or one with comments turned off, answers an empty list.",
+        "Give exactly one of url or video_id. Neither is required on its own, but a call must send one.",
+        "Paged: pass the previous response's next_cursor, unchanged, as cursor; each page is a separate call, charged separately."
+      ],
+      "job": "social.comments",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.tiktok.comment_replies",
+      "name": "Replies to a TikTok comment",
+      "summary": "Replies to one TikTok comment with text, time, likes and author, up to 50 a page.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/tiktok/comments/replies",
+      "params": {
+        "video_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The numeric video id.",
+          "example": "7716662698146073886"
+        },
+        "comment_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The id of a comment from the comments endpoint.",
+          "example": "7716761056069354254"
+        },
+        "count": {
+          "in": "query",
+          "type": "integer",
+          "description": "Comments per page, 1 to 50. Defaults to 20."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "integer",
+          "description": "The next_cursor from the previous page, 0 to 5000. Defaults to 0."
+        }
+      },
+      "notes": [
+        "10 credits per successful call; failed calls are free.",
+        "comment_id comes from /tiktok/comments.",
+        "Paged: pass the previous response's next_cursor, unchanged, as cursor; each page is a separate call, charged separately."
+      ],
+      "job": "social.comments",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.tiktok.hashtag",
+      "name": "A TikTok hashtag's top videos",
+      "summary": "A TikTok hashtag's video and view counts plus about 30 to 60 of its top videos, with stats, author and music.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/tiktok/hashtag",
+      "params": {
+        "hashtag": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A TikTok hashtag of 1 to 100 letters, digits or underscores (with or without #), or a tiktok.com/tag/<name> link.",
+          "example": "cooking"
+        }
+      },
+      "notes": [
+        "10 credits per successful call; failed calls are free.",
+        "ScrapingRabbit allows this endpoint 70 seconds, not 30, but WebRouter's vendor client stops waiting at 60, so a call slower than that ends in a local timeout error.",
+        "Usually takes 15 to 30 seconds. An unknown hashtag is a 404.",
+        "Runs a real browser on ScrapingRabbit's side: when every browser is busy the answer is a 502 UPSTREAM_ERROR, which is not charged."
+      ],
+      "job": "social.search",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.tiktok.search_suggestions",
+      "name": "TikTok search suggestions",
+      "summary": "The search-box suggestions TikTok shows for a keyword.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/tiktok/search/suggestions",
+      "params": {
+        "query": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Search words, up to 100 characters.",
+          "example": "cooking"
+        }
+      },
+      "notes": [
+        "10 credits per successful call; failed calls are free.",
+        "Suggestions are not search volumes."
+      ],
+      "job": "video.autocomplete",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.tiktok.search_users",
+      "name": "Search TikTok accounts",
+      "summary": "The first 10 TikTok accounts for a search, with followers, likes, bio and verified status.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/tiktok/search/users",
+      "params": {
+        "query": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Search words, up to 100 characters.",
+          "example": "nasa"
+        }
+      },
+      "notes": [
+        "10 credits per successful call; failed calls are free.",
+        "Only the first 10 accounts: logged-out TikTok shows no more, so there is no next page.",
+        "Runs a real browser on ScrapingRabbit's side: when every browser is busy the answer is a 502 UPSTREAM_ERROR, which is not charged."
+      ],
+      "job": "social.search",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.tiktok.ads_advertisers",
+      "name": "Search TikTok Ad Library advertisers",
+      "summary": "Advertisers in TikTok's Ad Library whose name matches a search, with their advertiser ids.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/tiktok/ads/advertisers",
+      "params": {
+        "query": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Search words, up to 100 characters.",
+          "example": "nike"
+        },
+        "region": {
+          "in": "query",
+          "type": "string",
+          "description": "Ad Library region, a country code: AT, BE, BG, BR, CH, CY, CZ, DE, DK, EE, ES, FI, FR, GB, GR, HR, HU, IE, IS, IT, LI, LT, LU, LV, MT, NL, NO, PL, PT, RO, SE, SI, SK, TR. Defaults to FR."
+        }
+      },
+      "notes": [
+        "10 credits per successful call; failed calls are free.",
+        "TikTok's Ad Library covers ads shown in the EU, EEA, UK, Switzerland, Turkey and Brazil only."
+      ],
+      "job": "ads.advertisers.search",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.tiktok.ads_search",
+      "name": "Search the TikTok Ad Library",
+      "summary": "Ads from TikTok's Ad Library matching a keyword or advertiser, newest shown first, 12 a page, with advertiser, caption, first and last shown dates, reach, videos and images.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/tiktok/ads/search",
+      "params": {
+        "query": {
+          "in": "query",
+          "type": "string",
+          "description": "Search words, up to 100 characters.",
+          "example": "nike"
+        },
+        "region": {
+          "in": "query",
+          "type": "string",
+          "description": "Ad Library region, a country code: AT, BE, BG, BR, CH, CY, CZ, DE, DK, EE, ES, FI, FR, GB, GR, HR, HU, IE, IS, IT, LI, LT, LU, LV, MT, NL, NO, PL, PT, RO, SE, SI, SK, TR. Defaults to FR."
+        },
+        "days": {
+          "in": "query",
+          "type": "integer",
+          "description": "Ads shown in the last 1 to 365 days. Defaults to 30."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "The next_cursor from the previous page. It contains + and /, so URL-encode it."
+        }
+      },
+      "notes": [
+        "10 credits per successful call; failed calls are free.",
+        "ScrapingRabbit allows this endpoint 70 seconds, not 30, but WebRouter's vendor client stops waiting at 60, so a call slower than that ends in a local timeout error.",
+        "TikTok's Ad Library covers ads shown in the EU, EEA, UK, Switzerland, Turkey and Brazil only. Leave query out for every ad in the region.",
+        "The first call in a while can take up to about a minute (it opens a new Ad Library session); later ones take about 3 seconds.",
+        "Runs a real browser on ScrapingRabbit's side: when every browser is busy the answer is a 502 UPSTREAM_ERROR, which is not charged.",
+        "Paged: pass the previous response's next_cursor, unchanged, as cursor; each page is a separate call, charged separately. The cursor contains + and /, so it must be URL-encoded."
+      ],
+      "job": "ads.library.search",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.instagram.explore",
+      "name": "Instagram's explore page",
+      "summary": "The sections of Instagram's logged-out explore page: trending keywords with post counts and a featured reel, celebrity profiles and browse categories. Without a section, each section's first 12; with one, that section 12 a page.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/instagram/explore",
+      "params": {
+        "section": {
+          "in": "query",
+          "type": "string",
+          "description": "One section to page through: trending_now, entertainment, celebrities, browse_categories, get_inspired, learn_something_new, shop_the_trends, trending_month."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "With section: the next_cursor from the previous page."
+        }
+      },
+      "notes": [
+        "10 credits per successful call; failed calls are free.",
+        "What Instagram shows depends on where the visitor is; these come from ScrapingRabbit's server location. Without section, each section's first 12 come back.",
+        "Paged within one section: pass the previous response's next_cursor for that section, unchanged, as cursor, with the same section; each page is a separate call, charged separately."
+      ],
+      "job": "social.posts",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.threads.profile",
+      "name": "A Threads profile",
+      "summary": "A public Threads profile: name, bio, bio links, follower count, verified and private flags, and profile picture.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/threads/profile",
+      "params": {
+        "username": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A Threads username like zuck (a leading @ is fine), or a threads.com profile link.",
+          "example": "zuck"
+        }
+      },
+      "notes": [
+        "10 credits per successful call; failed calls are free.",
+        "An unknown account is a 404."
+      ],
+      "job": "social.profile",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.threads.posts",
+      "name": "A Threads account's latest posts",
+      "summary": "A public Threads profile and its latest posts (about 15) with text, time, likes, replies, reposts, quotes, images, videos and links.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/threads/posts",
+      "params": {
+        "username": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A Threads username like zuck (a leading @ is fine), or a threads.com profile link.",
+          "example": "zuck"
+        }
+      },
+      "notes": [
+        "10 credits per successful call; failed calls are free.",
+        "Only the latest ~15 posts: Threads shows logged-out visitors no more, so there is no next page. A private account returns the profile with no posts."
+      ],
+      "job": "social.posts",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.threads.post",
+      "name": "One Threads post and its replies",
+      "summary": "One Threads post with its text, time, counts, images, videos and link, plus the first page of replies.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/threads/post",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A Threads post link: https://www.threads.com/@<user>/post/<code> (threads.net works too).",
+          "example": "https://www.threads.com/@zuck/post/Dgps-VkkfXs"
+        }
+      },
+      "notes": [
+        "10 credits per successful call; failed calls are free.",
+        "Only the first page of replies; has_more_replies says whether there are more. A deleted or unknown post is a 404."
+      ],
+      "job": "social.posts",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.threads.search",
+      "name": "Search Threads posts",
+      "summary": "Top Threads posts for a keyword, with author, text, time, counts and media.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/threads/search",
+      "params": {
+        "query": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Search words, up to 200 characters.",
+          "example": "openai"
+        }
+      },
+      "notes": [
+        "10 credits per successful call; failed calls are free.",
+        "Top results only: Threads gives logged-out visitors no recent tab and no next page."
+      ],
+      "job": "social.search",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.pinterest.search",
+      "name": "Search Pinterest pins",
+      "summary": "Pins matching a search, about 15 to 25 per page: image, title, description, link, pinner and reaction count, with a cursor for more.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pinterest/search",
+      "params": {
+        "query": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Search words, up to 200 characters.",
+          "example": "cats"
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "The cursor from the previous page's response."
+        }
+      },
+      "notes": [
+        "10 credits per successful call; failed calls are free.",
+        "These pins usually carry no url and an obfuscated e1_ id that /pinterest/pin cannot use.",
+        "An empty answer is still charged 10 credits.",
+        "Paged: pass the previous response's cursor, unchanged, as cursor; each page is a separate call, charged separately."
+      ],
+      "job": "social.search",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.pinterest.pin",
+      "name": "One Pinterest pin",
+      "summary": "One Pinterest pin: title, description, image, video, outbound link, saves, comments, pinner and board.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pinterest/pin",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A Pinterest pin link like https://www.pinterest.com/pin/<id>/.",
+          "example": "https://www.pinterest.com/pin/99360735500167749/"
+        }
+      },
+      "notes": [
+        "10 credits per successful call; failed calls are free."
+      ],
+      "job": "social.posts",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.pinterest.profile",
+      "name": "A Pinterest profile",
+      "summary": "A Pinterest profile: name, about text, avatar, website, follower, following, pin and board counts, and monthly views.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pinterest/profile",
+      "params": {
+        "username": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A Pinterest username, 1 to 30 letters, digits or underscores (a leading @ is fine).",
+          "example": "pinterest"
+        }
+      },
+      "notes": [
+        "10 credits per successful call; failed calls are free."
+      ],
+      "job": "social.profile",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.pinterest.boards",
+      "name": "A Pinterest user's boards",
+      "summary": "The boards of a Pinterest user, about 25 per page, with pin counts, followers and cover image.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pinterest/boards",
+      "params": {
+        "username": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A Pinterest username, 1 to 30 letters, digits or underscores (a leading @ is fine).",
+          "example": "pinterest"
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "The cursor from the previous page's response."
+        }
+      },
+      "notes": [
+        "10 credits per successful call; failed calls are free.",
+        "An empty answer is still charged 10 credits.",
+        "Paged: pass the previous response's cursor, unchanged, as cursor; each page is a separate call, charged separately."
+      ],
+      "job": "social.posts",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.pinterest.user_pins",
+      "name": "The pins a Pinterest user created",
+      "summary": "The pins a Pinterest user created, about 25 per page, newest first.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pinterest/user-pins",
+      "params": {
+        "username": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A Pinterest username, 1 to 30 letters, digits or underscores (a leading @ is fine).",
+          "example": "pinterest"
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "The cursor from the previous page's response."
+        }
+      },
+      "notes": [
+        "10 credits per successful call; failed calls are free.",
+        "An empty answer is still charged 10 credits.",
+        "Paged: pass the previous response's cursor, unchanged, as cursor; each page is a separate call, charged separately."
+      ],
+      "job": "social.posts",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.pinterest.board",
+      "name": "A Pinterest board and its pins",
+      "summary": "A Pinterest board's details (owner, pin count, followers, sections, cover) and its pins, with a cursor for more.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pinterest/board",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A Pinterest board link like https://www.pinterest.com/<username>/<board>/.",
+          "example": "https://www.pinterest.com/pinterest/trending-fashion-gifts-on-sale/"
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "The cursor from the previous page's response."
+        }
+      },
+      "notes": [
+        "10 credits per successful call; failed calls are free.",
+        "These pins usually carry no url and an obfuscated e1_ id that /pinterest/pin cannot use.",
+        "An empty answer is still charged 10 credits.",
+        "Paged: pass the previous response's cursor, unchanged, as cursor; each page is a separate call, charged separately."
+      ],
+      "job": "social.posts",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.pinterest.topic",
+      "name": "A Pinterest idea topic",
+      "summary": "A Pinterest idea topic: followers, breadcrumbs, refinements, related topics, trending searches and related boards.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/pinterest/topic",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A Pinterest topic link like https://www.pinterest.com/ideas/<name>/<id>/.",
+          "example": "https://www.pinterest.com/ideas/cats/925056443165/"
+        }
+      },
+      "notes": [
+        "10 credits per successful call; failed calls are free."
+      ],
+      "job": "social.posts",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.bluesky.profile",
+      "name": "A Bluesky profile",
+      "summary": "A Bluesky profile: display name, bio, avatar, banner, follower, following and post counts, verification and join date.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/bluesky/profile",
+      "params": {
+        "handle": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A Bluesky handle like bsky.app (a leading @ is fine) or a did:plc identifier.",
+          "example": "bsky.app"
+        }
+      },
+      "notes": [
+        "10 credits per successful call; failed calls are free."
+      ],
+      "job": "social.profile",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.bluesky.posts",
+      "name": "A Bluesky account's posts",
+      "summary": "The newest posts and reposts of a Bluesky account, 50 per page, with text, counts, media and a cursor for older ones.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/bluesky/posts",
+      "params": {
+        "handle": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A Bluesky handle like bsky.app (a leading @ is fine) or a did:plc identifier.",
+          "example": "bsky.app"
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "The cursor from the previous page's response."
+        }
+      },
+      "notes": [
+        "10 credits per successful call; failed calls are free.",
+        "50 posts and reposts a page, newest first.",
+        "An empty answer is still charged 10 credits.",
+        "Paged: pass the previous response's cursor, unchanged, as cursor; each page is a separate call, charged separately."
+      ],
+      "job": "social.posts",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.bluesky.post",
+      "name": "One Bluesky post and its replies",
+      "summary": "One Bluesky post with its parent post and the top-level replies.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/bluesky/post",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A Bluesky post link like https://bsky.app/profile/<handle>/post/<id>.",
+          "example": "https://bsky.app/profile/bsky.app/post/3l6oveex3ii2l"
+        }
+      },
+      "notes": [
+        "10 credits per successful call; failed calls are free."
+      ],
+      "job": "social.posts",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.twitch.channel",
+      "name": "A Twitch channel",
+      "summary": "A Twitch channel: name, bio, avatar, banner, followers, partner and affiliate status, social links and, when live, the stream title, game and viewers.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/twitch/channel",
+      "params": {
+        "username": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A Twitch login, 1 to 25 letters, digits or underscores (a leading @ is fine).",
+          "example": "shroud"
+        }
+      },
+      "notes": [
+        "10 credits per successful call; failed calls are free.",
+        "socials can be null (Twitch's integrity check fails from a datacenter IP); the rest of the profile still comes back."
+      ],
+      "job": "social.profile",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.twitch.videos",
+      "name": "A Twitch channel's videos",
+      "summary": "A channel's newest past broadcasts, highlights and uploads with title, date, length, views, game and thumbnail.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/twitch/videos",
+      "params": {
+        "username": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A Twitch login, 1 to 25 letters, digits or underscores (a leading @ is fine).",
+          "example": "shroud"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Videos to return, 1 to 100. Defaults to 30."
+        }
+      },
+      "notes": [
+        "10 credits per successful call; failed calls are free.",
+        "Twitch gives no further pages: one call returns up to 100 of the newest videos, and has_more says whether older ones exist.",
+        "An empty answer is still charged 10 credits."
+      ],
+      "job": "social.posts",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.twitch.schedule",
+      "name": "A Twitch channel's stream schedule",
+      "summary": "A channel's scheduled streams: title, start and end, categories and whether each is cancelled.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/twitch/schedule",
+      "params": {
+        "username": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A Twitch login, 1 to 25 letters, digits or underscores (a leading @ is fine).",
+          "example": "shroud"
+        }
+      },
+      "notes": [
+        "10 credits per successful call; failed calls are free.",
+        "has_schedule is false when the channel has no schedule.",
+        "An empty answer is still charged 10 credits."
+      ],
+      "job": "social.posts",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.twitch.clip",
+      "name": "One Twitch clip",
+      "summary": "One Twitch clip: title, views, length, date, language, thumbnail, broadcaster, who clipped it, game and the video it came from. No transcript.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/twitch/clip",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A Twitch clip link: https://clips.twitch.tv/<slug> or https://www.twitch.tv/<channel>/clip/<slug>.",
+          "example": "https://clips.twitch.tv/WiseOpenCocoaPipeHype-OoAo5bIKBpP69TMP"
+        }
+      },
+      "notes": [
+        "10 credits per successful call; failed calls are free.",
+        "No transcript."
+      ],
+      "job": "social.posts",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.spotify.artist",
+      "name": "A Spotify artist",
+      "summary": "A Spotify artist: name, verification, followers, monthly listeners, world rank, biography, images, top cities, links, top tracks and latest release.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/spotify/artist",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A Spotify artist link like https://open.spotify.com/artist/<id>.",
+          "example": "https://open.spotify.com/artist/06HL4z0CvFAxyc27GXpf02"
+        }
+      },
+      "notes": [
+        "10 credits per successful call; failed calls are free."
+      ],
+      "job": "music.artist.get",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.spotify.album",
+      "name": "A Spotify album and its tracks",
+      "summary": "A Spotify album: name, label, release date, copyright, cover, artists and the track list.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/spotify/album",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A Spotify album link like https://open.spotify.com/album/<id>.",
+          "example": "https://open.spotify.com/album/4aawyAB9vmqN3uQ7FjRGTy"
+        }
+      },
+      "notes": [
+        "10 credits per successful call; failed calls are free."
+      ],
+      "job": "music.release.get",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.spotify.track",
+      "name": "One Spotify track",
+      "summary": "One Spotify track: play count, length, explicit flag, track number, artists and album.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/spotify/track",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A Spotify track link like https://open.spotify.com/track/<id>.",
+          "example": "https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT"
+        }
+      },
+      "notes": [
+        "10 credits per successful call; failed calls are free.",
+        "play_count can be null for some tracks."
+      ],
+      "job": "music.track.get",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.spotify.playlist",
+      "name": "A Spotify playlist and its tracks",
+      "summary": "A Spotify playlist: name, description, owner, followers, cover and its tracks, 100 per page.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/spotify/playlist",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A Spotify playlist link like https://open.spotify.com/playlist/<id>.",
+          "example": "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "How many items to skip, for the next page. Defaults to 0."
+        }
+      },
+      "notes": [
+        "10 credits per successful call; failed calls are free.",
+        "100 tracks a page.",
+        "Paged by offset: pass the previous response's next_offset as offset; each page is a separate call, charged separately."
+      ],
+      "job": "music.playlist.get",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.spotify.podcast",
+      "name": "A Spotify podcast",
+      "summary": "A Spotify podcast: name, publisher, description, rating and rating count, topics and cover.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/spotify/podcast",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A Spotify show link like https://open.spotify.com/show/<id>.",
+          "example": "https://open.spotify.com/show/4rOoJ6Egrf8K2IrywzwOMk"
+        }
+      },
+      "notes": [
+        "10 credits per successful call; failed calls are free."
+      ],
+      "job": "podcasts.get",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.spotify.episodes",
+      "name": "A Spotify podcast's episodes",
+      "summary": "A podcast's episodes, 50 per page, newest first, with title, description, date and length.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/spotify/episodes",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A Spotify show link like https://open.spotify.com/show/<id>.",
+          "example": "https://open.spotify.com/show/4rOoJ6Egrf8K2IrywzwOMk"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "How many items to skip, for the next page. Defaults to 0."
+        }
+      },
+      "notes": [
+        "10 credits per successful call; failed calls are free.",
+        "50 episodes a page, newest first. Episodes of Spotify-exclusive shows can come back marked restricted.",
+        "An empty answer is still charged 10 credits.",
+        "Paged by offset: pass the previous response's next_offset as offset; each page is a separate call, charged separately."
+      ],
+      "job": "podcasts.get",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.spotify.search",
+      "name": "Search Spotify",
+      "summary": "Search Spotify for tracks, artists, albums, playlists, podcasts and episodes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/spotify/search",
+      "params": {
+        "query": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Search words, up to 200 characters.",
+          "example": "daft punk"
+        },
+        "type": {
+          "in": "query",
+          "type": "string",
+          "description": "What to search: all, tracks, artists, albums, playlists, podcasts or episodes. Defaults to all.",
+          "enum": [
+            "all",
+            "tracks",
+            "artists",
+            "albums",
+            "playlists",
+            "podcasts",
+            "episodes"
+          ]
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per type, 1 to 30. Defaults to 10."
+        }
+      },
+      "notes": [
+        "10 credits per successful call; failed calls are free.",
+        "An empty answer is still charged 10 credits."
+      ],
+      "job": "music.search",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.yelp.search",
+      "name": "Search Yelp businesses",
+      "summary": "Yelp businesses for a search and location: name, rating, review count, price range, categories, address, neighbourhoods and photo.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/yelp/search",
+      "params": {
+        "query": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Search words, up to 100 characters.",
+          "example": "pizza"
+        },
+        "location": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A city, address or postcode, up to 100 characters.",
+          "example": "New York, NY"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "How many businesses, 1 to 25. Defaults to 25."
+        }
+      },
+      "notes": [
+        "10 credits per successful call; failed calls are free.",
+        "One page of up to 25 businesses; there is no next page."
+      ],
+      "job": "places.search",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.yelp.business",
+      "name": "A Yelp business's details",
+      "summary": "A Yelp business's details: rating, review count, price range, categories, address, phone, website, open now and opening hours.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/yelp/business",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A Yelp business link like https://www.yelp.com/biz/joes-pizza-new-york-148, or just its alias (joes-pizza-new-york-148).",
+          "example": "https://www.yelp.com/biz/joes-pizza-new-york-148"
+        }
+      },
+      "notes": [
+        "10 credits per successful call; failed calls are free.",
+        "An unknown business is a 404."
+      ],
+      "job": "places.details",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.yelp.reviews",
+      "name": "Reviews of a Yelp business",
+      "summary": "Reviews of a Yelp business, 20 a page, with rating, text, date, language, reviewer stats and photos. Sort them or filter by a keyword.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/yelp/reviews",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A Yelp business link like https://www.yelp.com/biz/joes-pizza-new-york-148, or just its alias (joes-pizza-new-york-148).",
+          "example": "https://www.yelp.com/biz/joes-pizza-new-york-148"
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Order of the reviews. Defaults to relevance.",
+          "enum": [
+            "relevance",
+            "newest",
+            "oldest",
+            "highest",
+            "lowest",
+            "elites"
+          ]
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results page, 1 to 250. Defaults to 1."
+        },
+        "query": {
+          "in": "query",
+          "type": "string",
+          "description": "Only reviews that mention these words, up to 100 characters."
+        }
+      },
+      "notes": [
+        "10 credits per successful call; failed calls are free.",
+        "20 reviews a page; has_more says whether there is a next page. A business with no reviews answers an empty list.",
+        "Paged by page number; each page is a separate call, charged separately."
+      ],
+      "job": "places.reviews",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.airbnb.search",
+      "name": "Search Airbnb stays",
+      "summary": "Airbnb stays for a place: listing id, title, type, rating, review count, price for the dates, badges, map position, photos and link, with cursors for the next pages. About 18 stays a page.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/airbnb/search",
+      "params": {
+        "location": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A place as you would type it on Airbnb, up to 150 characters.",
+          "example": "Lisbon, Portugal"
+        },
+        "check_in": {
+          "in": "query",
+          "type": "string",
+          "description": "Arrival date, like 2027-02-10. Send with check_out for prices of that stay."
+        },
+        "check_out": {
+          "in": "query",
+          "type": "string",
+          "description": "Departure date, like 2027-02-14. Must be after check_in."
+        },
+        "adults": {
+          "in": "query",
+          "type": "integer",
+          "description": "Adults, 1 to 16. Defaults to 1."
+        },
+        "children": {
+          "in": "query",
+          "type": "integer",
+          "description": "Children, 0 to 15. Defaults to 0."
+        },
+        "currency": {
+          "in": "query",
+          "type": "string",
+          "description": "Three-letter currency code for prices, like USD or EUR. Defaults to USD."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "A page cursor from page_cursors (or next_page_cursor) in an earlier answer."
+        }
+      },
+      "notes": [
+        "10 credits per successful call; failed calls are free.",
+        "ScrapingRabbit allows this endpoint 70 seconds, not 30, but WebRouter's vendor client stops waiting at 60, so a call slower than that ends in a local timeout error.",
+        "About 18 stays a page. Send check_in and check_out together for prices of that stay.",
+        "Paged: pass a cursor from the previous response's page_cursors (or its next_page_cursor), unchanged, as cursor; each page is a separate call, charged separately."
+      ],
+      "job": "travel.hotels.search",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.airbnb.listing",
+      "name": "One Airbnb listing",
+      "summary": "One Airbnb listing in full: title, type, guests, rooms, description, location, rating with its categories, host (name, superhost, stats, response rate), highlights, amenities, house rules, safety notes and all photos. No price: search with dates for that.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/airbnb/listing",
+      "params": {
+        "listing_id": {
+          "in": "query",
+          "type": "string",
+          "description": "The Airbnb listing id: the number after /rooms/ in its link.",
+          "example": "1117637038297971773"
+        },
+        "url": {
+          "in": "query",
+          "type": "string",
+          "description": "Instead of listing_id: an Airbnb listing link (…/rooms/<id>, any Airbnb country site)."
+        }
+      },
+      "notes": [
+        "10 credits per successful call; failed calls are free.",
+        "ScrapingRabbit allows this endpoint 70 seconds, not 30, but WebRouter's vendor client stops waiting at 60, so a call slower than that ends in a local timeout error.",
+        "No price: search with dates for that. A removed or private listing is a 404.",
+        "Give exactly one of listing_id or url. Neither is required on its own, but a call must send one."
+      ],
+      "job": "travel.hotels.get",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.airbnb.reviews",
+      "name": "Reviews of an Airbnb listing",
+      "summary": "Reviews of one Airbnb listing, 50 a page: rating, text, language, date, reviewer (first name, avatar, time on Airbnb), host response and photos, plus the total and the review topics.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/airbnb/reviews",
+      "params": {
+        "listing_id": {
+          "in": "query",
+          "type": "string",
+          "description": "The Airbnb listing id: the number after /rooms/ in its link.",
+          "example": "1117637038297971773"
+        },
+        "url": {
+          "in": "query",
+          "type": "string",
+          "description": "Instead of listing_id: an Airbnb listing link (…/rooms/<id>, any Airbnb country site)."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results page, 1 to 100. Defaults to 1."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Order of the reviews. Defaults to recent.",
+          "enum": [
+            "recent",
+            "relevant",
+            "highest",
+            "lowest"
+          ]
+        }
+      },
+      "notes": [
+        "10 credits per successful call; failed calls are free.",
+        "ScrapingRabbit allows this endpoint 70 seconds, not 30, but WebRouter's vendor client stops waiting at 60, so a call slower than that ends in a local timeout error.",
+        "50 reviews a page. A removed or private listing is a 404.",
+        "Give exactly one of listing_id or url. Neither is required on its own, but a call must send one.",
+        "Paged by page number; each page is a separate call, charged separately."
+      ],
+      "job": "travel.hotels.reviews",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.amazon.product",
+      "name": "An Amazon product page",
+      "summary": "One Amazon product page as JSON: title, price, availability, seller, images, description, feature bullets, technical details and specifications, plus the star rating, rating breakdown and number of ratings, and the review topics and \"Customers say\" summary when the page shows them.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/amazon/products",
+      "params": {
+        "url": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "An Amazon product link with /dp/<ASIN> or /gp/product/<ASIN> in it, on amazon.com, .co.uk, .de, .fr, .it, .es, .nl, .se, .pl, .com.be, .com.tr, .ca, .com.mx, .com.br, .in, .co.jp, .com.au, .sg, .ae, .sa or .eg.",
+          "example": "https://www.amazon.com/dp/0735211299"
+        },
+        "timeout": {
+          "in": "query",
+          "type": "integer",
+          "description": "Milliseconds per fetch attempt, 5000 to 60000. It can only shorten attempts: each one stops at 8.5 s and the whole call by about 25 s. Defaults to 30000."
+        }
+      },
+      "notes": [
+        "20 credits per successful call; failed calls are free.",
+        "Amazon sometimes answers with a variant's page: if asin and requested_asin differ, the price and details belong to the variant.",
+        "amazon.com hides review texts from signed-out visitors, so reviews.top_reviews is often empty (reviews.top_reviews_need_sign_in is then true); the rating and breakdown are still filled."
+      ],
+      "job": "products.get",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.yahoo-finance.quote",
+      "name": "Yahoo Finance quotes",
+      "summary": "Live quotes for up to 50 tickers (stocks, ETFs, indexes, currencies, crypto): price, change, day range, volume, pre- and after-market price, market cap, 52-week range, averages, P/E, EPS, dividend, analyst rating and earnings date.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/yahoo-finance/quote",
+      "params": {
+        "symbols": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "1 to 50 tickers, comma separated, like AAPL,MSFT,BTC-USD,^GSPC.",
+          "example": "AAPL,MSFT"
+        }
+      },
+      "notes": [
+        "10 credits per successful call; failed calls are free.",
+        "Unknown tickers are listed in not_found."
+      ],
+      "job": "market.quote",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.yahoo-finance.chart",
+      "name": "Yahoo Finance price history",
+      "summary": "Price history for one ticker: open, high, low, close, adjusted close and volume per point, for a range and interval you choose, plus the name, currency, exchange and current price.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/yahoo-finance/chart",
+      "params": {
+        "symbol": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "One ticker, like AAPL, BRK-B, ^GSPC, EURUSD=X or BTC-USD.",
+          "example": "AAPL"
+        },
+        "range": {
+          "in": "query",
+          "type": "string",
+          "description": "How far back. Defaults to 1mo.",
+          "enum": [
+            "1d",
+            "5d",
+            "1mo",
+            "3mo",
+            "6mo",
+            "1y",
+            "2y",
+            "5y",
+            "10y",
+            "ytd",
+            "max"
+          ]
+        },
+        "interval": {
+          "in": "query",
+          "type": "string",
+          "description": "Time between points. Defaults to 1d.",
+          "enum": [
+            "1m",
+            "2m",
+            "5m",
+            "15m",
+            "30m",
+            "60m",
+            "90m",
+            "1h",
+            "1d",
+            "5d",
+            "1wk",
+            "1mo",
+            "3mo"
+          ]
+        }
+      },
+      "notes": [
+        "10 credits per successful call; failed calls are free.",
+        "Minute data only covers recent days: interval 1m works with range 1d or 5d, and a longer range fails (502, not charged). For long ranges with a short interval Yahoo may return a coarser interval; the interval field in the answer says which. An unknown ticker is a 404."
+      ],
+      "job": "market.history",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.yahoo-finance.search",
+      "name": "Search Yahoo Finance tickers and news",
+      "summary": "Tickers and news matching a company name or ticker: symbol, name, type, exchange, sector and industry, plus recent news with publisher, link, time and related tickers. Up to 10 of each.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/yahoo-finance/search",
+      "params": {
+        "query": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Search words, up to 100 characters.",
+          "example": "apple"
+        }
+      },
+      "notes": [
+        "10 credits per successful call; failed calls are free.",
+        "Up to 10 tickers and 10 news items."
+      ],
+      "job": "market.symbols",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.youtube.playlist",
+      "name": "The videos in a YouTube playlist",
+      "summary": "The videos in a YouTube playlist: position, id, title, channel, views, length and thumbnail, plus a continuation_token for more.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/youtube/playlist",
+      "params": {
+        "playlist_id": {
+          "in": "query",
+          "type": "string",
+          "description": "A playlist id like PLFgquLnL59alCl_2TQvOiD5Vgm1hCaGSI, or a youtube.com link with list= in it.",
+          "example": "PLFgquLnL59alCl_2TQvOiD5Vgm1hCaGSI"
+        },
+        "continuation": {
+          "in": "query",
+          "type": "string",
+          "description": "The continuation_token from the previous page's response."
+        }
+      },
+      "notes": [
+        "10 credits per successful call; failed calls are free.",
+        "A playlist that does not exist or is private returns 404 and is not charged.",
+        "Send playlist_id for the first page or continuation for the next; a call must send one.",
+        "Paged: pass the previous response's continuation_token, unchanged, as continuation; each page is a separate call, charged separately."
+      ],
+      "job": "social.posts",
+      "docs_url": "https://scrapingrabbit.com/docs",
+      "verified": {
+        "docs": "https://scrapingrabbit.com/openapi.json"
+      }
+    },
+    {
+      "id": "scrapingrabbit.google.ads_transparency_ad",
+      "name": "One ad from the Google Ads Transparency Center",
+      "summary": "One ad from the Google Ads Transparency Center: advertiser, format, last shown, regions shown and every variation with its image. Get both ids from the ads endpoint.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/google/ads-transparency/ad",
+      "params": {
+        "advertiser_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The advertiser id, like AR16735076323512287233.",
+          "example": "AR16735076323512287233"
+        },
+        "creative_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The ad's creative id, like CR08484288644310368257 (from the ads endpoint).",
+          "example": "CR08484288644310368257"
+        }
+      },
+      "notes": [
+        "10 credits per successful call; failed calls are free.",
+        "ScrapingRabbit allows this endpoint 70 seconds, not 30, but WebRouter's vendor client stops waiting at 60, so a call slower than that ends in a local timeout error.",
+        "Both ids come from /google/ads-transparency/ads."
+      ],
+      "job": "ads.library.get",
       "docs_url": "https://scrapingrabbit.com/docs",
       "verified": {
         "docs": "https://scrapingrabbit.com/openapi.json"
